@@ -3,6 +3,7 @@
    tablet — the page renders the kiosk notice instead of this pane, and the writes are refused at the
    services (CurrentUserService.EnsureNotKiosk, RecoveryEmailService). *@
 @inject ICurrentUserService CurrentUserService
+@inject ILogger<ProfileAccountPane> Logger
 
 <div class="profile-grid">
     <ProfileEmailCard Target="Target" OnSaved="OnSelfChanged" />

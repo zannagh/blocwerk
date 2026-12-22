@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Demo;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Tests.Demo;
 
@@ -20,7 +21,7 @@ public sealed class DemoLookOverRulesTests
     [Fact]
     public void TheWallsOwnPhoto_HasNoEarlierOne()
     {
-        var error = Assert.Throws<ArgumentException>(() => Check(Edit(DemoLookOverKind.WallPhoto, "ab", null, DemoPhotoChoice.EarlierPhoto)));
+        var error = Assert.Throws<UserFacingException>(() => Check(Edit(DemoLookOverKind.WallPhoto, "ab", null, DemoPhotoChoice.EarlierPhoto)));
 
         Assert.Contains("no earlier", error.Message);
         Check(Edit(DemoLookOverKind.WallPhoto, "ab", null, DemoPhotoChoice.LeaveOut));
@@ -30,9 +31,9 @@ public sealed class DemoLookOverRulesTests
     [Fact]
     public void APhotoTakesNoNewName_AndANameNoPhotoChoice()
     {
-        Assert.Throws<ArgumentException>(() => Check(Edit(DemoLookOverKind.PanelPhoto, "cd", "Name", DemoPhotoChoice.Keep)));
-        Assert.Throws<ArgumentException>(() => Check(Edit(DemoLookOverKind.SegmentName, "Anna's slab", "Slab", DemoPhotoChoice.LeaveOut)));
-        Assert.Throws<ArgumentException>(() => Check(Edit(DemoLookOverKind.PanelPhoto, "cd", null, (DemoPhotoChoice)99)));
+        Assert.Throws<UserFacingException>(() => Check(Edit(DemoLookOverKind.PanelPhoto, "cd", "Name", DemoPhotoChoice.Keep)));
+        Assert.Throws<UserFacingException>(() => Check(Edit(DemoLookOverKind.SegmentName, "Anna's slab", "Slab", DemoPhotoChoice.LeaveOut)));
+        Assert.Throws<UserFacingException>(() => Check(Edit(DemoLookOverKind.PanelPhoto, "cd", null, (DemoPhotoChoice)99)));
     }
 
     [Fact]
@@ -41,15 +42,15 @@ public sealed class DemoLookOverRulesTests
         var wall = DemoLookOverRules.MaxLength(DemoLookOverKind.WallName);
 
         Check(Edit(DemoLookOverKind.WallName, "Attic", new string('x', wall), DemoPhotoChoice.Keep));
-        Assert.Throws<ArgumentException>(() => Check(Edit(DemoLookOverKind.WallName, "Attic", new string('x', wall + 1), DemoPhotoChoice.Keep)));
-        Assert.Throws<ArgumentException>(() => Check(Edit(DemoLookOverKind.SegmentName, "Anna's slab", new string('x', 65), DemoPhotoChoice.Keep)));
+        Assert.Throws<UserFacingException>(() => Check(Edit(DemoLookOverKind.WallName, "Attic", new string('x', wall + 1), DemoPhotoChoice.Keep)));
+        Assert.Throws<UserFacingException>(() => Check(Edit(DemoLookOverKind.SegmentName, "Anna's slab", new string('x', 65), DemoPhotoChoice.Keep)));
         Assert.True(wall < 256);
     }
 
     [Fact]
     public void SomethingNotOnTheList_IsRefused()
     {
-        var error = Assert.Throws<ArgumentException>(() => Check(Edit(DemoLookOverKind.SegmentName, "Gone", "X", DemoPhotoChoice.Keep)));
+        var error = Assert.Throws<UserFacingException>(() => Check(Edit(DemoLookOverKind.SegmentName, "Gone", "X", DemoPhotoChoice.Keep)));
 
         Assert.Contains("load the list again", error.Message);
     }

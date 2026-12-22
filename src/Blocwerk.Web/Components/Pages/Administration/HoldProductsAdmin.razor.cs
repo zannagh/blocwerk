@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Services.HoldProducts;
+using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Administration;
@@ -23,6 +24,9 @@ public partial class HoldProductsAdmin
 
     [Inject]
     private IHoldProductAdminService Admin { get; set; } = default!;
+
+    [Inject]
+    private ILogger<HoldProductsAdmin> Logger { get; set; } = default!;
 
     protected override Task OnInitializedAsync() => ReloadAsync();
 
@@ -86,9 +90,9 @@ public partial class HoldProductsAdmin
         {
             message = await change();
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            message = ex.Message;
+            message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
 
             // A refused rename shows the stored name again: the name inputs are keyed on this count.
             refusedRenames++;

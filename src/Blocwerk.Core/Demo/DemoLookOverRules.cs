@@ -3,13 +3,14 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Demo;
 
 /// <summary>
 /// What a look-over save may say: only about a name or photo on the list, a name only a new name that fits where it goes
 /// (and, for styles and hold types, one no other of the wall's takes), a photo only one of its choices (the earlier photo
-/// only where the list shows one). A refusal is an <see cref="ArgumentException"/> with words for the admin.
+/// only where the list shows one). A refusal is a <see cref="UserFacingException"/> with words for the admin.
 /// </summary>
 public static class DemoLookOverRules
 {
@@ -38,7 +39,7 @@ public static class DemoLookOverRules
         foreach (var edit in edits)
         {
             var item = items.FirstOrDefault(i => i.Kind == edit.Kind && i.Original == edit.Original)
-                       ?? throw new ArgumentException("Something on the list changed meanwhile: load the list again.");
+                       ?? throw new UserFacingException("Something on the list changed meanwhile: load the list again.");
             CheckOne(edit, item);
         }
 
@@ -48,7 +49,7 @@ public static class DemoLookOverRules
             .Where(n => n.Kind is DemoLookOverKind.StyleName or DemoLookOverKind.HoldTypeName);
         if (renamed.GroupBy(n => (n.Kind, n.Name.ToUpperInvariant())).FirstOrDefault(g => g.Count() > 1) is { } twice)
         {
-            throw new ArgumentException($"Two of the wall's {(twice.Key.Kind == DemoLookOverKind.StyleName ? "styles" : "hold types")} would be called \"{twice.First().Name}\".");
+            throw new UserFacingException($"Two of the wall's {(twice.Key.Kind == DemoLookOverKind.StyleName ? "styles" : "hold types")} would be called \"{twice.First().Name}\".");
         }
     }
 
@@ -64,13 +65,13 @@ public static class DemoLookOverRules
         {
             if (Clean(edit.Replacement) is not null || !Enum.IsDefined(edit.Photo))
             {
-                throw new ArgumentException("A photo is kept, replaced by the panel's earlier photo, or left out.");
+                throw new UserFacingException("A photo is kept, replaced by the panel's earlier photo, or left out.");
             }
 
             // Only the earlier photo the list shows: none for the wall's own photo or a panel with no older one.
             if (edit.Photo == DemoPhotoChoice.EarlierPhoto && item.EarlierSha is null)
             {
-                throw new ArgumentException("There is no earlier photo of this to use: keep it or leave it out.");
+                throw new UserFacingException("There is no earlier photo of this to use: keep it or leave it out.");
             }
 
             return;
@@ -78,12 +79,12 @@ public static class DemoLookOverRules
 
         if (edit.Photo != DemoPhotoChoice.Keep)
         {
-            throw new ArgumentException("A name is renamed, not replaced by a photo.");
+            throw new UserFacingException("A name is renamed, not replaced by a photo.");
         }
 
         if (Clean(edit.Replacement) is { } name && name.Length > MaxLength(edit.Kind))
         {
-            throw new ArgumentException($"\"{name}\" is too long: at most {MaxLength(edit.Kind)} characters.");
+            throw new UserFacingException($"\"{name}\" is too long: at most {MaxLength(edit.Kind)} characters.");
         }
     }
 }

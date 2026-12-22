@@ -55,10 +55,9 @@ public partial class DemoAdminCard
         {
             message = await action();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "Demo action on wall {WallId} refused", WallId);
-            message = ex.Message;
+            message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
         }
         finally
         {

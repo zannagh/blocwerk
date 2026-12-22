@@ -2,6 +2,7 @@
    the display-name editor. Extracted from Profile.razor unchanged in behaviour. *@
 @inject ICurrentUserService CurrentUserService
 @inject IUserBlockService Blocks
+@inject ILogger<ProfileIdentityCard> Logger
 
 <div class="profile-card">
     @if (IsSelf)
@@ -185,13 +186,9 @@
             CurrentUserService.InvalidateCache();
             await OnSelfChanged.InvokeAsync();
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)
         {
-            avatarError = ex.Message;
-        }
-        catch (Exception)
-        {
-            avatarError = "Couldn't update your photo. Please try again.";
+            avatarError = ActionErrorText.Sentence(ex, Logger, "Couldn't update your photo. Please try again.");
         }
         finally
         {

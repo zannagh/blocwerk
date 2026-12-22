@@ -34,6 +34,7 @@ public sealed class PasswordCardOrderTests : IDisposable
         [new Claim(ClaimTypes.NameIdentifier, "me"), new Claim(BrowserSessionStart.ClaimType, "1")], "test"));
 
     private bool announcedWhenStored;
+    private string? shownError;
 
     [Fact]
     public async Task TheSession_IsAnnouncedBeforeThePasswordIsStored_AndStaysSo()
@@ -59,7 +60,7 @@ public sealed class PasswordCardOrderTests : IDisposable
         Storing().ThrowsAsync(_ =>
         {
             announcedWhenStored = IsAnnounced();
-            return refused ? new UserFacingException("That name is taken.") : (Exception)new TimeoutException();
+            return refused ? new UserFacingException("That name is taken.") : new InvalidOperationException("relation \"Users\"");
         });
 
         await SaveAsync();
@@ -67,6 +68,7 @@ public sealed class PasswordCardOrderTests : IDisposable
         Assert.True(announcedWhenStored);
         Assert.DoesNotContain(SessionRenewal.Path, navigation.Uri, StringComparison.Ordinal);
         Assert.False(IsAnnounced());
+        Assert.Equal(refused ? "That name is taken." : "Couldn't save your password. Please try again.", shownError);
     }
 
     [Fact]
@@ -112,7 +114,7 @@ public sealed class PasswordCardOrderTests : IDisposable
         var signedIn = Substitute.For<AuthenticationStateProvider>();
         signedIn.GetAuthenticationStateAsync().Returns(new AuthenticationState(session));
         var cards = new Cards();
-        await using var services = new ServiceCollection().AddSingleton(renewal).AddSingleton(signedIn).AddSingleton(new BlocwerkSettings())
+        await using var services = new ServiceCollection().AddLogging().AddSingleton(renewal).AddSingleton(signedIn).AddSingleton(new BlocwerkSettings())
             .AddSingleton(new OwnSignOut(TimeProvider.System)).AddSingleton<NavigationManager>(navigation).AddSingleton<IComponentActivator>(cards)
             .AddSingleton(new OwnPasswordService(
                 h.CurrentUser, Substitute.For<IAccountReauthService>(), Substitute.For<IEmailVerificationService>(), passwords, h.DbContextFactory))
@@ -124,6 +126,7 @@ public sealed class PasswordCardOrderTests : IDisposable
         Fill(cards.Card!, "password", "correct-horse-1");
         Fill(cards.Card!, "confirm", "correct-horse-1");
         await renderer.Dispatcher.InvokeAsync(() => press(() => (Task)Member(cards.Card!, "SaveAsync").Invoke(cards.Card, null)!));
+        shownError = (string?)typeof(ProfilePasswordCard).GetField("error", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(cards.Card);
     }
 
     private static void Fill(ProfilePasswordCard card, string field, string value) =>

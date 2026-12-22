@@ -239,17 +239,17 @@ public partial class CurrentUserService : ICurrentUserService
         {
             if (image.LongLength > MaxAvatarBytes)
             {
-                throw new InvalidOperationException("Avatar image is too large (max 30 MB).");
+                throw new UserFacingException("Avatar image is too large (max 30 MB).");
             }
 
             if (string.IsNullOrEmpty(contentType) || !AllowedAvatarContentTypes.Contains(contentType))
             {
-                throw new InvalidOperationException("Avatar image must be a JPEG, PNG or WebP file.");
+                throw new UserFacingException("Avatar image must be a JPEG, PNG or WebP file.");
             }
 
             if (!AvatarImageSignature.Matches(image, contentType))
             {
-                throw new InvalidOperationException("That file is not the image type it says it is.");
+                throw new UserFacingException("That file is not the image type it says it is.");
             }
 
             // Downscale + re-encode server-side so avatars are stored small regardless of the source
@@ -279,7 +279,7 @@ public partial class CurrentUserService : ICurrentUserService
         // until a password exists so the account can never end up with 2FA but no first factor.
         if (!user.HasPassword)
         {
-            throw new InvalidOperationException("Set a password before enabling two-factor authentication.");
+            throw new UserFacingException("Set a password before enabling two-factor authentication.");
         }
 
         EnsureNotThrottled(user.Id, AccountProof.CurrentPassword);

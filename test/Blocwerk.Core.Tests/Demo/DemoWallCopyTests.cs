@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Demo;
@@ -93,7 +94,7 @@ public sealed class DemoWallCopyTests
         await DemoSourceScenario.SeedAsync(h);
         var result = await DemoSourceScenario.CopyAsync(h);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.CopyAsync(h, result.WallId));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.CopyAsync(h, Guid.NewGuid()));
+        await Assert.ThrowsAsync<UserFacingException>(() => DemoSourceScenario.CopyAsync(h, result.WallId));
+        await Assert.ThrowsAsync<UserFacingException>(() => DemoSourceScenario.CopyAsync(h, Guid.NewGuid()));
     }
 }

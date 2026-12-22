@@ -154,6 +154,7 @@ public sealed class ReportAndBlockMarkupTests
         where T : IComponent
     {
         var services = new ServiceCollection()
+            .AddLogging()
             .AddSingleton(Substitute.For<IContentReportService>())
             .AddSingleton(blocks ?? Substitute.For<IUserBlockService>())
             .AddSingleton(Substitute.For<IJSRuntime>())

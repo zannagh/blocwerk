@@ -55,7 +55,7 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, IBetaVideoStor
             var source = await SourceAsync(db, sourceWallId, ct);
             if (await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.IsDemo && w.DemoSourceWallId == sourceWallId, ct))
             {
-                throw new InvalidOperationException("This wall has a demo already: refresh it instead.");
+                throw new UserFacingException("This wall has a demo already: refresh it instead.");
             }
 
             var owner = DemoUsers.Create(DemoUsers.OwnerName);
@@ -108,8 +108,8 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, IBetaVideoStor
 
             await WallVersionLock.TakeAsync(db, demoWallId, ct);
             var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == demoWallId && w.IsDemo, ct)
-                       ?? throw new InvalidOperationException("The demo wall does not exist.");
-            var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new InvalidOperationException("The demo has no source wall."), ct);
+                       ?? throw new UserFacingException("The demo wall does not exist.");
+            var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new UserFacingException("The demo has no source wall."), ct);
             var clips = await ClipsOfDeletedBoulders.DeleteRowsAsync(db, db.Boulders.Where(b => b.WallId == wall.Id), logger, ct);
             var removed = await DemoWallClear.ClearAsync(db, wall.Id, wall.OwnerId, logger, ct);
 
@@ -138,8 +138,8 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, IBetaVideoStor
     private static async Task<Wall> SourceAsync(BlocwerkDbContext db, Guid sourceWallId, CancellationToken ct)
     {
         var source = await db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards().FirstOrDefaultAsync(w => w.Id == sourceWallId, ct)
-                     ?? throw new InvalidOperationException("The source wall does not exist.");
-        return source.IsDemo ? throw new InvalidOperationException("A demo wall is not copied into another demo.") : source;
+                     ?? throw new UserFacingException("The source wall does not exist.");
+        return source.IsDemo ? throw new UserFacingException("A demo wall is not copied into another demo.") : source;
     }
 
     /// <summary>Adds the content and saves it, under the caller's feed scope so no feed row is written per copied row.</summary>

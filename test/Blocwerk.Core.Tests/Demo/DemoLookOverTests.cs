@@ -5,6 +5,7 @@ using Blocwerk.Core.Assets;
 using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Demo;
@@ -120,10 +121,10 @@ public sealed class DemoLookOverTests
         var made = await demos.CreateAsync(h.WallId, CancellationToken.None);
 
         Task Save(DemoLookOverEdit edit) => demos.SaveLookOverAsync(made.WallId, [edit], CancellationToken.None);
-        await Assert.ThrowsAsync<ArgumentException>(() => Save(Rename("Draft", "X")));
-        await Assert.ThrowsAsync<ArgumentException>(() => Save(Rename("Crimp line", new string('x', 257))));
-        await Assert.ThrowsAsync<ArgumentException>(() => Save(new DemoLookOverEdit(DemoLookOverKind.BoulderName, "Crimp line", null, DemoPhotoChoice.LeaveOut)));
-        await Assert.ThrowsAsync<ArgumentException>(() => Save(new DemoLookOverEdit(DemoLookOverKind.PanelPhoto, "00", null, DemoPhotoChoice.LeaveOut)));
+        await Assert.ThrowsAsync<UserFacingException>(() => Save(Rename("Draft", "X")));
+        await Assert.ThrowsAsync<UserFacingException>(() => Save(Rename("Crimp line", new string('x', 257))));
+        await Assert.ThrowsAsync<UserFacingException>(() => Save(new DemoLookOverEdit(DemoLookOverKind.BoulderName, "Crimp line", null, DemoPhotoChoice.LeaveOut)));
+        await Assert.ThrowsAsync<UserFacingException>(() => Save(new DemoLookOverEdit(DemoLookOverKind.PanelPhoto, "00", null, DemoPhotoChoice.LeaveOut)));
 
         await using var db = h.CreateContext();
         Assert.False(await db.DemoLookOverChoices.AnyAsync());
@@ -134,7 +135,7 @@ public sealed class DemoLookOverTests
     {
         DemoLookOverItem Style(string name) => new(DemoLookOverKind.StyleName, name, null, DemoPhotoChoice.Keep, null, null);
 
-        var error = Assert.Throws<ArgumentException>(() => DemoLookOverRules.Check(
+        var error = Assert.Throws<UserFacingException>(() => DemoLookOverRules.Check(
             [Style("Anna's crimps"), Style("Pinches")],
             [new DemoLookOverEdit(DemoLookOverKind.StyleName, "Anna's crimps", "pinches", DemoPhotoChoice.Keep)]));
         Assert.Contains("styles", error.Message);

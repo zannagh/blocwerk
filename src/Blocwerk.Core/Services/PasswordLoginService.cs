@@ -49,19 +49,19 @@ public partial class PasswordLoginService : IPasswordLoginService
         var username = (loginUsername ?? string.Empty).Trim();
         if (!IsValidUsername(username))
         {
-            throw new InvalidOperationException(
+            throw new UserFacingException(
                 "Choose a username of 3–64 characters using letters, digits, dot, underscore or hyphen.");
         }
 
         if (string.IsNullOrEmpty(password) || password.Length < MinPasswordLength)
         {
-            throw new InvalidOperationException($"Password must be at least {MinPasswordLength} characters.");
+            throw new UserFacingException($"Password must be at least {MinPasswordLength} characters.");
         }
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
         var dbUser = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId)
-                     ?? throw new InvalidOperationException("User not found.");
+                     ?? throw new UserFacingException("User not found.");
 
         // Step-up re-auth: changing an EXISTING password requires proving the current one, so a hijacked
         // session (or a walked-away device) can't silently take over the password credential. A first one
@@ -85,7 +85,7 @@ public partial class PasswordLoginService : IPasswordLoginService
                            && u.LoginUsername.ToLower() == normalized);
         if (taken)
         {
-            throw new InvalidOperationException("That username is already taken. Please choose another.");
+            throw new UserFacingException("That username is already taken. Please choose another.");
         }
 
         if (dbUser.HasPassword)
@@ -244,7 +244,7 @@ public partial class PasswordLoginService : IPasswordLoginService
     {
         if (string.IsNullOrEmpty(newPassword) || newPassword.Length < MinPasswordLength)
         {
-            throw new InvalidOperationException($"Password must be at least {MinPasswordLength} characters.");
+            throw new UserFacingException($"Password must be at least {MinPasswordLength} characters.");
         }
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
@@ -256,7 +256,7 @@ public partial class PasswordLoginService : IPasswordLoginService
         KioskGuard.EnsureNotKiosk(kioskContext, dbContext, "Resetting a password");
 
         var dbUser = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId)
-                     ?? throw new InvalidOperationException("User not found.");
+                     ?? throw new UserFacingException("User not found.");
 
         // No step-up here: the verified reset code is itself the proof of control. Only the password hash
         // changes — the lockout counters are left to the login lockout service, unchanged.

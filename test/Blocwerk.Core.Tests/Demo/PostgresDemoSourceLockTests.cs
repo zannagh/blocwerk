@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.ScanImport.Viewer;
 
 namespace Blocwerk.Core.Tests.Demo;
@@ -26,7 +27,7 @@ public class PostgresDemoSourceLockTests
         await DemoSourceScenario.CopyAsync(h);
 
         await PostgresWallLockAssert.WaitsForTheWallAsync(
-            h, h.WallId, () => Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.CopyAsync(h)));
+            h, h.WallId, () => Assert.ThrowsAsync<UserFacingException>(() => DemoSourceScenario.CopyAsync(h)));
     }
 
     [PostgresFact]
