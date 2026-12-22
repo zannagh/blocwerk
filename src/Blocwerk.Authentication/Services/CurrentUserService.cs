@@ -432,7 +432,7 @@ public partial class CurrentUserService : ICurrentUserService
     {
         if (_throttle.IsBlocked(userId, proof))
         {
-            throw new InvalidOperationException("Too many wrong attempts. Please wait 15 minutes and try again.");
+            throw new UserFacingException("Too many wrong attempts. Please wait 15 minutes and try again.");
         }
     }
 

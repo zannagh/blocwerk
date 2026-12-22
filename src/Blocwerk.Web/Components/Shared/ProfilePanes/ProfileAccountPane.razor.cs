@@ -227,7 +227,7 @@ public partial class ProfileAccountPane
                 totpError = "That code didn't match. Check your app's time and try again.";
             }
         }
-        catch (InvalidOperationException ex)
+        catch (UserFacingException ex)
         {
             totpError = ex.Message;
         }
