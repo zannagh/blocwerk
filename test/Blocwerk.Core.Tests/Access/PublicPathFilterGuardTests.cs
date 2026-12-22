@@ -63,6 +63,10 @@ public sealed class PublicPathFilterGuardTests
         // Not a read either: the owner's own change of the flag, by wall id and owner id, in the owner's transaction.
         "src/Blocwerk.Core/Access/PublicWalls.cs: var changed = await db.Walls.IgnoreQueryFilters()",
 
+        // The ids of a gym's walls, to note in their logs that they are public again; in the app admin's transaction that
+        // shows the gym, on the gym service's context, never a public reader's.
+        "src/Blocwerk.Core/Access/PublicWalls.cs: var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);",
+
         // Whether a wall is public by its flag, also while it is updated: a yes or no, no row leaves. Asked for people who
         // came by a link, a visitor link or the feed, on the request's own context, to show them less, never more.
         "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().MadePublic().AnyAsync(w => w.Id == wallId && !w.IsDemo);",
