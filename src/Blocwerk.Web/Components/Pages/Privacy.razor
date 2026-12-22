@@ -144,13 +144,56 @@
 
     <h2>Photos, scans and captures of walls</h2>
     <p>
-        Wall and panel photos are uploaded by wall admins and processed on the server to detect
-        holds. They are pictures of a climbing wall, but people can end up in them. If you appear in
+        Wall and panel photos are uploaded by wall admins and processed to detect holds, on the server or on another
+        computer (see below). They are pictures of a climbing wall, but people can end up in them. If you appear in
         a wall photo and want it removed, contact the wall's admin or us at @BlocwerkContact.Email.
     </p>
     <p>
         A wall scan or capture uploaded from the app stores, with its photos and point cloud, the device
         model and the app version it was made with, so we can tell which device produced which result.
+    </p>
+
+    <h3>Other computers that process photos and scans</h3>
+    <p>
+        Finding holds, building the 3D view and reading a scan need a strong graphics card, which the server does not
+        have. So other computers, called <strong>runners</strong>, can take over this work. They fetch the files, work on
+        them and send the result back. A runner can be:
+    </p>
+    <ul>
+        <li>
+            <strong>a wall's own runner</strong>, a computer that a wall admin connected. It also works for the other walls
+            this person owns;
+        </li>
+        <li>
+            <strong>a shared runner</strong>, a computer that somebody else owns and an administrator of this server offers to
+            other walls. It gets a wall's photos only after an admin of that wall approved it. If the administrator owns it,
+            it may also process a wall's scans, and that needs no approval;
+        </li>
+        <li>
+            <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans. It works for every wall
+            whose admins have not turned it off, and only when the wall has no other runner that can do the job. The other kind finds
+            holds and their shapes in photos. It works for every wall and cannot be turned off for one.
+        </li>
+    </ul>
+    <p>
+        <strong>What a runner gets:</strong> for a 3D view, the photos and video frames of the capture, where the camera stood
+        and the shape of the wall; to find holds, the photos of the wall. For a scan it gets everything the app uploaded: video,
+        photos, depth and motion data, the device model, the app and system version and the time of the scan, and also
+        the internal number of the account that started the job. It does not get your name or your e-mail address. The name of the
+        wall or of its parts can be included.
+    </p>
+    <p>
+        People who are in a photo or video are not made unrecognisable before a runner gets it. Details such as the
+        place are removed from capture photos when they are uploaded, but not from the files of a scan.
+    </p>
+    <p>
+        <strong>How long a runner keeps the files:</strong> our software deletes them when the job is done. After a failed
+        or interrupted job they can stay on that computer longer: the photos of a 3D view until the runner is started again, a scan
+        until somebody deletes it. We cannot check what the owner of a wall's own or a shared runner does with the files.
+    </p>
+    <p>
+        <strong>What a wall admin can choose:</strong> in the wall's settings, under "3D runners", they can connect their own
+        runner, approve or refuse shared ones, and turn off this server's 3D runner for the wall.
     </p>
     <p>
         <strong>Wall Training</strong> (only for accounts an administrator has enabled it for): photos submitted to help
@@ -491,6 +534,10 @@
         <li>
             <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
             availability; both act as processors under a data processing agreement.
+        </li>
+        <li>
+            <strong>Owners of runners</strong> &mdash; people whose computers process photos and scans of a wall, see "Other
+            computers that process photos and scans"
         </li>
     </ul>
     <p>
