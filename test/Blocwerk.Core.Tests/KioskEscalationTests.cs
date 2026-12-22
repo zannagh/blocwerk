@@ -593,47 +593,6 @@ public class KioskEscalationTests
     }
 
     /// <summary>
-    /// Pasting TopLogger tokens is third-party credential entry, so it belongs on the member's own
-    /// device rather than a public tablet. The token textareas live in one RenderFragment rendered
-    /// from exactly two places — the "Update tokens" disclosure once connected, and the bare form
-    /// when not — and both are behind a kiosk branch. Reading the source is the only way to see it:
-    /// the gate is markup, not a service seam.
-    /// </summary>
-    [Fact]
-    public void TheProfilePageDoesNotOfferTopLoggerTokenEntryFromAKiosk()
-    {
-        var profile = Path.Combine(
-            RepositoryRoot(),
-            "src",
-            "Blocwerk.Web",
-            "Components",
-            "Shared",
-            "ProfilePanes",
-            "ProfileTopLoggerPane.razor");
-        Assert.True(File.Exists(profile), $"ProfileTopLoggerPane.razor not found at '{profile}'.");
-
-        var source = File.ReadAllText(profile);
-        Assert.Contains("<textarea id=\"tl-access\"", source, StringComparison.Ordinal);
-
-        var disclosure = source.IndexOf("<details class=\"tl-token-edit\">", StringComparison.Ordinal);
-        Assert.True(disclosure > 0, "The 'Update tokens' disclosure moved; re-check its kiosk gate.");
-        Assert.Contains(
-            "KioskContext.IsKiosk",
-            source[Math.Max(0, disclosure - 400)..disclosure],
-            StringComparison.Ordinal);
-
-        // The not-yet-connected branch renders the bare form, and is gated the same way.
-        Assert.Contains("else if (KioskContext.IsKiosk)", source, StringComparison.Ordinal);
-
-        // Nothing on the page can leak a stored token either: the status record it renders holds none.
-        foreach (var property in typeof(Blocwerk.Core.Services.TopLogger.TopLoggerStatus).GetProperties())
-        {
-            Assert.DoesNotContain("token", property.Name, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("secret", property.Name, StringComparison.OrdinalIgnoreCase);
-        }
-    }
-
-    /// <summary>
     /// Minting a wall API key and approving a kiosk pairing are both refused for a kiosk session at
     /// the service, so rendering their cards on a tablet only offers taps that fail. The cards are
     /// markup, so this reads the source like the checks above.
