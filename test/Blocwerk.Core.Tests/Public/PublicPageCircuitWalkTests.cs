@@ -5,6 +5,7 @@ using System.Net;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Public;
 using Blocwerk.Web.Access;
 using Blocwerk.Web.Components.Pages.Walls;
 using Blocwerk.Web.Endpoints;
@@ -101,6 +102,9 @@ public sealed class PublicPageCircuitWalkTests
         builder.Services.AddSingleton(PublicWallsSwitch.On);
         builder.Services.AddSingleton(new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, PublicWallsSwitch.On));
         builder.Services.AddSingleton(Substitute.For<IKioskContext>());
+        builder.Services.AddSingleton(w.Harness.RootContextFactory);
+        builder.Services.AddSingleton(VisitorContentWorld.Nobody());
+        builder.Services.AddScoped<PublicGuestReader>();
         builder.Services.AddSingleton(new PublicWallSet(TimeSpan.Zero));
         builder.Services.AddSingleton(limiter);
         var app = builder.Build();
