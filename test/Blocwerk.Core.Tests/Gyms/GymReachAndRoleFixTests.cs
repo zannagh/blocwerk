@@ -79,6 +79,12 @@ public sealed class GymReachAndRoleFixTests
         Assert.Empty(await gyms.MineAsync());
         await Assert.ThrowsAsync<InvalidOperationException>(() => gyms.WallsAsync(hidden));
 
+        // The gym service decides the same by itself, also when the account is handed to it.
+        var handed = GymKit.ServiceAs(h, suspended);
+        Assert.Null((await handed.GetAsync(open))!.MyRole);
+        Assert.Null(await handed.GetAsync(hidden));
+        Assert.Empty(await handed.MineAsync());
+
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => gyms.CreateAsync(GymKit.Draft));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => gyms.UpdateAsync(open, GymKit.Draft));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => gyms.MembersAsync(open));
