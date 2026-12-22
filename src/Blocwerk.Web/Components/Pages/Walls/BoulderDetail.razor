@@ -388,7 +388,7 @@ else
                permanent); don't offer the ascent buttons until it's published. *@
             @if (!_boulder.IsDraft)
             {
-                <BoulderAttemptBar BoulderId="_boulder.Id" />
+                <BoulderAttemptBar BoulderId="_boulder.Id" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" />
             }
         }
         else
@@ -402,7 +402,7 @@ else
                    signed-in bar above. *@
                 @if (!_boulder.IsDraft)
                 {
-                    <KioskAttemptPicker BoulderId="_boulder.Id" />
+                    <KioskAttemptPicker BoulderId="_boulder.Id" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" />
                 }
 
                 <div class="bw-anon-notice">
@@ -443,6 +443,7 @@ else
                     <div class="backdate-body">
                         <label class="backdate-label" for="bw-backdate">When did you climb it?</label>
                         <input id="bw-backdate" type="datetime-local" class="backdate-input" @bind="_backdateTime" />
+                        <LapPicker @key="_boulder.Id" @ref="_backdateLaps" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" OnServer="true" />
                         <div class="attempt-buttons">
                             <button type="button" class="attempt-btn try" @onclick="() => LogBackdated(AttemptType.Attempt)">Attempt</button>
                             <button type="button" class="attempt-btn send" @onclick="() => LogBackdated(AttemptType.Send)">Send</button>
@@ -731,6 +732,7 @@ else
     private RatingInfo _rating = new(null, 0, null);
 
     private DateTime _backdateTime = DateTime.Now;
+    private LapPicker? _backdateLaps;
 
     // A single busy lease held whenever any inline editor (name/grade or grade proposal) is open, so a
     // deploy can't recreate the container while that unsaved edit is on screen. Kept in lock-step with
@@ -1900,7 +1902,7 @@ else
     // is stored verbatim (offset zero) to preserve the chosen climb date.
     private Task LogBackdated(AttemptType type) => Guard(async () =>
     {
-        await PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime);
+        await PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime, _backdateLaps?.Laps);
         await LoadBoulder();
         if (_activityFeed != null)
         {

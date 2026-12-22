@@ -1,7 +1,6 @@
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Entities;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 
@@ -81,11 +80,10 @@ public static class ApiKeySurface
     }
 
     /// <summary>
-    /// Picks the scheme the policy scheme forwards a request to. Machine callers send the same
-    /// header shape as the SPA/JWT callers, so the <c>bwk_</c> prefix is what separates a
-    /// long-lived API key from a short-lived JWT — but an API key is only honoured on
-    /// <see cref="AllowedPrefixes"/>. Anywhere else it falls through to the cookie scheme, which
-    /// cannot be satisfied by a bearer token, so the request ends up anonymous.
+    /// Picks the scheme the policy scheme forwards a request to. A bearer is an API key or nothing, and
+    /// an API key is only honoured on <see cref="AllowedPrefixes"/>: there the API-key scheme judges
+    /// every bearer, and one that is no key ends in its 401. Anywhere else a bearer falls through to the
+    /// cookie scheme, which it cannot satisfy, so the request is whatever its cookie makes it.
     /// </summary>
     public static string SelectScheme(HttpContext context)
     {
@@ -99,15 +97,10 @@ public static class ApiKeySurface
         var bearer = authHeader["Bearer ".Length..].TrimStart();
 
         // A 3D runner key names a machine, never a user: it authenticates nothing here (the runner
-        // API checks it itself), so it must not reach the JWT handler either.
+        // API checks it itself).
         if (bearer.StartsWith(GpuRunner.TokenPrefix, StringComparison.Ordinal))
         {
             return CookieAuthenticationDefaults.AuthenticationScheme;
-        }
-
-        if (!bearer.StartsWith(ApiKey.TokenPrefix, StringComparison.Ordinal))
-        {
-            return JwtBearerDefaults.AuthenticationScheme;
         }
 
         return Covers(context.Request.Path)
