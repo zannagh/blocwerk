@@ -19,7 +19,8 @@ public sealed class UserSuspensionService(
     ICurrentUserService currentUser,
     ILogger<UserSuspensionService> logger,
     GpuJobQueue queue,
-    RecognitionQueue recognition) : IUserSuspensionService
+    RecognitionQueue recognition,
+    IAccountSessionStates? sessions = null) : IUserSuspensionService
 {
     /// <summary>The refusal of suspending one's own account.</summary>
     public const string SelfMessage = "You can't suspend your own account.";
@@ -47,6 +48,7 @@ public sealed class UserSuspensionService(
             {
                 target.SuspendedAt = DateTimeOffset.UtcNow;
                 await db.SaveChangesAsync(ct);
+                sessions?.Forget(target.Id);
                 logger.LogWarning("User {UserId} suspended by {AdminId}", target.Id, actor);
             }
         }
@@ -66,6 +68,7 @@ public sealed class UserSuspensionService(
             {
                 target.SuspendedAt = null;
                 await db.SaveChangesAsync(ct);
+                sessions?.Forget(target.Id);
                 logger.LogWarning("User {UserId} unsuspended by {AdminId}", target.Id, actor);
             }
         }

@@ -41,6 +41,12 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
     public const string WhoAmIPath = "/test/whoami";
     public const string LogoutTicketPath = "/test/logout-ticket";
 
+    /// <summary>Ends every browser session of the caller, as the button on the profile does.</summary>
+    public const string EndEverywherePath = "/test/end-everywhere";
+
+    /// <summary>Whether the request is signed in, without ever loading the account.</summary>
+    public const string HasSessionPath = "/test/has-session";
+
     /// <summary>The client secret every provider is configured with.</summary>
     public const string ClientSecret = "not-a-secret";
 
@@ -58,6 +64,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
     public TestDbContextFactory Db { get; }
 
     public StubOAuthProviders Providers { get; } = new();
+
+    public ManualClock Clock { get; } = new(DateTimeOffset.UtcNow);
 
     public IAccountMergeService Merges { get; } = Substitute.For<IAccountMergeService>();
 
@@ -82,6 +90,9 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         await host.app.StartAsync();
         return host;
     }
+
+    /// <summary>What an account's sessions are judged by; a real merge or suspension drops it.</summary>
+    public IAccountSessionStates SessionStates => app.Services.GetRequiredService<IAccountSessionStates>();
 
     public TestBrowser NewBrowser() => new(app.GetTestServer().CreateHandler(), Origin);
 
@@ -140,7 +151,18 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
             sp.GetRequiredService<ITotpService>(),
             accessor: sp.GetRequiredService<IHttpContextAccessor>(),
             kioskContext: kiosk));
-        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
+        services.AddSingleton<TimeProvider>(Clock);
+        services.AddSingleton<RootDbContextFactory>(new TestRootDbContextFactory(Db.ConnectionString));
+        services.AddSingleton<IAccountSessionStates, AccountSessionStates>();
+        services.AddSingleton<BrowserSessionCheck>();
+        services.AddSingleton(Substitute.For<IApiKeySessionContext>());
+        services.AddScoped<ISignOutEverywhereService, SignOutEverywhereService>();
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+        {
+            BrowserSessionStart.Configure(options);
+            BrowserSessionValidator.Configure(options);
+            SignOutReason.Configure(options);
+        });
         services.AddAuthorization();
         services.AddAntiforgery();
         services.AddControllersWithViews().ConfigureApplicationPartManager(parts =>
@@ -172,6 +194,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         web.MapGet(AntiforgeryPath, (IAntiforgery antiforgery, HttpContext http) =>
             $"token={antiforgery.GetAndStoreTokens(http).RequestToken}");
         web.MapGet(LogoutTicketPath, (LogoutTicket tickets, HttpContext http) => tickets.LogoutPathFor(http.User));
+        web.MapGet(EndEverywherePath, (ISignOutEverywhereService sessions, HttpContext http) => sessions.EndAllAsync(http.RequestAborted));
+        web.MapGet(HasSessionPath, (HttpContext http) => http.User.Identity?.IsAuthenticated == true ? "yes" : "no");
         web.MapGet(WhoAmIPath, async (ICurrentUserService users) =>
         {
             try
