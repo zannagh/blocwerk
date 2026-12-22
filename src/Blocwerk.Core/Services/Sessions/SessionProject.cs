@@ -4,4 +4,4 @@
 namespace Blocwerk.Core.Services.Sessions;
 
 /// <summary>The boulder a session is about today, as the session page shows it.</summary>
-public sealed record SessionProject(Guid BoulderId, Guid WallId, string Name, string? Grade);
+public sealed record SessionProject(Guid BoulderId, Guid WallId, string Name, string? Grade, List<string>? LapGrades = null);
