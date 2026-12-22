@@ -26,6 +26,7 @@ public class InsideCarriedHoldServiceTests
     private const string Purple = """{"version":1,"l":130,"a":139,"b":111}""";
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ADetectionInsideARefoundHold_IsDiscardedAsInsideIt(bool postgres)
@@ -43,6 +44,7 @@ public class InsideCarriedHoldServiceTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ADiscardedDetection_OutlivesTheApply_AsALookOverFindingThatCanStillBeAdded(bool postgres)
@@ -65,6 +67,7 @@ public class InsideCarriedHoldServiceTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ADetectionInsideAnOldHoldCarriedByTheWarp_IsDiscarded_WhileTheOldHoldStillShows(bool postgres)
@@ -80,6 +83,7 @@ public class InsideCarriedHoldServiceTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ADetectionWhereTheOldHoldNoLongerShows_IsWhatIsThereNow_AndStays(bool postgres)
@@ -96,6 +100,7 @@ public class InsideCarriedHoldServiceTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ADetectionOfAnotherColourInsideAnOldHold_IsKept_AndTheOldHoldRecordedAsReplaced(bool postgres)

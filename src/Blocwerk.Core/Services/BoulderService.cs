@@ -276,6 +276,7 @@ public partial class BoulderService : IBoulderService
     private readonly IKioskKeyValidator? _kioskKeyValidator;
     private readonly KioskAnonymousSettingThrottle? _kioskThrottle;
     private readonly IPushNotificationService? _pushNotificationService;
+    private readonly IBetaVideoStorage? clipStorage;
 
     /// <summary>Creates the service.</summary>
     /// <remarks>
@@ -299,8 +300,10 @@ public partial class BoulderService : IBoulderService
         IKioskContext? kioskContext = null,
         IKioskKeyValidator? kioskKeyValidator = null,
         KioskAnonymousSettingThrottle? kioskThrottle = null,
-        IPushNotificationService? pushNotificationService = null)
+        IPushNotificationService? pushNotificationService = null,
+        IBetaVideoStorage? clipStorage = null)
     {
+        this.clipStorage = clipStorage;
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
         _activityLogService = activityLogService;
@@ -1090,6 +1093,8 @@ public partial class BoulderService : IBoulderService
                 throw new UserFacingException(CreatorOrAdminRevisionMessage);
             }
 
+            // A form that only switched the scale sends 6A as "V2", which alone would be read as 5+.
+            (grade, lapGrades) = (GradeScale.KeepStored(grade, boulder.Grade), LapGrades.KeepStored(lapGrades, boulder.LapGrades));
             (grade, lapGrades) = await SettleInBetweenAsync(db, boulder.WallId, boulderId, (grade, lapGrades), filledInEarlier);
             if (!boulder.IsHistoric && !boulder.IsDraft)
             {
@@ -1328,7 +1333,7 @@ public partial class BoulderService : IBoulderService
             }
 
             db.Boulders.Remove(boulder);
-            await db.SaveChangesAsync();
+            await ClipsOfDeletedBoulders.SaveAsync(db, clipStorage, _logger);
             BlocwerkMetrics.RecordBoulderDeleted(boulder.WallId);
             _logger.LogInformation(
                 "Boulder {BoulderId} deleted from wall {WallId} by {UserId}",

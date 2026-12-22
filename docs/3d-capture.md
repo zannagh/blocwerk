@@ -378,6 +378,9 @@ GPU machine with that key instead of a `bwr_…` key. The machine stays outside 
   idle, able, within its download size, and not one that just failed the job). A scan goes to it as the installation's
   fallback, a peer of a site admin's shared runner: only while no own runner of the wall that processes scans is online,
   not paused and idle, and a create scan only if it advertises `process-scan-create`.
+- **Recognition.** It also takes recognition jobs (finding holds and their shapes in photos) of the kinds it advertises and
+  within its memory budget, again last: only while neither the recognition instance runner nor one of the wall's own or
+  approved shared runners could take the job now. The instance runner counts as busy while one of its processes holds a job.
 - **Opt-out.** A wall admin can keep it away from one wall: the wall's **3D runners** card → *Never use this server's
   own runner for this wall* (companion API: `deploymentRunnerOptOut` in `PATCH /api/v1/walls/{w}/settings`). Off by
   default, so the runner serves every wall. Turning it on takes effect at the runner's next call: a job of that wall it

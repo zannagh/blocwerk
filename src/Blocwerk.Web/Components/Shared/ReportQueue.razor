@@ -50,7 +50,7 @@
                 @if (report.Status == ReportStatus.Open)
                 {
                     <div class="report-actions">
-                        @if (report.TargetKind == ReportTargetKind.Boulder)
+                        @if (report is { TargetKind: ReportTargetKind.Boulder, InSection: false })
                         {
                             <a class="btn-secondary" href="/walls/@report.WallId/boulders/@report.TargetId">Open boulder</a>
                             <a class="btn-secondary" href="/walls/@report.WallId/boulders/@report.TargetId/revise">Edit boulder</a>
@@ -60,7 +60,7 @@
                             <a class="btn-secondary" href="/gyms/@gymId">Open gym</a>
                         }
                         <button type="button" class="btn-secondary" disabled="@busy"
-                                @onclick="() => RemoveAsync(report)">@ReportText.RemoveLabel(report.TargetKind)</button>
+                                @onclick="() => RemoveAsync(report)">@ReportText.RemoveLabel(report.TargetKind, report.InSection)</button>
                         <button type="button" class="btn-secondary" disabled="@busy"
                                 @onclick="() => DismissAsync(report)">Dismiss</button>
                         @if (WallId is { } wallId && report.TargetUserId is { } memberId && memberId != WallOwnerId)

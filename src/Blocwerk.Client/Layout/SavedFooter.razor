@@ -12,8 +12,10 @@
 }
 
 @code {
+    // After a clear that left something, "nothing saved" would contradict the message under the button.
     private string SavedText => Store.Walls.Count switch
     {
+        0 when Store.Cleared is not (ClearResult.None or ClearResult.Cleared) => "No walls saved on this device",
         0 => "Nothing saved on this device",
         1 => "1 wall saved on this device",
         var n => $"{n} walls saved on this device",

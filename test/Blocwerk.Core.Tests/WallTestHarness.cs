@@ -69,15 +69,15 @@ public sealed class WallTestHarness : IDisposable
         HoldDetection = Substitute.For<IHoldDetectionService>();
         ImageAlignment = Substitute.For<IImageAlignmentService>();
 
-        WallService = new WallService(DbContextFactory, CurrentUser, HoldDetection, ActivityLog, NullLogger<WallService>.Instance);
-        BoulderService = new BoulderService(DbContextFactory, CurrentUser, ActivityLog, NullLogger<BoulderService>.Instance);
+        var betaSettings = new BlocwerkSettings();
+        betaSettings.BetaVideo.StoragePath = betaVideoDir;
+        BetaStorage = new FileSystemBetaVideoStorage(betaSettings);
+        WallService = new WallService(DbContextFactory, CurrentUser, HoldDetection, ActivityLog, NullLogger<WallService>.Instance, clipStorage: BetaStorage);
+        BoulderService = new BoulderService(DbContextFactory, CurrentUser, ActivityLog, NullLogger<BoulderService>.Instance, clipStorage: BetaStorage);
         AttemptService = new AttemptService(DbContextFactory, CurrentUser, NullLogger<AttemptService>.Instance);
         FeedbackService = new BoulderFeedbackService(DbContextFactory, CurrentUser, NullLogger<BoulderFeedbackService>.Instance);
         SegmentService = new WallSegmentService(DbContextFactory, CurrentUser, NullLogger<WallSegmentService>.Instance);
         SessionService = new Blocwerk.Core.Services.SessionService(DbContextFactory, CurrentUser, NullLogger<Blocwerk.Core.Services.SessionService>.Instance);
-        var betaSettings = new BlocwerkSettings();
-        betaSettings.BetaVideo.StoragePath = betaVideoDir;
-        BetaStorage = new FileSystemBetaVideoStorage(betaSettings);
         NormalizationSignal = new BetaVideoNormalizationSignal();
         BetaVideoService = new BetaVideoService(
             DbContextFactory, CurrentUser, ActivityLog, BetaStorage, NullLogger<BetaVideoService>.Instance,
@@ -279,9 +279,12 @@ public sealed class TestDbContextFactory : IDbContextFactory<BlocwerkDbContext>
     /// <summary>Stamps every context of this factory as made in an anonymous request, as the app's factory does once the request is marked.</summary>
     public bool AnonymousRequest { get; set; }
 
+    /// <summary>Gets or sets the interceptors every context of this factory carries besides the context's own, none unless a test attaches the app's.</summary>
+    public Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] Interceptors { get; set; } = [];
+
     public BlocwerkDbContext CreateDbContext()
     {
-        var context = TestDb.Create(connectionString);
+        var context = TestDb.Create(connectionString, Interceptors);
         context.HiddenAccountIds = HiddenAccountIds;
         context.AnonymousRequest = AnonymousRequest;
         return context;

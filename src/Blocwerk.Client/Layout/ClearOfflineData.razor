@@ -1,10 +1,31 @@
+@implements IDisposable
 @inject ClientStore Store
 @* "Clear offline data" inside the client (client-store.js clear(), not asset-clear.js's: that one needs Web's
-   bwAssetCache and is a silent no-op here). *@
+   bwAssetCache and is a silent no-op here). What came of it is the store's: another state draws another button. *@
 <button type="button" class="bw-client-clear" disabled="@busy" @onclick="ClearAsync">@(busy ? "Clearing…" : "Clear offline data")</button>
+@if (Message is { } message)
+{
+    <p class="bw-client-clear-failed" role="alert">@message</p>
+}
 
 @code {
     private bool busy;
+
+    private string? Message => Store.Cleared switch
+    {
+        ClearResult.Failed => "Some offline data is still on this device. Please try again.",
+        ClearResult.Reopen => "Some offline data may still be on this device. Close Blocwerk, open it again and clear once more.",
+        ClearResult.Slow => "Clearing is taking longer than usual. If this message stays, close Blocwerk, open it again and clear once more.",
+        _ => null,
+    };
+
+    /// <inheritdoc />
+    public void Dispose() => Store.Changed -= OnChanged;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Store.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
 
     private async Task ClearAsync()
     {

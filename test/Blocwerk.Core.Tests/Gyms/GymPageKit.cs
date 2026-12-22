@@ -7,6 +7,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
@@ -38,7 +39,7 @@ internal sealed class GymPageKit : IComponentActivator
     /// <summary>Renders <typeparamref name="TPage"/> at <paramref name="path"/> as <paramref name="who"/>.</summary>
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
-        IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null)
+        IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -49,12 +50,20 @@ internal sealed class GymPageKit : IComponentActivator
 
         publicWalls ??= PublicWallsSwitch.On;
         var kit = new GymPageKit(path);
+        var climber = who is null ? null : new ClimberKit(h, who);
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton(current).AddSingleton<IComponentActivator>(kit)
             .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
             .AddSingleton(requests ?? (who is null ? Substitute.For<IGymRequestService>() : GymKit.RequestsAs(h, who)))
             .AddSingleton<IGymHandOverService>(_ => GymKit.HandOversAs(h, who!))
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
+            .AddSingleton(boulders ?? new SectionBoulderService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionBoulderService>.Instance))
+            .AddSingleton<IAttemptService>(new AttemptService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<AttemptService>.Instance))
+            .AddSingleton<IBoulderFeedbackService>(new BoulderFeedbackService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<BoulderFeedbackService>.Instance))
+            .AddSingleton<IGradeVoteService>(new GradeVoteService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GradeVoteService>.Instance))
+            .AddSingleton<RootDbContextFactory>(h.RootContextFactory)
+            .AddSingleton(climber?.Comments as ICommentService ?? Substitute.For<ICommentService>())
+            .AddSingleton(climber?.Videos as IBetaVideoService ?? Substitute.For<IBetaVideoService>())
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory).AddSingleton(walls ?? Substitute.For<IWallService>())
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
@@ -98,6 +107,8 @@ internal sealed class GymPageKit : IComponentActivator
         public SiteNavigation(string path) => Initialize("http://localhost/", "http://localhost/" + path);
 
         protected override void NavigateToCore(string uri, bool forceLoad) => Uri = ToAbsoluteUri(uri).ToString();
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) => NavigateToCore(uri, options.ForceLoad);
     }
 
     private static void Collect(object? value, int depth, List<string> found)

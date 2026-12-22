@@ -122,10 +122,16 @@ public class Wall
 
     /// <summary>
     /// When true, the deployment's own 3D runner (<see cref="RunnerScope.Deployment"/>) never works for THIS wall: no
-    /// scan, no photo-real view, no other 3D job. <b>Default false</b>: the deployment runner serves every wall, after
+    /// scan, no photo-real view, no other 3D job, no recognition of its photos. <b>Default false</b>: the deployment runner serves every wall, after
     /// the wall's own and approved shared runners. Only a wall admin can change it.
     /// </summary>
     public bool DeploymentRunnerOptOut { get; set; }
+
+    /// <summary>
+    /// When the wall's admins were told that the deployment's own runner works on its photos, or null while it never took
+    /// such a job. Set once, by the recognition queue.
+    /// </summary>
+    public DateTimeOffset? DeploymentRunnerNoticeAt { get; set; }
 
     /// <summary>
     /// True for the instance's demo wall: an anonymised wall anyone may read through its share token, which
@@ -155,7 +161,14 @@ public class Wall
     public Guid? DemoSourceWallId { get; set; }
 
     /// <summary>
-    /// The gym this wall is a spray wall of; null on a home wall. The gym's admins and moderators hold the same role on
+    /// Whether this is a wall or a section of a gym, which only shares the table with them. <b>Default a wall.</b> A
+    /// section always has a gym, its owner is the gym's owner, and <see cref="IsActive"/> says whether it is archived.
+    /// Set once, by <c>GymSectionService</c>.
+    /// </summary>
+    public WallKind Kind { get; set; }
+
+    /// <summary>
+    /// The gym this wall is a spray wall of, or a section of (<see cref="Kind"/>); null on a home wall. The gym's admins and moderators hold the same role on
     /// the wall (<c>GymWallAccess</c>), and the wall is public whatever <see cref="IsPublic"/> says (<c>PublicWalls</c>).
     /// </summary>
     public Guid? GymId { get; set; }

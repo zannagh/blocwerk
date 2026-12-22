@@ -97,10 +97,6 @@ web:
     # only through its proxy).
     BLOCWERK__PUBLICWALLS__ENABLED: "false"
     BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY: "false"
-    # TopLogger import (unofficial API; TopLogger could block accounts): off | on | listed (only the comma-separated
-    # user ids in TOPLOGGER__USERS). docs/toplogger.md.
-    TOPLOGGER__MODE: "off"
-    TOPLOGGER__USERS: ""
     # API-key browser login for automation: enable only temporarily.
     BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: "false"
     BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ""

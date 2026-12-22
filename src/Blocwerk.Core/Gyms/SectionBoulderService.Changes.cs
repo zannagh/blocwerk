@@ -1,0 +1,221 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
+using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Gyms;
+
+/// <summary>Adding, changing and archiving.</summary>
+public sealed partial class SectionBoulderService
+{
+    /// <summary>The longest name.</summary>
+    public const int NameMaxLength = 64;
+
+    /// <summary>The most boulders that stand in one section at a time.</summary>
+    public const int MaxStanding = 300;
+
+    /// <summary>The refusal for anybody who may not, and for a section or boulder that is not there or closed.</summary>
+    public const string NotAllowed = "You can't change the boulders of this section.";
+
+    /// <summary>The refusal of a grade that is in no scale.</summary>
+    public const string GradeMessage = "Please pick a grade.";
+
+    /// <summary>The refusal of a colour that is not offered.</summary>
+    public const string ColorMessage = "Please pick the colour of the holds.";
+
+    /// <summary>The refusal of a name over <see cref="NameMaxLength"/>.</summary>
+    public const string NameMessage = "A name can have at most 64 characters.";
+
+    /// <summary>The refusal of a rule over <see cref="Boulder.CustomRuleMaxLength"/>.</summary>
+    public const string RuleMessage = "A rule can have at most 200 characters.";
+
+    /// <summary>The refusal of a day that has not come yet.</summary>
+    public const string SetOnMessage = "The day it was set can't be in the future.";
+
+    /// <summary>The refusal over <see cref="MaxStanding"/>.</summary>
+    public const string FullMessage = "This section has as many boulders as it can have. Archive the ones that are gone first.";
+
+    /// <summary>The refusal of another grade by somebody who does not run the gym.</summary>
+    public const string GradeIsTheGymsMessage = "The gym's people decide the grade. You can say what it felt like once you logged it.";
+
+    /// <inheritdoc />
+    public async Task<SectionBoulderView> AddAsync(Guid sectionId, SectionBoulderInput input, CancellationToken ct = default)
+    {
+        var (db, user) = await OpenAsync(ct);
+        await using var held = db;
+        TermsGuard.EnsureAccepted(user, kiosk);
+        var gymId = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == sectionId && w.Kind == WallKind.Section).Select(w => w.GymId).FirstOrDefaultAsync(ct);
+        if (gymId is not { } gym
+            || !await GymClimberAccess.MayAddBouldersAsync(db, gym, user.Id, ct)
+            || !await GymClimberAccess.OpenAsync(db, sectionId, user.Id, SectionAccess.TakePart, ct))
+        {
+            throw new UnauthorizedAccessException(NotAllowed);
+        }
+
+        await SectionLimits.EnsureRoomAsync(db, user.Id, ActivityType.BoulderCreated, ct);
+        await EnsureNotFullAsync(db, sectionId, ct);
+        var boulder = new Boulder { WallId = sectionId, Name = string.Empty, CreatedByUserId = user.Id, PublishedAt = DateTimeOffset.UtcNow };
+        Fill(boulder, input);
+        boulder.Grade = Font(input.Grade);
+        db.Boulders.Add(boulder);
+
+        // The entry the daily limit counts, in the same save.
+        db.ActivityLog.Add(new ActivityLogEntry
+        {
+            WallId = sectionId, BoulderId = boulder.Id, UserId = user.Id, Type = ActivityType.BoulderCreated, Details = boulder.Name,
+        });
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Boulder {BoulderId} added to section {SectionId} by {UserId}", boulder.Id, sectionId, user.Id);
+        return View(boulder);
+    }
+
+    /// <inheritdoc />
+    public async Task<SectionBoulderView> EditAsync(Guid boulderId, SectionBoulderInput input, CancellationToken ct = default)
+    {
+        var (db, boulder, runs) = await ChangeAsync(boulderId, ct);
+        await using var held = db;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        Fill(boulder, input);
+        var before = boulder.Grade;
+        var grade = input.Grade is null ? before : Font(input.Grade, before);
+        if (!CountedGradeVote.SameGrade(before, grade))
+        {
+            boulder.Grade = runs ? grade : throw new UserFacingException(GradeIsTheGymsMessage);
+            await GradeVoteQuery.SettleChangedAsync(db, boulder, before, boulder.LapGrades);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return View(boulder);
+    }
+
+    /// <inheritdoc />
+    public async Task ArchiveAsync(Guid boulderId, CancellationToken ct = default)
+    {
+        var (db, boulder, _) = await ChangeAsync(boulderId, ct);
+        await using var held = db;
+        if (boulder.IsArchived)
+        {
+            return;
+        }
+
+        boulder.IsArchived = true;
+        boulder.ArchivedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> ResetAsync(Guid sectionId, CancellationToken ct = default)
+    {
+        var (db, user) = await OpenAsync(ct);
+        await using var held = db;
+        TermsGuard.EnsureAccepted(user, kiosk);
+        if (!await GymClimberAccess.OpenAsync(db, sectionId, user.Id, SectionAccess.Manage, ct))
+        {
+            throw new UnauthorizedAccessException(NotAllowed);
+        }
+
+        var section = await db.Walls.AsNoTracking().Where(w => w.Id == sectionId).Select(w => new { w.GymId, w.Name }).SingleAsync(ct);
+        var standing = await db.Boulders.Where(b => b.WallId == sectionId && !b.IsArchived).ToListAsync(ct);
+        if (standing.Count == 0)
+        {
+            return 0;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var boulder in standing)
+        {
+            boulder.IsArchived = true;
+            boulder.ArchivedAt = now;
+        }
+
+        var details = $"{standing.Count} boulders in {section.Name}";
+        db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = user.Id, Type = GymLogType.SectionReset, Details = details });
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Section {SectionId} reset by {UserId}: {Count} boulders archived", sectionId, user.Id, standing.Count);
+        return standing.Count;
+    }
+
+    // Everything but the grade. A boulder without a name is called by its colour, also when that changes; its grade stands
+    // beside the name wherever it is shown.
+    private static void Fill(Boulder boulder, SectionBoulderInput input)
+    {
+        if (!SectionColors.Keys.Contains(input.HoldColor))
+        {
+            throw new UserFacingException(ColorMessage);
+        }
+
+        // One day ahead is today further east.
+        if (input.SetOn > DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1))
+        {
+            throw new UserFacingException(SetOnMessage);
+        }
+
+        var name = input.Name?.Trim() ?? string.Empty;
+        if (name.Length > NameMaxLength)
+        {
+            throw new UserFacingException(NameMessage);
+        }
+
+        if (input.Rule?.Trim().Length > Boulder.CustomRuleMaxLength)
+        {
+            throw new UserFacingException(RuleMessage);
+        }
+
+        ProhibitedWordList.EnsureAllowedChange(name, boulder.Name);
+        var unnamed = name.Length == 0 || (boulder.HoldColor is { } old && name == SectionColors.Name(old));
+        boulder.CustomRule = BoulderCustomRule.Normalize(input.Rule, boulder.CustomRule);
+        boulder.Name = unnamed ? SectionColors.Name(input.HoldColor) : name;
+        boulder.HoldColor = input.HoldColor;
+        boulder.SetOn = input.SetOn;
+    }
+
+    // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A.
+    private static string Font(string? grade, string? stored = null) =>
+        GradeScale.FromLabel(grade, stored) is { } font && (font == stored || GradeScale.IsWhole(font)) ? font : throw new UserFacingException(GradeMessage);
+
+    private static async Task EnsureNotFullAsync(BlocwerkDbContext db, Guid sectionId, CancellationToken ct)
+    {
+        if (await db.Boulders.CountAsync(b => b.WallId == sectionId && !b.IsArchived, ct) >= MaxStanding)
+        {
+            throw new UserFacingException(FullMessage);
+        }
+    }
+
+    // The boulder, tracked, on a context opened for it: for the people who run the gym, and for whoever added it while they may add there.
+    private async Task<(BlocwerkDbContext Db, Boulder Boulder, bool RunsGym)> ChangeAsync(Guid boulderId, CancellationToken ct)
+    {
+        var (db, user) = await OpenAsync(ct);
+        try
+        {
+            if (await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.TakePart, ct))
+            {
+                var boulder = await db.Boulders.SingleAsync(b => b.Id == boulderId, ct);
+                var gymId = await db.Walls.Where(w => w.Id == boulder.WallId).Select(w => w.GymId).SingleAsync(ct);
+                var runs = await GymClimberAccess.RunsGymAsync(db, gymId!.Value, user.Id, ct);
+                var mayAdd = await GymClimberAccess.MayAddBouldersAsync(db, gymId.Value, user.Id, ct);
+                if (SectionBoulders.MayChange(boulder, boulder.CreatedByUserId == user.Id, runs, mayAdd))
+                {
+                    TermsGuard.EnsureAccepted(user, kiosk);
+                    return (db, boulder, runs);
+                }
+            }
+
+            throw new UnauthorizedAccessException(NotAllowed);
+        }
+        catch
+        {
+            await db.DisposeAsync();
+            throw;
+        }
+    }
+}

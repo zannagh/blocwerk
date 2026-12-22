@@ -15,7 +15,8 @@ public interface IBetaVideoService
 {
     /// <summary>
     /// Records a clip that has already been written to the beta-video store. The upload endpoint
-    /// streams and (if needed) transcodes the file, then calls this to create the row.
+    /// streams the file, then calls this to create the row. When it fails, it has deleted the file again, unless the row
+    /// was made after all: the caller never deletes it.
     /// </summary>
     Task<BetaVideoInfo> AddVideoFromFileAsync(
         Guid boulderId,
@@ -102,6 +103,7 @@ public partial class BetaVideoService : IBetaVideoService
     private readonly BetaVideoNormalizationSignal? normalizationSignal;
     private readonly Blocwerk.Core.Public.PublicVideoAccess? publicAccess;
     private readonly IKioskContext? kioskContext;
+    private readonly Gyms.SectionNames sectionNames;
 
     public BetaVideoService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -112,8 +114,10 @@ public partial class BetaVideoService : IBetaVideoService
         IPushNotificationService? pushNotificationService = null,
         BetaVideoNormalizationSignal? normalizationSignal = null,
         Blocwerk.Core.Public.PublicVideoAccess? publicAccess = null,
-        IKioskContext? kioskContext = null)
+        IKioskContext? kioskContext = null,
+        Gyms.SectionNames? sectionNames = null)
     {
+        this.sectionNames = sectionNames ?? new Gyms.SectionNames();
         this.publicAccess = publicAccess;
         this.kioskContext = kioskContext;
         this.dbContextFactory = dbContextFactory;
@@ -164,7 +168,7 @@ public partial class BetaVideoService : IBetaVideoService
 
             // Boulder has no query filter of its own (only Wall does), so membership is checked
             // explicitly here rather than being assumed from the read having succeeded.
-            await EnsureMemberAsync(db, boulder.WallId, user.Id);
+            await EnsureMemberAsync(db, boulderId, boulder.WallId, user.Id);
             TermsGuard.EnsureAccepted(user, kioskContext);
 
             var video = new BetaVideo
@@ -194,7 +198,7 @@ public partial class BetaVideoService : IBetaVideoService
                 "Beta video {VideoId} ({Bytes} bytes) added on boulder {BoulderId} by {UserId}",
                 video.Id, sizeBytes, boulderId, user.Id);
 
-            await activityLogService.LogAsync(boulder.WallId, boulderId, ActivityType.BetaVideoUploaded);
+            await LogUploadAsync(boulder.WallId, video);
 
             // After the commit: tell the boulder's setters + creator. Guarded internally, so it can
             // never break or block the upload.
@@ -219,6 +223,7 @@ public partial class BetaVideoService : IBetaVideoService
         catch (Exception ex)
         {
             op.Fail(ex);
+            await DropUnnamedAsync(storedName);
             throw;
         }
     }
@@ -253,15 +258,7 @@ public partial class BetaVideoService : IBetaVideoService
             throw;
         }
 
-        try
-        {
-            return await AddVideoFromFileAsync(boulderId, storedName, data.Length, contentType, thumbnail, fileName);
-        }
-        catch
-        {
-            storage.Delete(storedName);
-            throw;
-        }
+        return await AddVideoFromFileAsync(boulderId, storedName, data.Length, contentType, thumbnail, fileName);
     }
 
     public async Task<List<BetaVideoInfo>> GetVideosAsync(Guid boulderId)
@@ -272,6 +269,15 @@ public partial class BetaVideoService : IBetaVideoService
             // Same gate as the clip bytes: wall membership, decided by the wall query filter. The
             // list is metadata only, but it still names the people who uploaded.
             await using var db = await OpenReadableAsync(shareToken: null);
+            if (await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, SectionAccess.Read))
+            {
+                // The cast says who is left out, blocks included.
+                var section = await sectionNames.MeetAsync(db, boulderId, db.CurrentUserId);
+                var clips = await ProjectAsync(db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter])
+                    .Where(v => v.BoulderId == boulderId && section.Uploaders.Contains(v.UploadedByUserId))
+                    .InSectionFor(db.CurrentUserId), MemberOf(db));
+                return clips.ConvertAll(section.Show);
+            }
 
             return await ProjectAsync(db.BetaVideos
                 .Where(v => v.BoulderId == boulderId
@@ -375,7 +381,7 @@ public partial class BetaVideoService : IBetaVideoService
             }
 
             await using var db = await OpenReadableAsync(shareToken);
-            var meta = await AccessibleVideos(db, videoId, shareToken)
+            var meta = await (await SectionVideoAsync(db, videoId) ?? AccessibleVideos(db, videoId, shareToken))
                 .Select(v => new { v.EncodingStatus, v.HasHls })
                 .FirstOrDefaultAsync();
 
@@ -406,13 +412,13 @@ public partial class BetaVideoService : IBetaVideoService
             await using var db = await dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            // The uploader may always; anyone else as a moderator (ModerationRights).
+            // The uploader may always (in a gym's section not on a tablet); anyone else as a moderator (ModerationRights).
             var clip = await db.BetaVideos.IgnoreQueryFilters()
                 .Where(v => v.Id == videoId)
                 .Select(v => new { v.UploadedByUserId, v.BoulderId, v.Boulder.WallId })
                 .FirstOrDefaultAsync();
             var allowed = clip is not null
-                && (clip.UploadedByUserId == user.Id
+                && ((clip.UploadedByUserId == user.Id && !await ModerationRights.IsInSectionAsync(db, clip.WallId, CancellationToken.None))
                     || await ModerationRights.MayRemoveAsync(db, clip.WallId, clip.UploadedByUserId, user.Id, CancellationToken.None));
 
             // The bulk delete below is invisible to the guest guard, so it asks here (an app admin's removal is exempt).
@@ -466,7 +472,7 @@ public partial class BetaVideoService : IBetaVideoService
             throw new InvalidOperationException("Boulder not found");
         }
 
-        await EnsureMemberAsync(db, wallId.Value, user.Id);
+        await EnsureMemberAsync(db, boulderId, wallId.Value, user.Id);
         TermsGuard.EnsureAccepted(user, kioskContext);
     }
 
@@ -615,9 +621,15 @@ public partial class BetaVideoService : IBetaVideoService
     /// Beta clips are for wall members. The boulder table carries no query filter, so this is the
     /// only thing standing between a signed-in stranger and every boulder in the installation.
     /// </summary>
-    private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid wallId, Guid userId)
+    private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid boulderId, Guid wallId, Guid userId)
     {
         // A gym's admins and moderators run its walls without a member row.
+        if (await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, userId, SectionAccess.TakePart))
+        {
+            await Access.SectionLimits.EnsureRoomAsync(db, userId, ActivityType.BetaVideoUploaded);
+            return;
+        }
+
         var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == userId)
             || await Access.GymWallAccess.RoleAsync(db, wallId, userId) is not null;
         if (!isMember)

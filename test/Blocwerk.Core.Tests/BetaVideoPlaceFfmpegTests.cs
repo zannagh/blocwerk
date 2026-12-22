@@ -14,6 +14,7 @@ namespace Blocwerk.Core.Tests;
 /// The clean copy against real ffmpeg (skipped where it is not installed), on small files that carry a place in several
 /// spots. The bytes are searched, not only the tags ffprobe shows.
 /// </summary>
+[Trait("Needs", "ffmpeg")]
 public sealed class BetaVideoPlaceFfmpegTests : IDisposable
 {
     private const string Place = "+48.8583+002.2944/";

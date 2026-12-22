@@ -80,7 +80,7 @@ internal static partial class ApiDocsData
             "Device key only; the wall's owner and admins and administrators of the installation. 404 for a wall you are not a "
                 + "member of (unless you administer the installation), 403 { message } for a member without the role, 404 { message } for an unknown scan. "
                 + "Start with POST /api/walls/{wallId}/scans/{scanId}/process."),
-        new("DELETE", "/api/v1/walls/{wallId}", "Delete the wall for good, with its boulders, ascents and photos.",
+        new("DELETE", "/api/v1/walls/{wallId}", "Delete the wall for good, with its boulders, ascents, photos and beta videos.",
             [WallParam],
             "{\n  \"confirmName\": \"The Attic\"\n}",
             null,

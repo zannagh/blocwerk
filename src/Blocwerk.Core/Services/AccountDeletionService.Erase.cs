@@ -313,10 +313,19 @@ public partial class AccountDeletionService
 
         user.HomeWallId = null;
         user.HealthSyncSince = null;
+        user.TimeZoneId = null;
+
+        // Dates of what the person did. A tombstone may not sign in, whenever its sessions ended.
+        user.SessionsEndedAt = null;
+        user.TermsAcceptedAt = null;
+        user.SuspendedAt = null;
+        ResetChoices(user);
 
         // The consent goes with the person: a tombstone agrees to nothing.
         user.SharesInfoOnPublicWalls = false;
         user.SharedInfoBefore = false;
+        user.SharesInfoInGyms = false;
+        user.SharedInfoInGymsBefore = false;
         user.PublicWallNoticeSeenAt = null;
         user.PublicWallNoticeFirstSeenAt = null;
         user.DeletedAt = DateTimeOffset.UtcNow;

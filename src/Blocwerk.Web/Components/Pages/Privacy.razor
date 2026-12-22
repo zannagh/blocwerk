@@ -76,6 +76,15 @@
             <strong>Preferences</strong>: your home wall, preferred grade scale, progression window
             and grouping.
         </li>
+        <li>
+            <strong>When you last signed out everywhere or set a new password</strong>, if you did, so that every browser
+            signed in before that moment is signed out. Both also delete what we stored to send notifications to your browsers.
+        </li>
+        <li>
+            <strong>Your time zone</strong>, such as &ldquo;Europe/Berlin&rdquo;, as your browser or phone reports it, so
+            that your days start and end where you are. Only you see it, and a kiosk tablet never reports it.
+        </li>
+        <li><strong>When you agreed to the community rules</strong></li>
     </ul>
     <p>
         Legal basis: performing the service you asked for (Art. 6(1)(b) GDPR) for everything needed
@@ -90,7 +99,7 @@
         <li>Attempts you log (attempt, send, flash), with time and optional notes</li>
         <li>Comments, star ratings, grade votes, favourites and the boulders you mark as projects</li>
         <li>
-            Live climbing sessions (the first climb you log on a day starts one), with the boulder you picked as the day's
+            Live climbing sessions (the first climb you log on a wall on a day starts one), with the boulder you picked as the day's
             project and when you last said you are still climbing; hangboard sessions and pull-up sessions
         </li>
         <li>
@@ -107,7 +116,9 @@
     <p>
         Some of this is visible to other members of the walls you belong to: your name and avatar,
         your boulders and setter credits, your comments and ratings, your logged sends on a wall
-        leaderboard, and the wall activity log. A wall admin can also generate an anonymous share
+        leaderboard, your progression, and the wall activity log. Some notifications to them carry your
+        name: all members can get one when you join the wall or start a session on it yourself, and the setters of a boulder when
+        you comment on it, send it or add a video to it. A wall admin can also generate an anonymous share
         link that lets someone without an account view that wall and its activity.
     </p>
 
@@ -170,11 +181,17 @@
             it may also process a wall's scans, and that needs no approval;
         </li>
         <li>
-            <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans. It works for every wall
-            whose admins have not turned it off, whenever none of the wall's other runners is free: also when the wall's own
-            runner is busy or switched off. The other kind finds holds and their shapes in photos. It works for every wall and cannot be turned off for one.
+            <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans, and can also find holds
+            and their shapes in photos. It works for every wall whose admins have not turned it off, when the other runners are busy, cannot do a job or failed it: also when the wall's own
+            runner is busy or switched off. The other kind only finds holds and their shapes in photos. It works for every wall and cannot be turned off for one.
         </li>
     </ul>
+    <p>
+        If you connect a runner, we store the name you give it, what it tells us about its graphics card, memory, system and
+        software version, when it last asked for work, when it last took a job, and which of its jobs failed and why. The admins of the walls it works for
+        see it with your name. If it is shared, admins of other walls see it too. The administrators of this server see every
+        runner. Deleting your account deletes all of this.
+    </p>
     <p>
         <strong>What a runner gets:</strong> for a 3D view, the photos and video frames of the capture, where the camera stood
         and the shape of the wall; to find holds, the photos of the wall. For a scan it gets everything the app uploaded: video,
@@ -203,7 +220,10 @@
     <p>
         <strong>Wall Training</strong> (only for accounts an administrator has enabled it for): photos submitted to help
         train the hold detector are stored with the rights and credit text given for them and whether an
-        administrator approved them. Approved photos are exported to train the detector.
+        administrator approved them. An administrator downloads approved photos to train the detector. Deleting your
+        account deletes your photos on this server, but not the copies that were downloaded before. A short fingerprint of each
+        downloaded photo stays, so that we recognise similar photos. The photo cannot be made from it, and it does not lead
+        to you.
     </p>
 
     <h2>Kiosk mode (the tablet at the wall)</h2>
@@ -253,6 +273,10 @@
         Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.
         This works only on a server where the operator has switched public walls on.
         It is off unless the operator turns it on.
+    </p>
+    <p>
+        A gym's wall is public because it is in the gym, not by a switch of its owner. It stops being public when it is taken
+        out of the gym, or when the gym is hidden or deleted.
     </p>
     <p>
         Some things are public whatever anyone shares. The wall's name, description and photos are public, and so is
@@ -315,7 +339,7 @@
         The wall's own page also shows such a visitor what members get, as a preview. The settings of a wall admin are
         drawn greyed out and cannot be used; they show the wall's name, description, angle and its own boulder styles and
         hold types, and nothing else of the wall's settings. The member list names only members who share their info, and
-        says that others are not listed. The leaderboard is shown there only if the wall's owner switched it on for visitors, and climbs count on it from the next day on. Nobody's ratings, grade votes or notes
+        says that others are not listed. The leaderboard is shown there only if the wall's owner switched it on for visitors, never on a gym's wall, and climbs count on it from the next day on. Nobody's ratings, grade votes or notes
         on a climb are shown, and the buttons to log a climb are greyed out.
     </p>
     <p>
@@ -381,12 +405,38 @@
         you blanked.
     </p>
 
-    <h2>Suggesting a gym</h2>
+    <h2 id="gyms">Gyms</h2>
+    <p>
+        There is a setting of its own for gyms, <strong>Allow sharing my info in gyms</strong>. It is off until you turn it on,
+        also if you share your info on public walls. You find it under Profile &rarr; Account on the web. We store what you
+        chose, and whether it was ever on. It is for gyms with boulders of their own, which no gym here has yet. Once one has,
+        your name stands with your comments and videos there if you switched it on.
+    </p>
+    <p>
+        If you log a climb by grade, in a gym or without one, we store the grade, the result (attempt, send or flash), the time
+        and the gym. Only you see these climbs one by one. They count in your progression, which everybody who shares a wall
+        with you can open. If you are a member of a gym's wall, the people who run the gym can open it too. If the gym is deleted, your climbs stay, without the gym.
+    </p>
+    <p>
+        If you help run a gym, we store your role (admin or moderator) and since when you have it. The others who run the gym
+        and the administrators of this server see it with your name; the gym's page names nobody. We also keep a record of
+        what was done in a gym, by whom, to whom and when: roles given and taken, handing the gym over, hiding, showing or
+        deleting it, and taking a wall out. It holds account numbers, not names of people. It stays when you delete your
+        account; your number then leads to an account without a name. If you invite somebody to help, we store that you made
+        the invitation, until it is used, taken back or has run out.
+    </p>
+    <p>
+        Whoever added or suggested a gym is its maintainer, until an administrator of this server hands it to somebody else.
+        If the maintainer deletes their account, the gym passes to its longest-standing other admin. If there is none, the gym is
+        hidden: nobody else finds it, nothing can be logged in it and visitors can no longer see its walls, until an
+        administrator hands it to somebody or shows it again.
+    </p>
     <p>
         If you suggest a gym, we store what you wrote (its name, address and website, what you have to do with it and why it
         should be added), that it was you, and the answer. The operator and the other administrators of this server read it, nobody
-        else does. Approving it makes the gym public and you its maintainer. Deleting your account deletes your suggestions, but
-        cannot take back the e-mail about them; a gym that was added stays.
+        else does. Approving it makes the gym public and you its maintainer. A suggestion you take back is deleted within about an
+        hour, but not before it is a day old: until then it counts towards how many you can make in a day. Deleting your account deletes your suggestions, but
+        cannot take back the e-mail about them; a gym that was added stays, as described above.
     </p>
 
     <h2>Push notifications</h2>
@@ -398,15 +448,15 @@
         deleting the key of that device or your account.
     </p>
 
-    <h2>Importing from TopLogger</h2>
+    <h2>Climbs imported from TopLogger</h2>
     <p>
-        Where the operator has enabled it and you connect a TopLogger account, we store your TopLogger access and refresh tokens
-        <strong>encrypted at rest</strong>, your TopLogger user id, the time of the last sync and any
-        sync error. We then fetch and store your ascents from that service (climb name, gym, date,
-        grade, points) so they appear alongside your Blocwerk climbs. This is optional, based on your
-        consent (Art. 6(1)(a) GDPR), and disconnecting removes the connection.
-        <strong>TopLogger is a third party with its own privacy policy</strong>; connecting sends
-        requests to their servers.
+        Blocwerk used to import climbs from TopLogger. It no longer does, and sends TopLogger nothing. If you
+        used the import, the climbs it brought (climb name, gym, date, grade, points) are still stored and appear
+        alongside your Blocwerk climbs, based on your consent (Art. 6(1)(a) GDPR). Your TopLogger access and refresh
+        tokens, your TopLogger user id, the time of the last sync and any sync error may still be stored, the tokens
+        <strong>encrypted at rest</strong>, and are no longer used. The same goes for the grades you gave to climbs
+        whose grade was unknown, and for the ids of imported climbs you deleted. You can remove the connection and
+        the imported climbs on your profile under TopLogger; deleting the climbs deletes those grades and ids too.
     </p>
 
     <h2>Sending e-mail</h2>
@@ -416,9 +466,9 @@
         provider in the course of delivery.
     </p>
     <p>
-        When someone reports content (see below), an e-mail goes to the operator's address above with the
+        When someone reports content or blocks a person (see above), an e-mail goes to the operator's address above with the
         wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
-        reporter's name and account id.
+        reporter's name and account id. If it is about a person, it also has that person's account number.
     </p>
     <p>
         When someone suggests a gym, an e-mail goes to the operator with everything written in the suggestion, and the
@@ -505,9 +555,11 @@
             browser is signed out the next time it asks.
         </li>
         <li>Your TopLogger connection, its stored tokens and every ascent imported from it</li>
-        <li>Your hangboard, pull-up and climbing sessions, your training activities, your favourites, your grade votes and your projects</li>
+        <li>Your hangboard, pull-up and climbing sessions, the climbs you logged by grade, your training activities, your favourites, your grade votes and your projects</li>
         <li>Your wall memberships, and with them your kiosk consent and kiosk PIN</li>
-        <li>The gyms you suggested, with your reasons</li>
+        <li>Your roles in gyms, and the gyms you suggested, with your reasons</li>
+        <li>Your requests to join a wall, the blocks you made and the blocks against you</li>
+        <li>What we stored to send you notifications, the runners you connected, and photos you gave to Wall Training</li>
         <li>Beta video clips you uploaded, including the files themselves</li>
     </ul>
     <p><strong>It deliberately does not erase</strong> the content other people's walls are built on:</p>
@@ -525,8 +577,8 @@
         </li>
     </ul>
     <p>
-        Your user record is stripped of every personal field and left as an anonymous placeholder
-        shown as <strong>Ghost</strong>, and the free text you typed that was only ever about you
+        Your user record is stripped of every personal field and left as a placeholder shown as <strong>Ghost</strong>.
+        The days the account was made and deleted stay on it. Also, the free text you typed that was only ever about you
         &mdash; the notes on your logged attempts, and any text you entered that was copied into the
         wall activity log &mdash; is blanked. Deleting the rest instead would tear holes in walls
         other members depend on.
@@ -547,7 +599,7 @@
     <p>
         Deletion cannot reach copies that live outside the live database: <strong>backups</strong>
         (removed on the schedule above), <strong>server and application logs</strong>, and anything
-        already sent to a third party such as your OAuth provider, the e-mail provider or TopLogger.
+        already sent to a third party such as your OAuth provider or the e-mail provider.
         Those must be dealt with at their source.
     </p>
 
@@ -573,8 +625,7 @@
         <li><strong>GitHub, Google, Microsoft, Apple</strong> &mdash; whichever sign-in you use</li>
         <li><strong>Your browser's push service</strong> &mdash; only if you allow notifications; it carries them, encrypted, to your device</li>
         <li><strong>Apple Push Notification service</strong> &mdash; only if you allow notifications in the iPhone and iPad app; it carries them to your device</li>
-        <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
-        <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
+        <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of the e-mails described under "Sending e-mail"</li>
         <li>
             <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
             availability; both act as processors under a data processing agreement.

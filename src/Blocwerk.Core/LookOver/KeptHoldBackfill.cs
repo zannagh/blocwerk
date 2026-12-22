@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Text.Json;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -39,7 +40,7 @@ public static class KeptHoldBackfill
     public static async Task RunIfNeededAsync(IDbContextFactory<BlocwerkDbContext> factory, IChangeJournal? journal, ILogger logger)
     {
         await using var list = await factory.CreateDbContextAsync();
-        var wallIds = await list.Walls.IgnoreQueryFilters().AsNoTracking()
+        var wallIds = await list.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards()
             .Where(w => w.LookOverGeneration == w.CurrentGeneration && (w.KeptHoldsGeneration == null || w.KeptHoldsGeneration != w.CurrentGeneration))
             .Select(w => w.Id)
             .ToListAsync();

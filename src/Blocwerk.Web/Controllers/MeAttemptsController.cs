@@ -1,5 +1,6 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -69,6 +70,10 @@ public sealed class MeAttemptsController : ControllerBase
 
             return Ok(attempt.ToResponse());
         }
+        catch (TermsNotAcceptedException)
+        {
+            return OfflineActionRunner.TermsRefusal();
+        }
         catch (UnauthorizedAccessException)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse("Not allowed on this boulder."));
@@ -78,7 +83,7 @@ public sealed class MeAttemptsController : ControllerBase
             // An empty clientRequestId, or laps out of range.
             return BadRequest(new ApiErrorResponse(ex.Message));
         }
-        catch (InvalidOperationException ex) when (ex.Message == NotAWallMember)
+        catch (InvalidOperationException ex) when (ex.Message is NotAWallMember or GymClimberAccess.NotNow)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(ex.Message));
         }

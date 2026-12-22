@@ -64,7 +64,8 @@ internal static class FeedBulkSites
             "Data/AttemptActivityBackfill.cs", typeof(ActivityLogEntry), 2,
             "startup cleanup of old attempt entries: AttemptId (an unseen column), and orphans of deleted attempts, which lists drop on their next load"),
         Excluded("Feed/WallChangeRetention.cs", null, 1, "the feed's own retention of WallChange rows"),
-        Resync("Services/TopLogger/TopLoggerImportService.cs", typeof(ExternalAscent), 2, "grade mapping and disconnect: ticks.resync to the user"),
+        Resync("Services/TopLogger/TopLoggerImportService.cs", typeof(ExternalAscent), 1, "grade mapping: ticks.resync to the user"),
+        Resync("Services/StoredTopLoggerService.cs", typeof(ExternalAscent), 1, "the imported climbs deleted: ticks.resync to the user"),
         .. Quarantine(),
     ];
 
@@ -121,6 +122,7 @@ internal static class FeedBulkSites
             4,
             "the owner's public flag and the way out of a gym: wall.updated in the change's transaction, so a visitor's stream decides again; whether visitors see the leaderboard: no row, an open page notices by its stamp; and the flag cleared "
             + "as a wall changes hands in the erasure's ownership transfer: " + ErasedWalls),
+        Excluded(Core + "Gyms/GymSectionOwner.cs", typeof(Wall), 1, "the owner of a gym's sections, which no wall view shows and no feed serves"),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),
         Resync(Merge, typeof(BoulderComment), 1, MergedWalls),
@@ -203,6 +205,7 @@ internal static class FeedBulkSites
             1,
             "a photo job the app did itself after the queue left it unserved is marked done in the app (progress display only); recognition jobs have no feed rows or pulse"),
         Excluded("Recognition/RecognitionQueue.Claim.cs", typeof(RecognitionJob), 1, RecognitionQueue),
+        Excluded("Recognition/RecognitionQueue.DeploymentNotice.cs", typeof(Wall), 1, "Wall.DeploymentRunnerNoticeAt only (an unseen column)"),
         Excluded("Recognition/RecognitionQueue.End.cs", typeof(RecognitionJob), 2, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Reattach.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Report.cs", typeof(RecognitionJob), 1, RecognitionQueue),

@@ -31,6 +31,7 @@
 --   DeviceLinkCodes    deleted: one-time codes an app exchanges for a personal API key.
 --   WallVisitLinks     deleted: visitor links and 3D view links; token hashes and the redemption ids their cookies carry.
 --   GymInvitations     deleted: open invitations to help run a gym; token hashes and who invited.
+--   GymBars            deleted: who is barred from which gym, and by whom; so are the entries about it in GymLog (types 7, 8, 13).
 --   GymRequests        deleted: who asked for which gym, with their reasons and the answers.
 --   AppleSignInNonces  deleted: spent Sign in with Apple nonce hashes.
 --   AppleLinks         KEPT like UserIdentities (the subject is what Sign in with Apple resolves the account by; no Apple
@@ -45,7 +46,7 @@
 --                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
 --                      stays (user ids and a date): testers keep the feature switched on.
 --   Activities         Apple Health data: HealthStart, HealthEnd -> NULL; an Effort taken from Health (and its source) -> NULL.
---   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again).
+--   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again), and TimeZoneId (hints at where somebody is).
 -- KEPT: OAuth identities, Apple links, walls, panels, photos (bytea), holds, boulders, projects, ticks/attempts, ratings
 -- (effort and session ratings the user chose in Blocwerk included), comments, users, memberships, roles, iPhone scan rows (WallScans) and device write receipts (DeviceWriteReceipts: replay
 -- ids and row ids only). The schema has no outbound webhook or notification target tables, nor recovery codes, security
@@ -70,7 +71,8 @@ SET "Email"           = CASE WHEN "Email" IS NULL THEN NULL ELSE 'user-' || "Id"
     "TotpLastUsedStep"    = NULL,
     "FailedAuthCount"     = 0,
     "LockoutUntil"        = NULL,
-    "HealthSyncSince"     = NULL
+    "HealthSyncSince"     = NULL,
+    "TimeZoneId"          = NULL
 WHERE "Identifier" NOT LIKE 'system:%';
 
 UPDATE "Walls" SET "ShareToken" = NULL, "JoinToken" = NULL WHERE "ShareToken" IS NOT NULL OR "JoinToken" IS NOT NULL;
@@ -106,6 +108,8 @@ DELETE FROM "TrainingSplits";
 DELETE FROM "DeviceLinkCodes";
 DELETE FROM "WallVisitLinks";
 DELETE FROM "GymInvitations";
+DELETE FROM "GymBars";
+DELETE FROM "GymLog" WHERE "Type" IN (7, 8, 13);
 DELETE FROM "GymRequests";
 DELETE FROM "AppleSignInNonces";
 DELETE FROM "ApnsDevices";
@@ -143,6 +147,8 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'DeviceLinkCodes', count(*) FROM "DeviceLinkCodes"
     UNION ALL SELECT 'WallVisitLinks', count(*) FROM "WallVisitLinks"
     UNION ALL SELECT 'GymInvitations', count(*) FROM "GymInvitations"
+    UNION ALL SELECT 'GymBars', count(*) FROM "GymBars"
+    UNION ALL SELECT 'GymLog entries about bars', count(*) FROM "GymLog" WHERE "Type" IN (7, 8, 13)
     UNION ALL SELECT 'GymRequests', count(*) FROM "GymRequests"
     UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"
     UNION ALL SELECT 'TrainingProjects', count(*) FROM "TrainingProjects"

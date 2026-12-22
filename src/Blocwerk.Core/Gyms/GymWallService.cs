@@ -86,7 +86,7 @@ public sealed class GymWallService(
     }
 
     private static Task<Wall?> WallAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
-        db.Walls.IgnoreQueryFilters().AsNoTracking().Include(w => w.Gym).FirstOrDefaultAsync(w => w.Id == wallId, ct);
+        db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards().Include(w => w.Gym).FirstOrDefaultAsync(w => w.Id == wallId, ct);
 
     private static async Task<bool> MayAsync(BlocwerkDbContext db, Wall wall, User user, CancellationToken ct) =>
         await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == user.Id && u.DeletedAt == null && u.SuspendedAt == null, ct)

@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Components.Pages.Walls;
+using Blocwerk.Web.Components.Shared;
 
 namespace Blocwerk.Core.Tests;
 
@@ -31,6 +33,47 @@ public class PublicWallsPrivacyTextTests
         var page = Normalised(Read("Shared", "ProfilePanes", "ProfilePublicSharing.razor"));
 
         Assert.Contains(Explanation, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheSetting_AndThePrivacyPage_SayWhatItMeansInAGymsSections()
+    {
+        const string setting = "Allow sharing my info in gyms";
+        var account = Normalised(Read("Shared", "ProfilePanes", "ProfileGymSharing.razor"));
+        var privacy = Normalised(Read("Pages", "Privacy.razor"));
+
+        Assert.Contains($"{setting} </label>", account, StringComparison.Ordinal);
+        Assert.Contains(
+            "The sections of a gym are open to everybody who is signed in. The setting for public walls does not count there. "
+            + "@GymSharingText.Off "
+            + "On: they see your name with your comments and videos, also with old ones: videos you uploaded before are then "
+            + "shown too. Your profile picture is not shown there either way. The gym's admins and moderators see the same as everybody else. "
+            + "Before you switch it on: others then know which comments are yours, and can watch your videos. "
+            + "If you switch it off again, you do not get a made-up name back. They then see none of your comments and videos there.",
+            account,
+            StringComparison.Ordinal);
+
+        Assert.Contains($"<strong>{setting}</strong>", privacy, StringComparison.Ordinal);
+        foreach (var claim in new[]
+        {
+            "It is off until you turn it on, also if you share your info on public walls",
+            "We store what you chose, and whether it was ever on. It is for gyms with boulders of their own, which no gym here has yet. "
+            + "Once one has, your name stands with your comments and videos there if you switched it on.",
+        })
+        {
+            Assert.Contains(claim, privacy, StringComparison.Ordinal);
+        }
+
+        // Nobody can add a section or bar somebody yet: the page describes them once somebody can.
+        Assert.DoesNotContain("sections", privacy, StringComparison.Ordinal);
+        Assert.DoesNotContain(" bar ", privacy, StringComparison.Ordinal);
+        Assert.DoesNotContain("barred", privacy, StringComparison.Ordinal);
+
+        // The rule and what is said of it are one switch.
+        Assert.False(SectionNames.ShowsClipsOfWhoDoesNotShare);
+        Assert.Equal("Off: they read your comments there under a made-up name, and your videos are not shown.", GymSharingText.Off);
+        Assert.Contains("It is another one on every boulder and on every visit", GymSharingText.NeverShared, StringComparison.Ordinal);
+        Assert.EndsWith("The beta videos you uploaded there are shown to you alone;", GymSharingText.NeverShared, StringComparison.Ordinal);
     }
 
     [Fact]

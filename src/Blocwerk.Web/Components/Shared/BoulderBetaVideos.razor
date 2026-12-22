@@ -30,7 +30,7 @@
 
     <div class="beta-body">
         <div class="beta-strip">
-            @if (!IsAnonymous && !ReadOnly)
+            @if (!IsAnonymous && !ReadOnly && MayWrite)
             {
                 @* The input is nested rather than wired up with `for`: both together makes some
                    browsers open the file picker twice. The id is still needed — beta-video.js
@@ -90,16 +90,16 @@
                     }
                     else if (CanReport(video))
                     {
-                        <div style="position: absolute; top: 6px; right: 6px;">
+                        <div class="beta-more">
                             <ContentMenu Kind="ReportTargetKind.BetaVideo" TargetId="video.Id" WallId="WallId"
-                                         AuthorId="video.UploadedByUserId" AuthorName="@video.UploaderName"
+                                         AuthorId="@(InSection ? null : video.UploadedByUserId)" AuthorName="@video.UploaderName"
                                          OnReported="() => HideReported(video.Id)" OnBlocked="LoadAsync" />
                         </div>
                     }
                 </div>
             }
 
-            @if (_videos is { Count: 0 } && IsAnonymous)
+            @if (_videos is { Count: 0 } && (IsAnonymous || !MayWrite))
             {
                 <p class="empty-msg">No beta videos yet.</p>
             }
@@ -145,13 +145,9 @@
                         <source src="@VideoUrl(_playing)" />
                     }
                 </video>
-                @if (_playing.OnlyForUploader)
+                @if (BetaClipNote.Of(_playing) is { } note)
                 {
-                    <p class="beta-player-note">Only you can see this clip: the file may still say where it was filmed, and that could not be removed. Uploading it again may help.</p>
-                }
-                else if (_playing.EncodingStatus == BetaVideoEncodingStatus.Failed)
-                {
-                    <p class="beta-player-note">Couldn't optimize this clip — playing it as it was uploaded.</p>
+                    <p class="beta-player-note">@note</p>
                 }
             }
             else
@@ -184,6 +180,12 @@
     // Own clips, or any as a moderator (the service checks both: ModerationRights).
     private bool CanDelete(Guid uploaderId) =>
         !IsAnonymous && DeleteButtons.Shows(CurrentUserId, uploaderId, ReadOnly, CanModerate);
+
+    /// <summary>Whether clips are taken now. Without it one's own can still be deleted and others' reported.</summary>
+    [Parameter] public bool MayWrite { get; set; } = true;
+
+    /// <summary>In a gym's section, where another person's clip comes without their account: it can be reported, and nobody blocked by it.</summary>
+    [Parameter] public bool InSection { get; set; }
 
     /// <summary>The wall share token when this page is being viewed through a share link.</summary>
     [Parameter] public string? ShareToken { get; set; }

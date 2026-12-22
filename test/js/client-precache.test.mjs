@@ -20,6 +20,8 @@ function precachePage({ version = VERSION, saveData = false, active = ALICE, wal
     const caches = { open: async name => ({ put: async (key, response) => state.set(`${name} ${key}`, await response.text()) }) };
     const win = {
         __bwAssetCacheManual: true,
+        listeners: {},
+        addEventListener: (type, fn) => { win.listeners[type] = fn; },
         setTimeout: (fn, ms) => timers.push({ fn, ms }),
         document: { querySelector: () => (version === null ? null : { getAttribute: () => version }) },
         navigator: { connection: { saveData }, userAgent: ua || '', maxTouchPoints: 0 },
@@ -283,4 +285,18 @@ test('a kiosk page stamps its last online fill for the worker; no other label, a
         assert.equal(await page.win.bwClientPrecache.stamped, null, JSON.stringify(options));
         assert.equal(page.state.size, 0, JSON.stringify(options));
     }
+});
+
+test('storage that failed at first and works now (asset-retry.js) gets the precache after all', async () => {
+    const ledger = { degraded: true };
+    const page = precachePage();
+    const { active, env } = page.win.bwAssetCache.state();
+    page.win.bwAssetCache.state = () => ({ active, env: { ledger: Object.assign(env.ledger, ledger) } });
+    assert.equal(await page.run(), 'skipped');
+
+    ledger.degraded = false;
+    page.win.listeners['bw:asset-cache-restarted']();
+    await new Promise(resolve => setImmediate(resolve)); // no run() in between: that would start it itself
+    assert.deepEqual(page.asked, ['sw-info', 'client-precache']);
+    assert.equal(await page.run(), 'complete');
 });

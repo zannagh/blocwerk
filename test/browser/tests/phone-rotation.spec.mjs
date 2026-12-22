@@ -2,9 +2,11 @@
 // on the page it was on: same slide, same dot, same ?view=. The browser re-snaps the mandatory track against the new
 // page width before any resize signal arrives, and WebKit's `scrollend` for that snap used to be measured as a swipe:
 // 3 x 390px is 1.95 pages of 600px, so the list "became" the overview and that was reported to the server for good.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 
 test.use({ phone: 'iPhone 13' });
+
+test.afterEach(({ page }) => leaveEditors(page));
 
 const PORTRAIT = { width: 390, height: 664 };
 const LANDSCAPE = { width: 844, height: 390 };
@@ -63,6 +65,61 @@ for (const index of [1, 2, 3]) {
         await expect(page.locator('.wall-carousel > .wall-page').nth(3).locator('.style-card').first()).toBeInViewport();
     });
 }
+
+// Editing freezes the track (no snapping, no dots), so nothing but the resize itself can put the page back.
+test('turning the phone while the wall is edited keeps the photo on screen', async ({ page, world }) => {
+    const rest = async (width) => {
+        await expect.poll(async () => {
+            const t = await track(page);
+            // Against the track: in landscape the track itself is centred, with a margin beside it.
+            const left = await page.evaluate(() => {
+                const edited = document.querySelector('.bw-toolbar').closest('.wall-page');
+                return edited.getBoundingClientRect().left - edited.closest('.wall-carousel').getBoundingClientRect().left;
+            });
+            return { offPage: t.offPage <= 1, page: t.page, left: Math.round(left), width: await page.evaluate(() => innerWidth) };
+        }, { message: 'the edited page filling the track' }).toEqual({ offPage: true, page: start.page, left: 0, width });
+    };
+    await page.setViewportSize(PORTRAIT);
+    await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}`);
+    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    await page.waitForTimeout(600);
+    const start = await track(page);
+    expect(start.page, 'a page with others before it, or turning could not move it').toBeGreaterThan(0);
+
+    await page.setViewportSize(LANDSCAPE);
+    await page.waitForTimeout(900);
+    await rest(LANDSCAPE.width);
+    await page.screenshot({ path: '.out/shots/edit-turned-landscape.png' });
+
+    await page.setViewportSize(PORTRAIT);
+    await page.waitForTimeout(900);
+    await rest(PORTRAIT.width);
+    await page.screenshot({ path: '.out/shots/edit-turned-portrait.png' });
+    expect((await track(page)).url).toBe(start.url);
+});
+
+// The pencil within half a second of a swipe: the page the swipe left is still the remembered one then.
+test('editing right after a swipe, then turning the phone, stays on the edited page', async ({ page, world }) => {
+    await page.setViewportSize(PORTRAIT);
+    await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}`);
+    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
+    await page.waitForTimeout(600);
+    const pages = await page.evaluate(() => {
+        // The track itself, so that the lock falls between the swipe and its settle on every run.
+        const el = document.querySelector('.wall-carousel');
+        const from = Math.round(el.scrollLeft / el.clientWidth);
+        el.style.scrollSnapType = 'none';
+        el.scrollLeft = (from - 1) * el.clientWidth;
+        window.wallCarousel.setLocked(el, true);
+        return { from, remembered: el._bwCarousel.page };
+    });
+    expect(pages.remembered).toBe(pages.from - 1);
+
+    await page.setViewportSize(LANDSCAPE);
+    await page.waitForTimeout(900);
+    const t = await track(page);
+    expect({ page: t.page, offPage: t.offPage <= 1 }).toEqual({ page: pages.from - 1, offPage: true });
+});
 
 // Regression guard, not a reproduction: this passes without the fix too. It pins the recovery path (a resize re-snaps
 // to the remembered page whatever the pixels say) so a later change to the settle cannot lose it.

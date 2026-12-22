@@ -8622,7 +8622,7 @@
             "description": "OK"
           }
         },
-        "summary": "The key's owner: id, name, e-mail, avatar link (null without one), the key's own name and whether the TopLogger import is theirs to use.",
+        "summary": "The key's owner: id, name, e-mail, avatar link (null without one) and the key's own name.",
         "tags": [
           "MeAccount"
         ]
@@ -9443,7 +9443,7 @@
             "description": "OK"
           }
         },
-        "summary": "What the caller did on date (yyyy-MM-dd, UTC), inside the progression window or not.",
+        "summary": "What the caller did on date (yyyy-MM-dd, in the time zone of their profile; UTC while it has none), inside the progression window or not.",
         "tags": [
           "MeActivity"
         ]

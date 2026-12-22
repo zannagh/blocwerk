@@ -8,3 +8,6 @@
     font-size: 0.9rem; font-weight: 600; text-decoration: none;
 }
 .gym-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); margin: 8px 0; font-size: 0.9rem; }
+.gym-log-more > summary { padding: 12px 0; cursor: pointer; }
+.gym-log-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gym-log-more h2 { display: inline; margin: 0; font-size: 1rem; }
