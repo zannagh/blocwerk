@@ -58,7 +58,7 @@ public sealed class PublicWallNoticeService(
         var now = DateTimeOffset.UtcNow;
         var person = await db.Users.AsNoTracking().Where(u => u.Id == userId)
             .Select(u => new { Seen = u.PublicWallNoticeSeenAt, First = u.PublicWallNoticeFirstSeenAt, u.SharedInfoBefore }).FirstOrDefaultAsync(ct);
-        var walls = await db.Walls.AsNoTracking().Flagged()
+        var walls = await db.Walls.AsNoTracking().MadePublic()
             .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId))
             .Select(w => new { w.Id, w.Name, Joined = w.Members.Where(m => m.UserId == userId).Select(m => (DateTimeOffset?)m.JoinedAt).FirstOrDefault() })
             .ToListAsync(ct);
