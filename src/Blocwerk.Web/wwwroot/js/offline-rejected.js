@@ -12,8 +12,9 @@
  * live as long as the page, as before.
  *
  * window.blocwerkOfflineRejected:
- *   add(entry, message)  keeps a rejected entry for its owner
- *   current()            the current identity's items, oldest first: [{ kind, message, at }]
+ *   add(entry, message, saved)  keeps a rejected entry for its owner; saved: true for one the server did save, but not
+ *                        exactly as sent, with its note as the message
+ *   current()            the current identity's items, oldest first: [{ kind, message, at, saved }]
  *   clearCurrent()       the current identity's items go (Dismiss)
  *   clearAll()           everything goes (an identity change)
  */
@@ -61,18 +62,18 @@ window.blocwerkOfflineRejected = (function (win) {
 
     const owns = (item, who) => item.user === who.user && item.kiosk === who.kiosk;
 
-    function add(entry, message) {
+    function add(entry, message, saved) {
         const who = identity();
         const item = {
             kind: entry.kind, message: message, at: Date.now(),
-            user: entry.queuedForUserId || who.user, kiosk: who.kiosk
+            user: entry.queuedForUserId || who.user, kiosk: who.kiosk, saved: saved === true
         };
         write(read().concat([item]).slice(-MAX));
     }
 
     function current() {
         const who = identity();
-        return read().filter(item => owns(item, who)).map(item => ({ kind: item.kind, message: item.message, at: item.at }));
+        return read().filter(item => owns(item, who)).map(item => ({ kind: item.kind, message: item.message, at: item.at, saved: item.saved === true }));
     }
 
     function clearCurrent() {

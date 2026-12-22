@@ -46,6 +46,7 @@ public static class WallQueryExtensions
             AllowAnonymousKioskSetting = w.AllowAnonymousKioskSetting,
             AllowKioskKeyboardShortcuts = w.AllowKioskKeyboardShortcuts,
             ShowScanViewOnKiosk = w.ShowScanViewOnKiosk,
+            AllowInBetweenGrades = w.AllowInBetweenGrades,
             DeploymentRunnerOptOut = w.DeploymentRunnerOptOut,
             IsDemo = w.IsDemo,
             LinksFinalizedGeneration = w.LinksFinalizedGeneration,

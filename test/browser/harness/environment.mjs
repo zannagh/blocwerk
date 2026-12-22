@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { guardRun } from './cut-short.mjs';
 import { startGitHubStub } from './github-stub.mjs';
 import { startProxy } from './proxy.mjs';
 
@@ -102,7 +103,8 @@ async function resetDatabase(pg, admin) {
     run('dotnet', ['run', '--project', seedProject, '-c', 'Debug', '--', '--reset', connection, pg.database], { cwd: repoRoot });
 }
 
-async function startPostgres() {
+// `kills` gets the container's removal as soon as it runs, so a run cut short while it starts still removes it.
+async function startPostgres(kills) {
     if (process.env.BW_BROWSER_PG) {
         return providedPostgres(process.env.BW_BROWSER_PG);
     }
@@ -113,6 +115,7 @@ async function startPostgres() {
     run('docker', ['run', '-d', '--rm', '--name', name, '-e', `POSTGRES_PASSWORD=${password}`, '-e', `POSTGRES_DB=${database}`,
         '-p', '127.0.0.1::5432', 'postgres:17']);
     const stop = () => { try { run('docker', ['rm', '-f', name]); } catch (e) { /* already gone */ } };
+    kills.push(stop);
     try {
         const port = Number(run('docker', ['port', name, '5432/tcp']).split('\n')[0].split(':').pop());
         await until('postgres', () => run('docker', ['exec', name, 'pg_isready', '-U', 'postgres', '-d', database]).includes('accepting'), 60000);
@@ -183,8 +186,9 @@ function appleSignIn() {
     };
 }
 
-// Registers its stop in `stops` before it waits, so an app that never answers is still killed.
-async function startApp(webOut, pg, runDir, storage, githubUrl, stops) {
+// Registers its stop in `stops` before it waits, so an app that never answers is still killed; `kills` is the same for
+// a process that is exiting (cut-short.mjs), where nothing can be awaited.
+async function startApp(webOut, pg, runDir, storage, githubUrl, stops, kills) {
     const port = await freePort();
     fs.mkdirSync(path.join(runDir, 'home'), { recursive: true });
     const log = fs.openSync(path.join(outDir, 'app.log'), 'w');
@@ -207,6 +211,7 @@ async function startApp(webOut, pg, runDir, storage, githubUrl, stops) {
         clearTimeout(killer);
     };
     stops.push(stop);
+    kills.push(() => exited === null && child.kill('SIGKILL'));
     await until('the app on /alive', async () => {
         if (exited !== null) {
             throw new Error(`app exited with ${exited}; see ${path.join(outDir, 'app.log')}`);
@@ -222,26 +227,37 @@ export async function startEnvironment() {
     const runDir = fs.mkdtempSync(path.join(outDir, 'run-'));
     const storage = path.join(runDir, 'wall-images');
     const stops = [];
-    const stop = async () => {
+    const kills = [];
+    let stopping = null;
+    // Once only: the teardown, a failed setup and a signal can each ask for it.
+    const stop = () => stopping ??= (async () => {
         for (const s of stops.reverse()) {
             await s();
         }
         fs.rmSync(runDir, { recursive: true, force: true });
+        guard.release();
+    })();
+    const stopNow = () => {
+        for (const kill of kills.reverse()) {
+            try { kill(); } catch (e) { /* already gone */ }
+        }
     };
+    const guard = guardRun(stop, stopNow);
     try {
-        const pg = await startPostgres();
+        const pg = await startPostgres(kills);
         stops.push(pg.stop);
         const webOut = publishApp();
         const world = seed(pg, storage);
         const github = await startGitHubStub();
         stops.push(github.close);
-        const app = await startApp(webOut, pg, runDir, storage, github.url, stops);
+        const app = await startApp(webOut, pg, runDir, storage, github.url, stops, kills);
         const proxy = await startProxy(app.port);
         stops.push(proxy.close);
         const state = {
             baseURL: `http://127.0.0.1:${proxy.port}`, controlURL: `http://127.0.0.1:${proxy.controlPort}`, appPort: app.port, world
         };
         fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+        guard.ready();
         return { state, stop };
     } catch (e) {
         await stop();

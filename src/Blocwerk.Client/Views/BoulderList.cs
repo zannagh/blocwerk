@@ -104,7 +104,8 @@ public static class BoulderList
         var byId = DocumentHoldTypes.Index(holds);
         return BoulderFamilies.Rows(boulders.Select(b => new BoulderFamilyMember(
             b.Id, b.ParentBoulderId, b.Name, b.Grade, b.Draft == true, b.IsArchived, (styles ?? BoulderStyleCatalog.BuiltIn).FromNames(b.Styles), b.IsHistoric,
-            DocumentHoldTypes.Of(b, byId, holdTypes)?.Types ?? BoulderHoldType.None)));
+            DocumentHoldTypes.Of(b, byId, holdTypes)?.Types ?? BoulderHoldType.None,
+            b.LapGrades)));
     }
 
     private static IEnumerable<BouldersDocumentBoulder> Filter(
@@ -156,8 +157,8 @@ public static class BoulderList
             src = src.Where(b => AnyMember(b, families, mine.IsFavourite));
         }
 
-        var min = ScoreOf(filter.GradeMin);
-        var max = ScoreOf(filter.GradeMax);
+        var min = BoulderFamilies.LowestOf(filter.GradeMin);
+        var max = BoulderFamilies.HighestOf(filter.GradeMax);
         return min is null && max is null ? src : src.Where(b => BoulderFamilies.MatchesGradeRange(families[b.Id], min, max));
     }
 
@@ -175,10 +176,4 @@ public static class BoulderList
         BoulderSort.MyAttempts => src.OrderByDescending(b => mine.TickFor(b.Id)?.Attempts ?? 0),
         _ => src.OrderByDescending(b => b.CreatedAt),
     };
-
-    private static int? ScoreOf(string? grade)
-    {
-        var score = string.IsNullOrEmpty(grade) ? 0 : GradeScoring.GetScore(grade, false);
-        return score == 0 ? null : score;
-    }
 }

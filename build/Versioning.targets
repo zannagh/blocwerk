@@ -1,11 +1,5 @@
 <Project InitialTargets="DecideVersioningBehavior">
   <Target Name="DecideVersioningBehavior">
-    <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
-      <GitVersionTool>dotnet gitversion</GitVersionTool>
-    </PropertyGroup>
-    <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
-      <GitVersionTool>dotnet-gitversion</GitVersionTool>
-    </PropertyGroup>
     <PropertyGroup>
       <RepositoryRoot>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildThisFileDirectory),
         'GitVersion.yml'))</RepositoryRoot>
@@ -47,41 +41,18 @@
     </PropertyGroup>
   </Target>
 
+  <!-- Once per build, whatever the number of projects and build nodes: build/tasks/GitVersionOnce.cs. -->
+  <UsingTask TaskName="GitVersionOnce" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)tasks/GitVersionOnce.cs" />
+    </Task>
+  </UsingTask>
+
   <Target Name="GlobalVersioningInit" AfterTargets="DecideVersioningBehavior"
           Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'">
-    <Message Importance="high" Text="Running global versioning init."
-             Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'" />
-    <PropertyGroup>
-      <GitVersionToolInstalled Condition="Exists($(GitVersionMarkerFile))">true</GitVersionToolInstalled>
-    </PropertyGroup>
-    <Exec Condition="'$(GitVersionToolInstalled)' != 'true'" Command="dotnet tool list -g"
-          ConsoleToMsBuild="true" IgnoreExitCode="true">
-      <Output TaskParameter="ConsoleOutput" PropertyName="GlobalToolsList" />
-    </Exec>
-
-    <PropertyGroup Condition="'$(GitVersionToolInstalled)' != 'true'">
-      <GitVersionToolInstalled
-        Condition=" '$(GlobalToolsList)' != '' and $(GlobalToolsList.Contains('gitversion.tool')) ">
-        true</GitVersionToolInstalled>
-      <GitVersionToolInstalled Condition="'$(GitVersionToolInstalled)' == ''">false</GitVersionToolInstalled>
-    </PropertyGroup>
-
-    <Exec Condition="'$(GitVersionToolInstalled)' != 'true'"
-          Command="dotnet tool update --global gitversion.tool --version '6.*'" />
-
-    <Message Condition="'$(GitVersionToolInstalled)' != 'true'" Importance="High"
-             Text="🔧 GitVersion.Tool installed: $(GitVersionToolInstalled)" />
-
-    <Message Text="Operating GitVersion in: $(RepositoryRoot)" Importance="High"
-             Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'" />
-    <Exec Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'"
-          Command="$(GitVersionTool) /output json" StdOutEncoding="utf-8" StdErrEncoding="utf-8"
-          ConsoleToMsBuild="true" WorkingDirectory="$(RepositoryRoot)">
-      <Output TaskParameter="ConsoleOutput" PropertyName="GitVersionJson" />
-    </Exec>
-
-    <WriteLinesToFile Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'"
-                      File="$(GitVersionMarkerFile)" Lines="$(GitVersionJson)" Overwrite="true" Encoding="UTF-8" />
+    <Message Importance="high" Text="Running global versioning init." />
+    <GitVersionOnce RepositoryRoot="$(RepositoryRoot)" MarkerFile="$(GitVersionMarkerFile)" GitSha="$(GitSha)" />
   </Target>
 
   <Target Name="GlobalVersioning" AfterTargets="GlobalVersioningInit"
