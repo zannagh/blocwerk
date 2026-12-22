@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Blocwerk.Contracts.Feed;
+using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Entities;
 
 namespace Blocwerk.Core.Feed;
@@ -38,7 +39,8 @@ public static class FeedEnvelopes
     }
 
     // The public reader's envelope: which thing changed and where the feed stands, and nothing of it. No actor, no payload
-    // and no content, so no name, user id or text can ride on a row; the reader fetches its documents again.
+    // and no content, so no name, user id or text can ride on a row; the reader fetches its documents again. The day, not the
+    // time, as in those documents: the time would tell when somebody was at the wall.
     private static FeedEnvelope Signal(WallChange row, Guid epoch, bool tombstone) => new()
     {
         Cursor = new FeedCursor(epoch, FeedPosition.Of(row)).ToString(),
@@ -46,7 +48,7 @@ public static class FeedEnvelopes
         BoulderId = row.BoulderId,
         Kind = row.Kind,
         EntityId = row.EntityId,
-        At = row.CreatedAt,
+        At = PublicDays.Of(row.CreatedAt),
         Tombstone = tombstone,
     };
 

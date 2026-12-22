@@ -18,7 +18,7 @@ namespace Blocwerk.Core.Public;
 /// Each change is written with its audit entry in one transaction (the wall's activity log: who, when, public or
 /// private), so there is no change without its entry. A call that changes nothing writes nothing.
 /// </remarks>
-public sealed class PublicWallService(
+public sealed partial class PublicWallService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
     PublicWallsSwitch publicWalls,
@@ -59,7 +59,7 @@ public sealed class PublicWallService(
 
         // Switched off, the setting shows only for a wall still flagged from before, and only to make it private.
         var flagged = PublicWalls.IsFlagged(wall);
-        return publicWalls.Enabled || flagged ? new PublicWallState(true, flagged, publicWalls.Enabled) : PublicWallState.Hidden;
+        return publicWalls.Enabled || flagged ? new PublicWallState(true, flagged, publicWalls.Enabled, flagged && PublicWalls.LeaderboardIsOn(wall)) : PublicWallState.Hidden;
     }
 
     /// <inheritdoc />

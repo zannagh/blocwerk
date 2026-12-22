@@ -44,4 +44,7 @@ public enum NotificationType
 
     /// <summary>People asked to join a public wall you administer (one notice an hour, with no names).</summary>
     AccessRequested = 2048,
+
+    /// <summary>Someone would give a boulder you set another grade.</summary>
+    GradeVoteOnYourBoulder = 4096,
 }

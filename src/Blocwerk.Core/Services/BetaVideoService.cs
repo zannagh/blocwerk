@@ -297,8 +297,12 @@ public partial class BetaVideoService : IBetaVideoService
         try
         {
             await using var db = await dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = Guid.Empty;
+            if (await UsableTokenAsync(db, shareToken) is null)
+            {
+                return await GetVideosOfMemberAsync(boulderId);
+            }
 
+            db.CurrentUserId = Guid.Empty;
             return await ProjectAsync(db.BetaVideos
                 .Where(v => v.BoulderId == boulderId)
                 .OnSharedWall(shareToken));
@@ -371,6 +375,11 @@ public partial class BetaVideoService : IBetaVideoService
         try
         {
             // Members and share links only: a visitor is not served HLS and plays the progressive file instead.
+            await using (var links = await dbContextFactory.CreateDbContextAsync())
+            {
+                shareToken = await UsableTokenAsync(links, shareToken);
+            }
+
             await using var db = await OpenReadableAsync(shareToken);
             var meta = await AccessibleVideos(db, videoId, shareToken)
                 .Select(v => new { v.EncodingStatus, v.HasHls })

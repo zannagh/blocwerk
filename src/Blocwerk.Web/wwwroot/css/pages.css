@@ -1555,6 +1555,7 @@ a.wall3d-link {
 /* ========== Draft & staleness badges ========== */
 
 .draft-badge { background: var(--warning-bg); color: var(--warning-text); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 5px; }
+.boulder-name .circuit-badge { margin-left: 6px; }
 .circuit-badge { background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border); font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 5px; display: inline-block; max-width: 12rem; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .lap-grades { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; font-size: 0.85rem; }
 .lap-grades > div { display: flex; align-items: center; gap: 6px; }
@@ -2081,6 +2082,10 @@ img.avatar { object-fit: cover; }
 .terms-notice { max-width: 480px; margin: 48px auto; padding: 20px; border: 1px solid var(--secondary); border-radius: 8px; }
 .terms-notice h1 { font-size: 1.3rem; margin-bottom: 12px; }
 .terms-notice p { margin-bottom: 16px; line-height: 1.5; }
+
+.public-wall-notice { margin: 12px; padding: 12px 16px; border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface); }
+.public-wall-notice h2 { margin: 0 0 4px; font-size: 1rem; }
+.public-wall-notice p { margin: 0 0 12px; line-height: 1.5; }
 
 /* ========== Report queues (ReportQueue: wall settings and /administration/reports) ========== */
 
