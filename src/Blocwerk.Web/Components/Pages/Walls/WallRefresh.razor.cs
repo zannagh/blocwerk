@@ -7,6 +7,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Pulse;
 using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.Components.Shared.Refresh;
 using Blocwerk.Web.State;
 using Blocwerk.Web.State.Live;
@@ -236,13 +237,13 @@ public partial class WallRefresh : IDisposable
         {
             await action();
         }
-        catch (InvalidOperationException ex)
-        {
-            error = ex.Message;
-        }
         catch (UnauthorizedAccessException)
         {
             blocked = "Only admins of this wall can update its panels and 3D model.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            error = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.");
         }
         finally
         {

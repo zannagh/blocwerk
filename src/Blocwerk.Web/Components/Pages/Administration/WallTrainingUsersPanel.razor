@@ -1,5 +1,6 @@
 @using Blocwerk.Core.WallTraining
 @inject ITrainingAccessService Access
+@inject ILogger<WallTrainingUsersPanel> Logger
 
 <div class="settings-panel">
     <h2>Who may upload</h2>
@@ -42,7 +43,17 @@
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    private async Task LoadAsync() => users = await Access.ListUsersAsync(search);
+    private async Task LoadAsync()
+    {
+        try
+        {
+            users = await Access.ListUsersAsync(search);
+        }
+        catch (Exception ex)
+        {
+            message = ActionErrorText.Sentence(ex, Logger, "The list could not be loaded. Reload the page and try again.");
+        }
+    }
 
     private async Task SetAsync(TrainingUserRow user)
     {
@@ -51,9 +62,9 @@
             await Access.SetEnabledAsync(user.UserId, !user.Enabled);
             message = $"{user.Name}: Wall Training switched {(user.Enabled ? "off" : "on")}.";
         }
-        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
-            message = ex.Message;
+            message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
         }
 
         await LoadAsync();

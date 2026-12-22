@@ -95,7 +95,7 @@ public sealed partial class PanelCropService : IPanelCropService
         // Read under the write lock: a crop or undo that got in first moved the frame the rectangle is relative to.
         if (expectedPhotoRevision is { } drawnOn && target.Panel.PhotoRevision != drawnOn)
         {
-            throw new InvalidOperationException(IPanelCropService.StaleRevision);
+            throw new UserFacingException(IPanelCropService.StaleRevision);
         }
 
         var plan = await PlanCropAsync(db, target, rect, ct);
@@ -165,10 +165,10 @@ public sealed partial class PanelCropService : IPanelCropService
     private static async Task<CropTarget> LoadTargetAsync(BlocwerkDbContext db, Guid wallId, Guid panelId, CancellationToken ct)
     {
         var panel = await db.WallPanels.FirstOrDefaultAsync(p => p.Id == panelId && p.WallId == wallId, ct)
-            ?? throw new InvalidOperationException("Panel not found.");
+            ?? throw new UserFacingException("Panel not found.");
         if (panel.Photo is null || panel.StagedPhoto is not null)
         {
-            throw new InvalidOperationException("Only a live panel photo can be cropped.");
+            throw new UserFacingException("Only a live panel photo can be cropped.");
         }
 
         var superseded = await db.WallPanels.AnyAsync(
@@ -176,7 +176,7 @@ public sealed partial class PanelCropService : IPanelCropService
         var updating = await db.WallUpdateSessions.AnyAsync(s => s.WallId == wallId && s.Status == WallUpdateSessionStatus.Open, ct);
         if (superseded || updating)
         {
-            throw new InvalidOperationException(superseded
+            throw new UserFacingException(superseded
                 ? "This panel photo has been replaced by a newer one; crop the current photo instead."
                 : "A wall update is in progress; finish or discard it before cropping a panel photo.");
         }

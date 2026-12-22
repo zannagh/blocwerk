@@ -131,7 +131,8 @@ public sealed partial class WallRefreshProcessor
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return (RefreshStepState.Failed, $"Could not place the holds: {ex.Message}");
+            logger.LogWarning(ex, "Wall refresh {RefreshId}: the holds could not be placed", refresh.Id);
+            return (RefreshStepState.Failed, $"Could not place the holds: {WrittenForPeople.Reason(ex)}");
         }
     }
 

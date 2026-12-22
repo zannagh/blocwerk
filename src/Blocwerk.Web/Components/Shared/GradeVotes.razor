@@ -27,19 +27,19 @@
                     @if (block.CanDecide)
                     {
                         <div class="dispute-actions">
-                            <button type="button" class="proposal-btn accept" disabled="@_busy" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
-                            <button type="button" class="proposal-btn reject" disabled="@_busy" @onclick="() => DecideAsync(block, null)">@(block.SetLabel is { } set ? $"Keep {set}" : "Leave it without")</button>
+                            <button type="button" class="proposal-btn accept" disabled="@Off" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
+                            <button type="button" class="proposal-btn reject" disabled="@Off" @onclick="() => DecideAsync(block, null)">@(block.SetLabel is { } set ? $"Keep {set}" : "Leave it without")</button>
                         </div>
                     }
                 </section>
             }
             @if (block.CanVote)
             {
-                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="_busy" OnPick="grade => VoteAsync(block, grade)" />
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="Off" OnPick="grade => VoteAsync(block, grade)" />
             }
             else if (TakesBack(block))
             {
-                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" Busy="_busy" OnlyTakesBack="true" OnPick="_ => VoteAsync(block, null)" />
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" Busy="Off" OnlyTakesBack="true" OnPick="_ => VoteAsync(block, null)" />
             }
         }
         @if (_refusal is not null)
@@ -52,6 +52,9 @@
 @code {
     /// <summary>The boulder.</summary>
     [Parameter, EditorRequired] public Guid BoulderId { get; set; }
+
+    /// <summary>The votes the page has read already, or null to read them here.</summary>
+    [Parameter] public GradeVotesRead? First { get; set; }
 
     /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
     [Parameter] public bool InBetween { get; set; }
@@ -73,12 +76,15 @@
     private bool _busy;
     private string? _refusal;
 
+    // Votes need the live page: in the finished HTML a tap would reach nobody.
+    private bool Off => _busy || !RendererInfo.IsInteractive;
+
     protected override async Task OnParametersSetAsync()
     {
         if (_loaded != BoulderId)
         {
             (_loaded, _blocks, _refusal) = (BoulderId, [], null);
-            await ReadAsync();
+            await ReadAsync(First?.BoulderId == BoulderId ? First.Blocks : null);
         }
     }
 
@@ -138,12 +144,12 @@
         await ReadAsync();
     }
 
-    private async Task ReadAsync()
+    private async Task ReadAsync(IReadOnlyList<GradeVoteBlock>? read = null)
     {
         var boulderId = BoulderId;
         try
         {
-            var blocks = await Votes.GetAsync(boulderId);
+            var blocks = read ?? await Votes.GetAsync(boulderId);
             var useFont = blocks.Count == 0 || (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
             if (boulderId == BoulderId)
             {

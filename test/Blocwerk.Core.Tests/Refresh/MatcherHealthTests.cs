@@ -17,18 +17,13 @@ public class MatcherHealthTests
     private static readonly Guid Centre = Guid.NewGuid();
 
     [Fact]
-    public void AMatcherThatCouldNotStart_FailsTheRun_WithTheReason()
+    public void AMatcherThatCouldNotStart_FailsTheRun_WithWhatToDo()
     {
-        var session = Session(holds: 40, refound: 0) with
-        {
-            AutoMatchStatus = AutoMatchStatus.Unavailable,
-            AutoMatchMessage = "The type initializer for 'OpenCvSharp.Internal.NativeMethods' threw an exception.",
-        };
+        var session = Session(holds: 40, refound: 0) with { AutoMatchStatus = AutoMatchStatus.Unavailable };
 
         var error = Assert.Throws<UserFacingException>(() => MatcherHealth.EnsureUsable(session));
 
         Assert.Contains("could not start", error.Message);
-        Assert.Contains("NativeMethods", error.Message);
         Assert.Contains("libOpenCvSharpExtern", error.Message);
     }
 

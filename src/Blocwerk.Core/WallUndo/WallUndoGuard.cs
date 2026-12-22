@@ -43,6 +43,11 @@ internal static class WallUndoGuard
         return record is not null && DateTimeOffset.UtcNow - record.AppliedAt <= Limit ? record : null;
     }
 
+    /// <summary>Whether the update brought the wall its first photos and holds: there is no earlier version, so no undo is offered.</summary>
+    public static async Task<bool> IsFirstContentAsync(BlocwerkDbContext db, WallUpdateRecord record, CancellationToken ct) =>
+        !await db.WallPanels.AnyAsync(p => p.WallId == record.WallId && p.Photo != null && p.Generation <= record.FromGeneration, ct)
+        && !await db.Holds.AnyAsync(h => h.WallId == record.WallId && h.Generation <= record.FromGeneration, ct);
+
     /// <summary>Refuses while something else is about to change the wall or its 3D model.</summary>
     public static async Task EnsureQuietAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {

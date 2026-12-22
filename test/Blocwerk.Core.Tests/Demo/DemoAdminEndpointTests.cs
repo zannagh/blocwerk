@@ -8,6 +8,7 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Authorization;
@@ -71,17 +72,19 @@ public sealed class DemoAdminEndpointTests
         Assert.IsType<ForbidHttpResult>(result);
     }
 
-    [Theory]
-    [InlineData(typeof(InvalidOperationException))]
-    [InlineData(typeof(ArgumentException))]
-    public async Task ARefusedRequest_Is400_WithTheServicesWords(Type error)
+    [Fact]
+    public async Task ARefusedRequest_Is400_WithTheServicesWords()
     {
-        var result = await DemoAdminEndpoints.RunAsync<int>(
-            () => throw (Exception)Activator.CreateInstance(error, "Not like this.")!);
+        var result = await DemoAdminEndpoints.RunAsync<int>(() => throw new UserFacingException("Not like this."));
 
         var bad = Assert.IsType<BadRequest<ApiErrorResponse>>(result);
         Assert.Equal("Not like this.", bad.Value!.Message);
     }
+
+    [Fact]
+    public async Task AnyOtherError_IsNotAnsweredWithItsText() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => DemoAdminEndpoints.RunAsync<int>(() => throw new InvalidOperationException("relation \"Walls\"")));
 
     [Fact]
     public async Task ADoneRequest_Is200_WithItsResult()

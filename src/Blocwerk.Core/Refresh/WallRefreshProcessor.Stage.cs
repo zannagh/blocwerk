@@ -43,7 +43,7 @@ public sealed partial class WallRefreshProcessor
         // Only over a session nobody has written since it was staged (or adopted): a person's choices made meanwhile, in
         // the full review, win over the defaults, and the summary is then made from those choices instead.
         var summary = await TriageAndRecordAsync(refresh, actors, byPanel, panels, unchangedSince, ct, summarizeIfRefused: true)
-            ?? throw new InvalidOperationException("The quick review's decisions could not be recorded.");
+            ?? throw new UserFacingException("The quick review's decisions could not be recorded.");
         if (summary.EditedInFullReview)
         {
             logger.LogInformation("Wall refresh {RefreshId}: the update session was changed by a person; their choices are kept", refresh.Id);

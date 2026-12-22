@@ -41,6 +41,9 @@ public partial class RefreshConfirm
     [Inject]
     private IWallRefreshService Refreshes { get; set; } = default!;
 
+    [Inject]
+    private ILogger<RefreshConfirm> Logger { get; set; } = default!;
+
     private IReadOnlyList<RefreshCheck> Queue => RefreshFlow.Queue(checks);
 
     private RefreshCheck? Current => cursor.Current is { } id ? checks.FirstOrDefault(c => c.Id == id) : null;
@@ -104,9 +107,9 @@ public partial class RefreshConfirm
         {
             await Refreshes.DecideCheckAsync(View.Id, answer.CheckId, answer.Answer);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UserFacingException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            error = ex.Message;
+            error = ActionErrorText.Sentence(ex, Logger, "The answer could not be saved. Try again.");
         }
         finally
         {

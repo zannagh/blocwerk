@@ -152,7 +152,7 @@ public class WallGeometryImportTests
         await glyphs.ImportGeometryAsync(h.WallId, GlyphGeometryJson.Build(seg0MeasuredAngle: 44.6), null);
 
         await glyphs.SetSegmentMarkerIndexAsync(first, 0);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => glyphs.SetSegmentMarkerIndexAsync(second, 0));
+        await Assert.ThrowsAsync<UserFacingException>(() => glyphs.SetSegmentMarkerIndexAsync(second, 0));
 
         await using (var db = h.CreateContext())
         {

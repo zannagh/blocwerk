@@ -55,7 +55,7 @@ public partial class WallGlyphService
             }
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-                       ?? throw new InvalidOperationException("Wall not found");
+                       ?? throw new UserFacingException("Wall not found");
             var span = WallGeometrySummary.MarkerSpan(document);
             var model = new WallGeometryModel
             {
@@ -127,7 +127,7 @@ public partial class WallGlyphService
             catch (JsonException ex)
             {
                 logger.LogWarning(ex, "Geometry model {ModelId} of wall {WallId} no longer parses", modelId, wallId);
-                throw new InvalidOperationException("This stored geometry can no longer be read, so it cannot be activated.");
+                throw new UserFacingException("This stored geometry can no longer be read, so it cannot be activated.");
             }
 
             var previous = await db.WallGeometryModels.Where(m => m.WallId == wallId && m.IsActive).Select(m => (Guid?)m.Id).FirstOrDefaultAsync();
@@ -248,7 +248,7 @@ public partial class WallGlyphService
             .Where(m => m.Id == modelId)
             .Select(m => (Guid?)m.WallId)
             .FirstOrDefaultAsync();
-        return wallId ?? throw new InvalidOperationException("Geometry model not found");
+        return wallId ?? throw new UserFacingException("Geometry model not found");
     }
 
     private static string? TrimNotes(string? notes)

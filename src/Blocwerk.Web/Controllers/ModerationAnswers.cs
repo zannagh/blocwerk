@@ -20,6 +20,9 @@ internal static class ModerationAnswers
     private static readonly string[] NotFound =
         ["Content not found", ContentReportService.ReportNotFoundMessage, "User not found", "Comment not found"];
 
+    /// <summary>Whether a service says that the caller cannot see what they asked for, or that it is gone.</summary>
+    public static bool IsGone(Exception ex) => ex is InvalidOperationException && NotFound.Contains(ex.Message);
+
     /// <summary>Runs <paramref name="action"/>, turning a known refusal into its answer.</summary>
     public static async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action)
     {
@@ -43,7 +46,7 @@ internal static class ModerationAnswers
         {
             return DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, ex.Message);
         }
-        catch (InvalidOperationException ex) when (NotFound.Contains(ex.Message))
+        catch (InvalidOperationException ex) when (IsGone(ex))
         {
             return DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, ex.Message);
         }

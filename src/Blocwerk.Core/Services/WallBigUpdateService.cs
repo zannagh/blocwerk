@@ -96,13 +96,13 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-            ?? throw new InvalidOperationException("Wall not found");
+            ?? throw new UserFacingException("Wall not found");
 
         var stagedGen = wall.CurrentGeneration + 1;
         var centerPanel = await db.WallPanels.FirstOrDefaultAsync(p =>
             p.WallId == wallId && p.Col == 0 && p.Row == 0
             && p.Generation == stagedGen && p.StagedPhoto != null)
-            ?? throw new InvalidOperationException("No in-flight big update to resume.");
+            ?? throw new UserFacingException("No in-flight big update to resume.");
 
         var session = await BuildSessionAsync(db, wall, centerPanel.Id, stagedGen, use3DEvidence);
         session = await WithScanObjectionsAsync(db, wall, session);
@@ -131,8 +131,8 @@ public partial class WallBigUpdateService : IWallBigUpdateService
     private async Task<BigUpdateSession> BuildSessionAsync(
         BlocwerkDbContext db, Wall wall, Guid centerPanelId, int stagedGen, bool use3DEvidence)
     {
-        // The wall was fully reset: nothing old is matched or carried, every detection is a new hold.
-        if (await IsFullRevisionAsync(db, wall.Id))
+        // The wall was fully reset, or these are its first photos: nothing old is matched or carried, every detection is a new hold.
+        if (await IsFullRevisionAsync(db, wall.Id) || await HasNothingLiveAsync(db, wall))
         {
             return await BuildFullRevisionSessionAsync(db, wall, centerPanelId, stagedGen, use3DEvidence);
         }
@@ -175,7 +175,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             .Where(p => p.Id == centerPanelId)
             .Select(p => p.StagedPhoto)
             .FirstAsync()
-            ?? throw new InvalidOperationException("Centre panel has no staged photo.");
+            ?? throw new UserFacingException("Centre panel has no staged photo.");
 
         var (oldMatcher, oldIndex) = BuildMatcherHolds(centreOldHolds);
         var (centerMatcher, centerIndex) = BuildMatcherHolds(centerHolds);
@@ -218,7 +218,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             // ("map changed holds manually") instead of a mute 0/0/0/0. The session still returns the
             // full old-hold data below, so carry-all works with zero proposals.
             autoMatchStatus = ClassifyAutoMatchFailure(ex);
-            autoMatchMessage = ex.Message;
+            autoMatchMessage = WrittenForPeople.Is(ex) ? ex.Message : null; // shown to the wall's admins; the log has the rest
             unalignedCarry.Add(centerPanelId);
 
             // None of them was re-found: count them as such (as a failed neighbour does), so the review's

@@ -46,6 +46,9 @@ public partial class UpdateReviewScreen : IAsyncDisposable
     private IUpdateReviewService Reviews { get; set; } = default!;
 
     [Inject]
+    private ILogger<UpdateReviewScreen> Logger { get; set; } = default!;
+
+    [Inject]
     private Microsoft.JSInterop.IJSRuntime JS { get; set; } = default!;
 
     /// <summary>The server's items with this page's answers laid over them; made again whenever either changes.</summary>
@@ -100,9 +103,9 @@ public partial class UpdateReviewScreen : IAsyncDisposable
             items = null;
             group ??= FirstOpenGroup();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            error = ex.Message;
+            error = ActionErrorText.Sentence(ex, Logger, "The update could not be loaded. Reload the page and try again.");
         }
     }
 

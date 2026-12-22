@@ -31,7 +31,7 @@ public readonly record struct PanelCropRect(double Left, double Top, double Widt
     public bool IsFull => Left <= 1e-4 && Top <= 1e-4 && Right >= 1 - 1e-4 && Bottom >= 1 - 1e-4;
 
     /// <summary>
-    /// Throws <see cref="ArgumentException"/> unless the rectangle is finite, inside the frame, at least
+    /// Throws <see cref="PanelCropRectException"/> unless the rectangle is finite, inside the frame, at least
     /// <see cref="MinSide"/> on each side and actually crops something.
     /// </summary>
     public void Validate()
@@ -39,23 +39,23 @@ public readonly record struct PanelCropRect(double Left, double Top, double Widt
         double[] values = [Left, Top, Width, Height];
         if (values.Any(v => !double.IsFinite(v)))
         {
-            throw new ArgumentException("The crop rectangle is not a number.");
+            throw new PanelCropRectException("The crop rectangle is not a number.");
         }
 
         const double slack = 1e-9;
         if (Left < -slack || Top < -slack || Right > 1 + slack || Bottom > 1 + slack)
         {
-            throw new ArgumentException("The crop rectangle must lie inside the photo.");
+            throw new PanelCropRectException("The crop rectangle must lie inside the photo.");
         }
 
         if (Width < MinSide || Height < MinSide)
         {
-            throw new ArgumentException("The crop would keep too little of the photo.");
+            throw new PanelCropRectException("The crop would keep too little of the photo.");
         }
 
         if (IsFull)
         {
-            throw new ArgumentException("The crop rectangle covers the whole photo; nothing to crop.");
+            throw new PanelCropRectException("The crop rectangle covers the whole photo; nothing to crop.");
         }
     }
 
