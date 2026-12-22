@@ -6,6 +6,7 @@ using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -52,7 +53,7 @@ public sealed class DemoRefreshAfterRestartTests
         var made = await DemoSourceScenario.CopyAsync(h);
         await h.WallService.DeleteWallAsync(h.WallId);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.RefreshAsync(h, made.WallId));
+        var error = await Assert.ThrowsAsync<UserFacingException>(() => DemoSourceScenario.RefreshAsync(h, made.WallId));
 
         Assert.Equal("The source wall does not exist.", error.Message);
         await using var db = h.CreateContext();

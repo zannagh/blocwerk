@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Demo;
 using Blocwerk.Core.Enums;
+using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Administration;
@@ -44,11 +45,10 @@ public partial class DemoLookOverPage
             sheet = await Demos.LookOverAsync(DemoWallId, CancellationToken.None);
             rows = [.. sheet.Items.Select(i => new DemoLookOverRow(i))];
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "Demo look-over of {DemoWallId} not shown", DemoWallId);
             sheet = null;
-            message = ex.Message;
+            message = ActionErrorText.Sentence(ex, Logger, "The list could not be loaded. Reload the page and try again.");
         }
     }
 
@@ -63,10 +63,9 @@ public partial class DemoLookOverPage
             await LoadAsync();
             message = $"Saved. The demo is refreshed: {done.Boulders} boulders, {done.Holds} holds.";
         }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "Demo look-over of {DemoWallId} not saved", DemoWallId);
-            message = ex.Message;
+            message = ActionErrorText.Sentence(ex, Logger, "Your changes could not be saved. Try again.");
         }
         finally
         {

@@ -79,12 +79,19 @@
  * and expose:
  *     [JSInvokable] public async Task OnOfflineQueueFlushed() { await LoadAsync(); StateHasChanged(); }
  * Dispose the reference in DisposeAsync. The method is invoked after any flush that actually
- * sent something, and after a circuit reconnect. Plain JS listeners can instead subscribe to the
+ * sent something, after a circuit reconnect, and at
+ * registration if a flush sent something while the component was already reading (the second argument). Plain JS listeners can instead subscribe to the
  * `bw:offline-flushed` CustomEvent on `document`.
  */
 (function () {
     const queue = window.blocwerkOfflineQueue;
     const refreshTargets = [];
+
+    // When something last reached the server. A page reads before it registers, so it can have read the state before that.
+    let flushedAt = -Infinity;
+
+    // On top of the age a page gives: its call takes a moment to get here.
+    const REGISTER_SLACK_MS = 2000;
 
     // Guards an accidental double-tap: two clicks on the same button within this window are one
     // action. Ratings and favourites are absolute so a repeat is harmless, but a second attempt
@@ -187,12 +194,15 @@
 
     // The key carries the laps and the state a mark toggle asks for, so another number of laps, or taking a mark back
     // right after setting it, is a second action, not a double tap of the first.
-    function isDoubleTap(element, kind) {
-        const key = kind + '|' + (element.getAttribute('data-bw-boulder') || '') + '|' +
+    function tapKey(element) {
+        return element.getAttribute('data-bw-action') + '|' + (element.getAttribute('data-bw-boulder') || '') + '|' +
             (element.getAttribute('data-bw-type') || '') + '|' + pickedLaps(element) + '|' +
             (element.getAttribute('data-bw-stars') || '') + '|' +
             (element.getAttribute('data-bw-favorite') || '') + '|' +
             (element.getAttribute('data-bw-project') || '');
+    }
+
+    function isDoubleTap(key) {
         const now = Date.now();
         const previous = lastClick.get(key) || 0;
         lastClick.set(key, now);
@@ -218,7 +228,7 @@
             return;
         }
 
-        if (isDoubleTap(element, kind)) {
+        if (isDoubleTap(tapKey(element))) {
             event.preventDefault();
             return;
         }
@@ -229,17 +239,28 @@
         }
 
         event.preventDefault();
+        send(element, kind, payload);
+    }
 
+    function send(element, kind, payload) {
         const source = payload.__source;
         delete payload.__source;
 
         applyOptimistic(element);
 
         queue.enqueue(kind, payload).then(entry => {
-            addPip(element, entry.clientRequestId);
+            const button = element.isConnected ? element : twinOf(element);
+            if (button) {
+                addPip(button, entry.clientRequestId);
+            }
             if (source) {
-                source.value = '';
-                source.dispatchEvent(new Event('input', { bubbles: true }));
+                // A page that went live under the tap has a new box with the same text (page-drafts.js).
+                const box = document.querySelector(element.getAttribute('data-bw-text'));
+                if (box && box !== source && box.value.trim() === payload.text) {
+                    clearBox(box);
+                }
+                clearBox(source);
+                window.blocwerkPageDrafts?.commentSent();
             }
         }).catch(err => {
             console.error('[blocwerk-offline] enqueue failed', err);
@@ -249,25 +270,52 @@
         });
     }
 
-    document.addEventListener('click', handle, true);
+    function clearBox(box) {
+        box.value = '';
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+    }
 
-    function notifyRefreshTargets() {
-        refreshTargets.slice().forEach(ref => {
-            try {
-                ref.invokeMethodAsync('OnOfflineQueueFlushed').catch(() => {
-                    // Circuit died between the flush and the callback; the next reconnect
-                    // refreshes anyway.
-                });
-            } catch (err) {
-                const i = refreshTargets.indexOf(ref);
-                if (i >= 0) {
-                    refreshTargets.splice(i, 1);
-                }
+    // The live page's own button for the one it took away; a mark toggle may ask for the other state by now.
+    function twinOf(element) {
+        const same = name => button => button.getAttribute(name) === element.getAttribute(name);
+        return selectAll('[data-bw-action]').filter(same('data-bw-action')).filter(same('data-bw-boulder'))
+            .filter(same('data-bw-type')).find(same('data-bw-stars'));
+    }
+
+    // What a tap on this button would send now, as a function that sends it: begun-tap.js keeps it from the press on, for
+    // a button the live page takes away before the release. Null when a tap would do nothing.
+    function prepare(element) {
+        const payload = element.hasAttribute('data-bw-mode') ? null : buildPayload(element);
+        const key = tapKey(element);
+        return payload && (() => {
+            if (!isDoubleTap(key)) {
+                send(element, element.getAttribute('data-bw-action'), payload);
             }
         });
     }
 
+    document.addEventListener('click', handle, true);
+
+    function notifyRefreshTargets() {
+        refreshTargets.slice().forEach(notifyRefreshTarget);
+    }
+
+    function notifyRefreshTarget(ref) {
+        try {
+            ref.invokeMethodAsync('OnOfflineQueueFlushed').catch(() => {
+                // Circuit died between the flush and the callback; the next reconnect
+                // refreshes anyway.
+            });
+        } catch (err) {
+            const i = refreshTargets.indexOf(ref);
+            if (i >= 0) {
+                refreshTargets.splice(i, 1);
+            }
+        }
+    }
+
     document.addEventListener('bw:offline-flushed', () => {
+        flushedAt = performance.now();
         queue.pending().then(entries => {
             if (entries.length === 0) {
                 clearPips();
@@ -277,8 +325,13 @@
     });
 
     window.blocwerkOfflineActions = {
-        registerRefresh: function (dotNetRef) {
+        prepare: prepare,
+        // readingForMs: how long ago the component began to read what it shows, or nothing if it need not be told.
+        registerRefresh: function (dotNetRef, readingForMs) {
             refreshTargets.push(dotNetRef);
+            if (performance.now() - flushedAt <= readingForMs + REGISTER_SLACK_MS) {
+                notifyRefreshTarget(dotNetRef);
+            }
         },
         unregisterRefresh: function (dotNetRef) {
             const i = refreshTargets.indexOf(dotNetRef);

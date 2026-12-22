@@ -113,7 +113,7 @@ public class WallSegmentService : IWallSegmentService
             if (wall is null)
             {
                 _logger.LogWarning("Wall {WallId} not found while replacing segments for {UserId}", wallId, user.Id);
-                throw new InvalidOperationException("Wall not found");
+                throw new UserFacingException("Wall not found");
             }
 
             db.WallSegments.RemoveRange(wall.Segments);
@@ -124,7 +124,7 @@ public class WallSegmentService : IWallSegmentService
                 if (input.Points.Count < 3)
                 {
                     _logger.LogWarning("Rejected segment '{SegmentName}' on wall {WallId} with too few points ({PointCount})", input.Name, wallId, input.Points.Count);
-                    throw new InvalidOperationException("A segment needs at least three points");
+                    throw new UserFacingException("A segment needs at least three points");
                 }
 
                 var segment = new WallSegment
@@ -167,7 +167,7 @@ public class WallSegmentService : IWallSegmentService
             if (segment is null)
             {
                 _logger.LogWarning("Segment {SegmentId} not found while deleting for {UserId}", segmentId, user.Id);
-                throw new InvalidOperationException("Segment not found");
+                throw new UserFacingException("Segment not found");
             }
 
             await WallAdminGuard.EnsureWallAdminAsync(db, segment.WallId, user.Id, CancellationToken.None);

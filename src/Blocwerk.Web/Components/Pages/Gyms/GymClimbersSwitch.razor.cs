@@ -15,6 +15,9 @@ public partial class GymClimbersSwitch
     private bool busy;
     private int tries;
 
+    // In the finished HTML a tap would reach nobody: off until the page is live.
+    private bool Off => busy || !RendererInfo.IsInteractive;
+
     /// <summary>Gets or sets the gym as it was read.</summary>
     [Parameter]
     [EditorRequired]

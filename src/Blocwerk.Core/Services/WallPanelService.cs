@@ -89,7 +89,7 @@ public partial class WallPanelService : IWallPanelService
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
         if (wall is null)
         {
-            throw new InvalidOperationException("Wall not found");
+            throw new UserFacingException("Wall not found");
         }
 
         var placements = await db.WallPanels
@@ -177,7 +177,7 @@ public partial class WallPanelService : IWallPanelService
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
         if (wall is null)
         {
-            throw new InvalidOperationException("Wall not found");
+            throw new UserFacingException("Wall not found");
         }
 
         var panel = await db.WallPanels.FirstOrDefaultAsync(p => p.Id == panelId && p.WallId == wallId);
@@ -438,7 +438,7 @@ public partial class WallPanelService : IWallPanelService
 
         if (panel.Photo is not null)
         {
-            throw new InvalidOperationException("This photo is live on the wall and cannot be discarded.");
+            throw new UserFacingException("This photo is live on the wall and cannot be discarded.");
         }
 
         using var stagedAudience = FeedAudienceScope.Begin(FeedAudience.Setters);

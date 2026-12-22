@@ -17,6 +17,9 @@ public partial class SectionBoulderEdit
     private bool loading = true;
     private bool busy;
 
+    // In the finished HTML a tap would reach nobody: off until the page is live.
+    private bool Off => busy || !RendererInfo.IsInteractive;
+
     /// <summary>Gets or sets the gym of the route.</summary>
     [Parameter]
     public Guid GymId { get; set; }

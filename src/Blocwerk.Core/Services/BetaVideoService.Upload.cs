@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +13,23 @@ namespace Blocwerk.Core.Services;
 /// <content>What an upload does besides its row: neither may cost a saved clip its file.</content>
 public partial class BetaVideoService
 {
+    // In a gym section the daily limit is counted from the entry: both are saved together, or neither, and the limit is asked
+    // again while the person's row is held. On a wall the entry follows on its own (LogUploadAsync).
+    private static async Task SaveUploadAsync(BlocwerkDbContext db, Boulder boulder, BetaVideo video)
+    {
+        await using var held = await SectionLimits.HoldAsync(db, video.UploadedByUserId);
+        if (held is null)
+        {
+            db.BetaVideos.Add(video);
+            await db.SaveChangesAsync();
+            return;
+        }
+
+        await SectionLimits.EnsureRoomAsync(db, video.UploadedByUserId, ActivityType.BetaVideoUploaded);
+        db.BetaVideos.Add(video);
+        await SectionLimits.SaveAsync(db, held, boulder, video.UploadedByUserId, ActivityType.BetaVideoUploaded);
+    }
+
     // The clip is saved: an entry that cannot be written must not turn the upload into a failed one.
     private async Task LogUploadAsync(Guid wallId, BetaVideo video)
     {

@@ -34,6 +34,19 @@ public sealed class LogByGradeWebTests
         Assert.DoesNotContain(">Flash</button>", html);
     }
 
+    // The finished HTML, before the page is live: a tap would reach nobody.
+    [Fact]
+    public async Task ThePad_IsOffAndSaysSo_UntilThePageIsLive()
+    {
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        await using var renderer = new InteractiveHtmlRenderer(services, interactive: false);
+        var html = await renderer.RenderAsync<GradePad>(new Dictionary<string, object?>());
+
+        Assert.Contains(">Connecting", html);
+        Assert.DoesNotContain("Which grade did you climb?", html);
+        Assert.Equal(html.Split("<button").Length, html.Split(" disabled").Length);
+    }
+
     [Fact]
     public async Task TheSheet_WithNoSessionOpen_OffersNowOrAPastSession()
     {

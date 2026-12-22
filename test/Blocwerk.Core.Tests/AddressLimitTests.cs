@@ -82,8 +82,9 @@ public sealed class AddressLimitTests
         builder.Services.AddAppleSignInWeb();
         builder.Services.AddDeviceLinkRateLimit();
 
-        // Refilled hourly, so a slow machine is not topped up halfway through a burst.
-        RunnerApiEndpoints.AddRunnerRateLimit(builder.Services, TimeSpan.FromHours(1));
+        // The bucket refills in proportion to the time passed: 4000 an hour is more than one call a second, which a slow
+        // machine gets back during the burst. 4000 a year is one in two hours.
+        RunnerApiEndpoints.AddRunnerRateLimit(builder.Services, TimeSpan.FromDays(365));
 
         var app = builder.Build();
         app.UseRateLimiter();

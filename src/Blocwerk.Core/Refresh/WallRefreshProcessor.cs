@@ -126,7 +126,7 @@ public sealed partial class WallRefreshProcessor(
             await RefreshCleanup.ReleaseAsync(refresh, actors, files, logger);
         }
 
-        var message = ex is UserFacingException or InvalidOperationException ? ex.Message : UserFacingException.GenericMessage;
+        var message = WrittenForPeople.Reason(ex);
         var running = RefreshTimeline.Steps(refresh).FirstOrDefault(s => s.State == RefreshStepState.Running)?.Key;
         await SaveAsync(
             refresh,

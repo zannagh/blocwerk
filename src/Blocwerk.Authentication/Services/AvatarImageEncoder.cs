@@ -1,3 +1,4 @@
+using Blocwerk.Core.Services;
 using SkiaSharp;
 
 namespace Blocwerk.Authentication.Services;
@@ -36,12 +37,12 @@ public static class AvatarImageEncoder
     {
         if (Measure(image) is not { } size)
         {
-            throw new InvalidOperationException("Couldn't read that image. Please try a JPEG, PNG or WebP file.");
+            throw new UserFacingException("Couldn't read that image. Please try a JPEG, PNG or WebP file.");
         }
 
         if ((long)size.Width * size.Height > MaxPixels)
         {
-            throw new InvalidOperationException("That image has too many pixels (at most 40 megapixels).");
+            throw new UserFacingException("That image has too many pixels (at most 40 megapixels).");
         }
 
         // Skia throws rather than returning null when it cannot build a codec for the bytes, so the
@@ -58,7 +59,7 @@ public static class AvatarImageEncoder
 
         if (decoded == null)
         {
-            throw new InvalidOperationException("Couldn't read that image. Please try a JPEG, PNG or WebP file.");
+            throw new UserFacingException("Couldn't read that image. Please try a JPEG, PNG or WebP file.");
         }
 
         using (decoded)
@@ -108,7 +109,7 @@ public static class AvatarImageEncoder
             return (jpeg.ToArray(), "image/jpeg");
         }
 
-        throw new InvalidOperationException("Couldn't re-encode that image. Please try a JPEG, PNG or WebP file.");
+        throw new UserFacingException("Couldn't re-encode that image. Please try a JPEG, PNG or WebP file.");
     }
 
     private static SKBitmap ScaleToLongEdge(SKBitmap decoded, int maxEdge)
