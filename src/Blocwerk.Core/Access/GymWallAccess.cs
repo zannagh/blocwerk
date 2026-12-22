@@ -35,6 +35,16 @@ public static class GymWallAccess
             .Where(w => db.GymMembers.IgnoreQueryFilters().Any(m => m.UserId == userId && m.Role == GymRole.Admin && m.GymId == w.GymId))
             .Select(w => w.Id);
 
+    /// <summary>Whether both people are on one wall, each as its member or through its gym; false where neither has a gym role.</summary>
+    /// <param name="db">Any context; the filters are ignored, so the caller decides about hidden accounts first.</param>
+    /// <param name="userA">One person.</param>
+    /// <param name="userB">The other.</param>
+    /// <returns>Whether there is such a wall.</returns>
+    public static Task<bool> ShareAWallAsync(BlocwerkDbContext db, Guid userA, Guid userB) =>
+        db.Walls.IgnoreQueryFilters().Where(w => w.GymId != null).AnyAsync(w =>
+            (w.Members.Any(m => m.UserId == userA) || db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userA))
+            && (w.Members.Any(m => m.UserId == userB) || db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userB)));
+
     /// <summary>The wall role a person acts with: the higher of their own member row and what their gym role gives.</summary>
     /// <param name="wallRole">Their role as a member of the wall, or null.</param>
     /// <param name="gymRole">Their role in the wall's gym, or null.</param>

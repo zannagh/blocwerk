@@ -2085,7 +2085,8 @@ public partial class WallService : IWallService
             }
 
             var wallsOfA = db.WallMembers.Where(m => m.UserId == userA).Select(m => m.WallId);
-            return await db.WallMembers.AnyAsync(m => m.UserId == userB && wallsOfA.Contains(m.WallId));
+            return await db.WallMembers.AnyAsync(m => m.UserId == userB && wallsOfA.Contains(m.WallId))
+                || await GymWallAccess.ShareAWallAsync(db, userA, userB);
         }
         catch (Exception ex)
         {

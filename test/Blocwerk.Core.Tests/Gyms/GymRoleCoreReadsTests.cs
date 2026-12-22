@@ -5,6 +5,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Jobs;
 using Blocwerk.Core.Runners;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Moderation;
 using Blocwerk.Core.Visits;
 using Microsoft.EntityFrameworkCore;
@@ -125,6 +126,53 @@ public sealed class GymRoleCoreReadsTests
         await GymKit.PutWallIntoAsync(h, null);
         h.ActingUser = p.Admin;
         Assert.False(await jobs.CanWatchAsync(h.WallId, default));
+    }
+
+    [Fact]
+    public async Task AGymsAdmins_AreToldWhatItsWallsAdminsAre_ItsModeratorAndAnotherGymsAdminAreNot()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var p = await PeopleAsync(h);
+        await using var db = h.CreateContext();
+
+        var told = await PushNotificationService.WallAdminIdsAsync(db, h.WallId);
+
+        Assert.Contains(p.Admin.Id, told);
+        Assert.DoesNotContain(p.Moderator.Id, told);
+        Assert.DoesNotContain(p.OtherAdmin.Id, told);
+        await GymKit.PutWallIntoAsync(h, null);
+        Assert.Equal([h.Owner.Id], await PushNotificationService.WallAdminIdsAsync(db, h.WallId));
+    }
+
+    [Fact]
+    public async Task AMemberAndAGymsMaintainer_ShareItsWall_ForTheProfileAndForABlock_OutsidersDoNot()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var member = await h.AddMemberAsync("member@test", WallRole.Member);
+        var p = await PeopleAsync(h);
+        h.ActingUser = member;
+        var blocks = new UserBlockService(h.DbContextFactory, h.CurrentUser, ModerationScenario.Reports(h), NullLogger<UserBlockService>.Instance);
+
+        foreach (var (person, shares) in new[] { (p.Admin, true), (p.Moderator, true), (p.OtherAdmin, false), (p.Stranger, false) })
+        {
+            Assert.Equal(shares, await h.WallService.UsersShareAWallAsync(member.Id, person.Id));
+            Assert.Equal(shares, await h.WallService.UsersShareAWallAsync(person.Id, member.Id));
+            if (shares)
+            {
+                Assert.Equal(person.Id, (await blocks.BlockAsync(person.Id)).UserId);
+            }
+            else
+            {
+                await Assert.ThrowsAsync<InvalidOperationException>(() => blocks.BlockAsync(person.Id));
+            }
+        }
+
+        Assert.True(await h.WallService.UsersShareAWallAsync(p.Admin.Id, p.Moderator.Id));
+        await GymKit.PutWallIntoAsync(h, null);
+        Assert.False(await h.WallService.UsersShareAWallAsync(member.Id, p.Admin.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => blocks.BlockAsync(p.Admin.Id));
     }
 
     // The harness's wall in a gym with an admin and a moderator, neither with a member row; another gym's admin; a stranger.
