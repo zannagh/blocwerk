@@ -29,9 +29,21 @@ public sealed class GymPagesTests
         Assert.Contains($"href=\"/gyms/{open}\"", first.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("Kellerwand", first.Html + first.State(), StringComparison.Ordinal);
         Assert.Contains("href=\"/walls\"", first.Html, StringComparison.Ordinal);
-        Assert.Contains("href=\"/gyms/create\"", first.Html, StringComparison.Ordinal);
         Assert.Matches("aria-current=\"page\"[^>]*>Gyms</a>", first.Html);
         Assert.EndsWith("/gyms", first.Navigation.Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OnlyAnAppAdmin_IsOfferedToAddAGym_AndReachesThePage()
+    {
+        using var h = new WallTestHarness();
+        var (_, gymAdmin) = await GymKit.GymAsync(h);
+        const string link = "href=\"/gyms/create\"";
+
+        Assert.DoesNotContain(link, (await GymPageKit.RenderAsync<GymList>(h, gymAdmin, "gyms")).Html, StringComparison.Ordinal);
+        Assert.Contains(link, (await GymPageKit.RenderAsync<GymList>(h, await GymKit.AccountAsync(h, "admin", appAdmin: true), "gyms")).Html, StringComparison.Ordinal);
+        var rule = typeof(GymCreate).GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false);
+        Assert.Equal(Blocwerk.Authentication.Authorization.BlocwerkPolicies.AppAdmin, Assert.IsType<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(Assert.Single(rule)).Policy);
     }
 
     [Fact]
@@ -60,7 +72,7 @@ public sealed class GymPagesTests
     public async Task AddingAGym_ShowsSimilarOnesInTheTownFirst_ThenAddsIt_AndSaysEachRefusalAsTheServiceDoes()
     {
         using var h = new WallTestHarness();
-        var (sam, stranger) = (await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "stranger"));
+        var (sam, stranger) = (await GymKit.AccountAsync(h, "sam", appAdmin: true), await GymKit.AccountAsync(h, "stranger", appAdmin: true));
         var ((similar, _), (elsewhere, _), (hidden, _)) = (await GymKit.GymAsync(h, "Blockhaus"), await GymKit.GymAsync(h, "Blockhaus Nord"), await GymKit.GymAsync(h, "Blockhaus Keller"));
         await GymKit.HideAsync(h, hidden);
         await using (var db = h.CreateContext())

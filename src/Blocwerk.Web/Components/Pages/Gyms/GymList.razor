@@ -7,7 +7,10 @@
 <div class="wall-list">
     <div class="list-header">
         <h1 class="page-title">Gyms</h1>
-        <a href="/gyms/create" class="btn-create">+ Add a gym</a>
+        @if (mayAdd)
+        {
+            <a href="/gyms/create" class="btn-create">+ Add a gym</a>
+        }
     </div>
 
     <WallBrowseSwitch Gyms="true" />
@@ -16,6 +19,10 @@
         <input @bind="name" @bind:event="oninput" @bind:after="SearchAsync" placeholder="Search by name..." class="join-input" aria-label="Gym name" />
         <input @bind="town" @bind:event="oninput" @bind:after="SearchAsync" placeholder="Town" class="join-input" aria-label="Town" />
     </div>
+    @if (TownAlone)
+    {
+        <p class="form-hint">Type the gym's name too: the town narrows the search.</p>
+    }
 
     @if (own.Count > 0)
     {
@@ -46,7 +53,7 @@
     else if (gyms.Count == 0)
     {
         <div class="empty-state">
-            <p>@(Searching ? "No gym matches. You can add it." : "No gyms yet. Add the first one!")</p>
+            <p>@(Searching ? "No gym matches." : "No gyms yet.")</p>
         </div>
     }
     else
@@ -64,7 +71,7 @@
         </div>
         @if (nextPage is not null && !Searching)
         {
-            <button type="button" class="btn-secondary" @onclick="MoreAsync">More gyms</button>
+            <button type="button" class="btn-secondary" disabled="@readingMore" @onclick="MoreAsync">More gyms</button>
         }
     }
 </div>

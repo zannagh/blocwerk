@@ -16,7 +16,10 @@ namespace Blocwerk.Core.Gyms;
 /// </summary>
 public interface IGymService
 {
-    /// <summary>Adds a gym; the caller becomes its owner and an admin.</summary>
+    /// <summary>Whether the caller may add a gym: an app admin, nobody else.</summary>
+    Task<bool> MayAddAsync(CancellationToken ct = default);
+
+    /// <summary>Adds a gym, for app admins only; the caller becomes its owner and an admin.</summary>
     Task<GymView> CreateAsync(GymDraft draft, CancellationToken ct = default);
 
     /// <summary>One gym, or null when it does not exist or is hidden from the caller.</summary>

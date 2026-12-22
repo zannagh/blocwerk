@@ -4,6 +4,7 @@
 @using Blocwerk.Core.Helpers
 @using Blocwerk.Core.Services
 @inject IGymAscentService Ascents
+@inject ILogger<GymGradeButtons> Logger
 
 @* Logging by grade: pick how it went, tap the grade. The climbs are the person's own (IGymAscentService reads and
    writes the caller's rows only), so nothing here names anybody else. *@
@@ -39,7 +40,7 @@
             <span class="summary-meta">
                 <span class="result-badge @ascent.Type.ToString().ToLowerInvariant()">@ascent.Type</span>
                 <LocalTime Value="@ascent.LoggedAt" Format="LocalTimeFormat.DateTime" />
-                <button type="button" class="grade-remove" aria-label="@($"Delete the {ascent.Grade} climb")" @onclick="() => DeleteAsync(ascent.Id)">×</button>
+                <button type="button" class="grade-remove" aria-label="@($"Delete the {GradeScale.Display(ascent.Grade, PreferFont)} climb")" @onclick="() => DeleteAsync(ascent.Id)">×</button>
             </span>
         </div>
     }
@@ -94,9 +95,11 @@
     private async Task RunAsync(Func<Task> change)
     {
         (busy, error) = (true, null);
+        var changed = false;
         try
         {
             await change();
+            changed = true;
             mine = (await Ascents.ListMineAsync(GymId, 0, 20)).Ascents;
         }
         catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
@@ -106,6 +109,14 @@
         catch (UnauthorizedAccessException)
         {
             error = "This account can't log climbs.";
+        }
+        catch (Exception ex)
+        {
+            // Nobody knows whether it was stored. The page stays open with the tap's key, so tapping again is safe.
+            Logger.LogWarning(ex, "Climbs by grade in gym {GymId}: {Step} failed", GymId, changed ? "reading" : "saving");
+            error = changed
+                ? "Your climbs here could not be loaded. Reload the page to see them."
+                : "This may not have been saved. Tap again: it won't count twice.";
         }
         finally
         {

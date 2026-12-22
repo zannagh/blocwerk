@@ -46,7 +46,7 @@ public partial class GymPage
 
     protected override async Task OnParametersSetAsync()
     {
-        (gym, walls) = (null, []);
+        (gym, walls, loading) = (null, [], true);
         try
         {
             gym = await Gyms.GetAsync(GymId);

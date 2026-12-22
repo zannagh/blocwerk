@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// Adding a gym in two steps: the gyms with a similar name in the same town are shown first
+/// Adding a gym, for app admins, in two steps: the gyms with a similar name in the same town are shown first
 /// (<see cref="IGymService.SearchAsync"/>), and only then is the gym added. Every refusal is the service's own words.
 /// </summary>
 public partial class GymCreate
@@ -44,8 +44,13 @@ public partial class GymCreate
     // A changed name or town was not checked yet: the similar gyms are asked for again.
     private void Changed() => (Similar, Error) = (null, null);
 
-    /// <summary>Asks for the gyms with a similar name in the town.</summary>
-    internal Task CheckAsync() => RunAsync(async () => Similar = await Gyms.SearchAsync(Name, Town));
+    /// <summary>Asks for the gyms with a similar name in the town. An answer for a name or town changed meanwhile is dropped.</summary>
+    internal Task CheckAsync() => RunAsync(async () =>
+    {
+        var asked = (Name, Town);
+        var similar = await Gyms.SearchAsync(Name, Town);
+        Similar = asked == (Name, Town) ? similar : null;
+    });
 
     /// <summary>Adds the gym and opens its page.</summary>
     internal Task CreateAsync() => RunAsync(async () =>
@@ -54,8 +59,14 @@ public partial class GymCreate
         Navigation.NavigateTo($"/gyms/{gym.Id}");
     });
 
+    // One at a time: a second tap before the button is shown as disabled does nothing.
     private async Task RunAsync(Func<Task> action)
     {
+        if (busy)
+        {
+            return;
+        }
+
         (busy, Error) = (true, null);
         try
         {
