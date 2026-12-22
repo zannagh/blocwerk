@@ -528,7 +528,8 @@ else
             @if (PhotoAccess.Visible)
             {
                 <InitialPhotoStatus @key="WallId" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="@(_livePanels.Any(p => p.DetectionPending))" OnFinished="RefreshPhotoAsync" />
-                <ScanStatusLine @key="@((WallId, "scan"))" WallId="WallId" Admin="PhotoAccess.CanRetry" OnFinished="RefreshPhotoAsync" />
+                <ScanStatusLine @key="@((WallId, "scan"))" WallId="WallId" Admin="PhotoAccess.CanRetry" OnUnderWay="on => scanUnderWay = on"
+                                OnFinished="@(() => _isEditing ? Task.CompletedTask : RefreshPhotoAsync())" />
             }
             @* Overview (centre page — the wall itself) *@
             @* A prepared update waiting for its confirm: wall admins only, on their own device, never behind a share link. *@
@@ -743,7 +744,7 @@ else
                         }
                         else if (panelsReadFor == _wall.Id)
                         {
-                            <WallWithoutPhoto Name="@(IsPublicGuest ? null : _wall.Name)" CanAdd="_isAdmin && _canEditHolds" />
+                            <WallWithoutPhoto Name="@(IsPublicGuest ? null : _wall.Name)" CanAdd="_isAdmin && _canEditHolds && !scanUnderWay" />
                         }
                     </div>
                 </div>
@@ -2254,6 +2255,8 @@ else
 
     private (bool Visible, bool CanRetry) PhotoAccess =>
         InitialPhotoStatus.Access(_isMember, _isGuest, _isAdmin, KioskContext.IsKiosk, ShareToken);
+
+    private bool scanUnderWay;
 
     private async Task RefreshPhotoAsync()
     {

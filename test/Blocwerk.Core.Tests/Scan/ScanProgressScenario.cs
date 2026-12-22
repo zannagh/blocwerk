@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Capture;
 using Blocwerk.Core.Capture.Scan.Progress;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -56,22 +57,6 @@ internal sealed class ScanProgressScenario(WallTestHarness harness)
         await db.WallCaptures.Where(c => c.Id == ScanId).ExecuteUpdateAsync(x => x.SetProperty(c => c.Status, status));
     }
 
-    /// <summary>The imported scan's update run, in <paramref name="status"/>.</summary>
-    public async Task AddRunAsync(WallRefreshStatus status, string? error = null)
-    {
-        await using var db = harness.CreateContext();
-        var session = new WallUpdateSession
-        {
-            WallId = harness.WallId, StagedGeneration = 1, CreatedByUserId = harness.Owner.Id, Status = WallUpdateSessionStatus.Open, ScanModelId = Guid.NewGuid(),
-        };
-        db.WallUpdateSessions.Add(session);
-        db.WallRefreshes.Add(new WallRefresh
-        {
-            WallId = harness.WallId, CreatedByUserId = harness.Owner.Id, Status = status, UpdateSessionId = session.Id, Error = error,
-        });
-        await db.SaveChangesAsync();
-    }
-
     public async Task ActAsAsync(WallRole role) => harness.ActingUser = await harness.AddMemberAsync($"{role}@test", role);
 
     public ScanProgressService Service(IKioskContext? kiosk = null)
@@ -79,7 +64,7 @@ internal sealed class ScanProgressScenario(WallTestHarness harness)
         var reader = Substitute.For<IJobProgressReader>();
         reader.ReadAsync(Arg.Any<JobProgressScope>(), Arg.Any<CancellationToken>())
             .Returns(_ => new JobProgressSnapshot(DateTimeOffset.UtcNow, 0, Jobs));
-        return new ScanProgressService(harness.DbContextFactory, harness.CurrentUser, reader, kiosk);
+        return new ScanProgressService(harness.DbContextFactory, harness.CurrentUser, reader, Substitute.For<ICaptureFileStore>(), kiosk);
     }
 
     public Task<ScanProgress?> ReadAsync(IKioskContext? kiosk = null) => Service(kiosk).GetAsync(harness.WallId, CancellationToken.None);

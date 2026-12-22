@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
-/// Processing an imported scan again: only when the update its import opened was DISCARDED. An applied update is refused,
+/// Processing an imported scan again: only when the update its import opened was DISCARDED or failed: nothing of
+/// the scan is on the wall then. An applied update is refused,
 /// because importing the same scan again would stack a second generation from it; an update still open is finished or
 /// discarded first. The kept result is imported again (no new run), acting as the admin who presses it.
 /// </summary>
@@ -23,16 +24,20 @@ public sealed partial class WallScanProcessService
 
     public const string UnknownRunRefusal = "This scan's update cannot be found, so the scan cannot be processed again.";
 
-    /// <summary>Why an imported scan may not be processed again, or null when its update was discarded.</summary>
+    /// <summary>Why an imported scan may not be processed again, or null when its update was discarded or failed.</summary>
     private async Task<string?> ImportedBlockAsync(BlocwerkDbContext db, WallCapture capture, CancellationToken ct) =>
-        (await ScanRunAsync(db, files, capture.Id, ct))?.Status switch
+        await ScanRunAsync(db, files, capture.Id, ct) switch
         {
-            WallRefreshStatus.Discarded => null,
-            WallRefreshStatus.Done => AppliedRefusal,
-            null => UnknownRunRefusal,
-            <= WallRefreshStatus.Applying => OpenRefusal,
+            { Status: WallRefreshStatus.Discarded or WallRefreshStatus.Failed } => null,
+            { Status: WallRefreshStatus.Done } run => await DiscardedInReviewAsync(db, run, ct) ? null : AppliedRefusal,
+            { Status: <= WallRefreshStatus.Applying } => OpenRefusal,
             _ => UnknownRunRefusal,
         };
+
+    /// <summary>Whether a finished run applied nothing: its update was discarded in the step-by-step review.</summary>
+    internal static async Task<bool> DiscardedInReviewAsync(BlocwerkDbContext db, WallRefresh run, CancellationToken ct) =>
+        run is { Status: WallRefreshStatus.Done, UpdateSessionId: { } session }
+        && await db.WallUpdateSessions.AnyAsync(s => s.Id == session && s.Status == WallUpdateSessionStatus.Discarded, ct);
 
     /// <summary>
     /// The update run the scan's latest import opened: the one recorded with the job, else (imports from before that record)

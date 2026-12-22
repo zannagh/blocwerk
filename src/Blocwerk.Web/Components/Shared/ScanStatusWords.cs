@@ -12,6 +12,17 @@ internal static class ScanStatusWords
     public static bool IsBusy(ScanProgressStep step) =>
         step is ScanProgressStep.Queued or ScanProgressStep.Processing or ScanProgressStep.Importing;
 
+    /// <summary>Whether the scan stopped, so that nothing goes on without a person.</summary>
+    public static bool IsStopped(ScanProgressStep step) => step >= ScanProgressStep.Failed;
+
+    /// <summary>The button that starts the scan, or starts it again.</summary>
+    public static string Button(ScanProgressStep step) => step switch
+    {
+        ScanProgressStep.Received => "Start processing",
+        ScanProgressStep.Failed => "Retry",
+        _ => "Process again",
+    };
+
     /// <summary>The line's sentence.</summary>
     public static string Text(ScanProgress scan, bool admin)
     {
@@ -26,12 +37,19 @@ internal static class ScanStatusWords
             ScanProgressStep.Importing when scan.FirstContent => "Putting the photos on the wall and finding its holds…",
             ScanProgressStep.Importing => "Comparing the scan's photos with the wall…",
             ScanProgressStep.ReviewWaits => "The holds are found. An admin checks them, then the wall opens.",
-            _ => Failed(what, scan.Reason),
+            ScanProgressStep.UpdateFailed => Because(
+                scan.FirstContent ? $"{what} is processed, but its photos and holds could not be put on the wall" : $"{what} is processed, but the wall could not be updated from it",
+                scan.Reason),
+            ScanProgressStep.NotChecked => $"Nobody checked the holds found by the 3D scan for a day, so they were discarded and the wall is still empty. {Again(admin)}",
+            ScanProgressStep.UpdateDiscarded => $"The holds found by the 3D scan were discarded, so the wall is still empty. {Again(admin)}",
+            _ => Because($"{what} could not be used yet", scan.Reason),
         };
     }
 
     private static string Left(double? seconds) => seconds is { } s ? $", about {JobProgressList.Duration(s)} left" : string.Empty;
 
-    private static string Failed(string what, string? reason) =>
-        string.IsNullOrWhiteSpace(reason) ? $"{what} could not be used yet." : $"{what} could not be used yet: {reason.TrimEnd('.')}.";
+    private static string Again(bool admin) => admin ? "Process the scan again to find them once more." : "An admin can process the scan again.";
+
+    private static string Because(string what, string? reason) =>
+        string.IsNullOrWhiteSpace(reason) ? $"{what}." : $"{what}: {reason.TrimEnd('.')}.";
 }

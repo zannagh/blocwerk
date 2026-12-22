@@ -34,23 +34,6 @@ public sealed class ScanProgressServiceTests
         Assert.Equal(new ScanProgress(s.ScanId, step, true), member);
     }
 
-    [Theory]
-    [InlineData(WallRefreshStatus.Running, ScanProgressStep.Importing)]
-    [InlineData(WallRefreshStatus.ReadyToApply, ScanProgressStep.ReviewWaits)]
-    [InlineData(WallRefreshStatus.Applying, ScanProgressStep.Importing)]
-    [InlineData(WallRefreshStatus.Failed, ScanProgressStep.Failed)]
-    public async Task AnImportedScan_GoesOnAsItsUpdate_WhichIsNotStartedFromHere(WallRefreshStatus run, ScanProgressStep step)
-    {
-        using var h = new WallTestHarness();
-        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.Imported);
-        Assert.Null(await s.ReadAsync());
-
-        await s.AddRunAsync(run);
-
-        var line = await s.ReadAsync();
-        Assert.Equal((step, false), (line!.Step, line.CanStart));
-    }
-
     [Fact]
     public async Task TheRemainingTime_IsShownWhereItIsKnown_AndOnlyThatScans()
     {

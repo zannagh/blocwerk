@@ -27,6 +27,11 @@ public sealed class ScanStatusLineTests
     [InlineData(ScanProgressStep.Importing, false, "Putting the photos on the wall and finding its holds…", true, null)]
     [InlineData(ScanProgressStep.ReviewWaits, false, "An admin checks them, then the wall opens.", false, null)]
     [InlineData(ScanProgressStep.Failed, true, "could not be used yet: it broke.", false, "Retry")]
+    [InlineData(ScanProgressStep.UpdateFailed, true, "its photos and holds could not be put on the wall: it broke.", false, "Process again")]
+    [InlineData(ScanProgressStep.UpdateFailed, false, "its photos and holds could not be put on the wall.", false, null)]
+    [InlineData(ScanProgressStep.NotChecked, true, "Process the scan again to find them once more.", false, "Process again")]
+    [InlineData(ScanProgressStep.NotChecked, false, "so they were discarded and the wall is still empty. An admin can process the scan again.", false, null)]
+    [InlineData(ScanProgressStep.UpdateDiscarded, true, "The holds found by the 3D scan were discarded", false, "Process again")]
     public async Task EachStep_HasItsWords_ItsSpinnerAndItsButton(ScanProgressStep step, bool admin, string words, bool busy, string? button)
     {
         var html = await RenderAsync(new ScanProgress(Scan, step, true, 2400, admin ? "it broke." : null, admin && button is not null), admin);
@@ -35,7 +40,8 @@ public sealed class ScanStatusLineTests
         Assert.Equal(busy, html.Contains("photo-status-spinner"));
         Assert.Equal(button is not null, html.Contains("<button"));
         Assert.Contains(button ?? string.Empty, html);
-        Assert.Contains(step == ScanProgressStep.Failed ? "role=\"alert\"" : "role=\"status\"", html);
+        Assert.Equal(admin && step == ScanProgressStep.UpdateFailed, html.Contains("/update\">Open the update</a>"));
+        Assert.Contains(step >= ScanProgressStep.Failed ? "role=\"alert\"" : "role=\"status\"", html);
     }
 
     [Fact]
@@ -55,6 +61,19 @@ public sealed class ScanStatusLineTests
         var html = await RenderAsync(withoutScan ? null : new ScanProgress(Scan, ScanProgressStep.ReviewWaits, true), admin: true);
 
         Assert.Empty(html.Trim());
+    }
+
+    [Theory]
+    [InlineData(ScanProgressStep.Processing, true)]
+    [InlineData(ScanProgressStep.ReviewWaits, true)]
+    [InlineData(ScanProgressStep.UpdateFailed, false)]
+    public async Task ThePageKnowsWhetherAScanIsOnItsWay_SoItAsksForNoPhotoThen(ScanProgressStep step, bool told)
+    {
+        bool? underWay = null;
+
+        await RenderAsync(new ScanProgress(Scan, step, true), admin: true, on => underWay = on);
+
+        Assert.Equal(told ? true : null, underWay);
     }
 
     [Fact]
@@ -93,23 +112,24 @@ public sealed class ScanStatusLineTests
         }
     }
 
-    private static async Task<string> RenderAsync(ScanProgress? scan, bool admin)
+    private static async Task<string> RenderAsync(ScanProgress? scan, bool admin, Action<bool>? underWay = null)
     {
         var service = Substitute.For<IScanProgressService>();
         service.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(scan);
         await using var services = Services(service);
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () =>
-            WebUtility.HtmlDecode((await renderer.RenderComponentAsync<ScanStatusLine>(Parameters(admin, () => { }))).ToHtmlString()));
+            WebUtility.HtmlDecode((await renderer.RenderComponentAsync<ScanStatusLine>(Parameters(admin, () => { }, underWay))).ToHtmlString()));
     }
 
     private static ServiceProvider Services(IScanProgressService service) =>
         new ServiceCollection().AddLogging().AddSingleton(service).AddSingleton(Substitute.For<IWallScanProcessService>()).BuildServiceProvider();
 
-    private static ParameterView Parameters(bool admin, Action finished) => ParameterView.FromDictionary(new Dictionary<string, object?>
+    private static ParameterView Parameters(bool admin, Action finished, Action<bool>? underWay = null) => ParameterView.FromDictionary(new Dictionary<string, object?>
     {
         [nameof(ScanStatusLine.WallId)] = Guid.NewGuid(),
         [nameof(ScanStatusLine.Admin)] = admin,
         [nameof(ScanStatusLine.OnFinished)] = EventCallback.Factory.Create(new object(), finished),
+        [nameof(ScanStatusLine.OnUnderWay)] = EventCallback.Factory.Create<bool>(new object(), underWay ?? (_ => { })),
     });
 }

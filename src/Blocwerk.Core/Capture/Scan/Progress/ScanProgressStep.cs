@@ -24,6 +24,15 @@ public enum ScanProgressStep
     /// <summary>The holds are found; an admin checks them and applies.</summary>
     ReviewWaits,
 
-    /// <summary>It stopped with an error.</summary>
+    /// <summary>The processing or the import stopped with an error.</summary>
     Failed,
+
+    /// <summary>It was imported, but the wall update made from it stopped with an error.</summary>
+    UpdateFailed,
+
+    /// <summary>Its holds were found, but nobody checked them for a day, so the update was discarded.</summary>
+    NotChecked,
+
+    /// <summary>A person discarded the update made from it.</summary>
+    UpdateDiscarded,
 }

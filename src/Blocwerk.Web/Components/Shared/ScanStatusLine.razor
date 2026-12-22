@@ -10,12 +10,16 @@
 
 @if (scan is { } s && !(Admin && s.Step == ScanProgressStep.ReviewWaits))
 {
-    <WallStatusLine Text="@ScanStatusWords.Text(s, Admin)" Busy="@ScanStatusWords.IsBusy(s.Step)" Alert="@(s.Step == ScanProgressStep.Failed)">
+    <WallStatusLine Text="@ScanStatusWords.Text(s, Admin)" Busy="@ScanStatusWords.IsBusy(s.Step)" Alert="@ScanStatusWords.IsStopped(s.Step)">
         @if (Admin && s.CanStart)
         {
             <button type="button" class="btn btn-secondary" disabled="@starting" @onclick="StartAsync">
-                @(s.Step == ScanProgressStep.Failed ? "Retry" : "Start processing")
+                @ScanStatusWords.Button(s.Step)
             </button>
+        }
+        @if (Admin && s.Step == ScanProgressStep.UpdateFailed)
+        {
+            <a class="btn btn-secondary" href="/walls/@WallId/update">Open the update</a>
         }
     </WallStatusLine>
     @if (refusal is not null)
@@ -34,6 +38,10 @@
     /// <summary>The scan's update is ready or applied: the page has something new to show.</summary>
     [Parameter] public EventCallback OnFinished { get; set; }
 
+    /// <summary>Told whether a scan is on its way: the page then does not ask for a photo.</summary>
+    [Parameter] public EventCallback<bool> OnUnderWay { get; set; }
+
+    private bool underWay;
     private readonly CancellationTokenSource stopping = new();
     private ScanProgress? scan;
     private bool starting;
@@ -95,6 +103,13 @@
             // A notice only: whatever goes wrong here, the wall page must still render.
             Logger.LogWarning(ex, "Could not read the scan state of wall {WallId}", WallId);
             return true;
+        }
+
+        var now = scan is not null && !ScanStatusWords.IsStopped(scan.Step);
+        if (now != underWay)
+        {
+            underWay = now;
+            await OnUnderWay.InvokeAsync(now);
         }
 
         return scan is not null;

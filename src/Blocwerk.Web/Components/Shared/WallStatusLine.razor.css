@@ -28,6 +28,12 @@
     min-width: 0;
 }
 
+/* As wide as its words: across the whole line on a desktop it looks like a bar. */
+.photo-status ::deep .btn {
+    width: auto;
+    margin: 0;
+}
+
 @keyframes photo-status-spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {

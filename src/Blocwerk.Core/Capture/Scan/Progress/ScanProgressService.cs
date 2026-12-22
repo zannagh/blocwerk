@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -17,6 +18,7 @@ public sealed class ScanProgressService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
     IJobProgressReader jobs,
+    ICaptureFileStore files,
     IKioskContext? kioskContext = null,
     TimeProvider? clock = null) : IScanProgressService
 {
@@ -41,7 +43,7 @@ public sealed class ScanProgressService(
             .ThenByDescending(c => c.CreatedAt)
             .Select(c => new { c.Id, c.Status, c.Error, c.UpdatedAt, c.CreatedAt })
             .FirstOrDefaultAsync(ct);
-        var (step, reason) = scan is null ? (null, null) : await StepAsync(db, wallId, scan.Status, scan.Error, ct);
+        var (step, reason) = scan is null ? (null, null) : await StepAsync(db, scan.Id, scan.Status, scan.Error, ct);
         if (scan is null || step is not { } at)
         {
             return null;
@@ -49,20 +51,21 @@ public sealed class ScanProgressService(
 
         var admin = kioskContext?.IsKiosk != true && await WallAdminGuard.IsWallAdminAsync(db, wallId, user.Id, ct);
         var first = await WallFirstSetup.IsFirstSetupAsync(db, wallId);
-        var old = at == ScanProgressStep.Failed && (clock ?? TimeProvider.System).GetUtcNow() - (scan.UpdatedAt ?? scan.CreatedAt) > FailedShown;
-        if (!first && (!admin || old))
+        var old = at is ScanProgressStep.Failed or ScanProgressStep.UpdateFailed && (clock ?? TimeProvider.System).GetUtcNow() - (scan.UpdatedAt ?? scan.CreatedAt) > FailedShown;
+        var discarded = at is ScanProgressStep.NotChecked or ScanProgressStep.UpdateDiscarded;
+        if (!first && (!admin || old || discarded))
         {
             return null;
         }
 
-        // An update's own failure is retried on the update's page, not by starting the scan again.
-        var canStart = admin && ScanStates.MayStart(scan.Status);
+        // A scan whose update came to nothing is imported again from its kept result.
+        var canStart = admin && (ScanStates.MayStart(scan.Status) || discarded || at == ScanProgressStep.UpdateFailed);
         return new ScanProgress(
             scan.Id, at, first, at == ScanProgressStep.Processing ? await SecondsLeftAsync(wallId, scan.Id, ct) : null, admin ? reason : null, canStart);
     }
 
-    private static async Task<(ScanProgressStep? Step, string? Reason)> StepAsync(
-        BlocwerkDbContext db, Guid wallId, WallCaptureStatus status, string? error, CancellationToken ct) => status switch
+    private async Task<(ScanProgressStep? Step, string? Reason)> StepAsync(
+        BlocwerkDbContext db, Guid scanId, WallCaptureStatus status, string? error, CancellationToken ct) => status switch
     {
         WallCaptureStatus.Received => (ScanProgressStep.Received, null),
         WallCaptureStatus.ProcessingQueued => (ScanProgressStep.Queued, null),
@@ -70,24 +73,25 @@ public sealed class ScanProgressService(
         WallCaptureStatus.ModelProposed => (ScanProgressStep.ModelWaits, null),
         WallCaptureStatus.Importing => (ScanProgressStep.Importing, null),
         WallCaptureStatus.ProcessingFailed => (ScanProgressStep.Failed, error),
-        WallCaptureStatus.Imported => await UpdateStepAsync(db, wallId, ct),
+        WallCaptureStatus.Imported => await UpdateStepAsync(db, scanId, ct),
         _ => (null, null),
     };
 
-    /// <summary>An imported scan goes on as a wall update: it matches the photos, then waits for an admin to apply it.</summary>
-    private static async Task<(ScanProgressStep? Step, string? Reason)> UpdateStepAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    /// <summary>
+    /// An imported scan goes on as a wall update: it matches the photos, then waits for an admin to apply it. The scan's own
+    /// run is read whatever became of its update session: a run that fails or is left for a day closes that session first.
+    /// </summary>
+    private async Task<(ScanProgressStep? Step, string? Reason)> UpdateStepAsync(BlocwerkDbContext db, Guid scanId, CancellationToken ct)
     {
-        var run = await db.WallRefreshes.AsNoTracking()
-            .Where(r => r.WallId == wallId && db.WallUpdateSessions.Any(s =>
-                s.Id == r.UpdateSessionId && s.ScanModelId != null && s.Status == WallUpdateSessionStatus.Open))
-            .OrderByDescending(r => r.CreatedAt)
-            .Select(r => new { r.Status, r.Error })
-            .FirstOrDefaultAsync(ct);
+        var run = await WallScanProcessService.ScanRunAsync(db, files, scanId, ct);
         return run?.Status switch
         {
             WallRefreshStatus.Running or WallRefreshStatus.Applying => (ScanProgressStep.Importing, null),
             WallRefreshStatus.ReadyToApply => (ScanProgressStep.ReviewWaits, null),
-            WallRefreshStatus.Failed => (ScanProgressStep.Failed, run.Error),
+            WallRefreshStatus.Failed => (ScanProgressStep.UpdateFailed, run.Error),
+            WallRefreshStatus.Discarded when run.Error == WallRefreshProcessor.IdleDiscard => (ScanProgressStep.NotChecked, null),
+            WallRefreshStatus.Discarded => (ScanProgressStep.UpdateDiscarded, null),
+            WallRefreshStatus.Done when await WallScanProcessService.DiscardedInReviewAsync(db, run, ct) => (ScanProgressStep.UpdateDiscarded, null),
             _ => (null, null),
         };
     }

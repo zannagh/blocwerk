@@ -4,30 +4,43 @@ import { test, expect, signIn } from '../harness/fixtures.mjs';
 
 const line = page => page.locator('.photo-status');
 
+// Colours fade over when the scheme changes: a picture taken in the middle shows neither.
+async function pictures(page, name) {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [width, height] of [[390, 844], [1280, 800]]) {
+        await page.setViewportSize({ width, height });
+        for (const colorScheme of ['light', 'dark']) {
+            await page.emulateMedia({ colorScheme });
+            await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))));
+            await page.screenshot({ path: `.out/shots/scan-line-${name}-${width}-${colorScheme}.png` });
+        }
+    }
+}
+
 const states = {
     scanRuns: { text: 'The 3D scan of this wall is being processed', role: 'status', spins: true },
     scanModel: { text: 'Open the Blocwerk app to check it and confirm it.', role: 'status', spins: false },
-    scanFailed: { text: 'could not be used yet: A photo could not be placed on the scan.', role: 'alert', spins: false },
+    scanFailed: { text: 'could not be used yet: A photo could not be placed on the scan.', role: 'alert', spins: false, button: 'Retry' },
+    scanUpdateFailed: { text: 'could not be put on the wall: The holds could not be saved.', role: 'alert', spins: false, button: 'Process again', link: true },
+    scanNotChecked: { text: 'Nobody checked the holds found by the 3D scan for a day', role: 'alert', spins: false, button: 'Process again' },
 };
 
 for (const [name, state] of Object.entries(states)) {
     test(`the wall's admin sees the scan's line (${name})`, async ({ page, world }) => {
-        await page.setViewportSize({ width: 375, height: 812 });
+        await page.setViewportSize({ width: 390, height: 844 });
         await signIn(page, world.users.sina, `/walls/${world.walls[name].id}`);
 
         await expect(line(page)).toContainText(state.text);
         await expect(line(page)).toBeInViewport({ ratio: 1 });
         await expect(line(page)).toHaveAttribute('role', state.role);
         await expect(line(page).locator('.photo-status-spinner')).toHaveCount(state.spins ? 1 : 0);
-        await expect(line(page).getByRole('button', { name: 'Retry' })).toHaveCount(name === 'scanFailed' ? 1 : 0);
+        await expect(line(page).getByRole('button')).toHaveText(state.button ? [state.button] : []);
+        await expect(line(page).getByRole('link', { name: 'Open the update' })).toHaveCount(state.link ? 1 : 0);
+        // While a scan is on its way the empty wall does not ask for a photo as well; once it stopped, a photo is a way on.
+        await expect(page.locator('.wall-without-photo')).toHaveText(
+            state.button ? 'This wall has no photo yet. Tap the pencil to add one.' : 'This wall has no photo yet.');
         expect(await line(page).evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
-        for (const [width, height] of [[375, 812], [1440, 900]]) {
-            await page.setViewportSize({ width, height });
-            for (const colorScheme of ['light', 'dark']) {
-                await page.emulateMedia({ colorScheme });
-                await page.screenshot({ path: `.out/shots/scan-line-${name}-${width}-${colorScheme}.png` });
-            }
-        }
+        await pictures(page, name);
     });
 }
 
@@ -37,6 +50,7 @@ test('a member sees that the scan failed, without its reason and without a butto
     await expect(line(page)).toContainText('The 3D scan of this wall could not be used yet.');
     await expect(line(page)).not.toContainText('A photo');
     await expect(line(page).getByRole('button')).toHaveCount(0);
+    await pictures(page, 'member');
 });
 
 test('Retry says why it cannot start, and the line stays', async ({ page, world }) => {
