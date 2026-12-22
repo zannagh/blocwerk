@@ -15,7 +15,8 @@ public interface IBetaVideoService
 {
     /// <summary>
     /// Records a clip that has already been written to the beta-video store. The upload endpoint
-    /// streams and (if needed) transcodes the file, then calls this to create the row.
+    /// streams the file, then calls this to create the row. When it fails, it has deleted the file again, unless the row
+    /// was made after all: the caller never deletes it.
     /// </summary>
     Task<BetaVideoInfo> AddVideoFromFileAsync(
         Guid boulderId,
@@ -194,7 +195,7 @@ public partial class BetaVideoService : IBetaVideoService
                 "Beta video {VideoId} ({Bytes} bytes) added on boulder {BoulderId} by {UserId}",
                 video.Id, sizeBytes, boulderId, user.Id);
 
-            await activityLogService.LogAsync(boulder.WallId, boulderId, ActivityType.BetaVideoUploaded);
+            await LogUploadAsync(boulder.WallId, video);
 
             // After the commit: tell the boulder's setters + creator. Guarded internally, so it can
             // never break or block the upload.
@@ -219,6 +220,7 @@ public partial class BetaVideoService : IBetaVideoService
         catch (Exception ex)
         {
             op.Fail(ex);
+            await DropUnnamedAsync(storedName);
             throw;
         }
     }
@@ -253,15 +255,7 @@ public partial class BetaVideoService : IBetaVideoService
             throw;
         }
 
-        try
-        {
-            return await AddVideoFromFileAsync(boulderId, storedName, data.Length, contentType, thumbnail, fileName);
-        }
-        catch
-        {
-            storage.Delete(storedName);
-            throw;
-        }
+        return await AddVideoFromFileAsync(boulderId, storedName, data.Length, contentType, thumbnail, fileName);
     }
 
     public async Task<List<BetaVideoInfo>> GetVideosAsync(Guid boulderId)
