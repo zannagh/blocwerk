@@ -45,6 +45,8 @@ internal static class AccountMergeRules
         ["GymLogEntry.ActorId"] = "left: the gym log is only written so far, nothing reads who did it",
         ["GymLogEntry.SubjectUserId"] = "left: the gym log is only written so far, nothing reads whom it is about",
         ["GymMember.UserId"] = "moved, unless the target has the same: the higher role stays",
+        ["GymRequest.DecidedByUserId"] = Moved,
+        ["GymRequest.UserId"] = Moved,
         ["HangboardSession.UserId"] = Moved,
         ["HoldDuplicateDismissal.DismissedByUserId"] = "left: the dismissal counts for the wall, whoever made it; nothing reads by whom",
         ["HoldGenerationLink.CreatedByUserId"] = "left: a record of who linked the holds; nothing reads it",
