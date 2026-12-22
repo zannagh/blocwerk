@@ -16,7 +16,7 @@
 }
 .session-card ::deep .attempt-section { margin-bottom: 0; }
 .session-hint { margin: 0 0 10px; font-size: 0.9rem; color: var(--text-secondary); }
-.session-all-walls { display: block; padding: 12px; text-align: center; font-weight: 600; color: var(--accent); }
+.session-go { display: block; box-sizing: border-box; text-align: center; font-weight: 600; text-decoration: none; }
 .session-end {
     display: block; width: 100%; min-height: 48px; margin-top: 8px; border: none; border-radius: 12px;
     background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;

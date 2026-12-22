@@ -178,7 +178,7 @@ public sealed class PublicGuestReader(
         wall.Boulders = await db.Boulders.AsNoTracking().Where(b => b.WallId == wallId && !b.IsDraft && !b.IsArchived)
             .Select(b => new Boulder
             {
-                Id = b.Id, Name = b.Name, Grade = b.Grade, WallId = b.WallId, Generation = b.Generation, IsHistoric = b.IsHistoric,
+                Id = b.Id, Name = b.Name, Grade = b.Grade, LapGrades = b.LapGrades, WallId = b.WallId, Generation = b.Generation, IsHistoric = b.IsHistoric,
                 CreatedAt = b.CreatedAt, PublishedAt = b.PublishedAt, NoMatch = b.NoMatch, KickboardFootholdsOn = b.KickboardFootholdsOn,
                 HandsFollowFeet = b.HandsFollowFeet, FootColorOnly = b.FootColorOnly, CustomRule = b.CustomRule,
                 Styles = b.Styles, HoldTypes = b.HoldTypes, ParentBoulderId = b.ParentBoulderId,

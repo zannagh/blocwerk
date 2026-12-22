@@ -2,7 +2,9 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Tests.OverlaySnapshots;
+using Blocwerk.Shared.Ui.Styles;
 using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.State;
 
@@ -40,6 +42,30 @@ public sealed class BoulderLapsLoggingTests
             Assert.Contains("data-bw-type=\"Send\"", html);
             Assert.DoesNotContain("lap", html);
         }
+    }
+
+    [Theory]
+    [InlineData("5", "6A,6B", "5–6B")]
+    [InlineData(null, "6A", "6A")]
+    [InlineData("5", null, "5")]
+    [InlineData(null, null, null)]
+    public void AShortLabel_ShowsACircuitsRange(string? grade, string? lapGrades, string? expected) =>
+        Assert.Equal(expected, LapGrades.Label(grade, lapGrades?.Split(',')));
+
+    [Fact]
+    public async Task TheBoulderPage_ListsAGradePerLap_ForACircuitOnly()
+    {
+        static Task<string> Table(List<string>? lapGrades) => OverlaySnapshotRenderer.RenderAsync<LapGradeTable>(new()
+        {
+            [nameof(LapGradeTable.Grade)] = "5",
+            [nameof(LapGradeTable.LapGrades)] = lapGrades,
+        });
+
+        var html = await Table(["6A", "6B"]);
+
+        Assert.Equal(3, html.Split("<dt>").Length - 1);
+        Assert.Contains("<dt>3 laps</dt>", html);
+        Assert.DoesNotContain("<dl", await Table(null));
     }
 
     [Fact]

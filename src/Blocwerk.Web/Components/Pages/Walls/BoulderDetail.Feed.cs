@@ -95,6 +95,8 @@ public partial class BoulderDetail
             return read;
         }
 
+        read.DecidesGrade = await DecidesGradeAsync(read.Proposal);
+
         read.Summary = await AttemptService.GetBoulderSummaryForUserAsync(boulderId);
         read.Rating = await FeedbackService.GetRatingAsync(boulderId);
         read.Favorite = await FeedbackService.IsFavoritedAsync(boulderId);
@@ -107,6 +109,7 @@ public partial class BoulderDetail
         if (read.ProposalRead)
         {
             _activeProposal = read.Proposal;
+            _decidesGrade = read.DecidesGrade;
         }
 
         _summary = read.Summary ?? _summary;

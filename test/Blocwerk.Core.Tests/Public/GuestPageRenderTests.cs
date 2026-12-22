@@ -90,6 +90,23 @@ public sealed class GuestPageRenderTests
         Assert.DoesNotContain("All boulders", refused.Html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AWallThatCannotBeRead_SaysSo_InsteadOfLoadingForever()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(x => x.UnderMaintenance, true));
+        }
+
+        w.Harness.ActingUser = await w.VisitorBlockingAsync(w.Hidden);
+        var page = await RenderAsync<WallDetail>(w, w.Harness.CurrentUser, Route(w));
+
+        Assert.Contains("This wall isn't available.", page.Html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/home/choose\"", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Loading...", page.Html, StringComparison.Ordinal);
+    }
+
     /// <summary>A member-only section loses its guest check only on purpose: the count is pinned per page.</summary>
     [Theory]
     [InlineData("WallDetail.razor", 3)]
