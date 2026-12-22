@@ -11,13 +11,13 @@
         }
         else
         {
-            <button type="button" class="vote-link" @onclick="StartChange">Change</button>
+            <button type="button" class="vote-link" disabled="@Busy" @onclick="StartChange">Change</button>
         }
     </p>
 }
 else
 {
-    <div class="vote-ask">
+    <div class="vote-ask" role="group" aria-label="@(RendererInfo.IsInteractive ? "Vote on the grade" : "Connecting…")">
         <div class="vote-head">
             <span class="vote-title">@(Block.SetLabel is null ? "Which grade?" : "Felt like…")@Laps</span>
             @if (Block.SetGrade is { } set)
