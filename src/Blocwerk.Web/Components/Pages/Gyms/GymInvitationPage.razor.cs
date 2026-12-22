@@ -5,7 +5,6 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Routing;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
@@ -16,9 +15,9 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// <remarks>
 /// The token stands behind the # of the address (<see cref="Link"/>). A browser does not send that part, so it is in no
 /// request log and no trace; the page reads it once its circuit is up, which knows the whole address. The link opened again
-/// in the same tab changes only that part, so the browser does not load the page: it is read again then.
+/// in the same tab changes only that part, so the browser does not load the page and the circuit hears nothing: nav.js does.
 /// </remarks>
-public partial class GymInvitationPage : IDisposable
+public partial class GymInvitationPage
 {
     private GymInvitationOffer? offer;
     private string token = string.Empty;
@@ -37,9 +36,6 @@ public partial class GymInvitationPage : IDisposable
     /// <param name="token">The invitation's token.</param>
     /// <returns>The address to send.</returns>
     internal static string Link(string baseUri, string token) => $"{baseUri}gyms/invitation#{token}";
-
-    /// <inheritdoc />
-    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 
     /// <summary>Accepts and opens the gym.</summary>
     internal async Task AcceptAsync()
@@ -75,30 +71,7 @@ public partial class GymInvitationPage : IDisposable
             return;
         }
 
-        Navigation.LocationChanged += OnLocationChanged;
         await ReadAsync();
-    }
-
-    // Only this page's own address: accepting leaves for the gym.
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        if (new Uri(e.Location).AbsolutePath == new Uri(Link(Navigation.BaseUri, string.Empty)).AbsolutePath)
-        {
-            _ = InvokeAsync(ReadAgainAsync);
-        }
-    }
-
-    private async Task ReadAgainAsync()
-    {
-        try
-        {
-            await ReadAsync();
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            await DispatchExceptionAsync(ex);
-        }
     }
 
     private async Task ReadAsync()

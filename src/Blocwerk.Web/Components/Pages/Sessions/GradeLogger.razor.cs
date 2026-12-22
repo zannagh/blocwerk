@@ -57,9 +57,8 @@ public partial class GradeLogger
         await OnLogged.InvokeAsync(last);
     });
 
-    protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
-
-    private Task UndoAsync() => SaveAsync(async () =>
+    /// <summary>Takes the climb logged last back.</summary>
+    internal Task UndoAsync() => SaveAsync(async () =>
     {
         if (last is { } climb)
         {
@@ -68,6 +67,8 @@ public partial class GradeLogger
             await OnUndone.InvokeAsync(climb);
         }
     });
+
+    protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
 
     private Task SaveScaleAsync(bool preferFont) => SaveAsync(async () =>
     {

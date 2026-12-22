@@ -59,7 +59,12 @@ internal sealed class GymPageKit : IComponentActivator
             .BuildServiceProvider();
         await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given));
         kit.Html = await renderer.RenderAsync<TPage>(parameters ?? []);
-        await (whileOpen?.Invoke(kit) ?? Task.CompletedTask);
+        if (whileOpen is not null)
+        {
+            // On the renderer's own thread, as a tap arrives: only there may a component draw itself again.
+            await renderer.Dispatcher.InvokeAsync(() => whileOpen(kit));
+        }
+
         return kit;
     }
 
@@ -69,9 +74,6 @@ internal sealed class GymPageKit : IComponentActivator
         made.Add(component);
         return component;
     }
-
-    /// <summary>The reader opens another address of the site in the same tab, without the page being loaded again.</summary>
-    public void Open(string path) => ((SiteNavigation)Navigation).Open(path);
 
     /// <summary>The rendered instance of <typeparamref name="T"/>.</summary>
     public T The<T>() => made.OfType<T>().Single();
@@ -92,12 +94,6 @@ internal sealed class GymPageKit : IComponentActivator
     private sealed class SiteNavigation : NavigationManager
     {
         public SiteNavigation(string path) => Initialize("http://localhost/", "http://localhost/" + path);
-
-        public void Open(string path)
-        {
-            Uri = ToAbsoluteUri(path).ToString();
-            NotifyLocationChanged(isInterceptedLink: false);
-        }
 
         protected override void NavigateToCore(string uri, bool forceLoad) => Uri = ToAbsoluteUri(uri).ToString();
     }
