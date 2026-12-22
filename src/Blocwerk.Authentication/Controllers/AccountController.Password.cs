@@ -1,6 +1,8 @@
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Authentication.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Blocwerk.Authentication.Controllers;
 
@@ -12,6 +14,7 @@ public partial class AccountController
 {
     [HttpPost("/account/password")]
     [AllowAnonymous]
+    [EnableRateLimiting(WebPasswordSignInRateLimit.Policy)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PasswordLogin(
         [FromForm] string? username,

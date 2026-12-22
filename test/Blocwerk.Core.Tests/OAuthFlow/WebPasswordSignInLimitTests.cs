@@ -1,0 +1,88 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Authentication.Endpoints;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.OAuthFlow;
+
+/// <summary>
+/// The web's password form takes a limited number of attempts from one address. Beyond it the sign-in page says to wait,
+/// and the password check, which counts failures against the account, is not asked at all.
+/// </summary>
+public sealed class WebPasswordSignInLimitTests : IAsyncLifetime
+{
+    private const string Hall = "10.0.0.9";
+
+    private OAuthFlowTestHost host = null!;
+    private TestBrowser browser = null!;
+    private string token = null!;
+
+    public async Task InitializeAsync()
+    {
+        host = await OAuthFlowTestHost.StartAsync();
+        browser = host.NewBrowser();
+        token = await browser.AntiforgeryTokenAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        browser.Dispose();
+        await host.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task BeyondTheLimit_ThePageSaysToWait_AndNoAccountIsAsked()
+    {
+        for (var i = 0; i < WebPasswordSignInRateLimit.AttemptsPerWindow; i++)
+        {
+            Assert.Equal("/oauth-select?perror=1", await SignInAsync("anna", Hall));
+        }
+
+        host.PasswordLogins.ClearReceivedCalls();
+
+        Assert.Equal("/oauth-select?perror=limit", await SignInAsync("anna", Hall));
+        await host.PasswordLogins.DidNotReceive().FindByLoginUsernameAsync(Arg.Any<string>());
+        Assert.Equal("/oauth-select?perror=1", await SignInAsync("anna", "10.0.0.10"));
+    }
+
+    [Theory]
+    [InlineData("/walls/1?tab=a&b=c", true, "/oauth-select?perror=limit&returnUrl=%2Fwalls%2F1%3Ftab%3Da%26b%3Dc")]
+    [InlineData("/walls", false, "/oauth-select?perror=limit&keep=0&returnUrl=%2Fwalls")]
+    [InlineData("https://evil.example/", true, "/oauth-select?perror=limit")]
+    [InlineData("//evil.example/", true, "/oauth-select?perror=limit")]
+    public async Task ARefusedAttempt_KeepsWhereToGo_AndTheChoice(string returnUrl, bool keep, string expected)
+    {
+        for (var i = 0; i < WebPasswordSignInRateLimit.AttemptsPerWindow; i++)
+        {
+            await SignInAsync("anna", Hall);
+        }
+
+        Assert.Equal(expected, await SignInAsync("anna", Hall, returnUrl, keep));
+    }
+
+    /// <summary>Posts the form as somebody at <paramref name="address"/> and returns where it leads.</summary>
+    private async Task<string?> SignInAsync(string name, string address, string? returnUrl = null, bool keep = true)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["username"] = name,
+            ["password"] = "not-the-password",
+            ["__RequestVerificationToken"] = token,
+        };
+        if (keep)
+        {
+            fields["keepSignedIn"] = "true";
+        }
+
+        if (returnUrl is not null)
+        {
+            fields["returnUrl"] = returnUrl;
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/account/password") { Content = new FormUrlEncodedContent(fields) };
+        request.Headers.Add("X-Forwarded-For", address);
+        using var response = await browser.SendAsync(request);
+        return response.Headers.Location?.ToString();
+    }
+}

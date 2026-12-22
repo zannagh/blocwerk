@@ -127,6 +127,7 @@ public static class AuthenticationServices
         // the pipeline shape does not depend on configuration; the route itself is only mapped when
         // Blocwerk:Auth:ApiKeyLogin:Enabled is set (see ApiKeyLoginEndpoints).
         app.Services.AddApiKeyLogin();
+        app.Services.AddWebPasswordSignInLimit();
 
         var policyScheme = "BlocwerkPolicy";
 
@@ -221,7 +222,7 @@ public static class AuthenticationServices
     public static WebApplication ConfigureAuthenticationMiddlewares(this WebApplication app)
     {
         // Before authentication, so a throttled sign-in attempt costs no database lookup. Only endpoints
-        // that opt in with RequireRateLimiting are limited; there is no global limiter.
+        // that opt in with RequireRateLimiting or [EnableRateLimiting] are limited; there is no global limiter.
         app.UseRateLimiter();
         app.UseAuthentication();
 

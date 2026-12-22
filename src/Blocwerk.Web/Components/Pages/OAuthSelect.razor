@@ -36,6 +36,10 @@
     {
         <div class="oauth-error" role="alert">Your sign-in was not finished. Please enter your username or e-mail and your password again. If you have just changed your password, use the new one.</div>
     }
+    else if (PasswordError == "limit")
+    {
+        <div class="oauth-error" role="alert">Too many sign-in attempts from your network. Wait a minute, then try again.</div>
+    }
     else if (PasswordError is not null)
     {
         <div class="oauth-error" role="alert">Invalid username, e-mail or password.</div>
