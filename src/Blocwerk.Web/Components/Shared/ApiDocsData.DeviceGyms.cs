@@ -41,7 +41,7 @@ internal static partial class ApiDocsData
             "[ " + "{ … }" + " ]",
             LoggingNotes + " At most 50, by name; case is ignored. A shorter name answers an empty list."),
         new("GET", "/api/v1/gyms/{gymId}", "One gym.", [GymParam], null, GymJson,
-            LoggingNotes + " myRole is Admin, Moderator or null. A hidden gym is read by its maintainers and app admins only."),
+            LoggingNotes + " myRole is Admin, Moderator or null. A hidden gym is read by the people who run it and app admins only."),
         new("POST", "/api/v1/gyms", "Add a gym. App admins only; you become its owner and an admin.",
             [],
             "{\n  \"name\": \"Blockhaus\",\n  \"address\": \"Musterstr. 1, Freiburg\",\n  \"latitude\": 47.99,\n  \"longitude\": 7.85\n}",
@@ -68,7 +68,7 @@ internal static partial class ApiDocsData
             GymNotes + " 204. The owner cannot be removed (400)."),
         new("GET", "/api/v1/gyms/{gymId}/walls", "The gym's walls you may read.", [GymParam], null,
             "[\n  { \"id\": \"<guid>\", \"name\": \"Spray wall\", \"photoSha256\": \"<hex>\" }\n]",
-            GymNotes + " Every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has "
+            GymNotes + " Every wall for the people who run the gym; for anybody else the walls they are a member of and, while the server has "
             + "public walls switched on, the others that are not being updated. A gym's wall is public whatever its own setting says."),
         new("GET", "/api/v1/gyms/{gymId}/ascents", "Your own climbs logged by grade in the gym, newest first, in pages.",
             [GymParam, new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],

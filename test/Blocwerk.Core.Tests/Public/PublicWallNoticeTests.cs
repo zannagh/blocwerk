@@ -256,9 +256,9 @@ public sealed class PublicWallNoticeTests
         Assert.DoesNotContain("from now on", sharer, StringComparison.Ordinal);
 
         // Said up front: nobody is told again when the owner switches the leaderboard on later.
-        Assert.Contains("The owner can also show them the wall's leaderboard, with your name, hardest send and score.", sharer, StringComparison.Ordinal);
+        Assert.Contains("On a home wall, the owner can also show them the leaderboard, with your name, hardest send and score.", sharer, StringComparison.Ordinal);
         Assert.Contains(
-            "The owner can also show them the wall's leaderboard, with your hardest send and score under a made-up name.",
+            "On a home wall, the owner can also show them the leaderboard, with your hardest send and score under a made-up name.",
             Web.Components.Shared.PublicWallNoticeCard.Text(first),
             StringComparison.Ordinal);
     }
