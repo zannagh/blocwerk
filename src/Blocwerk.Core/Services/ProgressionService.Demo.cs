@@ -2,7 +2,6 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Access;
-using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,14 +33,13 @@ public partial class ProgressionService
         var names = await db.Users.IgnoreQueryFilters().AsNoTracking()
             .Where(u => ids.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
-        var disputes = await GradeDisputes.LoadAsync(db, attempts);
         var cutoff = DateTimeOffset.UtcNow.AddDays(-RatingWindowDays);
         return attempts.GroupBy(a => a.UserId)
             .Select(g =>
             {
                 var mine = g.ToList();
                 var (grade, hardest) = HardestSend(mine);
-                var score = (int)Math.Round(CalculateBoulderScore(mine.Where(a => a.Timestamp >= cutoff).ToList(), disputes));
+                var score = (int)Math.Round(CalculateBoulderScore(mine.Where(a => a.Timestamp >= cutoff).ToList()));
                 return new WallLeaderboardEntry(g.Key, names.GetValueOrDefault(g.Key) ?? "Climber", false, grade, hardest, score, 0);
             })
             .OrderByDescending(e => e.Score)

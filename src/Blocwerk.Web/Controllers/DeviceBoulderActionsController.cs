@@ -22,7 +22,7 @@ namespace Blocwerk.Web.Controllers;
 /// reject) and the variant links (Mark Variant: the parent, or the list of variants). The service's one authority rule
 /// applies as on the web: the creator, a setter or a wall admin publishes, archives, signs off and links variants; the
 /// setters alone resolve proposals (a wall admin when none is left). A proposal is a grade vote
-/// (<see cref="DeviceGradeVotesController"/>) as apps from before the votes know it.
+/// (<see cref="GradeVote"/>).
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of, an unknown boulder and a boulder of
