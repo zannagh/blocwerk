@@ -20,6 +20,7 @@ namespace Blocwerk.Web.Controllers;
 [DeviceKeyOnly]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
+[Tags("DeviceGymAscents")]
 public sealed class DeviceGymSessionsController(ISessionService sessions, IProgressionService progression) : ControllerBase
 {
     /// <summary>Starts a session in the gym, ending any session that was still open.</summary>

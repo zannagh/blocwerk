@@ -19,6 +19,7 @@ namespace Blocwerk.Web.Controllers;
 [LoggingKeyOnly]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
+[Tags("DeviceGyms")]
 public sealed class GymReadsController(IGymService gyms) : ControllerBase
 {
     /// <summary>One page of the gyms, by name: <c>?page=0&amp;limit=20</c> (at most 50 a page, 20 pages).</summary>

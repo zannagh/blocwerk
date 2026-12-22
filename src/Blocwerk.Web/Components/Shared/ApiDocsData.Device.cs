@@ -9,7 +9,7 @@ internal static partial class ApiDocsData
     private const string DeviceIntro =
         "What the companion app reads and writes: the same content-addressed documents, images and feed the offline web client "
         + "reads, and your own marks on a boulder as it writes them. Only a device key works here, the personal key the app gets when you link it (listed as \"iPhone: …\" "
-        + "under Settings → API keys and revocable there). A personal key you create on this page gets 404, and so does "
+        + "under Settings → API keys and revocable there). A personal key you create on this page is refused, except where a route below says so, and so is "
         + "a wall, kiosk or installation key. The key reads as you: exactly the walls, boulders and audiences your own "
         + "sign-in sees, a share token works as in the browser, and a wall you cannot see answers 403 (documents, feed) "
         + "or 404 (images, manifest). Send Authorization: Bearer <key>; no cookie and no antiforgery token are needed.";
