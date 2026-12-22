@@ -3,15 +3,11 @@
 @using Blocwerk.Web.Components.Shared
 @using Blocwerk.Web.State
 @using Blocwerk.Web.State.Feed
-@using Blocwerk.Core.Services.TopLogger
-@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.AspNetCore.WebUtilities
 @inject ICurrentUserService CurrentUserService
-@inject IServiceScopeFactory ScopeFactory
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject NavigationManager Navigation
 @inject WallCacheState WallCache
-@inject IJSRuntime JS
 @inject GuestWalls Guests
 
 <div class="app-shell">
@@ -189,15 +185,6 @@
         <GuestTabBar />
     }
 
-    @if (_showReauthToast && !_reauthDismissed)
-    {
-        <div class="toast-msg toast-reauth" role="alert">
-            <a href="/profile" @onclick="() => _reauthDismissed = true">Reset TopLogger Tokens</a>
-            <button type="button" class="toast-reauth-dismiss" aria-label="Dismiss"
-                    @onclick="() => _reauthDismissed = true">&times;</button>
-        </div>
-    }
-
     @* The idle timer in wwwroot/js/kiosk-idle.js submits THIS form after 29 idle minutes and is inert
        whenever it is absent — which is every non-kiosk page and every anonymous kiosk page, since
        there is no session to release then. The release endpoint does not validate the token (it is
@@ -222,11 +209,6 @@
 </div>
 
 @code {
-    // On app-open we skip the sync if we already synced within this window AND it's still the same day;
-    // otherwise we sync. So repeated interactions on the same day stay quiet after one sync, but a new
-    // day (or 3h+ later) syncs again. The explicit "Sync" button always works regardless.
-    private static readonly TimeSpan SessionSyncMinInterval = TimeSpan.FromHours(3);
-
     private Guid? _homeWallId;
     private bool _signedIn;
     private bool _needsTerms;
@@ -234,8 +216,6 @@
     private string? _userName;
     private bool _userHasAvatar;
     private bool _startupTriggered;
-    private bool _showReauthToast;
-    private bool _reauthDismissed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -243,9 +223,8 @@
         await RefreshHomeWallAsync();
     }
 
-    // Once per circuit (first interactive render): kick the session-start TopLogger work. OnAfterRender
-    // only fires when the layout is interactive, so this never runs during static SSR.
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    // Once per circuit (first interactive render); never during static SSR.
+    protected override void OnAfterRender(bool firstRender)
     {
         if (!firstRender || _startupTriggered)
         {
@@ -254,67 +233,6 @@
         _startupTriggered = true;
         Navigation.LocationChanged += OnLocationChanged;
         WatchRoute(Navigation.Uri);
-
-        Guid userId;
-        try
-        {
-            var user = await CurrentUserService.GetCurrentUserAsync();
-            userId = user.Id;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Anonymous page: nothing to sync.
-            return;
-        }
-
-        StartSessionTopLoggerWork(userId);
-    }
-
-    // Fires the session-start sync + reauth check OFF the circuit (its own DI scope on a background
-    // task) so a dispose of this circuit's scoped services can never race the work, and render is never
-    // blocked. Swallows everything — a failed session-start sync must never surface to the user.
-    private void StartSessionTopLoggerWork(Guid userId)
-    {
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                using var scope = ScopeFactory.CreateScope();
-                var importService = scope.ServiceProvider.GetRequiredService<ITopLoggerImportService>();
-                var status = await importService.GetStatusAsync(userId);
-
-                if (status.NeedsReauth)
-                {
-                    _showReauthToast = true;
-                    await InvokeAsync(StateHasChanged);
-                }
-
-                // Only an incremental catch-up on app-open: require a prior sync (LastSyncAt set) — the
-                // first full import stays an explicit user action ("Sync now"). Then skip when we already
-                // synced within the 3h window on the same (UTC) day; sync when it's a new day or 3h+ old.
-                var now = DateTimeOffset.UtcNow;
-                bool due = status.Connected
-                           && !status.NeedsReauth
-                           && status.LastSyncAt is { } last
-                           && (now - last >= SessionSyncMinInterval
-                               || last.UtcDateTime.Date != now.UtcDateTime.Date);
-                if (due)
-                {
-                    var result = await importService.SyncAsync(userId);
-                    if (result.Success && !result.NeedsReauth)
-                    {
-                        // Marshal back onto the circuit to surface a brief pink status-pill flash. A JS
-                        // interop failure (circuit already gone) is swallowed by the outer catch.
-                        await InvokeAsync(async () =>
-                            await JS.InvokeVoidAsync("blocwerkStatus.flash", "TopLogger synced", "warn"));
-                    }
-                }
-            }
-            catch (Exception)
-            {
-                // A session-start sync failure must never surface; the next app-open retries.
-            }
-        });
     }
 
     // The layout instance persists across enhanced/interactive navigations, so re-read the home wall
