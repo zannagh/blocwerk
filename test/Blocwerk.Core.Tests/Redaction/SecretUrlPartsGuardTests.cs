@@ -50,7 +50,7 @@ public sealed partial class SecretUrlPartsGuardTests
 
         // What a page shows or says.
         "apple", "at", "error", "kerror", "kiosk_pin_error", "link", "perror", "reopened", "reset", "tab", "terror", "update", "view",
-        "browse", "hold", "mine", "mode", "style", "pendingType", "keep", "correct", "prereleases", "device", "provider",
+        "browse", "hold", "mine", "mode", "style", "pendingType", "keep", "correct", "prereleases", "device", "provider", "code_challenge_method",
 
         // Lists, files and their labels.
         "after", "caption", "capturedAt", "folder", "label", "lod", "name", "page", "range", "status", "town",
@@ -94,9 +94,12 @@ public sealed partial class SecretUrlPartsGuardTests
     }
 
     // Both ways: nothing undecided, and nothing named that is gone or hidden by now.
-    private static void Same(IEnumerable<string> open, IEnumerable<string> undecided) => Assert.Equal(
-        string.Join('\n', open.Order(StringComparer.Ordinal)),
-        string.Join('\n', undecided.Distinct().Order(StringComparer.Ordinal)));
+    private static void Same(IEnumerable<string> open, IEnumerable<string> undecided)
+    {
+        var (named, found) = (open.ToHashSet(StringComparer.Ordinal), undecided.ToHashSet(StringComparer.Ordinal));
+        var (missing, stale) = (string.Join(", ", found.Except(named)), string.Join(", ", named.Except(found)));
+        Assert.True(missing.Length + stale.Length == 0, $"Neither hidden nor named as open: [{missing}]. Named as open, but gone or hidden: [{stale}].");
+    }
 
     private static bool IsHidden(string route, Match parameter)
     {

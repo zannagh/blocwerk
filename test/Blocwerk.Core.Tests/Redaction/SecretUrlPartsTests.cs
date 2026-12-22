@@ -105,6 +105,7 @@ public sealed class SecretUrlPartsTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Host.UseSerilog(serilog);
         builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing
+            .SetSampler(new AlwaysOnSampler()) // the test's own client may send a parent that is not recorded
             .AddAspNetCoreInstrumentation(o => o.EnrichWithHttpRequest = (activity, request) => activity.SetTag("http.request.path", request.Path))
             .AddProcessor(new SecretUrlTraceProcessor())
             .AddProcessor(new SimpleActivityExportProcessor(new ListExporter(spans))));
