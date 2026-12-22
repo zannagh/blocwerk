@@ -71,7 +71,7 @@ public sealed class GymModerationEdgeTests
         Guid comment;
         await using (var db = h.CreateContext())
         {
-            var place = new Wall { Name = "Elsewhere", OwnerId = w.Owner.Id, Kind = kind, GymId = thisGym ? w.GymId : other };
+            var place = new Wall { Name = "Elsewhere", OwnerId = w.Owner.Id, Kind = kind, GymId = thisGym ? w.GymId : other, UnderMaintenance = kind == WallKind.Section };
             var boulder = new Boulder { WallId = place.Id, Name = "Green one", CreatedByUserId = w.Owner.Id };
             var written = new BoulderComment { BoulderId = boulder.Id, UserId = climber.Id, Text = "Nice" };
             db.AddRange(place, boulder, written);

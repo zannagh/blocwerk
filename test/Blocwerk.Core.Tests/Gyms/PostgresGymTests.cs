@@ -47,6 +47,14 @@ public sealed class PostgresGymTests
         await GymSectionServiceTests.WithoutGymAsync(new WallTestHarness(PostgresTestDatabase.Create()));
 
     [PostgresFact]
+    public async Task AVersionFromBeforeSections_CannotOpenOne() =>
+        await GymSectionServiceTests.OlderVersionAsync(new WallTestHarness(PostgresTestDatabase.Create()));
+
+    [PostgresFact]
+    public async Task NobodyTakesOverASectionsUpdateMode_AndAnAdminsAccountIsDeleted() =>
+        await GymSectionServiceTests.UpdateModeHolderAsync(new WallTestHarness(PostgresTestDatabase.Create()));
+
+    [PostgresFact]
     public async Task AnInvitation_AcceptedByTwoAtOnce_GivesOneRole() =>
         await GymInvitationTests.OneOfTwoAcceptsAsync(new WallTestHarness(PostgresTestDatabase.Create()));
 

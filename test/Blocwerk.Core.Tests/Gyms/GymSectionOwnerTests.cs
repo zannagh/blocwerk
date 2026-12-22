@@ -51,6 +51,7 @@ public sealed class GymSectionOwnerTests
         var section = await SectionKit.StoredAsync(h, w.SectionId);
         Assert.Equal(heir ? admin.Id : w.Owner.Id, gym.OwnerId);
         Assert.Equal((gym.OwnerId, w.GymId, WallKind.Section), (section.OwnerId, section.GymId, section.Kind));
+        Assert.True(section.UnderMaintenance);
         Assert.True(await after.Boulders.IgnoreQueryFilters().AnyAsync(b => b.Id == w.BoulderId));
     }
 
