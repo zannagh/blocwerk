@@ -65,24 +65,46 @@ public sealed class GymSectionRulesTests
     }
 
     [Fact]
-    public async Task WhoHasNotAcceptedTheRules_IsAskedForThem_ButNotSomebodyBarred()
+    public async Task WhoHasNotAcceptedTheRules_IsAskedForThem()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var climber = await GymKit.AccountAsync(h, "climber");
-        await using var db = h.CreateContext();
-        await db.Users.Where(u => u.Id == climber.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.TermsAcceptedAt, (DateTimeOffset?)null));
+        var climber = await WithoutRulesAsync(h);
 
         foreach (var (name, write) in new ClimberKit(h, climber).Writes(w.BoulderId))
         {
             Assert.True(await Record.ExceptionAsync(write) is TermsNotAcceptedException, $"{name} did not ask for the rules");
         }
+    }
 
-        db.GymBars.Add(new GymBar { GymId = w.GymId, UserId = climber.Id, BarredById = w.Owner.Id });
-        await db.SaveChangesAsync();
-        foreach (var write in new ClimberKit(h, climber).Writes(w.BoulderId).Values)
+    [Theory]
+    [InlineData("barred")]
+    [InlineData("archived")]
+    [InlineData("hidden")]
+    [InlineData("suspended")]
+    [InlineData("tablet")]
+    public async Task WhoCouldNotTakePartAnyway_IsRefused_NotAskedForTheRules(string state)
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await h.SeedWallAsync(holdCount: 0);
+        var climber = await WithoutRulesAsync(h);
+        await using (var db = h.CreateContext())
         {
-            Assert.IsNotType<TermsNotAcceptedException>(await Record.ExceptionAsync(write));
+            if (state == "barred")
+            {
+                db.GymBars.Add(new GymBar { GymId = w.GymId, UserId = climber.Id, BarredById = w.Owner.Id });
+                await db.SaveChangesAsync();
+            }
+
+            await db.Walls.IgnoreQueryFilters().Where(x => x.Id == w.SectionId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, state != "archived"));
+            await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == w.GymId).ExecuteUpdateAsync(s => s.SetProperty(g => g.IsHidden, state == "hidden"));
+            await db.Users.Where(u => u.Id == climber.Id && state == "suspended").ExecuteUpdateAsync(s => s.SetProperty(u => u.SuspendedAt, DateTimeOffset.UtcNow));
+        }
+
+        foreach (var (name, write) in new ClimberKit(h, climber, state == "tablet" ? Tablet(h) : null).Writes(w.BoulderId))
+        {
+            Assert.True(await Record.ExceptionAsync(write) is InvalidOperationException, $"{name} was not refused as such");
         }
     }
 
@@ -136,6 +158,14 @@ public sealed class GymSectionRulesTests
 
         await new ClimberKit(h, climber).Videos.DeleteVideoAsync(clip.Id);
         Assert.Equal((0, 0, 0, 0), await ClimberKit.CountAsync(h, w.BoulderId));
+    }
+
+    private static async Task<User> WithoutRulesAsync(WallTestHarness h)
+    {
+        var climber = await GymKit.AccountAsync(h, "climber");
+        await using var db = h.CreateContext();
+        await db.Users.Where(u => u.Id == climber.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.TermsAcceptedAt, (DateTimeOffset?)null));
+        return climber;
     }
 
     private static IDbContextFactory<BlocwerkDbContext> Tablet(WallTestHarness h)
