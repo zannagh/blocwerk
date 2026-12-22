@@ -47,12 +47,31 @@ public sealed partial class GymService(
     /// <summary>The refusal past <see cref="DailyLimit"/>.</summary>
     public const string LimitMessage = "You can add at most 3 gyms a day.";
 
+    /// <summary>The refusal of anybody but an app admin adding a gym.</summary>
+    public const string AppAdminsOnlyMessage = "Only the app's admins can add a gym.";
+
+    /// <inheritdoc />
+    public async Task<bool> MayAddAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var (db, user) = await OpenAsync("Adding a gym", ct);
+            await using var held = db;
+            return await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
+        {
+            return false;
+        }
+    }
+
     /// <inheritdoc />
     public async Task<GymView> CreateAsync(GymDraft draft, CancellationToken ct = default)
     {
         var (name, address) = Validate(draft);
         var (db, user) = await OpenAsync("Adding a gym", ct);
         await using var held = db;
+        await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, ct);
         TermsGuard.EnsureAccepted(user, kiosk);
         await EnsureExternalGymAsync(db, draft.ExternalGymId, ct);
         var since = DateTimeOffset.UtcNow.AddDays(-1);
