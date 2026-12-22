@@ -51,6 +51,30 @@ internal static class GymKit
     public static async Task JoinAsync(WallTestHarness h, User admin, Guid gymId, User who, GymRole role) =>
         await ServiceAs(h, who).AcceptInvitationAsync((await ServiceAs(h, admin).InviteAsync(gymId, role)).Token);
 
+    /// <summary>Sessions as <paramref name="who"/> (nobody when null: the caller is not signed in), on the given clock or the real one.</summary>
+    public static Services.SessionService SessionsAs(WallTestHarness h, User? who, TimeProvider? clock = null)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        if (who is null)
+        {
+            current.GetCurrentUserAsync().Returns<User>(_ => throw new UnauthorizedAccessException("Not signed in"));
+        }
+        else
+        {
+            current.GetCurrentUserAsync().Returns(who);
+        }
+
+        return new Services.SessionService(h.DbContextFactory, current, NullLogger<Services.SessionService>.Instance, clock: clock);
+    }
+
+    /// <summary>Deletes the gym, as an app admin does: its climbs stay with their people, without a gym.</summary>
+    public static async Task DeleteAsync(WallTestHarness h, Guid gymId)
+    {
+        await using var db = h.CreateContext();
+        db.Gyms.Remove(await db.Gyms.SingleAsync(g => g.Id == gymId));
+        await db.SaveChangesAsync();
+    }
+
     /// <summary>Hides the gym, as an app admin does.</summary>
     public static async Task HideAsync(WallTestHarness h, Guid gymId)
     {

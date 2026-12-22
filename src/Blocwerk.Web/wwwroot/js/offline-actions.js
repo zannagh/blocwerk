@@ -22,6 +22,7 @@
  *
  *   PER ACTION
  *     attempt   data-bw-type="Attempt" | "Send" | "Flash"
+ *               data-bw-laps="<css selector of the list with the finished laps>"  (circuits only)
  *     rating    data-bw-stars="1".."5"
  *     favorite  data-bw-favorite="true" | "false"
  *     project   data-bw-project="true" | "false"
@@ -131,6 +132,12 @@
         });
     }
 
+    // The laps shown in the list a circuit's Send and Flash name, or 0 without one.
+    function pickedLaps(element) {
+        const list = selectAll(element.getAttribute('data-bw-laps'))[0];
+        return list ? parseInt(list.value, 10) || 0 : 0;
+    }
+
     function buildPayload(element) {
         const kind = element.getAttribute('data-bw-action');
         const boulderId = element.getAttribute('data-bw-boulder');
@@ -146,11 +153,16 @@
             // on this timestamp — without it, a whole offline batch would replay stamped at
             // reconnect time, collapse inside one 60s window, and silently lose genuinely distinct
             // attempts.
-            return {
+            const attempt = {
                 boulderId: boulderId,
                 type: element.getAttribute('data-bw-type') || 'Attempt',
                 timestamp: new Date().toISOString()
             };
+            const laps = pickedLaps(element);
+            if (laps) {
+                attempt.laps = laps;
+            }
+            return attempt;
         }
         if (kind === 'rating') {
             return { boulderId: boulderId, stars: parseInt(element.getAttribute('data-bw-stars'), 10) };
@@ -173,11 +185,11 @@
         return null;
     }
 
-    // The key carries the state a mark toggle asks for, so taking a mark back right after setting it is a second
-    // action, not a double tap of the first.
+    // The key carries the laps and the state a mark toggle asks for, so another number of laps, or taking a mark back
+    // right after setting it, is a second action, not a double tap of the first.
     function isDoubleTap(element, kind) {
         const key = kind + '|' + (element.getAttribute('data-bw-boulder') || '') + '|' +
-            (element.getAttribute('data-bw-type') || '') + '|' +
+            (element.getAttribute('data-bw-type') || '') + '|' + pickedLaps(element) + '|' +
             (element.getAttribute('data-bw-stars') || '') + '|' +
             (element.getAttribute('data-bw-favorite') || '') + '|' +
             (element.getAttribute('data-bw-project') || '');

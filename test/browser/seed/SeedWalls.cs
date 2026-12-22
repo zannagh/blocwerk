@@ -126,6 +126,7 @@ internal sealed class SeedWalls
         var pam = AddUser("pam@browser.test", "Pam");
         var busy = AddWall("Busy", pam, panels: 1, seed: 160);
         SeedBusyWall.Add(db, busy.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == busy.Wall.Id));
+        var circuit = SeedBusyWall.AddCircuit(db, busy.Wall.Id, pam.Id);
         var (tara, tess) = SeedWallTraining();
         await SeedTraining.AddAsync(db, settings, tess.Id);
         var quinn = AddUser("quinn@browser.test", "Quinn");
@@ -184,7 +185,7 @@ internal sealed class SeedWalls
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
-                ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null),
+                ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null, circuit),
                 ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
             },
             kioskToken,

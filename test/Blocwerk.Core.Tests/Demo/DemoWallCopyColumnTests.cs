@@ -24,7 +24,7 @@ public sealed class DemoWallCopyColumnTests
         "WallHoldType.Name", "WallHoldType.NormalizedName", "WallPanel.PhotoContentType",
         "Hold.ShapePoints", "Hold.ShapeControlPoints", "Hold.ShapeHoles", "Hold.Color", "Hold.FacetId",
         "Hold.MetricSource", "Hold.FootprintMm", "Hold.ProtrusionMm", "Hold.VolumePlacementJson",
-        "Boulder.Name", "Boulder.Grade", "Boulder.FootColorOnly",
+        "Boulder.Name", "Boulder.Grade", "Boulder.LapGrades", "Boulder.FootColorOnly",
 
         // The 3D and scan view: geometry, frames, cameras and the names of the stored files the demo shares.
         "WallGeometryModel.Json", "WallGeometryModel.Source", "WallGeometryTexture.FacetId", "WallGeometryTexture.StoredPath",

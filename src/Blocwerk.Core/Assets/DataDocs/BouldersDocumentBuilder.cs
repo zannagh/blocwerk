@@ -42,7 +42,8 @@ internal static class BouldersDocumentBuilder
             .Select(b => new BoulderRow(
                 b.Id, b.Name, b.Grade, b.Generation, b.IsDraft, b.IsHistoric, b.IsArchived, b.CreatedAt, b.PublishedAt,
                 b.NoMatch, b.KickboardFootholdsOn, b.HandsFollowFeet, b.FootColorOnly, b.CustomRule, b.CreatedByUserId,
-                b.CreatedBy.DisplayName, b.CreatedBy.CustomDisplayName, b.Styles, b.ParentBoulderId, b.HoldTypes, b.ArchivedAt))
+                b.CreatedBy.DisplayName, b.CreatedBy.CustomDisplayName, b.Styles, b.ParentBoulderId, b.HoldTypes, b.ArchivedAt,
+                b.LapGrades))
             .ToListAsync(ct);
         var ids = boulders.Select(b => b.Id).ToList();
         var holds = (await db.BoulderHolds.AsNoTracking()
@@ -95,5 +96,6 @@ internal static class BouldersDocumentBuilder
         b.ParentBoulderId,
         BoulderHoldTypes.FirstGrip(b.HoldTypes) is var grip && grip != BoulderHoldType.None ? BoulderHoldTypes.Label(grip) : null,
         holdTypes.ToNames(b.HoldTypes) is { Count: > 0 } names ? names : null,
-        b.IsArchived ? b.ArchivedAt : null);
+        b.IsArchived ? b.ArchivedAt : null,
+        b.LapGrades);
 }

@@ -14,6 +14,11 @@ public static class GradeScoring
             return 0;
         }
 
+        if (InBetweenGrades.Neighbours(grade) is { } between)
+        {
+            return (GetScore(between.Lower, isFlash) + GetScore(between.Upper, isFlash)) / 2;
+        }
+
         var fontGrade = grade;
         if (grade.StartsWith("V"))
         {

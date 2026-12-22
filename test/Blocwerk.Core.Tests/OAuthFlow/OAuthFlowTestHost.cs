@@ -96,7 +96,6 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
     {
         var values = new Dictionary<string, string?>
         {
-            ["Blocwerk:JwtKey"] = "oauth-flow-tests-0123456789abcdef0123456789abcdef",
             ["Blocwerk:Server:Url"] = Origin.ToString().TrimEnd('/'),
         };
         foreach (var name in new[] { "GitHub", "Google", "Microsoft" })
@@ -119,7 +118,6 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         services.AddSingleton<RedirectUriProvider>();
         services.AddSingleton<CodeBasedAuthProvider>();
         services.AddSingleton<ISecurityTokenHandler>(Providers);
-        services.AddSingleton(Substitute.For<IRefreshTokenHandler>());
         services.AddSingleton(Merges);
         services.AddSingleton(kiosk);
         services.AddSingleton(Substitute.For<IPasswordLoginService>());

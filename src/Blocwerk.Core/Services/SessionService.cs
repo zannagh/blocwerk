@@ -23,6 +23,21 @@ public interface ISessionService
     Task<ClimbingSession> StartGymSessionAsync(Guid gymId, Guid? clientRequestId = null);
 
     /// <summary>
+    /// Starts a session in no place the app knows (no wall, no gym), ending any session the user already had open. It
+    /// closes like any session, by the climbs logged by grade without a gym. A suspended caller is refused.
+    /// </summary>
+    Task<ClimbingSession> StartGradeSessionAsync(Guid? clientRequestId = null);
+
+    /// <summary>
+    /// Adds a session that is over: in the gym given ("Gym not found" for one that does not exist or is hidden) or in no
+    /// place, from <paramref name="start"/> for <paramref name="minutes"/> (10 to 720), ending no later than five minutes
+    /// from now. It enters the history as a session the climber ended does (<see cref="ClimbingSession.ActivityId"/> is
+    /// set) and leaves a live session alone. The same <paramref name="clientRequestId"/> again answers the session it
+    /// made. A suspended caller is refused.
+    /// </summary>
+    Task<ClimbingSession> AddPastSessionAsync(Guid? gymId, DateTimeOffset start, int minutes, Guid? clientRequestId = null);
+
+    /// <summary>
     /// The user's live session, or null when none is open. A session that has gone quiet is
     /// closed here rather than kept alive, so a forgotten session never lingers.
     /// </summary>
@@ -34,7 +49,7 @@ public interface ISessionService
     /// <summary>
     /// Ends one of the user's sessions and returns it with <see cref="ClimbingSession.ActivityId"/>, if it entered the
     /// history. Safe to repeat: a session already closed is returned as it is. Null for an unknown or someone else's,
-    /// and for one that is not in <paramref name="gymId"/>: without a gym only a wall session is found.
+    /// and for one that is not in <paramref name="gymId"/>: without a gym a session on a wall or in no place is found.
     /// </summary>
     Task<ClimbingSession?> FinishSessionAsync(Guid sessionId, Guid? gymId = null);
 
@@ -43,15 +58,15 @@ public interface ISessionService
 
     /// <summary>
     /// "Still climbing": inactivity of one of the user's live sessions counts from now. Without <paramref name="gymId"/>
-    /// only a wall session is found, with it only a session in that gym.
+    /// a session on a wall or in no place is found, with it only a session in that gym.
     /// </summary>
     Task<SessionEdit> KeepSessionAsync(Guid sessionId, Guid? gymId = null);
 }
 
 public partial class SessionService : ISessionService
 {
-    /// <summary>The refusal of a <c>clientRequestId</c> the caller already used to start a session on another wall.</summary>
-    public const string ReusedRequestIdMessage = "This clientRequestId was already used to start a session on another wall.";
+    /// <summary>The refusal of a <c>clientRequestId</c> the caller already used for another session: in another place, or one added afterwards.</summary>
+    public const string ReusedRequestIdMessage = "This clientRequestId was already used for another session.";
 
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly ICurrentUserService _currentUserService;
@@ -193,6 +208,12 @@ public partial class SessionService : ISessionService
             || await db.ClimbingSessions.FirstOrDefaultAsync(c => c.UserId == userId && c.ClientRequestId == requestId) is not { } replayed)
         {
             return null;
+        }
+
+        // The key of a session added afterwards started nothing: a client bug, not a replay.
+        if (replayed.AddedAfterwards)
+        {
+            throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedRequestIdMessage);
         }
 
         await SessionDetails.PlaceAsync(db, replayed);
