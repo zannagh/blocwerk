@@ -122,6 +122,11 @@ public sealed class MeProfileController : ControllerBase
             await currentUser.SetSharesInfoOnPublicWallsAsync(shares);
         }
 
+        if (patch.SharesInfoInGyms is { } sharesInGyms)
+        {
+            await currentUser.SetSharesInfoInGymsAsync(sharesInGyms);
+        }
+
         if (patch.TimeZone is { } zone)
         {
             await currentUser.SetTimeZoneAsync(zone);

@@ -36,6 +36,8 @@ internal sealed class DevOwnerCurrentUserService(User owner) : ICurrentUserServi
 
     public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();
 
+    public Task SetSharesInfoInGymsAsync(bool shares) => throw NotSupported();
+
     public Task SetNotificationDisabledAsync(NotificationType type, bool disabled) => throw NotSupported();
 
     public Task SetDisplayNameAsync(string? name) => throw NotSupported();

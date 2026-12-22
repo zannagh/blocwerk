@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.Projects;
 using Microsoft.EntityFrameworkCore;
@@ -18,15 +19,16 @@ internal sealed class ClimberKit
 {
     public ClimberKit(WallTestHarness h, User who, IDbContextFactory<BlocwerkDbContext>? contexts = null)
     {
+        var names = new SectionNames(); // one a session, as registered
         contexts ??= h.DbContextFactory;
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
         var log = new ActivityLogService(contexts, current);
-        Comments = new CommentService(contexts, current, log, NullLogger<CommentService>.Instance);
+        Comments = new CommentService(contexts, current, log, NullLogger<CommentService>.Instance, sectionNames: names);
         Attempts = new AttemptService(contexts, current, NullLogger<AttemptService>.Instance);
         Feedback = new BoulderFeedbackService(contexts, current, NullLogger<BoulderFeedbackService>.Instance);
         Projects = new BoulderProjectService(contexts, current, Substitute.For<IKioskContext>(), Feedback, NullLogger<BoulderProjectService>.Instance);
-        Videos = new BetaVideoService(contexts, current, log, h.BetaStorage, NullLogger<BetaVideoService>.Instance);
+        Videos = new BetaVideoService(contexts, current, log, h.BetaStorage, NullLogger<BetaVideoService>.Instance, sectionNames: names);
     }
 
     public CommentService Comments { get; }
@@ -53,6 +55,16 @@ internal sealed class ClimberKit
 
     public Task<BetaVideoInfo> AddVideoAsync(Guid boulderId) =>
         Videos.AddVideoFromFileAsync(boulderId, $"{Guid.NewGuid():N}.mp4", 10, "video/mp4", CaptureScenario.TinyJpeg(), "a.mp4");
+
+    /// <summary>The conversion of every clip has ended this way.</summary>
+    public static async Task ConvertedAsync(WallTestHarness h, BetaVideoEncodingStatus status = BetaVideoEncodingStatus.Ready)
+    {
+        await using var db = h.CreateContext();
+        DateTimeOffset? cleanedAt = status == BetaVideoEncodingStatus.Ready ? DateTimeOffset.UtcNow : null;
+        await db.BetaVideos.IgnoreQueryFilters().ExecuteUpdateAsync(s => s
+            .SetProperty(v => v.EncodingStatus, status)
+            .SetProperty(v => v.MetadataRemovedAt, cleanedAt));
+    }
 
     /// <summary>How much of everything stands on the boulder.</summary>
     public static async Task<(int Comments, int Logs, int Ratings, int Videos)> CountAsync(WallTestHarness h, Guid boulderId)

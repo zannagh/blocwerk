@@ -17,9 +17,9 @@ public sealed class GymTakeDownFilesTests
     public async Task NothingOfTheClipsStaysInTheStore()
     {
         using var h = new WallTestHarness();
-        var (w, userId, _) = await BarredWithClipsAsync(h, clips: 2);
+        var (w, barId, _) = await BarredWithClipsAsync(h, clips: 2);
 
-        Assert.Equal(2, await GymBarTests.BarsAs(h, w.Owner).TakeDownAsync(w.GymId, userId));
+        Assert.Equal(2, await GymBarTests.BarsAs(h, w.Owner).TakeDownAsync(w.GymId, barId));
 
         BetaVideoDeletionTests.AssertStoreIsEmpty(h);
     }
@@ -28,11 +28,11 @@ public sealed class GymTakeDownFilesTests
     public async Task AFileThatCannotBeRemoved_StopsNeitherTheTakeDownNorTheOtherFiles()
     {
         using var h = new WallTestHarness();
-        var (w, userId, clips) = await BarredWithClipsAsync(h, clips: 2);
+        var (w, barId, clips) = await BarredWithClipsAsync(h, clips: 2);
         var store = Substitute.For<IBetaVideoStorage>();
         store.When(s => s.Delete(Arg.Any<string?>())).Do(_ => throw new IOException("disk"));
 
-        Assert.Equal(2, await GymBarTests.BarsAs(h, w.Owner, storage: store).TakeDownAsync(w.GymId, userId));
+        Assert.Equal(2, await GymBarTests.BarsAs(h, w.Owner, storage: store).TakeDownAsync(w.GymId, barId));
 
         foreach (var clip in clips)
         {
@@ -73,7 +73,7 @@ public sealed class GymTakeDownFilesTests
     }
 
     /// <summary>Somebody barred from the gym, with converted clips on the section's boulder.</summary>
-    internal static async Task<(SectionWorld World, Guid UserId, IReadOnlyList<Guid> Clips)> BarredWithClipsAsync(WallTestHarness h, int clips)
+    internal static async Task<(SectionWorld World, Guid BarId, IReadOnlyList<Guid> Clips)> BarredWithClipsAsync(WallTestHarness h, int clips)
     {
         var w = await SectionKit.WorldAsync(h);
         var user = await GymSectionCleanClipTests.UploaderAsync(h);
@@ -83,7 +83,8 @@ public sealed class GymTakeDownFilesTests
             ids.Add(await GymSectionCleanClipTests.ConvertedAsync(h, new ClimberKit(h, user), w.BoulderId));
         }
 
-        await GymBarTests.BarsAs(h, w.Owner).BarAsync(w.GymId, user.Id);
-        return (w, user.Id, ids);
+        var bars = GymBarTests.BarsAs(h, w.Owner);
+        await bars.BarAsync(w.GymId, ReportTargetKind.BetaVideo, ids[0]);
+        return (w, Assert.Single(await bars.ListAsync(w.GymId)).Id, ids);
     }
 }

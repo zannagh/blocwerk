@@ -38,6 +38,7 @@ public sealed class BetaVideoNormalizer
     private readonly BetaVideoCleaner cleaner;
     private readonly BlocwerkSettings settings;
     private readonly ILogger<BetaVideoNormalizer> logger;
+    private readonly IPushNotificationService? pushNotifications;
 
     public BetaVideoNormalizer(
         RootDbContextFactory dbContextFactory,
@@ -45,7 +46,8 @@ public sealed class BetaVideoNormalizer
         IVideoTranscoder transcoder,
         BetaVideoCleaner cleaner,
         BlocwerkSettings settings,
-        ILogger<BetaVideoNormalizer> logger)
+        ILogger<BetaVideoNormalizer> logger,
+        IPushNotificationService? pushNotifications = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.storage = storage;
@@ -53,6 +55,7 @@ public sealed class BetaVideoNormalizer
         this.cleaner = cleaner;
         this.settings = settings;
         this.logger = logger;
+        this.pushNotifications = pushNotifications;
     }
 
     /// <summary>Processes one clip end to end. Returns the outcome; never throws for a bad clip.</summary>
@@ -73,7 +76,7 @@ public sealed class BetaVideoNormalizer
 
             await SetStatusAsync(videoId, BetaVideoEncodingStatus.Processing, cancellationToken);
 
-            var source = await BetaVideoSource.ResolveAsync(dbContextFactory, storage, videoId, meta, cancellationToken);
+            var source = await BetaVideoSource.ResolveAsync(dbContextFactory, storage, videoId, meta.Stored, cancellationToken);
             legacyTemp = source.LegacyTemp;
 
             var probe = await transcoder.ProbeAsync(source.Path, cancellationToken);
@@ -108,12 +111,18 @@ public sealed class BetaVideoNormalizer
 
             // The row now points at the fresh file, so the previous disk rendition (if any) is safe to
             // drop. Legacy clips had their bytes in the row, cleared by MarkReadyAsync.
-            if (!string.IsNullOrEmpty(meta.StoragePath) && meta.StoragePath != storedName)
+            if (!string.IsNullOrEmpty(meta.Stored.StoragePath) && meta.Stored.StoragePath != storedName)
             {
-                storage.Delete(meta.StoragePath);
+                storage.Delete(meta.Stored.StoragePath);
             }
 
             logger.LogInformation("Beta clip {VideoId} normalized ({Bytes} bytes)", videoId, result.SizeBytes);
+            if (meta.IsNew && pushNotifications is not null)
+            {
+                // Guarded inside: a push that fails does not fail the clip.
+                await pushNotifications.NotifyBetaAsync(meta.BoulderId, meta.UploaderId, converted: true);
+            }
+
             return BetaVideoNormalizeOutcome.Ready;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -180,13 +189,17 @@ public sealed class BetaVideoNormalizer
         }
     }
 
-    private async Task<BetaVideoStored?> LoadMetaAsync(Guid videoId, CancellationToken ct)
+    private async Task<BetaVideoToConvert?> LoadMetaAsync(Guid videoId, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateUnfilteredDbContext();
         return await db.BetaVideos
             .AsNoTracking()
             .Where(v => v.Id == videoId)
-            .Select(v => new BetaVideoStored(v.StoragePath, v.FileName, v.Data != null, v.MetadataRemovedAt != null))
+            .Select(v => new BetaVideoToConvert(
+                new BetaVideoStored(v.StoragePath, v.FileName, v.Data != null, v.MetadataRemovedAt != null),
+                v.BoulderId,
+                v.UploadedByUserId,
+                v.LastEncodedUtc == null))
             .FirstOrDefaultAsync(ct);
     }
 

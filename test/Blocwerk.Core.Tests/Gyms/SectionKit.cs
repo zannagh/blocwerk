@@ -34,6 +34,16 @@ internal static class SectionKit
         return new SectionWorld(gymId, owner, moderator, section.Id, boulder.Id);
     }
 
+    /// <summary>One more boulder in the section, which the moderator set.</summary>
+    public static async Task<Guid> BoulderAsync(WallTestHarness h, SectionWorld w)
+    {
+        await using var db = h.CreateContext();
+        var boulder = new Boulder { WallId = w.SectionId, Name = "Blue one", CreatedByUserId = w.Moderator.Id };
+        db.Boulders.Add(boulder);
+        await db.SaveChangesAsync();
+        return boulder.Id;
+    }
+
     public static async Task<Wall> StoredAsync(WallTestHarness h, Guid sectionId)
     {
         await using var db = h.CreateContext();

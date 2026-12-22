@@ -13,7 +13,7 @@ namespace Blocwerk.Core.Services;
 /// share link and the demo wall reach nothing). A person must be a member or the owner of the named wall. The filters stay
 /// on (no IgnoreQueryFilters): that would drop the wall filter inside the subquery too.
 /// </summary>
-internal static class ContentReportTargets
+internal static partial class ContentReportTargets
 {
     /// <summary>The target, or null when the reporter cannot see it.</summary>
     /// <param name="db">A context whose <see cref="BlocwerkDbContext.CurrentUserId"/> is the reporter.</param>

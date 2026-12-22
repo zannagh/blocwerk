@@ -42,6 +42,7 @@ window.bwClientStore = (function (win) {
     const modules = () => !!(Ledger() && Wipe() && Lock() && Session() && Clear() && Rows());
     const envOf = ledger => ({ caches: win.caches, ledger, origin: win.location.origin });
     let started = null;
+    let owed = []; // the labels a clear could not remove: the lock that named one may be gone already
 
     // The active label as the last start recorded it: the ledger's meta, or the mirror on a degraded ledger.
     async function activeOf(ledger) {
@@ -159,34 +160,71 @@ window.bwClientStore = (function (win) {
         }
     }
 
+    // Whether anything of `labels` or a lock is still on the device: asked of the device itself, because the shared
+    // modules swallow a refused delete (the start rules and the sign-out must go on). An empty cache holds nothing: the
+    // worker makes one again as soon as a page asks it for a picture.
+    async function remains(env, ledger, labels) {
+        for (const label of labels) {
+            for (const name of [`bw-a1-${label}-img`, `bw-a1-${label}-3d`]) {
+                if (await env.caches.has(name) && (await (await env.caches.open(name)).keys()).length > 0) {
+                    return true;
+                }
+            }
+            for (const rows of [await ledger.wallsOf(label), await ledger.assetsOf(label), await ledger.mineOf(label)]) {
+                if (rows.length > 0) {
+                    return true;
+                }
+            }
+        }
+        return !!(await Lock().current());
+    }
+
     /**
      * "Clear offline data" inside the client: the active partition's caches and rows (walls, assets, mine), and a locked
      * partition with its lock. The active label stays (a Server page refills it), so the client shows nothing until then.
-     * On a degraded ledger (refused storage, a pending upgrade) the caches go by the mirror's label, but the durable rows
-     * are out of reach: the mirror's `cleared` names the label, and the next durable start (a Server page's or this
-     * file's) drops its rows before anything reads them. The Server tabs of the partition hear `clearing` / `cleared`
-     * (asset-clear.js), so they stop and refill.
+     * Answers what the device holds afterwards, not that the steps ran: 'cleared', 'failed' (something is left; the next
+     * call tries the same labels again) or 'reopen' (a degraded ledger). On a degraded ledger (refused storage, a pending
+     * upgrade, a delete that failed) the caches go by the mirror's label, but the durable rows are out of reach: the
+     * mirror's `cleared` names the label, and the next durable start (a Server page's or this file's) drops its rows
+     * before anything reads them. The Server tabs of the partition hear `clearing` / `cleared` (asset-clear.js), so they
+     * stop and refill; the device is asked before `cleared`, or their refill would look like something left.
      */
     async function clear() {
         try {
             if (!modules()) {
-                return false;
+                return 'failed';
             }
             await start();
             const ledger = await Ledger().open();
+            const env = envOf(ledger);
             const active = await activeOf(ledger);
-            if (REAL_LABEL.test(String(active))) {
+            const real = REAL_LABEL.test(String(active));
+            const lock = await Lock().current();
+            owed = [...new Set([...owed, ...(real ? [active] : []), ...(lock ? [lock.label] : [])])];
+            if (real) {
                 Clear().announce({ type: 'clearing', partition: active });
-                await Wipe().dropPartition(envOf(ledger), active);
-                if (ledger.degraded) {
+            }
+            try {
+                for (const label of owed) {
+                    await Wipe().dropPartition(env, label);
+                }
+                if (real && ledger.degraded) {
                     Session().mirror(win, { cleared: active });
                 }
-                Clear().announce({ type: 'cleared', partition: active });
+                await Lock().clear();
+                const left = await remains(env, ledger, owed);
+                if (ledger.degraded) {
+                    return 'reopen';
+                }
+                owed = left ? owed : [];
+                return left ? 'failed' : 'cleared';
+            } finally {
+                if (real) {
+                    Clear().announce({ type: 'cleared', partition: active });
+                }
             }
-            await Lock().clear();
-            return true;
         } catch (e) {
-            return false;
+            return 'failed';
         }
     }
 

@@ -57,6 +57,7 @@ public partial class BlocwerkDbContext
         modelBuilder.Entity<GymBar>(entity =>
         {
             entity.HasKey(b => new { b.GymId, b.UserId });
+            entity.HasIndex(b => b.Id).IsUnique();
             entity.HasIndex(b => b.UserId);
             entity.HasIndex(b => b.BarredById);
             entity.HasOne(b => b.Gym).WithMany().HasForeignKey(b => b.GymId).OnDelete(DeleteBehavior.Cascade);

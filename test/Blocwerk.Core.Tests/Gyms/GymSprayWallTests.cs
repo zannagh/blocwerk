@@ -177,6 +177,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Gyms/GymService.cs", // a new gym's first maintainer
             "src/Blocwerk.Core/Gyms/GymWallPlacement.cs", // the one place for a wall
             "src/Blocwerk.Core/Gyms/GymWallService.cs", // a log entry
+            "src/Blocwerk.Core/Gyms/SectionBoulderService.Changes.cs", // a log entry
             "src/Blocwerk.Core/Services/ContentReportService.cs", // a report about a gym
             "src/Blocwerk.Core/Services/ContentReportTarget.cs", // the same, a default value
             "src/Blocwerk.Core/Services/ContentReportView.cs", // the same, as shown

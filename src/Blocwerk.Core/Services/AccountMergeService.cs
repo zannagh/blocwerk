@@ -124,6 +124,9 @@ public partial class AccountMergeService : IAccountMergeService
             await db.SaveChangesAsync();
         }
 
+        // The same in gyms. Whether they share there stays the target's own answer.
+        target.SharedInfoInGymsBefore |= source.SharedInfoInGymsBefore;
+
         // Neither account's comments become readable by the join: the later first look counts, and none if one never had it.
         // The notice comes again for whatever either of them was not told.
         target.PublicWallNoticeFirstSeenAt = Both(source.PublicWallNoticeFirstSeenAt, target.PublicWallNoticeFirstSeenAt, later: true);

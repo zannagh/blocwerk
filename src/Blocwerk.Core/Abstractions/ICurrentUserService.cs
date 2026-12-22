@@ -51,6 +51,14 @@ public interface ICurrentUserService
     Task SetSharesInfoOnPublicWallsAsync(bool shares);
 
     /// <summary>
+    /// Turns the current user's "allow sharing my info in gyms" on or off (<see cref="Entities.User.SharesInfoInGyms"/>).
+    /// Invalidates the cached user.
+    /// </summary>
+    /// <param name="shares">True to allow it.</param>
+    /// <returns>A task that completes when the setting is saved.</returns>
+    Task SetSharesInfoInGymsAsync(bool shares);
+
+    /// <summary>
     /// Stores the time zone the current user's own browser or phone reports (<see cref="Entities.User.TimeZoneId"/>).
     /// Writes and invalidates the cached user only when it differs from the stored one.
     /// </summary>

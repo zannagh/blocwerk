@@ -34,14 +34,15 @@ internal static class OldClips
         return await db.BetaVideos.AsNoTracking().FirstAsync(v => v.Id == clip);
     }
 
-    public static BetaVideoNormalizer Normalizer(WallTestHarness h, FakeTranscoder transcoder) =>
+    public static BetaVideoNormalizer Normalizer(WallTestHarness h, FakeTranscoder transcoder, IPushNotificationService? push = null) =>
         new(
             h.RootContextFactory,
             h.BetaStorage,
             transcoder,
             FakeTranscoder.Cleaner(h, transcoder),
             new BlocwerkSettings(),
-            NullLogger<BetaVideoNormalizer>.Instance);
+            NullLogger<BetaVideoNormalizer>.Instance,
+            push);
 
     /// <summary>The store holds this one file, and no temp file is left.</summary>
     public static void AssertOnlyStored(WallTestHarness h, string name)

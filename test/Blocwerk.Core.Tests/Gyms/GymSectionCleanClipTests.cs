@@ -62,7 +62,7 @@ public sealed class GymSectionCleanClipTests
     }
 
     /// <summary>Somebody whose clips others may see in a section.</summary>
-    internal static Task<User> UploaderAsync(WallTestHarness h) => GymKit.AccountAsync(h, "uploader");
+    internal static Task<User> UploaderAsync(WallTestHarness h) => GymSectionNamesTests.PersonAsync(h, "uploader", shares: true);
 
     /// <summary>A clip in a section with its file, its preview and its ladder.</summary>
     internal static async Task<Guid> ConvertedAsync(WallTestHarness h, ClimberKit uploader, Guid boulderId)

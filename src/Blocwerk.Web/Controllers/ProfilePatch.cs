@@ -17,6 +17,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="HomeWallId">The home wall, or null for none.</param>
 /// <param name="PreferFontGrades">True for Fontainebleau, false for the V scale, null when <c>gradeScale</c> was not sent.</param>
 /// <param name="SharesInfoOnPublicWalls">The "allow sharing my info on public walls" switch, null when <c>sharesInfoOnPublicWalls</c> was not sent.</param>
+/// <param name="SharesInfoInGyms">The "allow sharing my info in gyms" switch, null when <c>sharesInfoInGyms</c> was not sent.</param>
 /// <param name="TimeZone">A known zone name ("Europe/Berlin"), or null when <c>timeZone</c> was not sent.</param>
 /// <param name="Notifications">Per notification type: true to receive it, false to opt out.</param>
 public sealed record ProfilePatch(
@@ -26,6 +27,7 @@ public sealed record ProfilePatch(
     Guid? HomeWallId,
     bool? PreferFontGrades,
     bool? SharesInfoOnPublicWalls,
+    bool? SharesInfoInGyms,
     string? TimeZone,
     IReadOnlyDictionary<NotificationType, bool> Notifications)
 {
@@ -46,7 +48,7 @@ public sealed record ProfilePatch(
             return (null, "The body must be a JSON object.");
         }
 
-        var patch = new ProfilePatch(false, null, false, null, null, null, null, new Dictionary<NotificationType, bool>());
+        var patch = new ProfilePatch(false, null, false, null, null, null, null, null, new Dictionary<NotificationType, bool>());
         foreach (var property in body.EnumerateObject())
         {
             var (next, error) = Apply(patch, property);
@@ -68,6 +70,7 @@ public sealed record ProfilePatch(
             "homeWallId" => ReadHomeWall(patch, property.Value),
             "gradeScale" => ReadGradeScale(patch, property.Value),
             "sharesInfoOnPublicWalls" => ReadSharesInfo(patch, property.Value),
+            "sharesInfoInGyms" => ReadSharesInfoInGyms(patch, property.Value),
             "timeZone" => ReadTimeZone(patch, property.Value),
             "notifications" => ReadNotifications(patch, property.Value),
             _ => (null, $"Unknown field '{property.Name}'."),
@@ -100,6 +103,11 @@ public sealed record ProfilePatch(
         value.ValueKind is JsonValueKind.True or JsonValueKind.False
             ? (patch with { SharesInfoOnPublicWalls = value.GetBoolean() }, null)
             : (null, "sharesInfoOnPublicWalls must be true or false.");
+
+    private static (ProfilePatch? Patch, string? Error) ReadSharesInfoInGyms(ProfilePatch patch, JsonElement value) =>
+        value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? (patch with { SharesInfoInGyms = value.GetBoolean() }, null)
+            : (null, "sharesInfoInGyms must be true or false.");
 
     private static (ProfilePatch? Patch, string? Error) ReadTimeZone(ProfilePatch patch, JsonElement value) =>
         value.ValueKind == JsonValueKind.String && PersonDay.IsZone(value.GetString())

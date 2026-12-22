@@ -235,6 +235,8 @@ public sealed class PublicSharingSettingTests
 
         await Assert.ThrowsAsync<KioskRestrictedException>(() => Service(h, kioskContext: kiosk).SetSharesInfoOnPublicWallsAsync(true));
         await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => Service(h, apiKeySession: keySession).SetSharesInfoOnPublicWallsAsync(true));
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => Service(h, kioskContext: kiosk).SetSharesInfoInGymsAsync(true));
+        await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => Service(h, apiKeySession: keySession).SetSharesInfoInGymsAsync(true));
         Assert.False(await StoredAsync(h, h.Owner.Id));
     }
 
@@ -263,7 +265,7 @@ public sealed class PublicSharingSettingTests
         var allowed = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["src/Blocwerk.Core/Entities/User.cs"] = ["public bool SharesInfoOnPublicWalls { get; set; }"],
-            ["src/Blocwerk.Core/Public/PublicSharingConsent.cs"] = ["return users.Where(u => u.SharesInfoOnPublicWalls && u.DeletedAt == null && u.SuspendedAt == null"],
+            ["src/Blocwerk.Core/Public/PublicSharingConsent.cs"] = ["Showable(db, users).Where(u => u.SharesInfoOnPublicWalls);"],
             ["src/Blocwerk.Core/Abstractions/ICurrentUserService.cs"] = ["Task SetSharesInfoOnPublicWallsAsync(bool shares);"],
             ["src/Blocwerk.Authentication/Services/CurrentUserService.cs"] =
             [
@@ -273,7 +275,7 @@ public sealed class PublicSharingSettingTests
             ["src/Blocwerk.Core/Capture/CaptureActingUser.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
             ["src/Blocwerk.Web/State/RedetectActingUser.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
             ["src/Blocwerk.Web/Endpoints/DevOwnerCurrentUserService.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
-            ["src/Blocwerk.Core/Feed/Social/UserProfileFeedMapper.cs"] = ["nameof(User.SharesInfoOnPublicWalls), nameof(User.TimeZoneId),"],
+            ["src/Blocwerk.Core/Feed/Social/UserProfileFeedMapper.cs"] = ["nameof(User.SharesInfoOnPublicWalls),"],
             ["src/Blocwerk.Core/Services/AccountDeletionService.Erase.cs"] = ["user.SharesInfoOnPublicWalls = false;"],
             ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoOnPublicWalls,", "user.SharesInfoOnPublicWalls,"],
             ["src/Blocwerk.Web/Controllers/MeProfileController.cs"] =
@@ -286,6 +288,12 @@ public sealed class PublicSharingSettingTests
                 "await CurrentUserService.SetSharesInfoOnPublicWallsAsync(shares);", "User.SharesInfoOnPublicWalls = shares;",
             ],
         };
+        Assert.Empty(OtherLinesNaming("SharesInfoOnPublicWalls", allowed));
+    }
+
+    /// <summary>The lines of the source that name a sharing setting and are not allowed to.</summary>
+    internal static List<string> OtherLinesNaming(string setting, IReadOnlyDictionary<string, string[]> allowed)
+    {
         var root = RepoRoot();
         var offenders = new List<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
@@ -296,11 +304,11 @@ public sealed class PublicSharingSettingTests
             var lines = allowed.GetValueOrDefault(relative) ?? [];
             offenders.AddRange(File.ReadLines(file)
                 .Select(l => l.Trim())
-                .Where(l => l.Contains("SharesInfoOnPublicWalls", StringComparison.Ordinal) && !IsComment(l) && !lines.Contains(l))
+                .Where(l => l.Contains(setting, StringComparison.Ordinal) && !IsComment(l) && !lines.Contains(l))
                 .Select(l => $"{relative}: {l}"));
         }
 
-        Assert.Empty(offenders);
+        return offenders;
     }
 
     internal static CurrentUserService Service(

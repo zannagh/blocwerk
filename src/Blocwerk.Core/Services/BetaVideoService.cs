@@ -103,6 +103,7 @@ public partial class BetaVideoService : IBetaVideoService
     private readonly BetaVideoNormalizationSignal? normalizationSignal;
     private readonly Blocwerk.Core.Public.PublicVideoAccess? publicAccess;
     private readonly IKioskContext? kioskContext;
+    private readonly Gyms.SectionNames sectionNames;
 
     public BetaVideoService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -113,8 +114,10 @@ public partial class BetaVideoService : IBetaVideoService
         IPushNotificationService? pushNotificationService = null,
         BetaVideoNormalizationSignal? normalizationSignal = null,
         Blocwerk.Core.Public.PublicVideoAccess? publicAccess = null,
-        IKioskContext? kioskContext = null)
+        IKioskContext? kioskContext = null,
+        Gyms.SectionNames? sectionNames = null)
     {
+        this.sectionNames = sectionNames ?? new Gyms.SectionNames();
         this.publicAccess = publicAccess;
         this.kioskContext = kioskContext;
         this.dbContextFactory = dbContextFactory;
@@ -266,18 +269,20 @@ public partial class BetaVideoService : IBetaVideoService
             // Same gate as the clip bytes: wall membership, decided by the wall query filter. The
             // list is metadata only, but it still names the people who uploaded.
             await using var db = await OpenReadableAsync(shareToken: null);
-            var inSection = await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, SectionAccess.Read);
-            var clips = db.BetaVideos
-                .Where(v => v.BoulderId == boulderId
-                            && db.Walls.Any(w => w.Id == v.Boulder.WallId));
-            if (!inSection)
+            if (await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, SectionAccess.Read))
             {
-                return await ProjectAsync(clips.ListedFor(MemberOf(db)), MemberOf(db));
+                // The cast says who is left out, blocks included.
+                var section = await sectionNames.MeetAsync(db, boulderId, db.CurrentUserId);
+                var clips = await ProjectAsync(db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter])
+                    .Where(v => v.BoulderId == boulderId && section.Uploaders.Contains(v.UploadedByUserId))
+                    .InSectionFor(db.CurrentUserId), MemberOf(db));
+                return clips.ConvertAll(section.Show);
             }
 
-            // By hash a preview goes to the people of a wall, and a section has none: the page asks by the clip's id.
-            var shown = await ProjectAsync(clips.InSectionFor(db.CurrentUserId), MemberOf(db));
-            return shown.ConvertAll(clip => clip with { ThumbnailSha = null });
+            return await ProjectAsync(db.BetaVideos
+                .Where(v => v.BoulderId == boulderId
+                            && db.Walls.Any(w => w.Id == v.Boulder.WallId))
+                .ListedFor(MemberOf(db)), MemberOf(db));
         }
         catch (Exception ex)
         {

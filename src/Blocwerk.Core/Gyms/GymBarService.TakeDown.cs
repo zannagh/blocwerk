@@ -14,15 +14,15 @@ namespace Blocwerk.Core.Gyms;
 /// <summary>Taking down what somebody barred left behind.</summary>
 public sealed partial class GymBarService
 {
-    /// <summary>The refusal while the person could still add more.</summary>
-    public const string BarFirstMessage = "Bar this person first.";
+    /// <summary>The refusal without a bar: the person could still add more.</summary>
+    public const string BarFirstMessage = "This bar is not there any more.";
 
     /// <inheritdoc />
-    public async Task<int> TakeDownAsync(Guid gymId, Guid userId, CancellationToken ct = default)
+    public async Task<int> TakeDownAsync(Guid gymId, Guid barId, CancellationToken ct = default)
     {
         var (db, admin) = await OpenAsync(gymId, ct);
         await using var held = db;
-        if (!await db.GymBars.IgnoreQueryFilters().AnyAsync(b => b.GymId == gymId && b.UserId == userId, ct))
+        if (await db.GymBars.IgnoreQueryFilters().Where(b => b.GymId == gymId && b.Id == barId).Select(b => (Guid?)b.UserId).FirstOrDefaultAsync(ct) is not { } userId)
         {
             throw new UserFacingException(BarFirstMessage);
         }
@@ -54,7 +54,7 @@ public sealed partial class GymBarService
 
         var comments = await db.BoulderComments.IgnoreQueryFilters().Where(c => c.UserId == userId && c.Boulder.WallId == sectionId).ToListAsync(ct);
         var ratings = await db.BoulderRatings.IgnoreQueryFilters().Where(r => r.UserId == userId && r.Boulder.WallId == sectionId).ToListAsync(ct);
-        var boulders = await db.Boulders.IgnoreQueryFilters().Where(b => b.CreatedByUserId == userId && b.WallId == sectionId && !b.IsArchived).ToListAsync(ct);
+        var boulders = await db.Boulders.IgnoreQueryFilters().Where(b => b.CreatedByUserId == userId && b.WallId == sectionId && b.TakenDown == null).ToListAsync(ct);
         var votes = await db.GradeVotes.IgnoreQueryFilters().Where(v => v.UserId == userId && v.Boulder.WallId == sectionId).ToListAsync(ct);
         var clips = db.BetaVideos.IgnoreQueryFilters().Where(v => v.UploadedByUserId == userId && v.Boulder.WallId == sectionId);
         var gone = comments.Count + ratings.Count + boulders.Count + votes.Count;
@@ -63,8 +63,7 @@ public sealed partial class GymBarService
         db.BoulderRatings.RemoveRange(ratings);
         foreach (var boulder in boulders)
         {
-            boulder.IsArchived = true;
-            boulder.ArchivedAt = DateTimeOffset.UtcNow;
+            SectionBoulders.Mark(boulder, BoulderTakeDown.ByGym);
         }
 
         // Entries per section, each only for what is gone: a take-down that stops halfway is in the gym's log as far as it came.
