@@ -25,7 +25,7 @@ public class ScanResultImportFailureTests
             s.Wall.WallId, s.ScanId, s.ResultZip(z => z.Files["photos/photos.json"] = Encoding.UTF8.GetBytes("{ not json")), None);
 
         Assert.Equal(WallCaptureStatus.ProcessingFailed, outcome.Status);
-        Assert.StartsWith("Processing failed: the import stopped unexpectedly (", outcome.Stage);
+        Assert.Equal("Processing failed: the import stopped unexpectedly. The result is kept: Retry imports it again.", outcome.Stage);
         Assert.NotNull((await s.JobAsync()).ResultPath);
         Assert.Equal(WallCaptureStatus.ProcessingFailed, (await s.CaptureAsync()).Status);
     }

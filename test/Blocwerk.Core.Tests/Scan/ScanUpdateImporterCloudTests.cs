@@ -8,6 +8,7 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Refresh;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.ScanCarry;
 using Microsoft.EntityFrameworkCore;
 
@@ -50,7 +51,7 @@ public sealed class ScanUpdateImporterCloudTests : IDisposable
         }
         else
         {
-            await Assert.ThrowsAsync<InvalidOperationException>(run);
+            await Assert.ThrowsAsync<UserFacingException>(run);
         }
 
         await using var db = h.CreateContext();

@@ -8,9 +8,10 @@ namespace Blocwerk.Web.State;
 /// One lease held by a <see cref="CircuitEditActivity"/>. Wraps a registry lease so disposing it also drops the
 /// circuit's tracking reference (the backstop list would otherwise grow across many enter/leave-edit cycles in one
 /// long-lived circuit), and keeps the entry's template so the session can be re-registered under a NEW lease id if
-/// the registry expired the old one while the client was away.
+/// the registry expired the old one while the client was away. Without a registry lease the session began while the
+/// client was away, and gets its first one when the client is back.
 /// </summary>
-internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lease, EditActivityEntry template)
+internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease? lease, EditActivityEntry template)
     : IDisposable
 {
     private readonly object gate = new();

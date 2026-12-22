@@ -309,6 +309,9 @@
     // Released in Dispose, and as a backstop when the circuit's scope is torn down.
     private IDisposable? _editLease;
 
+    // Set first thing in Dispose: the page can be left while it still loads, and must not take a lease after that.
+    private bool _disposed;
+
     // Mirrors _editLease onto the browser bwEditGuard so the maintenance watchdog holds back an
     // auto-reload while this unsaved create page is open. See EditGuardInterop / SyncEditGuardAsync.
     private bool _editGuardActive;
@@ -359,6 +362,11 @@
         }
 
         _preferFont = currentUser?.PreferFontGrades ?? true;
+
+        if (_disposed)
+        {
+            return;
+        }
 
         // The whole page is "create mode": hold a busy lease while it's mounted. An anonymous kiosk
         // edit is stamped to the Ghost row, so the deploy gate still sees the tablet as busy.
@@ -533,6 +541,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         _editLease?.Dispose();
         DisposeDeployFlush();
 
