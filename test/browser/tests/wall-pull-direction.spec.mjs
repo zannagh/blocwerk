@@ -164,8 +164,16 @@ test('while a hold is chosen, a tap on another hold aims it and Escape lets go',
     await expect(page.locator('.batch-save')).toContainText('(1)');
     await expect(hint).toHaveText(chosen);
     const arrow = await chosenArrow(page);
-    expect(Math.sign(arrow.dx)).toBe(Math.sign(other.x - from.x));
-    expect(Math.sign(arrow.dy)).toBe(Math.sign(other.y - from.y));
+    // The holds come in the order of their random ids, so these two may be level or in one column: then that part of the
+    // arrow is only a rounding remainder, and its sign says nothing.
+    expect(other).not.toEqual(from);
+    for (const [part, distance] of [[arrow.dx, other.x - from.x], [arrow.dy, other.y - from.y]]) {
+        if (Math.abs(distance) > 1) {
+            expect(Math.sign(part)).toBe(Math.sign(distance));
+        } else {
+            expect(Math.abs(part)).toBeLessThan(0.2);
+        }
+    }
 
     await page.keyboard.press('Escape');
     await expect(hint).toContainText('Press on a hold');

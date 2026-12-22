@@ -1,25 +1,29 @@
 using Blocwerk.Authentication;
 using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
 /// A signed-out human asking for an [Authorize] Blazor page must be redirected to the login page.
 /// Naming authentication schemes on the default policy broke exactly this in production: the
-/// authorization middleware then challenges every named scheme, and the JWT handler's bare 401
+/// authorization middleware then challenges every named scheme, and another handler's bare 401
 /// won over the cookie handler's redirect. These tests pin both halves of the fix.
 /// </summary>
 public class AuthenticationChallengeTests
 {
     /// <summary>
     /// The policy must name no schemes, because that is what sends the challenge to the app's
-    /// DefaultChallengeScheme (the BlocwerkPolicy forwarder) instead of to cookie AND jwt.
+    /// DefaultChallengeScheme (the BlocwerkPolicy forwarder) instead of to every scheme.
     /// </summary>
     [Fact]
     public void HumanPolicy_NamesNoAuthenticationSchemes()
@@ -40,7 +44,7 @@ public class AuthenticationChallengeTests
 
     /// <summary>
     /// And this is what "no schemes named" buys: challenging the default scheme on a Blazor path
-    /// answers 302 /account/login, not the bare 401 the JWT handler writes.
+    /// answers 302 /account/login, not a bare 401.
     /// </summary>
     [Theory]
     [InlineData("/walls")]
@@ -61,18 +65,16 @@ public class AuthenticationChallengeTests
         Assert.Contains("/account/login", location, StringComparison.Ordinal);
     }
 
-    /// <summary>
-    /// The counterpart: the JWT handler is what a scheme-naming policy would have challenged, and
-    /// it answers 401 with no body. Keeps the test above honest about what it is proving.
-    /// </summary>
+    /// <summary>A bearer that is no API key gets a plain 401 on the API, never the redirect to the login page.</summary>
     [Fact]
-    public async Task ChallengingTheJwtSchemeExplicitly_StillProducesTheBare401()
+    public async Task DefaultChallenge_AnswersABearerOnTheApiWithABare401()
     {
         await using var services = BuildAuthenticationServices();
         await using var scope = services.CreateAsyncScope();
-        var context = HttpContextFor("/walls", scope.ServiceProvider);
+        var context = HttpContextFor("/api/v1/me/sessions", scope.ServiceProvider);
+        context.Request.Headers.Authorization = "Bearer something-else";
 
-        await context.ChallengeAsync(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme);
+        await context.ChallengeAsync();
 
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
         Assert.True(string.IsNullOrEmpty(context.Response.Headers.Location.ToString()));
@@ -101,6 +103,10 @@ public class AuthenticationChallengeTests
         });
 
         builder.ConfigureAuthenticationAndAuthorization(new BlocwerkSettings(new ConfigurationBuilder().Build()));
+
+        // What the API-key handler is made with; a challenge uses neither.
+        builder.Services.AddSingleton(Substitute.For<IApiKeyService>());
+        builder.Services.AddSingleton(Substitute.For<IDbContextFactory<BlocwerkDbContext>>());
 
         return builder.Services.BuildServiceProvider();
     }

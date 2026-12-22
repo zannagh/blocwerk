@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Blocwerk.Core.Migrations;
 
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222000000_AddGuestContentStart")]
+[Migration("20261222100000_AddGuestContentStart")]
 public sealed class AddGuestContentStart : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
