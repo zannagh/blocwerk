@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Globalization;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Contracts.Feed;
@@ -195,6 +196,9 @@ public sealed class DeviceWallReadsController : ControllerBase
 
         // The person a member row is about (joined, role changed, removed, left), named by the same rule as the author.
         var subject = item.SubjectUser is null ? null : LeafAuthors.Describe(item.SubjectUser, viewer);
+
+        // The attempt is read with the row only on the boulder feed and only for members (ActivityLogService).
+        var climbed = ClimbDay.Of(item);
         return new DeviceActivityItem(
             item.Id,
             item.Type.ToString(),
@@ -206,7 +210,9 @@ public sealed class DeviceWallReadsController : ControllerBase
             item.Timestamp,
             subject?.Id,
             subject?.Name,
-            item.Type == ActivityType.AttemptLogged && item.UserId == attemptOwner ? item.AttemptId : null);
+            item.Type == ActivityType.AttemptLogged && item.UserId == attemptOwner ? item.AttemptId : null,
+            climbed?.Picked?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            climbed?.Instant);
     }
 
     private async Task<WallCaller?> CallerAsync(Guid wallId, CancellationToken ct)
