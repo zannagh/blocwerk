@@ -7667,7 +7667,7 @@
             "description": "OK"
           }
         },
-        "summary": "Adds a gym; the caller becomes its owner.",
+        "summary": "Adds a gym; app admins only. The caller becomes its owner.",
         "tags": [
           "DeviceGyms"
         ]

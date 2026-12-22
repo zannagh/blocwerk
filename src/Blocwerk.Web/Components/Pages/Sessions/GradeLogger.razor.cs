@@ -77,6 +77,12 @@ public partial class GradeLogger
 
     private async Task SaveAsync(Func<Task> save)
     {
+        // The disabled buttons reach the phone a round trip late: a second tap in that time is no second climb.
+        if (saving)
+        {
+            return;
+        }
+
         saving = true;
         error = null;
         try
