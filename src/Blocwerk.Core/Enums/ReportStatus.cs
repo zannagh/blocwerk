@@ -14,4 +14,7 @@ public enum ReportStatus
 
     /// <summary>An admin found nothing to act on.</summary>
     Dismissed = 2,
+
+    /// <summary>Closed without an admin: reporter and reported turned out to be one person.</summary>
+    Withdrawn = 3,
 }
