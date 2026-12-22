@@ -38,7 +38,7 @@ public static class PublicWalls
     /// <param name="wallId">The wall.</param>
     /// <returns>True for a public wall.</returns>
     internal static Task<bool> IsFlaggedAsync(BlocwerkDbContext db, Guid wallId) =>
-        db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).AnyAsync(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
+        db.Walls.IgnoreQueryFilters().MadePublic().AnyAsync(w => w.Id == wallId);
 
     /// <summary>
     /// Whether a share link belongs to a public wall. It opens nobody's words or deeds there: a member reads them as a
@@ -48,7 +48,7 @@ public static class PublicWalls
     /// <param name="shareToken">The token of the link.</param>
     /// <returns>True for a public wall's link.</returns>
     internal static Task<bool> IsLinkOfAsync(BlocwerkDbContext db, string shareToken) =>
-        db.Walls.IgnoreQueryFilters().SharedWith(shareToken).AnyAsync(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
+        db.Walls.IgnoreQueryFilters().SharedWith(shareToken).MadePublic().AnyAsync();
 
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>
