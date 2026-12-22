@@ -637,7 +637,7 @@
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(ex, Logger, "Could not save the boulder", WallId, ActionErrorText.TryAgain);
             _isSubmitting = false;
         }
     }

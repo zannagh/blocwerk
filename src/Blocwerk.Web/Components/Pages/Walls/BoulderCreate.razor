@@ -558,7 +558,8 @@
         {
             // A stuck _isSubmitting was the BoulderDetail bug: only reset on the paths that stay on
             // the page. On success we navigate away, so the flag is torn down with the component.
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(
+                ex, Logger, isDraft ? "Could not save the draft" : "Could not publish the boulder", WallId, ActionErrorText.TryAgain);
             _isSubmitting = false;
         }
     }

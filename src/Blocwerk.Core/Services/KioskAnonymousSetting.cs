@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -143,7 +144,7 @@ public static class KioskAnonymousSetting
 
         if (consenting.Count != requested.Count)
         {
-            throw new UnauthorizedAccessException(UnconsentingSetterMessage);
+            throw new KioskSettingRefusedException(UnconsentingSetterMessage);
         }
 
         return consenting;
