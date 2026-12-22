@@ -66,6 +66,16 @@ public class ActionErrorTextTests
         Assert.All(files, f => Assert.DoesNotContain("{ex.Message}", File.ReadAllText(f)));
     }
 
+    [Theory]
+    [InlineData("WallPanelGrid.razor")]
+    [InlineData("PanelLinkTool.razor.cs")]
+    [InlineData("BoulderBetaVideos.razor")]
+    [InlineData("BoulderComments.razor")]
+    public void PanelsVideosAndComments_ShowNoRawError(string file) =>
+        Assert.DoesNotContain(
+            "ex.Message",
+            File.ReadAllText(Path.Combine(RepoRoot(), "src", "Blocwerk.Web", "Components", "Shared", file)));
+
     private static string RepoRoot([CallerFilePath] string thisFile = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", ".."));
 

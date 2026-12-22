@@ -106,6 +106,9 @@ public sealed class PublicFeedTests
         Assert.Null(only.Actor);
         Assert.Null(only.Data);
         Assert.Null(only.Hydrated);
+
+        // The day, not when somebody was at the wall.
+        Assert.Equal(new DateTimeOffset(changed.CreatedAt.UtcDateTime.Date.AddHours(12), TimeSpan.Zero), only.At);
         Assert.DoesNotContain(owner.Id.ToString(), text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(owner.DisplayName, text, StringComparison.Ordinal);
         Assert.DoesNotContain(f.OtherWallId.ToString(), text, StringComparison.OrdinalIgnoreCase);
@@ -168,7 +171,7 @@ public sealed class PublicFeedTests
     }
 
     [Fact]
-    public async Task AMember_AndAShareLinkReader_OfAPublicWall_KeepTheirOwnFeed()
+    public async Task AMember_OfAPublicWall_KeepsTheirFeed_AndAShareLinkReadsNoMoreThanAnyVisitor()
     {
         await using var f = await PublicFixtureAsync();
         await f.CommitAsync(false, f.Row(FeedKinds.CommentAdded), f.Row(FeedKinds.HoldChanged));
@@ -179,7 +182,7 @@ public sealed class PublicFeedTests
         var shared = FeedRouteFixture.Changes(await f.WallChangesAsync($"?token={FeedRouteFixture.ShareToken}&{after}"));
 
         Assert.Equal(2, member.Events.Count);
-        Assert.Equal(2, shared.Events.Count);
+        Assert.Equal(FeedKinds.HoldChanged, Assert.Single(shared.Events).Kind);
     }
 
     [Fact]
@@ -239,17 +242,23 @@ public sealed class PublicFeedTests
         Assert.True(FeedViewer.Anonymous().Audiences.SetEquals(FeedViewer.Public().Audiences));
     }
 
-    [Fact]
-    public async Task AShareLinkStream_OnAPublicWall_EndsWhenTheTokenIsRotated_InsteadOfGoingOnUnderThePublicGrant()
+    /// <summary>The link was opened while the wall was private, so its stream carries comments.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AShareLinkStream_EndsWhenTheWallIsMadePublic_InsteadOfGoingOnUnderThePublicGrant(bool rotated)
     {
         await using var f = await PublicFixtureAsync();
+        await SetPublicAsync(f, false);
         f.Caller = null;
         await using var run = FeedStreamRun.Open(f, $"?after={await f.BeginningAsync()}&token={FeedRouteFixture.ShareToken}");
         await f.CommitAsync(true, f.Row(FeedKinds.CommentAdded));
         await run.Body.WaitUntilAsync(b => b.Events.Count == 1);
 
-        await using (var db = f.Harness.CreateContext())
+        await SetPublicAsync(f, true);
+        if (rotated)
         {
+            await using var db = f.Harness.CreateContext();
             await db.Walls.Where(w => w.Id == f.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.ShareToken, "rotated"));
         }
 

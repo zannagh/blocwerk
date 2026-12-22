@@ -65,7 +65,7 @@ public class AssetUrlSitesTests
         var gallery = await f.Harness.WallImageService.GetGalleryAsync(f.Harness.WallId);
 
         Assert.Equal(s.Gallery, gallery.Single(i => i.Source == Core.Enums.WallGallerySource.Uploaded).Sha);
-        Assert.Equal(s.WallPhoto, gallery.Single(i => i.Source == Core.Enums.WallGallerySource.WallPhoto).Sha);
+        Assert.Equal(s.Panel, gallery.Single(i => i.Source == Core.Enums.WallGallerySource.WallPhoto).Sha);
         Assert.Equal(s.ResetPhoto, gallery.Single(i => i.Source == Core.Enums.WallGallerySource.ResetPhoto).Sha);
 
         await using (var db = f.Harness.CreateContext())
@@ -159,7 +159,7 @@ public class AssetUrlSitesTests
         }
 
         Assert.Equal(s.ResetPhoto, await Reader(f).WallPhotoAtGenerationAsync(f.Harness.WallId, null, 0));
-        Assert.Equal(s.WallPhoto, await Reader(f).WallPhotoAtGenerationAsync(f.Harness.WallId, null, 1));
+        Assert.Equal(s.Panel, await Reader(f).WallPhotoAtGenerationAsync(f.Harness.WallId, null, 1));
     }
 
     [Fact]

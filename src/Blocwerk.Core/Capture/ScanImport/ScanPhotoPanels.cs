@@ -38,9 +38,10 @@ public static class ScanPhotoPanels
 
             var camera = Camera(p.Key, photo.GetProperty("camera"), m);
             var image = File.ReadAllBytes(Path.Combine(folder.Root, "photos", p.Key + ".jpg"));
+            var surface = ScanSurfaceDistances.Load(folder, p.Key);
             return new BigUpdatePhoto(
                 image, "image/jpeg", p.Value.Col, p.Value.Row,
-                (x, y) => ScanPanelRenders.Locate(camera, facets, x * camera.Width, y * camera.Height));
+                (x, y) => ScanPanelRenders.Locate(camera, facets, x * camera.Width, y * camera.Height, surface));
         }).ToList();
     }
 

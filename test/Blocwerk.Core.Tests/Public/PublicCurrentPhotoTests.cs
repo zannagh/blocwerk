@@ -59,7 +59,7 @@ public sealed class PublicCurrentPhotoTests
         using var f = await PublicAsync();
         var reader = new PublicGuestReader(Reads(f), f.Harness.RootContextFactory, VisitorContentWorld.Nobody(), Substitute.For<IKioskContext>());
 
-        Assert.True(await reader.IsGuestAsync(f.Harness.WallId, null));
+        Assert.True(await reader.IsGuestAsync(f.Harness.WallId));
         var page = await reader.ReadAsync(f.Harness.WallId);
 
         Assert.Equal(f.Seeded.Panel, page!.PhotoSha);
