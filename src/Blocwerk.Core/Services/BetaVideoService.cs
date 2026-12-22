@@ -187,8 +187,7 @@ public partial class BetaVideoService : IBetaVideoService
                 EncodingStatus = BetaVideoEncodingStatus.Pending,
             };
 
-            db.BetaVideos.Add(video);
-            await db.SaveChangesAsync();
+            await SaveUploadAsync(db, boulder, video);
 
             normalizationSignal?.Signal();
 
@@ -198,7 +197,10 @@ public partial class BetaVideoService : IBetaVideoService
                 "Beta video {VideoId} ({Bytes} bytes) added on boulder {BoulderId} by {UserId}",
                 video.Id, sizeBytes, boulderId, user.Id);
 
-            await LogUploadAsync(boulder.WallId, video);
+            if (db.OpenSectionId is null)
+            {
+                await LogUploadAsync(boulder.WallId, video);
+            }
 
             // After the commit: tell the boulder's setters + creator. Guarded internally, so it can
             // never break or block the upload.
