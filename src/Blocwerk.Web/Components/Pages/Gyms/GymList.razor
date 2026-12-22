@@ -24,7 +24,7 @@
         <p class="form-hint">Type the gym's name too: the town narrows the search.</p>
     }
 
-    @if (own.Count > 0)
+    @if (own.Count > 0 && !Searching)
     {
         @* The reader's own gyms, hidden ones too: a hidden gym is in no list and no search, and this is the way back to it. *@
         <h2>Your gyms</h2>
@@ -39,7 +39,10 @@
                 </a>
             }
         </div>
-        <h2>All gyms</h2>
+        @if (Listed.Count > 0 || nextPage is not null)
+        {
+            <h2>Other gyms</h2>
+        }
     }
 
     @if (error is not null)
@@ -50,7 +53,7 @@
     {
         <p class="loading">Loading...</p>
     }
-    else if (gyms.Count == 0)
+    else if (gyms.Count == 0 && (Searching || own.Count == 0))
     {
         <div class="empty-state">
             <p>@(Searching ? "No gym matches." : "No gyms yet.")</p>
@@ -59,7 +62,7 @@
     else
     {
         <div class="wall-cards">
-            @foreach (var gym in gyms)
+            @foreach (var gym in Listed)
             {
                 <a href="/gyms/@gym.Id" class="wall-card gym-card">
                     <div class="wall-card-info">
@@ -71,7 +74,7 @@
         </div>
         @if (nextPage is not null && !Searching)
         {
-            <button type="button" class="btn-secondary" disabled="@readingMore" @onclick="MoreAsync">More gyms</button>
+            <button type="button" class="btn-secondary" disabled="@readingMore" @onclick="MoreAsync">Show more</button>
         }
     }
 </div>

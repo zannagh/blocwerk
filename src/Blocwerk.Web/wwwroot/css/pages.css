@@ -1439,6 +1439,11 @@ a.wall3d-link {
 .create-wall { padding: 16px; max-width: var(--page-max, 500px); margin: 0 auto; }
 .create-wall h1 { font-size: 1.5rem; font-weight: 700; color: var(--text-heading); margin-bottom: 20px; }
 
+/* A gym's page and its settings: the headings and gaps of the Activity page. */
+.gym-page { padding: 16px; max-width: 640px; margin: 0 auto; }
+.gym-page .section { margin-bottom: 24px; }
+.gym-page .section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin: 0 0 10px; }
+
 /* The gym forms: the hint apart from the first field, and one button below the other. */
 .gym-form > .form-hint { margin-bottom: 16px; }
 .gym-form .gym-similar { margin-bottom: 16px; }

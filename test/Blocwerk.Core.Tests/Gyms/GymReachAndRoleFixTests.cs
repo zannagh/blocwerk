@@ -10,7 +10,7 @@ using Blocwerk.Core.Public.AccessRequests;
 using Blocwerk.Core.Services.Inventory;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.Components.Pages.Gyms;
-using Blocwerk.Web.Components.Shared;
+using Blocwerk.Web.Components.Pages.Sessions;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
@@ -108,12 +108,14 @@ public sealed class GymReachAndRoleFixTests
             keys.Add(call.ArgAt<Guid?>(4));
             return saving.Task;
         });
-        var buttons = (await GymPageKit.RenderAsync<GymGradeButtons>(h, sam, $"gyms/{gymId}", new() { [nameof(GymGradeButtons.GymId)] = gymId }, ascents: ascents))
-            .The<GymGradeButtons>();
+        var logger = (await GymPageKit.RenderAsync<GradeLogger>(h, sam, $"gyms/{gymId}", new() { [nameof(GradeLogger.GymId)] = gymId }, ascents: ascents))
+            .The<GradeLogger>();
 
-        var first = buttons.LogAsync("6B");
-        await buttons.LogAsync("6B");
-        await buttons.LogAsync("6C");
+        var first = logger.LogAsync(new GradeTick("6B", AttemptType.Send));
+
+        // A second tap that did not return at once would wait for the first save, which only ends below.
+        await logger.LogAsync(new GradeTick("6B", AttemptType.Send)).WaitAsync(TimeSpan.FromSeconds(10));
+        await logger.LogAsync(new GradeTick("6C", AttemptType.Send)).WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Single(keys);
 
         // The save fails: the same grade tapped again is the same climb, another grade a new one.
@@ -121,9 +123,9 @@ public sealed class GymReachAndRoleFixTests
         await first;
         saving = new TaskCompletionSource<GymAscent>();
         saving.SetResult(new GymAscent { Grade = "6B" });
-        await buttons.LogAsync("6B");
-        await buttons.LogAsync("6B");
-        await buttons.LogAsync("6C");
+        await logger.LogAsync(new GradeTick("6B", AttemptType.Send));
+        await logger.LogAsync(new GradeTick("6B", AttemptType.Send));
+        await logger.LogAsync(new GradeTick("6C", AttemptType.Send));
 
         Assert.Equal(4, keys.Count);
         Assert.Equal(keys[0], keys[1]);
