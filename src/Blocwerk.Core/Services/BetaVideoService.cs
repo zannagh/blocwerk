@@ -272,12 +272,12 @@ public partial class BetaVideoService : IBetaVideoService
             // Same gate as the clip bytes: wall membership, decided by the wall query filter. The
             // list is metadata only, but it still names the people who uploaded.
             await using var db = await OpenReadableAsync(shareToken: null);
-            await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, SectionAccess.Read);
-
-            return await ProjectAsync(db.BetaVideos
+            var inSection = await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, SectionAccess.Read);
+            var clips = db.BetaVideos
                 .Where(v => v.BoulderId == boulderId
-                            && db.Walls.Any(w => w.Id == v.Boulder.WallId))
-                .ListedFor(MemberOf(db)), MemberOf(db));
+                            && db.Walls.Any(w => w.Id == v.Boulder.WallId));
+
+            return await ProjectAsync(inSection ? clips.InSectionFor(db.CurrentUserId) : clips.ListedFor(MemberOf(db)), MemberOf(db));
         }
         catch (Exception ex)
         {
@@ -376,8 +376,7 @@ public partial class BetaVideoService : IBetaVideoService
             }
 
             await using var db = await OpenReadableAsync(shareToken);
-            await OpenSectionOfAsync(db, videoId);
-            var meta = await AccessibleVideos(db, videoId, shareToken)
+            var meta = await (await SectionVideoAsync(db, videoId) ?? AccessibleVideos(db, videoId, shareToken))
                 .Select(v => new { v.EncodingStatus, v.HasHls })
                 .FirstOrDefaultAsync();
 
