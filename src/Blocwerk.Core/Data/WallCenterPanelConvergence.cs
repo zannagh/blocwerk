@@ -1,3 +1,4 @@
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -26,7 +27,7 @@ public static class WallCenterPanelConvergence
         await using var db = await factory.CreateDbContextAsync();
 
         // System-level backfill: read every wall regardless of the membership/kiosk query filter.
-        var wallIds = await db.Walls.IgnoreQueryFilters().Select(w => w.Id).ToListAsync();
+        var wallIds = await db.Walls.IgnoreQueryFilters().OnlyBoards().Select(w => w.Id).ToListAsync();
         if (wallIds.Count == 0)
         {
             return;

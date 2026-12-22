@@ -26,4 +26,25 @@ public enum GymLogType
 
     /// <summary>The wall's owner or an admin took a wall out of the gym; the details keep the wall's id.</summary>
     WallTakenOut = 6,
+
+    /// <summary>An admin barred the subject from taking part in the gym's sections.</summary>
+    Barred = 7,
+
+    /// <summary>An admin lifted the subject's bar.</summary>
+    BarLifted = 8,
+
+    /// <summary>A section was added; the details keep its name.</summary>
+    SectionAdded = 9,
+
+    /// <summary>A section was renamed; the details keep its new name.</summary>
+    SectionRenamed = 10,
+
+    /// <summary>A section was archived; the details keep its name.</summary>
+    SectionArchived = 11,
+
+    /// <summary>An archived section was opened again; the details keep its name.</summary>
+    SectionReopened = 12,
+
+    /// <summary>An admin took down what the barred subject added to the gym's sections; the details keep how much.</summary>
+    ContentTakenDown = 13,
 }

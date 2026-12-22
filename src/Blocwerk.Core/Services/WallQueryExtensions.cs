@@ -49,6 +49,7 @@ public static class WallQueryExtensions
             AllowInBetweenGrades = w.AllowInBetweenGrades,
             DeploymentRunnerOptOut = w.DeploymentRunnerOptOut,
             IsDemo = w.IsDemo,
+            Kind = w.Kind,
             GymId = w.GymId,
             LinksFinalizedGeneration = w.LinksFinalizedGeneration,
             GlyphsEnabled = w.GlyphsEnabled,

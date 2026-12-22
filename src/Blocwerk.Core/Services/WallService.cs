@@ -104,7 +104,7 @@ public partial class WallService : IWallService
             KioskGuard.EnsureNotKiosk(_kioskContext, db, "Creating a wall");
 
             var cap = creationOptions.MaxOwnedPerUser;
-            if (cap > 0 && await db.Walls.IgnoreQueryFilters().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
+            if (cap > 0 && await db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
             {
                 throw new UserFacingException(WallLimitMessage);
             }
@@ -1057,6 +1057,8 @@ public partial class WallService : IWallService
                 _logger.LogWarning("Wall {WallId} not found for share token lookup by {UserId}", wallId, user.Id);
                 throw new InvalidOperationException("Wall not found");
             }
+
+            SectionGuard.EnsureNotSection(wall);
 
             // Member gate with an owner fallback: any WallMember may share the link, but so may the
             // wall owner even on a legacy wall where they have no explicit member row (mirrors the

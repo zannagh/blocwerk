@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -40,7 +41,7 @@ public sealed partial class GpuJobQueue
     {
         var active = ActiveRunners(db);
         return db.GpuRunnerWalls.Where(rw => active.Any(r => r.Id == rw.RunnerId)
-            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == rw.WallId && (w.OwnerId == rw.Runner.OwnerUserId
+            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == rw.WallId && w.Kind == WallKind.Board && (w.OwnerId == rw.Runner.OwnerUserId
                     || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == rw.Runner.OwnerUserId && g.Role == GymRole.Admin)))
                 || db.WallMembers.Any(m => m.WallId == rw.WallId && m.UserId == rw.Runner.OwnerUserId && m.Role == WallRole.Admin)));
     }
@@ -53,14 +54,14 @@ public sealed partial class GpuJobQueue
     {
         var active = ActiveRunners(db);
         return db.GpuRunnerApprovals.Where(a => a.Runner.SharedWithOtherWalls && active.Any(r => r.Id == a.RunnerId)
-            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == a.WallId && (w.OwnerId == a.ApprovedByUserId
+            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == a.WallId && w.Kind == WallKind.Board && (w.OwnerId == a.ApprovedByUserId
                     || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == a.ApprovedByUserId && g.Role == GymRole.Admin)))
                 || db.WallMembers.Any(m => m.WallId == a.WallId && m.UserId == a.ApprovedByUserId && m.Role == WallRole.Admin)));
     }
 
     /// <summary>The walls the deployment runner serves: every wall whose admins did not opt it out.</summary>
     internal static IQueryable<Guid> DeploymentServedWalls(BlocwerkDbContext db) =>
-        db.Walls.IgnoreQueryFilters().Where(w => !w.DeploymentRunnerOptOut).Select(w => w.Id);
+        db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => !w.DeploymentRunnerOptOut).Select(w => w.Id);
 
     /// <summary>
     /// Every runner that serves a wall, one row per (wall, runner): the wall's own runners (<see cref="Assignments"/>),
@@ -71,7 +72,7 @@ public sealed partial class GpuJobQueue
     {
         var assignments = Assignments(db);
         var approvals = Approvals(db);
-        return from w in db.Walls.IgnoreQueryFilters()
+        return from w in db.Walls.IgnoreQueryFilters().OnlyBoards()
                from r in ActiveRunners(db)
                where assignments.Any(rw => rw.RunnerId == r.Id && rw.WallId == w.Id)
                      || approvals.Any(a => a.RunnerId == r.Id && a.WallId == w.Id)

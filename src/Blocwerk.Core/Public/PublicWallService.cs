@@ -156,6 +156,8 @@ public sealed partial class PublicWallService(
             throw new UnauthorizedAccessException(OwnerOnly);
         }
 
+        SectionGuard.EnsureNotSection(wall);
+
         return (wall, user);
     }
 

@@ -32,6 +32,17 @@ public static class BetaVideoGrants
         videos.Where(v => v.MetadataRemovedAt != null
             || (memberId != null && (v.MembersKeepUncleaned || v.UploadedByUserId == memberId)));
 
+    /// <summary>
+    /// The clips somebody gets in a gym's section, file, preview and mention: their own, and of others what a stranger may
+    /// have. Nobody is a member there, so an old clip that members keep is no exception, and neither are the people who run the gym.
+    /// </summary>
+    /// <param name="videos">The clips to narrow; the section is checked by the caller, which no tablet passes.</param>
+    /// <param name="readerId">The reader.</param>
+    /// <returns>The clips for the reader.</returns>
+    public static IQueryable<BetaVideo> InSectionFor(this IQueryable<BetaVideo> videos, Guid readerId) =>
+        videos.Where(v => v.UploadedByUserId == readerId
+            || (v.EncodingStatus == BetaVideoEncodingStatus.Ready && v.MetadataRemovedAt != null));
+
     /// <summary>The clips a member sees listed: those of <see cref="WithFileFor"/>, and the ones still being converted, which a list shows as such.</summary>
     /// <param name="videos">The clips to narrow; the wall is checked by the caller.</param>
     /// <param name="memberId">The member, or null on a tablet.</param>

@@ -1,0 +1,5 @@
+.public-wall-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.public-wall-actions .btn { flex: 0 1 auto; width: auto; min-height: 46px; margin: 0; padding: 10px 20px; font-size: 0.95rem; }
+@media (max-width: 600px) {
+    .public-wall-actions .btn { flex: 1 1 100%; }
+}

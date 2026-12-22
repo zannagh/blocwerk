@@ -578,7 +578,7 @@ else
                     }
 
                     @* Members know which wall they opened; a guest often comes by a link. *@
-                    @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> }
+                    @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> <Blocwerk.Web.Components.Pages.Public.PublicWallGym WallId="WallId" /> }
                     @if (!string.IsNullOrEmpty(_wall.Description) && !_isEditing)
                     {
                         <p class="description">@_wall.Description</p>
