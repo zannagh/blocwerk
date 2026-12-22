@@ -1,0 +1,57 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Gyms;
+
+/// <summary>What one person does on a boulder in a gym's section, through the services the pages and the app call.</summary>
+internal sealed class ClimberKit
+{
+    public ClimberKit(WallTestHarness h, User who)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        var log = new ActivityLogService(h.DbContextFactory, current);
+        Comments = new CommentService(h.DbContextFactory, current, log, NullLogger<CommentService>.Instance);
+        Attempts = new AttemptService(h.DbContextFactory, current, NullLogger<AttemptService>.Instance);
+        Feedback = new BoulderFeedbackService(h.DbContextFactory, current, NullLogger<BoulderFeedbackService>.Instance);
+        Videos = new BetaVideoService(h.DbContextFactory, current, log, h.BetaStorage, NullLogger<BetaVideoService>.Instance);
+    }
+
+    public CommentService Comments { get; }
+
+    public AttemptService Attempts { get; }
+
+    public BoulderFeedbackService Feedback { get; }
+
+    public BetaVideoService Videos { get; }
+
+    /// <summary>Every write a climber has there, by name.</summary>
+    public Dictionary<string, Func<Task>> Writes(Guid boulderId) => new()
+    {
+        ["comment"] = () => Comments.AddCommentAsync(boulderId, "Nice one"),
+        ["log"] = () => Attempts.LogAttemptAsync(boulderId, AttemptType.Send),
+        ["rating"] = () => Feedback.SetRatingAsync(boulderId, 4),
+        ["favourite"] = () => Feedback.SetFavoriteAsync(boulderId, true),
+        ["video"] = () => AddVideoAsync(boulderId),
+        ["video check"] = () => Videos.EnsureCanUploadAsync(boulderId),
+    };
+
+    public Task<BetaVideoInfo> AddVideoAsync(Guid boulderId) =>
+        Videos.AddVideoFromFileAsync(boulderId, $"{Guid.NewGuid():N}.mp4", 10, "video/mp4", [1, 2], "a.mp4");
+
+    /// <summary>How much of everything stands on the boulder.</summary>
+    public static async Task<(int Comments, int Logs, int Ratings, int Videos)> CountAsync(WallTestHarness h, Guid boulderId)
+    {
+        await using var db = h.CreateContext();
+        return (await db.BoulderComments.CountAsync(c => c.BoulderId == boulderId), await db.Attempts.CountAsync(a => a.BoulderId == boulderId),
+            await db.BoulderRatings.CountAsync(r => r.BoulderId == boulderId), await db.BetaVideos.CountAsync(v => v.BoulderId == boulderId));
+    }
+}

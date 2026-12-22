@@ -279,6 +279,7 @@ public partial class BetaVideoService : IBetaVideoService
             // Same gate as the clip bytes: wall membership, decided by the wall query filter. The
             // list is metadata only, but it still names the people who uploaded.
             await using var db = await OpenReadableAsync(shareToken: null);
+            await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, SectionAccess.Read);
 
             return await ProjectAsync(db.BetaVideos
                 .Where(v => v.BoulderId == boulderId
@@ -381,6 +382,7 @@ public partial class BetaVideoService : IBetaVideoService
             }
 
             await using var db = await OpenReadableAsync(shareToken);
+            await OpenSectionOfAsync(db, videoId);
             var meta = await AccessibleVideos(db, videoId, shareToken)
                 .Select(v => new { v.EncodingStatus, v.HasHls })
                 .FirstOrDefaultAsync();
@@ -613,6 +615,12 @@ public partial class BetaVideoService : IBetaVideoService
     private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid wallId, Guid userId)
     {
         // A gym's admins and moderators run its walls without a member row.
+        if (await Access.GymClimberAccess.OpenAsync(db, wallId, userId, SectionAccess.TakePart))
+        {
+            await Access.SectionLimits.EnsureRoomAsync(db, userId, ActivityType.BetaVideoUploaded);
+            return;
+        }
+
         var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == userId)
             || await Access.GymWallAccess.RoleAsync(db, wallId, userId) is not null;
         if (!isMember)

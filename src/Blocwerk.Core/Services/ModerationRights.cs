@@ -1,14 +1,16 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// Who may remove a comment or beta video: its author on a wall they can still see, any admin (or the owner) of that
-/// wall, and an administrator of the installation (also on a wall where they are a guest). A kiosk tablet stays on its
+/// Who may remove a comment or beta video: its author on a wall they can still see (in a gym's section always), any admin
+/// (or the owner) of that wall, whoever runs the gym of that section, and an administrator of the installation (also on a wall where they are a guest). A kiosk tablet stays on its
 /// own wall: there, only the first two count.
 /// </summary>
 internal static class ModerationRights
@@ -22,6 +24,12 @@ internal static class ModerationRights
     /// <returns>Whether the removal is allowed.</returns>
     public static async Task<bool> MayRemoveAsync(BlocwerkDbContext db, Guid wallId, Guid authorId, Guid actorId, CancellationToken ct)
     {
+        if (await IsInSectionAsync(db, wallId, ct) && db.KioskWallId is null
+            && (authorId == actorId || await GymClimberAccess.OpenAsync(db, wallId, actorId, SectionAccess.Manage, ct)))
+        {
+            return true;
+        }
+
         if (await db.Walls.AnyAsync(w => w.Id == wallId, ct)
             && (authorId == actorId || await WallAdminGuard.IsWallAdminAsync(db, wallId, actorId, ct)))
         {
@@ -38,6 +46,9 @@ internal static class ModerationRights
         db.GuestWritesAllowed = true;
         return true;
     }
+
+    private static Task<bool> IsInSectionAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.Kind == WallKind.Section, ct);
 
     /// <summary>True when the actor removes someone else's content as an admin, not their own.</summary>
     /// <param name="authorId">Who wrote or uploaded it.</param>

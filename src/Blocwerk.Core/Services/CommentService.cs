@@ -78,6 +78,7 @@ public class CommentService : ICommentService
             // Boulder carries no query filter of its own, so the id alone used to let ANY signed-in caller comment on
             // ANY boulder in the installation. Reaching through to db.Walls puts the write under the membership filter
             // (and the kiosk wall gate). A non-member gets the same not-found as a missing boulder, so no oracle.
+            await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.TakePart);
             var boulder = await db.Boulders
                 .Where(b => db.Walls.Any(w => w.Id == b.WallId))
                 .FirstOrDefaultAsync(b => b.Id == boulderId);
@@ -107,6 +108,7 @@ public class CommentService : ICommentService
                 }
             }
 
+            await SectionLimits.EnsureRoomAsync(db, user.Id, ActivityType.CommentAdded);
             var comment = new BoulderComment
             {
                 BoulderId = boulderId,
@@ -254,6 +256,7 @@ public class CommentService : ICommentService
         // The resting kiosk reads a boulder's comments the way it reads its activity
         // (KioskActivityVisibility): not a draft's, and not an archived one's.
         db.CurrentUserId = viewerId;
+        await GymClimberAccess.OpenForBoulderAsync(db, boulderId, viewerId, SectionAccess.Read);
         var wallId = await db.Boulders
             .Where(b => b.Id == boulderId
                 && db.Walls.Any(w => w.Id == b.WallId)

@@ -121,6 +121,10 @@ public static class BetaVideoUploadEndpoint
         {
             await betaVideoService.EnsureCanUploadAsync(boulderId);
         }
+        catch (UserFacingException ex)
+        {
+            return Results.Conflict(ex.Message);
+        }
         catch (InvalidOperationException)
         {
             return Results.Forbid();

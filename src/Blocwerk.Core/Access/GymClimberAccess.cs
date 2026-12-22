@@ -14,7 +14,7 @@ namespace Blocwerk.Core.Access;
 /// in reads the sections of a gym that is not hidden, and takes part unless the gym barred them. Never from a kiosk
 /// tablet or a visit, and never a suspended account.
 /// </summary>
-public static class GymClimberAccess
+public static partial class GymClimberAccess
 {
     /// <summary>
     /// Opens <paramref name="sectionId"/> on <paramref name="db"/> when the person may have <paramref name="access"/>

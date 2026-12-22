@@ -44,7 +44,9 @@ public partial class BetaVideoService
             }
         }
 
-        if (!anonymous && await read(AccessibleVideos(db, videoId, shareToken)) is { } granted)
+        if (!anonymous
+            && (await read(AccessibleVideos(db, videoId, shareToken))
+                ?? (await OpenSectionOfAsync(db, videoId) ? await read(AccessibleVideos(db, videoId, shareToken)) : null)) is { } granted)
         {
             return (granted, false);
         }
@@ -59,6 +61,11 @@ public partial class BetaVideoService
 
         return anonymous ? throw new UnauthorizedAccessException() : (null, false);
     }
+
+    // Asked only once the wall filter refused, so a clip on a wall costs nothing more.
+    private static async Task<bool> OpenSectionOfAsync(BlocwerkDbContext db, Guid videoId) =>
+        await db.BetaVideos.Where(v => v.Id == videoId).Select(v => (Guid?)v.BoulderId).FirstOrDefaultAsync() is { } boulderId
+        && await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, Enums.SectionAccess.Read);
 
     /// <summary>
     /// The share token, unless it is the link of a public wall: that opens no clip, since a clip shows and names who
