@@ -98,6 +98,10 @@ public sealed class PublicSharingSettingTests
 
         await service.SetSharesInfoOnPublicWallsAsync(false);
         Assert.False((await service.GetCurrentUserAsync()).SharesInfoOnPublicWalls);
+
+        // Visitors have read the name beside the comments: switching off does not undo that.
+        await using var db = h.CreateContext();
+        Assert.Equal([h.Owner.Id], await db.Users.Where(u => u.SharedInfoBefore).Select(u => u.Id).ToListAsync());
     }
 
     [Fact]
@@ -241,12 +245,14 @@ public sealed class PublicSharingSettingTests
         var fixture = await DeletionFixture.CreateAsync(harness);
         await using (var db = harness.CreateContext())
         {
-            await db.Users.Where(u => u.Id == fixture.LeaverId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, true));
+            await db.Users.Where(u => u.Id == fixture.LeaverId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, true).SetProperty(u => u.SharedInfoBefore, true));
         }
 
         Assert.True(await fixture.Service.DeleteAsync(fixture.LeaverId));
 
         Assert.False(await StoredAsync(harness, fixture.LeaverId));
+        await using var after = harness.CreateContext();
+        Assert.False(await after.Users.AnyAsync(u => u.SharedInfoBefore));
     }
 
     [Fact]

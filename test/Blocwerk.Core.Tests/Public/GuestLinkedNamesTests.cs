@@ -119,6 +119,38 @@ public sealed class GuestLinkedNamesTests
     }
 
     [Fact]
+    public async Task AShareLink_OpensNoCommentOfAPublicWall_AndAMemberStillReadsThem()
+    {
+        using var w = await WorldAsync();
+        await w.CommentAsync(w.Hidden, "words");
+        var h = w.Harness;
+        var comments = new CommentService(h.DbContextFactory, h.CurrentUser, h.ActivityLog, NullLogger<CommentService>.Instance);
+
+        h.ActingUser = w.Sharing;
+        Assert.Single((await comments.GetCommentsAsync(w.BoulderId, shareToken: Token)).Items);
+        VisitFixture.GoAnonymous(h);
+        Assert.Empty((await comments.GetCommentsAsync(w.BoulderId, shareToken: Token)).Items);
+        await w.SetPublicAsync(false);
+        Assert.Single((await comments.GetCommentsAsync(w.BoulderId, shareToken: Token)).Items);
+    }
+
+    [Fact]
+    public async Task AReportedBoulder_HasNoCommentsForTheAppEither()
+    {
+        using var w = await WorldAsync();
+        await w.CommentAsync(w.Sharing, "words");
+        Assert.NotNull(await w.GetAsync(VisitorContentEndpoints.CommentsAsync, w.NewVisit(), w.BoulderId));
+        await using (var db = w.Harness.CreateContext())
+        {
+            db.Add(new ContentReport { WallId = w.Harness.WallId, ReporterId = w.Sharing.Id, TargetKind = ReportTargetKind.Boulder, TargetId = w.BoulderId, TargetUserId = w.Hidden.Id });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Null(await w.GetAsync(VisitorContentEndpoints.CommentsAsync, w.NewVisit(), w.BoulderId));
+        Assert.Null(await w.GetAsync((wall, _, boulder, http, ct) => PublicVisitEndpoint.HandleAsync(wall, boulder, http, ct), w.NewVisit(), w.BoulderId));
+    }
+
+    [Fact]
     public async Task TheTabletInTheGym_NamesEverySetter_AlsoOnAPublicWall()
     {
         using var w = await WorldAsync();
