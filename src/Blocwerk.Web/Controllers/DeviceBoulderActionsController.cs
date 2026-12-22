@@ -12,7 +12,6 @@ using Blocwerk.Core.Services.DeviceWrites;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -22,7 +21,7 @@ namespace Blocwerk.Web.Controllers;
 /// reject) and the variant links (Mark Variant: the parent, or the list of variants). The service's one authority rule
 /// applies as on the web: the creator, a setter or a wall admin publishes, archives, signs off and links variants; the
 /// setters alone resolve proposals (a wall admin when none is left). A proposal is a grade vote
-/// (<see cref="GradeVote"/>).
+/// (<see cref="DeviceGradeVotesController"/>) as apps from before the votes know it.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of, an unknown boulder and a boulder of
@@ -236,27 +235,6 @@ public sealed class DeviceBoulderActionsController : ControllerBase
             proposal, await boulders.CanProposeGradeAsync(ctx.Boulder.Id), await boulders.CanDecideGradeAsync(ctx.Boulder.Id));
     }
 
-    // The caller is a member, the boulder is on this wall: run the action, and map the service's refusals.
-    private async Task<IActionResult> RunAsync(Guid wallId, Guid boulderId, CancellationToken ct, Func<DeviceBoulderContext, Task<IActionResult>> action)
-    {
-        try
-        {
-            var caller = await WallCaller.ReadAsync(contexts, currentUser, wallId, ct);
-            if (caller is not { IsMember: true } || await boulders.GetBoulderAsync(boulderId) is not { } boulder || boulder.WallId != wallId)
-            {
-                return NotFound();
-            }
-
-            return await action(new DeviceBoulderContext(caller, boulder));
-        }
-        catch (Exception ex) when (DeviceBoulderActionRefusal.From(ex) is { } refusal)
-        {
-            return refusal;
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Device boulder action failed for boulder {BoulderId}", boulderId);
-            return DeviceWallRefusal.Refused(StatusCodes.Status500InternalServerError, "The change could not be saved.");
-        }
-    }
+    private Task<IActionResult> RunAsync(Guid wallId, Guid boulderId, CancellationToken ct, Func<DeviceBoulderContext, Task<IActionResult>> action) =>
+        DeviceBoulderCall.RunAsync(contexts, currentUser, boulders, wallId, boulderId, action, ct);
 }

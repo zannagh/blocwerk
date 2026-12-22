@@ -3,8 +3,8 @@
 
 using System.Net;
 using System.Threading.RateLimiting;
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Core.Abstractions;
-using Blocwerk.Web.Endpoints.Feed;
 
 namespace Blocwerk.Web.Endpoints;
 

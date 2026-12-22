@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Helpers;
 using Microsoft.AspNetCore.Authorization;
@@ -60,6 +61,7 @@ public sealed class DeviceBoulderMetaController : ControllerBase
 
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = caller.UserId;
+        var clips = db.BetaVideos.ListedFor(caller.UserId);
         var rows = await db.Boulders.AsNoTracking()
             .Where(b => b.WallId == wallId && db.Walls.Any(w => w.Id == b.WallId))
             .Select(b => new
@@ -68,7 +70,7 @@ public sealed class DeviceBoulderMetaController : ControllerBase
                 b.CreatedByUserId,
                 b.NeedsReview,
                 Setters = b.Setters.Select(s => s.UserId).ToList(),
-                HasBeta = db.BetaVideos.Any(v => v.BoulderId == b.Id),
+                HasBeta = clips.Any(v => v.BoulderId == b.Id),
             })
             .ToListAsync(ct);
 

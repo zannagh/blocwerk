@@ -84,7 +84,7 @@ public sealed class DevicePasswordSignInController : ControllerBase
             return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(KioskRefusal));
         }
 
-        var account = await credentials.FindAccountAsync(body.Login, allowEmail: true);
+        var account = await credentials.FindAccountAsync(body.Login);
         if (!limits.TryAttempt(account?.Id, body.Login, out var retryAfter))
         {
             Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
@@ -120,7 +120,7 @@ public sealed class DevicePasswordSignInController : ControllerBase
             return (null, "totp_required");
         }
 
-        var (outcome, proven) = await credentials.CheckTotpAsync(user.Id, body.TotpCode.Trim());
+        var (outcome, proven) = await credentials.CheckTotpAsync(user.Id, body.TotpCode.Trim(), user.SessionsEndedAt);
         if (outcome == TotpCheckOutcome.Passed && proven is not null)
         {
             return (proven, null);

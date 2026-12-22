@@ -15,6 +15,6 @@ public enum BetaVideoEncodingStatus
     /// <summary>A web-safe rendition is on disk and the player may show a &lt;video&gt;.</summary>
     Ready = 2,
 
-    /// <summary>ffmpeg could not produce a web-safe rendition; see the stored error. The original file is kept.</summary>
+    /// <summary>ffmpeg could not produce a web-safe rendition; see the stored error. The file is kept, freed of its metadata where that worked.</summary>
     Failed = 3,
 }

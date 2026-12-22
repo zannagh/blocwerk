@@ -4,12 +4,12 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace Blocwerk.Web.Endpoints.Feed;
+namespace Blocwerk.Authentication.Endpoints;
 
 /// <summary>
-/// The partition key of a remote address for the feed's caps and rate limit. An IPv4 address (an IPv4-mapped IPv6 one
-/// included) is itself; an IPv6 address is its /64, because one subscriber usually holds a whole /64 and can rotate through
-/// it at will, so a per-address cap on the full address caps nothing.
+/// The partition key of a remote address for limits per address: the password sign-ins, the feed and the public pages.
+/// An IPv4 address (an IPv4-mapped IPv6 one included) is itself; an IPv6 address is its /64, because one subscriber
+/// usually holds a whole /64 and can rotate through it at will, so a per-address cap on the full address caps nothing.
 /// </summary>
 public static class FeedAddress
 {
