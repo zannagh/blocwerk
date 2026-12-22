@@ -31,7 +31,7 @@ public interface ICurrentUserService
     /// <summary>
     /// Sets (or clears, when <paramref name="wallId"/> is null) the current user's home wall and
     /// invalidates the cached user. When a wall id is given, the current user must be a member of
-    /// that wall; otherwise an <see cref="InvalidOperationException"/> is thrown and nothing changes.
+    /// that wall or the wall must be public now; otherwise an <see cref="InvalidOperationException"/> is thrown and nothing changes.
     /// </summary>
     Task SetHomeWallAsync(Guid? wallId);
 

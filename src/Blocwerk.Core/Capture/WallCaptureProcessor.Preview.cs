@@ -49,7 +49,17 @@ public sealed partial class WallCaptureProcessor
                 new JobStage(job.CaptureId, WallCaptureStatus.Splatting, 0, 1, GpuJobPreviews.Label(step, job.TotalSteps), Silent: true),
                 ct);
             var row = await BuildSplatRowAsync(job.GeometryModelId, status.JobId!, client, ct);
-            var installed = await SwapViewAsync(row, () => gpuJobs!.TryMarkPreviewInstalledAsync(job.Id, step, path, ct), ct);
+            PreviewInstallClaim? claim = null;
+            var installed = await SwapViewAsync(
+                row,
+                async () => (claim = await gpuJobs!.ClaimPreviewInstallAsync(job.Id, step, path, ct)) is not null,
+                ct,
+                undo: () => claim is null ? Task.CompletedTask : gpuJobs!.ReleasePreviewInstallAsync(claim, CancellationToken.None));
+            if (installed && claim is not null)
+            {
+                gpuJobs!.CompletePreviewInstall(claim);
+            }
+
             logger.LogInformation(
                 "Preview at step {Step} of GPU job {JobId} {Outcome}", step, job.Id,
                 installed ? "installed" : "not installed: a newer view or preview came first, or the job ended");

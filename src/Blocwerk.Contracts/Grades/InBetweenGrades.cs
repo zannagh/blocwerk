@@ -48,6 +48,12 @@ public static class InBetweenGrades
         return null;
     }
 
+    /// <summary>The easier neighbour of an in-between grade, in the grade's own scale; any other grade unchanged.</summary>
+    /// <param name="grade">The grade.</param>
+    /// <returns>A whole grade, or what was given.</returns>
+    public static string? Lowered(string? grade) =>
+        Neighbours(grade) is { } between ? GradeScale.Display(between.Lower, GradeScale.IsFont(grade) == true) : grade;
+
     /// <summary>The Font name of a V in-between grade, or null.</summary>
     /// <param name="vGrade">The V grade.</param>
     /// <returns>The Font grade.</returns>
@@ -61,6 +67,10 @@ public static class InBetweenGrades
         var step = Steps.FirstOrDefault(s => s.Font == fontGrade);
         return step.Font is null ? null : step.V ?? GradeScale.Grades[step.Lower].V;
     }
+
+    /// <summary>The V scale with its in-between grades, easiest first.</summary>
+    public static IReadOnlyList<string> VLadder { get; } =
+        GradeScale.Grades.SelectMany((g, i) => i < Steps.Length ? new[] { g.V, Steps[i].V } : [g.V]).OfType<string>().Distinct().ToList();
 
     /// <summary>The Font scale with its in-between grades, easiest first.</summary>
     public static IReadOnlyList<string> FontLadder { get; } =

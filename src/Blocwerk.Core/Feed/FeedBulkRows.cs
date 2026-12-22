@@ -101,6 +101,17 @@ public static class FeedBulkRows
         SchemaVersion = FeedSchema.PayloadVersion,
     };
 
+    /// <summary><c>user.profile</c> to the user's own devices, as <c>UserProfileFeedMapper</c> writes it for a preference.</summary>
+    public static WallChange OwnProfile(Guid userId) => new()
+    {
+        Kind = FeedKinds.UserProfile,
+        EntityId = userId,
+        Audience = FeedAudience.User,
+        AudienceUserId = userId,
+        ActorUserId = userId,
+        SchemaVersion = FeedSchema.PayloadVersion,
+    };
+
     private static WallChange Plain(string kind, Guid wallId, Guid entityId, FeedAudience audience, Guid? actor) => new()
     {
         WallId = wallId,

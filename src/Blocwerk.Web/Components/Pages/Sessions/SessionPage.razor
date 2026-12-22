@@ -58,7 +58,7 @@
                     <span class="session-project-name">@project.Name</span>
                     @if (!string.IsNullOrEmpty(project.Grade))
                     {
-                        <span class="mini-grade">@project.Grade</span>
+                        <span class="mini-grade">@LapGrades.Label(project.Grade, project.LapGrades)</span>
                     }
                     <a href="/walls/@project.WallId/boulders/@project.BoulderId" class="session-open">Open →</a>
                 </div>
@@ -78,7 +78,10 @@
             <p class="session-hint" role="alert">@error</p>
         }
 
-        <a href="/walls" class="session-all-walls">All walls</a>
+        @if (session.WallId is not null)
+        {
+            <a href="/walls/@session.WallId" class="btn-secondary session-go">Go to wall</a>
+        }
         <button type="button" class="session-end" disabled="@ending" @onclick="EndAsync">End session</button>
     }
 

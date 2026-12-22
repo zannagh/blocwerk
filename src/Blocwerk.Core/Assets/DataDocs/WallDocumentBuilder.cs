@@ -27,10 +27,9 @@ internal static class WallDocumentBuilder
                 w.Description,
                 w.Angle,
                 w.CurrentGeneration,
-                HasPhoto = w.Photo != null,
-                w.PhotoSha256,
                 w.BorderPoints,
                 w.UnderMaintenance,
+                w.AllowInBetweenGrades,
                 w.MaintenanceByUserId,
             })
             .FirstOrDefaultAsync(ct);
@@ -45,6 +44,7 @@ internal static class WallDocumentBuilder
             .Where(p => live.Contains(p.Id))
             .Select(p => new { p.Id, p.Col, p.Row, p.Generation, p.PhotoSha256, p.PhotoContentType })
             .ToListAsync(ct);
+        var covers = await CoverPhotoShas.ReadAsync(db, db.Walls.IgnoreQueryFilters(), [wallId], ct);
 
         return new WallDocument(
             DataDocumentSchema.Version,
@@ -53,7 +53,7 @@ internal static class WallDocumentBuilder
             wall.Description,
             wall.Angle,
             wall.CurrentGeneration,
-            wall.HasPhoto ? ContentHash.ToHex(wall.PhotoSha256) : null,
+            covers.GetValueOrDefault(wallId),
             DocumentPoints.From(wall.BorderPoints),
             segments.OrderBy(s => s.SortOrder).ThenBy(s => s.Id)
                 .Select(s => new WallDocumentSegment(
@@ -70,6 +70,7 @@ internal static class WallDocumentBuilder
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))
                 .ToList(),
             wall.UnderMaintenance,
-            wall.UnderMaintenance ? wall.MaintenanceByUserId : null);
+            wall.UnderMaintenance ? wall.MaintenanceByUserId : null,
+            wall.AllowInBetweenGrades);
     }
 }

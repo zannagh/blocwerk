@@ -25,6 +25,7 @@ public partial class CurrentUserService : ICurrentUserService
     private readonly IKioskContext? _kioskContext;
     private readonly IApiKeySessionContext? _apiKeySession;
     private readonly ActingUser? _actingUser;
+    private readonly PublicOnlyDbContextFactory? _publicReads;
 
     // Scoped service = one instance per circuit / HTTP request. The signed-in identity is stable for
     // that lifetime (sign-in/out does a full reload that starts a fresh scope), so resolve the User
@@ -47,8 +48,10 @@ public partial class CurrentUserService : ICurrentUserService
         IHttpContextAccessor? accessor = null,
         IKioskContext? kioskContext = null,
         IApiKeySessionContext? apiKeySession = null,
-        ActingUser? actingUser = null)
+        ActingUser? actingUser = null,
+        PublicOnlyDbContextFactory? publicReads = null)
     {
+        _publicReads = publicReads;
         _actingUser = actingUser;
         _kioskContext = kioskContext;
         _apiKeySession = apiKeySession;
@@ -81,10 +84,12 @@ public partial class CurrentUserService : ICurrentUserService
         {
             bool isMember = await dbContext.WallMembers
                 .AnyAsync(m => m.WallId == targetWallId && m.UserId == user.Id);
-            if (!isMember)
+            if (!isMember
+                && await GymWallAccess.RoleAsync(dbContext, targetWallId, user.Id) is null
+                && !await IsPublicAsync(targetWallId))
             {
                 throw new NotAWallMemberException(
-                    $"Cannot set home wall {targetWallId}: user {user.Id} is not a member of that wall.");
+                    $"Cannot set home wall {targetWallId}: user {user.Id} is not a member of that wall, and it is not public.");
             }
         }
 
@@ -95,6 +100,17 @@ public partial class CurrentUserService : ICurrentUserService
         InvalidateCache();
     }
 
+    private async Task<bool> IsPublicAsync(Guid wallId)
+    {
+        if (_publicReads is null)
+        {
+            return false;
+        }
+
+        await using var db = _publicReads.CreateDbContext();
+        return (await PublicWalls.GrantAsync(db, wallId)).IsGranted;
+    }
+
     public async Task SetSharesInfoOnPublicWallsAsync(bool shares)
     {
         // A person's own consent: not from a shared wall tablet, and not from a session signed in with an API key.
@@ -103,6 +119,7 @@ public partial class CurrentUserService : ICurrentUserService
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
+        dbUser.SharedInfoBefore |= shares || dbUser.SharesInfoOnPublicWalls;
         dbUser.SharesInfoOnPublicWalls = shares;
         await dbContext.SaveChangesAsync();
 

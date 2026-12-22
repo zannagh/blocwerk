@@ -67,7 +67,8 @@
 
             <div class="form-group">
                 <label>Proposed Grade</label>
-                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" />
+                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" InBetween="_wall.AllowInBetweenGrades" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" InBetween="_wall.AllowInBetweenGrades" />
             </div>
         </div>
 
@@ -137,6 +138,10 @@
         @* Kept in the browser when the page is hidden, so a deploy while it sleeps cannot lose it (deploy-drafts.js). *@
         <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
 
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <div class="error-msg" role="alert">@_error</div>
+        }
         <div class="submit-row">
             <button class="btn-secondary" @onclick="SaveDraft" @attributes="SubmitAttributes(isDraft: true)"
                     disabled="@(string.IsNullOrWhiteSpace(_name) || _isSubmitting)">
@@ -152,11 +157,6 @@
             <p class="hint">Nobody is signed in, so this boulder has to be saved while the tablet is online.</p>
         }
         <p class="hint">A draft is visible to the wall's members and any setter can edit it, but it can't be attempted or flashed until you publish it.</p>
-
-        @if (!string.IsNullOrEmpty(_error))
-        {
-            <div class="error-msg">@_error</div>
-        }
     }
 </div>
 
@@ -250,6 +250,10 @@
     // The names already taken on this wall, kept so the shuffle button can keep suggesting unique ones.
     private List<string> _existingNames = [];
     private string? _grade;
+    private List<string> _lapGrades = [];
+
+    // What is saved: without a grade for one lap there is no circuit, and the form shows none.
+    private List<string> SavedLapGrades => string.IsNullOrEmpty(_grade) ? [] : _lapGrades;
     private bool _allKickboardOn = true;
     // The new experience always runs "hands follow feet": hand holds implicitly serve as feet and a
     // dedicated foothold is the explicit "Foot" choice in the radial menu. Never toggled there; only a variant
@@ -281,6 +285,7 @@
         wallId = WallId,
         name = _name,
         grade = _grade,
+        lapGrades = SavedLapGrades,
         kickboardFootholdsOn = _allKickboardOn,
         handsFollowFeet = EffectiveHandsFollowFeet,
         footColorOnly = _footColorOnly,
@@ -546,7 +551,7 @@
             var boulder = await BoulderService.CreateBoulderAsync(
                 WallId, _name, _grade, _selectedHolds, isDraft,
                 _allKickboardOn, EffectiveHandsFollowFeet, _footColorOnly, _clientId, _noMatch,
-                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId);
+                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: SavedLapGrades);
             Navigation.NavigateTo($"/walls/{WallId}/boulders/{boulder.Id}");
         }
         catch (Exception ex)

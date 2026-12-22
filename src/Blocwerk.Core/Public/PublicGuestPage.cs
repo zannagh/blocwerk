@@ -24,6 +24,9 @@ public sealed record PublicGuestPage(
     /// <summary>Gets the members a guest is shown as themselves; everybody else is a placeholder the page makes up.</summary>
     public PublicGuestPeople People { get; init; } = PublicGuestPeople.None;
 
+    /// <summary>Gets the leaderboard as this visit shows it, or null where the owner has not switched it on for visitors.</summary>
+    public IReadOnlyList<PublicLeaderboardEntry>? Leaderboard { get; init; }
+
     /// <summary>Gets the stamp this page was read under: what a watching page compares the wall's stamp with.</summary>
     public string? Stamp { get; init; }
 
@@ -40,6 +43,6 @@ public sealed record PublicGuestPage(
         var parent = Wall.Boulders.First(b => b.Id == id).ParentBoulderId ?? id;
         return Wall.Boulders.Where(b => b.Id != id && (b.Id == parent || b.ParentBoulderId == parent))
             .OrderByDescending(b => b.Id == parent).ThenBy(b => b.Name)
-            .Select(b => new BoulderVariantView(b.Id, b.Name, b.Grade, b.IsHistoric, b.Id == parent)).ToList();
+            .Select(b => new BoulderVariantView(b.Id, b.Name, LapGrades.Label(b.Grade, b.LapGrades), b.IsHistoric, b.Id == parent)).ToList();
     }
 }

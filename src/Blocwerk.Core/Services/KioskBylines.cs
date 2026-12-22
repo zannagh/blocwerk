@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Public;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -56,32 +57,21 @@ public static class KioskBylines
             return false;
         }
 
+        return await UserOrNullAsync(users) is null;
+    }
+
+    /// <summary>The session's user, or null for a visitor and on a tablet nobody has picked.</summary>
+    /// <param name="users">The session.</param>
+    public static async Task<User?> UserOrNullAsync(ICurrentUserService users)
+    {
         try
         {
-            await users.GetCurrentUserAsync();
-            return false;
+            return await users.GetCurrentUserAsync();
         }
         catch (UnauthorizedAccessException)
         {
-            return true;
+            return null;
         }
-    }
-
-    /// <summary>
-    /// The proposer of <paramref name="proposal"/> as the tablet may show them: named when they consented to the kiosk,
-    /// or when they are credited on the boulder (its setters and its creator are named on the same page anyway).
-    /// </summary>
-    public static async Task MaskProposerAsync(BlocwerkDbContext db, GradeProposal proposal, IKioskContext? kiosk)
-    {
-        var boulder = await db.Boulders.AsNoTracking()
-            .Where(b => b.Id == proposal.BoulderId)
-            .Select(b => new { b.WallId, b.CreatedByUserId, Setters = b.Setters.Select(s => s.UserId).ToList() })
-            .FirstOrDefaultAsync();
-        var proposer = proposal.ProposedByUserId;
-        var named = boulder is not null
-            && (boulder.CreatedByUserId == proposer || boulder.Setters.Contains(proposer) || (await ConsentedAsync(db, boulder.WallId, kiosk)).Contains(proposer));
-        proposal.ProposedBy = Mask(proposal.ProposedBy, named);
-        proposal.ProposedByUserId = proposal.ProposedBy.Id == Guid.Empty ? Guid.Empty : proposer;
     }
 
     /// <summary>

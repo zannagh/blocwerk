@@ -10,8 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Demo;
 
 /// <summary>
-/// The demo wall itself and its settings: shape, photo (cleaned of metadata, <see cref="DemoPhotos"/>), angles, styles
-/// and hold types. A fresh row owned by the demo owner, marked as the demo and linked to its source, with a share token
+/// The demo wall itself and its settings: shape, angles, styles and hold types. Its photo comes with
+/// its panels (<see cref="DemoWallContent"/>). A fresh row owned by the demo owner, marked as the demo and linked to its source, with a share token
 /// for reading and no invite; a refresh sets the same settings again on the same row. Staging, look-over, maintenance
 /// and kiosk state and the description stay behind.
 /// </summary>
@@ -39,15 +39,12 @@ internal static class DemoWallShell
     /// </summary>
     /// <param name="source">The wall copied from.</param>
     /// <param name="wall">The demo wall.</param>
-    /// <param name="lookOver">The app admin's choices: the wall's name and whether its photo comes over.</param>
+    /// <param name="lookOver">The app admin's choices: the wall's name.</param>
     public static void Apply(Wall source, Wall wall, DemoLookOver lookOver)
     {
-        var left = lookOver.Photo(DemoLookOverKind.WallPhoto, source.PhotoSha256) == DemoPhotoChoice.LeaveOut;
-        var photo = left ? null : DemoPhotos.Clean(source.Photo);
         wall.Name = Clip(lookOver.Name(DemoLookOverKind.WallName, source.Name), 256 - NameSuffix.Length) + NameSuffix;
         wall.DemoSourceWallId = source.Id;
-        wall.Photo = photo;
-        wall.PhotoContentType = photo is null ? null : source.PhotoContentType;
+        (wall.Photo, wall.PhotoContentType) = (null, null);
         wall.Angle = source.Angle;
         wall.BorderPoints = source.BorderPoints?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList();
         wall.CurrentGeneration = source.CurrentGeneration;
@@ -56,6 +53,7 @@ internal static class DemoWallShell
         wall.LinkedHoldWinnerRow = source.LinkedHoldWinnerRow;
         wall.LinkedHoldSyncVersion = source.LinkedHoldSyncVersion;
         wall.GlyphsEnabled = source.GlyphsEnabled;
+        wall.AllowInBetweenGrades = source.AllowInBetweenGrades;
         wall.MarkerSizeMm = source.MarkerSizeMm;
         wall.VolumesHaveFlatSides = source.VolumesHaveFlatSides;
     }

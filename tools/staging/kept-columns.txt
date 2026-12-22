@@ -26,6 +26,8 @@ ExternalGyms: ExternalId Name Slug
 FeedEpochs:
 GpuJobs: BundlePath BundleSha256 Error FailedRunnerIdsJson FinishJobId InstalledPreviewPath PreparedPath PreviewFinishJobId PreviewFormat PreviewPath RefinishStateJson ResultFormat ResultPath ResultStatsJson Stage
 GradeProposals: ProposedGrade
+GradeVotes: Against Grade
+GuestContentStarts:
 GymGradePoints: Grade
 GymAscents: Grade
 GymLog: Details
@@ -48,7 +50,7 @@ RecognitionJobs: CallerKey Error FailedRunnerIdsJson InputPath InputSha256 Kind 
 TrainingAccesses:
 UserGradeMappings: FontGrade RawGradeKey
 UserIdentities: Provider ProviderUserId
-Users: Id CreatedAt DeletedAt DisabledNotifications EmailVerified HomeWallId PreferFontGrades ProgressionGroupBy ProgressionWindowDays Role SuspendedAt TermsAcceptedAt SharesInfoOnPublicWalls
+Users: Id CreatedAt DeletedAt DisabledNotifications EmailVerified HomeWallId PreferFontGrades ProgressionGroupBy ProgressionWindowDays PublicWallNoticeSeenAt Role SuspendedAt TermsAcceptedAt SharesInfoOnPublicWalls SharedInfoBefore PublicWallNoticeFirstSeenAt
 WallCapturePhotos: CameraGroup ContentHash ContentType MarkersJson OriginalFileName StoredPath
 WallCaptures: CoverageJson DeclarationsJson Error FollowUpJson Notes PlacementCheckJson PlanJson ScaleReferenceJson SfmJobId SolveJobId SparsePointsStoredPath SplatJobId Stage TexturesJobId TimelineJson VideoFileName VideoFramesJson VideoStoredPath
 WallChanges: DataJson Kind
