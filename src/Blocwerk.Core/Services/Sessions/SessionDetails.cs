@@ -32,6 +32,6 @@ internal static class SessionDetails
     public static Task<SessionProject?> ReadableAsync(BlocwerkDbContext db, Guid? wallId, Guid boulderId, CancellationToken ct = default) =>
         db.Boulders
             .Where(b => b.Id == boulderId && b.WallId == wallId && !b.IsArchived && db.Walls.Any(w => w.Id == b.WallId))
-            .Select(b => new SessionProject(b.Id, b.WallId, b.Name, b.Grade))
+            .Select(b => new SessionProject(b.Id, b.WallId, b.Name, b.Grade, b.LapGrades))
             .FirstOrDefaultAsync(ct);
 }
