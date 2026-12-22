@@ -58,7 +58,8 @@ public sealed class OfflineActionsController : ControllerBase
                 request.Type,
                 request.Notes,
                 request.ClientRequestId,
-                request.Timestamp);
+                request.Timestamp,
+                laps: request.Laps);
 
             return new { attemptId = attempt.Id, type = attempt.Type.ToString() };
         });

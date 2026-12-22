@@ -1272,6 +1272,11 @@ a.wall3d-link {
 .attempt-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 10px; }
 
 .attempt-buttons { display: flex; gap: 10px; }
+.lap-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 600; }
+.lap-picker select {
+    flex: 1; min-height: 44px; padding: 0 10px; font-size: 1rem; border: 1px solid var(--border);
+    border-radius: var(--r-sm); background: var(--input-bg); color: var(--text);
+}
 .attempt-btn {
     flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
     padding: 14px 8px; border: 2px solid var(--border); border-radius: 12px;
@@ -1632,6 +1637,7 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
     .bw-modal.panel-crop-modal { padding: 12px; gap: 8px; }
 }
 .wall-pick-list { display: flex; flex-direction: column; gap: 8px; }
+.wall-pick-title { margin: 20px 0 8px; font-size: 1rem; }
 .wall-pick-item {
     text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
     background: var(--bg-surface); color: var(--text); font-weight: 600; font-size: 0.95rem; cursor: pointer;

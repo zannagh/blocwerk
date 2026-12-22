@@ -651,6 +651,11 @@ public partial class BlocwerkDbContext : DbContext
             (hash, point) => HashCode.Combine(hash, point.Dx, point.Dy)),
         points => points.Select(point => new ShapePoint { Dx = point.Dx, Dy = point.Dy }).ToList());
 
+    private static readonly ValueComparer<List<string>?> NullableStringsComparer = new(
+        (left, right) => left == null ? right == null : right != null && left.SequenceEqual(right),
+        values => values == null ? 0 : values.Aggregate(0, (hash, value) => HashCode.Combine(hash, value)),
+        values => values == null ? null : values.ToList());
+
     /// <summary>The same comparer for the properties whose list is itself nullable.</summary>
     private static readonly ValueComparer<List<ShapePoint>?> NullableShapePointsComparer = new(
         (left, right) => left == null
@@ -803,6 +808,12 @@ public partial class BlocwerkDbContext : DbContext
             // The single hold type of 0.7.x, kept as a shadow column for one release so a rollback to 0.7.1 still reads it;
             // HoldTypes replaces it (migration BoulderHoldTypesSet). A later release drops it.
             entity.Property<int?>("DominantHoldType");
+
+            entity.Property(b => b.LapGrades)
+                .HasConversion(
+                    v => v == null ? null : JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => v == null ? null : JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null),
+                    NullableStringsComparer);
 
             entity.HasOne(b => b.Wall)
                 .WithMany(w => w.Boulders)
