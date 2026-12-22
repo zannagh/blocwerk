@@ -10,8 +10,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// Sessions by grade for the companion app: a live one in no place, one added afterwards (in a gym or in none), and the
-/// caller's live session wherever it is.
+/// Sessions by grade for the companion app: a live one in no place, and the caller's live session wherever it is. One added
+/// afterwards is <see cref="MePastSessionsController"/>.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. The read takes the key's sync limit, writes its write limit. Every route
@@ -24,36 +24,13 @@ namespace Blocwerk.Web.Controllers;
 [DeviceKeyOnly]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
-public sealed class MeGradeSessionsController(ISessionService sessions, IProgressionService progression) : ControllerBase
+public sealed class MeGradeSessionsController(ISessionService sessions) : ControllerBase
 {
     /// <summary>Starts a session in no place (no wall, no gym), ending any session that was still open.</summary>
     [HttpPost("grades")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> StartByGrade([FromBody] DeviceGymSessionRequest? body) =>
         GymAnswers.RunOwnAsync(async () => Ok((await sessions.StartGradeSessionAsync(body?.ClientRequestId)).ToPlacedResponse()));
-
-    /// <summary>Adds a session that is over, in a gym or in none; the same <c>clientRequestId</c> again answers the session it made.</summary>
-    [HttpPost("past")]
-    [DeviceKeyWriteRateLimit]
-    public Task<IActionResult> AddPast([FromBody] PastSessionRequest? body)
-    {
-        if (body is null || !body.TryStart(out var start))
-        {
-            return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, PastSessionRequest.StartMessage));
-        }
-
-        if (body.Minutes is not { } minutes)
-        {
-            return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, PastSessionRequest.MinutesMessage));
-        }
-
-        return GymAnswers.RunOwnAsync(async () =>
-        {
-            var session = await sessions.AddPastSessionAsync(body.GymId, start, minutes, body.ClientRequestId);
-            var activity = session.ActivityId is { } activityId ? await progression.GetActivityAsync(activityId) : null;
-            return Ok(new PastSessionResponse(session.ToPlacedResponse(), activity?.ToResponse()));
-        });
-    }
 
     /// <summary>The caller's live session wherever it is, with its kind of place; 404 when none is open.</summary>
     [HttpGet("/api/v1/sessions/active")]

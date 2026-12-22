@@ -152,6 +152,17 @@
         }
     }
 
+    /** Keeps what the server says about an entry it saved differently than sent, until its owner dismisses it. */
+    function keepNotice(entry, response) {
+        return Promise.resolve().then(() => response.json()).then(body => {
+            const notice = body && body.result && body.result.notice;
+            if (notice && rejectedStore) {
+                rejectedStore.add(entry, notice, true);
+                notify();
+            }
+        }).catch(() => undefined);
+    }
+
     function enqueue(kind, payload) {
         if (!transport.supports(kind)) {
             return Promise.reject(new Error('Unknown offline action kind: ' + kind));
@@ -237,7 +248,10 @@
             const verdict = transport.classify(response, entry);
 
             if (verdict === 'sent') {
-                return db.remove(entry.id).then(() => 'sent');
+                return db.remove(entry.id).then(() => {
+                    keepNotice(entry, response); // Not waited for: the entry is done whatever the answer's body does.
+                    return 'sent';
+                });
             }
 
             return transport.readError(response).then(message => {

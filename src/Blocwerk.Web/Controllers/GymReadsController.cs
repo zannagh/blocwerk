@@ -1,0 +1,48 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Authentication.Authorization;
+using Blocwerk.Authentication.Handlers;
+using Blocwerk.Core.Gyms;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Blocwerk.Web.Controllers;
+
+/// <summary>Finding a gym (<see cref="IGymService"/>): the list, the search by name and one gym.</summary>
+/// <remarks>
+/// A linked device key, or a personal key its owner allowed to log climbs; never cached. Reads take the key's sync limit.
+/// </remarks>
+[ApiController]
+[Route("api/v1/gyms")]
+[Authorize(Policy = BlocwerkPolicies.LoggingApiKey, AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
+[LoggingKeyOnly]
+[IgnoreAntiforgeryToken]
+[Produces("application/json")]
+[Tags("DeviceGyms")]
+public sealed class GymReadsController(IGymService gyms) : ControllerBase
+{
+    /// <summary>One page of the gyms, by name: <c>?page=0&amp;limit=20</c> (at most 50 a page, 20 pages).</summary>
+    [HttpGet]
+    [DeviceKeySyncRateLimit]
+    public Task<IActionResult> List([FromQuery] int page = 0, [FromQuery] int limit = 20, CancellationToken ct = default) =>
+        GymAnswers.RunAsync(async () =>
+        {
+            var result = await gyms.ListAsync(page, limit, ct);
+            return Ok(new { gyms = result.Gyms.Select(DeviceGym.From), nextPage = result.NextPage });
+        });
+
+    /// <summary>The duplicate check before adding a gym: <c>?name=</c> (two characters or more) and optionally <c>&amp;town=</c>.</summary>
+    [HttpGet("search")]
+    [DeviceKeySyncRateLimit]
+    public Task<IActionResult> Search([FromQuery] string? name, [FromQuery] string? town, CancellationToken ct) =>
+        GymAnswers.RunAsync(async () => Ok((await gyms.SearchAsync(name, town, ct)).Select(DeviceGym.From)));
+
+    /// <summary>One gym.</summary>
+    [HttpGet("{gymId:guid}")]
+    [DeviceKeySyncRateLimit]
+    public Task<IActionResult> Get(Guid gymId, CancellationToken ct) =>
+        GymAnswers.RunAsync(async () => await gyms.GetAsync(gymId, ct) is { } gym
+            ? Ok(DeviceGym.From(gym))
+            : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, GymService.NotFoundMessage));
+}

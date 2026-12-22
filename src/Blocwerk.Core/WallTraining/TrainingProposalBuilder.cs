@@ -21,6 +21,7 @@ public static class TrainingProposalBuilder
     public static IReadOnlyList<HoldSeed> Seeds(IReadOnlyList<DetectedHold> detected) =>
         [.. detected.Select(d => new HoldSeed(d.X, d.Y, d.Radius, d.BoxWidth, d.BoxHeight))];
 
+    /// <summary>Turns the detector's holds into the labels a person starts from.</summary>
     /// <param name="detected">The detector's holds.</param>
     /// <param name="outlines">One outline per detected hold, in the same order; null when outlining did not run.</param>
     /// <param name="photo">The full photo, for the colours; null leaves them out.</param>
