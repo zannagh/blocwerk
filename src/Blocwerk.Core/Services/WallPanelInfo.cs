@@ -29,6 +29,8 @@ namespace Blocwerk.Core.Services;
 public record WallPanelInfo(
     Guid Id, int Col, int Row, bool IsLive, bool HasStaged, int Generation, bool IsOutdated, int PhotoRevision = 0, string? PhotoSha = null)
 {
+    public bool DetectionPending { get; init; }
+
     /// <summary>
     /// <paramref name="photoUrl"/> with <c>rev=N</c> appended, so the live photo URL changes after a crop or its undo;
     /// unchanged for a photo never rewritten in place, so its URL (and every cached rendition of it) stays as it was.

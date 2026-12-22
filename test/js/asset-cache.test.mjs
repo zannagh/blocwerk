@@ -299,3 +299,9 @@ test('every start under a real label deletes the caches of any other partition, 
     assert.ok(!names(caches).includes(`bw-a1-${USER_B}-img`));
     assert.deepEqual(keys(caches, `bw-a1-${USER_A}-img`), [sha('a')]);
 });
+
+test('a public wall without a share token never asks for a signed-out manifest', async () => {
+    const page = loadPage({ label: 'anon', path: `/walls/${W1}`, swReply: 'none' });
+    await page.boot();
+    assert.ok(!page.fetches.some(f => f.path.endsWith('/manifest')));
+});

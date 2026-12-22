@@ -6,6 +6,9 @@ namespace Blocwerk.Core.Tests;
 /// <summary>The sharing setting's explanation is one text (the account page, the app and the privacy page say the same), and the privacy page has its public-walls section.</summary>
 public class PublicWallsPrivacyTextTests
 {
+    private const string ScanNotice =
+        "Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.";
+
     private const string Explanation =
         "Off: visitors of a public wall who are not members see you under a made-up name that changes with every visit, "
         + "with a blurred version of your picture, and without your videos or the text of your comments. Boulders you "
@@ -30,6 +33,7 @@ public class PublicWallsPrivacyTextTests
         foreach (var claim in new[]
         {
             "If a wall owner makes a wall public",
+            ScanNotice,
             "a made-up name instead of yours",
             "a small blurred version of it",
             "your exact scores under that name",
@@ -53,6 +57,14 @@ public class PublicWallsPrivacyTextTests
         {
             Assert.Contains(claim, page, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void TheMakePublicChecklist_ExplainsWhatTheScanCanShow()
+    {
+        var page = Normalised(Read("Pages", "Walls", "PublicWallCard.razor"));
+
+        Assert.Contains("published boulders without an account. " + ScanNotice, page, StringComparison.Ordinal);
     }
 
     private static string Normalised(string text) => Regex.Replace(text, @"\s+", " ");

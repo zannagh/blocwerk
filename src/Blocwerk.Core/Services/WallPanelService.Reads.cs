@@ -58,7 +58,7 @@ public partial class WallPanelService
             .Where(p => p.WallId == wallId && (p.Photo != null || p.StagedPhoto != null))
             .Select(p => new
             {
-                p.Id, p.Col, p.Row, p.Generation, p.PhotoRevision, p.PhotoSha256, HasLive = p.Photo != null, HasStaged = p.StagedPhoto != null,
+                p.Id, p.Col, p.Row, p.Generation, p.PhotoRevision, p.PendingDetectionRevision, p.PhotoSha256, HasLive = p.Photo != null, HasStaged = p.StagedPhoto != null,
             })
             .ToListAsync();
 
@@ -74,7 +74,8 @@ public partial class WallPanelService
             .Select(g => g.OrderByDescending(p => p.HasLive).ThenByDescending(p => p.Generation).ThenBy(p => p.Id).First())
             .OrderBy(p => p.Row).ThenBy(p => p.Col)
             .Select(p => new WallPanelInfo(
-                p.Id, p.Col, p.Row, p.HasLive, p.HasStaged, p.Generation, p.Generation < currentGeneration, p.PhotoRevision, p.HasLive ? ContentHash.ToHex(p.PhotoSha256) : null))
+                p.Id, p.Col, p.Row, p.HasLive, p.HasStaged, p.Generation, p.Generation < currentGeneration, p.PhotoRevision, p.HasLive ? ContentHash.ToHex(p.PhotoSha256) : null)
+            { DetectionPending = p.Generation == currentGeneration && p.PendingDetectionRevision == p.PhotoRevision })
             .ToList();
     }
 

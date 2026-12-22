@@ -253,6 +253,7 @@ public static class CoreServices
         builder.Services.AddScoped<ICaptureHoldDetector, InAppCaptureHoldDetector>();
         builder.Services.AddScoped<IHoldProposalService, HoldProposalService>();
         builder.Services.AddSingleton<HoldSearchJobs>();
+        builder.Services.AddHostedService<InitialPhotoResumer>();
         builder.Services.AddScoped<IHoldSearchService, HoldSearchService>();
         builder.Services.AddScoped<IHoldLinkSuggestionService, HoldLinks.HoldLinkSuggestionService>();
         builder.Services.AddSingleton<HoldRefinementQueue>();

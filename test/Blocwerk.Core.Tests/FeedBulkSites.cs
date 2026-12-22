@@ -158,6 +158,7 @@ internal static class FeedBulkSites
         Excluded("Refresh/Review/UpdateReviewService.Answers.cs", typeof(WallRefresh), 1, "refresh summary request stamp (update procedure)"),
         Excluded("Refresh/WallRefreshProcessor.Resummarize.cs", typeof(WallRefresh), 1, "refresh summary request cleared (update procedure)"),
         Excluded("Refresh/Review/UpdateReviewService.HoldAnswers.cs", typeof(WallUpdateSession), 1, "update-session activity stamp"),
+        Excluded("Services/WallService.Create.cs", typeof(WallPanel), 1, "clears the pending-detection marker, never shown in the feed; the holds written in the same transaction carry their own rows"),
         Excluded("Services/WallPanelService.SessionStagedEdit.cs", typeof(WallUpdateSession), 1, "update-session activity stamp on a staged edit"),
         Excluded("Services/WallUpdateSessionService.Defaults.cs", typeof(WallUpdateSession), 1, "update-session row lock (UpdatedAt = UpdatedAt)"),
         Excluded("Services/WallUpdateSessionService.Relocations.cs", typeof(WallUpdateSession), 1, "update-session activity stamp"),

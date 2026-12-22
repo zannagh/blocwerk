@@ -68,7 +68,7 @@ public static class AssetEndpoints
         }
 
         var asset = await resolver.ResolveAsync(wallId, sha, token, ct);
-        if (asset is null)
+        if (asset is null || (asset is { ListedForPublic: true, Kind: AssetKind.ScanFile } && user.IsApiKeyPrincipal()))
         {
             return Results.NotFound();
         }

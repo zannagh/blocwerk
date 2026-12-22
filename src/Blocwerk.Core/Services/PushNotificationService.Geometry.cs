@@ -65,6 +65,15 @@ public sealed partial class PushNotificationService
             await SendToUsersAsync(admins, payload, type: null);
         });
 
+    public Task NotifyInitialPhotoReadyAsync(Guid wallId) =>
+        GuardAsync(nameof(NotifyInitialPhotoReadyAsync), async db =>
+        {
+            var name = await WallNameAsync(db, wallId);
+            await SendToUsersAsync(await WallAdminIdsAsync(db, wallId),
+                new PushPayload(name, "Hold detection has finished.", $"/walls/{wallId}", $"wall-ready-{wallId}"),
+                NotificationType.WallUpdateReady);
+        });
+
     public Task NotifyWallUpdateReadyAsync(Guid wallId) =>
         GuardAsync(nameof(NotifyWallUpdateReadyAsync), async db =>
         {

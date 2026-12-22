@@ -1910,11 +1910,18 @@ else
 
     private Task DeleteAttempt(Guid attemptId) => Guard(async () =>
     {
-        await AttemptService.DeleteAttemptAsync(attemptId);
-        await LoadBoulder();
-        if (_activityFeed != null)
+        try
         {
-            await _activityFeed.ReloadAsync();
+            await AttemptService.DeleteAttemptAsync(attemptId);
+            await LoadBoulder();
+        }
+        finally
+        {
+            // Also when it was already gone (deleted elsewhere): the row must leave the list. Stays on the page it is on.
+            if (_activityFeed != null)
+            {
+                await _activityFeed.RefreshAsync();
+            }
         }
     }, "Could not delete that attempt");
 

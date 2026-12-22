@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @attribute [Authorize]
 @inject IWallService WallService
+@inject Blocwerk.Core.Capture.ICapturePhotoConverter Converter
 @inject IWallGlyphService GlyphService
 @inject ILogger<WallCreate> Logger
 @inject NavigationManager Navigation
@@ -48,8 +49,8 @@
 
         <div class="form-group">
             <label>Wall Photo</label>
-            <SafeInputFile OnChange="OnFileSelected" class="form-input" accept="image/*" />
-            <p class="hint">Take a frontal photo of your climbing wall with all holds visible.</p>
+            <SafeInputFile OnChange="OnFileSelected" disabled="@(readingPhoto || _isSubmitting || createdId != null)" class="form-input" accept="image/*" />
+            <p class="hint">Take a frontal photo of your climbing wall with all holds visible. JPEG, PNG, WebP or HEIC, up to 10 MB.</p>
         </div>
 
         @if (_photoPreview != null)
@@ -75,8 +76,12 @@
 
         @* Printed markers are no longer offered: a new wall has none (HasMarkers stays false). *@
 
-        <button type="submit" class="btn-submit" disabled="@(_isSubmitting || string.IsNullOrWhiteSpace(_model.Name))">
-            @if (_isSubmitting)
+        <button type="submit" class="btn-submit" disabled="@(!CanSubmit)">
+            @if (readingPhoto)
+            {
+                <span>Reading photo...</span>
+            }
+            else if (_isSubmitting)
             {
                 <span>Creating...</span>
             }
@@ -89,7 +94,13 @@
 
     @if (!string.IsNullOrEmpty(_error))
     {
-        <div class="error-msg">@_error</div>
+        <div class="error-msg" role="alert">
+            @_error
+            @if (createdId != null)
+            {
+                <a href="/walls/@createdId">Open wall</a>
+            }
+        </div>
     }
 </div>
 
@@ -101,6 +112,14 @@
     private bool _autoDetect = true;
     private bool _isSubmitting;
     private string? _error;
+    private bool readingPhoto;
+    private bool invalidPhoto;
+    private Guid formKey = Guid.NewGuid();
+    private Guid? createdId;
+
+    internal TimeSpan SubmitTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
+    private bool CanSubmit => !readingPhoto && !invalidPhoto && !_isSubmitting && createdId is null && !string.IsNullOrWhiteSpace(_model.Name);
 
     // The whole page is an unsaved new-wall draft (_model, plus a possibly large staged photo): hold a
     // busy lease for its mounted lifetime so a deploy can't discard it. Released in Dispose, with the
@@ -144,41 +163,58 @@
 
     private async Task OnFileSelected(InputFileChangeEventArgs e)
     {
-        var file = e.File;
-        if (file.Size > 10 * 1024 * 1024)
+        if (readingPhoto || _isSubmitting || createdId != null)
         {
-            _error = "Photo must be under 10MB";
             return;
         }
 
-        _photoContentType = file.ContentType;
-        using var stream = file.OpenReadStream(10 * 1024 * 1024);
-        using var ms = new MemoryStream();
-        await stream.CopyToAsync(ms);
-        _photoData = ms.ToArray();
-        _photoPreview = $"data:{_photoContentType};base64,{Convert.ToBase64String(_photoData)}";
+        readingPhoto = true;
+        invalidPhoto = true;
+        _error = _photoPreview = _photoContentType = null;
+        _photoData = null;
+        try
+        {
+            (_photoData, _photoContentType) = await BrowserWallPhoto.ReadAsync(e.File, Converter);
+            _photoPreview = $"data:{_photoContentType};base64,{Convert.ToBase64String(_photoData)}";
+            invalidPhoto = false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "New wall photo rejected during upload");
+            _error = ex is UserFacingException ? ex.Message : "Could not read the photo. Choose it again or try a JPEG.";
+        }
+        finally
+        {
+            readingPhoto = false;
+        }
     }
 
     private async Task Submit()
     {
+        if (!CanSubmit)
+        {
+            return;
+        }
+
         _isSubmitting = true;
         _error = null;
-
+        using var deadline = new CancellationTokenSource(SubmitTimeout);
         try
         {
-            var wall = await WallService.CreateWallAsync(_model.Name, _model.Description, _model.Angle);
-            await DeclareMarkersAsync(wall.Id);
-
-            if (_photoData != null && _photoContentType != null)
-            {
-                await WallService.UploadPhotoAsync(wall.Id, _photoData, _photoContentType, _autoDetect);
-            }
-
+            var wall = await WallService.CreateFromFormAsync(formKey, _model.Name, _model.Description,
+                _model.Angle, _photoData, _photoContentType, _autoDetect, deadline.Token);
+            createdId = wall.Id;
+            await DeclareMarkersAsync(wall.Id).WaitAsync(deadline.Token);
             Navigation.NavigateTo($"/walls/{wall.Id}");
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            Logger.LogWarning(ex, "Could not finish wall creation for {WallId}", createdId);
+            _error = createdId != null ? "Wall created. Open it below."
+                : ex is UserFacingException ? ex.Message : "Could not confirm creation. Check your walls before trying again.";
+        }
+        finally
+        {
             _isSubmitting = false;
         }
     }
