@@ -44,21 +44,25 @@ public static class ScanPhotoPanels
         }).ToList();
     }
 
-    /// <summary>The photo's camera in the wall model's frame, mm (the model is <paramref name="m"/> away from the scan world).</summary>
+    /// <summary>
+    /// The photo's camera in the wall model's frame, mm (the model is <paramref name="m"/> away from the scan world). A placement
+    /// that changes the size gives the same picture with camera space divided by it, so the camera's turn stays a turn.
+    /// </summary>
     internal static SolvedCamera Camera(string name, JsonElement c, double[] m)
     {
         var r = c.GetProperty("R").EnumerateArray().Select(v => v.GetDouble()).ToArray();
         var t = c.GetProperty("t").EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        var size = Size(m);
         var rotation = new double[9];
         var translation = new double[3];
         for (var i = 0; i < 3; i++)
         {
             for (var j = 0; j < 3; j++)
             {
-                rotation[(i * 3) + j] = (r[i * 3] * m[j]) + (r[(i * 3) + 1] * m[4 + j]) + (r[(i * 3) + 2] * m[8 + j]);
+                rotation[(i * 3) + j] = ((r[i * 3] * m[j]) + (r[(i * 3) + 1] * m[4 + j]) + (r[(i * 3) + 2] * m[8 + j])) / size;
             }
 
-            translation[i] = 1000 * ((r[i * 3] * m[3]) + (r[(i * 3) + 1] * m[7]) + (r[(i * 3) + 2] * m[11]) + t[i]);
+            translation[i] = 1000 * ((r[i * 3] * m[3]) + (r[(i * 3) + 1] * m[7]) + (r[(i * 3) + 2] * m[11]) + t[i]) / size;
         }
 
         double Value(string key) => c.GetProperty(key).GetDouble();
@@ -66,6 +70,13 @@ public static class ScanPhotoPanels
         return new SolvedCamera(
             name, c.GetProperty("width").GetInt32(), c.GetProperty("height").GetInt32(),
             [f, 0, Value("cx"), 0, f, Value("cy"), 0, 0, 1], [Value("k1"), Value("k2"), 0, 0], rotation, translation);
+    }
+
+    // Scan over model: the cube root of the placement's determinant.
+    private static double Size(double[] m)
+    {
+        var volume = (m[0] * ((m[5] * m[10]) - (m[6] * m[9]))) - (m[1] * ((m[4] * m[10]) - (m[6] * m[8]))) + (m[2] * ((m[4] * m[9]) - (m[5] * m[8])));
+        return volume > 0 ? Math.Cbrt(volume) : throw new UserFacingException("The scan's placement on the wall model cannot be used.");
     }
 
     private static JsonDocument Read(string path) =>
