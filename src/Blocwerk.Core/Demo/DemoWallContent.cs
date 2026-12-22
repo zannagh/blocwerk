@@ -35,8 +35,8 @@ internal static class DemoWallContent
 
         // Textures, splats and scan imagery are made from all the photos together and not tracked per photo, so a photo
         // the admin left out or replaced takes all of them out: the 3D view shows untextured geometry only. So does a wall
-        // without a live panel photo, where the admin was asked about none.
-        var untextured = live.PhotoWithheld || live.Panels.Count == 0;
+        // without a live panel photo, where the admin was asked about none, and an earlier answer to leave out the wall's own photo.
+        var untextured = live.PhotoWithheld || live.Panels.Count == 0 || lookOver.WithholdsWallPhoto(source.PhotoSha256);
         var model = await DemoModelCopy.AddAsync(db, source.Id, wall.Id, untextured, ct);
         await DemoScanViewCopy.AddAsync(db, source.Id, live.Panels, model, untextured, ct);
         db.Users.AddRange(people.Created);

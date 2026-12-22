@@ -34,6 +34,13 @@ internal static class DemoLookOverList
             items.Add(new DemoLookOverItem(kind, name, choices.GetValueOrDefault((kind, name))?.Replacement, DemoPhotoChoice.Keep, null, null));
         }
 
+        // Asked no more, but an earlier answer that withholds it still keeps the 3D pictures out: listed until it is Keep.
+        if (ContentHash.ToHex(source.PhotoSha256) is { } wallSha
+            && choices.GetValueOrDefault((DemoLookOverKind.WallPhoto, wallSha)) is { Photo: not DemoPhotoChoice.Keep })
+        {
+            items.Add(Photo(DemoLookOverKind.WallPhoto, wallSha, "Wall photo (3D view)", null, choices));
+        }
+
         var live = await LiveWallHolds.LoadPanelIdsAsync(db, source.Id, ct);
         var panels = await db.WallPanels.AsNoTracking()
             .Where(p => p.WallId == source.Id && p.Photo != null && p.PhotoSha256 != null)

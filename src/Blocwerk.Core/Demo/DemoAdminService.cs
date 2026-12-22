@@ -107,6 +107,11 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
             return null;
         }
 
+        if (ContentHash.Same(source.PhotoSha256, hash))
+        {
+            return Cleaned(source.Photo, source.PhotoContentType);
+        }
+
         var panel = await db.WallPanels.AsNoTracking().Where(p => p.WallId == source.Id && p.PhotoSha256 == hash)
             .Select(p => new { p.Photo, p.PhotoContentType }).FirstOrDefaultAsync(ct);
         return Cleaned(panel?.Photo, panel?.PhotoContentType);

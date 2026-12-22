@@ -111,6 +111,58 @@ public sealed class DemoLookOverPhotoTests
         Assert.Null(await DemoCoverShaAsync(h, made.WallId));
     }
 
+    [Fact]
+    public async Task AnEarlierAnswerToLeaveTheWallPhotoOut_StaysInForce_UntilTheAdminKeepsIt()
+    {
+        using var h = new WallTestHarness();
+        var (_, demos) = await DemoAdminScenario.SeedAsync(h);
+        await SeedModelAsync(h);
+        var made = await demos.CreateAsync(h.WallId, CancellationToken.None);
+        var panel = (await demos.LookOverAsync(made.WallId, CancellationToken.None)).Items.Single(i => i.Kind == DemoLookOverKind.PanelPhoto);
+        await demos.SaveLookOverAsync(made.WallId, [new DemoLookOverEdit(panel.Kind, panel.Original, null, DemoPhotoChoice.Keep)], CancellationToken.None);
+        await using (var db = h.CreateContext())
+        {
+            var source = await db.Walls.SingleAsync(w => w.Id == h.WallId);
+            source.Photo = CaptureScenario.TinyJpeg(5);
+            db.DemoLookOverChoices.Add(new DemoLookOverChoice
+            {
+                DemoWallId = made.WallId,
+                Kind = DemoLookOverKind.WallPhoto,
+                Original = ContentHash.ToHex(ContentHash.Of(source.Photo))!,
+                Photo = DemoPhotoChoice.LeaveOut,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await demos.RefreshAsync(made.WallId, CancellationToken.None);
+        Assert.Equal((0, 0, false), await DerivedAsync(h, made.WallId));
+
+        var asked = (await demos.LookOverAsync(made.WallId, CancellationToken.None)).Items.Single(i => i.Kind == DemoLookOverKind.WallPhoto);
+        Assert.NotNull(await demos.PhotoAsync(made.WallId, asked.Original, CancellationToken.None));
+        await demos.SaveLookOverAsync(made.WallId, [new DemoLookOverEdit(asked.Kind, asked.Original, null, DemoPhotoChoice.Keep)], CancellationToken.None);
+
+        Assert.Equal((1, 1, true), await DerivedAsync(h, made.WallId));
+        Assert.DoesNotContain((await demos.LookOverAsync(made.WallId, CancellationToken.None)).Items, i => i.Kind == DemoLookOverKind.WallPhoto);
+    }
+
+    [Fact]
+    public async Task ASourceWithoutALivePanelPhoto_GivesTheDemoNoTextures()
+    {
+        using var h = new WallTestHarness();
+        var (_, demos) = await DemoAdminScenario.SeedAsync(h);
+        await SeedModelAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            await db.Holds.ExecuteUpdateAsync(s => s.SetProperty(x => x.WallPanelId, (Guid?)null));
+            await db.WallPanels.ExecuteDeleteAsync();
+        }
+
+        var made = await demos.CreateAsync(h.WallId, CancellationToken.None);
+        Assert.Equal((0, 0, false), await DerivedAsync(h, made.WallId));
+        await demos.RefreshAsync(made.WallId, CancellationToken.None);
+        Assert.Equal((0, 0, false), await DerivedAsync(h, made.WallId));
+    }
+
     private static async Task SeedModelAsync(WallTestHarness h)
     {
         await using var db = h.CreateContext();
