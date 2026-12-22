@@ -77,8 +77,8 @@ public sealed class GymRoleCoreReadsTests
         var (shared, unshared, foreign) = (await w.VideoAsync(p.Admin), await w.VideoAsync(p.Moderator), await w.VideoAsync(p.OtherAdmin));
 
         Assert.NotNull(await w.VideosForNobody().GetVideoFileAsync(shared));
-        Assert.Null(await w.VideosForNobody().GetVideoFileAsync(unshared));
-        Assert.Null(await w.VideosForNobody().GetVideoFileAsync(foreign));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => w.VideosForNobody().GetVideoFileAsync(unshared));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => w.VideosForNobody().GetVideoFileAsync(foreign));
     }
 
     [Fact]
