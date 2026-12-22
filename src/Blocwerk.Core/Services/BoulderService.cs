@@ -209,6 +209,12 @@ public partial interface IBoulderService
     Task AcceptGradeProposalAsync(Guid proposalId, string? expectedGrade = null);
 
     Task RejectGradeProposalAsync(Guid proposalId);
+
+    /// <summary>
+    /// Whether the caller decides on the boulder's grade: a setter, the creator included; a wall admin only when no setter
+    /// is left, and never on their own proposal.
+    /// </summary>
+    Task<bool> CanDecideGradeAsync(Guid boulderId);
 }
 
 public record BoulderHoldInput(Guid HoldId, HoldType Type = HoldType.Normal, HoldUsage Usage = HoldUsage.HandAndFoot);
@@ -1392,11 +1398,17 @@ public partial class BoulderService : IBoulderService
             }
 
             await SettleInBetweenAsync(db, boulder.WallId, boulderId, (proposedGrade, null), filledInEarlier: false);
+            if ((await GradeDeciders.SettersAsync(db, boulderId)).Contains(user.Id))
+            {
+                return await ChangeGradeAsSetterAsync(db, boulder, proposedGrade, user);
+            }
+
             var existing = await FindOpenProposalAsync(db, boulderId);
 
             if (existing != null)
             {
                 EnsureMayReplace(db, existing, user);
+                var before = (existing.ProposedByUserId, existing.ProposedGrade);
                 existing.ProposedGrade = proposedGrade;
                 existing.ProposedByUserId = user.Id;
                 existing.CreatedAt = DateTimeOffset.UtcNow;
@@ -1405,6 +1417,7 @@ public partial class BoulderService : IBoulderService
                     "Grade proposal {ProposalId} updated for boulder {BoulderId} by {UserId}",
                     existing.Id, boulderId, user.Id);
                 existing.ProposedBy = user;
+                await AnnounceProposalAsync(existing, before);
                 return existing;
             }
 
@@ -1431,6 +1444,7 @@ public partial class BoulderService : IBoulderService
                 proposal.Id, boulderId, user.Id);
 
             proposal.ProposedBy = user;
+            await AnnounceProposalAsync(proposal, null);
             return proposal;
         }
         catch (Exception ex)
@@ -1491,13 +1505,7 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Proposal not found");
             }
 
-            if (!await CanManageBoulderAsync(db, proposal.Boulder, user.Id))
-            {
-                _logger.LogWarning(
-                    "Accept grade denied: user {UserId} is neither creator {OwnerUserId}, a setter, nor an admin of boulder {BoulderId} (proposal {ProposalId})",
-                    user.Id, proposal.Boulder.CreatedByUserId, proposal.BoulderId, proposalId);
-                throw new InvalidOperationException("Only the creator, a setter, or a wall admin can accept a grade proposal");
-            }
+            await EnsureMayDecideAsync(db, proposal, user);
 
             if (expectedGrade is not null && !string.Equals(proposal.ProposedGrade, expectedGrade, StringComparison.Ordinal))
             {
@@ -1539,13 +1547,7 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Proposal not found");
             }
 
-            if (!await CanManageBoulderAsync(db, proposal.Boulder, user.Id))
-            {
-                _logger.LogWarning(
-                    "Reject grade denied: user {UserId} is neither creator {OwnerUserId}, a setter, nor an admin of boulder {BoulderId} (proposal {ProposalId})",
-                    user.Id, proposal.Boulder.CreatedByUserId, proposal.BoulderId, proposalId);
-                throw new InvalidOperationException("Only the creator, a setter, or a wall admin can reject a grade proposal");
-            }
+            await EnsureMayDecideAsync(db, proposal, user);
 
             proposal.IsResolved = true;
             await db.SaveChangesAsync();
@@ -1763,14 +1765,13 @@ public partial class BoulderService : IBoulderService
 
     /// <summary>
     /// The ONE authority rule for acting on somebody else's boulder: its creator, any of its
-    /// setters, or an admin of its wall. Publish, rename, revise, grade-proposal accept/reject,
-    /// archive and delete all use it, so a boulder can never end up with an action only one of those roles can
+    /// setters, or an admin of its wall. Publish, rename, revise,
+    /// archive and delete all use it (its grade: <see cref="GradeDeciders"/>), so a boulder can never end up with an action only one of those roles can
     /// reach.
     /// </summary>
     /// <remarks>
     /// A creator-only rule wedges permanently on a Ghost boulder: nobody signs in as the Ghost row,
-    /// so the creator branch is false for every human being. That left an open grade proposal that
-    /// no setter, wall admin or app admin could resolve — and, before this, an unattended-kiosk
+    /// so the creator branch is false for every human being. That left an unattended-kiosk
     /// boulder that could never be archived when the gym reset the wall.
     /// <para>
     /// <paramref name="boulder"/> must have its <see cref="Boulder.Setters"/> loaded; the wall-admin

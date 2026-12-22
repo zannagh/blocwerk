@@ -119,14 +119,8 @@ public sealed class GuestTextCleanerTests
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"{watch.Elapsed}");
     }
 
-    private static string Clean(string text, bool sharer) => Cast().Cast.Clean(text, new GuestIdentity("X", MadeUp: !sharer));
-
-    private static (GuestCast Cast, Dictionary<Guid, string> Names) Cast()
-    {
-        var people = new[] { Anna, Juergen, Max, Gone, Clara };
-        var cast = new GuestVisit().Meet(people);
-        return (cast, people.Where(p => cast.Of(p.Id) is not null).ToDictionary(p => p.Id, p => cast.Of(p.Id)!.Name));
-    }
+    private static string Clean(string text, bool sharer) =>
+        new GuestVisit().Meet([Anna, Juergen, Max, Gone, Clara]).Clean(text, new GuestIdentity("X", MadeUp: !sharer));
 
     private static GuestPerson Person(string name, GuestShowing showing, params string[] aliases) => new(Guid.NewGuid(), name, aliases, showing);
 }
