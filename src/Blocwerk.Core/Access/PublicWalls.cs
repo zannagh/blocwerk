@@ -115,6 +115,7 @@ public static class PublicWalls
     /// invite link is replaced, as the gym's people could hold it. Only for the wall's owner or an admin of that gym, checked in
     /// the same statement. Must run inside the caller's transaction, which also holds the audit entry. A change appends
     /// <c>wall.updated</c>, so everybody with the wall open, visitors and the gym's people, decides their access again.
+    /// It is also no longer the home wall of anybody but its owner and its members.
     /// </summary>
     /// <param name="db">A context with an open transaction.</param>
     /// <param name="wall">The wall, as read before.</param>
@@ -133,6 +134,7 @@ public static class PublicWalls
                 s => s.SetProperty(w => w.GymId, (Guid?)null).SetProperty(w => w.IsPublic, false).SetProperty(w => w.JoinToken, joinToken), ct) > 0;
         if (left)
         {
+            await VisitorHomes.ClearAsync(db, [wall.Id], logger, ct);
             await FeedBulkWrite.AppendAsync(
                 db, "PublicWalls.LeaveGym", [FeedBulkRows.WallUpdated(wall.Id, wall.CurrentGeneration, FeedAudience.Wall, null)], logger);
         }

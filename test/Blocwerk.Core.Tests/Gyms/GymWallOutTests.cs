@@ -42,8 +42,21 @@ public sealed class GymWallOutTests
         var who = byOwner ? h.Owner : admin;
         Assert.Equal(new GymWallState(gymId, "Blockhaus", byOwner), await ServiceAs(h, who).StateAsync(h.WallId));
         var membersBefore = await MembersAsync(h);
+        var visitor = await GymKit.AccountAsync(h, "visitor");
+        await using (var homes = h.CreateContext())
+        {
+            await homes.Users.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(u => u.HomeWallId, (Guid?)h.WallId));
+        }
 
         await ServiceAs(h, who).TakeOutAsync(h.WallId);
+
+        // It stays the home of those who can still open it, and of nobody else: not a visitor's, not the gym's people's.
+        await using (var homes = h.CreateContext())
+        {
+            var kept = await homes.Users.IgnoreQueryFilters().Where(u => u.HomeWallId == h.WallId).Select(u => u.Id).ToListAsync();
+            Assert.Equal(new[] { h.Owner.Id, member.Id }.Order(), kept.Order());
+            Assert.True(await homes.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == visitor.Id && u.HomeWallId == null));
+        }
 
         Assert.Equal(WallReadGrantKind.None, await PublicWallKit.GrantAsync(h, PublicWallsSwitch.On));
         Assert.Null(await ServiceAs(h, who).StateAsync(h.WallId));
