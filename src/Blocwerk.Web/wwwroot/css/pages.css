@@ -528,6 +528,9 @@ a.wall3d-link {
 .wall-side .stat { flex-basis: var(--wall-stat-basis, 0); padding: var(--wall-stat-pad, 11px 8px 10px); }
 .wall-side .stat-value { font-size: var(--wall-stat-size, 1.35rem); }
 /* Invite and the 3D page under the wall stats: one row of equal buttons, actions apart from the numbers. */
+/* A guest's first page of a public wall: which wall it is, and the way to its boulders. */
+.guest-wall-name { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.guest-all-boulders { width: 100%; margin: 0 0 16px; }
 .wall-actions { display: flex; gap: 10px; margin-bottom: 20px; }
 .wall-actions:empty { display: none; }
 .wall-actions > .btn-secondary {

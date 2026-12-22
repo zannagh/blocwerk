@@ -62,7 +62,7 @@ public sealed class GuestPageRenderTests
                 Assert.Contains(signedIn ? "Request access</a>" : "Sign in</a>", page.Html, StringComparison.Ordinal);
             }
 
-            Assert.DoesNotContain(signedIn ? "Log in" : "Request access", page.Html, StringComparison.Ordinal);
+            Assert.DoesNotContain(signedIn ? "Sign in</a>" : "Request access", page.Html, StringComparison.Ordinal);
             foreach (var secret in new[] { w.Hidden.DisplayName, w.Hidden.Id.ToString(), w.Sharing.Id.ToString(), h.Owner.Id.ToString() })
             {
                 Assert.DoesNotContain(secret, page.Html, StringComparison.OrdinalIgnoreCase);

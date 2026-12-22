@@ -70,8 +70,8 @@ else
     <WallCarousel @ref="_carousel" InitialPage="@InitialCarouselPage" Locked="_isEditing" Limit="@GuestPageLimit"
                   PageClasses="|||boulders-page|" PageViews="@(IsPublicGuest ? GuestPageViews : CarouselPageViews)">
         <Page1>
-            @* A guest of a public wall: the way in, then the activity card with what members who share allow. *@
-            @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /><GuestWallActivity /> }
+            @* A guest of a public wall: the way in. What went on is on the wall's own page, where they arrive. *@
+            @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /> }
             @if (!IsPublicGuest)
             {
             @* Activity is visible to all wall members; settings/shape/API keys stay admin-only. A kiosk tablet reads
@@ -81,7 +81,7 @@ else
                 <div class="settings-card-body">
                     @if (_isAnonymous)
                     {
-                        <p class="empty-activity">Log in to see this wall's activity.</p>
+                        <p class="empty-activity">Sign in to see this wall's activity.</p>
                     }
                     else if (_activityItems == null)
                     {
@@ -576,6 +576,8 @@ else
                         </div>
                     }
 
+                    @* Members know which wall they opened; a guest often comes by a link. *@
+                    @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> }
                     @if (!string.IsNullOrEmpty(_wall.Description) && !_isEditing)
                     {
                         <p class="description">@_wall.Description</p>
@@ -805,7 +807,6 @@ else
                         {
                             <WallVisitLinkButton WallId="WallId" />
                         }
-                        @if (IsPublicGuest) { <GuestWallActions /> }
                         <Wall3DLink WallId="WallId" ShareToken="@ShareToken">
                             3D View
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -823,7 +824,9 @@ else
                             Show holds the last update did not find (@KeptHoldCount)
                         </label>
                     }
-                    @if (IsPublicGuest) { <GuestWallActions Hint="true" /> }
+                    @if (IsPublicGuest) { <button type="button" class="btn-primary guest-all-boulders" @onclick="GoToBouldersFromOverviewAsync">All boulders</button> }
+                    @if (IsPublicGuest) { <GuestWallActivity /> }
+                    @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /> }
 
                     @* A panel update left findings nobody checked: members read a neutral note down here; admins and
                        moderators get theirs above the photo (see the top of this page). Not behind a share link. *@
