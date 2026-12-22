@@ -18,12 +18,14 @@ public static class PickedClimb
     /// <param name="boulderId">The boulder.</param>
     /// <param name="type">How it went.</param>
     /// <param name="picked">The clock time as picked.</param>
+    /// <param name="laps">The finished laps on a circuit; null when not stated.</param>
     /// <returns>The stored attempt.</returns>
-    public static Task<Attempt> LogAsync(IAttemptService attempts, Guid boulderId, AttemptType type, DateTime picked) =>
+    public static Task<Attempt> LogAsync(IAttemptService attempts, Guid boulderId, AttemptType type, DateTime picked, int? laps = null) =>
         attempts.LogAttemptAsync(
             boulderId,
             type,
             timestamp: new DateTimeOffset(DateTime.SpecifyKind(picked, DateTimeKind.Unspecified), TimeSpan.Zero),
             startsSession: false,
-            timeIsWallClock: true);
+            timeIsWallClock: true,
+            laps: laps);
 }

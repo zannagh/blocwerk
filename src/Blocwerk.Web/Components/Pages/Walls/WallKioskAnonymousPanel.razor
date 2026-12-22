@@ -8,6 +8,7 @@
 @using Blocwerk.Core.Helpers
 @inject IWallService WallService
 @inject Blocwerk.Web.State.WallCacheState Cache
+@inject ILogger<WallKioskAnonymousPanel> Logger
 
 <div class="settings-panel wall-kiosk-anon-panel">
     <p class="apikey-blurb">
@@ -54,8 +55,9 @@
             var wall = await Cache.GetWallAsync(WallId);
             _allowed = wall?.AllowAnonymousKioskSetting ?? false;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read the kiosk setting of wall {WallId}", WallId);
             _allowed = false;
         }
     }

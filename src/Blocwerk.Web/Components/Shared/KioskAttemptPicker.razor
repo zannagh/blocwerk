@@ -14,6 +14,7 @@
 *@
 
 <div class="attempt-section">
+    <LapPicker @key="BoulderId" @ref="_laps" Grade="@Grade" LapGrades="LapGrades" OnServer="true" />
     <div class="attempt-buttons">
         <button type="button" class="attempt-btn try" @onclick="() => Open(AttemptType.Attempt)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
@@ -83,6 +84,14 @@
 @code {
     [Parameter] public Guid BoulderId { get; set; }
 
+    /// <summary>The boulder's grade, shown beside one lap of a circuit.</summary>
+    [Parameter] public string? Grade { get; set; }
+
+    /// <summary>A circuit's grades for two and more laps; the picker then asks for the laps too.</summary>
+    [Parameter] public IReadOnlyList<string>? LapGrades { get; set; }
+
+    private LapPicker? _laps;
+
     private IReadOnlyList<KioskUserInfo> _users = [];
     private AttemptType? _pending;
     private bool _loading;
@@ -101,8 +110,9 @@
         // action would simply ride the URL and be applied to whoever eventually completed a sign-in
         // — so a mistyped PIN followed by somebody else picking themselves would credit them.
         // KioskController.ActAs drops the attempt when this does not match who actually signed in.
-        return $"/kiosk/users/{user.UserId}"
-             + $"?pendingBoulderId={BoulderId}&pendingType={type}&pendingUserId={user.UserId}";
+        var laps = type >= AttemptType.Send ? _laps?.Laps : null;
+        return $"/kiosk/users/{user.UserId}?"
+             + new KioskPendingAction(BoulderId, user.UserId, type.ToString(), laps).QueryTail().TrimStart('&');
     }
 
     private async Task Open(AttemptType type)

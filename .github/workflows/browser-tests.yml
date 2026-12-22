@@ -31,7 +31,7 @@ jobs:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     # Each engine is split by test file (Playwright --shard); every job starts its own app, Postgres and seeded world.
     # A PR runs everything in Chromium, and in WebKit the specs where Safari really differs, chosen by file name: the
-    # service worker, the offline client and its stores, the kiosk, and signing in and out. Any other run takes both
+    # service worker, the offline client and its stores, the kiosk, logging laps, and signing in and out. Any other run takes both
     # engines in full.
     strategy:
       fail-fast: false
@@ -40,7 +40,7 @@ jobs:
           ${{ fromJSON(github.event_name == 'pull_request' && '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
-            {"project": "webkit", "shard": 1, "shards": 1, "specs": "tests/(sw-|client-|kiosk-|offline-|page-fill|mine-store|ledger-upgrade|cache-js-move|settings-card|update-ready|clear-site-data|logout|apple-link|device-link)"}
+            {"project": "webkit", "shard": 1, "shards": 1, "specs": "tests/(sw-|client-|kiosk-|laps|offline-|page-fill|mine-store|ledger-upgrade|cache-js-move|settings-card|update-ready|clear-site-data|logout|apple-link|device-link)"}
           ]' || '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
@@ -66,7 +66,11 @@ jobs:
     services:
       # A container job reaches its services by name on the job's network, not on a localhost port.
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17
+        # Docker Hub's official image, copied by ci-images.yml: public registries limit anonymous pulls from shared runners.
+        image: ghcr.io/zannagh/blocwerk-ci-postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
         env:
           POSTGRES_PASSWORD: blocwerk
           POSTGRES_DB: bw_browser_ci

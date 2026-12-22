@@ -87,19 +87,25 @@ public sealed class TrainingImageIntake(BlocwerkSettings settings, ICapturePhoto
             throw new TrainingRefusedException(Unreadable);
         }
 
-        if (codec.Info.AlphaType != SKAlphaType.Opaque)
+        SKBitmap? upright = null;
+        try
         {
-            FlattenOnWhite(decoded);
-        }
+            if (codec.Info.AlphaType != SKAlphaType.Opaque)
+            {
+                FlattenOnWhite(decoded);
+            }
 
-        var turned = Services.ImageRendition.Reorient(decoded, origin);
-        if (turned is null)
+            upright = Services.ImageRendition.Reorient(decoded, origin) ?? decoded;
+            return upright;
+        }
+        finally
         {
-            return decoded;
+            // Not when it is the picture handed on; also when flattening or turning failed.
+            if (!ReferenceEquals(upright, decoded))
+            {
+                decoded.Dispose();
+            }
         }
-
-        decoded.Dispose();
-        return turned;
     }
 
     private void EnsureSize(int width, int height)
