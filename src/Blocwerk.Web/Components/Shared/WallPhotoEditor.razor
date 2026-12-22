@@ -1676,6 +1676,7 @@
         holdDragRef?.Dispose();
     }
 
+    /// <summary>Releases the key handler and the zoom state.</summary>
     /// <remarks>
     /// The renderer prefers <see cref="IAsyncDisposable"/> over <see cref="IDisposable"/>, so this
     /// path must release the zoom state too; <see cref="Dispose"/> stays for any other caller.
