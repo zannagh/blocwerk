@@ -55,27 +55,6 @@ public class WallFirstSetupTests
     }
 
     [Fact]
-    public async Task HasModelProposal_IsRefusedToAMember()
-    {
-        using var h = new WallTestHarness();
-        using var s = new CaptureScenario(h);
-        await h.SeedWallAsync();
-        h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
-
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => s.Service.HasModelProposalAsync(h.WallId));
-    }
-
-    [Fact]
-    public async Task HasModelProposal_IsRefusedToAKiosk()
-    {
-        using var h = new WallTestHarness();
-        await h.SeedWallAsync();
-        using var s = new CaptureScenario(h, kiosk: KioskOn(h));
-
-        await Assert.ThrowsAsync<KioskRestrictedException>(() => s.Service.HasModelProposalAsync(h.WallId));
-    }
-
-    [Fact]
     public async Task IsFirstSetup_IsRefusedToAMember()
     {
         using var h = new WallTestHarness();

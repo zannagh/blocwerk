@@ -127,9 +127,6 @@ public interface IWallCaptureService
     /// <summary>The wall's captures, newest first, drafts excluded. Admin only.</summary>
     Task<IReadOnlyList<WallCaptureSummary>> GetCapturesAsync(Guid wallId);
 
-    /// <summary>Whether a scan's proposed 3D model waits for a person to confirm it. Admin only; a cheap check for the wall page.</summary>
-    Task<bool> HasModelProposalAsync(Guid wallId);
-
     /// <summary>One capture, for polling. Admin only.</summary>
     Task<WallCaptureSummary?> GetCaptureAsync(Guid captureId);
 

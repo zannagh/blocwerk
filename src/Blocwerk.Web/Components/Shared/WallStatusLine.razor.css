@@ -1,4 +1,4 @@
-/* The notice above a new wall while its holds are being found. */
+/* The line above a wall while something is being done to it: its holds are found, its 3D scan is processed. */
 .photo-status {
     display: flex;
     flex-wrap: wrap;

@@ -528,13 +528,13 @@ else
             @if (PhotoAccess.Visible)
             {
                 <InitialPhotoStatus @key="WallId" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="@(_livePanels.Any(p => p.DetectionPending))" OnFinished="RefreshPhotoAsync" />
+                <ScanStatusLine @key="@((WallId, "scan"))" WallId="WallId" Admin="PhotoAccess.CanRetry" OnFinished="RefreshPhotoAsync" />
             }
             @* Overview (centre page — the wall itself) *@
             @* A prepared update waiting for its confirm: wall admins only, on their own device, never behind a share link. *@
             @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
             {
-                <WallUpdateReadyBanner WallId="WallId" />
-                <WallModelProposedBanner WallId="WallId" />
+                <WallUpdateReadyBanner @key="@((WallId, overlayVersion))" WallId="WallId" />
             }
             @* A pending look-over is the first thing an admin or moderator sees: one strip above photo and stats, on a
                phone and on a desktop (inside .wall-main it became a narrow column beside the photo). Renders nothing

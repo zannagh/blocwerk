@@ -29,15 +29,6 @@ public sealed partial class WallCaptureService
         }
     }
 
-    public async Task<bool> HasModelProposalAsync(Guid wallId)
-    {
-        var (db, _) = await OpenForAdminAsync(wallId);
-        await using (db)
-        {
-            return await db.WallCaptures.AsNoTracking().AnyAsync(c => c.WallId == wallId && c.Status == WallCaptureStatus.ModelProposed);
-        }
-    }
-
     public async Task<WallCaptureSummary?> GetCaptureAsync(Guid captureId)
     {
         var (db, _, capture) = await OpenCaptureAsync(captureId);
