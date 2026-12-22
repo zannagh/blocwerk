@@ -36,6 +36,7 @@ internal static class PublicDocumentBuilder
             {
                 w.Name, w.Description, w.Angle, w.CurrentGeneration, HasPhoto = w.Photo != null, w.PhotoSha256, w.BorderPoints,
                 w.UnderMaintenance,
+                w.AllowInBetweenGrades,
             })
             .FirstOrDefaultAsync(ct);
         if (wall is null)
@@ -72,7 +73,8 @@ internal static class PublicDocumentBuilder
             panels.OrderBy(p => p.Row).ThenBy(p => p.Col).ThenBy(p => p.Id)
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))
                 .ToList(),
-            wall.UnderMaintenance);
+            wall.UnderMaintenance,
+            InBetweenGrades: wall.AllowInBetweenGrades);
     }
 
     /// <summary>The holds document without products, or null when the wall is not public.</summary>

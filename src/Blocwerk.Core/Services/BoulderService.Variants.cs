@@ -5,6 +5,7 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Telemetry;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
@@ -100,7 +101,7 @@ public partial class BoulderService
             var family = await db.Boulders.AsNoTracking()
                 .Where(b => b.WallId == self.WallId && b.Id != boulderId && !b.IsDraft && !b.IsArchived
                     && (b.Id == parentId || b.ParentBoulderId == parentId))
-                .Select(b => new BoulderVariantView(b.Id, b.Name, b.Grade, b.IsHistoric, b.Id == parentId))
+                .Select(b => new BoulderVariantView(b.Id, b.Name, LapGrades.Label(b.Grade, b.LapGrades), b.IsHistoric, b.Id == parentId))
                 .ToListAsync(ct);
             return family.OrderByDescending(v => v.IsParent).ThenBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
@@ -132,7 +133,7 @@ public partial class BoulderService
             var rows = await db.Boulders.AsNoTracking()
                 .Where(b => b.WallId == start.WallId && b.Id != boulderId)
                 .Select(b => new VariantRow(
-                    b.Id, b.Name, b.Grade, b.ParentBoulderId, !b.IsDraft && !b.IsArchived && !b.IsHistoric,
+                    b.Id, b.Name, LapGrades.Label(b.Grade, b.LapGrades), b.ParentBoulderId, !b.IsDraft && !b.IsArchived && !b.IsHistoric,
                     b.CreatedByUserId == user.Id || b.Setters.Any(s => s.UserId == user.Id)))
                 .ToListAsync(ct);
             var isAdmin = await WallAdminGuard.IsWallAdminAsync(db, start.WallId, user.Id, ct);

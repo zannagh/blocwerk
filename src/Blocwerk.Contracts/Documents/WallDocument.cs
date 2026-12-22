@@ -16,6 +16,7 @@ namespace Blocwerk.Contracts.Documents;
 /// <param name="Panels">The live panels (the newest with a photo per cell), by row then column.</param>
 /// <param name="UnderMaintenance">True while the wall is in update mode (absent from an older server's document).</param>
 /// <param name="MaintenanceByUserId">The admin who turned update mode on, or null while it is off.</param>
+/// <param name="InBetweenGrades">True when the wall's boulders can have a grade between two neighbours, such as "6B+/6C".</param>
 /// <remarks>
 /// <see cref="UnderMaintenance"/> is the wall's update mode and <see cref="MaintenanceByUserId"/> the admin who turned it on
 /// (null while update mode is off). A reader shows the wall only when it is that admin; everyone else gets "This wall is
@@ -34,4 +35,5 @@ public sealed record WallDocument(
     IReadOnlyList<WallDocumentSegment> Segments,
     IReadOnlyList<WallDocumentPanel> Panels,
     bool UnderMaintenance = false,
-    Guid? MaintenanceByUserId = null);
+    Guid? MaintenanceByUserId = null,
+    bool InBetweenGrades = false);
