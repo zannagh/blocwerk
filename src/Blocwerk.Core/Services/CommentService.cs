@@ -3,6 +3,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Telemetry;
@@ -47,6 +48,7 @@ public class CommentService : ICommentService
     private readonly ILogger<CommentService> _logger;
     private readonly IPushNotificationService? _pushNotificationService;
     private readonly IKioskContext? _kioskContext;
+    private readonly SectionNames _sectionNames;
 
     public CommentService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -54,7 +56,8 @@ public class CommentService : ICommentService
         IActivityLogService activityLogService,
         ILogger<CommentService> logger,
         IPushNotificationService? pushNotificationService = null,
-        IKioskContext? kioskContext = null)
+        IKioskContext? kioskContext = null,
+        SectionNames? sectionNames = null)
     {
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
@@ -62,6 +65,7 @@ public class CommentService : ICommentService
         _logger = logger;
         _pushNotificationService = pushNotificationService;
         _kioskContext = kioskContext;
+        _sectionNames = sectionNames ?? new SectionNames();
     }
 
     public async Task<BoulderComment> AddCommentAsync(Guid boulderId, string text, Guid? clientRequestId = null)
@@ -156,14 +160,26 @@ public class CommentService : ICommentService
                 return ([], 0);
             }
 
-            var query = db.BoulderComments
-                .AsNoTracking()
+            var comments = db.BoulderComments.AsNoTracking();
+            var section = db.OpenSectionId is null ? null : await _sectionNames.MeetAsync(db, boulderId, db.CurrentUserId);
+            if (section is not null)
+            {
+                // Who is left out is the cast's to say, blocks included: a made-up name that is missing would tell whose it is.
+                comments = comments.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter]).Where(c => section.Authors.Contains(c.UserId));
+            }
+
+            var query = comments
                 .Include(c => c.User)
                 .Where(c => c.BoulderId == boulderId)
                 .OrderByDescending(c => c.CreatedAt);
 
             var total = await query.CountAsync();
             var items = await query.Skip(page * pageSize).Take(pageSize).ToListAsync();
+            if (section is not null)
+            {
+                items.ForEach(section.Show);
+            }
+
             if (access is { } kioskWall && kioskWall != Guid.Empty)
             {
                 var consented = await KioskBylines.ConsentedAsync(db, kioskWall, _kioskContext);

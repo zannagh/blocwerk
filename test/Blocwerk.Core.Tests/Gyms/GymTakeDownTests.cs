@@ -40,11 +40,12 @@ public sealed class GymTakeDownTests
         await new ClimberKit(h, w.Moderator).Comments.AddCommentAsync(w.BoulderId, "Ours");
         var service = GymBarTests.BarsAs(h, w.Owner);
         Assert.Equal(GymBarService.BarFirstMessage, (await Assert.ThrowsAsync<UserFacingException>(() => service.TakeDownAsync(w.GymId, user.Id))).Message);
-        await service.BarAsync(w.GymId, user.Id);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymBarTests.BarsAs(h, w.Moderator).TakeDownAsync(w.GymId, user.Id));
+        await GymBarTests.BarAsync(h, w, user);
+        var bar = Assert.Single(await service.ListAsync(w.GymId)).Id;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymBarTests.BarsAs(h, w.Moderator).TakeDownAsync(w.GymId, bar));
 
-        Assert.Equal(8, await service.TakeDownAsync(w.GymId, user.Id));
-        Assert.Equal(0, await service.TakeDownAsync(w.GymId, user.Id));
+        Assert.Equal(8, await service.TakeDownAsync(w.GymId, bar));
+        Assert.Equal(0, await service.TakeDownAsync(w.GymId, bar));
 
         Assert.Equal((1, 1, 0, 0), await ClimberKit.CountAsync(h, w.BoulderId));
         Assert.Equal((0, 1, 0, 0), await ClimberKit.CountAsync(h, own));

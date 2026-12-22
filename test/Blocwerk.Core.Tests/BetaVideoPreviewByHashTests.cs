@@ -36,13 +36,17 @@ public sealed class BetaVideoPreviewByHashTests
         Assert.Equal((shareLink, member), (await ListedAsync(ManifestAudience.ShareToken), await ListedAsync(ManifestAudience.Member)));
     }
 
-    /// <summary>The public pages list clips in several places; none may take "Ready" for "clean".</summary>
+    /// <summary>The public pages and the gyms show clips to strangers in several places; none may take "Ready" for "clean".</summary>
     [Fact]
-    public void NoPublicPage_AsksForAReadyClip_WithoutAskingForACleanOne()
+    public void NothingForStrangers_AsksForAReadyClip_WithoutAskingForACleanOne()
     {
         const string ready = "EncodingStatus == BetaVideoEncodingStatus.Ready";
-        var folder = Path.Combine(RepoRoot(), "src", "Blocwerk.Core", "Public");
-        var asking = Directory.GetFiles(folder, "*.cs").SelectMany(File.ReadAllLines).Where(l => l.Contains(ready, StringComparison.Ordinal)).ToList();
+        var core = Path.Combine(RepoRoot(), "src", "Blocwerk.Core");
+        var asking = new[] { "Public", "Gyms" }
+            .SelectMany(folder => Directory.GetFiles(Path.Combine(core, folder), "*.cs", SearchOption.AllDirectories))
+            .SelectMany(File.ReadAllLines)
+            .Where(l => l.Contains(ready, StringComparison.Ordinal))
+            .ToList();
 
         Assert.NotEmpty(asking);
         Assert.All(asking, l => Assert.Contains(ready + " && v.MetadataRemovedAt != null", l));

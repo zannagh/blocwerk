@@ -86,6 +86,10 @@ public sealed class PublicPathFilterGuardTests
         "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: var row = await db.WallResets.IgnoreQueryFilters().AsNoTracking()",
         "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: AssetKind.WallPhoto => db.Walls.IgnoreQueryFilters().AsNoTracking()",
         "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: AssetKind.ResetPhoto => db.WallResets.IgnoreQueryFilters().AsNoTracking()",
+
+        // Only the reader's own blocks, for a clip in a gym's section and somebody signed in, never on the visitor path: the
+        // clip is handed out only once the section opened for them, and only if its author is one the section shows them.
+        "src/Blocwerk.Core/Services/BetaVideoService.Public.cs: var clip = db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter]).AsNoTracking().Where(v => v.Id == videoId);",
     ];
 
     [Fact]

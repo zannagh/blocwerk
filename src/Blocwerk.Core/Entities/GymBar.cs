@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.ComponentModel.DataAnnotations.Schema;
+using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Entities;
 
@@ -12,6 +13,9 @@ namespace Blocwerk.Core.Entities;
 /// </summary>
 public class GymBar
 {
+    /// <summary>The bar's own number, for the gym's admins: they are not told whose it is.</summary>
+    public Guid Id { get; set; } = Guid.NewGuid();
+
     public Guid GymId { get; set; }
 
     [ForeignKey(nameof(GymId))]
@@ -27,6 +31,9 @@ public class GymBar
 
     [ForeignKey(nameof(BarredById))]
     public User? BarredBy { get; set; }
+
+    /// <summary>What kind of thing the admin saw when they set it: a comment, a clip or a boulder. Not which one.</summary>
+    public ReportTargetKind? FromKind { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

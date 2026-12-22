@@ -358,10 +358,60 @@ public class BetaVideoNormalizerTests
         Assert.NotNull(await h.BetaVideoService.GetHlsDirectoryAsync(info.Id));
     }
 
+    [Fact]
+    public async Task AClip_IsAnnouncedAsConverted_TheFirstTimeOnly()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+        var transcoder = new FakeTranscoder { Probe = new VideoProbeResult(5, "h264", "aac", "yuv420p", true, 720) };
+        var normalizer = NewNormalizer(h, transcoder, push: push);
+
+        await normalizer.ProcessAsync(info.Id, default);
+        await normalizer.ProcessAsync(info.Id, default);
+
+        var call = Assert.Single(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+        Assert.Equal([boulder.Id, h.Owner.Id, true], call.GetArguments());
+    }
+
+    [Fact]
+    public async Task AClipDeletedDuringItsConversion_IsNotAnnounced()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+        var transcoder = new FakeTranscoder { OnPoster = async () =>
+        {
+            await using var db = h.CreateContext();
+            Assert.Equal(1, await db.BetaVideos.Where(v => v.Id == info.Id).ExecuteDeleteAsync());
+        } };
+
+        await NewNormalizer(h, transcoder, push: push).ProcessAsync(info.Id, default);
+
+        Assert.Empty(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+    }
+
+    [Fact]
+    public async Task AClipThatCannotBeConverted_IsNotAnnounced_AlthoughItIsClean()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+
+        await NewNormalizer(h, new FakeTranscoder { ThrowOnEncode = true }, push: push).ProcessAsync(info.Id, default);
+
+        var clip = await OldClips.RowAsync(h, info.Id);
+        Assert.Equal((BetaVideoEncodingStatus.Failed, true), (clip.EncodingStatus, clip.MetadataRemovedAt is not null));
+        Assert.Empty(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+    }
+
     private static BetaVideoNormalizer NewNormalizer(
-        WallTestHarness h, IVideoTranscoder transcoder, BlocwerkSettings? settings = null) =>
+        WallTestHarness h, IVideoTranscoder transcoder, BlocwerkSettings? settings = null, IPushNotificationService? push = null) =>
         new(h.RootContextFactory, h.BetaStorage, transcoder, FakeTranscoder.Cleaner(h, transcoder), settings ?? new BlocwerkSettings(),
-            NullLogger<BetaVideoNormalizer>.Instance);
+            NullLogger<BetaVideoNormalizer>.Instance, push);
 
     private static async Task<Boulder> SeedBoulderAsync(WallTestHarness h)
     {

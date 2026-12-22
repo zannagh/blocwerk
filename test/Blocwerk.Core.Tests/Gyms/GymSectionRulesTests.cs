@@ -16,37 +16,9 @@ using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
-/// <summary>What must hold before a gym can add its first section: who can be barred, whose logs are read, drafts, rules and tablets.</summary>
+/// <summary>What must hold before a gym can add its first section: whose logs are read, drafts, rules and tablets.</summary>
 public sealed class GymSectionRulesTests
 {
-    [Theory]
-    [InlineData("comment")]
-    [InlineData("log")]
-    [InlineData("rating")]
-    [InlineData("video")]
-    [InlineData("vote")]
-    public async Task WhoLeftOnlyOneKindOfThing_CanBeBarred(string kind)
-    {
-        using var h = new WallTestHarness();
-        var w = await SectionKit.WorldAsync(h);
-        var climber = await GymKit.AccountAsync(h, "climber");
-        if (kind == "vote")
-        {
-            await using var db = h.CreateContext();
-            db.GradeVotes.Add(new GradeVote { BoulderId = w.BoulderId, UserId = climber.Id, Lap = 1, Grade = "6A" });
-            await db.SaveChangesAsync();
-        }
-        else
-        {
-            await new ClimberKit(h, climber).Writes(w.BoulderId)[kind]();
-        }
-
-        await GymBarTests.BarsAs(h, w.Owner).BarAsync(w.GymId, climber.Id);
-
-        await using var after = h.CreateContext();
-        Assert.True(await after.GymBars.AnyAsync(b => b.GymId == w.GymId && b.UserId == climber.Id));
-    }
-
     [Fact]
     public async Task ASend_TellsNobodyWhoClimbedInASection_ButTheSetterOnAWall()
     {

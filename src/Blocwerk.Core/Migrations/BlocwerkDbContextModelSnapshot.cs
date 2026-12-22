@@ -473,6 +473,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("HandsFollowFeet")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("HoldColor")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<int>("HoldTypes")
                         .HasColumnType("integer");
 
@@ -508,7 +512,13 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("SetOn")
+                        .HasColumnType("date");
+
                     b.Property<int>("Styles")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TakenDown")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("WallId")
@@ -1829,9 +1839,18 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("FromKind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
                     b.HasKey("GymId", "UserId");
 
                     b.HasIndex("BarredById");
+
+                    b.HasIndex("Id")
+                        .IsUnique();
 
                     b.HasIndex("UserId");
 
@@ -3390,6 +3409,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("SharedInfoBefore")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("SharedInfoInGymsBefore")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("SharesInfoInGyms")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("SharesInfoOnPublicWalls")
                         .HasColumnType("boolean");
 
@@ -3440,6 +3465,8 @@ namespace Blocwerk.Core.Migrations
                             ProgressionWindowDays = 60,
                             Role = 1,
                             SharedInfoBefore = false,
+                            SharedInfoInGymsBefore = false,
+                            SharesInfoInGyms = false,
                             SharesInfoOnPublicWalls = false,
                             TotpEnabled = false
                         });

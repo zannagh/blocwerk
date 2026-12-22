@@ -47,4 +47,7 @@ public enum GymLogType
 
     /// <summary>An admin took down what the barred subject added to the gym's sections; the details keep how much.</summary>
     ContentTakenDown = 13,
+
+    /// <summary>A section was reset: all its boulders went to the archive. The details keep how many and its name.</summary>
+    SectionReset = 14,
 }
