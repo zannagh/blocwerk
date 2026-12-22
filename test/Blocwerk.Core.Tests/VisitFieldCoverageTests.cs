@@ -82,6 +82,9 @@ public sealed class VisitFieldCoverageTests
             nameof(VisitorPerson), nameof(PublicSetterCredits), nameof(PublicWallChecklist), nameof(PublicWallState),
             nameof(PublicWallListItem), nameof(PublicWallListPage),
 
+            // For the members of a public wall, in the app: names of their own walls.
+            nameof(PublicWallNotice),
+
             // Who somebody really is, and what decides a page's stamp: read on the server, never handed to a component.
             nameof(GuestPerson), nameof(GuestWallState),
 

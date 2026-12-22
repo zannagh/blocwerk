@@ -3190,6 +3190,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("ProgressionWindowDays")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("PublicWallNoticeSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Role")
                         .HasColumnType("integer");
 

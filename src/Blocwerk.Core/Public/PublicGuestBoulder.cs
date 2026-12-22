@@ -43,19 +43,20 @@ public sealed record PublicGuestBoulder(
         }
 
         return new PublicGuestBoulder(
-            await CommentsAsync(db, boulderId, cast, shown, ct),
+            await CommentsAsync(db, wallId, boulderId, cast, shown, ct),
             await VideosAsync(db, boulderId, cast, shown, ct),
             await PublicGuestPeople.ActivityAsync(db, wallId, cast, boulderId, shown, ct));
     }
 
-    private static async Task<List<GuestComment>> CommentsAsync(BlocwerkDbContext db, Guid boulderId, GuestCast cast, GuestShownRows shown, CancellationToken ct)
+    private static async Task<List<GuestComment>> CommentsAsync(
+        BlocwerkDbContext db, Guid wallId, Guid boulderId, GuestCast cast, GuestShownRows shown, CancellationToken ct)
     {
         var named = cast.Named;
         var madeUp = cast.MadeUp;
         var reported = GuestReports.Open(db, ReportTargetKind.Comment);
 
         // Without the row no comment of anybody unnamed is shown.
-        var from = await GuestStartQuery.ReadAsync(db, ct);
+        var from = await GuestStartQuery.ForCommentsAsync(db, wallId, ct);
         var rows = await db.BoulderComments.AsNoTracking()
             .Where(c => c.BoulderId == boulderId && !reported.Contains(c.Id))
             .Where(c => named.Contains(c.UserId) || (madeUp.Contains(c.UserId) && c.CreatedAt >= from))

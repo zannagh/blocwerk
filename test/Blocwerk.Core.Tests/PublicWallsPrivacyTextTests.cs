@@ -41,7 +41,7 @@ public class PublicWallsPrivacyTextTests
             "the climbs you logged since this rule came",
             "the names of members who do not share their info, where we recognise them",
             "<strong>the text of your comments</strong>, under that name",
-            "Comments you wrote before this rule came are not shown",
+            "Comments you wrote before this rule came, or while the wall was not public, are not shown",
             "a climb only from the next day on",
             "your exact scores are on it under the made-up name",
             "they can give you away",

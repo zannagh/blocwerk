@@ -119,6 +119,12 @@ public class User : IEquatable<User>
     /// </summary>
     public DateTimeOffset? TermsAcceptedAt { get; set; }
 
+    /// <summary>
+    /// When this person last closed the notice that visitors of a public wall can read new comments; null when never. It
+    /// comes back when a wall of theirs is made public after that.
+    /// </summary>
+    public DateTimeOffset? PublicWallNoticeSeenAt { get; set; }
+
     public int ProgressionWindowDays { get; set; } = 60;
 
     public ProgressionGroupBy ProgressionGroupBy { get; set; } = ProgressionGroupBy.Week;
