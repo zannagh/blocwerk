@@ -73,7 +73,7 @@ public class PhotoIngestPrivacyTests
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<UserFacingException>(
             () => h.WallService.UploadPhotoAsync(h.WallId, PrivacyPhotos.GpsJpeg()[..300], "image/jpeg", autoDetect: false));
 
         Assert.Contains("damaged", ex.Message);

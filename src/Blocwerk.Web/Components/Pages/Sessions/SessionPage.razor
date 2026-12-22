@@ -58,7 +58,7 @@
                     <span class="session-project-name">@project.Name</span>
                     @if (!string.IsNullOrEmpty(project.Grade))
                     {
-                        <span class="mini-grade">@project.Grade</span>
+                        <span class="mini-grade">@LapGrades.Label(project.Grade, project.LapGrades)</span>
                     }
                     <a href="/walls/@project.WallId/boulders/@project.BoulderId" class="session-open">Open →</a>
                 </div>

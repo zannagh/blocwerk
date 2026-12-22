@@ -143,6 +143,12 @@ window.bwAssetSession = (function () {
         if (decision.active !== stored.activePartition || userTag !== stored.userTag || JSON.stringify(locked) !== JSON.stringify(Lock.valid(stored.locked))) {
             await ledger.setMeta({ activePartition: decision.active, userTag, proto: PROTO, locked });
         }
+        // When a `u-` label last became the active one (a sign-in, or the same user back after a lock): a tab that
+        // started before it holds answers about the older session, which must not lock or wipe the new one
+        // (asset-lock.js refused()).
+        if (USER_LABEL.test(String(decision.active)) && decision.active !== stored.activePartition) {
+            await ledger.setMeta({ activatedAt: Date.now() });
+        }
         // A durable start has dropped a degraded Clear's label; a degraded one passes it on.
         writeMirror(win, { activePartition: decision.active, userTag, locked, cleared: ledger.degraded ? meta.cleared : null, kiosk: kioskOf(win, label, offline) });
         await Lock.sync(locked, JSON.stringify(locked) !== JSON.stringify(Lock.valid(meta.locked)) || !!lockPlan.drop || !!meta.dropLocked);

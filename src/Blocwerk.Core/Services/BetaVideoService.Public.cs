@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +30,7 @@ public partial class BetaVideoService
         where T : class
     {
         var anonymous = false;
+        shareToken = await UsableTokenAsync(db, shareToken);
         db.CurrentUserId = Guid.Empty;
         if (string.IsNullOrEmpty(shareToken))
         {
@@ -56,5 +58,25 @@ public partial class BetaVideoService
         }
 
         return anonymous ? throw new UnauthorizedAccessException() : (null, false);
+    }
+
+    /// <summary>
+    /// The share token, unless it is the link of a public wall: that opens no clip, since a clip shows and names who
+    /// uploaded it (<see cref="PublicWalls.IsLinkOfAsync"/>). The caller is then judged without it, so a member keeps the
+    /// clips on a shared page and a visitor gets those of people who share.
+    /// </summary>
+    private static async Task<string?> UsableTokenAsync(BlocwerkDbContext db, string? shareToken) =>
+        string.IsNullOrEmpty(shareToken) || await PublicWalls.IsLinkOfAsync(db, shareToken) ? null : shareToken;
+
+    private async Task<List<BetaVideoInfo>> GetVideosOfMemberAsync(Guid boulderId)
+    {
+        try
+        {
+            return await GetVideosAsync(boulderId);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 }

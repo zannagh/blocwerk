@@ -36,4 +36,16 @@ public interface IPublicWallService
     /// <returns>True when this call made it private; false when it was private already. Never returns with the wall still public.</returns>
     /// <exception cref="UnauthorizedAccessException">The caller is not the wall's owner.</exception>
     Task<bool> MakePrivateAsync(Guid wallId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Shows the leaderboard to visitors of the public wall, or hides it from them. Off until the owner switches it on,
+    /// and off again once the wall is made private.
+    /// </summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="shown">Whether visitors see it.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>True when this call changed it.</returns>
+    /// <exception cref="UnauthorizedAccessException">The caller is not the wall's owner.</exception>
+    /// <exception cref="Services.UserFacingException">Asked to show it on a wall that is not public by its owner's choice.</exception>
+    Task<bool> ShowLeaderboardAsync(Guid wallId, bool shown, CancellationToken ct = default);
 }
