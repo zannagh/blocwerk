@@ -34,6 +34,38 @@ public class PublicWallsPrivacyTextTests
     }
 
     [Fact]
+    public void TheSetting_AndThePrivacyPage_SayWhatItMeansInAGymsSections()
+    {
+        const string setting = "Allow sharing my info on public walls and in gyms";
+        var account = Normalised(Read("Shared", "ProfilePanes", "ProfilePublicSharing.razor"));
+        var privacy = Normalised(Read("Pages", "Privacy.razor"));
+
+        Assert.Contains($"{setting} </label>", account, StringComparison.Ordinal);
+        Assert.Contains(
+            "The sections of a gym are open to everybody who is signed in, and this setting holds there too. "
+            + "Off: they read your comments and can watch the videos you uploaded there, under a made-up name. A video can still show who you are. "
+            + "On: they see your name with them. Your picture is not shown there either way. "
+            + "If you switch it off again, they see none of your comments and videos there. "
+            + "The gym's admins and moderators see the same as everybody else.",
+            account,
+            StringComparison.Ordinal);
+
+        Assert.Contains($"<strong>{setting}</strong>", privacy, StringComparison.Ordinal);
+        foreach (var claim in new[]
+        {
+            "that is everybody who is signed in, not only people you share a wall with",
+            "It is another one on every boulder and on every visit",
+            "your videos are shown, and a video can show who you are",
+            "others see none of your comments and videos there",
+            "The gym's admins and moderators see the same names as everybody else",
+            "says \"Someone\" unless you share your info",
+        })
+        {
+            Assert.Contains(claim, privacy, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void ThePrivacyPage_HasThePublicWallsSection_WithWhatVisitorsSee()
     {
         var page = Normalised(Read("Pages", "Privacy.razor"));
