@@ -30,6 +30,9 @@ public partial class PanelLinkTool
     [Inject]
     private IWallPanelService WallPanelService { get; set; } = default!;
 
+    [Inject]
+    private ILogger<PanelLinkTool> Logger { get; set; } = default!;
+
     private bool _loading = true;
     private bool _busy;
     private string? _error;
@@ -154,7 +157,7 @@ public partial class PanelLinkTool
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(ex, Logger, "Linking the holds failed", WallId);
         }
         finally
         {
@@ -174,7 +177,7 @@ public partial class PanelLinkTool
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(ex, Logger, "Breaking the link failed", WallId);
         }
         finally
         {
