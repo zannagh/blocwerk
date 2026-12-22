@@ -79,11 +79,13 @@ public sealed class PasswordCredentialCheck
         var known = user is { IsSuspended: false } && !string.IsNullOrEmpty(user.PasswordHash);
         if (!await lockout.TryCountAsync(known ? user!.Id : Guid.Empty))
         {
-            await FailUncomparedAsync(known, password);
+            // The same work as for a wrong password. A plain wait would not do: many tries at once queue for the processor,
+            // waits do not, and that would show which names have an account.
+            passwords.Verify(DummyPasswordHash, password);
             return new PasswordCheckResult(PasswordCheckOutcome.Failed);
         }
 
-        if (!ComparisonTime.Of(() => passwords.Verify(user!.PasswordHash!, password)))
+        if (!passwords.Verify(user!.PasswordHash!, password))
         {
             return new PasswordCheckResult(PasswordCheckOutcome.Failed);
         }
@@ -169,18 +171,6 @@ public sealed class PasswordCredentialCheck
     // To the millisecond, which is what the web's pending cookie carries.
     private static bool IsSameMoment(DateTimeOffset? one, DateTimeOffset? other) =>
         one?.ToUnixTimeMilliseconds() == other?.ToUnixTimeMilliseconds();
-
-    // A locked account waits as long as a comparison takes. A name without an account spends a hash.
-    private Task FailUncomparedAsync(bool locked, string password)
-    {
-        if (locked)
-        {
-            return ComparisonTime.PassAsync();
-        }
-
-        passwords.Verify(DummyPasswordHash, password);
-        return Task.CompletedTask;
-    }
 
     // Erased accounts are filtered out: the two steps can be separate requests, and an account erased in between must
     // not finish signing in.

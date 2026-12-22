@@ -72,6 +72,56 @@ public sealed class PostgresSignInCountTests
         Assert.Equal(5, outcomes.Count(o => o.Outcome == TotpCheckOutcome.WrongCode));
     }
 
+    [PostgresFact]
+    public async Task ALockoutThatHasPassed_StartsTheCountAgain()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var (user, _) = await AddUserAsync(h, failures: 5, lockedUntil: DateTimeOffset.UtcNow.AddSeconds(-1));
+
+        Assert.Equal(PasswordCheckOutcome.Failed, (await Check(h).CheckPasswordAsync("anna", "wrong")).Outcome);
+
+        Assert.Equal(1, hashes.With(user.PasswordHash!));
+        var after = await ReloadAsync(h, user);
+        Assert.Equal((1, null), (after.FailedAuthCount, after.LockoutUntil));
+    }
+
+    /// <summary>The first one's count reaches the limit until it is compared, so the second may be refused; nobody stays locked.</summary>
+    [PostgresFact]
+    public async Task TwoRightPasswordsAtOnce_AfterFourWrongOnes_LeaveTheAccountOpen()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var (user, _) = await AddUserAsync(h, failures: 4, totpOn: false);
+
+        var both = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(() => Check(h).CheckPasswordAsync("anna", Password))));
+
+        Assert.Contains(both, r => r.Outcome == PasswordCheckOutcome.Passed);
+        var after = await ReloadAsync(h, user);
+        Assert.Equal((0, null), (after.FailedAuthCount, after.LockoutUntil));
+        Assert.Equal(PasswordCheckOutcome.Passed, (await Check(h).CheckPasswordAsync("anna", Password)).Outcome);
+    }
+
+    [PostgresFact]
+    public async Task ClearingWhileAWrongTryLocks_NeverLeavesALockoutWithoutACount()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var (user, _) = await AddUserAsync(h);
+        var lockout = new LoginLockoutService(h.DbContextFactory);
+
+        for (var round = 0; round < 200; round++)
+        {
+            await lockout.ResetAsync(user.Id);
+            for (var i = 0; i < 4; i++)
+            {
+                await lockout.TryCountAsync(user.Id);
+            }
+
+            await Task.WhenAll(Task.Run(() => lockout.ResetAsync(user.Id)), Task.Run(() => lockout.TryCountAsync(user.Id)));
+
+            var after = await ReloadAsync(h, user);
+            Assert.True(after.LockoutUntil is null, $"round {round}: {after.FailedAuthCount} counted, locked until {after.LockoutUntil}");
+        }
+    }
+
     private static async Task<T[]> AtOnceAsync<T>(Func<Task<T>> run) =>
         await Task.WhenAll(Enumerable.Range(0, AtOnce).Select(_ => Task.Run(run)));
 
@@ -84,7 +134,8 @@ public sealed class PostgresSignInCountTests
     private PasswordCredentialCheck Check(WallTestHarness h) => new(
         new PasswordLoginService(h.DbContextFactory, hashes), hashes, new LoginLockoutService(h.DbContextFactory), new TotpService(protection), h.DbContextFactory);
 
-    private async Task<(User User, string Secret)> AddUserAsync(WallTestHarness h, int failures = 0)
+    private async Task<(User User, string Secret)> AddUserAsync(
+        WallTestHarness h, int failures = 0, DateTimeOffset? lockedUntil = null, bool totpOn = true)
     {
         var totp = new TotpService(protection);
         var secret = totp.GenerateSecret();
@@ -93,9 +144,10 @@ public sealed class PostgresSignInCountTests
             Identifier = $"local__{Guid.NewGuid():N}",
             LoginUsername = "anna",
             PasswordHash = hashes.Hash(Password),
-            TotpEnabled = true,
+            TotpEnabled = totpOn,
             TotpSecretProtected = totp.Protect(secret),
             FailedAuthCount = failures,
+            LockoutUntil = lockedUntil,
         };
         await using var db = h.CreateContext();
         db.Users.Add(user);

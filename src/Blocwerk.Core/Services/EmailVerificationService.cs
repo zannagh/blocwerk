@@ -31,7 +31,12 @@ public class EmailVerificationService : IEmailVerificationService
     /// The one answer to a reset code that is wrong, too old or tried too often, and to an address without an account: a
     /// second one would tell which addresses have one. It names the wait for all of them.
     /// </summary>
-    public const string CodeRefused = "That code doesn't work. Check it, or request a new one. After 15 wrong codes within an hour, you have to wait up to an hour.";
+    public const string CodeRefused =
+        "That code doesn't work. Check it, or request a new one. After 15 wrong codes within an hour, it can take an hour or longer until one works again.";
+
+    /// <summary>What a page says when a code's tries are used up, and that a new code may not help at once.</summary>
+    public const string TriesUsedUp =
+        "Too many wrong codes. Request a new one. After 15 wrong codes within an hour, it can take an hour or longer until one works again.";
 
     // A fixed dummy hash, computed once (IPasswordService is a singleton), used only to spend comparable
     // PBKDF2 CPU on the no-live-code path so response time doesn't reveal whether a live code exists.
@@ -159,19 +164,18 @@ public class EmailVerificationService : IEmailVerificationService
 
         if (entry.ExpiresUtc < now)
         {
-            await ComparisonTime.PassAsync(ct);
+            SpendAHash(code);
             return new VerifyResult(DeadCode(purpose, EmailVerificationStatus.Expired));
         }
 
         if (!await TryCountAsync(dbContext, entry, now, ct))
         {
-            // No comparison, so nobody loads the server with refused tries; the wait keeps the answer from coming sooner.
             LimitNotice.Reached(logger, "mailed codes");
-            await ComparisonTime.PassAsync(ct);
+            SpendAHash(code);
             return new VerifyResult(DeadCode(purpose, EmailVerificationStatus.TooManyAttempts));
         }
 
-        if (!ComparisonTime.Of(() => passwordService.Verify(entry.CodeHash, code)))
+        if (!passwordService.Verify(entry.CodeHash, code))
         {
             return new VerifyResult(EmailVerificationStatus.Invalid);
         }

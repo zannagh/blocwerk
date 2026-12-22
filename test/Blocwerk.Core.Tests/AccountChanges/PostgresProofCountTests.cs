@@ -54,7 +54,16 @@ public sealed class PostgresProofCountTests
         using var h = new WallTestHarness(PostgresTestDatabase.Create());
         var (user, _) = await AddUserAsync(h, totpOn: true);
 
-        var refusals = await AtOnceAsync(() => Record.ExceptionAsync(() => Page(h, user).DisableTotpAsync("12")));
+        // Checking a code is over in no time; here it takes long enough for the tries to meet.
+        var slow = Substitute.For<ITotpService>();
+        slow.Unprotect(Arg.Any<string>()).Returns("secret");
+        slow.Verify(Arg.Any<string>(), Arg.Any<string>()).Returns(_ =>
+        {
+            Thread.Sleep(200);
+            return false;
+        });
+
+        var refusals = await AtOnceAsync(() => Record.ExceptionAsync(() => Page(h, user, slow).DisableTotpAsync("12")));
 
         // A checked wrong code answers false; one over the limit is refused with a sentence.
         Assert.Equal(5, refusals.Count(e => e is null));
@@ -82,7 +91,7 @@ public sealed class PostgresProofCountTests
     private static async Task<T[]> AtOnceAsync<T>(Func<Task<T>> run) =>
         await Task.WhenAll(Enumerable.Range(0, AtOnce).Select(_ => Task.Run(run)));
 
-    private CurrentUserService Page(WallTestHarness h, User user)
+    private CurrentUserService Page(WallTestHarness h, User user, ITotpService? totp = null)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext
@@ -94,7 +103,7 @@ public sealed class PostgresProofCountTests
             new BlocwerkSettings(),
             h.DbContextFactory,
             new PasswordLoginService(h.DbContextFactory, hashes),
-            new TotpService(protection),
+            totp ?? new TotpService(protection),
             accessor: accessor,
             throttle: throttle);
     }

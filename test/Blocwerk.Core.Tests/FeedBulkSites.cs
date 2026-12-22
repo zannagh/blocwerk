@@ -147,7 +147,7 @@ internal static class FeedBulkSites
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
         Excluded("Blocwerk.Authentication/Services/CurrentUserService.cs", typeof(User), 2, "User.TotpSecretProtected and TotpEnabled only: the second factor, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Blocwerk.Authentication/Services/PasswordCredentialCheck.cs", typeof(User), 1, "User.TotpLastUsedStep, FailedAuthCount and LockoutUntil only: the authenticator step used last and the count of tries, not among UserProfileFeedMapper's columns and not a feed event"),
-        Excluded("Services/LoginLockoutService.cs", typeof(User), 2, "User.FailedAuthCount and LockoutUntil only: the count of sign-in tries, not among UserProfileFeedMapper's columns and not a feed event"),
+        Excluded("Services/LoginLockoutService.cs", typeof(User), 3, "User.FailedAuthCount and LockoutUntil only: the count of sign-in tries, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/SignOutEverywhereService.cs", typeof(User), 1, "User.SessionsEndedAt only: when the owner ended their browser sessions, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Public/PublicWallNoticeService.cs", typeof(User), 2, "the two moments of the notice about public walls: the person's own, not among UserProfileFeedMapper's columns and not a feed event"),

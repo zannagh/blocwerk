@@ -93,7 +93,7 @@ public sealed class DevicePasswordSignInEndpointTests
 
         await AssertErrorAsync(response, "invalid_grant");
         Assert.NotNull((await host.ReloadAsync(user.Id)).LockoutUntil);
-        Assert.Equal(verifiesBefore, host.Passwords.Verifies);
+        Assert.Equal(verifiesBefore + 1, host.Passwords.Verifies);
     }
 
     [Fact]

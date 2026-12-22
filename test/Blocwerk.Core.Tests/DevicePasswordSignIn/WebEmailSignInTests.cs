@@ -89,8 +89,7 @@ public sealed class WebEmailSignInTests
 
         Assert.Equal(Refused, await SignInAsync(h, typed, "not-the-password", passwords, lockout));
 
-        // A locked account waits as long as a hash takes, without one.
-        Assert.Equal(typed.StartsWith("locked", StringComparison.Ordinal) ? 0 : 1, passwords.Verifies);
+        Assert.Equal(1, passwords.Verifies);
         await lockout.Received(1).TryCountAsync(Arg.Any<Guid>());
     }
 

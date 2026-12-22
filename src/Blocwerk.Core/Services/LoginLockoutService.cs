@@ -60,19 +60,10 @@ public class LoginLockoutService : ILoginLockoutService
     public async Task ResetAsync(Guid userId)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId);
-        if (user is null)
-        {
-            return;
-        }
-
-        if (user.FailedAuthCount == 0 && user.LockoutUntil is null)
-        {
-            return;
-        }
-
-        user.FailedAuthCount = 0;
-        user.LockoutUntil = null;
-        await dbContext.SaveChangesAsync();
+        await dbContext.Users
+            .Where(u => u.Id == userId && (u.FailedAuthCount != 0 || u.LockoutUntil != null))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.FailedAuthCount, 0)
+                .SetProperty(u => u.LockoutUntil, (DateTimeOffset?)null));
     }
 }
