@@ -135,6 +135,8 @@ for (const width of [390, 1280]) {
         // Reset and closed.
         await page.goto(section);
         await expect(rows).toHaveCount(4);
+        // What is unfolded before the page is live folds again when it is.
+        await expect(page.locator('#section-rename')).toBeEnabled();
         await clickUntil(page.getByText('Change this section'), () => expect(button('This section was reset')).toBeVisible(soon));
         await shot('19-change-the-section');
         await clickUntil(button('This section was reset'), () => expect(button('All of them are gone')).toBeVisible(soon));
