@@ -110,3 +110,19 @@ for (const sent of [false, true]) {
         }
     });
 }
+
+test('somebody who has just tapped into the comment box is still in it once the page is live', async ({ page, world }) => {
+    const alpha = world.walls.alpha;
+    await signIn(page, world.users.carol, '/walls');
+    await watch(page);
+    const open = await holdLive(page);
+    await page.goto(`/walls/${alpha.id}/boulders/${alpha.boulder}`);
+    await page.locator('.comment-input').click();
+
+    open();
+    await expect.poll(async () => (await states(page)).some(s => s.live)).toBe(true);
+
+    await expect(page.locator('.comment-input')).toBeFocused();
+    await page.keyboard.type('Now');
+    await expect(page.locator('.comment-input')).toHaveValue('Now');
+});

@@ -1,11 +1,11 @@
 /*
- * Keeps a comment that is being typed while the live page takes the place of the finished HTML. Blazor puts a new, empty
- * box there, and the text would be gone with the old one. The box is found again by its boulder; on another page, or once
- * the comment is sent, the text is forgotten.
+ * Keeps the comment box somebody is in while the live page takes the place of the finished HTML. Blazor puts a new, empty
+ * box there: the text, the cursor and the open keyboard would be gone with the old one. The new box is found by its
+ * boulder; on another page, or once the comment is sent, the old one is forgotten.
  */
 (function () {
     const BOX = '.comment-input';
-    let draft = null;
+    let used = null;
     let lastFocused = null;
 
     function boulderOf(box) {
@@ -13,53 +13,55 @@
         return button ? button.getAttribute('data-bw-boulder') : null;
     }
 
+    function remember(box) {
+        used = { box: box, boulder: boulderOf(box), path: location.pathname };
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
+
     function forget() {
-        draft = null;
+        used = null;
         observer.disconnect();
     }
 
     function carryOver() {
-        if (!draft || draft.box.isConnected) {
+        if (!used || used.box.isConnected) {
             return;
         }
-        if (location.pathname !== draft.path) {
+        if (location.pathname !== used.path) {
             forget();
             return;
         }
 
-        const box = Array.from(document.querySelectorAll(BOX)).find(b => boulderOf(b) === draft.boulder);
+        const old = used.box;
+        const box = Array.from(document.querySelectorAll(BOX)).find(b => boulderOf(b) === used.boulder);
         if (!box) {
             return;
         }
 
-        const hadFocus = lastFocused === draft.box && document.activeElement === document.body;
-        draft.box = box;
+        used.box = box;
         if (box.value) {
             return;
         }
-        box.value = draft.text;
-        if (hadFocus) {
+        box.value = old.value;
+        if (lastFocused === old && document.activeElement === document.body) {
             box.focus({ preventScroll: true });
-            box.setSelectionRange(draft.caret, draft.caret);
+            box.setSelectionRange(old.selectionStart, old.selectionEnd);
         }
     }
 
     const observer = new MutationObserver(carryOver);
 
-    document.addEventListener('focusin', event => { lastFocused = event.target; });
+    function track(event) {
+        if (event.target instanceof Element && event.target.matches(BOX)) {
+            remember(event.target);
+        }
+    }
 
-    document.addEventListener('input', event => {
-        const box = event.target;
-        if (!(box instanceof Element) || !box.matches(BOX)) {
-            return;
-        }
-        if (!box.value) {
-            forget();
-            return;
-        }
-        draft = { box: box, boulder: boulderOf(box), path: location.pathname, text: box.value, caret: box.selectionStart };
-        observer.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('focusin', event => {
+        lastFocused = event.target;
+        track(event);
     });
+    document.addEventListener('input', track);
 
     // Sent: offline-actions.js, whose listener runs first, has read the text by now.
     document.addEventListener('click', event => {
