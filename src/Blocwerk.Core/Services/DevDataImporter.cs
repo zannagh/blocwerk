@@ -62,6 +62,7 @@ public static class DevDataImporter
             await CopyAsync(source.Attempts, target, target.Attempts, logger);
             await CopyAsync(source.BoulderComments, target, target.BoulderComments, logger);
             await CopyAsync(source.GradeProposals, target, target.GradeProposals, logger);
+            await CopyAsync(source.GradeVotes, target, target.GradeVotes, logger);
             await CopyAsync(source.BoulderRatings, target, target.BoulderRatings, logger);
             await CopyAsync(source.BoulderFavorites, target, target.BoulderFavorites, logger);
             await CopyAsync(source.BoulderProjects, target, target.BoulderProjects, logger);

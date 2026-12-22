@@ -45,6 +45,7 @@ public sealed class InBetweenGradesOnWallsTests
         var other = await h.BoulderService.CreateBoulderAsync(h.WallId, "Whole", "6B", [hold]);
         await h.BoulderService.ReviseBoulderAsync(other.Id, null, grade: "V4+/5");
         h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        await h.AttemptService.LogAttemptAsync(other.Id, AttemptType.Send);
         await h.BoulderService.ProposeGradeAsync(other.Id, "6B/6B+");
 
         Assert.Equal(("6B+/6C", "6C/6C+"), await GradesAsync(h, circuit.Id));

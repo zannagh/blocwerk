@@ -36,7 +36,7 @@ public static class DemoWallCopyPlan
     public static readonly IReadOnlySet<Type> Dropped = new HashSet<Type>
     {
         // People and what they write, film or upload: free text names people, clips and photos show them.
-        typeof(BoulderComment), typeof(BetaVideo), typeof(WallImage), typeof(GradeProposal), typeof(BoulderFavorite),
+        typeof(BoulderComment), typeof(BetaVideo), typeof(WallImage), typeof(GradeProposal), typeof(GradeVote), typeof(BoulderFavorite),
         typeof(BoulderProject), typeof(ClimbingSession), typeof(ActivityLogEntry), typeof(WallFormerGuest), typeof(WallAccessRequest),
         typeof(ContentReport),
 

@@ -49,39 +49,27 @@ internal static class KioskBylineChecks
     }
 
     /// <summary>
-    /// "Proposed by …" of an open grade proposal: the resting tablet names a consenting member and the boulder's own
-    /// creator, and shows anyone else as "A member" with no id; every other viewer sees the name.
+    /// An open grade vote carries no name for anybody but the voter, and only members read it: not the resting tablet, a
+    /// share link or a visitor.
     /// </summary>
     public static async Task ProposalBylinesAsync(WallTestHarness h, DraftViewer viewer)
     {
         var s = await DraftExposureScenario.SeedAsync(h);
         var cora = await ConsentingMemberAsync(h, "cora@test");
-        Guid byCora, byCreator;
         await using (var db = h.CreateContext())
         {
-            Guid Boulder(string name)
-            {
-                var boulder = new Boulder { WallId = s.WallId, Name = name, CreatedByUserId = h.Owner.Id };
-                db.Boulders.Add(boulder);
-                return boulder.Id;
-            }
-
-            (byCora, byCreator) = (Boulder("Cora's pick"), Boulder("Owner's own"));
-            db.GradeProposals.Add(new GradeProposal { BoulderId = s.LiveId, ProposedByUserId = s.Member.Id, ProposedGrade = "6B" });
-            db.GradeProposals.Add(new GradeProposal { BoulderId = byCora, ProposedByUserId = cora.Id, ProposedGrade = "6C" });
-            db.GradeProposals.Add(new GradeProposal { BoulderId = byCreator, ProposedByUserId = h.Owner.Id, ProposedGrade = "7A" });
+            db.GradeVotes.Add(new GradeVote { BoulderId = s.LiveId, UserId = cora.Id, Grade = "6C", FromProposal = true, Against = await db.Boulders.Where(b => b.Id == s.LiveId).Select(b => b.Grade).SingleAsync() });
             await db.SaveChangesAsync();
         }
 
-        var boulders = s.Boulders(viewer);
-        var masks = viewer is DraftViewer.KioskAnonymous or DraftViewer.Visitor;
-        var member = (await boulders.GetActiveProposalAsync(s.LiveId))!;
-        Assert.Equal(masks ? KioskBylines.PlaceholderName : s.Member.Name, member.ProposedBy.Name);
-        Assert.Equal(masks ? Guid.Empty : s.Member.Id, member.ProposedByUserId);
-        Assert.Equal(masks ? Guid.Empty : s.Member.Id, member.ProposedBy.Id);
-        var coraName = viewer == DraftViewer.Visitor ? KioskBylines.PlaceholderName : cora.Name;
-        Assert.Equal(coraName, (await boulders.GetActiveProposalAsync(byCora))!.ProposedBy.Name);
-        Assert.Equal(h.Owner.Name, (await boulders.GetActiveProposalAsync(byCreator))!.ProposedBy.Name);
+        var proposal = await s.Boulders(viewer).GetActiveProposalAsync(s.LiveId);
+        if (viewer is not (DraftViewer.Member or DraftViewer.KioskActAsMember))
+        {
+            Assert.Null(proposal);
+            return;
+        }
+
+        Assert.Equal(("6C", Guid.Empty, BoulderService.AnonymousClimber), (proposal!.ProposedGrade, proposal.ProposedByUserId, proposal.ProposedBy.Name));
     }
 
     private static async Task<(Guid Cora, Guid Member, Guid Created, Guid Erased)> SeedAsync(
