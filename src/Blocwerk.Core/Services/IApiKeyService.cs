@@ -43,6 +43,7 @@ public interface IApiKeyService
     /// <remarks>
     /// <paramref name="allowWrite"/> sets <see cref="ApiKey.AllowWrite"/>: whether the key may change
     /// walls through the machine API (wall-update shape step, capture uploads) on the owner's behalf.
+    /// <paramref name="allowLogging"/> sets <see cref="ApiKey.AllowLogging"/>.
     /// </remarks>
     /// <exception cref="UnauthorizedAccessException">The acting user is not the named user.</exception>
     Task<(ApiKey Key, string Token)> CreateUserKeyAsync(
@@ -51,6 +52,7 @@ public interface IApiKeyService
         string name,
         DateTimeOffset? expiresAt,
         bool allowWrite = false,
+        bool allowLogging = false,
         CancellationToken ct = default);
 
     /// <summary>
@@ -123,6 +125,11 @@ public interface IApiKeyService
         Guid actingUserId,
         bool allowed,
         CancellationToken ct = default);
+
+    /// <summary>Turns <see cref="ApiKey.AllowLogging"/> of a personal key on or off; its owner only.</summary>
+    /// <exception cref="UnauthorizedAccessException">The key belongs to somebody else.</exception>
+    /// <exception cref="InvalidOperationException">No such key, or it is not a personal key made by hand, or it is revoked.</exception>
+    Task SetLoggingAsync(Guid apiKeyId, Guid actingUserId, bool allowed, CancellationToken ct = default);
 
     /// <summary>
     /// Resolves a bearer token to its key, or null when it is unknown, revoked or expired.

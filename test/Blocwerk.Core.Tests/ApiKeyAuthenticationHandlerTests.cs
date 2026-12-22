@@ -188,6 +188,32 @@ public sealed class ApiKeyAuthenticationHandlerTests : IDisposable
     [InlineData(ApiKeyScope.User, false, false)]
     [InlineData(ApiKeyScope.Wall, true, false)]
     [InlineData(ApiKeyScope.Kiosk, true, false)]
+    [InlineData(ApiKeyScope.Installation, true, false)]
+    public async Task LoggingClaim_OnlyOnAPersonalKeyThatAllowsIt(ApiKeyScope scope, bool allowLogging, bool expected)
+    {
+        var key = new ApiKey
+        {
+            Name = "Script",
+            Scope = scope,
+            UserId = user.Id,
+            KeyHash = "hash",
+            Prefix = "bwk_0123",
+            AllowWrite = true,
+            AllowLogging = allowLogging,
+        };
+        apiKeyService.FindActiveAsync(ValidToken, Arg.Any<CancellationToken>()).Returns(key);
+
+        var result = await AuthenticateAsync($"Bearer {ValidToken}");
+
+        Assert.Equal(expected, result.Principal!.MayLogClimbs());
+        Assert.False(result.Principal!.IsDeviceKey());
+    }
+
+    [Theory]
+    [InlineData(ApiKeyScope.User, true, true)]
+    [InlineData(ApiKeyScope.User, false, false)]
+    [InlineData(ApiKeyScope.Wall, true, false)]
+    [InlineData(ApiKeyScope.Kiosk, true, false)]
     public async Task DeviceClaim_OnlyOnAPersonalKeyMadeByADeviceLink(ApiKeyScope scope, bool isDevice, bool expected)
     {
         var key = new ApiKey
