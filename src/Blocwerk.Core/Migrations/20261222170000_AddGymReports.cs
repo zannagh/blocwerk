@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Blocwerk.Core.Migrations;
 
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222150000_AddGymReports")]
+[Migration("20261222170000_AddGymReports")]
 public sealed class AddGymReports : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
