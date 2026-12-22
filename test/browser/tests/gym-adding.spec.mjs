@@ -11,6 +11,8 @@ for (const width of [390, 1280]) {
         test.setTimeout(process.env.BW_PICTURES ? 300000 : 120000);
         const { emptyGym, users } = world;
         const at = `/gyms/${emptyGym}`;
+        // A name of its own: a run that was cut short leaves its section open, and two of one name are refused.
+        const slab = process.env.BW_PICTURES ? 'Slab' : `Slab ${width} ${Date.now()}`;
         const button = (name, within = page) => within.getByRole('button', { name, exact: true });
         const rows = page.locator('.section-boulder');
         const shot = pictures(page, width);
@@ -27,7 +29,8 @@ for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
 
         // The first section.
-        await signIn(page, users.hugo, at);
+        await setSwitch(page, users.hugo, at, false);
+        await page.goto(at);
         const cookies = button('OK');
         await expect(cookies).toBeVisible();
         await clickUntil(cookies, () => expect(cookies).toHaveCount(0, soon));
@@ -36,10 +39,10 @@ for (const width of [390, 1280]) {
         const addSection = page.getByRole('button', { name: /^Add (your first|a) section$/ });
         const name = page.getByLabel('Name of the section');
         await clickUntil(addSection, () => expect(name).toBeVisible(soon));
-        await name.fill('Slab');
+        await name.fill(slab);
         await shot('02-name-of-the-section');
         await button('Add').click();
-        await expect(page.getByRole('heading', { level: 1, name: 'Slab' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: slab })).toBeVisible();
         const section = new URL(page.url()).pathname;
         await shot('03-empty-section');
 
@@ -48,6 +51,13 @@ for (const width of [390, 1280]) {
         await expect(button('Add boulder')).toBeDisabled();
         await shot('04-add', { screen: true });
         await pick('Red', '6A');
+        // Where the form is longer than the screen, the bar lies over it: nothing shows between its ground and the tab bar.
+        const [ground, tap, tabs] = await Promise.all(['.add-bar', '.add-bar .btn-primary', '.bw-tabbar'].map(part => page.locator(part).boundingBox()));
+        if (width === 390) {
+            expect(ground.y + ground.height).toBeGreaterThanOrEqual(tabs.y);
+        }
+
+        expect(tap.y + tap.height, 'the button ends above the tab bar').toBeLessThanOrEqual(tabs.y);
         await shot('05-picked', { screen: true });
         await add('Add boulder', 1);
         await expect(button('Red')).toHaveAttribute('aria-pressed', 'false');
@@ -104,7 +114,7 @@ for (const width of [390, 1280]) {
             }
 
             await button("It's gone").click();
-            await expect(page.getByRole('link', { name: /Archive of Slab$/ })).toBeVisible();
+            await expect(page.getByRole('link', { name: `Archive of ${slab}` })).toBeVisible();
             await expect(button('Bring it back')).toHaveCount(0);
         }
 
@@ -139,7 +149,7 @@ for (const width of [390, 1280]) {
         await setSwitch(page, users.hugo, at, false);
         await page.goto(at);
         await expect(button('Add a section')).toBeVisible();
-        await clickUntil(page.getByText(/^Closed sections/), () => expect(page.getByRole('link', { name: 'Slab' }).first()).toBeVisible(soon));
+        await clickUntil(page.getByText(/^Closed sections/), () => expect(page.getByRole('link', { name: slab }).first()).toBeVisible(soon));
         await shot('23-closed-sections');
     });
 }

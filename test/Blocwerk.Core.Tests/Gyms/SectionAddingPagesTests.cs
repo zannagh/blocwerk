@@ -209,6 +209,7 @@ public sealed class SectionAddingPagesTests
         var asAdmin = await GymPageKit.RenderAsync<GymSettings>(h, w.Owner, $"gyms/{w.GymId}/settings", given, whileOpen: open => open.The<GymClimbersSwitch>().SetAsync(true));
 
         Assert.DoesNotContain("Climbers can add boulders", asModerator.Html, StringComparison.Ordinal);
+        Assert.Contains("can add up to 20 boulders a day", asAdmin.Html, StringComparison.Ordinal);
         Assert.Matches(@"mark any boulder as gone, up to\s+40 a day", asAdmin.Html);
         Assert.True((await GymKit.ServiceAs(h, w.Owner).GetAsync(w.GymId))!.ClimbersAddBoulders);
     }

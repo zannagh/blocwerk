@@ -4,8 +4,9 @@
 .add-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); font-size: 0.9rem; }
 .add-similar { display: grid; gap: 8px; margin: 0 0 8px; padding: 12px; border-radius: var(--r-lg); background: var(--warning-bg); }
 .add-similar p { margin: 0; font-size: 0.9rem; }
-/* In reach of the thumb while the grades scroll under it. */
-.add-bar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); margin: 12px 0 0; }
+/* In reach of the thumb while the grades scroll under it. Its ground reaches the page's edges and the tab bar, so nothing
+   shows through beside or below the button. --bottomnav-h is a little more than the tab bar takes: the ground goes on behind it. */
+.add-bar { position: sticky; bottom: calc(var(--bottomnav-h) - 12px); margin: 4px -16px 0; padding: 8px 16px 16px; background: var(--bg); }
 .add-bar .btn-primary { width: 100%; }
 .add-said { margin: 0 0 8px; padding: 10px 14px; border-radius: var(--r-md); background: var(--success-bg); color: var(--text); font-size: 0.95rem; }
 .add-said:empty { display: none; }

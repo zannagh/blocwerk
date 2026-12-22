@@ -22,7 +22,7 @@ public static class SectionLimits
     public const int Videos = 5;
 
     /// <summary>Boulders per person in 24 hours, where a gym lets climbers add them.</summary>
-    public const int Boulders = 10;
+    public const int Boulders = 20;
 
     /// <summary>Boulders one person marks as gone in 24 hours, where a gym lets climbers do that. Counted from the gyms' logs.</summary>
     public const int Archived = 40;
