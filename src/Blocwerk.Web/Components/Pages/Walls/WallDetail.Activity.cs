@@ -8,7 +8,7 @@ using Blocwerk.Web.State.Live;
 namespace Blocwerk.Web.Components.Pages.Walls;
 
 /// <summary>
-/// The wall's activity card, for members only: a share link and a kiosk tablet with nobody picked get "Log in to see"
+/// The wall's activity card, for members only: a share link and a kiosk tablet with nobody picked get "Sign in to see"
 /// (the tablet reads activity per boulder instead). Bylines go through the feed's author rule (<see cref="LeafAuthors"/>),
 /// so an erased or system author reads as Ghost.
 /// </summary>
