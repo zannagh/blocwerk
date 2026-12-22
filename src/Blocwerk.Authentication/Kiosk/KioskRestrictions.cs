@@ -173,7 +173,6 @@ public static class KioskRestrictions
         "/account/logout",
         "/account/totp",
         "/authorize",
-        "/token",
 
         // The REST and media surfaces. These carry their own authorisation, and the wall query
         // filter pins the wall-scoped ones to the kiosk's wall; the offline replay controllers under
@@ -312,6 +311,12 @@ public static class KioskRestrictions
 
         // The live session is the climber's own, on their own device; a shared tablet never shows one.
         "Blocwerk.Web.Components.Pages.Sessions.SessionPage",
+
+        // Choosing one's own home wall: a tablet's Home is always the wall it is registered to.
+        "Blocwerk.Web.Components.Pages.ChooseHome",
+
+        // Adding a past session to the climber's own history: for their own device too, like the live one.
+        "Blocwerk.Web.Components.Pages.Sessions.PastSessionPage",
 
         // The static pages for a signed-out visitor of a public wall: a tablet reads its own wall through its own pages,
         // and is never sent to these (PublicWallRedirect leaves kiosk sessions alone).

@@ -150,6 +150,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("AllowLogging")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AllowWrite")
                         .HasColumnType("boolean");
 
@@ -830,6 +833,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("ActivityId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AddedAfterwards")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AutoClosed")
                         .HasColumnType("boolean");
 
@@ -876,7 +882,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.ToTable("ClimbingSessions", t =>
                         {
-                            t.HasCheckConstraint("CK_ClimbingSessions_WallOrGym", "(\"WallId\" IS NULL) <> (\"GymId\" IS NULL)");
+                            t.HasCheckConstraint("CK_ClimbingSessions_WallOrGym", "NOT (\"WallId\" IS NOT NULL AND \"GymId\" IS NOT NULL)");
                         });
                 });
 
@@ -1715,6 +1721,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("WithoutGym")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ActivityId");
@@ -1727,7 +1736,10 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId", "LoggedAt");
 
-                    b.ToTable("GymAscents");
+                    b.ToTable("GymAscents", t =>
+                        {
+                            t.HasCheckConstraint("CK_GymAscents_WithoutGym", "NOT (\"WithoutGym\" AND \"GymId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
@@ -3314,6 +3326,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("AllowAnonymousKioskSetting")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("AllowInBetweenGrades")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AllowKioskKeyboardShortcuts")
                         .HasColumnType("boolean");
 
@@ -4384,15 +4399,15 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Generation")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PendingDetectionRevision")
+                        .HasColumnType("integer");
+
                     b.Property<byte[]>("Photo")
                         .HasColumnType("bytea");
 
                     b.Property<string>("PhotoContentType")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
-
-                    b.Property<int?>("PendingDetectionRevision")
-                        .HasColumnType("integer");
 
                     b.Property<int>("PhotoRevision")
                         .HasColumnType("integer");

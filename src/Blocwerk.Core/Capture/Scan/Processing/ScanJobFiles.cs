@@ -7,7 +7,8 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
 /// A scan job's files kept in the scan's folder (<c>derived/</c>): a copy of its <c>job.json</c> (the bundle in the capture
-/// store may go with the queue's clean-up, the job's choices must stay for a result uploaded later), and the folder a result
+/// store may go with the queue's clean-up, the job's choices must stay for a result uploaded later; only this copy says who
+/// started the job), and the folder a result
 /// is unpacked into while it is checked or imported.
 /// </summary>
 public sealed class ScanJobFiles(ICaptureFileStore files)

@@ -47,6 +47,25 @@ public class RunnerScanRouteTests
     }
 
     [Fact]
+    public async Task ARunnerAsksForItsOldScans_WithItsKey_AndNotForTooMany()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        await using var host = await RunnerApiTestHost.StartAsync(f);
+        var (_, key) = await f.AddRunnerAsync("pc", walls: h.WallId);
+        var job = await ScanJobSeed.AddAsync(f, h.WallId);
+        var body = JsonSerializer.Serialize(new { scanIds = new[] { job.CaptureId, Guid.NewGuid() } });
+        var tooMany = JsonSerializer.Serialize(new { scanIds = Enumerable.Range(0, 101).Select(_ => Guid.NewGuid()) });
+
+        var answer = await host.PostJsonAsync($"{Api}/scans/waiting", key, body);
+
+        Assert.Equal($"{{\"waiting\":[\"{job.CaptureId}\"]}}", await answer.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await host.PostJsonAsync($"{Api}/scans/waiting", "bwr_wrong", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await host.PostJsonAsync($"{Api}/scans/waiting", key, tooMany)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await host.PostJsonAsync($"{Api}/scans/waiting", key, "{}")).StatusCode);
+    }
+
+    [Fact]
     public async Task ADeliveredZip_IsOfferedToTheImport_AndNotToTheCapturePipeline()
     {
         using var h = new WallTestHarness();

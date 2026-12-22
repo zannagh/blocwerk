@@ -1,0 +1,25 @@
+.session-page { max-width: 640px; margin: 0 auto; padding: 16px; }
+.page-title { margin-bottom: 16px; }
+.session-card {
+    background: var(--bg-surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+    box-shadow: 0 1px 4px var(--shadow-sm);
+}
+.past-label { display: block; margin: 0 0 8px; font-weight: 600; color: var(--text-heading); }
+.past-input {
+    display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-bottom: 18px; padding: 0 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--bg-surface); color: var(--text); font: inherit;
+}
+.past-lengths { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.past-length {
+    flex: 1 1 72px; min-height: 48px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); color: var(--text);
+    font: inherit; font-weight: 600; cursor: pointer;
+}
+.past-length.picked { border-color: var(--accent); background: var(--accent-soft); color: var(--text-heading); }
+.past-banner { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--accent-soft); color: var(--text-heading); font-weight: 600; }
+.session-hint { margin: 10px 0 0; font-size: 0.9rem; color: var(--danger-text); }
+.session-all-walls { display: block; padding: 12px; text-align: center; font-weight: 600; color: var(--accent); }
+.session-end {
+    display: block; width: 100%; min-height: 48px; margin-top: 8px; border: none; border-radius: 12px;
+    background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer;
+}
+.session-end:disabled { opacity: 0.6; cursor: default; }

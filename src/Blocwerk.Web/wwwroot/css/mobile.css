@@ -15,8 +15,8 @@
 
 /* In-text links in hints (e.g. "Wall Settings → panels") in the app's link colour, not the
    browser's default blue. */
-.hint a:not([class]), .capture-scope a { color: var(--accent); font-weight: 600; text-decoration: none; }
-.hint a:not([class]):hover, .capture-scope a:hover { text-decoration: underline; }
+.hint a:not([class]), .member-since a:not([class]), .capture-scope a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.hint a:not([class]):hover, .member-since a:not([class]):hover, .capture-scope a:hover { text-decoration: underline; }
 
 /* The capture form: the "Photos" label sat flush under the paragraph above it. */
 .capture-panel .capture-upload { margin-top: 14px; }

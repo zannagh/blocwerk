@@ -56,6 +56,7 @@ internal static class DemoWallShell
         wall.LinkedHoldWinnerRow = source.LinkedHoldWinnerRow;
         wall.LinkedHoldSyncVersion = source.LinkedHoldSyncVersion;
         wall.GlyphsEnabled = source.GlyphsEnabled;
+        wall.AllowInBetweenGrades = source.AllowInBetweenGrades;
         wall.MarkerSizeMm = source.MarkerSizeMm;
         wall.VolumesHaveFlatSides = source.VolumesHaveFlatSides;
     }

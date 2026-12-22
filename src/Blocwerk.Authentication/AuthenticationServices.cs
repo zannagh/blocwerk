@@ -1,4 +1,3 @@
-using System.Text;
 using Blocwerk.Authentication.Apple;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Endpoints;
@@ -13,7 +12,6 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.TopLogger;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -22,7 +20,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Blocwerk.Authentication;
 
@@ -62,7 +59,6 @@ public static class AuthenticationServices
         // Web Sign in with Apple; off (button hidden, routes fall back) until the APPLE_SIGNIN_* variables are set.
         app.AddAppleWebSignIn();
         app.Services.AddSingleton<ISecurityTokenHandler, JwtTokenHandler>();
-        app.Services.AddSingleton<IRefreshTokenHandler, RefreshTokenHandler>();
 
         app.Services.AddScoped<AuthenticationStateProvider, CookieAuthenticationStateProvider>();
         app.Services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -140,19 +136,6 @@ public static class AuthenticationServices
                 // gate that keeps an API key off the browser's surface — lives in ApiKeySurface.
                 options.ForwardDefaultSelector = ApiKeySurface.SelectScheme;
             })
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    LogValidationExceptions = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration.JwtKey)),
-                    ValidateIssuer = true,
-                    ValidIssuer = configuration.Server.JwtIssuer,
-                    ValidateAudience = false,
-                };
-            })
             .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
             {
                 options.LoginPath = "/account/login";
@@ -207,7 +190,7 @@ public static class AuthenticationServices
         // A bare [Authorize] must never be satisfiable by an API-key principal. That is done
         // by the assertion inside BuildHumanPolicy, NOT by naming schemes on the policy: a
         // policy that names schemes also challenges every one of them, so a signed-out human
-        // got the JWT handler's bare 401 instead of the cookie handler's redirect to the
+        // got another handler's bare 401 instead of the cookie handler's redirect to the
         // login page. See BuildHumanPolicy for the full reasoning.
         options.DefaultPolicy = BuildHumanPolicy(new AuthorizationPolicyBuilder());
 
@@ -224,6 +207,7 @@ public static class AuthenticationServices
         options.AddPolicy(BlocwerkPolicies.WallSync, DeviceKeyPolicies.BuildWallSync(new AuthorizationPolicyBuilder()));
         options.AddPolicy(BlocwerkPolicies.PublicRead, DeviceKeyPolicies.BuildPublicRead(new AuthorizationPolicyBuilder()));
         options.AddPolicy(BlocwerkPolicies.DeviceApiKey, DeviceKeyPolicies.BuildDeviceApiKey(new AuthorizationPolicyBuilder()));
+        options.AddPolicy(BlocwerkPolicies.LoggingApiKey, DeviceKeyPolicies.BuildLoggingApiKey(new AuthorizationPolicyBuilder()));
         options.AddPolicy(BlocwerkPolicies.AppAdmin, BuildAppAdminPolicy(new AuthorizationPolicyBuilder()));
     }
 
@@ -258,12 +242,12 @@ public static class AuthenticationServices
     }
 
     /// <summary>
-    /// A signed-in human: cookie for the Blazor app, JWT for the token callers. The API key is
+    /// A signed-in human: the cookie of the Blazor app. The API key is
     /// excluded by the assertion, not by a scheme list.
     /// </summary>
     /// <remarks>
     /// Deliberately names NO authentication schemes. A policy that names schemes challenges all of
-    /// them on failure, so a signed-out visitor to an [Authorize] Blazor page got the JWT handler's
+    /// them on failure, so a signed-out visitor to an [Authorize] Blazor page got another handler's
     /// bare 401 rather than the cookie handler's 302 to /account/login. With no schemes named,
     /// both authentication and challenge run through the app's default "BlocwerkPolicy" forwarder,
     /// which redirects — and nothing is lost on the security side: <see cref="ApiKeySurface"/>
@@ -315,7 +299,7 @@ public static class AuthenticationServices
     /// <remarks>
     /// Names no schemes, for the same reason as <see cref="BuildHumanPolicy"/>: an anonymous
     /// viewer arriving without a share token must be redirected to the login page, and a policy
-    /// that names schemes would challenge the JWT handler too and answer with a bare 401. The
+    /// that names schemes would challenge those too and answer with a bare 401. The
     /// API-key rejection lives in <see cref="WallGalleryImageHandler"/>, not in a scheme list.
     /// </remarks>
     public static AuthorizationPolicy BuildGalleryImagePolicy(AuthorizationPolicyBuilder policy)

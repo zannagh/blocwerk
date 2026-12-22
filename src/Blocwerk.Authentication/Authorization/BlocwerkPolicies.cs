@@ -23,7 +23,7 @@ public static class BlocwerkPolicies
     public const string InstallationApiKey = "InstallationApiKey";
 
     /// <summary>
-    /// A signed-in human (cookie or JWT) OR a PERSONAL API key (<c>User</c> scope, no wall) with
+    /// A signed-in human (cookie) OR a PERSONAL API key (<c>User</c> scope, no wall) with
     /// <c>AllowWrite</c>, standing in for its owner. Never satisfied by a wall, kiosk or installation key,
     /// nor by a personal key without write access. For routes whose service
     /// already decides per wall from the acting user, so the key meets exactly the cookie user's checks.
@@ -56,6 +56,12 @@ public static class BlocwerkPolicies
     /// offline client's own-data routes. Never satisfied by a cookie, a plain personal key or any other key.
     /// </summary>
     public const string DeviceApiKey = "DeviceApiKey";
+
+    /// <summary>
+    /// A linked device key, or a personal key its owner allowed to log climbs (<c>ApiKey.AllowLogging</c>): finding a gym,
+    /// the caller's own climbs there and in no gym, and adding a past session. Never satisfied by any other key or a cookie.
+    /// </summary>
+    public const string LoggingApiKey = "LoggingApiKey";
 
     /// <summary>
     /// Guards the app-wide administration area: a signed-in user whose role is
