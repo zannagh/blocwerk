@@ -27,7 +27,7 @@ public class GymPrivacyTextTests
     [InlineData("all members can get one when you join the wall or start a session on it yourself, and the setters of a boulder when you comment on it, send it or add a video to it")]
     [InlineData("It stops being public when it is taken out of the gym, or when the gym is hidden or deleted")]
     [InlineData("until it is used, taken back or has run out")]
-    [InlineData("A suggestion you take back is deleted about a day after you made it")]
+    [InlineData("A suggestion you take back is deleted within about an hour, but not before it is a day old: until then it counts towards how many you can make in a day.")]
     [InlineData("The admins of the walls it works for see it with your name. If it is shared, admins of other walls see it too.")]
     [InlineData("A short fingerprint of each downloaded photo stays")]
     [InlineData("The days the account was made and deleted stay on it")]

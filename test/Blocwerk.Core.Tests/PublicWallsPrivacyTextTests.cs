@@ -57,7 +57,8 @@ public class PublicWallsPrivacyTextTests
         foreach (var claim in new[]
         {
             "It is off until you turn it on, also if you share your info on public walls",
-            "We store what you chose, and whether it was ever on. So far it changes nothing that others see of you",
+            "We store what you chose, and whether it was ever on. It is for gyms with boulders of their own, which no gym here has yet. "
+            + "Once one has, your name stands with your comments and videos there if you switched it on.",
         })
         {
             Assert.Contains(claim, privacy, StringComparison.Ordinal);
