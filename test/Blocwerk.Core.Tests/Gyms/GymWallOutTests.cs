@@ -76,6 +76,26 @@ public sealed class GymWallOutTests
         Assert.Equal(1, await read.ActivityLog.IgnoreQueryFilters().CountAsync(a => a.Type == ActivityType.WallMadePrivate));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhoAddedAWall_KeepsIt_AndTakesItOut_AfterTheirRoleInTheGymEnded(bool removed)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var (gymId, gymOwner) = await GymKit.GymAsync(h, "Blockhaus", (h.Owner, GymRole.Moderator));
+        await GymKit.PutWallIntoAsync(h, gymId);
+
+        await GymKit.ServiceAs(h, removed ? gymOwner : h.Owner).RemoveMemberAsync(gymId, h.Owner.Id);
+
+        Assert.DoesNotContain(h.Owner.Id, (await GymKit.RolesAsync(h, gymId)).Select(r => r.UserId));
+        Assert.Equal(new GymWallState(gymId, "Blockhaus", true), await ServiceAs(h, h.Owner).StateAsync(h.WallId));
+        await ServiceAs(h, h.Owner).TakeOutAsync(h.WallId);
+        await using var db = h.CreateContext();
+        var wall = await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId);
+        Assert.Equal((h.Owner.Id, (Guid?)null), (wall.OwnerId, wall.GymId));
+    }
+
     [Fact]
     public async Task NobodyElse_TakesItOut_NorReadsTheSetting()
     {

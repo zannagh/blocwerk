@@ -273,9 +273,9 @@ public sealed class PublicSharingSettingTests
             ["src/Blocwerk.Core/Capture/CaptureActingUser.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
             ["src/Blocwerk.Web/State/RedetectActingUser.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
             ["src/Blocwerk.Web/Endpoints/DevOwnerCurrentUserService.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
-            ["src/Blocwerk.Core/Feed/Social/UserProfileFeedMapper.cs"] = ["nameof(User.SharesInfoOnPublicWalls),"],
+            ["src/Blocwerk.Core/Feed/Social/UserProfileFeedMapper.cs"] = ["nameof(User.SharesInfoOnPublicWalls), nameof(User.TimeZoneId),"],
             ["src/Blocwerk.Core/Services/AccountDeletionService.Erase.cs"] = ["user.SharesInfoOnPublicWalls = false;"],
-            ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoOnPublicWalls)", "user.SharesInfoOnPublicWalls);"],
+            ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoOnPublicWalls,", "user.SharesInfoOnPublicWalls,"],
             ["src/Blocwerk.Web/Controllers/MeProfileController.cs"] =
                 ["if (patch.SharesInfoOnPublicWalls is { } shares)", "await currentUser.SetSharesInfoOnPublicWallsAsync(shares);"],
             ["src/Blocwerk.Web/Controllers/ProfilePatch.cs"] =

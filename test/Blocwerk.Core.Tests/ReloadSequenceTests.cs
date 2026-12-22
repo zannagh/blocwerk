@@ -29,7 +29,7 @@ public class ReloadSequenceTests
             });
 
         Assert.Equal(["activity", "comments"], ran);
-        Assert.Equal("favourites are down", failure);
+        Assert.Equal("favourites are down", failure?.Message);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class ReloadSequenceTests
             });
 
         Assert.Equal(1, ran);
-        Assert.Equal("first", failure);
+        Assert.Equal("first", failure?.Message);
     }
 
     [Fact]

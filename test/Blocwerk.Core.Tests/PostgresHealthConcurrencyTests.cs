@@ -82,14 +82,34 @@ public sealed class PostgresHealthConcurrencyTests
         Assert.False(await db.Activities.AnyAsync(a => a.HealthStart != null || a.Effort != null));
     }
 
-    // The send may find its account already merged away; only what is stored afterwards matters.
+    /// <summary>The one order the race above only now and then runs in: the merge is through before the phone's request starts.</summary>
+    [PostgresFact]
+    public async Task ASendAfterTheMerge_IsRefusedAsNobodys_AndStoresNothing()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync(PostgresTestDatabase.Create());
+        w.After(TimeSpan.FromHours(2));
+        var source = await MeProfileControllerTests.AddUserAsync(w.Harness, "source@test");
+        await w.Health(source).SetOptInAsync(true);
+        var id = await HealthFollowUpTests.AddHealthActivityAsync(w, source, Start, Start.AddMinutes(30));
+        await new AccountMergeService(w.Harness.DbContextFactory, NullLogger<AccountMergeService>.Instance)
+            .MergeUsersAsync(source.Id, w.Harness.Owner.Id);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => w.SendAsync(id, Start, Start.AddMinutes(45), effort: 8, user: source));
+
+        var moved = await w.ActivityAsync(id);
+        Assert.Equal((w.Harness.Owner.Id, null, null), (moved.UserId, moved.HealthStart, moved.Effort));
+    }
+
+    // A send that waited for the merge finds no activity of its own; one that starts after it finds no account and is
+    // refused. Only what is stored afterwards matters.
     private static async Task SendIgnoringTheMergeAsync(SessionHistoryWorld w, Guid id, Entities.User source)
     {
         try
         {
             await w.SendAsync(id, Start, Start.AddMinutes(45), effort: 8, user: source);
         }
-        catch (InvalidOperationException)
+        catch (UnauthorizedAccessException)
         {
         }
     }

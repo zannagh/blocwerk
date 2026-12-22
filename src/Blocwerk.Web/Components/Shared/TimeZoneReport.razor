@@ -1,13 +1,15 @@
 @inject ICurrentUserService CurrentUser
+@inject IApiKeySessionContext ApiKeySession
 @inject IJSRuntime Js
 @inject ILogger<TimeZoneReport> Logger
 @* Shows nothing: tells the server once per visit which time zone this browser is in, so that the person's days start and
-   end where they are. For the person's own devices only, never on a kiosk tablet. *@
+   end where they are. For the person's own devices only, never on a kiosk tablet
+   or in a session signed in with an API key. *@
 
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender || ApiKeySession.IsApiKeySession)
         {
             return;
         }
