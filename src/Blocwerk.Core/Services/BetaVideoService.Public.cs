@@ -67,14 +67,15 @@ public partial class BetaVideoService
     private async Task<IQueryable<BetaVideo>?> SectionVideoAsync(BlocwerkDbContext db, Guid videoId)
     {
         var clip = db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter]).AsNoTracking().Where(v => v.Id == videoId);
-        if (await clip.Select(v => (Guid?)v.BoulderId).FirstOrDefaultAsync() is not { } boulderId
-            || !await GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, Enums.SectionAccess.Read))
+        var reader = db.CurrentUserId;
+        if (await clip.Select(v => new { v.BoulderId, v.UploadedByUserId }).FirstOrDefaultAsync() is not { } found
+            || !await GymClimberAccess.OpenForBoulderAsync(db, found.BoulderId, reader, Enums.SectionAccess.Read))
         {
             return null;
         }
 
-        var section = await sectionNames.MeetAsync(db, boulderId, db.CurrentUserId);
-        return clip.Where(v => section.Authors.Contains(v.UploadedByUserId));
+        // Asked for every piece of a clip: about this one uploader, and without a name.
+        return await Gyms.SectionNames.IsShownAsync(db, found.UploadedByUserId, reader) ? clip.Where(Gyms.SectionNames.WatchedBy(reader)) : clip.Where(v => false);
     }
 
     /// <summary>

@@ -1,6 +1,5 @@
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
-using Blocwerk.Core.Public;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -109,7 +108,7 @@ public sealed partial class PushNotificationService
                 return;
             }
 
-            var recipients = await GradeProposalRecipientsAsync(db, boulder.WallId, boulderId, actorId);
+            var recipients = await GradeProposalRecipientsAsync(db, boulder.WallId, boulderId, actorId, pastBlocks: await IsSectionAsync(db, boulder.WallId));
             if (recipients.Count == 0 || !gradeVotes.TryClaim(boulderId, actorId))
             {
                 return;
@@ -215,16 +214,14 @@ public sealed partial class PushNotificationService
                 return;
             }
 
-            var recipients = await BoulderTargetRecipientsAsync(db, boulderId, actorId);
+            var naming = await NamingAsync(db, boulder.WallId, actorId);
+            var recipients = naming == PushNaming.Silent ? [] : await BoulderTargetRecipientsAsync(db, boulderId, actorId, pastBlocks: naming == PushNaming.Unnamed);
             if (recipients.Count == 0)
             {
                 return;
             }
 
-            // In a gym's section by name only who shares their info; no made-up name, which holds for one reader's visit alone.
-            // Past the wall filter, which leaves every section out.
-            var inSection = await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == boulder.WallId && w.Kind == WallKind.Section);
-            var actor = inSection && !await PublicSharingConsent.SharesAsync(db, actorId) ? FallbackName : await ActorNameAsync(db, actorId);
+            var actor = naming == PushNaming.Unnamed ? FallbackName : await ActorNameAsync(db, actorId);
             var payload = new PushPayload(
                 Title: boulder.Name,
                 Body: bodyBuilder(actor, boulder.Name),
@@ -265,7 +262,7 @@ public sealed partial class PushNotificationService
     /// its creator, excluding the actor and anyone who blocked them — never the whole wall. Empty when the boulder is gone.
     /// Internal so the setter+creator resolution is unit-testable.
     /// </summary>
-    internal static async Task<List<Guid>> BoulderTargetRecipientsAsync(Data.BlocwerkDbContext db, Guid boulderId, Guid actorId)
+    internal static async Task<List<Guid>> BoulderTargetRecipientsAsync(Data.BlocwerkDbContext db, Guid boulderId, Guid actorId, bool pastBlocks = false)
     {
         var creatorId = await db.Boulders
             .Where(b => b.Id == boulderId)
@@ -283,7 +280,7 @@ public sealed partial class PushNotificationService
             .Select(s => s.UserId)
             .ToListAsync();
 
-        var blockers = await db.UserBlocks.Where(b => b.BlockedId == actorId).Select(b => b.BlockerId).ToListAsync();
+        var blockers = pastBlocks ? [] : await db.UserBlocks.Where(b => b.BlockedId == actorId).Select(b => b.BlockerId).ToListAsync();
         return setterIds
             .Append(creatorId.Value)
             .Where(id => id != actorId && !blockers.Contains(id))
@@ -292,7 +289,8 @@ public sealed partial class PushNotificationService
     }
 
     /// <summary>Whoever decides on the grade (<see cref="GradeDeciders"/>), except the proposer and anyone who blocked them.</summary>
-    internal static async Task<List<Guid>> GradeProposalRecipientsAsync(Data.BlocwerkDbContext db, Guid wallId, Guid boulderId, Guid actorId)
+    internal static async Task<List<Guid>> GradeProposalRecipientsAsync(
+        Data.BlocwerkDbContext db, Guid wallId, Guid boulderId, Guid actorId, bool pastBlocks = false)
     {
         var deciders = await GradeDeciders.SettersAsync(db, boulderId);
         if (deciders.Count == 0)
@@ -300,7 +298,7 @@ public sealed partial class PushNotificationService
             deciders = await WallAdminIdsAsync(db, wallId);
         }
 
-        var blockers = await db.UserBlocks.Where(b => b.BlockedId == actorId).Select(b => b.BlockerId).ToListAsync();
+        var blockers = pastBlocks ? [] : await db.UserBlocks.Where(b => b.BlockedId == actorId).Select(b => b.BlockerId).ToListAsync();
         return deciders.Where(id => id != actorId && !blockers.Contains(id)).ToList();
     }
 

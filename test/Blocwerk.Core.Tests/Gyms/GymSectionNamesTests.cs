@@ -6,9 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
-using Blocwerk.Core.Services.Apns;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -103,61 +101,47 @@ public sealed class GymSectionNamesTests
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var people = new List<User>();
+        var second = await SectionKit.BoulderAsync(h, w);
         for (var i = 0; i < 8; i++)
         {
-            people.Add(await PersonAsync(h, $"person-{i}"));
-            await new ClimberKit(h, people[i]).Comments.AddCommentAsync(w.BoulderId, "Nice one");
+            var kit = new ClimberKit(h, await PersonAsync(h, $"person-{i}"));
+            await kit.Comments.AddCommentAsync(w.BoulderId, "Nice one");
+            await kit.Comments.AddCommentAsync(second, "Nice one");
         }
 
-        var reader = await PersonAsync(h, "reader");
-        await using var db = h.CreateContext();
-        db.CurrentUserId = reader.Id;
-        Assert.True(await GymClimberAccess.OpenForBoulderAsync(db, w.BoulderId, reader.Id, SectionAccess.Read));
-        var names = new SectionNames();
+        var reader = new ClimberKit(h, await PersonAsync(h, "reader"));
 
         var here = await NamesAsync(w.BoulderId);
+        Assert.Equal(8, here.Distinct().Count());
         Assert.Equal(here, await NamesAsync(w.BoulderId));
-        Assert.NotEqual(here, await NamesAsync(Guid.NewGuid()));
+        Assert.NotEqual(here, await NamesAsync(second));
 
-        async Task<List<string>> NamesAsync(Guid boulderId)
-        {
-            var cast = await names.MeetAsync(db, boulderId, reader.Id);
-            return people.ConvertAll(p =>
-            {
-                var comment = new BoulderComment { UserId = p.Id, Text = "Nice one" };
-                cast.Show(comment);
-                return comment.User.Name;
-            });
-        }
+        async Task<List<string>> NamesAsync(Guid boulderId) =>
+            (await reader.Comments.GetCommentsAsync(boulderId)).Items.Select(c => c.User.Name).ToList();
     }
 
-    [Theory]
-    [InlineData(true, false, "Someone")]
-    [InlineData(true, true, "Clara Stein")]
-    [InlineData(false, false, "Clara Stein")]
-    public async Task APush_NamesInASectionOnlyWhoShares_AndOnAWallEverybody(bool section, bool shares, string expected)
+    [Fact]
+    public async Task WhoWroteElsewhereOrSet_GetsNoNameHere_ButIsTakenOutOfTheText()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var clara = await PersonAsync(h, "Clara Stein", shares);
-        await using (var db = h.CreateContext())
-        {
-            await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == w.BoulderId).ExecuteUpdateAsync(s => s.SetProperty(b => b.CreatedByUserId, w.Owner.Id));
-            await db.Walls.IgnoreQueryFilters().Where(x => x.Id == w.SectionId && !section).ExecuteUpdateAsync(s => s.SetProperty(x => x.Kind, WallKind.Board));
-            db.PushSubscriptions.Add(new PushSubscription { UserId = w.Owner.Id, Endpoint = "https://push.test/1", P256dh = "k", Auth = "a" });
-            await db.SaveChangesAsync();
-        }
+        var (anna, berta, writer) = (await PersonAsync(h, "Annabel"), await PersonAsync(h, "Berthold"), await PersonAsync(h, "writer"));
+        await new ClimberKit(h, anna).Comments.AddCommentAsync(await SectionKit.BoulderAsync(h, w), "Nice one");
+        await using var db = h.CreateContext();
+        db.BoulderSetters.Add(new BoulderSetter { BoulderId = w.BoulderId, UserId = berta.Id });
+        await db.SaveChangesAsync();
+        await new ClimberKit(h, writer).Comments.AddCommentAsync(w.BoulderId, "Annabel and Berthold flashed it");
 
-        var queue = new PushSendQueue();
-        var vapid = new VapidOptions { Subject = "mailto:a@b.c", PublicKey = "pub", PrivateKey = "priv" };
-        var push = new PushNotificationService(h.RootContextFactory, queue, vapid, new ApnsSendQueue(), new ApnsOptions(), NullLogger<PushNotificationService>.Instance);
-        await push.NotifyCommentAsync(w.BoulderId, clara.Id);
-        await push.NotifyBetaAsync(w.BoulderId, clara.Id);
+        var reader = await PersonAsync(h, "reader");
+        var text = Assert.Single((await new ClimberKit(h, reader).Comments.GetCommentsAsync(w.BoulderId)).Items).Text;
+        Assert.DoesNotContain("Annabel", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Berthold", text, StringComparison.OrdinalIgnoreCase);
 
-        var sent = await SentAsync(queue);
-        Assert.Contains($"{expected} commented", sent[0], StringComparison.Ordinal);
-        Assert.Contains($"{expected} added a beta video", sent[1], StringComparison.Ordinal);
+        db.CurrentUserId = reader.Id;
+        Assert.True(await GymClimberAccess.OpenForBoulderAsync(db, w.BoulderId, reader.Id, SectionAccess.Read));
+        var cast = await new SectionNames().MeetAsync(db, w.BoulderId, reader.Id);
+        Assert.Contains(writer.Id, cast.Authors);
+        Assert.DoesNotContain(anna.Id, cast.Authors);
     }
 
     [Fact]
@@ -184,28 +168,7 @@ public sealed class GymSectionNamesTests
         Assert.Equal(known, found);
     }
 
-    private static async Task<List<string>> SentAsync(PushSendQueue queue)
-    {
-        var sent = new List<string>();
-        using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
-        try
-        {
-            await foreach (var job in queue.ReadAllAsync(stop.Token))
-            {
-                sent.Add(job.PayloadJson);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Everything queued has been read.
-        }
-
-        return sent;
-    }
-
-    private static (Guid Id, string Name) Uploader(BetaVideoInfo clip) => (clip.UploadedByUserId, clip.UploaderName);
-
-    private static async Task<User> PersonAsync(WallTestHarness h, string name, bool shares = false)
+    internal static async Task<User> PersonAsync(WallTestHarness h, string name, bool shares = false)
     {
         var person = await GymKit.AccountAsync(h, name);
         await using var db = h.CreateContext();
@@ -213,11 +176,14 @@ public sealed class GymSectionNamesTests
         return person;
     }
 
+    private static (Guid Id, string Name) Uploader(BetaVideoInfo clip) => (clip.UploadedByUserId, clip.UploaderName);
+
     private static async Task<ClimberKit> WriteAsync(WallTestHarness h, User who, Guid boulderId, string text)
     {
         var kit = new ClimberKit(h, who);
         await kit.Comments.AddCommentAsync(boulderId, text);
         await kit.AddVideoAsync(boulderId);
+        await ClimberKit.ConvertedAsync(h);
         return kit;
     }
 }

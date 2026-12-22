@@ -287,7 +287,8 @@ public partial class BetaVideoService : IBetaVideoService
                 // The cast says who is left out, blocks included.
                 var section = await sectionNames.MeetAsync(db, boulderId, db.CurrentUserId);
                 var clips = await ProjectAsync(db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter])
-                    .Where(v => v.BoulderId == boulderId && section.Authors.Contains(v.UploadedByUserId)));
+                    .Where(v => v.BoulderId == boulderId && section.Authors.Contains(v.UploadedByUserId))
+                    .Where(Gyms.SectionNames.WatchedBy(db.CurrentUserId)));
                 return clips.ConvertAll(section.Show);
             }
 
