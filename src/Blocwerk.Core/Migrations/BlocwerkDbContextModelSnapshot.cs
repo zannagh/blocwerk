@@ -327,6 +327,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("ClientRequestId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Laps")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
@@ -472,6 +475,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<bool>("KickboardFootholdsOn")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("LapGrades")
+                        .HasColumnType("text");
 
                     b.Property<string>("Name")
                         .IsRequired()
