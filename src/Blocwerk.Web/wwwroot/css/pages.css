@@ -3883,6 +3883,8 @@ a.wall-update-link, a.wall-inventory-link {
     line-height: 1.5;
 }
 
+.delete-account-page .delete-account-warning + .delete-account-list { margin-top: 10px; }
+
 /* A link that looks like a button: a block of its own, or it covers the text above it. */
 .delete-account-page a.btn-secondary { display: block; box-sizing: border-box; margin-top: 12px; text-align: center; text-decoration: none; }
 

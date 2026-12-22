@@ -13,10 +13,13 @@ for (const width of WIDTHS) {
         // The page draws itself again once it is live, and a link that has just been replaced measures 0 everywhere: such a
         // reading is none, so read again.
         await expect(async () => {
-            const gap = await link.evaluate(a => (a.isConnected
-                ? a.getBoundingClientRect().top - a.previousElementSibling.getBoundingClientRect().bottom : null));
-            expect(gap).not.toBeNull();
-            expect(gap).toBeGreaterThanOrEqual(8);
+            const gaps = await link.evaluate(a => {
+                const above = e => e.getBoundingClientRect().top - e.previousElementSibling.getBoundingClientRect().bottom;
+                return a.isConnected ? { link: above(a), walls: above(a.parentElement.querySelector('ul')) } : null;
+            });
+            expect(gaps).not.toBeNull();
+            expect(gaps.link).toBeGreaterThanOrEqual(8);
+            expect(gaps.walls, 'the walls to hand over, below the red box').toBeGreaterThanOrEqual(8);
         }).toPass({ timeout: 10000 });
     });
 }
