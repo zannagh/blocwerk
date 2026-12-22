@@ -90,6 +90,7 @@ public static class CaptureServices
         services.AddScoped<Replay.ICapturePackageService, Replay.CapturePackageService>();
         services.AddScoped<Scan.IWallScanService, Scan.WallScanService>();
         services.AddScoped<Scan.Processing.IWallScanProcessService, Scan.Processing.WallScanProcessService>();
+        services.AddScoped<Scan.Progress.IScanProgressService, Scan.Progress.ScanProgressService>();
         services.AddScoped<Scan.Processing.ScanResultImporter>();
         services.AddSingleton<Scan.Processing.ScanResultHandoff>();
         services.AddHostedService<Scan.Processing.ScanResultImportWorker>();

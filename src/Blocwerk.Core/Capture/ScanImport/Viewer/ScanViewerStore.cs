@@ -5,6 +5,7 @@ using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,7 +28,7 @@ internal static class ScanViewerStore
     /// <param name="ct">Cancellation.</param>
     /// <returns>The replaced files' stored names.</returns>
     /// <exception cref="ScanViewerUpdateClosedException">The update is no longer open.</exception>
-    /// <exception cref="InvalidOperationException">The rows could not be saved.</exception>
+    /// <exception cref="UserFacingException">The rows could not be saved.</exception>
     public static async Task<List<string>> ReplaceAsync(BlocwerkDbContext db, List<object> rows, Guid sessionId, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -59,7 +60,7 @@ internal static class ScanViewerStore
         }
         catch (DbUpdateException ex)
         {
-            throw new InvalidOperationException("The scan's zoom data could not be saved.", ex);
+            throw new UserFacingException("The scan's zoom data could not be saved.", ex);
         }
 
         var unreferenced = await SharedCaptureFiles.UnreferencedScanFilesAsync(db, replaced, ct);

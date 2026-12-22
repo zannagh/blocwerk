@@ -18,6 +18,9 @@ public sealed partial class WallRefreshProcessor
     /// <summary>How long a run may wait for the user before it is discarded.</summary>
     public static readonly TimeSpan IdleLimit = TimeSpan.FromHours(24);
 
+    /// <summary>Why such a run ended; it tells it from one a person discarded.</summary>
+    internal const string IdleDiscard = "Discarded after a day without activity.";
+
     public async Task<int> DiscardStaleAsync(DateTimeOffset now, CancellationToken ct)
     {
         List<WallRefresh> stale;
@@ -63,7 +66,7 @@ public sealed partial class WallRefreshProcessor
                 r =>
                 {
                     r.Status = WallRefreshStatus.Discarded;
-                    r.Error = "Discarded after a day without activity.";
+                    r.Error = IdleDiscard;
                     r.CompletedAt = DateTimeOffset.UtcNow;
                 },
                 ct);
