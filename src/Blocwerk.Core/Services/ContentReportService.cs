@@ -73,7 +73,7 @@ public sealed partial class ContentReportService(
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Report {ReportId} filed on {Kind} {TargetId} of wall {WallId}", report.Id, report.TargetKind, report.TargetId, report.WallId);
 
-        await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user, ct);
+        await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user);
         return report;
     }
 
@@ -116,9 +116,11 @@ public sealed partial class ContentReportService(
         return note is { Length: > ContentReport.NoteMaxLength } ? throw new UserFacingException(NoteTooLongMessage) : note;
     }
 
-    private async Task NotifyAsync(BlocwerkDbContext db, ContentReport report, List<Guid> wallAdmins, User reporter, CancellationToken ct)
+    // Takes no cancellation: the report is stored, and sending it again tells nobody (it is open already). So the admins
+    // hear of it also when the reporter's connection breaks off here.
+    private async Task NotifyAsync(BlocwerkDbContext db, ContentReport report, List<Guid> wallAdmins, User reporter)
     {
-        var appAdmins = await AppAdminIdsAsync(db, ct);
+        var appAdmins = await AppAdminIdsAsync(db, CancellationToken.None);
         var toWall = wallAdmins.Where(id => id != reporter.Id && id != report.TargetUserId).ToList();
         var toApp = appAdmins.Where(id => id != reporter.Id && id != report.TargetUserId && !toWall.Contains(id)).ToList();
         if (push is not null)
@@ -128,8 +130,8 @@ public sealed partial class ContentReportService(
 
         if (mail is { IsConfigured: true })
         {
-            var wallName = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == report.WallId).Select(w => w.Name).FirstOrDefaultAsync(ct);
-            await ContentReportMail.SendAsync(mail, report, wallName ?? string.Empty, reporter.Name, logger, ct);
+            var wallName = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == report.WallId).Select(w => w.Name).FirstOrDefaultAsync();
+            await ContentReportMail.SendAsync(mail, report, wallName ?? string.Empty, reporter.Name, logger);
         }
     }
 }

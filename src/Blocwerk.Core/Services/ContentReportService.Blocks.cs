@@ -58,7 +58,7 @@ public sealed partial class ContentReportService
 
         if (!noticed)
         {
-            await NotifyAsync(db, report, [], user, ct);
+            await NotifyAsync(db, report, [], user);
         }
 
         return report;
