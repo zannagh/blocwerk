@@ -24,6 +24,9 @@ public static class SectionLimits
     /// <summary>Boulders per person in 24 hours, where a gym lets climbers add them.</summary>
     public const int Boulders = 10;
 
+    /// <summary>Boulders one person marks as gone in 24 hours, where a gym lets climbers do that. Counted from the gyms' logs.</summary>
+    public const int Archived = 20;
+
     /// <summary>What somebody at the limit reads.</summary>
     public const string Message = "That's a lot for one day. Please go on tomorrow.";
 
@@ -58,6 +61,20 @@ public static class SectionLimits
 
         var gymId = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == sectionId).Select(w => w.GymId).FirstAsync(ct);
         if (!await GymClimberAccess.RunsGymAsync(db, gymId!.Value, userId, ct))
+        {
+            throw new UserFacingException(Message);
+        }
+    }
+
+    /// <summary>Refuses a climber who marked <see cref="Archived"/> boulders as gone already. Bringing one back makes no room.</summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="userId">The person, who does not run the gym.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <exception cref="UserFacingException">They are at the limit.</exception>
+    public static async Task EnsureRoomToArchiveAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct = default)
+    {
+        var since = DateTimeOffset.UtcNow.AddDays(-1);
+        if (await db.GymLog.CountAsync(e => e.ActorId == userId && e.Type == GymLogType.BoulderArchived && e.Timestamp >= since, ct) >= Archived)
         {
             throw new UserFacingException(Message);
         }

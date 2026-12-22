@@ -41,6 +41,12 @@ public interface IGymService
     /// <summary>Changes a gym; its admins only.</summary>
     Task<GymView> UpdateAsync(Guid gymId, GymDraft draft, CancellationToken ct = default);
 
+    /// <summary>
+    /// Lets climbers add boulders to the gym's sections, change their own and mark any as gone, or leaves that to the gym's people
+    /// again. Admins of the gym only, not an app admin; with an audit entry.
+    /// </summary>
+    Task SetClimbersAddBouldersAsync(Guid gymId, bool allowed, CancellationToken ct = default);
+
     /// <summary>The gym's walls the caller may read: all for its maintainers, otherwise the public ones and those they are a member of.</summary>
     Task<IReadOnlyList<GymWallView>> WallsAsync(Guid gymId, CancellationToken ct = default);
 
