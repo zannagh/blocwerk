@@ -42,6 +42,7 @@ internal static class AccountMergeRules
         ["GradeProposal.ProposedByUserId"] = Moved,
         ["Gym.OwnerId"] = Moved,
         ["GymAscent.UserId"] = Moved,
+        ["GymInvitation.InvitedById"] = Moved,
         ["GymLogEntry.ActorId"] = "left: the gym log is only written so far, nothing reads who did it",
         ["GymLogEntry.SubjectUserId"] = "left: the gym log is only written so far, nothing reads whom it is about",
         ["GymMember.UserId"] = "moved, unless the target has the same: the higher role stays",
