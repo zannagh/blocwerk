@@ -24,6 +24,9 @@ public partial class SectionBoulderPage : IAsyncDisposable
     private string? error;
     private GradeVotes? votes;
     private SectionBoulderLogs? logs;
+    private BoulderComments? comments;
+    private BoulderBetaVideos? clips;
+    private Guid readerId;
     private DotNetObjectReference<SectionBoulderPage>? self;
 
     /// <summary>Gets or sets the gym of the route.</summary>
@@ -47,7 +50,13 @@ public partial class SectionBoulderPage : IAsyncDisposable
     private IJSRuntime Js { get; set; } = null!;
 
     [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
     private ILogger<SectionBoulderPage> Logger { get; set; } = null!;
+
+    /// <summary>Gets what the page shows, or null.</summary>
+    internal SectionBoulderDetail? Shown => detail;
 
     private string SectionHref => SectionPage.Href(GymId, detail!.SectionId) + (detail.Boulder.IsArchived ? "?archive=true" : null);
 
@@ -83,7 +92,11 @@ public partial class SectionBoulderPage : IAsyncDisposable
         try
         {
             await ReloadAsync();
-            await Task.WhenAll(votes?.ReloadAsync() ?? Task.CompletedTask, logs?.ReloadAsync() ?? Task.CompletedTask);
+            await Task.WhenAll(
+                votes?.ReloadAsync() ?? Task.CompletedTask,
+                logs?.ReloadAsync() ?? Task.CompletedTask,
+                comments?.ReloadAsync() ?? Task.CompletedTask,
+                clips?.ReloadAsync() ?? Task.CompletedTask);
         }
         catch (Exception ex)
         {
@@ -135,6 +148,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
+        var asked = (GymId, BoulderId);
         (detail, error, loading) = (null, null, true);
         try
         {
@@ -146,7 +160,11 @@ public partial class SectionBoulderPage : IAsyncDisposable
             detail = null;
         }
 
-        loading = false;
+        // After a change of address the read for the new one says when it is done.
+        if (asked == (GymId, BoulderId))
+        {
+            loading = false;
+        }
     }
 
     /// <inheritdoc/>
@@ -171,17 +189,29 @@ public partial class SectionBoulderPage : IAsyncDisposable
 
     private async Task ReloadAsync()
     {
+        var asked = (GymId, BoulderId);
         var found = await Boulders.GetAsync(BoulderId);
+        if (asked != (GymId, BoulderId))
+        {
+            return;
+        }
+
         if (found?.GymId != GymId)
         {
             detail = null;
             return;
         }
 
-        preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
-        rating = await Feedback.GetRatingAsync(BoulderId);
-        detail = found;
+        var reader = await CurrentUser.GetCurrentUserAsync();
+        var stars = await Feedback.GetRatingAsync(found.Boulder.Id);
+        if (asked == (GymId, BoulderId))
+        {
+            (readerId, preferFont, rating, detail) = (reader.Id, reader.PreferFontGrades, stars, found);
+        }
     }
+
+    // As on a wall: whoever reported it is led away from it.
+    private void LeaveReported() => Navigation.NavigateTo(SectionHref);
 
     // Without a log there is no vote on the grade.
     private Task LogDeletedAsync() => votes?.ReloadAsync() ?? Task.CompletedTask;

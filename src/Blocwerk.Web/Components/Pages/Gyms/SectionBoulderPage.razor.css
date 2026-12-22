@@ -3,3 +3,4 @@
 .boulder-head .boulder-grade { font-size: 1.1rem; white-space: nowrap; }
 .boulder-facts { margin: 6px 0 16px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .boulder-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); margin: 0 0 16px; font-size: 0.9rem; }
+.boulder-head ::deep .content-menu { flex: none; }

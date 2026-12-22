@@ -42,6 +42,13 @@ public sealed partial class PushNotificationService
         return clipNobodySees || await db.Users.AnyAsync(u => u.Id == actorId && u.SharedInfoInGymsBefore) ? PushNaming.Silent : PushNaming.Unnamed;
     }
 
+    // The page of a boulder: in a gym's section it is the gym's, and the section is no wall one could open.
+    private static async Task<string> BoulderUrlAsync(BlocwerkDbContext db, Guid wallId, Guid boulderId)
+    {
+        var gymId = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.Kind == WallKind.Section).Select(w => w.GymId).FirstOrDefaultAsync();
+        return gymId is { } gym ? $"/gyms/{gym}/boulders/{boulderId}" : $"/walls/{wallId}/boulders/{boulderId}";
+    }
+
     // Past the wall filter, which leaves every section out.
     private static Task<bool> IsSectionAsync(BlocwerkDbContext db, Guid wallId) =>
         db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.Kind == WallKind.Section);

@@ -52,13 +52,24 @@ public sealed class GymSectionTakeBackTests
     [InlineData("comment")]
     [InlineData("video")]
     [InlineData("rating")]
+    [InlineData("vote")]
     public async Task WithTheFeedAttached_OnesOwnGoes_AndSomebodyElsesIsStillRefused(string what)
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         var user = await GymKit.AccountAsync(h, "climber");
         var climber = new ClimberKit(h, user);
-        await climber.Writes(w.BoulderId)[what]();
+        if (what == "vote")
+        {
+            // Only who logged the boulder votes.
+            await climber.Attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
+            await GymSectionGradeTests.As(h, user).CastAsync(w.BoulderId, 1, "6B", seen: null);
+        }
+        else
+        {
+            await climber.Writes(w.BoulderId)[what]();
+        }
+
         var fed = await LastOfTheFeedAsync(h, w.SectionId);
 
         // Past every service, by a save alone: the guard is what refuses, and it leaves no row of the feed either.
@@ -72,7 +83,7 @@ public sealed class GymSectionTakeBackTests
 
         Assert.Equal(fed, await LastOfTheFeedAsync(h, w.SectionId));
 
-        await TakeBackAsync(h, climber, w.BoulderId, what);
+        await (what == "vote" ? GymSectionGradeTests.As(h, user).WithdrawAsync(w.BoulderId, 1) : TakeBackAsync(h, climber, w.BoulderId, what));
 
         await using var db = h.CreateContext();
         Assert.Null(await RowAsync(db, what));
@@ -115,6 +126,7 @@ public sealed class GymSectionTakeBackTests
         "log" => await db.Attempts.IgnoreQueryFilters().SingleOrDefaultAsync(),
         "comment" => await db.BoulderComments.IgnoreQueryFilters().SingleOrDefaultAsync(),
         "video" => await db.BetaVideos.IgnoreQueryFilters().SingleOrDefaultAsync(),
+        "vote" => await db.GradeVotes.IgnoreQueryFilters().SingleOrDefaultAsync(),
         _ => (object?)await db.BoulderRatings.IgnoreQueryFilters().SingleOrDefaultAsync(),
     })!;
 
