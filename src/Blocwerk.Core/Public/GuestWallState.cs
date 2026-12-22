@@ -10,6 +10,7 @@ namespace Blocwerk.Core.Public;
 /// <param name="Credits">Who set which boulder.</param>
 /// <param name="People">Everybody around the wall and whether they are shown.</param>
 /// <param name="Reported">The boulders a report is open about.</param>
+/// <param name="Leaderboard">Whether visitors see the leaderboard.</param>
 public sealed record GuestWallState(PublicSetterCredits Credits, IReadOnlyList<GuestPerson> People, IReadOnlyList<Guid> Reported, bool Leaderboard)
 {
     /// <summary>A hash that differs when a page has to be read again.</summary>

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Blocwerk.Core.Migrations;
 
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222110000_AddWallVisitorsSeeLeaderboard")]
+[Migration("20261222130000_AddWallVisitorsSeeLeaderboard")]
 public sealed class AddWallVisitorsSeeLeaderboard : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) =>
