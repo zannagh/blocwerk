@@ -22,6 +22,7 @@ namespace Blocwerk.Core.Assets.DataDocs;
 /// </param>
 /// <param name="People">The users the document names by byline (<see cref="BuiltDataDocument.People"/>).</param>
 /// <param name="Consented">Those of them it named by their kiosk consent (<see cref="BuiltDataDocument.Consented"/>).</param>
+/// <param name="Withheld">The boulders it leaves out while a report about them is open; null for a document that leaves none out.</param>
 public sealed record StoredDataDocument(
     Guid WallId,
     DocumentAudience Audience,
@@ -32,7 +33,8 @@ public sealed record StoredDataDocument(
     FeedCursor BuildMark,
     FeedCursor Cursor,
     IReadOnlyCollection<Guid> People,
-    IReadOnlyCollection<Guid>? Consented = null)
+    IReadOnlyCollection<Guid>? Consented = null,
+    IReadOnlyCollection<Guid>? Withheld = null)
 {
     /// <summary>What the entry costs the store.</summary>
     public long Size => Json.LongLength + Brotli.LongLength;

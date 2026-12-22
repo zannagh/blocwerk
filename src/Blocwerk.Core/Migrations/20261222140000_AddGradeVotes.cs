@@ -13,7 +13,7 @@ namespace Blocwerk.Core.Migrations;
 /// proposals stay.
 /// </summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222040000_AddGradeVotes")]
+[Migration("20261222140000_AddGradeVotes")]
 public sealed class AddGradeVotes : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

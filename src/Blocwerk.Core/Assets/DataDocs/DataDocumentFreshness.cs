@@ -16,7 +16,8 @@ namespace Blocwerk.Core.Assets.DataDocs;
 /// its build mark (one query on the <c>(WallId, TxId, Seq)</c> index), nor a <c>user.profile</c> row of a person it names
 /// by byline, on any wall (one query on the <c>(EntityId, Kind)</c> index): the wall-wide rename row reaches only the walls
 /// a user belongs to, and a setter who left the wall is still credited on it. A document that names members by their kiosk
-/// consent is stale too once the consent of one of its people changed: consent writes no feed row.
+/// consent is stale too once the consent of one of its people changed: consent writes no feed row. So is one that leaves
+/// out reported boulders once a report was made or decided.
 /// </summary>
 /// <remarks>
 /// The rows are read to the end of the feed, not up to the horizon: a committed row above the horizon already says the
@@ -41,6 +42,11 @@ internal static class DataDocumentFreshness
         var horizon = FeedHorizons.For(db);
         var rows = db.WallChanges.AsNoTracking().Where(c => c.WallId == wallId && kinds.Contains(c.Kind));
         if (await horizon.Between(rows, document.BuildMark.Position, End).AnyAsync(ct))
+        {
+            return false;
+        }
+
+        if (document.Withheld is { } withheld && !(await GuestReports.BouldersAsync(db, wallId, ct)).SetEquals(withheld))
         {
             return false;
         }

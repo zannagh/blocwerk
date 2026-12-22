@@ -37,7 +37,9 @@ public class PhotoPlaceEraserTests
     [Fact]
     public void WhatStandsBehindAJpegsPicture_IsErased_AndItsColourProfileStays()
     {
-        byte[] profile = [0xFF, 0xE2, 0, 18, .. "ICC_PROFILE\0"u8, 1, 1, 5, 6];
+        var colours = IccProfile.Build(("wtpt", IccProfile.Colours));
+        colours.AsSpan(84, 16).Clear(); // Without a checksum there is nothing in it to erase.
+        byte[] profile = [0xFF, 0xE2, 0, (byte)(16 + colours.Length), .. "ICC_PROFILE\0"u8, 1, 1, .. colours];
         byte[] other = [0xFF, 0xEB, 0, 8, .. "a home"u8];
         byte[] picture = [0xFF, 0xD8, .. profile, .. other, .. Pixels.AsSpan(2)];
         byte[] photo = [.. picture, .. "ftypmp42 +48.1+011.5/"u8];

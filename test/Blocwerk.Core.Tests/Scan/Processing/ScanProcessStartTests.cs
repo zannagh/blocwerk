@@ -30,6 +30,7 @@ public class ScanProcessStartTests
         Assert.Equal((jobId, scanId, h.WallId, job.GeometryModelId, Guid.Empty), (document.JobId, document.ScanId, document.WallId, document.ModelId, document.RequestedBy));
         Assert.Equal(h.Owner.Id, new ScanJobFiles(p.Scans.Files).Read(job).RequestedBy);
         Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 1, -2)], document.Photos);
+        Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 1, -2, ScanPhotoPackage.Placed)], new ScanJobFiles(p.Scans.Files).Read(job).Photos);
         using var zip = ZipFile.OpenRead(p.Scans.Files.ResolvePhysicalPath(job.BundlePath)!);
         using var model = new StreamReader(zip.GetEntry(ScanJobDocument.ModelFile)!.Open());
         var modelJson = await model.ReadToEndAsync();

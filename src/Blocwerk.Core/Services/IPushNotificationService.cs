@@ -32,8 +32,9 @@ public interface IPushNotificationService
     /// <summary>
     /// Notifies the boulder's setters + creator (except the actor) of a person's first send/flash. The same person and
     /// boulder again within a day is not announced, so deleting and logging it again says nothing.
+    /// <paramref name="laps"/>: the laps of a circuit, when stated.
     /// </summary>
-    Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash);
+    Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash, int? laps = null);
 
     /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
     Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1);

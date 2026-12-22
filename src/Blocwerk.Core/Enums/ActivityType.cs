@@ -34,6 +34,12 @@ public enum ActivityType
 
     /// <summary>The owner made a public wall private again.</summary>
     WallMadePrivate = 35,
+
+    /// <summary>The owner showed the leaderboard to visitors of the public wall.</summary>
+    VisitorLeaderboardShown = 36,
+
+    /// <summary>The owner hid the leaderboard from visitors again.</summary>
+    VisitorLeaderboardHidden = 37,
     AttemptLogged = 40,
     CommentAdded = 50,
 

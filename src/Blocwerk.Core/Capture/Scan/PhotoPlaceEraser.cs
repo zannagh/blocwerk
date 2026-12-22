@@ -4,9 +4,10 @@
 namespace Blocwerk.Core.Capture.Scan;
 
 /// <summary>
-/// Erases where a scan's photo (HEIC or JPEG) was taken, in place: the file keeps its size, its picture and the camera's EXIF
-/// (the pipeline needs the lens). <see cref="StoredPhotoSanitizer"/> cannot do this: it knows no HEIC, drops the lens and
-/// changes the size, which a scan's manifest fixes. Erased are the GPS block of the EXIF, all XMP, and in a JPEG every segment
+/// Erases where a scan's photo (HEIC or JPEG) was taken, and what can hold a person's name, in place: the file keeps its size,
+/// its picture and the camera's EXIF (the pipeline needs the lens). <see cref="StoredPhotoSanitizer"/> cannot do this: it knows no HEIC, drops the lens and
+/// changes the size, which a scan's manifest fixes. Erased are all of the EXIF but <see cref="ExifKeptTags"/>, all XMP, the colour
+/// profile's texts (<see cref="IccTexts"/>), in a HEIC what <see cref="HeicTexts"/> lists, and in a JPEG every segment
 /// the picture does not need and everything behind the picture (a motion photo's video, a gain map).
 /// <para>
 /// The result replaces the stored photo, so a wrong length in a damaged file must never reach the picture: everything is looked
@@ -16,7 +17,7 @@ namespace Blocwerk.Core.Capture.Scan;
 /// </summary>
 public static class PhotoPlaceEraser
 {
-    /// <summary>Erases the place from <paramref name="file"/>; a second run changes nothing.</summary>
+    /// <summary>Erases the place and the names from <paramref name="file"/>; a second run changes nothing.</summary>
     /// <param name="file">The photo's bytes, changed in place, and only when the result is <see cref="PhotoPlaceResult.Erased"/>.</param>
     /// <returns>What became of it.</returns>
     public static PhotoPlaceResult Erase(byte[] file)

@@ -81,8 +81,10 @@ public sealed partial class GradeVoteService
             return new GradeVoteBlock(
                 lap,
                 tally.SetGrade,
+                Label(tally.SetGrade)?.Label,
                 tally.IsDisputed,
                 tally.Counts().Select(c => new GradeVoteCount(c.Grade, GradeScale.Display(c.Grade, font), c.Count)).ToList(),
+                Label(tally.Leading().FirstOrDefault()?.Grade),
                 Label(own.GetValueOrDefault(lap)),
                 Label(GradeScale.Below(tally.SetGrade, font, inBetween)),
                 Label(GradeScale.Above(tally.SetGrade, font, inBetween)),

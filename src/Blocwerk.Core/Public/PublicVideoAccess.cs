@@ -59,7 +59,9 @@ public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbC
             Take();
         }
 
+        // Withheld while a report about it is open, as on the guest pages.
         if (clip is null
+            || await GuestReports.Open(db, ReportTargetKind.BetaVideo).ContainsAsync(videoId, ct)
             || !await db.WallMembers.AnyAsync(m => m.WallId == clip.WallId && m.UserId == clip.UploadedByUserId, ct)
             || !await PublicSharingConsent.SharesAsync(db, clip.UploadedByUserId, ct)
             || (viewerId is { } viewer && await db.UserBlocks.AnyAsync(

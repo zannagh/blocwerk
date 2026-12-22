@@ -38,8 +38,8 @@ public sealed class GradeVoteNoticeTests
 
         var sent = await SentAsync(queue);
         Assert.Equal(3, sent.Count);
-        Assert.Contains("Someone would grade Slab King 6B.", sent[0], StringComparison.Ordinal);
-        Assert.Contains("Someone would grade 2 laps of Slab King 6C.", sent[2], StringComparison.Ordinal);
+        Assert.Contains("Someone voted 6B for Slab King.", sent[0], StringComparison.Ordinal);
+        Assert.Contains("Someone voted 6C for 2 laps of Slab King.", sent[2], StringComparison.Ordinal);
         Assert.DoesNotContain(sent, json => json.Contains(anna.Name, StringComparison.Ordinal));
     }
 

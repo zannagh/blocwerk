@@ -122,7 +122,7 @@ model.json      the wall's active 3D model (the WallGeometryDocument JSON, as st
 | `jobId`, `scanId`, `wallId` | ids (uuid strings). `scanId` is the package's `scanId` |
 | `mode` | absent in an update job; `create` in a create job, which has no `model`, `options` or `holds` |
 | `model` | the active model at the time of the start; the result must name the same `id` and `sha256`. Absent in a create job |
-| `photos[]` | the package's panel photos chosen for the update: `file` the package name, `name` the file name without folder and extension (unique, compared without case), `col`/`row` the panel ((0, 0) the centre panel, columns right, rows down). May be empty |
+| `photos[]` | the package's panel photos chosen for the update: `file` the photo's numbered name (see "Photo names"), `name` the same without folder and extension (unique), `col`/`row` the panel ((0, 0) the centre panel, columns right, rows down). May be empty |
 | `requestedBy` | always the empty id: who started the job stays on the server, where the import acts as this person. The field stays because older runners refuse a job without it; a runner must not need it |
 | `options.placement` | `markers`, `holds` or `auto`; the server writes `auto`: by markers when `wallMarkers` is true and the model has sheets, by holds otherwise |
 | `options.wallMarkers` | the wall's printed-markers setting |
@@ -136,7 +136,24 @@ The photos are checked against the wall's panels when processing starts: each mu
 and every live panel needs a photo (the update replaces every panel's picture). A package photo may be HEIC or JPEG;
 the server does not convert it. The pipeline writes each photo of the job as JPEG, `photos/<name>.jpg`, into the result.
 
+`photos/<name>.dist` is optional: how far the scan's surface is from the photo's camera. With it a hold found in the photo goes
+straight onto the wall face nearest to the surface it shows. Without it, it goes onto the first face its ray meets, which is
+the wrong one where a face stands in front of the real surface. The file is `BWD1`, the columns and rows (uint16), then one
+distance per cell, row by row from the top left (uint16, wall-model millimetres along the ray, 0 for no surface), all
+little-endian. A file that does not have this form fails the import.
+
 Fields not listed here may appear later; a runner ignores them.
+
+### Photo names
+
+The name a photo was uploaded with can say more than the picture (`Annas_room.HEIC`), so it stays on the server. The runner
+knows a scan's photos by number, in the order of the manifest's `files[]` (other files not counted) and with the extension
+in lower case: the first is `photos/p01.heic`. `job.json`, the file listing, the file route and the manifest the runner gets
+all use these names. The stored files, the stored manifest and the server's own copy of `job.json` (`original` per photo)
+keep the uploaded ones, and messages to people name those. A job started before the numbered names keeps the uploaded names
+in all of these places until it ends.
+
+To run the pipeline by hand on the package as it was uploaded, give its photos the numbered names first.
 
 ## Scan files (runner routes)
 
@@ -145,18 +162,25 @@ The package is not zipped again (a scan is several GB). A runner fetches the fil
 | Route | Answer |
 |---|---|
 | `GET /api/runners/jobs/{jobId}/scan` | JSON: `{ "scanId", "manifestBytes", "manifestSha256", "files": [ { "name", "bytes", "sha256" } ] }`, every package file (`files[]` and `rawFiles[]` of the manifest) |
-| `GET /api/runners/jobs/{jobId}/scan/manifest` | `manifest.json` as uploaded (`application/json`) |
-| `GET /api/runners/jobs/{jobId}/scan/files/{name}` | one file by its package name (`video/seg0-000.mov`, `photos/p01.heic`, …), `application/octet-stream`. `Range: bytes=N-` and `bytes=N-M` answer `206` with `Content-Range`, so a stopped download goes on; `Accept-Ranges: bytes`; `X-Content-SHA256` carries the file's hash as the listing has it (check it over the whole file) |
+| `GET /api/runners/jobs/{jobId}/scan/manifest` | `manifest.json` as uploaded, except that the photos have their numbered names (`application/json`) |
+| `GET /api/runners/jobs/{jobId}/scan/files/{name}` | one file by its name in the listing (`video/seg0-000.mov`, `photos/p01.heic`, …), `application/octet-stream`. `Range: bytes=N-` and `bytes=N-M` answer `206` with `Content-Range`, so a stopped download goes on; `Accept-Ranges: bytes`; `X-Content-SHA256` carries the file's hash as the listing has it (check it over the whole file) |
 
 The server erases where a photo (`photos/`) was taken: its GPS block and XMP, in a JPEG also comments, other text and
-everything behind the picture (a motion photo's video, a gain map). The size and the camera's EXIF stay (with the time, the
-lens and the camera's names); the hash does not. It writes only inside the EXIF and XMP that
-the file's own structure names, and only when everything there fits. Any other photo, or one that is neither JPEG nor HEIC inside,
+everything behind the picture (a motion photo's video, a gain map). Of the EXIF only the
+camera, lens, exposure, time, orientation, size and colour fields stay (`ExifKeptTags`); all other fields are cleared, such
+as names, free text, the program's and the computer's name, the maker's private block and the preview picture. A runner must
+not count on them. Of the colour profile the texts, a screen's make and serial number and the checksum go; everything the
+colours are computed with stays, so the pixels are the same. In a HEIC also go: data items that are no picture (an iPhone's
+photo style data, which says how much of the picture is people), the items' names, descriptions, and boxes the picture does
+not need (a motion photo's video, a maker's own), which become empty `free` boxes. Depth and gain maps in a HEIC stay, and so
+do bytes in its picture data that its index names nowhere: clearing them could cost a damaged file its picture.
+The file's size stays, its hash does not. The server writes only where the file's own structure says such data is, and only
+when everything in it fits. Any other photo, or one that is neither JPEG nor HEIC inside,
 is kept as uploaded but does not leave the server: the job fails (`410`, over) and the scan says which photo it is. For photos the listing's `sha256` therefore differs from the manifest's, and the listing counts.
 Videos and raw streams go out as uploaded.
 
 The same rules as the other job routes: `Authorization: Bearer bwr_…`, the claim token in `X-Blocwerk-Claim`; `404`
-for a job that is not this runner's claim, `410` once the claim was taken away. A name that is not in the manifest is
+for a job that is not this runner's claim, `410` once the claim was taken away. A name that is not in the listing is
 `404`. The routes answer only while the job is claimed or running. A scan has tens of thousands of small files, so these
 three routes have their own rate limits (about 200 calls a second per runner and per address), far above the other job
 routes'; fetch in parallel with a few connections. A listed file missing on the server fails the job (`410`, over).
@@ -186,8 +210,8 @@ poses.json                    when present, its "scanId" must be the job's scanI
 job.json, model.json          optional copies of the job's bundle (a result packed by hand); checked, not stored
 ortho/…                       facet-<id>.jpg per facet, facets-world.json
 photos/…                      photos.json (cameras by photo name) and <name>.jpg for every photo of job.json,
-                              <name> exactly as job.json's "name" (the package photo's name without folder and
-                              extension, same case: IMG_5230.HEIC gives photos/IMG_5230.jpg)
+                              <name> exactly as job.json's "name" (photos/p01.heic gives
+                              photos/p01.jpg)
 place/…                       model.json (the model as placed)
 web/… or mesh/…               mesh.gltf.json, mesh-texture.jpg
 viewer/…                      viewer.json, tiles, cameras, mesh

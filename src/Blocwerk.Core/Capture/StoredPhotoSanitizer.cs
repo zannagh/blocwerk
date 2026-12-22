@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Capture;
 
@@ -61,7 +62,7 @@ public static class StoredPhotoSanitizer
         }
         catch (InvalidDataException)
         {
-            throw new InvalidOperationException(DamagedMessage);
+            throw new UserFacingException(DamagedMessage);
         }
 
         if (orientation is < 2 or > 8)

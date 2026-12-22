@@ -35,7 +35,7 @@ internal static class HeifIndex
             throw Broken("iinf"); // Bytes in use, and the list does not say by what.
         }
 
-        var items = types.Select(t => new HeifItem(t.Type, t.ContentType, places.GetValueOrDefault(t.Id))).ToList();
+        var items = types.Select(t => new HeifItem(t.Type, t.ContentType, places.GetValueOrDefault(t.Id), t.Name)).ToList();
         List<ByteRange> structure = [new(0, ftyp.End), new(meta.Payload - 8, idat?.Payload ?? meta.End)];
         if (idat is { } data)
         {
@@ -45,14 +45,14 @@ internal static class HeifIndex
         return (items, structure);
     }
 
-    private static List<(uint Id, string Type, string ContentType)> Types(byte[] file, HeifBox iinf)
+    private static List<(uint Id, string Type, string ContentType, ByteRange Name)> Types(byte[] file, HeifBox iinf)
     {
         var r = new HeifBoxCursor(file, iinf.Payload);
         var version = r.Read(1);
         r.Skip(3);
         var count = r.Read(version == 0 ? 2 : 4);
         var pos = iinf.Payload + 4 + (version == 0 ? 2 : 4);
-        List<(uint Id, string Type, string ContentType)> types = [];
+        List<(uint Id, string Type, string ContentType, ByteRange Name)> types = [];
         for (var i = 0L; i < count; i++)
         {
             if (types.Count == MaxItems || HeifExifLocator.FindBox(file, pos, iinf.End, "infe") is not { } infe)
@@ -67,7 +67,7 @@ internal static class HeifIndex
         return types;
     }
 
-    private static (uint Id, string Type, string ContentType) TypeOf(byte[] file, HeifBox infe)
+    private static (uint Id, string Type, string ContentType, ByteRange Name) TypeOf(byte[] file, HeifBox infe)
     {
         var version = file[infe.Payload];
         var idAt = infe.Payload + 4;
@@ -82,10 +82,10 @@ internal static class HeifIndex
 
         // Behind the type: the item's name, then a mime item's content type, each with a zero at its end.
         var texts = Encoding.Latin1.GetString(file, typeAt + 4, infe.End - typeAt - 4).Split('\0');
-        return (id, type, type == "mime" && texts.Length > 1 ? texts[1] : string.Empty);
+        return (id, type, type == "mime" && texts.Length > 1 ? texts[1] : string.Empty, new(typeAt + 4, typeAt + 4 + texts[0].Length));
     }
 
-    private static Dictionary<uint, IReadOnlyList<ByteRange>?> Places(byte[] file, HeifBox iloc, HeifBox? idat)
+    private static Dictionary<uint, IReadOnlyList<ByteRange>> Places(byte[] file, HeifBox iloc, HeifBox? idat)
     {
         var r = new HeifBoxCursor(file, iloc.Payload);
         var version = r.Read(1);
@@ -97,13 +97,17 @@ internal static class HeifIndex
             throw Broken("iloc");
         }
 
-        Dictionary<uint, IReadOnlyList<ByteRange>?> places = [];
+        Dictionary<uint, IReadOnlyList<ByteRange>> places = [];
         var total = 0L;
         for (var i = 0L; i < count; i++)
         {
             var id = (uint)r.Read(version < 2 ? 2 : 4);
             var method = version == 0 ? 0 : r.Read(2) & 0xF;
-            var elsewhere = r.Read(2) != 0; // data_reference_index: 0 is this file
+            if (r.Read(2) != 0 || method > 1)
+            {
+                throw Broken("iloc"); // Not simply bytes of this file: then nobody can say where the picture is.
+            }
+
             var baseOffset = r.Read((sizes >> 4) & 0xF);
             var extents = r.Read(2);
             total += extents;
@@ -112,16 +116,16 @@ internal static class HeifIndex
                 throw Broken("iloc");
             }
 
-            var ranges = new List<ByteRange?>();
+            var ranges = new List<ByteRange>();
             for (var k = 0L; k < extents; k++)
             {
                 r.Skip(version == 0 ? 0 : sizes & 0xF);
                 var offset = checked(baseOffset + r.Read(sizes >> 12));
                 var length = r.Read((sizes >> 8) & 0xF);
-                ranges.Add(elsewhere || method > 1 ? null : Range(file, method, idat, offset, length) ?? throw Broken("iloc"));
+                ranges.Add(Range(file, method, idat, offset, length) ?? throw Broken("iloc"));
             }
 
-            if (!places.TryAdd(id, ranges.Contains(null) ? null : ranges.ConvertAll(x => x!.Value)))
+            if (!places.TryAdd(id, ranges))
             {
                 throw Broken("iloc");
             }

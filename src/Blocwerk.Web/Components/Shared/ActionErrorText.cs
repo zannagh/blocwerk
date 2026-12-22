@@ -15,8 +15,16 @@ namespace Blocwerk.Web.Components.Shared;
 /// </summary>
 internal static class ActionErrorText
 {
-    /// <summary>The text to show for <paramref name="ex"/>; <paramref name="failed"/> says what failed, e.g. "Merge failed".</summary>
-    public static string Describe(Exception ex, ILogger logger, string failed, Guid wallId)
+    /// <summary>For a page that still holds what the person did and would lose it on a reload.</summary>
+    public const string TryAgain = "Try again.";
+
+    private const string Reload = "Reload the page and try again.";
+
+    /// <summary>
+    /// The text to show for <paramref name="ex"/>; <paramref name="failed"/> says what failed, e.g. "Merge failed", and
+    /// <paramref name="advice"/> what helps after an unexpected error: never a reload where it would lose something.
+    /// </summary>
+    public static string Describe(Exception ex, ILogger logger, string failed, Guid wallId, string advice = Reload)
     {
         if (IsForThePerson(ex))
         {
@@ -26,7 +34,7 @@ internal static class ActionErrorText
         logger.LogWarning(ex, "{Failed} on wall {WallId}", failed, wallId);
         return ex is UnauthorizedAccessException
             ? $"{failed}: you are not allowed to do this, or you are signed out."
-            : $"{failed}. Reload the page and try again.";
+            : $"{failed}. {advice}";
     }
 
     /// <summary>The types whose message is always a sentence for the person; most derive from no common type.</summary>

@@ -100,7 +100,7 @@ public partial class WallPanelService : IWallPanelService
 
         if (placements.Any(p => p.Col == col && p.Row == row))
         {
-            throw new InvalidOperationException($"A panel already occupies ({col},{row}).");
+            throw new UserFacingException($"A panel already occupies ({col},{row}).");
         }
 
         var neighborSet = Neighbors(col, row).ToHashSet();
@@ -109,7 +109,7 @@ public partial class WallPanelService : IWallPanelService
             .ToList();
         if (adjacentLive.Count == 0)
         {
-            throw new InvalidOperationException(
+            throw new UserFacingException(
                 $"({col},{row}) is not orthogonally adjacent to any live panel.");
         }
 
@@ -434,6 +434,11 @@ public partial class WallPanelService : IWallPanelService
         if (panel is null)
         {
             throw new InvalidOperationException("Panel not found");
+        }
+
+        if (panel.Photo is not null)
+        {
+            throw new InvalidOperationException("This photo is live on the wall and cannot be discarded.");
         }
 
         using var stagedAudience = FeedAudienceScope.Begin(FeedAudience.Setters);
