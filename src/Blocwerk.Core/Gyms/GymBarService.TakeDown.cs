@@ -92,13 +92,15 @@ public sealed partial class GymBarService
         }
 
         await FeedVideoBulk.DeleteAsync(db, clips, logger, ct);
-        db.GymLog.Add(entry(files.Count));
-        await db.SaveChangesAsync(ct);
         foreach (var file in files)
         {
             videoStorage.Delete(file.StoragePath);
             videoStorage.DeleteHlsDirectory(file.Id);
         }
+
+        // Last: an entry that cannot be saved must not leave files behind that no clip points to.
+        db.GymLog.Add(entry(files.Count));
+        await db.SaveChangesAsync(ct);
 
         return files.Count;
     }
