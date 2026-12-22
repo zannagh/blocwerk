@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Migrations;
 
 /// <summary>A gym's log outlives the gym: the foreign key that deleted it along goes.</summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222040000_KeepGymLog")]
+[Migration("20261222160000_KeepGymLog")]
 public sealed class KeepGymLog : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.DropForeignKey("FK_GymLog_Gyms_GymId", "GymLog");
