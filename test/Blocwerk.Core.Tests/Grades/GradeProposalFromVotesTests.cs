@@ -92,6 +92,40 @@ public sealed class GradeProposalFromVotesTests
         Assert.Equal("6B", (await s.BoulderAsync()).Grade);
     }
 
+    [Fact]
+    public async Task OnlyTheVoterSeesWhenTheyVoted_OthersSeeTheDay()
+    {
+        using var h = new WallTestHarness();
+        var s = await GradeVoteScenario.SeedAsync(h, "6A");
+        var climber = await s.ClimberAsync("climber");
+        await s.VoteAsync(climber, "6B");
+        var at = new DateTimeOffset(2026, 12, 20, 19, 42, 7, TimeSpan.Zero);
+        await using (var db = h.CreateContext())
+        {
+            await db.GradeVotes.ExecuteUpdateAsync(v => v.SetProperty(x => x.CreatedAt, at));
+        }
+
+        Assert.Equal(at, (await ProposalAsync(h, climber, s.BoulderId))!.CreatedAt);
+        Assert.Equal(new DateTimeOffset(2026, 12, 20, 0, 0, 0, TimeSpan.Zero), (await ProposalAsync(h, s.Setter, s.BoulderId))!.CreatedAt);
+    }
+
+    [Fact]
+    public async Task ASecondVoterForTheSameGrade_SeesTheirOwnTime_NotTheFirstVoters()
+    {
+        using var h = new WallTestHarness();
+        var s = await GradeVoteScenario.SeedAsync(h, "6A");
+        await s.VoteAsync(await s.ClimberAsync("first"), "6B");
+        var at = new DateTimeOffset(2026, 12, 20, 19, 42, 7, TimeSpan.Zero);
+        await using (var db = h.CreateContext())
+        {
+            await db.GradeVotes.ExecuteUpdateAsync(v => v.SetProperty(x => x.CreatedAt, at));
+        }
+
+        var second = await s.ClimberAsync("second");
+        var vote = await s.VoteAsync(second, "6B");
+        Assert.Equal(vote.CreatedAt, (await ProposalAsync(h, second, s.BoulderId))!.CreatedAt);
+    }
+
     private static Task<GradeProposal?> ProposalAsync(WallTestHarness h, User user, Guid boulderId)
     {
         h.ActingUser = user;

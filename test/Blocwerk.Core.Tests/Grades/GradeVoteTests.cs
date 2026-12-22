@@ -50,6 +50,21 @@ public sealed class GradeVoteTests
         await Assert.ThrowsAsync<UserFacingException>(() => s.VoteAsync(climber, "6A/6A+"));
     }
 
+    [Theory]
+    [InlineData("6A+", "V2", "6A")]
+    [InlineData("7A", "V2", "6A")]
+    [InlineData("6A", "V2", "6A")]
+    [InlineData("5", "V2", "5+")]
+    [InlineData(null, "V2", "5+")]
+    [InlineData("6A+", "5+", "5+")]
+    public async Task AVGradeThatStandsForTwo_IsTheOneNearerToTheSetGrade(string? setGrade, string label, string meant)
+    {
+        using var h = new WallTestHarness();
+        var s = await GradeVoteScenario.SeedAsync(h, setGrade);
+
+        Assert.Equal(meant, (await s.VoteAsync(await s.ClimberAsync("climber"), label)).Grade);
+    }
+
     [Fact]
     public async Task Keeping_ClosesTheDispute_AndANewVoteOpensItAgain_WithAllVotes()
     {

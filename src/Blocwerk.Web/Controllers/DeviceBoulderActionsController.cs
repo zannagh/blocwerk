@@ -232,8 +232,8 @@ public sealed class DeviceBoulderActionsController : ControllerBase
         var proposal = open is null
             ? null
             : new DeviceGradeProposal(open.Id, open.ProposedGrade, open.ProposedByUserId, open.ProposedBy?.Name ?? "Unknown", open.CreatedAt);
-        var mayDecide = await boulders.CanDecideGradeAsync(ctx.Boulder.Id);
-        return new DeviceGradeProposalState(proposal, ctx.Boulder.CreatedByUserId != ctx.Caller.UserId, mayDecide);
+        return new DeviceGradeProposalState(
+            proposal, await boulders.CanProposeGradeAsync(ctx.Boulder.Id), await boulders.CanDecideGradeAsync(ctx.Boulder.Id));
     }
 
     // The caller is a member, the boulder is on this wall: run the action, and map the service's refusals.
