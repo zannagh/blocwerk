@@ -115,6 +115,7 @@ public sealed class GuestRealContentTests
     {
         using var w = await VisitorContentWorld.CreateAsync();
         var now = DateTimeOffset.UtcNow;
+        await GuestKit.ShowCommentsFromAsync(w, now.AddDays(-3));
         await GuestKit.ClimbAsync(w, w.Hidden, now, now);
         await GuestKit.ClimbAsync(w, w.Hidden, now.AddDays(-9), now);
         await GuestKit.ClimbAsync(w, w.Hidden, now.AddDays(-5), now.AddDays(-1));
@@ -241,8 +242,7 @@ public sealed class GuestRealContentTests
 
         var content = await GuestKit.BoulderAsync(w);
 
-        var hidden = content.Comments[0].Author.Name;
-        Assert.Equal($"well done {hidden}, and {GuestTextCleaner.Someone} again", content.Comments[1].Text);
+        Assert.Equal($"well done {GuestTextCleaner.Someone}, and {GuestTextCleaner.Someone} again", content.Comments[1].Text);
         Assert.DoesNotContain(w.Hidden.Id.ToString(), JsonSerializer.Serialize(content), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Theodora", JsonSerializer.Serialize(content), StringComparison.OrdinalIgnoreCase);
     }

@@ -13,14 +13,14 @@ namespace Blocwerk.Core.Public;
 /// </summary>
 public sealed class GuestShownRows
 {
-    /// <summary>Gets the comments on the page.</summary>
-    public List<Guid> Comments { get; } = [];
+    /// <summary>Gets the comments on the page, and those an activity row speaks of.</summary>
+    public HashSet<Guid> Comments { get; } = [];
 
-    /// <summary>Gets the clips on the page.</summary>
-    public List<Guid> Videos { get; } = [];
+    /// <summary>Gets the clips on the page, and those an activity row speaks of.</summary>
+    public HashSet<Guid> Videos { get; } = [];
 
     /// <summary>Gets the activity entries on the page.</summary>
-    public List<Guid> Entries { get; } = [];
+    public HashSet<Guid> Entries { get; } = [];
 
     /// <summary>How many of them may not be shown any more. Three queries at most, whatever the wall's size.</summary>
     /// <param name="db">An ordinary context.</param>

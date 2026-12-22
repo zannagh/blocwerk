@@ -56,7 +56,7 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
     public static async Task<IReadOnlyList<PublicGuestActivity>> ActivityAsync(
         BlocwerkDbContext db, Guid wallId, GuestCast cast, Guid? boulderId, GuestShownRows shown, CancellationToken ct = default)
     {
-        var rows = await Showable(db, wallId, cast, boulderId)
+        var rows = await Showable(db, wallId, cast, boulderId, await GuestStartQuery.ReadAsync(db, ct))
             .OrderByDescending(a => a.Timestamp).ThenBy(a => a.Id)
             .Take(Candidates)
             .Select(a => new
@@ -65,21 +65,24 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
                 Tick = a.Attempt == null ? null : (AttemptType?)a.Attempt.Type, Climbed = a.Attempt == null ? null : (DateTimeOffset?)a.Attempt.Timestamp,
             })
             .ToListAsync(ct);
-        var comments = await CommentTimesAsync(db, rows.Where(a => a.Type == ActivityType.CommentAdded).Select(a => a.BoulderId!.Value).Distinct().ToList(), ct);
+        var comments = await CommentsAsync(db, rows.Where(a => a.Type == ActivityType.CommentAdded).Select(a => a.BoulderId!.Value).Distinct().ToList(), ct);
         var kept = rows
-            .Where(a => a.Type != ActivityType.CommentAdded || comments[(a.BoulderId!.Value, a.UserId)].Any(at => (at - a.Timestamp).Duration() < SameMoment))
+            .Where(a => a.Type != ActivityType.CommentAdded || comments[(a.BoulderId!.Value, a.UserId)].Any(c => IsOf(c.At, a.Timestamp)))
             .Take(ActivityRows)
             .ToList();
-        shown.Entries.AddRange(kept.Select(a => a.Id));
+        shown.Entries.UnionWith(kept.Select(a => a.Id));
+        shown.Comments.UnionWith(kept.Where(a => a.Type == ActivityType.CommentAdded)
+            .SelectMany(a => comments[(a.BoulderId!.Value, a.UserId)].Where(c => IsOf(c.At, a.Timestamp)).Select(c => c.Id)));
+        shown.Videos.UnionWith(await ClipsAsync(db, kept.Where(a => a.Type == ActivityType.BetaVideoUploaded).Select(a => (a.BoulderId!.Value, a.UserId)).ToHashSet(), ct));
         return kept
             .Select(a => new PublicGuestActivity(
                 a.Type, DateOnly.FromDateTime((a.Climbed ?? a.Timestamp).UtcDateTime), cast.Of(a.UserId)!, a.Type == ActivityType.AttemptLogged ? a.Tick : null, a.Boulder, a.Grade))
             .ToList();
     }
 
-    internal static string Name(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
+    private static bool IsOf(DateTimeOffset comment, DateTimeOffset entry) => (comment - entry).Duration() < SameMoment;
 
-    private static IQueryable<ActivityLogEntry> Showable(BlocwerkDbContext db, Guid wallId, GuestCast cast, Guid? boulderId)
+    private static IQueryable<ActivityLogEntry> Showable(BlocwerkDbContext db, Guid wallId, GuestCast cast, Guid? boulderId, DateTimeOffset from)
     {
         var named = cast.Named;
         var madeUp = cast.MadeUp;
@@ -97,24 +100,43 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
                 v.BoulderId == a.BoulderId && v.UploadedByUserId == a.UserId && v.EncodingStatus == BetaVideoEncodingStatus.Ready && !reportedVideos.Contains(v.Id))))
 
             // A climb without its attempt may have been deleted. Of somebody unnamed it shows from the next day on:
-            // otherwise a guest who is watching would know who is at the wall right now.
+            // otherwise a guest who is watching would know who is at the wall right now. Of somebody named it shows if it was
+            // logged since the start moment: before that, sharing did not include climbs.
             .Where(a => a.Type != ActivityType.AttemptLogged || (a.Attempt != null
-                && (named.Contains(a.UserId) || (a.Timestamp < today && a.Attempt.Timestamp < today))));
+                && ((named.Contains(a.UserId) && a.Timestamp >= from) || (madeUp.Contains(a.UserId) && a.Timestamp < today && a.Attempt.Timestamp < today))));
     }
 
-    // When the comments that may be mentioned were written, by boulder and author.
-    private static async Task<ILookup<(Guid Boulder, Guid Author), DateTimeOffset>> CommentTimesAsync(BlocwerkDbContext db, List<Guid> boulders, CancellationToken ct)
+    // The comments that may be mentioned and when they were written, by boulder and author.
+    private static async Task<ILookup<(Guid Boulder, Guid Author), (Guid Id, DateTimeOffset At)>> CommentsAsync(BlocwerkDbContext db, List<Guid> boulders, CancellationToken ct)
     {
         if (boulders.Count == 0)
         {
-            return Enumerable.Empty<DateTimeOffset>().ToLookup(_ => (Guid.Empty, Guid.Empty));
+            return Enumerable.Empty<(Guid Id, DateTimeOffset At)>().ToLookup(_ => (Guid.Empty, Guid.Empty));
         }
 
         var reported = GuestReports.Open(db, ReportTargetKind.Comment);
         return (await db.BoulderComments.AsNoTracking()
                 .Where(c => boulders.Contains(c.BoulderId) && !reported.Contains(c.Id))
-                .Select(c => new { c.BoulderId, c.UserId, c.CreatedAt })
+                .Select(c => new { c.Id, c.BoulderId, c.UserId, c.CreatedAt })
                 .ToListAsync(ct))
-            .ToLookup(c => (c.BoulderId, c.UserId), c => c.CreatedAt);
+            .ToLookup(c => (c.BoulderId, c.UserId), c => (c.Id, c.CreatedAt));
+    }
+
+    // The clips behind the rows about one: an entry does not say which clip it was, so all of that person's on the boulder.
+    private static async Task<IEnumerable<Guid>> ClipsAsync(BlocwerkDbContext db, HashSet<(Guid Boulder, Guid Author)> rows, CancellationToken ct)
+    {
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var boulders = rows.Select(r => r.Boulder).Distinct().ToList();
+        var reported = GuestReports.Open(db, ReportTargetKind.BetaVideo);
+        return (await db.BetaVideos.AsNoTracking()
+                .Where(v => boulders.Contains(v.BoulderId) && v.EncodingStatus == BetaVideoEncodingStatus.Ready && !reported.Contains(v.Id))
+                .Select(v => new { v.Id, v.BoulderId, v.UploadedByUserId })
+                .ToListAsync(ct))
+            .Where(v => rows.Contains((v.BoulderId, v.UploadedByUserId)))
+            .Select(v => v.Id);
     }
 }
