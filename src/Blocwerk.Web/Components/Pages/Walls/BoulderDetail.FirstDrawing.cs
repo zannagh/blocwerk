@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Diagnostics;
 using Blocwerk.Core.Grades;
 using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.State;
@@ -17,8 +18,11 @@ public partial class BoulderDetail
     /// <summary>Longer than this the finished HTML would look ready while its buttons are not: then "Loading..." is drawn.</summary>
     private static readonly TimeSpan LongestHold = TimeSpan.FromSeconds(2);
 
+    // The first boulder's load, until the page is asked for another one: that one never waits for it.
     private Task? _firstLoad;
+    private long _startedAt;
     private bool _holdsFirstDrawing;
+    private CancellationToken _holdEnds;
     private GradeVotesRead? _firstVotes;
 
     [Inject]
@@ -30,7 +34,9 @@ public partial class BoulderDetail
     public override async Task SetParametersAsync(ParameterView parameters)
     {
         // After another boulder there is no HTML of this one to keep: the other would stand under the new address.
-        if (_firstLoad is not null || _holdsFirstDrawing || !RendererInfo.IsInteractive || Turn.LeftJustNow)
+        var holds = _startedAt == 0 && RendererInfo.IsInteractive && !Turn.LeftJustNow;
+        _startedAt = _startedAt == 0 ? Stopwatch.GetTimestamp() : _startedAt;
+        if (!holds)
         {
             await base.SetParametersAsync(parameters);
             return;
@@ -39,6 +45,7 @@ public partial class BoulderDetail
         parameters.SetParameterProperties(this);
         Cache.Changed += OnCacheChanged;
         _holdsFirstDrawing = true;
+        _holdEnds = new CancellationTokenSource(LongestHold).Token;
         _firstLoad = LoadRouteAsync();
         await Task.WhenAny(_firstLoad, Task.Delay(LongestHold));
         _holdsFirstDrawing = false;
@@ -48,18 +55,32 @@ public partial class BoulderDetail
         await base.SetParametersAsync(ParameterView.Empty);
     }
 
-    // With the page's own load, so that the votes are there in the same drawing. Without them the card reads for itself.
+    private Task LoadNextRouteAsync()
+    {
+        _firstLoad = null;
+        _holdsFirstDrawing = false;
+        _holdEnds = default;
+        return LoadRouteAsync();
+    }
+
+    // With the page's own load, so that the votes are there in the same drawing, but never longer than the hold: the page
+    // does not wait for them. Without them the card reads for itself.
     private async Task ReadFirstVotesAsync()
     {
         _firstVotes = null;
-        if (_isAnonymous || _boulder is not { IsDraft: false } boulder)
+        var end = _holdEnds;
+        if (!end.CanBeCanceled || end.IsCancellationRequested || _isAnonymous || _boulder is not { IsDraft: false } boulder)
         {
             return;
         }
 
         try
         {
-            _firstVotes = new GradeVotesRead(boulder.Id, await GradeVoteService.GetAsync(boulder.Id));
+            _firstVotes = new GradeVotesRead(boulder.Id, await GradeVoteService.GetAsync(boulder.Id, end).WaitAsync(end));
+        }
+        catch (OperationCanceledException)
+        {
+            // Too slow for the first drawing.
         }
         catch (Exception ex)
         {

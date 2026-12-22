@@ -709,7 +709,7 @@ else
             _selfRef = DotNetObjectReference.Create(this);
             try
             {
-                await JS.InvokeVoidAsync("blocwerkOfflineActions.registerRefresh", _selfRef);
+                await JS.InvokeVoidAsync("blocwerkOfflineActions.registerRefresh", _selfRef, System.Diagnostics.Stopwatch.GetElapsedTime(_startedAt).TotalMilliseconds);
             }
             catch (Exception)
             {
@@ -1175,7 +1175,7 @@ else
     protected override Task OnParametersSetAsync() =>
         _loadedWallId == WallId && _loadedBoulderId == BoulderId && _loadedShareToken == ShareToken
             ? _firstLoad ?? Task.CompletedTask
-            : LoadRouteAsync();
+            : LoadNextRouteAsync();
 
     private async Task LoadRouteAsync()
     {
@@ -1389,7 +1389,10 @@ else
                     await LoadPanelData();
                 }
 
-                StateHasChanged();
+                if (!_holdsFirstDrawing)
+                {
+                    StateHasChanged();
+                }
             }
             catch (Exception)
             {

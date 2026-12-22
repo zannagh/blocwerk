@@ -20,6 +20,7 @@ public sealed class BoulderPageFirstDrawingTests
     private const string Loading = "Loading...";
     private readonly TaskCompletionSource<RatingInfo> rating = new();
     private readonly IGradeVoteService votes = Substitute.For<IGradeVoteService>();
+    private readonly IBoulderFeedbackService feedback = Substitute.For<IBoulderFeedbackService>();
 
     [Fact]
     public async Task NothingIsDrawn_UntilEverythingIsRead_ThenTheWholePageWithItsVotes()
@@ -49,6 +50,35 @@ public sealed class BoulderPageFirstDrawingTests
         rating.SetResult(new RatingInfo(null, 0, null));
         await page.Root.QuiescenceTask;
         Assert.Contains(page.Name, await page.HtmlAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task VotesThatNeverAnswer_DoNotHoldUpThePage()
+    {
+        await using var page = await OpenAsync(hangingVotes: true);
+        rating.SetResult(new RatingInfo(null, 0, null));
+
+        await Task.Delay(TimeSpan.FromSeconds(3));
+
+        var html = await page.HtmlAsync();
+        Assert.Contains(page.Name, html, StringComparison.Ordinal);
+        Assert.DoesNotContain(Loading, html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(3000)]
+    public async Task AnotherBoulderOnTheSamePage_DoesNotWaitForTheFirst(int after)
+    {
+        await using var page = await OpenAsync();
+        var next = await page.World.BoulderAsync(b => b.Name = "The next one");
+        feedback.GetRatingAsync(next).Returns(new RatingInfo(null, 0, null));
+        await Task.Delay(after);
+
+        await page.Renderer.Dispatcher.InvokeAsync(() => page.Shown.GoTo(next));
+        await Task.Delay(TimeSpan.FromSeconds(1));
+
+        Assert.Contains("The next one", await page.HtmlAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -89,13 +119,15 @@ public sealed class BoulderPageFirstDrawingTests
         });
     }
 
-    private async Task<Page> OpenAsync(bool afterAnother = false)
+    private async Task<Page> OpenAsync(bool afterAnother = false, bool hangingVotes = false)
     {
         var w = await VisitorContentWorld.CreateAsync();
-        var feedback = Substitute.For<IBoulderFeedbackService>();
         feedback.GetRatingAsync(default).ReturnsForAnyArgs(rating.Task);
         votes.GetAsync(default, default).ReturnsForAnyArgs(
-            [new GradeVoteBlock(1, "6A", "6A", false, [], null, null, null, null, CanVote: true, CanDecide: false)]);
+            hangingVotes
+                ? new TaskCompletionSource<IReadOnlyList<GradeVoteBlock>>().Task
+                : Task.FromResult<IReadOnlyList<GradeVoteBlock>>(
+                    [new GradeVoteBlock(1, "6A", "6A", false, [], null, null, null, null, CanVote: true, CanDecide: false)]));
         var styles = Substitute.For<IWallStyleService>();
         styles.GetCatalogAsync(default).ReturnsForAnyArgs(BoulderStyleCatalog.BuiltIn);
         var given = GuestPageRenderTests.Given(w, w.Harness.CurrentUser).AddSingleton(feedback).AddSingleton(votes)
@@ -104,6 +136,7 @@ public sealed class BoulderPageFirstDrawingTests
             .AddSingleton(w.Harness.WallHoldTypes).AddSingleton(w.Harness.BetaVideoService);
         var services = new GuestPageServices(given.BuildServiceProvider());
         var renderer = new InteractiveHtmlRenderer(services);
+        KeptBoulderPage? kept = null;
         var root = await renderer.Dispatcher.InvokeAsync(() =>
         {
             if (afterAnother)
@@ -112,13 +145,14 @@ public sealed class BoulderPageFirstDrawingTests
             }
 
             var route = GuestPageRenderTests.Route(w, w.BoulderId);
-            return renderer.BeginRenderingComponent(typeof(BoulderDetail), ParameterView.FromDictionary(route));
+            route[nameof(KeptBoulderPage.Made)] = (Action<KeptBoulderPage>)(made => kept = made);
+            return renderer.BeginRenderingComponent(typeof(KeptBoulderPage), ParameterView.FromDictionary(route));
         });
         await using var db = w.Harness.CreateContext();
-        return new Page(w, renderer, root, (await db.Boulders.FindAsync(w.BoulderId))!.Name);
+        return new Page(w, renderer, root, kept!, (await db.Boulders.FindAsync(w.BoulderId))!.Name);
     }
 
-    private sealed record Page(VisitorContentWorld World, InteractiveHtmlRenderer Renderer, HtmlRootComponent Root, string Name) : IAsyncDisposable
+    private sealed record Page(VisitorContentWorld World, InteractiveHtmlRenderer Renderer, HtmlRootComponent Root, KeptBoulderPage Shown, string Name) : IAsyncDisposable
     {
         public Task<string> HtmlAsync() => Renderer.Dispatcher.InvokeAsync(Root.ToHtmlString);
 

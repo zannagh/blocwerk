@@ -227,6 +227,8 @@
     <script src="@Assets["js/offline-rejected.js"]"></script>
     <script src="@Assets["js/offline-queue.js"]"></script>
     <script src="@Assets["js/offline-actions.js"]"></script>
+    @* After offline-actions.js: on "Post" that one reads the text first, then this one forgets it. *@
+    <script src="@Assets["js/comment-draft.js"]"></script>
     <script src="@Assets["js/offline-boulder.js"]"></script>
     @* Before blazor-boot.js, which calls it around a resume; maintenance.js calls it before a reload. *@
     <script src="@Assets["js/scroll-keeper.js"]"></script>
