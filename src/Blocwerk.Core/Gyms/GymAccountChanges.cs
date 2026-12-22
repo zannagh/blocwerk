@@ -44,7 +44,7 @@ internal static class GymAccountChanges
         await db.SaveChangesAsync(ct);
         if (db.Database.CurrentTransaction is not null)
         {
-            await GymWallRevocation.ClosedAsync(db, closed, logger);
+            await GymWallRevocation.ClosedAsync(db, closed, logger, ct);
         }
     }
 

@@ -49,6 +49,17 @@
         </div>
     }
 
+    @if (ShowLogging && Key.Scope == ApiKeyScope.User && !Key.IsDevice && StateLabel is null)
+    {
+        <div class="apikey-row-option">
+            <label class="apikey-option-label">
+                <input type="checkbox" @key="loggingRenderNonce" disabled="@Busy" checked="@Key.AllowLogging" @onchange="ToggleLogging" />
+                <span>Log climbs by grade</span>
+            </label>
+            <p class="hint">@LoggingHint</p>
+        </div>
+    }
+
     <div class="apikey-row-actions">
         @if (StateLabel != null)
         {
@@ -68,6 +79,11 @@
 </div>
 
 @code {
+    /// <summary>What the permission to log climbs gives, and what it does not.</summary>
+    public const string LoggingHint =
+        "The key can find gyms, add past sessions, and log, list and delete your own climbs by grade, in a gym or without one; "
+        + "it cannot see other people's climbs or change a gym.";
+
     private bool confirming;
 
     [Parameter]
@@ -91,6 +107,14 @@
     /// <summary>Raised with the key's id and the requested state when the checkbox is flipped.</summary>
     [Parameter]
     public EventCallback<(Guid KeyId, bool Allowed)> OnAnonymousSettingChanged { get; set; }
+
+    /// <summary>Shows the checkbox for logging climbs. Only the personal keys page sets it.</summary>
+    [Parameter]
+    public bool ShowLogging { get; set; }
+
+    /// <summary>Raised with the key's id and the requested state when that checkbox is flipped.</summary>
+    [Parameter]
+    public EventCallback<(Guid KeyId, bool Allowed)> OnLoggingChanged { get; set; }
 
     private bool IsRevoked => Key.RevokedAt.HasValue;
 
@@ -148,6 +172,21 @@
     /// row instead of comparing attributes, so what is rendered is always what the database says.
     /// </remarks>
     private int anonymousRenderNonce;
+
+    /// <summary>As <see cref="anonymousRenderNonce"/>, for the logging checkbox.</summary>
+    private int loggingRenderNonce;
+
+    private async Task ToggleLogging(ChangeEventArgs args)
+    {
+        try
+        {
+            await OnLoggingChanged.InvokeAsync((Key.Id, args.Value is true));
+        }
+        finally
+        {
+            loggingRenderNonce++;
+        }
+    }
 
     private async Task ToggleAnonymousSetting(ChangeEventArgs args)
     {
