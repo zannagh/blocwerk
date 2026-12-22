@@ -26,6 +26,10 @@ internal static class GymAccountChanges
     public static async Task EraseAsync(BlocwerkDbContext db, Guid userId, ILogger logger, CancellationToken ct)
     {
         var closed = new List<(Guid Id, int Generation)>();
+        await GymRoleLock.TakeAsync(
+            db,
+            await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId || g.Members.Any(m => m.UserId == userId)).Select(g => g.Id).ToListAsync(ct),
+            ct);
         foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId).ToListAsync(ct))
         {
             var heir = await db.GymMembers.IgnoreQueryFilters()
