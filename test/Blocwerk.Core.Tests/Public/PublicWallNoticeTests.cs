@@ -192,8 +192,10 @@ public sealed class PublicWallNoticeTests
         await CommentedAsync(w, w.Sharing, "shared", DateTimeOffset.UtcNow.AddDays(-2));
 
         Assert.Single((await GuestKit.BoulderAsync(w)).Comments);
+        Assert.True((await Service(w, w.Sharing).CurrentAsync()) is { Shares: true, LeftOut: false });
         await w.SetSharingAsync(w.Sharing.Id, false);
         Assert.Empty((await GuestKit.BoulderAsync(w)).Comments);
+        Assert.True((await Service(w, w.Sharing).CurrentAsync()) is { Shares: false, LeftOut: true });
     }
 
     /// <summary>The comments of an account that was never told must not become readable by joining one that was.</summary>
@@ -236,13 +238,17 @@ public sealed class PublicWallNoticeTests
     [Fact]
     public void TheCard_SaysTheTruthToEachReader()
     {
-        var first = new PublicWallNotice(["Attic", "Garage"], false, null, DateTimeOffset.UtcNow);
+        var first = new PublicWallNotice(["Attic", "Garage"], false, false, null, DateTimeOffset.UtcNow);
 
         Assert.Equal("Attic & Garage are open to visitors", Web.Components.Shared.PublicWallNoticeCard.Title(first));
         Assert.Contains("the comments you write there from now on", Web.Components.Shared.PublicWallNoticeCard.Text(first), StringComparison.Ordinal);
         Assert.Contains(
             "the comments you wrote there since 3 January 2027",
             Web.Components.Shared.PublicWallNoticeCard.Text(first with { CommentsSince = new DateTimeOffset(2027, 1, 3, 9, 0, 0, TimeSpan.Zero) }),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "visitors see none of your comments",
+            Web.Components.Shared.PublicWallNoticeCard.Text(first with { LeftOut = true }),
             StringComparison.Ordinal);
         var sharer = Web.Components.Shared.PublicWallNoticeCard.Text(first with { Shares = true });
         Assert.Contains("your name, your comments, your videos", sharer, StringComparison.Ordinal);

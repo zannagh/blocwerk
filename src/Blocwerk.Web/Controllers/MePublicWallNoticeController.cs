@@ -28,7 +28,7 @@ public sealed class MePublicWallNoticeController(IPublicWallNoticeService notice
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken ct) =>
         await notices.CurrentAsync(ct) is { } notice
-            ? Ok(new PublicWallNoticeResponse(notice.Walls, notice.Shares, notice.CommentsSince, notice.AsOf))
+            ? Ok(new PublicWallNoticeResponse(notice.Walls, notice.Shares, notice.LeftOut, notice.CommentsSince, notice.AsOf))
             : NoContent();
 
     /// <summary>Marks the notice as seen, once the person has closed it. 204, also when there was none.</summary>

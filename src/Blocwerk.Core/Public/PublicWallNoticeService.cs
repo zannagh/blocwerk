@@ -57,7 +57,7 @@ public sealed class PublicWallNoticeService(
     {
         var now = DateTimeOffset.UtcNow;
         var person = await db.Users.AsNoTracking().Where(u => u.Id == userId)
-            .Select(u => new { Seen = u.PublicWallNoticeSeenAt, First = u.PublicWallNoticeFirstSeenAt }).FirstOrDefaultAsync(ct);
+            .Select(u => new { Seen = u.PublicWallNoticeSeenAt, First = u.PublicWallNoticeFirstSeenAt, u.SharedInfoBefore }).FirstOrDefaultAsync(ct);
         var walls = await db.Walls.AsNoTracking().Flagged()
             .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId))
             .Select(w => new { w.Id, w.Name, Joined = w.Members.Where(m => m.UserId == userId).Select(m => (DateTimeOffset?)m.JoinedAt).FirstOrDefault() })
@@ -76,9 +76,11 @@ public sealed class PublicWallNoticeService(
             return null;
         }
 
+        var shares = await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => u.Id == userId)).AnyAsync(ct);
         return new PublicWallNotice(
             walls.Select(w => w.Name).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
-            await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => u.Id == userId)).AnyAsync(ct),
+            shares,
+            person.SharedInfoBefore && !shares,
             person.First is { } first ? await SinceAsync(db, first, walls.ConvertAll(w => w.Id), ct) : null,
             now);
     }
