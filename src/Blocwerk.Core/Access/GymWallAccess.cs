@@ -26,6 +26,15 @@ public static class GymWallAccess
             .Select(m => (GymRole?)m.Role)
             .FirstOrDefaultAsync(ct);
 
+    /// <summary>The walls <paramref name="userId"/> is an admin of through a gym.</summary>
+    /// <param name="db">Any context; the filters are ignored.</param>
+    /// <param name="userId">The person.</param>
+    /// <returns>The walls' ids, as a query.</returns>
+    public static IQueryable<Guid> AdministeredWalls(BlocwerkDbContext db, Guid userId) =>
+        db.Walls.IgnoreQueryFilters().AsNoTracking()
+            .Where(w => db.GymMembers.IgnoreQueryFilters().Any(m => m.UserId == userId && m.Role == GymRole.Admin && m.GymId == w.GymId))
+            .Select(w => w.Id);
+
     /// <summary>The wall role a person acts with: the higher of their own member row and what their gym role gives.</summary>
     /// <param name="wallRole">Their role as a member of the wall, or null.</param>
     /// <param name="gymRole">Their role in the wall's gym, or null.</param>
