@@ -98,6 +98,9 @@ public sealed partial class GymService
         await using var held = db;
         TermsGuard.EnsureAccepted(user, kiosk);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var gymId = (await WorkingInvitationAsync(db, token, user.Id, ct))?.GymId ?? throw new UserFacingException(InvitationGoneMessage);
+        await GymRoleLock.TakeAsync(db, [gymId], ct);
+        db.ChangeTracker.Clear();
         var invitation = await WorkingInvitationAsync(db, token, user.Id, ct) ?? throw new UserFacingException(InvitationGoneMessage);
         if (Holds(invitation.Gym, user.Id, invitation.Role))
         {

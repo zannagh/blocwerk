@@ -51,6 +51,8 @@ public sealed partial class GymService
     {
         var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
         await using var held = db;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GymRoleLock.TakeAsync(db, [gymId], ct);
         var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: true, ct);
         if (userId == gym.OwnerId || !Enum.IsDefined(role))
         {
@@ -62,6 +64,7 @@ public sealed partial class GymService
         member.Role = role;
         Log(db, gym, user.Id, GymLogType.MemberSet, userId, role.ToString());
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     /// <inheritdoc />
@@ -69,6 +72,8 @@ public sealed partial class GymService
     {
         var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
         await using var held = db;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GymRoleLock.TakeAsync(db, [gymId], ct);
         var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: userId == user.Id ? false : true, ct);
         if (userId == gym.OwnerId)
         {
@@ -76,7 +81,6 @@ public sealed partial class GymService
         }
 
         var member = gym.Members.FirstOrDefault(m => m.UserId == userId) ?? throw new InvalidOperationException(MemberNotFoundMessage);
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         db.GymMembers.Remove(member);
         Log(db, gym, user.Id, GymLogType.MemberRemoved, userId, null);
         await db.SaveChangesAsync(ct);
@@ -89,8 +93,12 @@ public sealed partial class GymService
     /// <inheritdoc />
     public async Task HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default)
     {
-        var (db, gym, admin) = await AsAppAdminAsync(gymId, "Handing a gym over", ct);
+        var (db, _, admin) = await AsAppAdminAsync(gymId, "Handing a gym over", ct);
         await using var held = db;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GymRoleLock.TakeAsync(db, [gymId], ct);
+        db.ChangeTracker.Clear();
+        var gym = await GymForAsync(db, gymId, admin, adminsOnly: true, ct);
         await EnsureLiveAsync(db, newOwnerId, ct);
         if (gym.OwnerId == newOwnerId)
         {
@@ -102,6 +110,7 @@ public sealed partial class GymService
         Grant(db, gym, newOwnerId, GymRole.Admin);
         Log(db, gym, admin, GymLogType.HandedOver, newOwnerId, $"from {former}");
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         logger.LogWarning("Gym {GymId} handed over from {FormerOwnerId} to {OwnerId} by {AdminId}", gymId, former, newOwnerId, admin);
     }
 
@@ -114,6 +123,7 @@ public sealed partial class GymService
         {
             gym.IsHidden = hidden;
             Log(db, gym, admin, hidden ? GymLogType.Hidden : GymLogType.Shown, null, null);
+            await GymWallRevocation.RecordAsync(db, gymId, admin, isPublic: !hidden, ct);
             await SaveAndCloseWallsAsync(db, gymId, ct);
             logger.LogWarning("Gym {GymId} {Change} by {AdminId}", gymId, hidden ? "hidden" : "shown", admin);
         }
@@ -124,6 +134,11 @@ public sealed partial class GymService
     {
         var (db, gym, admin) = await AsAppAdminAsync(gymId, "Deleting a gym", ct);
         await using var held = db;
+
+        if (!gym.IsHidden)
+        {
+            await GymWallRevocation.RecordAsync(db, gymId, admin, isPublic: false, ct);
+        }
 
         // Its walls stay, as home walls of their owners: the database clears their GymId.
         db.Gyms.Remove(gym);

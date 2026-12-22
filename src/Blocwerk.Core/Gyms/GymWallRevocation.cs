@@ -4,6 +4,7 @@
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Contracts.Feed.Payloads;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Feed.Structure;
@@ -26,6 +27,22 @@ internal static class GymWallRevocation
         var rows = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => w.GymId == gymId)
             .Select(w => new { w.Id, w.CurrentGeneration }).ToListAsync(ct);
         return rows.Select(w => (w.Id, w.CurrentGeneration)).ToList();
+    }
+
+    /// <summary>
+    /// Adds the entry to each wall's activity that its owner's own switch would write, for the walls that are public
+    /// through the gym alone: a wall its owner made public stays as it is. The caller saves.
+    /// </summary>
+    public static async Task RecordAsync(BlocwerkDbContext db, Guid gymId, Guid actorId, bool isPublic, CancellationToken ct)
+    {
+        var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);
+        db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
+        {
+            WallId = id,
+            UserId = actorId,
+            Type = isPublic ? ActivityType.WallMadePublic : ActivityType.WallMadePrivate,
+            Timestamp = DateTimeOffset.UtcNow,
+        }));
     }
 
     /// <summary><c>wall.updated</c> on each wall: every viewer, a visitor included, decides their access again.</summary>

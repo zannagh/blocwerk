@@ -36,6 +36,7 @@ internal static class GymAccountChanges
             {
                 gym.IsHidden = true;
                 db.GymLog.Add(new GymLogEntry { GymId = gym.Id, ActorId = GhostUser.Id, Type = GymLogType.Hidden, Details = "owner erased" });
+                await GymWallRevocation.RecordAsync(db, gym.Id, GhostUser.Id, isPublic: false, ct);
                 closed.AddRange(await GymWallRevocation.WallsAsync(db, gym.Id, ct));
             }
         }
@@ -55,6 +56,11 @@ internal static class GymAccountChanges
     /// </summary>
     public static async Task MergeAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
+        await GymRoleLock.TakeAsync(
+            db,
+            await db.Gyms.IgnoreQueryFilters()
+                .Where(g => g.OwnerId == sourceUserId || g.Members.Any(m => m.UserId == sourceUserId || m.UserId == targetUserId))
+                .Select(g => g.Id).ToListAsync());
         var rows = await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == sourceUserId || m.UserId == targetUserId).ToListAsync();
         foreach (var source in rows.Where(m => m.UserId == sourceUserId))
         {
