@@ -42,12 +42,8 @@ internal static class GymLogText
     // The role is kept since a takeover can take many at once: it says what to give back.
     private static string MemberRemoved(GymLogView entry, string who, string whom)
     {
-        if (entry.Who is not null && entry.Who == entry.Whom && entry.Details is null)
-        {
-            return $"{who} gave up their role.";
-        }
-
-        return entry.Details is null ? $"{who} took {whom}'s role away." : $"{who} took {whom}'s role away: {entry.Details.ToLowerInvariant()}.";
+        var said = entry.Who is not null && entry.Who == entry.Whom ? $"{who} gave up their role" : $"{who} took {whom}'s role away";
+        return entry.Details is null ? $"{said}." : $"{said}: {entry.Details.ToLowerInvariant()}.";
     }
 
     // "Admin", "Moderator", or either "by invitation".

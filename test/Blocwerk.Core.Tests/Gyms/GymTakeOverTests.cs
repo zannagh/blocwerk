@@ -177,44 +177,47 @@ public sealed class GymTakeOverTests
         Assert.DoesNotContain("Is this your gym?", own, StringComparison.Ordinal);
     }
 
-    [PostgresFact]
+    [PostgresTheory]
+    [InlineData(true)]
+    [InlineData(false)]
     [Trait("Db", "Postgres")]
-    public async Task ABar_BesideAHandover_NeverLeavesTheNewMaintainerBarred()
+    public async Task ABar_WaitsForAChangeOfRolesUnderWay_AndDecidesAfterIt(bool barredGetsARole)
     {
         using var h = new WallTestHarness(PostgresTestDatabase.Create());
         var w = await SectionKit.WorldAsync(h);
-        var (root, ben) = (await GymKit.AccountAsync(h, "root", appAdmin: true), await GymKit.AccountAsync(h, "ben"));
-        Guid comment;
+        var ben = await GymKit.AccountAsync(h, "ben");
+        var comment = new BoulderComment { BoulderId = w.BoulderId, UserId = ben.Id, Text = "Nice" };
         await using (var db = h.CreateContext())
         {
-            var written = new BoulderComment { BoulderId = w.BoulderId, UserId = ben.Id, Text = "Nice" };
-            db.BoulderComments.Add(written);
+            db.BoulderComments.Add(comment);
             await db.SaveChangesAsync();
-            comment = written.Id;
         }
 
-        // The gym's row is held, so the bar and the handover both start before either ends.
-        await using var blocker = h.CreateContext();
-        await using var hold = await blocker.Database.BeginTransactionAsync();
-        await blocker.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"Gyms\" WHERE \"Id\" = {0} FOR UPDATE", w.GymId);
-        var handover = PostgresMembershipTests.Capture(GymKit.ServiceAs(h, root).HandOverAsync(w.GymId, ben.Id, alone: true));
+        // A change of roles in the middle: it holds the gym as every such change does, and nobody else sees it yet.
+        await using var change = h.CreateContext();
+        await using var underWay = await change.Database.BeginTransactionAsync();
+        await GymRoleLock.TakeAsync(change, [w.GymId]);
+        if (barredGetsARole)
+        {
+            change.GymMembers.Add(new GymMember { GymId = w.GymId, UserId = ben.Id, Role = GymRole.Moderator });
+            await change.SaveChangesAsync();
+        }
+        else
+        {
+            await change.GymMembers.IgnoreQueryFilters().Where(m => m.GymId == w.GymId && m.UserId == w.Owner.Id).ExecuteDeleteAsync();
+        }
+
+        var bar = PostgresMembershipTests.Capture(GymBarTests.BarsAs(h, w.Owner).BarAsync(w.GymId, ReportTargetKind.Comment, comment.Id));
         await using (var watcher = h.CreateContext())
         {
-            await PostgresMembershipTests.WaitForLockWaitersAsync(watcher, 1, handover);
+            await PostgresMembershipTests.WaitForLockWaitersAsync(watcher, 1, bar);
         }
 
-        var bar = PostgresMembershipTests.Capture(GymBarTests.BarsAs(h, w.Owner).BarAsync(w.GymId, ReportTargetKind.Comment, comment));
-        await using (var watcher = h.CreateContext())
-        {
-            await PostgresMembershipTests.WaitForLockWaitersAsync(watcher, 2, handover, bar);
-        }
+        await underWay.CommitAsync();
 
-        await hold.RollbackAsync();
-        Assert.Null(await handover);
-        await bar;
-
+        // Nobody with a role is barred, and nobody bars who just lost theirs.
+        Assert.IsType(barredGetsARole ? typeof(UserFacingException) : typeof(UnauthorizedAccessException), await bar);
         await using var after = h.CreateContext();
         Assert.False(await after.GymBars.IgnoreQueryFilters().AnyAsync());
-        Assert.Equal([(ben.Id, GymRole.Admin)], await GymKit.RolesAsync(h, w.GymId));
     }
 }
