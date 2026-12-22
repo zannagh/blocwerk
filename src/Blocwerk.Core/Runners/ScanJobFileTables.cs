@@ -37,7 +37,7 @@ internal sealed class ScanJobFileTables
     /// <summary>The scan's files by name; empty when it has no stored manifest.</summary>
     /// <param name="scanId">The scan.</param>
     /// <param name="loadManifestJson">Reads the stored manifest, when the list is not kept.</param>
-    /// <param name="storedHashes">The SHA-256 of files that are no longer as the manifest lists them, by name.</param>
+    /// <param name="storedHashes">The SHA-256 of files that are no longer as the manifest lists them, by name; throws when the files must not be sent.</param>
     /// <returns>The files.</returns>
     public async Task<IReadOnlyDictionary<string, ScanFileEntry>> GetAsync(
         Guid scanId,

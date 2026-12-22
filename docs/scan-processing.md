@@ -148,8 +148,10 @@ The package is not zipped again (a scan is several GB). A runner fetches the fil
 | `GET /api/runners/jobs/{jobId}/scan/manifest` | `manifest.json` as uploaded (`application/json`) |
 | `GET /api/runners/jobs/{jobId}/scan/files/{name}` | one file by its package name (`video/seg0-000.mov`, `photos/p01.heic`, …), `application/octet-stream`. `Range: bytes=N-` and `bytes=N-M` answer `206` with `Content-Range`, so a stopped download goes on; `Accept-Ranges: bytes`; `X-Content-SHA256` carries the file's hash as the listing has it (check it over the whole file) |
 
-The server erases where a photo (`photos/`) was taken: its GPS block, XMP and comments. The size stays, so does the
-camera's EXIF; the hash does not. For photos the listing's `sha256` therefore differs from the manifest's, and the listing counts.
+The server erases where a photo (`photos/`) was taken: its GPS block and XMP, in a JPEG also comments, other text and
+everything behind the picture (a motion photo's video, a gain map). The size and the camera's EXIF stay (with the time, the
+lens and the camera's names); the hash does not. A photo that cannot be read to the end, or is neither JPEG nor HEIC inside,
+is kept as uploaded but does not leave the server: the job fails (`410`, over) and the scan says which photo it is. For photos the listing's `sha256` therefore differs from the manifest's, and the listing counts.
 Videos and raw streams go out as uploaded.
 
 The same rules as the other job routes: `Authorization: Bearer bwr_…`, the claim token in `X-Blocwerk-Claim`; `404`
@@ -162,6 +164,10 @@ A claim may run 14 hours (`RUNNERS__SCANMAXHOURS`, 1-168), plus the upload windo
 for every kind. The scan's line follows the job ("Processing: the 3D runner is processing the scan (dense)"); a runner
 that gives the job back puts the scan back to "waiting". A delivered result is imported in the background; if that is
 lost in a restart, the sweep offers it again.
+
+`POST /api/runners/scans/waiting` with `{ "scanIds": [ … ] }` (at most 100) answers `{ "waiting": [ … ] }`: those of the
+scans that a job is waiting or running for, on any runner. A runner asks before it removes what an earlier job left on
+its machine; when it cannot ask, it removes nothing.
 
 The runner routes refuse an address that sent 20 unknown or revoked keys within a minute with 429 before they look a key up,
 so the high limits of these routes cannot be used to drive database lookups. The file list of a running job's scan is
