@@ -1,6 +1,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Helpers;
@@ -215,7 +216,8 @@ public partial class ProgressionService : IProgressionService
                 .Where(a => a.UserId == userId && a.LoggedAt >= cutoff.AddDays(-RatingWindowDays))
                 .ToListAsync();
             var ratingGym = GymAscentStats.SendScores(gymAscents.Where(a => a.LoggedAt >= now.AddDays(-RatingWindowDays)));
-            var boulderScore = CalculateBoulderScore(ratingAttempts, ratingAscents, ratingGym);
+            var disputes = await GradeDisputes.LoadAsync(db, attempts);
+            var boulderScore = CalculateBoulderScore(ratingAttempts, disputes, ratingAscents, ratingGym);
             var boulderGrade = GradeScoring.ScoreToGrade(boulderScore);
 
             var hangboard = await db.HangboardSessions
@@ -232,7 +234,7 @@ public partial class ProgressionService : IProgressionService
 
             // Boulder is a rolling rating per bucket (smooth, continuous); training and volume are
             // per-period sums. Reuses the rows already loaded above.
-            var buckets = BuildBuckets(groupBy, cutoff, attempts, ascents, gymAscents, hangboard, pullups, activities, length);
+            var buckets = BuildBuckets(groupBy, cutoff, attempts, disputes, ascents, gymAscents, hangboard, pullups, activities, length);
 
             return new UserProgression(boulderScore, boulderGrade, trainingScore, windowDays, groupBy, buckets);
         }
@@ -734,6 +736,7 @@ public partial class ProgressionService : IProgressionService
                 .Where(a => a.WallId == wallId)
                 .ToListAsync();
 
+            var disputes = await GradeDisputes.LoadAsync(db, wallAttempts);
             var attemptsByUser = wallAttempts
                 .GroupBy(a => a.UserId)
                 .ToDictionary(g => g.Key, g => g.ToList());
@@ -749,7 +752,7 @@ public partial class ProgressionService : IProgressionService
 
                 var (hardestGrade, hardestScore) = HardestSend(attempts);
                 var score = (int)Math.Round(CalculateBoulderScore(
-                    attempts.Where(a => a.Timestamp >= scoreCutoff).ToList()));
+                    attempts.Where(a => a.Timestamp >= scoreCutoff).ToList(), disputes));
                 var volume = volumeByUser.GetValueOrDefault(member.UserId);
 
                 entries.Add(new WallLeaderboardEntry(
@@ -796,8 +799,8 @@ public partial class ProgressionService : IProgressionService
     }
 
     /// <summary>Native-only rating (wall leaderboard). External ascents are gym-scoped, not wall-scoped.</summary>
-    private static double CalculateBoulderScore(List<Attempt> attempts) =>
-        CalculateBoulderScore(attempts, [], []);
+    private static double CalculateBoulderScore(List<Attempt> attempts, GradeDisputes disputes) =>
+        CalculateBoulderScore(attempts, disputes, [], []);
 
     /// <summary>
     /// Rolling boulder rating: the top-10 highest send scores across native attempts, imported ascents and
@@ -805,9 +808,9 @@ public partial class ProgressionService : IProgressionService
     /// scored via their resolved <see cref="ExternalAscent.MappedGrade"/>. Distinct climbs only, so a
     /// climb logged twice never double-counts.
     /// </summary>
-    private static double CalculateBoulderScore(List<Attempt> attempts, List<ExternalAscent> ascents, IEnumerable<int> gymScores)
+    private static double CalculateBoulderScore(List<Attempt> attempts, GradeDisputes disputes, List<ExternalAscent> ascents, IEnumerable<int> gymScores)
     {
-        var scores = NativeSendScores(attempts)
+        var scores = NativeSendScores(attempts, disputes)
             .Concat(ExternalSendScores(ascents))
             .Concat(gymScores)
             .OrderByDescending(s => s)
@@ -823,10 +826,10 @@ public partial class ProgressionService : IProgressionService
     }
 
     /// <summary>Best send score per native boulder (0 filtered out — non-sends and ungradable).</summary>
-    private static IEnumerable<int> NativeSendScores(List<Attempt> attempts) =>
+    private static IEnumerable<int> NativeSendScores(List<Attempt> attempts, GradeDisputes disputes) =>
         attempts
             .GroupBy(a => a.BoulderId)
-            .Select(g => BestAttempt.Of(g).Score)
+            .Select(g => disputes.Points(g.First().Boulder, BestAttempt.Of(g)))
             .Where(s => s > 0);
 
     /// <summary>
@@ -914,6 +917,7 @@ public partial class ProgressionService : IProgressionService
         ProgressionGroupBy groupBy,
         DateTimeOffset cutoff,
         List<Attempt> attempts,
+        GradeDisputes disputes,
         List<ExternalAscent> ascents,
         List<GymAscent> gymAscents,
         List<HangboardSession> hangboard,
@@ -940,7 +944,7 @@ public partial class ProgressionService : IProgressionService
             var bucketVolume = activities.Where(a => a.StartedAt >= from && a.StartedAt < to).Sum(length);
 
             var ratingGym = GymAscentStats.SendScores(gymAscents.Where(a => a.LoggedAt >= to.AddDays(-RatingWindowDays) && a.LoggedAt < to));
-            var bScore = CalculateBoulderScore(ratingAttempts, ratingAscents, ratingGym);
+            var bScore = CalculateBoulderScore(ratingAttempts, disputes, ratingAscents, ratingGym);
             var tScore = CalculateTrainingScore(bucketHang, bucketPull);
 
             buckets.Add(new ProgressionBucket(

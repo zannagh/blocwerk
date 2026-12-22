@@ -529,15 +529,35 @@ The web boulder page's buttons, through `IBoulderService`. **Device key only**, 
 | `POST …/{b}/archive`, `POST …/{b}/unarchive` | none | the same | `{ boulderId, isArchived }`; only a historic boulder can be archived (409 otherwise) |
 | `POST …/{b}/confirm-review` | none | the same | `{ boulderId, needsReview: false }`: the web's "Confirm, it still works" (`ConfirmReviewAsync`) clears the review mark and keeps the holds; a boulder not marked answers the same; a historic or archived boulder is a 409 (it is revised onto the current holds instead) |
 | `GET …/{b}/grade-proposal` | none | members | `{ proposal: { id, proposedGrade, proposedByUserId, proposedByName, createdAt } \| null, canPropose, canResolve }` |
-| `POST …/{b}/grade-proposal` | `{ grade, clientRequestId? }` | anyone but the creator | as `GET`; a Font or V grade (400 otherwise); a second proposal replaces the open one (one open proposal per boulder, enforced by a unique index); a setter who did not create the boulder changes the grade at once, and `proposal` is null |
-| `POST …/{b}/grade-proposal/{id}/accept` | `{ expectedGrade }` (required) | a setter, the creator included; a wall admin only when no setter is left on the wall, and never for their own proposal (403 otherwise) | as `GET`; sets the boulder's grade; a proposal changed meanwhile (another grade than `expectedGrade`) is a 409 and applies nothing; another id than the open proposal is a 404 |
-| `POST …/{b}/grade-proposal/{id}/reject` | none | the same | as `GET` |
+| `POST …/{b}/grade-proposal` | `{ grade, clientRequestId? }` | who has logged the boulder and did not set it (403 otherwise) | as `GET`; a Font or V grade (400 otherwise); sets the caller's grade vote; a setter who did not create the boulder changes the grade at once, and `proposal` is null |
+| `POST …/{b}/grade-proposal/{id}/accept` | `{ expectedGrade }` (required) | a setter, the creator included; a wall admin only when no setter is left on the wall, and only for a grade somebody else voted for (403 otherwise) | as `GET`; sets the boulder's grade; another grade leading by now than `expectedGrade` is a 409 and applies nothing; an id of another boulder is a 404 |
+| `POST …/{b}/grade-proposal/{id}/reject` | none | the same; anybody else takes their own vote back with it | as `GET` |
 | `PUT …/{b}/parent` | `{ parentId }` (null: not a variant) | may edit both families | the links as stored: `{ boulderId, parentId, variantIds }` |
 | `PUT …/{b}/variants` | `{ variantIds: [] }` (replaces the list; at most 100, distinct) | the same | the links as stored: `{ boulderId, parentId, variantIds }` |
 
 - **Who may.** This is the service's one authority rule (`CanManageBoulderAsync`), as on the web: an unauthorised caller gets 403. `canPropose` and `canResolve` say beforehand which buttons to show, as the web page does.
+- **Grade proposals are grade votes** (next section), for apps from before them. `proposal` is the grade most people voted for against the set one (on a tie the nearest to it, then the newest). `proposedByName` is "A climber" and `proposedByUserId` the empty id, unless the caller voted for that grade. Only the grade of one lap.
 - **Variants.** These are the "Mark Variant" page's two modes (`SetParentAsync`, `SetVariantsAsync`). The service's refusals pass through as 400: a cycle, another wall, or a draft, archived or historic boulder. Its permission refusals are 403.
 - **Per-boulder activity** is `GET /api/v1/walls/{w}/boulders/{b}/activity` (see *Wall activity*).
+
+## Grade votes
+
+What a boulder felt like to the people who climbed it, and the setters' decision. **Device key only**, `no-store`, members of the wall only (404 otherwise), refusals are `{ message }`. Votes carry no names.
+
+| Route | Body | Who |
+| --- | --- | --- |
+| `GET /api/v1/walls/{w}/boulders/{b}/grade-vote` | none | members |
+| `PUT …/grade-vote` | `{ grade, setGradeSeen, lap? }` | who has a log of that number of laps and did not set the boulder (403 otherwise) |
+| `DELETE …/grade-vote?lap=1` | none | everybody, for their own vote |
+| `POST …/grade-vote/decide` | `{ action: "keep" \| "move", grade?, setGradeSeen, votesSeen: [{ grade, count }], lap? }` | the setters; a wall admin only when none is left, and only when somebody else disagrees |
+
+All answer `{ laps: [{ lap, setGrade, disputed, votes: [{ grade, label, count }], mine, below, above, canVote, canDecide }] }`: one block, or one per graded number of laps on a circuit. `mine`, `below` and `above` are `{ grade, label }` or null; `grade` is Font, `label` is in the person's scale. `setGrade` is as stored.
+
+- **What was seen.** `setGradeSeen` is the block's `setGrade` as shown (null for none), `votesSeen` its `votes`. If either changed, the answer is a 409 and nothing is stored: read again.
+- **"V2" is both 5+ and 6A.** A grade sent as a V label that reads like the set grade is a vote for the set grade. `below` and `above` skip grades that read the same.
+- **Disputed** means that somebody disagrees and nobody has decided since. Until then the climb counts the average of all votes and the set grade, each vote at most two grades away from the set one. The set grade stays what lists, filters and colours show.
+- A vote stays stored when its log is deleted, and does not count until there is one again.
+- A change arrives in the feed as the boulder's statistics event.
 
 ## Boulder people and flags
 

@@ -6,13 +6,13 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.DeviceWrites;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -21,7 +21,8 @@ namespace Blocwerk.Web.Controllers;
 /// and restore a historic boulder, sign off a boulder marked for review, the grade proposal (read, propose, accept,
 /// reject) and the variant links (Mark Variant: the parent, or the list of variants). The service's one authority rule
 /// applies as on the web: the creator, a setter or a wall admin publishes, archives, signs off and links variants; the
-/// setters alone resolve proposals (a wall admin when none is left); anyone but the creator proposes.
+/// setters alone resolve proposals (a wall admin when none is left). A proposal is a grade vote
+/// (<see cref="DeviceGradeVotesController"/>) as apps from before the votes know it.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of, an unknown boulder and a boulder of
@@ -48,17 +49,20 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     private readonly ICurrentUserService currentUser;
     private readonly IBoulderService boulders;
     private readonly DeviceWriteReceiptService receipts;
+    private readonly IGradeVoteService votes;
 
     public DeviceBoulderActionsController(
         IDbContextFactory<BlocwerkDbContext> contexts,
         ICurrentUserService currentUser,
         IBoulderService boulders,
-        DeviceWriteReceiptService receipts)
+        DeviceWriteReceiptService receipts,
+        IGradeVoteService votes)
     {
         this.contexts = contexts;
         this.currentUser = currentUser;
         this.boulders = boulders;
         this.receipts = receipts;
+        this.votes = votes;
     }
 
     /// <summary>Publishes a draft; publishing a published boulder is a no-op.</summary>
@@ -205,7 +209,9 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     private Task<IActionResult> ResolveAsync(Guid wallId, Guid boulderId, Guid proposalId, CancellationToken ct, Func<Task> resolve) =>
         RunAsync(wallId, boulderId, ct, async ctx =>
         {
-            if ((await boulders.GetActiveProposalAsync(boulderId))?.Id != proposalId)
+            // Any vote's id on this boulder will do: which grade the caller saw is what decides, and it is checked.
+            await using var db = await contexts.CreateDbContextAsync(ct);
+            if (!await db.GradeVotes.AnyAsync(v => v.Id == proposalId && v.BoulderId == boulderId, ct))
             {
                 return DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, "Proposal not found");
             }
@@ -229,31 +235,10 @@ public sealed class DeviceBoulderActionsController : ControllerBase
         var proposal = open is null
             ? null
             : new DeviceGradeProposal(open.Id, open.ProposedGrade, open.ProposedByUserId, open.ProposedBy?.Name ?? "Unknown", open.CreatedAt);
-        var mayDecide = await boulders.CanDecideGradeAsync(ctx.Boulder.Id);
-        return new DeviceGradeProposalState(proposal, ctx.Boulder.CreatedByUserId != ctx.Caller.UserId, mayDecide);
+        var block = (await votes.GetAsync(ctx.Boulder.Id)).FirstOrDefault();
+        return new DeviceGradeProposalState(proposal, block?.CanVote ?? false, block?.CanDecide ?? false);
     }
 
-    // The caller is a member, the boulder is on this wall: run the action, and map the service's refusals.
-    private async Task<IActionResult> RunAsync(Guid wallId, Guid boulderId, CancellationToken ct, Func<DeviceBoulderContext, Task<IActionResult>> action)
-    {
-        try
-        {
-            var caller = await WallCaller.ReadAsync(contexts, currentUser, wallId, ct);
-            if (caller is not { IsMember: true } || await boulders.GetBoulderAsync(boulderId) is not { } boulder || boulder.WallId != wallId)
-            {
-                return NotFound();
-            }
-
-            return await action(new DeviceBoulderContext(caller, boulder));
-        }
-        catch (Exception ex) when (DeviceBoulderActionRefusal.From(ex) is { } refusal)
-        {
-            return refusal;
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Device boulder action failed for boulder {BoulderId}", boulderId);
-            return DeviceWallRefusal.Refused(StatusCodes.Status500InternalServerError, "The change could not be saved.");
-        }
-    }
+    private Task<IActionResult> RunAsync(Guid wallId, Guid boulderId, CancellationToken ct, Func<DeviceBoulderContext, Task<IActionResult>> action) =>
+        DeviceBoulderCall.RunAsync(contexts, currentUser, boulders, wallId, boulderId, action, ct);
 }

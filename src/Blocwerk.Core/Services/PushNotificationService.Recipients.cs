@@ -107,14 +107,14 @@ public sealed partial class PushNotificationService
             }
 
             var recipients = await GradeProposalRecipientsAsync(db, boulder.WallId, boulderId, actorId);
-            if (recipients.Count == 0)
+            if (recipients.Count == 0 || !gradeVotes.TryClaim(boulderId, actorId))
             {
                 return;
             }
 
             var payload = new PushPayload(
                 Title: boulder.Name,
-                Body: $"{await ActorNameAsync(db, actorId)} would grade {boulder.Name} {grade}.",
+                Body: $"Someone would grade {boulder.Name} {grade}.",
                 Url: $"/walls/{boulder.WallId}/boulders/{boulderId}",
                 Tag: $"grade-{boulderId}");
 
