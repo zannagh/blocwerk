@@ -14,8 +14,9 @@ namespace Blocwerk.Core.Services.Sessions;
 /// <summary>
 /// Starts a session with the first climb somebody logs on a (UTC) day, on that climb's wall, and again after one that day
 /// was forgotten (closed as quiet): an evening visit after an unended morning one gets its own. Never after one ended on
-/// purpose that day, so that one stays ended; never for a climb logged afterwards, and never on a kiosk tablet. Quiet: the
-/// wall's members are only told about sessions somebody started.
+/// purpose that day, so that one stays ended (a session added afterwards was never live and holds nothing back); never
+/// for a climb logged afterwards, and never on a kiosk tablet. Quiet: the wall's members are only told about sessions
+/// somebody started.
 /// </summary>
 public sealed class SessionAutoStart(
     IDbContextFactory<BlocwerkDbContext> contexts,
@@ -67,7 +68,7 @@ public sealed class SessionAutoStart(
         var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
         var forgotten = open.Select(s => s.Id).ToList();
         var today = await db.ClimbingSessions
-            .Where(s => s.UserId == userId && s.StartedAt >= dayStart)
+            .Where(s => s.UserId == userId && s.StartedAt >= dayStart && !s.AddedAfterwards)
             .Select(s => new { s.Id, s.AutoClosed })
             .ToListAsync();
         var start = !today.Any(s => !s.AutoClosed && !forgotten.Contains(s.Id));

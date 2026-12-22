@@ -131,7 +131,8 @@ public sealed class KioskPendingAttemptLogger
             await attemptService.LogAttemptAsync(
                 boulderId,
                 type,
-                clientRequestId: BuildClientRequestId(boulderId, signedInUserId, type, DateTimeOffset.UtcNow));
+                clientRequestId: BuildClientRequestId(boulderId, signedInUserId, type, pending.Laps, DateTimeOffset.UtcNow),
+                laps: pending.Laps);
         }
         catch (Exception ex)
         {
@@ -145,15 +146,15 @@ public sealed class KioskPendingAttemptLogger
     }
 
     /// <summary>
-    /// A stable idempotency key for one tap: the same boulder, member, type and time bucket always
+    /// A stable idempotency key for one tap: the same boulder, member, type, laps and time bucket always
     /// produce the same GUID, so a replayed POST returns the attempt already stored instead of
     /// logging a second one. Derived rather than random precisely because a re-POST is a NEW
     /// request that could not carry a random id forward.
     /// </summary>
-    private static Guid BuildClientRequestId(Guid boulderId, Guid userId, AttemptType type, DateTimeOffset now)
+    private static Guid BuildClientRequestId(Guid boulderId, Guid userId, AttemptType type, int? laps, DateTimeOffset now)
     {
         var bucket = now.UtcTicks / IdempotencyBucket.Ticks;
-        var seed = $"kiosk-pending|{boulderId}|{userId}|{type}|{bucket}";
+        var seed = $"kiosk-pending|{boulderId}|{userId}|{type}|{laps ?? 1}|{bucket}";
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
         return new Guid(hash.AsSpan(0, 16));
     }

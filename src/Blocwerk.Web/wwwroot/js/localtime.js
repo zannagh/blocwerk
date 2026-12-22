@@ -75,6 +75,20 @@ window.bwTime = (function () {
         }
     }
 
+    // What a datetime-local field needs: the viewer's local time, the given minutes ago ("2026-12-14T18:00").
+    function localInput(minutesAgo) {
+        var date = new Date(Date.now() - (minutesAgo || 0) * 60000);
+        var two = function (n) { return String(n).padStart(2, '0'); };
+        return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate())
+            + 'T' + two(date.getHours()) + ':' + two(date.getMinutes());
+    }
+
+    // The instant a datetime-local value names in the viewer's zone on that day, as UTC ISO; null when it is no time.
+    function toInstant(local) {
+        var date = new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(local || '') ? local : NaN);
+        return isNaN(date.getTime()) ? null : date.toISOString();
+    }
+
     function localizeOne(el) {
         try {
             var raw = el.getAttribute('datetime');
@@ -160,6 +174,8 @@ window.bwTime = (function () {
     return {
         localizeAll: localizeAll,
         localizeOne: localizeOne,
-        formatUtc: formatUtc
+        formatUtc: formatUtc,
+        localInput: localInput,
+        toInstant: toInstant
     };
 })();
