@@ -4,6 +4,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Refresh;
@@ -84,7 +85,7 @@ public class ReplacedSameHoldFollowUpTests
         await s.Service.DecideCheckAsync(view.Id, card, UpdateExceptionAnswer.SameHold);
         var proposal = await ProposeOntoAsync(h, card, detection);
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
+        var refused = await Assert.ThrowsAsync<UserFacingException>(
             () => WallUpdateSessionFixture.Sessions(h).DecideRelocationAsync(h.WallId, proposal.Id, decision));
 
         Assert.Contains("already carried onto that new hold", refused.Message);
