@@ -535,10 +535,7 @@
           "lapGrades": {
             "description": "A circuit's grades for two and more laps, in that order; the boulder's grade is the one for one lap.\nLeft out or empty: no circuit.",
             "items": {
-              "type": [
-                "null",
-                "string"
-              ]
+              "type": "string"
             },
             "type": [
               "null",
@@ -2390,10 +2387,7 @@
           "lapGrades": {
             "description": "A circuit's grades for two and more laps, in that order; the boulder's grade is the one for one lap.\nLeft out keeps them, an empty list makes the boulder no circuit.",
             "items": {
-              "type": [
-                "null",
-                "string"
-              ]
+              "type": "string"
             },
             "type": [
               "null",

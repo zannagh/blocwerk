@@ -303,7 +303,7 @@ Members only. The body is the offline client's create:
 ```
 
 - With `variantOfBoulderId` it makes a variant. An origin that is gone, a draft, or on a wall you are not a member of gives the same answer: the boulder is created without the link. An origin on another wall you can see is a 400.
-- `lapGrades` makes the boulder a circuit: `[ "6A", "6B" ]` are the grades of two and three laps, `grade` is the one of one lap and must be set. At most 19 grades, of either scale; anything else is a permanent refusal with a message for the setter.
+- `lapGrades` makes the boulder a circuit: `[ "6A", "6B" ]` are the grades of two and three laps, `grade` is the one of one lap and must be set. Clearing `grade` removes the lap grades too, also when they are not sent. At most 19 grades, of either scale; anything else is a permanent refusal with a message for the setter.
 - `id` is optional and client-minted, as in the offline queue. Your own boulder's id on another wall is a permanent 409 (`This boulder id is already used on another wall.`), not a replay.
 
 ### Revise: `PUT /api/v1/walls/{w}/boulders/{b}`

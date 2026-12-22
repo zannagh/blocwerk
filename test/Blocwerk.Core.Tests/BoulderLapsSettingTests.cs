@@ -4,7 +4,9 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Controllers;
 using Blocwerk.Web.State;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using static Blocwerk.Core.Tests.DeviceSetterFixture;
 
@@ -32,15 +34,55 @@ public sealed class BoulderLapsSettingTests
         using var h = new WallTestHarness();
         var id = await CircuitAsync(h);
 
-        // An older app that knows nothing of laps: even clearing the grade goes through.
-        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "grade": "" }""")));
-        var cleared = await ReadAsync(h, id);
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "grade": "6B" }""")));
+        var kept = await ReadAsync(h, id);
         Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "lapGrades": [] }""")));
         var removed = await ReadAsync(h, id);
 
-        Assert.Null(cleared.Grade);
-        Assert.Equal(["6C", "7A"], cleared.LapGrades);
+        Assert.Equal(["6C", "7A"], kept.LapGrades);
         Assert.Null(removed.LapGrades);
+    }
+
+    /// <summary>No grade, no circuit, also from an older app that knows nothing of laps.</summary>
+    [Fact]
+    public async Task ClearingTheGrade_ClearsTheLapGrades()
+    {
+        using var h = new WallTestHarness();
+        var id = await CircuitAsync(h);
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "grade": "" }""")));
+
+        var cleared = await ReadAsync(h, id);
+        Assert.Equal((null, null), (cleared.Grade, cleared.LapGrades));
+    }
+
+    [Fact]
+    public async Task AQueuedSaveWithAnUnknownLapGrade_IsRefusedForGood()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var queue = new OfflineBouldersController(h.BoulderService, h.CurrentUser, h.WallHoldTypes);
+
+        var answer = Assert.IsType<ObjectResult>(await queue.Create(new CreateBoulderRequest
+        {
+            Id = Guid.NewGuid(), WallId = h.WallId, Name = "Loop", Grade = "6A", LapGrades = ["hard"],
+            Holds = [new BoulderHoldDto { HoldId = holds[0].Id }], ClientRequestId = Guid.NewGuid(),
+        }));
+
+        Assert.Equal((400, new OfflineActionError("Unknown grade 'hard'.", true)), (answer.StatusCode, answer.Value));
+    }
+
+    [Fact]
+    public void TheLapGrades_FollowTheScale_AndComeBackAsTheyWere()
+    {
+        List<string> font = ["6A", "6B+", "project"];
+
+        var v = LapGrades.InScale(font, font: false);
+
+        Assert.Equal(["V2", "V4+", "project"], v);
+        Assert.Equal(font, LapGrades.InScale(v, font: true, before: font));
+        Assert.Equal(["6A", "6C", "project"], LapGrades.InScale(["V2", "V5", "project"], font: true, before: font));
+        Assert.Equal(["6A"], LapGrades.InScale(["6A"], font: true));
     }
 
     [Fact]

@@ -1126,11 +1126,15 @@ public partial class BoulderService : IBoulderService
                 boulder.Grade = NormalizeGrade(grade);
             }
 
-            // Checked only when sent: an older app that clears the grade knows nothing of the lap grades it leaves behind.
             if (lapGrades != null)
             {
                 EnsureLapGrades(boulder.Grade, lapGrades);
                 boulder.LapGrades = LapGrades.Normalize(lapGrades);
+            }
+            else if (boulder.Grade is null)
+            {
+                // No grade, no circuit: also for an older app that clears the grade and knows nothing of lap grades.
+                boulder.LapGrades = null;
             }
 
             if (kickboardFootholdsOn.HasValue)
@@ -1561,9 +1565,6 @@ public partial class BoulderService : IBoulderService
         }
     }
 
-    /// <summary>
-    /// An empty foot color means "no foot color rule"; anything else is stored as given.
-    /// </summary>
     private static void EnsureLapGrades(string? grade, IReadOnlyList<string?>? lapGrades)
     {
         if (LapGrades.Error(grade, lapGrades) is { } error)
@@ -1574,6 +1575,9 @@ public partial class BoulderService : IBoulderService
 
     private static string? NormalizeGrade(string? grade) => string.IsNullOrWhiteSpace(grade) ? null : grade.Trim();
 
+    /// <summary>
+    /// An empty foot color means "no foot color rule"; anything else is stored as given.
+    /// </summary>
     private static string? NormalizeFootColor(string? footColorOnly) =>
         string.IsNullOrWhiteSpace(footColorOnly) ? null : footColorOnly;
 

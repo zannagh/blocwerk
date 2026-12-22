@@ -207,6 +207,11 @@ public sealed class OfflineBouldersController : ControllerBase
         {
             return StatusCode(guardStatus, new OfflineActionError(ex.Message, true));
         }
+        catch (UserFacingException ex)
+        {
+            // Written for the person (an unknown lap grade, for one): sending the same again can never succeed.
+            return Permanent(ex.Message);
+        }
         catch (Exception ex)
         {
             Log.Error(ex, "Offline boulder action failed");
