@@ -146,11 +146,11 @@ public sealed class GymBarTests
         Assert.Empty(await after.GymBars.ToListAsync());
     }
 
-    private static GymBarService BarsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
+    internal static GymBarService BarsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
-        return new GymBarService(h.DbContextFactory, current, NullLogger<GymBarService>.Instance, kiosk);
+        return new GymBarService(h.DbContextFactory, current, h.BetaStorage, NullLogger<GymBarService>.Instance, kiosk);
     }
 
     private static async Task<User> ClimberWhoWroteAsync(WallTestHarness h, SectionWorld w)

@@ -12,6 +12,13 @@ public interface IGymBarService
     /// <summary>Bars somebody who wrote something in the gym's sections and does not help run the gym. Barring twice changes nothing.</summary>
     Task BarAsync(Guid gymId, Guid userId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Takes down everything somebody barred added to the gym's sections: comments, ratings and beta videos are deleted, the
+    /// boulders they added are archived, as others logged there. Their own logs stay theirs. Can be repeated.
+    /// </summary>
+    /// <returns>How many comments, ratings, videos and boulders went.</returns>
+    Task<int> TakeDownAsync(Guid gymId, Guid userId, CancellationToken ct = default);
+
     /// <summary>Lifts a bar; nothing happens when there is none.</summary>
     Task LiftAsync(Guid gymId, Guid userId, CancellationToken ct = default);
 }

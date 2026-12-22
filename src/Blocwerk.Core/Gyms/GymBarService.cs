@@ -13,9 +13,10 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Gyms;
 
 /// <inheritdoc />
-public sealed class GymBarService(
+public sealed partial class GymBarService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
+    IBetaVideoStorage videoStorage,
     ILogger<GymBarService> logger,
     IKioskContext? kiosk = null) : IGymBarService
 {

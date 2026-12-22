@@ -1,0 +1,96 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Globalization;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Feed;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Gyms;
+
+/// <summary>Taking down what somebody barred left behind.</summary>
+public sealed partial class GymBarService
+{
+    /// <summary>The refusal while the person could still add more.</summary>
+    public const string BarFirstMessage = "Bar this person first.";
+
+    /// <inheritdoc />
+    public async Task<int> TakeDownAsync(Guid gymId, Guid userId, CancellationToken ct = default)
+    {
+        var (db, admin) = await OpenAsync(gymId, ct);
+        await using var held = db;
+        if (!await db.GymBars.IgnoreQueryFilters().AnyAsync(b => b.GymId == gymId && b.UserId == userId, ct))
+        {
+            throw new UserFacingException(BarFirstMessage);
+        }
+
+        // One section after the other, each on its own context: a context opens one section.
+        var sections = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && w.Kind == WallKind.Section).Select(w => w.Id).ToListAsync(ct);
+        var gone = 0;
+        foreach (var sectionId in sections)
+        {
+            gone += await TakeDownInAsync(sectionId, userId, admin, ct);
+        }
+
+        if (gone > 0)
+        {
+            db.GymLog.Add(new GymLogEntry
+            {
+                GymId = gymId, ActorId = admin, SubjectUserId = userId, Type = GymLogType.ContentTakenDown, Details = gone.ToString(CultureInfo.InvariantCulture),
+            });
+            await db.SaveChangesAsync(ct);
+            logger.LogWarning("{Count} items of user {UserId} taken down in gym {GymId} by {AdminId}", gone, userId, gymId, admin);
+        }
+
+        return gone;
+    }
+
+    private async Task<int> TakeDownInAsync(Guid sectionId, Guid userId, Guid admin, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = admin;
+        if (!await GymClimberAccess.OpenAsync(db, sectionId, admin, SectionAccess.Manage, ct))
+        {
+            throw new UnauthorizedAccessException(NotAllowed);
+        }
+
+        var comments = await db.BoulderComments.IgnoreQueryFilters().Where(c => c.UserId == userId && c.Boulder.WallId == sectionId).ToListAsync(ct);
+        var ratings = await db.BoulderRatings.IgnoreQueryFilters().Where(r => r.UserId == userId && r.Boulder.WallId == sectionId).ToListAsync(ct);
+        var boulders = await db.Boulders.IgnoreQueryFilters().Where(b => b.CreatedByUserId == userId && b.WallId == sectionId && !b.IsArchived).ToListAsync(ct);
+        db.BoulderComments.RemoveRange(comments);
+        db.BoulderRatings.RemoveRange(ratings);
+        foreach (var boulder in boulders)
+        {
+            boulder.IsArchived = true;
+            boulder.ArchivedAt = DateTimeOffset.UtcNow;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return comments.Count + ratings.Count + boulders.Count + await DeleteVideosAsync(db, sectionId, userId, ct);
+    }
+
+    // In bulk, as the clip's own delete does. The lock on sections does not see that, but the section was opened for managing.
+    private async Task<int> DeleteVideosAsync(BlocwerkDbContext db, Guid sectionId, Guid userId, CancellationToken ct)
+    {
+        var clips = db.BetaVideos.IgnoreQueryFilters().Where(v => v.UploadedByUserId == userId && v.Boulder.WallId == sectionId);
+        var files = await clips.Select(v => new { v.Id, v.StoragePath }).ToListAsync(ct);
+        if (files.Count == 0)
+        {
+            return 0;
+        }
+
+        await FeedVideoBulk.DeleteAsync(db, clips, logger, ct);
+        foreach (var file in files)
+        {
+            videoStorage.Delete(file.StoragePath);
+            videoStorage.DeleteHlsDirectory(file.Id);
+        }
+
+        return files.Count;
+    }
+}
