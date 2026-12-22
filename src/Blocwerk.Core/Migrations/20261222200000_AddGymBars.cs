@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Migrations;
 
 /// <summary>Who is barred from a gym's sections, and whether a gym lets every climber add boulders (no gym does at first).</summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222180000_AddGymBars")]
+[Migration("20261222200000_AddGymBars")]
 public sealed class AddGymBars : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
