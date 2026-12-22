@@ -153,6 +153,7 @@ public sealed class GymSectionServiceTests
     {
         using var h = harness;
         var w = await SectionKit.WorldAsync(h);
+        await h.SeedWallAsync();
         var admin = await GymKit.AccountAsync(h, "admin");
         await using (var db = h.CreateContext())
         {
