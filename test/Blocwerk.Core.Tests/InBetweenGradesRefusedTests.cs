@@ -46,7 +46,7 @@ public sealed class InBetweenGradesRefusedTests
 
         await using var db = h.CreateContext();
         Assert.Equal("6B", (await db.Boulders.SingleAsync()).Grade);
-        Assert.False(await db.GradeProposals.AnyAsync());
+        Assert.False(await db.GradeVotes.AnyAsync());
     }
 
     [Theory]
