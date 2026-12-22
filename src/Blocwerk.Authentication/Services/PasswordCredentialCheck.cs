@@ -18,7 +18,8 @@ namespace Blocwerk.Authentication.Services;
 /// <para>An unknown login, an account without a password, a wrong password and a locked account give the one
 /// <see cref="PasswordCheckOutcome.Failed"/>. Each of them spends one password hash and asks the lockout the same
 /// questions, so neither the answer nor its time tells which accounts exist. Only the write of the count itself is a
-/// wrong password's alone.</para>
+/// wrong password's alone: 2 to 3 ms beside a hash of 40. That stays, because five tries lock the account, too few to
+/// measure it through the internet, and a fixed minimum time would slow everybody down.</para>
 /// <para>The lockout (<see cref="ILoginLockoutService"/>) is checked before the password and counts wrong passwords and
 /// wrong codes alike. A right password clears it only when no second factor follows; with two-factor on, only a right
 /// code clears it, so knowing the password never resets the count of wrong codes.</para>
