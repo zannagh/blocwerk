@@ -49,12 +49,7 @@ public sealed class FirstPasswordService(
         var result = await codes.VerifyCodeAsync(EmailVerificationPurpose.PasswordReset, user.Email!, code);
         if (!result.Success || result.UserId != user.Id)
         {
-            throw new UserFacingException(result.Status switch
-            {
-                EmailVerificationStatus.Expired => "That code has expired. Request a new one.",
-                EmailVerificationStatus.TooManyAttempts => "Too many attempts. Request a new code.",
-                _ => "That code didn't match. Check it and try again.",
-            });
+            throw new UserFacingException("That code doesn't work. Check it, or request a new one.");
         }
 
         var ended = await passwords.SetPasswordAsync(user.Id, username, password, null, addressProven: true);
