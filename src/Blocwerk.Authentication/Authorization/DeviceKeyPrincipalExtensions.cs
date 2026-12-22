@@ -11,7 +11,7 @@ public static class DeviceKeyPrincipalExtensions
     /// <summary>
     /// True for an API-key principal that is NOT a linked device key: a plain personal key, a wall, kiosk or installation
     /// key. The sync routes (documents, assets, manifest, feed, own marks) still refuse those; a device key reads them as
-    /// its owner, under the owner's own per-wall grant. False for a cookie or JWT principal and for anonymous callers.
+    /// its owner, under the owner's own per-wall grant. False for a cookie principal and for anonymous callers.
     /// </summary>
     public static bool IsNonDeviceApiKey(this ClaimsPrincipal principal)
     {

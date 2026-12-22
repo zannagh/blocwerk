@@ -399,8 +399,9 @@
             {
                 _panels = (await WallPanelService.GetPanelsAsync(WallId)).Where(p => p.IsLive).ToList();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Logger.LogWarning(ex, "Could not read the panels of wall {WallId}; the picker shows the centre photo", WallId);
                 _panels = [];
             }
 
@@ -463,8 +464,9 @@
 
             _holdTwins = map.Count > 0 ? map : null;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read the linked holds of wall {WallId}", WallId);
             _holdTwins = null;
         }
     }

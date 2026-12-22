@@ -104,7 +104,13 @@ public record DaySummary(
     List<PullupSession> Pullups,
     TimeSpan? SessionDuration);
 
-public record BoulderAttemptSummary(string BoulderName, string? Grade, AttemptType BestResult, int AttemptCount);
+/// <summary>One boulder somebody climbed on, with their best result there.</summary>
+/// <param name="BoulderName">The boulder.</param>
+/// <param name="Grade">The grade the best result counts at.</param>
+/// <param name="BestResult">The best result.</param>
+/// <param name="AttemptCount">All entries on the boulder.</param>
+/// <param name="Laps">The finished laps of the best result on a circuit, when stated.</param>
+public record BoulderAttemptSummary(string BoulderName, string? Grade, AttemptType BestResult, int AttemptCount, int? Laps = null);
 
 public record ActivitySummary(
     Guid Id,
@@ -443,9 +449,8 @@ public partial class ProgressionService : IProgressionService
                 .GroupBy(a => a.BoulderId)
                 .Select(g =>
                 {
-                    var first = g.First();
-                    var best = g.Max(a => a.Type);
-                    return new BoulderAttemptSummary(first.Boulder.Name, first.Boulder.Grade, best, g.Count());
+                    var best = BestAttempt.Of(g);
+                    return new BoulderAttemptSummary(g.First().Boulder.Name, best.Grade, best.Type, g.Count(), best.Laps);
                 })
                 .ToList();
 
@@ -624,8 +629,8 @@ public partial class ProgressionService : IProgressionService
                 .GroupBy(a => a.BoulderId)
                 .Select(g =>
                 {
-                    var first = g.First();
-                    return new BoulderAttemptSummary(first.Boulder.Name, first.Boulder.Grade, g.Max(a => a.Type), g.Count());
+                    var best = BestAttempt.Of(g);
+                    return new BoulderAttemptSummary(g.First().Boulder.Name, best.Grade, best.Type, g.Count(), best.Laps);
                 })
                 .ToList();
 
@@ -769,8 +774,8 @@ public partial class ProgressionService : IProgressionService
     }
 
     /// <summary>
-    /// The member's hardest send over the given (already wall-scoped) attempts: the best type per
-    /// boulder decides whether it counts, and the flash bonus is folded into the numeric score used
+    /// The member's hardest send over the given (already wall-scoped) attempts: the best entry per
+    /// boulder (<see cref="BestAttempt"/>) decides whether it counts, and the flash bonus is folded into the numeric score used
     /// for sorting. Returns (null, 0) when there is no send.
     /// </summary>
     private static (string? Grade, int Score) HardestSend(List<Attempt> attempts)
@@ -779,18 +784,11 @@ public partial class ProgressionService : IProgressionService
         var score = 0;
         foreach (var boulderGroup in attempts.GroupBy(a => a.BoulderId))
         {
-            var bestType = boulderGroup.Max(a => a.Type);
-            if (bestType < AttemptType.Send)
+            var best = BestAttempt.Of(boulderGroup);
+            if (best.Score > score)
             {
-                continue;
-            }
-
-            var boulder = boulderGroup.First().Boulder;
-            var candidate = GradeScoring.GetScore(boulder.Grade, bestType == AttemptType.Flash);
-            if (candidate > score)
-            {
-                score = candidate;
-                grade = boulder.Grade;
+                score = best.Score;
+                grade = best.Grade;
             }
         }
 
@@ -828,17 +826,7 @@ public partial class ProgressionService : IProgressionService
     private static IEnumerable<int> NativeSendScores(List<Attempt> attempts) =>
         attempts
             .GroupBy(a => a.BoulderId)
-            .Select(g =>
-            {
-                var boulder = g.First().Boulder;
-                var bestType = g.Max(a => a.Type);
-                if (bestType < AttemptType.Send)
-                {
-                    return 0;
-                }
-
-                return GradeScoring.GetScore(boulder.Grade, bestType == AttemptType.Flash);
-            })
+            .Select(g => BestAttempt.Of(g).Score)
             .Where(s => s > 0);
 
     /// <summary>
