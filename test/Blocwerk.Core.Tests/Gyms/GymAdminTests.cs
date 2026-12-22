@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -82,10 +83,10 @@ public sealed class GymAdminTests
         Assert.False(await db.Gyms.AnyAsync());
         Assert.Null(await db.Walls.Where(x => x.Id == h.WallId).Select(x => x.GymId).SingleAsync());
 
-        // Each time the wall's visitors lost it or got it back, its activity says so, once.
-        Assert.Equal(
-            [ActivityType.WallMadePrivate, ActivityType.WallMadePublic, ActivityType.WallMadePrivate],
-            (await db.ActivityLog.Where(e => e.WallId == h.WallId).ToListAsync()).OrderBy(e => e.Timestamp).Select(e => e.Type));
+        // Each time the wall's visitors lost it or got it back, its activity says so, once, and never names the app admin.
+        var told = (await db.ActivityLog.Where(e => e.WallId == h.WallId).ToListAsync()).OrderBy(e => e.Timestamp).ToList();
+        Assert.Equal([ActivityType.WallMadePrivate, ActivityType.WallMadePublic, ActivityType.WallMadePrivate], told.Select(e => e.Type));
+        Assert.All(told, e => Assert.Equal(GhostUser.Id, e.UserId));
     }
 
     [Theory]
