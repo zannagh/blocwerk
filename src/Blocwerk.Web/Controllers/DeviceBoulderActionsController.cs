@@ -20,8 +20,8 @@ namespace Blocwerk.Web.Controllers;
 /// The web boulder page's actions for the companion app, through <see cref="IBoulderService"/>: publish a draft, archive
 /// and restore a historic boulder, sign off a boulder marked for review, the grade proposal (read, propose, accept,
 /// reject) and the variant links (Mark Variant: the parent, or the list of variants). The service's one authority rule
-/// applies as on the web: the creator, a setter or a wall admin publishes, archives, signs off, resolves proposals and
-/// links variants; anyone but the creator proposes.
+/// applies as on the web: the creator, a setter or a wall admin publishes, archives, signs off and links variants; the
+/// setters alone resolve proposals (a wall admin when none is left); anyone but the creator proposes.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of, an unknown boulder and a boulder of

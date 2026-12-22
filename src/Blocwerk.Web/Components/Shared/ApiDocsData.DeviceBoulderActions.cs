@@ -9,6 +9,9 @@ internal static partial class ApiDocsData
     private const string ManageNotes =
         "Device key only; the creator, a setter of the boulder or a wall admin (403 otherwise); 404 for a boulder you cannot see.";
 
+    private const string DecideNotes =
+        "Device key only; the boulder's setters, its creator included. A wall admin only when no setter is left on the wall, and never on their own proposal (403).";
+
     private const string ProposalAnswer =
         "{\n  \"proposal\": { \"id\": \"<guid>\", \"proposedGrade\": \"7A\", \"proposedByUserId\": \"<guid>\", \"proposedByName\": \"Alex\" },"
         + "\n  \"canPropose\": false,\n  \"canResolve\": true\n}";
@@ -33,9 +36,9 @@ internal static partial class ApiDocsData
             "Device key only; anyone but the creator (403). clientRequestId is optional; the same one again answers the current state."),
         new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-proposal/{proposalId}/accept", "Accept the proposal: the boulder takes its grade.",
             [WallParam, BoulderParam, ProposalParam], "{\n  \"expectedGrade\": \"7A\"\n}", ProposalAnswer,
-            ManageNotes + " expectedGrade is the grade you saw; a proposal changed meanwhile is a 409."),
+            DecideNotes + " expectedGrade is the grade you saw; a proposal changed meanwhile is a 409."),
         new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-proposal/{proposalId}/reject", "Reject the proposal.",
-            [WallParam, BoulderParam, ProposalParam], null, ProposalAnswer, ManageNotes),
+            [WallParam, BoulderParam, ProposalParam], null, ProposalAnswer, DecideNotes),
         new("PUT", "/api/v1/walls/{wallId}/boulders/{boulderId}/parent", "Make the boulder a variant of another, or of none (null).",
             [WallParam, BoulderParam], "{\n  \"parentId\": \"<guid>\"\n}", null, ManageNotes + " 400 for a cycle, another wall or a boulder not live."),
         new("PUT", "/api/v1/walls/{wallId}/boulders/{boulderId}/variants", "Set the boulders that are variants of this one.",
