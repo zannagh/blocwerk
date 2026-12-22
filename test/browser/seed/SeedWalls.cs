@@ -139,7 +139,7 @@ internal sealed class SeedWalls
         var updateReadyKiosk = AddKioskKey(updateReady.Wall.Id, quinn.Id);
         var hugo = AddUser("hugo@browser.test", "Hugo");
         var finn = AddUser("finn@browser.test", "Finn");
-        var gym = SeedGym.Add(db, hugo.Id, finn.Id);
+        var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(

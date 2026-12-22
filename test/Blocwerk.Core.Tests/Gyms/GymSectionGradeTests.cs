@@ -81,7 +81,7 @@ public sealed class GymSectionGradeTests
             .ExecuteUpdateAsync(s => s.SetProperty(b => b.Grade, "6A").SetProperty(b => b.CreatedByUserId, addedBy));
     }
 
-    private static GradeVoteService As(WallTestHarness h, User who)
+    internal static GradeVoteService As(WallTestHarness h, User who)
     {
         var current = NSubstitute.Substitute.For<ICurrentUserService>();
         NSubstitute.SubstituteExtensions.Returns(current.GetCurrentUserAsync(), who);
