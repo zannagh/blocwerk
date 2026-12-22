@@ -27,7 +27,8 @@ public class ScanProcessStartTests
         var job = await p.JobAsync(jobId);
         Assert.Equal((GpuJobKind.ProcessScan, GpuJobStatus.Queued, scanId, h.WallId), (job.Kind, job.Status, job.CaptureId, job.WallId));
         var document = ScanJobBundle.Read(p.Scans.Files, job.BundlePath);
-        Assert.Equal((jobId, scanId, h.WallId, job.GeometryModelId, h.Owner.Id), (document.JobId, document.ScanId, document.WallId, document.ModelId, document.RequestedBy));
+        Assert.Equal((jobId, scanId, h.WallId, job.GeometryModelId, Guid.Empty), (document.JobId, document.ScanId, document.WallId, document.ModelId, document.RequestedBy));
+        Assert.Equal(h.Owner.Id, new ScanJobFiles(p.Scans.Files).Read(job).RequestedBy);
         Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 1, -2)], document.Photos);
         using var zip = ZipFile.OpenRead(p.Scans.Files.ResolvePhysicalPath(job.BundlePath)!);
         using var model = new StreamReader(zip.GetEntry(ScanJobDocument.ModelFile)!.Open());
@@ -108,7 +109,7 @@ public class ScanProcessStartTests
         var jobId = await p.Service.StartAsync(h.WallId, scanId, null, None);
         var again = await Assert.ThrowsAsync<ScanUploadException>(() => p.Service.StartAsync(h.WallId, scanId, null, None));
 
-        Assert.Equal(admin.Id, ScanJobBundle.Read(p.Scans.Files, (await p.JobAsync(jobId)).BundlePath).RequestedBy);
+        Assert.Equal(admin.Id, new ScanJobFiles(p.Scans.Files).Read(await p.JobAsync(jobId)).RequestedBy);
         Assert.Equal((ScanUploadException.Conflict, "This scan is being processed."), (again.StatusCode, again.Message));
     }
 

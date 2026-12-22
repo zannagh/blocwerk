@@ -108,7 +108,7 @@ model.json      the wall's active 3D model (the WallGeometryDocument JSON, as st
   "wallId": "a3d2…",
   "model": { "id": "9c4a…", "file": "model.json", "sha256": "<sha256 of model.json, lowercase hex>" },
   "photos": [ { "file": "photos/p01.heic", "name": "p01", "col": 0, "row": 0 } ],
-  "requestedBy": "e7b1…",
+  "requestedBy": "00000000-0000-0000-0000-000000000000",
   "requestedAt": "2026-12-05T14:03:00+00:00",
   "options": { "placement": "auto", "wallMarkers": true, "placeByMarkers": true },
   "holds": { "generation": 8, "items": [
@@ -123,7 +123,7 @@ model.json      the wall's active 3D model (the WallGeometryDocument JSON, as st
 | `mode` | absent in an update job; `create` in a create job, which has no `model`, `options` or `holds` |
 | `model` | the active model at the time of the start; the result must name the same `id` and `sha256`. Absent in a create job |
 | `photos[]` | the package's panel photos chosen for the update: `file` the package name, `name` the file name without folder and extension (unique, compared without case), `col`/`row` the panel ((0, 0) the centre panel, columns right, rows down). May be empty |
-| `requestedBy` | the user id of the admin who pressed the button; the import acts as this person |
+| `requestedBy` | always the empty id: who started the job stays on the server, where the import acts as this person. The field stays because older runners refuse a job without it; a runner must not need it |
 | `options.placement` | `markers`, `holds` or `auto`; the server writes `auto`: by markers when `wallMarkers` is true and the model has sheets, by holds otherwise |
 | `options.wallMarkers` | the wall's printed-markers setting |
 | `options.placeByMarkers` | true when `auto` comes out as markers. For runners that do not read `placement`; they cannot place a scan by holds |
@@ -146,7 +146,11 @@ The package is not zipped again (a scan is several GB). A runner fetches the fil
 |---|---|
 | `GET /api/runners/jobs/{jobId}/scan` | JSON: `{ "scanId", "manifestBytes", "manifestSha256", "files": [ { "name", "bytes", "sha256" } ] }`, every package file (`files[]` and `rawFiles[]` of the manifest) |
 | `GET /api/runners/jobs/{jobId}/scan/manifest` | `manifest.json` as uploaded (`application/json`) |
-| `GET /api/runners/jobs/{jobId}/scan/files/{name}` | one file by its package name (`video/seg0-000.mov`, `photos/p01.heic`, …), `application/octet-stream`. `Range: bytes=N-` and `bytes=N-M` answer `206` with `Content-Range`, so a stopped download goes on; `Accept-Ranges: bytes`; `X-Content-SHA256` carries the file's hash from the manifest (check it over the whole file) |
+| `GET /api/runners/jobs/{jobId}/scan/files/{name}` | one file by its package name (`video/seg0-000.mov`, `photos/p01.heic`, …), `application/octet-stream`. `Range: bytes=N-` and `bytes=N-M` answer `206` with `Content-Range`, so a stopped download goes on; `Accept-Ranges: bytes`; `X-Content-SHA256` carries the file's hash as the listing has it (check it over the whole file) |
+
+The server erases where a photo (`photos/`) was taken: its GPS block, XMP and comments. The size stays, so does the
+camera's EXIF; the hash does not. For photos the listing's `sha256` therefore differs from the manifest's, and the listing counts.
+Videos and raw streams go out as uploaded.
 
 The same rules as the other job routes: `Authorization: Bearer bwr_…`, the claim token in `X-Blocwerk-Claim`; `404`
 for a job that is not this runner's claim, `410` once the claim was taken away. A name that is not in the manifest is

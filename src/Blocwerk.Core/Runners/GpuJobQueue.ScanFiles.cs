@@ -14,6 +14,7 @@ namespace Blocwerk.Core.Runners;
 /// A scan job's runner reads its scan's files one by one (<c>docs/scan-processing.md</c>, "Scan files"), only while it holds
 /// the claim (<see cref="FindClaimedAsync"/>): the scan is not copied into a bundle. The file list comes from the stored
 /// manifest, kept while the job runs (<see cref="ScanJobFileTables"/>), so tens of thousands of small requests stay cheap.
+/// Its photos go out without the place they were taken at, with their own hash (<see cref="ScanPhotoPlaces"/>).
 /// </summary>
 public sealed partial class GpuJobQueue
 {
@@ -59,7 +60,7 @@ public sealed partial class GpuJobQueue
     }
 
     /// <summary>
-    /// The path and manifest hash of one file of the claimed job's scan; <see cref="RunnerJobOutcome.NotYours"/> for a name the
+    /// The path and hash of one file of the claimed job's scan; <see cref="RunnerJobOutcome.NotYours"/> for a name the
     /// manifest does not list. A listed file missing on the server fails the job at once (no runner could process it).
     /// </summary>
     public async Task<(RunnerJobOutcome Outcome, string? Path, string? Sha256)> ScanFileForRunnerAsync(
@@ -112,5 +113,6 @@ public sealed partial class GpuJobQueue
     }
 
     private Task<IReadOnlyDictionary<string, ScanFileEntry>> FileTableAsync(Guid scanId, CancellationToken ct) =>
-        ScanJobFiles.GetAsync(scanId, () => ManifestAsync(scanId, ct));
+        ScanJobFiles.GetAsync(
+            scanId, () => ManifestAsync(scanId, ct), listed => ScanPhotoPlaces.EraseAsync(new ScanStorage(files), scanId, listed, ct));
 }
