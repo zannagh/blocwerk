@@ -5,7 +5,8 @@ test.use({ workerOnly: true });
 
 test('the worker installs, activates, claims the page and reports the current shell cache', async ({ page }) => {
     await page.goto('/');
-    await controlled(page);
+    // The one test of a first visit as it is: without the harness's reload, a fault there shows.
+    await controlled(page, { reloadIfLost: false });
 
     const registration = await page.evaluate(async () => {
         const reg = await navigator.serviceWorker.getRegistration('/');

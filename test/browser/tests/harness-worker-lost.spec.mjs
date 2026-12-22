@@ -1,5 +1,6 @@
-// The harness itself: a page whose worker never gets ready (WebKit's networking process crashed while it loaded) is
-// reloaded once by `controlled`, instead of being asked until the page reloads itself and the test fails.
+// The harness itself: in WebKit a page whose worker never gets ready (its networking process crashed while the page
+// loaded) is reloaded once by `controlled`, instead of being asked until the page reloads itself and the test fails.
+// Elsewhere, and for the test of the first install, a missing worker fails: it may be the app's own fault.
 import { test, expect, controlled, signIn } from '../harness/fixtures.mjs';
 
 // In the page: `ready` never settles on the first `loads` loads of it.
@@ -11,21 +12,36 @@ function neverReady(loads) {
     }
 }
 
-test('a page that lost its worker while loading is reloaded once', async ({ page, world }) => {
+const loadsOf = page => page.evaluate(() => sessionStorage.getItem('test-loads'));
+
+async function openWithout(page, world, loads) {
     await signIn(page, world.users.alice);
-    await page.addInitScript(neverReady, 1);
+    await page.addInitScript(neverReady, loads);
     await page.goto('/walls');
+}
+
+test('in WebKit a page that lost its worker while loading is reloaded once', async ({ page, world, browserName }) => {
+    test.skip(browserName !== 'webkit', 'the crash is WebKit\'s');
+    await openWithout(page, world, 1);
 
     await controlled(page);
 
     expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-    expect(await page.evaluate(() => sessionStorage.getItem('test-loads'))).toBe('2');
+    expect(await loadsOf(page)).toBe('2');
 });
 
-test('a page that has no worker after the reload either fails', async ({ page, world }) => {
-    await signIn(page, world.users.alice);
-    await page.addInitScript(neverReady, 99);
-    await page.goto('/walls');
+test('in WebKit a page that has no worker after the reload either fails', async ({ page, world, browserName }) => {
+    test.skip(browserName !== 'webkit', 'the crash is WebKit\'s');
+    await openWithout(page, world, 99);
 
     await expect(controlled(page)).rejects.toThrow('a worker is ready after a reload');
+});
+
+test('a worker missing on the first load fails in Chromium, and in WebKit where the test asks for it', async ({ page, world, browserName }) => {
+    await openWithout(page, world, 1);
+
+    const options = browserName === 'webkit' ? { reloadIfLost: false, readyMs: 2000 } : { readyMs: 2000 };
+    await expect(controlled(page, options)).rejects.toThrow('a worker is ready on the first load');
+
+    expect(await loadsOf(page)).toBe('1');
 });
