@@ -6,7 +6,6 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
-using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.DeviceWrites;
@@ -49,20 +48,17 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     private readonly ICurrentUserService currentUser;
     private readonly IBoulderService boulders;
     private readonly DeviceWriteReceiptService receipts;
-    private readonly IGradeVoteService votes;
 
     public DeviceBoulderActionsController(
         IDbContextFactory<BlocwerkDbContext> contexts,
         ICurrentUserService currentUser,
         IBoulderService boulders,
-        DeviceWriteReceiptService receipts,
-        IGradeVoteService votes)
+        DeviceWriteReceiptService receipts)
     {
         this.contexts = contexts;
         this.currentUser = currentUser;
         this.boulders = boulders;
         this.receipts = receipts;
-        this.votes = votes;
     }
 
     /// <summary>Publishes a draft; publishing a published boulder is a no-op.</summary>
@@ -235,8 +231,8 @@ public sealed class DeviceBoulderActionsController : ControllerBase
         var proposal = open is null
             ? null
             : new DeviceGradeProposal(open.Id, open.ProposedGrade, open.ProposedByUserId, open.ProposedBy?.Name ?? "Unknown", open.CreatedAt);
-        var block = (await votes.GetAsync(ctx.Boulder.Id)).FirstOrDefault();
-        return new DeviceGradeProposalState(proposal, block?.CanVote ?? false, block?.CanDecide ?? false);
+        return new DeviceGradeProposalState(
+            proposal, await boulders.CanProposeGradeAsync(ctx.Boulder.Id), await boulders.CanDecideGradeAsync(ctx.Boulder.Id));
     }
 
     private Task<IActionResult> RunAsync(Guid wallId, Guid boulderId, CancellationToken ct, Func<DeviceBoulderContext, Task<IActionResult>> action) =>

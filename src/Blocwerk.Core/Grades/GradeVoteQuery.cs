@@ -18,12 +18,10 @@ internal static class GradeVoteQuery
     /// <summary>The votes on <paramref name="boulderIds"/> that count.</summary>
     /// <param name="db">Any context; its filters are ignored, so the answer does not depend on who asks.</param>
     /// <param name="boulderIds">The boulders.</param>
-    /// <param name="undecidedOnly">Only boulders and laps that still have an unsettled vote: enough to know the points.</param>
     /// <param name="ct">Cancels the read.</param>
     public static async Task<List<CountedGradeVote>> CountedAsync(
         BlocwerkDbContext db,
         IReadOnlyCollection<Guid> boulderIds,
-        bool undecidedOnly = false,
         CancellationToken ct = default)
     {
         if (boulderIds.Count == 0)
@@ -32,13 +30,8 @@ internal static class GradeVoteQuery
         }
 
         var hidden = db.HiddenAccountIds;
-        var votes = db.GradeVotes.IgnoreQueryFilters().AsNoTracking().Where(v => boulderIds.Contains(v.BoulderId));
-        if (undecidedOnly)
-        {
-            votes = votes.Where(v => db.GradeVotes.Any(o => o.BoulderId == v.BoulderId && o.Lap == v.Lap && !o.Settled));
-        }
-
-        var rows = await votes
+        var rows = await db.GradeVotes.IgnoreQueryFilters().AsNoTracking()
+            .Where(v => boulderIds.Contains(v.BoulderId))
             .Where(v => v.UserId != GhostUser.Id && v.User.DeletedAt == null && v.User.SuspendedAt == null && !hidden.Contains(v.UserId))
             .Where(v => v.UserId != v.Boulder.CreatedByUserId
                 && !db.BoulderSetters.Any(s => s.BoulderId == v.BoulderId && s.UserId == v.UserId))
@@ -57,6 +50,21 @@ internal static class GradeVoteQuery
             .Where(r => GradeScoring.GetScore(r.Vote.Grade, isFlash: false) > 0)
             .Select(r => Counted(r.Vote, LapGrades.GradeFor(r.Grade, r.LapGrades, r.Vote.Lap)))
             .ToList();
+    }
+
+    /// <summary>
+    /// Locks the boulder's row until the transaction ends: votes, their withdrawal, decisions and changes in the form wait
+    /// for each other. People go on logging climbs on it (NO KEY UPDATE).
+    /// </summary>
+    /// <param name="db">A context with a transaction.</param>
+    /// <param name="boulderId">The boulder.</param>
+    /// <param name="ct">Cancels the wait.</param>
+    public static async Task LockBoulderAsync(BlocwerkDbContext db, Guid boulderId, CancellationToken ct = default)
+    {
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"Boulders\" WHERE \"Id\" = {0} FOR NO KEY UPDATE", [boulderId], ct);
+        }
     }
 
     /// <summary>
@@ -87,12 +95,17 @@ internal static class GradeVoteQuery
     {
         string?[] before = [grade, .. lapGrades ?? []];
         string?[] after = [boulder.Grade, .. boulder.LapGrades ?? []];
-        for (var lap = 1; lap <= Math.Max(before.Length, after.Length); lap++)
+        var changed = Enumerable.Range(1, Math.Max(before.Length, after.Length))
+            .Where(lap => !CountedGradeVote.SameGrade(before.ElementAtOrDefault(lap - 1), after.ElementAtOrDefault(lap - 1)))
+            .ToList();
+        if (changed.Count > 0)
         {
-            if (!CountedGradeVote.SameGrade(before.ElementAtOrDefault(lap - 1), after.ElementAtOrDefault(lap - 1)))
-            {
-                await SettleAsync(db, boulder.Id, lap);
-            }
+            await LockBoulderAsync(db, boulder.Id);
+        }
+
+        foreach (var lap in changed)
+        {
+            await SettleAsync(db, boulder.Id, lap);
         }
     }
 

@@ -59,13 +59,4 @@ internal sealed record GradeVoteScenario(WallTestHarness Harness, Guid BoulderId
         await using var db = Harness.CreateContext();
         return await db.Boulders.AsNoTracking().SingleAsync(b => b.Id == BoulderId);
     }
-
-    /// <summary>The points of <paramref name="user"/> on the wall's leaderboard, and their hardest grade.</summary>
-    public async Task<(int Score, string? Hardest)> PointsAsync(User user)
-    {
-        Harness.ActingUser = Harness.Owner;
-        var progression = new ProgressionService(Harness.DbContextFactory, Harness.CurrentUser, Harness.WallService, NullLogger<ProgressionService>.Instance);
-        var entry = (await progression.GetWallLeaderboardAsync(Harness.WallId)).Single(e => e.UserId == user.Id);
-        return (entry.Score, entry.HardestSendGrade);
-    }
 }

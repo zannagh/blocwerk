@@ -8,8 +8,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Blocwerk.Core.Migrations;
 
 /// <summary>
-/// Votes on grades. Each open grade proposal becomes a vote that needs no log, with the proposal's id, so a page open during
-/// the update still finds it. A setter's own proposal and anything that is no grade is left out. The proposals stay.
+/// Votes on grades. Every open grade proposal becomes a vote that needs no log, with the proposal's id, so a page open during
+/// the update still finds it. None is left out: whether one counts (a setter's does not) is decided when votes are read. The
+/// proposals stay.
 /// </summary>
 [DbContext(typeof(BlocwerkDbContext))]
 [Migration("20261222040000_AddGradeVotes")]
@@ -43,13 +44,10 @@ public sealed class AddGradeVotes : Migration
         migrationBuilder.Sql(
             """
             INSERT INTO "GradeVotes" ("Id", "BoulderId", "UserId", "Lap", "Grade", "Against", "Settled", "FromProposal", "CreatedAt", "UpdatedAt")
-            SELECT p."Id", p."BoulderId", p."ProposedByUserId", 1, p."ProposedGrade", LEFT(b."Grade", 16), FALSE, TRUE, p."CreatedAt", p."CreatedAt"
+            SELECT p."Id", p."BoulderId", p."ProposedByUserId", 1, LEFT(p."ProposedGrade", 16), LEFT(b."Grade", 16), FALSE, TRUE, p."CreatedAt", p."CreatedAt"
             FROM "GradeProposals" p
             JOIN "Boulders" b ON b."Id" = p."BoulderId"
-            WHERE NOT p."IsResolved"
-              AND p."ProposedByUserId" <> b."CreatedByUserId"
-              AND NOT EXISTS (SELECT 1 FROM "BoulderSetters" s WHERE s."BoulderId" = b."Id" AND s."UserId" = p."ProposedByUserId")
-              AND p."ProposedGrade" ~ '^(V(B|[0-9]|1[0-7])[+-]?|[2-9][ABC]?[+]?)$';
+            WHERE NOT p."IsResolved";
             """);
     }
 

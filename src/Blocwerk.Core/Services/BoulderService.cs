@@ -215,6 +215,12 @@ public partial interface IBoulderService
     /// is left, and never on their own proposal.
     /// </summary>
     Task<bool> CanDecideGradeAsync(Guid boulderId);
+
+    /// <summary>
+    /// Whether the caller may give another grade: somebody who logged the boulder, as a vote, or a setter who did not create
+    /// it, whose grade applies at once.
+    /// </summary>
+    Task<bool> CanProposeGradeAsync(Guid boulderId);
 }
 
 public record BoulderHoldInput(Guid HoldId, HoldType Type = HoldType.Normal, HoldUsage Usage = HoldUsage.HandAndFoot);

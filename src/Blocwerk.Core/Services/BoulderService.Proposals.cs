@@ -31,7 +31,6 @@ public partial class BoulderService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
-            await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, user.Id);
             if (await db.Boulders.AnyAsync(b => b.Id == boulderId && b.CreatedByUserId == user.Id))
             {
                 throw new InvalidOperationException("Cannot propose a grade for your own boulder");
@@ -67,11 +66,16 @@ public partial class BoulderService
 
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
-            var onTheWall = await db.WallMembers.AnyAsync(m => m.UserId == user.Id && db.Boulders.Any(b => b.Id == boulderId && b.WallId == m.WallId));
-            var leading = onTheWall ? await LeadingVotesAsync(db, boulderId) : [];
-            return leading.Count == 0
-                ? null
-                : Shown(leading[0].Id, boulderId, leading[0].Grade, leading[0].CreatedAt, leading.Any(v => v.UserId == user.Id) ? user : null);
+            var wallId = await db.Boulders.Where(b => b.Id == boulderId).Select(b => b.WallId).FirstOrDefaultAsync();
+            var leading = await GradeDeciders.BelongsAsync(db, wallId, user.Id) ? await LeadingVotesAsync(db, boulderId) : [];
+            if (leading.Count == 0)
+            {
+                return null;
+            }
+
+            // The oldest vote's id, but the time of the reader's own: the oldest may be somebody else's.
+            var own = leading.FirstOrDefault(v => v.UserId == user.Id);
+            return Shown(leading[0].Id, boulderId, leading[0].Grade, (own ?? leading[0]).CreatedAt, own is null ? null : user);
         }
         catch (Exception ex)
         {
@@ -129,6 +133,24 @@ public partial class BoulderService
         }
     }
 
+    public async Task<bool> CanProposeGradeAsync(Guid boulderId)
+    {
+        if (await KioskBylines.UserOrNullAsync(_currentUserService) is not { } user)
+        {
+            return false;
+        }
+
+        await using var db = await _dbContextFactory.CreateDbContextAsync();
+        db.CurrentUserId = user.Id;
+        if (await db.Boulders.AnyAsync(b => b.Id == boulderId && b.CreatedByUserId == user.Id))
+        {
+            return false;
+        }
+
+        return (await GradeDeciders.SettersAsync(db, boulderId)).Contains(user.Id)
+            || (await Votes.GetAsync(boulderId)).FirstOrDefault() is { CanVote: true };
+    }
+
     public async Task<bool> CanDecideGradeAsync(Guid boulderId) =>
         (await Votes.GetAsync(boulderId)).FirstOrDefault() is { CanDecide: true };
 
@@ -141,6 +163,9 @@ public partial class BoulderService
     private static GradeProposal Shown(Guid id, Guid boulderId, string grade, DateTimeOffset at, User? own)
     {
         var by = own ?? new User { Id = Guid.Empty, Identifier = string.Empty, DisplayName = AnonymousClimber };
+
+        // People vote right after they log, and the wall's activity shows who logged when: others get the day only.
+        at = own is null ? new DateTimeOffset(at.UtcDateTime.Date, TimeSpan.Zero) : at;
         return new GradeProposal { Id = id, BoulderId = boulderId, ProposedGrade = grade, ProposedByUserId = by.Id, ProposedBy = by, CreatedAt = at };
     }
 

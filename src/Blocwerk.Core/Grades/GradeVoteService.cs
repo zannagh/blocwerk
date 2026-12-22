@@ -42,10 +42,14 @@ public sealed partial class GradeVoteService(
 
         await using var db = await OpenAsync(user, ct);
         var boulder = await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct);
-        var role = boulder is null
-            ? null
-            : await db.WallMembers.Where(m => m.WallId == boulder.WallId && m.UserId == user.Id).Select(m => (WallRole?)m.Role).FirstOrDefaultAsync(ct);
-        return boulder is null || role is null ? [] : await BlocksAsync(db, boulder, user, role != WallRole.Guest, ct);
+        if (boulder is null || !await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct))
+        {
+            return [];
+        }
+
+        // A log needs a member row, and so does a vote.
+        var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct);
+        return await BlocksAsync(db, boulder, user, mayVote, ct);
     }
 
     /// <inheritdoc/>
@@ -91,12 +95,18 @@ public sealed partial class GradeVoteService(
     {
         var user = await currentUser.GetCurrentUserAsync();
         await using var db = await OpenAsync(user, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // A decision that has read this vote must not find it gone when it saves.
+        await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
         var own = await db.GradeVotes.FirstOrDefaultAsync(v => v.BoulderId == boulderId && v.UserId == user.Id && v.Lap == lap, ct);
         if (own is not null)
         {
             db.GradeVotes.Remove(own);
             await db.SaveChangesAsync(ct);
         }
+
+        await transaction.CommitAsync(ct);
     }
 
     private static async Task EnsureMayVoteAsync(BlocwerkDbContext db, Boulder boulder, int lap, Guid userId, CancellationToken ct)
@@ -130,23 +140,25 @@ public sealed partial class GradeVoteService(
         }
     }
 
-    // "V2" on a 6A is the set grade, "5+" stays 5+: what the person read decides.
+    // "V2" is both 5+ and 6A. On a 6A it is the set grade, "5+" stays 5+: what the person read decides.
     private static async Task<string> ReadGradeAsync(BlocwerkDbContext db, Boulder boulder, string grade, string? setGrade)
     {
-        var felt = GradeScale.FromLabel(GradeScale.Spelling(grade), setGrade) ?? throw new UserFacingException("Pick a Font or V grade.");
+        var label = GradeScale.Spelling(grade);
+        var felt = GradeScale.FromLabel(label, setGrade) ?? throw new UserFacingException("Pick a Font or V grade.");
+        if (GradeScale.IsFont(label) == false && GradeScoring.GetScore(setGrade, isFlash: false) > GradeScoring.GetScore(felt, isFlash: false))
+        {
+            // From above, the nearer of the two: one V step down from 6A+ is 6A, not 5+.
+            felt = GradeScale.HardestFont(label!);
+        }
+
         await BoulderService.EnsureGradeAllowedAsync(db, boulder, felt);
         return GradeScale.FromLabel(felt, near: null) ?? felt;
     }
 
     // The boulder with its row locked until the transaction ends, so that a vote and a decision never pass each other.
-    // NO KEY UPDATE lets people go on logging climbs on it.
     private static async Task<Boulder> LockedAsync(BlocwerkDbContext db, Guid boulderId, int lap, CancellationToken ct)
     {
-        if (db.Database.IsNpgsql())
-        {
-            await db.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"Boulders\" WHERE \"Id\" = {0} FOR NO KEY UPDATE", [boulderId], ct);
-        }
-
+        await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
         var boulder = await db.Boulders.FirstOrDefaultAsync(b => b.Id == boulderId, ct) ?? throw new InvalidOperationException("Boulder not found");
         return lap >= 1 && lap <= LapGrades.GradedLaps(boulder.LapGrades)
             ? boulder

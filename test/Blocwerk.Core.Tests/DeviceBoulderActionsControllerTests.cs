@@ -3,13 +3,11 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
-using Blocwerk.Core.Grades;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests;
 
@@ -129,6 +127,28 @@ public sealed class DeviceBoulderActionsControllerTests
         h.ActingUser = admin;
         Assert.IsType<OkObjectResult>(await Controller(h).ConfirmReview(h.WallId, byAdmin.Id, default));
         Assert.False(await NeedsReviewAsync(h, byAdmin.Id));
+    }
+
+    [Fact]
+    public async Task ACoSetterMayPropose_AndTheirGradeAppliesAtOnce_AMemberWithoutALogMayNot()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", "6A", [new BoulderHoldInput(holds[0].Id)]);
+        var coSetter = await h.AddMemberAsync("cosetter@test", WallRole.Member);
+        await using (var db = h.CreateContext())
+        {
+            db.BoulderSetters.Add(new BoulderSetter { BoulderId = boulder.Id, UserId = coSetter.Id });
+            await db.SaveChangesAsync();
+        }
+
+        h.ActingUser = coSetter;
+        Assert.True(State(await Controller(h).GetProposal(h.WallId, boulder.Id, default)).CanPropose);
+        var after = State(await Controller(h).Propose(h.WallId, boulder.Id, new DeviceBoulderActionRequests { Grade = "6B" }, default));
+        Assert.Equal((null, true), (after.Proposal, after.CanPropose));
+
+        h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        Assert.False(State(await Controller(h).GetProposal(h.WallId, boulder.Id, default)).CanPropose);
     }
 
     [Fact]
@@ -298,7 +318,7 @@ public sealed class DeviceBoulderActionsControllerTests
     }
 
     private static DeviceBoulderActionsController Controller(WallTestHarness h) =>
-        new(h.DbContextFactory, h.CurrentUser, h.BoulderService, new Services.DeviceWrites.DeviceWriteReceiptService(h.DbContextFactory), new GradeVoteService(h.DbContextFactory, h.CurrentUser, NullLogger.Instance))
+        new(h.DbContextFactory, h.CurrentUser, h.BoulderService, new Services.DeviceWrites.DeviceWriteReceiptService(h.DbContextFactory))
         {
             ControllerContext = new ControllerContext
             {
