@@ -16,7 +16,7 @@ internal static partial class ApiDocsData
 
     private const string GymAscentJson =
         "{\n  \"id\": \"<guid>\", \"gymId\": \"<guid>\", \"grade\": \"6B\", \"type\": \"Send\",\n"
-        + "  \"loggedAt\": \"2026-12-20T18:05:00+00:00\", \"clientRequestId\": null, \"activityId\": \"<guid>\"\n}";
+        + "  \"loggedAt\": \"2026-12-20T18:05:00+00:00\", \"clientRequestId\": null, \"activityId\": \"<guid>\", \"withoutGym\": false\n}";
 
     private const string GymSessionJson =
         "{\n  \"id\": \"<guid>\", \"wallId\": null, \"gymId\": \"<guid>\", \"gymName\": \"Blockhaus\",\n"
@@ -38,13 +38,13 @@ internal static partial class ApiDocsData
             GymNotes + " At most 50, by name; case is ignored. A shorter name answers an empty list."),
         new("GET", "/api/v1/gyms/{gymId}", "One gym.", [GymParam], null, GymJson,
             GymNotes + " myRole is Admin, Moderator or null. A hidden gym is read by its maintainers and app admins only."),
-        new("POST", "/api/v1/gyms", "Add a gym. You become its owner and an admin.",
+        new("POST", "/api/v1/gyms", "Add a gym. App admins only; you become its owner and an admin.",
             [],
             "{\n  \"name\": \"Blockhaus\",\n  \"address\": \"Musterstr. 1, Freiburg\",\n  \"latitude\": 47.99,\n  \"longitude\": 7.85\n}",
             GymJson,
             GymNotes + " 201. name (at most 256 characters) and address (at most 512) are required; latitude and longitude only together; "
             + "kind is Gym (Crag is refused for now); externalGymId links a TopLogger gym. The word filter applies. At most 3 new gyms a day "
-            + "per account. 403 with code terms_not_accepted before you agreed to the community rules."),
+            + "per account. 403 for anybody but an app admin, and with code terms_not_accepted before you agreed to the community rules."),
         new("PUT", "/api/v1/gyms/{gymId}", "Change a gym. Its admins only.", [GymParam],
             "{\n  \"name\": \"Blockhaus Freiburg\",\n  \"address\": \"Musterstr. 1, Freiburg\"\n}",
             GymJson,
@@ -88,7 +88,7 @@ internal static partial class ApiDocsData
             + "wallName. The /api/v1/me/sessions routes always name a wall and never answer it: read it at "
             + "GET /api/v1/gyms/sessions/active. It closes by itself like a wall session, by what is logged in the gym."),
         new("GET", "/api/v1/gyms/sessions/active", "Your live session, when it is in a gym.", [], null, GymSessionJson,
-            GymNotes + " 404 when no session is open or the open one is on a wall."),
+            GymNotes + " 404 when no session is open or the open one is on a wall or in no place."),
         new("POST", "/api/v1/gyms/{gymId}/sessions/{sessionId}/keep", "\"Still climbing\": inactivity of this gym session counts from now.",
             [GymParam, new("sessionId", "path", "The session.")], null, GymSessionJson,
             GymNotes + " 409 once the session has ended."),
@@ -96,7 +96,7 @@ internal static partial class ApiDocsData
             [new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
             null,
             "{\n  \"ascents\": [ " + "{ … }" + " ],\n  \"nextPage\": null\n}",
-            GymNotes + " Also the climbs of a gym that was deleted since: their gymId is null."),
+            GymNotes + " Also the climbs of a gym that was deleted since (gymId null, withoutGym false) and those logged without a gym (withoutGym true)."),
         new("DELETE", "/api/v1/me/gym-ascents/{ascentId}", "Delete one of your climbs, whichever gym.",
             [new("ascentId", "path", "The climb.")], null, null,
             GymNotes + " 204. 404 for a climb that is not yours."),

@@ -49,6 +49,12 @@ public sealed class MeAttemptsController : ControllerBase
             return BadRequest(new ApiErrorResponse("A boulderId is required."));
         }
 
+        var pickedTime = request.TimeIsWallClock == true;
+        if (pickedTime && request.Timestamp is null)
+        {
+            return BadRequest(new ApiErrorResponse("A timestamp is required for a picked climb date."));
+        }
+
         try
         {
             var attempt = await attemptService.LogAttemptAsync(
@@ -56,7 +62,10 @@ public sealed class MeAttemptsController : ControllerBase
                 request.Type,
                 request.Notes,
                 request.ClientRequestId,
-                request.Timestamp);
+                request.Timestamp,
+                startsSession: !pickedTime,
+                timeIsWallClock: pickedTime,
+                laps: request.Laps);
 
             return Ok(attempt.ToResponse());
         }
@@ -66,7 +75,7 @@ public sealed class MeAttemptsController : ControllerBase
         }
         catch (ArgumentOutOfRangeException ex)
         {
-            // An empty clientRequestId.
+            // An empty clientRequestId, or laps out of range.
             return BadRequest(new ApiErrorResponse(ex.Message));
         }
         catch (InvalidOperationException ex) when (ex.Message == NotAWallMember)

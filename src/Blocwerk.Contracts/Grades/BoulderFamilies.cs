@@ -47,8 +47,8 @@ public static class BoulderFamilies
     /// <returns>True when the row belongs in the filtered list.</returns>
     public static bool MatchesGradeRange(BoulderFamilyRow row, int? minScore, int? maxScore)
     {
-        var scores = row.Grades.Select(g => GradeScoring.GetScore(g, false)).Where(s => s > 0).ToList();
-        return scores.Count == 0 || scores.Any(s => (minScore is null || s >= minScore) && (maxScore is null || s <= maxScore));
+        var spans = row.Grades.Select(SpanOf).Where(s => s.Highest > 0).ToList();
+        return spans.Count == 0 || spans.Any(s => (minScore is null || s.Highest >= minScore) && (maxScore is null || s.Lowest <= maxScore));
     }
 
     /// <summary>
@@ -64,6 +64,13 @@ public static class BoulderFamilies
     public static bool AnyMember<T>(T head, BoulderFamilyRow row, Func<Guid, T?> byId, Func<T, bool> test)
         where T : class =>
         test(head) || (row.VariantIds ?? []).Any(id => byId(id) is { } variant && test(variant));
+
+    // An in-between grade reaches from one neighbour to the other, so a filter for either finds it.
+    private static (int Lowest, int Highest) SpanOf(string? grade)
+    {
+        var between = InBetweenGrades.Neighbours(grade);
+        return (GradeScoring.GetScore(between?.Lower ?? grade, false), GradeScoring.GetScore(between?.Upper ?? grade, false));
+    }
 
     private static bool IsUnderParent(BoulderFamilyMember member, Dictionary<Guid, BoulderFamilyMember> byId) =>
         member is { ParentId: { } parentId, IsDraft: false, IsArchived: false, IsHistoric: false }

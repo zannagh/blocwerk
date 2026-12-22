@@ -10,10 +10,12 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Type">"Attempt", "Send" or "Flash".</param>
 /// <param name="Timestamp">When it was climbed.</param>
 /// <param name="Mine">True for the caller's own row, which the web lets them delete.</param>
+/// <param name="Laps">The finished laps of a send or flash on a circuit, when stated.</param>
 public sealed record BoulderAscentResponse(
     Guid Id,
     Guid UserId,
     string UserName,
     string Type,
     DateTimeOffset Timestamp,
-    bool Mine);
+    bool Mine,
+    int? Laps = null);

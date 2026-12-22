@@ -72,7 +72,8 @@ public sealed class WallBoulderAttemptsController : ControllerBase
                     a.User.Name,
                     a.Type.ToString(),
                     a.Timestamp,
-                    a.UserId == me.Id))
+                    a.UserId == me.Id,
+                    a.Laps))
                 .ToList());
         }
         catch (UnauthorizedAccessException)

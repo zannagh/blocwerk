@@ -3,7 +3,6 @@
 
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
-using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -42,13 +41,13 @@ public sealed class DeviceGymAscentsController(IGymAscentService ascents, ISessi
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Log(Guid gymId, [FromBody] DeviceGymAscentRequest? body, CancellationToken ct)
     {
-        if (!Enum.TryParse<AttemptType>(body?.Type, ignoreCase: true, out var type) || int.TryParse(body?.Type, out _))
+        if (!GymAnswers.IsType(body?.Type, out var type))
         {
-            return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, "type must be Attempt, Send or Flash."));
+            return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, GymAnswers.TypeMessage));
         }
 
         return GymAnswers.RunAsync(async () =>
-            Ok(DeviceGymAscent.From(await ascents.LogAsync(gymId, body!.Grade, type, body.LoggedAt, body.ClientRequestId, ct))));
+            Ok(DeviceGymAscent.From(await ascents.LogAsync(gymId, body!.Grade, type, body.LoggedAt, body.ClientRequestId, body.SessionId, ct))));
     }
 
     /// <summary>Deletes one of the caller's climbs in the gym.</summary>
