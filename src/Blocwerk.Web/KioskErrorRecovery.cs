@@ -32,9 +32,14 @@ public static class KioskErrorRecovery
     /// <summary>Seconds before the tablet retries after a 5xx, or any error on the wall page itself.</summary>
     public const int WallRetrySeconds = 60;
 
+    /// <summary>The recovery page for a kiosk; <see cref="NotFoundPage"/> for everybody else.</summary>
     public static void UseKioskErrorRecovery(this WebApplication app)
     {
-        app.UseStatusCodePages(context => RecoverAsync(context.HttpContext));
+        app.UseStatusCodePages(async context =>
+        {
+            await RecoverAsync(context.HttpContext);
+            await NotFoundPage.WriteAsync(context.HttpContext);
+        });
     }
 
     /// <summary>Writes the recovery page when <paramref name="http"/> is a kiosk navigation that failed.</summary>
@@ -62,7 +67,8 @@ public static class KioskErrorRecovery
         return http.Response.WriteAsync(Markup(wall, delay));
     }
 
-    private static bool IsDocumentNavigation(HttpRequest request)
+    /// <summary>Whether a browser asked for a whole page, not a script for data or an asset.</summary>
+    internal static bool IsDocumentNavigation(HttpRequest request)
     {
         if (request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
             || request.Path.StartsWithSegments("/_blazor", StringComparison.OrdinalIgnoreCase))

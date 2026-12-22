@@ -14,7 +14,7 @@
         }
     </div>
 
-    @if (_plottable < 2)
+    @if (_plottable == 0)
     {
         <p class="prog-chart-empty">@EmptyText</p>
     }
@@ -37,6 +37,12 @@
                 {
                     <path d="@d" fill="none" stroke="@Stroke" stroke-width="2.5"
                           vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" />
+                }
+                @foreach (var d in LonePoints())
+                {
+                    @* No line leads to it, so it is drawn as a dot: a line without a length has round ends. *@
+                    <path class="prog-lone" d="@d" fill="none" stroke="@Stroke" stroke-width="9"
+                          vector-effect="non-scaling-stroke" stroke-linecap="round" />
                 }
                 @if (TrendPath() is { } trend)
                 {
@@ -160,6 +166,19 @@
         if (run.Count > 0)
         {
             yield return SmoothPath(run);
+        }
+    }
+
+    // Values with no neighbour on either side, such as the first week somebody climbs in.
+    private IEnumerable<string> LonePoints()
+    {
+        for (var i = 0; i < Points.Count; i++)
+        {
+            var hasNeighbour = (i > 0 && Points[i - 1].Value.HasValue) || (i < Points.Count - 1 && Points[i + 1].Value.HasValue);
+            if (Points[i].Value is { } v && !hasNeighbour)
+            {
+                yield return SmoothPath([(XFrac(i) * MaxX, YFrac(v) * 100)]);
+            }
         }
     }
 
@@ -296,7 +315,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_plottable < 2)
+        if (_plottable == 0)
         {
             _boundPayload = null;
             return;
