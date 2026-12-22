@@ -15,17 +15,18 @@ namespace Blocwerk.Core.Abstractions;
 public interface ILoginLockoutService
 {
     /// <summary>
-    /// True when the user is currently locked out (a lockout deadline exists and is still in the future).
-    /// Callers MUST check this before verifying a password or TOTP code and fail generically when locked.
+    /// Counts one attempt BEFORE its password or code is compared, in one database statement, so attempts that arrive
+    /// together cannot share a count. The attempt that reaches the threshold is still compared and sets the lockout. A
+    /// lockout that has passed starts the count again. Callers fail generically, without comparing, on false.
     /// </summary>
-    Task<bool> IsLockedAsync(Guid userId);
+    /// <returns>False while the user is locked out, or does not exist.</returns>
+    Task<bool> TryCountAsync(Guid userId);
 
     /// <summary>
-    /// Records one failed authentication attempt. If the previous lockout has already passed, the window
-    /// starts fresh first; then the counter is incremented and, once it reaches the threshold, the
-    /// lockout deadline is set. No-op when the user does not exist.
+    /// Takes back the one count of an attempt that was right but does not clear the window: a right password with a second
+    /// factor to follow. Lifts the lockout if that attempt set it.
     /// </summary>
-    Task RegisterFailureAsync(Guid userId);
+    Task GiveBackAsync(Guid userId);
 
     /// <summary>
     /// Clears the failure window (counter to 0, lockout deadline to null) after a successful password or

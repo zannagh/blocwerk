@@ -110,14 +110,15 @@ public sealed class AccountReauthService : IAccountReauthService
     {
         var user = await currentUserService.GetCurrentUserAsync();
 
-        if (throttle.IsBlocked(user.Id))
+        await using var db = await dbContextFactory.CreateDbContextAsync();
+        var dbUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == user.Id);
+        if (dbUser is null || dbUser.IsDeleted)
         {
             return false;
         }
 
-        await using var db = await dbContextFactory.CreateDbContextAsync();
-        var dbUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == user.Id);
-        if (dbUser is null || dbUser.IsDeleted)
+        // Counted before anything is compared; a right proof clears the count.
+        if (!throttle.TryCount(dbUser.Id))
         {
             return false;
         }
@@ -129,7 +130,6 @@ public sealed class AccountReauthService : IAccountReauthService
         {
             if (!HasLiveProviderReauth(dbUser.Id))
             {
-                throttle.RegisterFailure(dbUser.Id);
                 return false;
             }
 
@@ -148,7 +148,6 @@ public sealed class AccountReauthService : IAccountReauthService
 
         if (!passwordOk || !totpOk)
         {
-            throttle.RegisterFailure(dbUser.Id);
             return false;
         }
 

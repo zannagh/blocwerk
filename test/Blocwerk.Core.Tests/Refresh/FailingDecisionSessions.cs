@@ -8,7 +8,7 @@ using Blocwerk.Core.Services;
 namespace Blocwerk.Core.Tests.Refresh;
 
 /// <summary>The real session service, except that saving the carryover decisions fails (a step after staging).</summary>
-internal sealed class FailingDecisionSessions(IWallUpdateSessionService inner) : IWallUpdateSessionService
+internal sealed class FailingDecisionSessions(IWallUpdateSessionService inner, Exception? failure = null) : IWallUpdateSessionService
 {
     public Task<WallUpdateSessionInfo?> GetOpenSessionAsync(Guid wallId) => inner.GetOpenSessionAsync(wallId);
 
@@ -34,14 +34,14 @@ internal sealed class FailingDecisionSessions(IWallUpdateSessionService inner) :
         IReadOnlyList<Guid> acceptedNewCentreHoldIds,
         IReadOnlyList<Guid> removedNewCentreHoldIds,
         Guid? expectedSessionId = null) =>
-        throw new InvalidOperationException("The decisions could not be saved.");
+        throw failure ?? new InvalidOperationException("The decisions could not be saved.");
 
     public Task SaveNeighbourLinkSetAsync(Guid wallId, NeighbourLinkSet linkSet, Guid? expectedSessionId = null) =>
         inner.SaveNeighbourLinkSetAsync(wallId, linkSet, expectedSessionId);
 
     public Task<DateTimeOffset?> SaveDefaultDecisionsAsync(
         Guid wallId, DefaultDecisions decisions, DateTimeOffset? onlyIfUnchangedSince = null, Guid? expectedSessionId = null) =>
-        throw new InvalidOperationException("The decisions could not be saved.");
+        throw failure ?? new InvalidOperationException("The decisions could not be saved.");
 
     public Task<IReadOnlyList<RelocationSuggestion>> GetRelocationSuggestionsAsync(Guid wallId) => inner.GetRelocationSuggestionsAsync(wallId);
 

@@ -107,6 +107,9 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
     /// <summary>What an account's sessions are judged by; a real merge or suspension drops it.</summary>
     public IAccountSessionStates SessionStates => app.Services.GetRequiredService<IAccountSessionStates>();
 
+    /// <summary>What the server protects its cookies with.</summary>
+    public IDataProtectionProvider Protection => app.Services.GetRequiredService<IDataProtectionProvider>();
+
     public TestBrowser NewBrowser() => new(app.GetTestServer().CreateHandler(), Origin);
 
     public async ValueTask DisposeAsync()

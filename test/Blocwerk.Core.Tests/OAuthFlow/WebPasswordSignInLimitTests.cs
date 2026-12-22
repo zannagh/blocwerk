@@ -2,6 +2,8 @@
 // See License in the project root for license information.
 
 using Blocwerk.Authentication.Endpoints;
+using Blocwerk.Authentication.Services;
+using Microsoft.AspNetCore.DataProtection;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.OAuthFlow;
@@ -46,6 +48,27 @@ public sealed class WebPasswordSignInLimitTests : IAsyncLifetime
         Assert.Equal("/oauth-select?perror=1", await SignInAsync("anna", "10.0.0.10"));
     }
 
+    /// <summary>The code's form has only the code; where to go and the choice wait in the cookie.</summary>
+    [Theory]
+    [InlineData("/walls", true, "/oauth-select?perror=limit&returnUrl=%2Fwalls")]
+    [InlineData("/walls", false, "/oauth-select?perror=limit&keep=0&returnUrl=%2Fwalls")]
+    [InlineData("https://evil.example/", true, "/oauth-select?perror=limit")]
+    public async Task TheAuthenticatorsCode_IsCountedWithThePasswords_AndKeepsWhereToGo(string returnUrl, bool keep, string expected)
+    {
+        for (var i = 0; i < WebPasswordSignInRateLimit.AttemptsPerWindow; i++)
+        {
+            Assert.DoesNotContain("perror=limit", await PostCodeAsync());
+        }
+
+        var pending = new TotpPending(Guid.NewGuid(), null, returnUrl, keep).Write(DateTimeOffset.UtcNow.AddMinutes(5));
+        browser.SetCookie("bw_totp_pending", host.Protection.CreateProtector("Blocwerk.TotpPending.v1").Protect(pending));
+
+        Assert.Equal(expected, await PostCodeAsync());
+        Assert.Equal("/oauth-select?perror=limit", await SignInAsync("anna", Hall));
+
+        Task<string?> PostCodeAsync() => PostAsync("/account/totp/verify", Hall, new() { ["code"] = "000000" });
+    }
+
     [Fact]
     public async Task AnIpv6Caller_IsOneAddress_WhateverItTakesOfItsSlash64()
     {
@@ -80,7 +103,6 @@ public sealed class WebPasswordSignInLimitTests : IAsyncLifetime
         {
             ["username"] = name,
             ["password"] = "not-the-password",
-            ["__RequestVerificationToken"] = token,
         };
         if (keep)
         {
@@ -92,7 +114,13 @@ public sealed class WebPasswordSignInLimitTests : IAsyncLifetime
             fields["returnUrl"] = returnUrl;
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/account/password") { Content = new FormUrlEncodedContent(fields) };
+        return await PostAsync("/account/password", address, fields);
+    }
+
+    private async Task<string?> PostAsync(string path, string address, Dictionary<string, string> fields)
+    {
+        fields["__RequestVerificationToken"] = token;
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
         request.Headers.Add("X-Forwarded-For", address);
         using var response = await browser.SendAsync(request);
         return response.Headers.Location?.ToString();

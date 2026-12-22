@@ -34,7 +34,7 @@ public class EmailVerificationCode
     /// <summary>When the code stops being accepted (issue time + 10 minutes).</summary>
     public DateTimeOffset ExpiresUtc { get; set; }
 
-    /// <summary>When the code was spent (verified, capped out or superseded), or null while still live.</summary>
+    /// <summary>When the code was used or replaced by a newer one. Null for one that ran out of time or tries: those are refused by <see cref="ExpiresUtc"/> and <see cref="AttemptCount"/>.</summary>
     public DateTimeOffset? ConsumedUtc { get; set; }
 
     /// <summary>How many verify attempts have been made against this code; capped to stop online guessing.</summary>
