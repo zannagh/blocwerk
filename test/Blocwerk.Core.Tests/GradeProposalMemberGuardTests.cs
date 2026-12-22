@@ -29,7 +29,7 @@ public sealed class GradeProposalMemberGuardTests
 
         Assert.Equal(BoulderMemberGuard.NotAMember, refused.Message);
         await using var check = h.CreateContext();
-        Assert.False(await check.GradeProposals.AnyAsync());
+        Assert.False(await check.GradeVotes.AnyAsync());
     }
 
     [Fact]
@@ -40,6 +40,7 @@ public sealed class GradeProposalMemberGuardTests
         var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", "6A", [new BoulderHoldInput(holds[0].Id)]);
         h.ActingUser = await h.AddMemberAsync("climber@test", WallRole.Member);
 
+        await h.AttemptService.LogAttemptAsync(boulder.Id, Enums.AttemptType.Send);
         var proposal = await h.BoulderService.ProposeGradeAsync(boulder.Id, "7A");
 
         Assert.Equal("7A", proposal.ProposedGrade);

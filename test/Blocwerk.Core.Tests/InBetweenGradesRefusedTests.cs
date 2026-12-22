@@ -59,11 +59,12 @@ public sealed class InBetweenGradesRefusedTests
         await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ReviseBoulderAsync(boulder.Id, null, grade: "V4+/5"));
         await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ReviseBoulderAsync(boulder.Id, null, lapGrades: ["6c/6c+"]));
         h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        await h.AttemptService.LogAttemptAsync(boulder.Id, AttemptType.Send);
         await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ProposeGradeAsync(boulder.Id, "6B+/6C"));
 
         await using var db = h.CreateContext();
         Assert.Equal("6B", (await db.Boulders.SingleAsync()).Grade);
-        Assert.False(await db.GradeProposals.AnyAsync());
+        Assert.False(await db.GradeVotes.AnyAsync());
     }
 
     [Theory]

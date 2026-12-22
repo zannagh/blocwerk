@@ -38,18 +38,35 @@ internal static class GradeDeciders
             .ToListAsync();
     }
 
-    /// <summary>Whether <paramref name="userId"/> decides on a proposal by <paramref name="proposerId"/>.</summary>
+    /// <summary>
+    /// Whether somebody belongs to the wall and so sees the votes: a member, its owner, or one of its gym's people, who need no
+    /// member row. The same people <see cref="SettersAsync"/> takes for setters, a read-only guest besides.
+    /// </summary>
+    /// <param name="db">The caller's context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="userId">The person.</param>
+    /// <param name="ct">Cancels the read.</param>
+    /// <returns>True when they do.</returns>
+    public static Task<bool> BelongsAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct = default) =>
+        db.Walls.IgnoreQueryFilters().AnyAsync(
+            w => w.Id == wallId
+                && (w.OwnerId == userId
+                    || db.WallMembers.IgnoreQueryFilters().Any(m => m.WallId == wallId && m.UserId == userId)
+                    || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == userId)),
+            ct);
+
+    /// <summary>Whether <paramref name="userId"/> decides on the boulder's grade.</summary>
     /// <param name="db">The caller's context.</param>
     /// <param name="wallId">The boulder's wall.</param>
     /// <param name="boulderId">The boulder.</param>
     /// <param name="userId">The person who wants to decide.</param>
-    /// <param name="proposerId">Who proposed the grade, or null when nothing is open.</param>
-    /// <returns>True for a setter; for a wall admin only when no setter is left and the proposal is somebody else's.</returns>
-    public static async Task<bool> MayDecideAsync(BlocwerkDbContext db, Guid wallId, Guid boulderId, Guid userId, Guid? proposerId)
+    /// <param name="othersDisagree">Whether somebody else's open vote is for another grade (for the one to move to).</param>
+    /// <returns>True for a setter; for a wall admin only when no setter is left and somebody else asks for it.</returns>
+    public static async Task<bool> MayDecideAsync(BlocwerkDbContext db, Guid wallId, Guid boulderId, Guid userId, bool othersDisagree)
     {
         var setters = await SettersAsync(db, boulderId);
         return setters.Count > 0
             ? setters.Contains(userId)
-            : proposerId != userId && await WallAdminGuard.IsWallAdminAsync(db, wallId, userId, CancellationToken.None);
+            : othersDisagree && await WallAdminGuard.IsWallAdminAsync(db, wallId, userId, CancellationToken.None);
     }
 }

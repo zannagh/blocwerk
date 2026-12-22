@@ -93,7 +93,8 @@ test('the resting kiosk reads a boulder read-only, naming consenting members and
     await expect(dave.locator('.comment-author')).toHaveText(PLACEHOLDER);
     await expect(dave.locator('.avatar')).toHaveText('');
     await expect(dave.locator('img')).toHaveCount(0);
-    await expect(page.locator('.bw-grade-proposal-notice')).toContainText(`has been proposed by ${PLACEHOLDER}`);
+    // What people say about the grade is for members, so not for a tablet nobody has picked.
+    await expect(page.locator('.bw-grade-proposal-notice')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('Dave');
 
     const activity = page.locator('.activity-feed');
@@ -196,7 +197,7 @@ test('acting as a member, the tablet shows the names that member sees', async ({
     await expect(commentRow(page, world.social.unconsentedComment).locator('.comment-author')).toHaveText('Dave');
     await expect(page.locator('.activity-feed')).toContainText('Dave flashed this');
     await expect(page.locator('.activity-row', { hasText: 'Dave flashed this' }).locator('.delete-btn')).toHaveCount(0);
-    await expect(page.locator('.bw-grade-proposal-notice')).toContainText('has been proposed by Dave');
+    await expect(page.locator('.bw-grade-proposal-notice')).toContainText('has been proposed by A climber');
 
     // The tablet is shared: the picked member keeps the favourite toggle but has no projects on it.
     await expect(page.locator('.boulder-marks .mark-favorite')).toHaveCount(1);

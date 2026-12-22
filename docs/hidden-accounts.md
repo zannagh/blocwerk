@@ -43,7 +43,7 @@ Its entries count in no number another person sees:
 | Leaderboard (hardest send, score, volume) | no |
 | Ascent and attempt counts on boulders, "who ticked" | no |
 | Star-rating average and count | no |
-| Grade proposals (the grade others are asked to agree on) | no |
+| Grade votes and proposals, and the points they change | no |
 | Comment and beta-video counts | no |
 | "Already sent by others" | no |
 | Member counts | no |
@@ -64,7 +64,7 @@ The demo wall needs no account at all: see *Demo wall* in [companion-api.md](com
 
 ## For developers
 
-A named EF query filter (`HiddenAccounts`) on attempts, comments, beta videos, ratings, grade proposals, setter credits, sessions and activity entries leaves the rows out for every viewer but their author, so a new list or count over these tables is covered without doing anything. Two things need care:
+A named EF query filter (`HiddenAccounts`) on attempts, comments, beta videos, ratings, grade proposals and votes, setter credits, sessions and activity entries leaves the rows out for every viewer but their author, so a new list or count over these tables is covered without doing anything. Two things need care:
 
 - `WallMember` is not filtered, because authorization reads it. A new place that lists or counts people must use `db.WithoutHidden(...)`.
 - A bare `IgnoreQueryFilters()` lifts this filter too.
