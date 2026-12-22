@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -9,9 +10,13 @@ namespace Blocwerk.Core.WallTraining.Export;
 /// <summary>
 /// The download's label-studio folder: one task per photo with our labels as an annotation and the detector's as a
 /// prediction, the label setup they belong to, and how to open it. Pictures are the files in images/, not copies.
+/// The tasks go into files of a size Label Studio takes, and no more than one such file is kept in memory.
 /// </summary>
-public sealed class LabelStudioWriter
+public sealed class LabelStudioWriter(int partBytes = LabelStudioWriter.PartBytes)
 {
+    /// <summary>The size a task file is closed at. Label Studio's guide names 50 MB as the most for one import.</summary>
+    public const int PartBytes = 25_000_000;
+
     private const string Folder = "label-studio/";
     private const string LabelsName = "labels";
     private const string ImageName = "image";
@@ -25,8 +30,8 @@ public sealed class LabelStudioWriter
              LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT=/data/training
         3. Make a project and paste config.xml as its labeling setup (Code view).
         4. Settings > Cloud Storage > Add Source Storage > Local Files, with the path /data/training/images.
-           Press Save, not "Save & Sync": the tasks come from tasks.json.
-        5. Import tasks.json.
+           Press Save, not "Save & Sync": the tasks come from the next step.
+        5. Import tasks-01.json, and every further tasks file there is.
 
         The annotation holds the labels a person checked, the prediction what the detector had proposed.
         Grey parts of a picture are not checked; do not label anything there.
@@ -38,10 +43,12 @@ public sealed class LabelStudioWriter
 
     private static readonly string[] Colours = ["#e8590c", "#1971c2"];
 
-    private readonly JsonArray tasks = [];
+    private MemoryStream part = new();
+    private int parts;
 
     /// <summary>Adds a photo, its file named relative to the download's root.</summary>
-    public void Add(string fileName, Guid bundleId, string split, ExportFrame frame, string? model)
+    /// <returns>The task file that was full before this photo, to be written now; else null.</returns>
+    public (string Name, byte[] Content)? Add(string fileName, Guid bundleId, string split, ExportFrame frame, string? model)
     {
         var task = new JsonObject
         {
@@ -63,16 +70,28 @@ public sealed class LabelStudioWriter
             });
         }
 
-        tasks.Add(task);
+        var text = Encoding.UTF8.GetBytes(task.ToJsonString());
+        (string Name, byte[] Content)? full = part.Length > 0 && part.Length + text.Length > partBytes ? Close() : null;
+        part.Write(part.Length == 0 ? "["u8 : ",\n"u8);
+        part.Write(text);
+        return full;
     }
 
-    /// <summary>The folder's files, named relative to the download's root.</summary>
-    public IEnumerable<(string Name, string Text)> Files() =>
+    /// <summary>The last task file and the folder's other files, named relative to the download's root.</summary>
+    public IEnumerable<(string Name, byte[] Content)> Finish() =>
     [
-        ($"{Folder}tasks.json", tasks.ToJsonString()),
-        ($"{Folder}config.xml", Config()),
-        ($"{Folder}README.txt", Readme),
+        Close(),
+        ($"{Folder}config.xml", Encoding.UTF8.GetBytes(Config())),
+        ($"{Folder}README.txt", Encoding.UTF8.GetBytes(Readme)),
     ];
+
+    private (string Name, byte[] Content) Close()
+    {
+        part.Write(part.Length == 0 ? "[]"u8 : "]"u8);
+        var content = part.ToArray();
+        part = new MemoryStream();
+        return ($"{Folder}tasks-{++parts:D2}.json", content);
+    }
 
     private static string Config() =>
         $"<View>\n  <Image name=\"{ImageName}\" value=\"${ImageName}\" zoom=\"true\"/>\n  <PolygonLabels name=\"{LabelsName}\" toName=\"{ImageName}\">\n"

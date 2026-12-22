@@ -57,11 +57,11 @@ public sealed class ExportFormatTests
             Proposed = [new ExportLabel(ExportLabel.Hold, Square, null)],
         };
         var writer = new LabelStudioWriter();
-        writer.Add("images/val/a.jpg", Guid.Empty, "val", frame, "detector.onnx");
-        writer.Add("images/val/b.jpg", Guid.Empty, "val", frame with { Proposed = [] }, null);
-        var files = writer.Files().ToDictionary(f => f.Name, f => f.Text);
+        Assert.Null(writer.Add("images/val/a.jpg", Guid.Empty, "val", frame, "detector.onnx"));
+        Assert.Null(writer.Add("images/val/b.jpg", Guid.Empty, "val", frame with { Proposed = [] }, null));
+        var files = writer.Finish().ToDictionary(f => f.Name, f => System.Text.Encoding.UTF8.GetString(f.Content));
 
-        using var json = JsonDocument.Parse(files["label-studio/tasks.json"]);
+        using var json = JsonDocument.Parse(files["label-studio/tasks-01.json"]);
         var task = json.RootElement[0];
         var labels = task.GetProperty("annotations")[0].GetProperty("result");
         Assert.Equal("[[10,20],[30,20],[30,60],[10,60]]", labels[0].GetProperty("value").GetProperty("points").GetRawText());
@@ -80,6 +80,33 @@ public sealed class ExportFormatTests
         Assert.Equal("$image", config.Element("Image")!.Attribute("value")!.Value);
         Assert.Equal(ExportLabel.ClassNames, config.Descendants("Label").Select(l => l.Attribute("value")!.Value));
     }
+
+    [Theory]
+    [InlineData(1, new[] { 1, 1, 1 })] // Every photo is larger than a file may be: one each.
+    [InlineData(900, new[] { 2, 1 })]
+    [InlineData(LabelStudioWriter.PartBytes, new[] { 3 })]
+    public void LabelStudio_SplitsItsTasks_IntoFilesThatAreWholeOnTheirOwn(int partBytes, int[] photos)
+    {
+        var frame = new ExportFrame([], 100, 50, [new ExportLabel(ExportLabel.Hold, Square, null)], 0, 0);
+        var writer = new LabelStudioWriter(partBytes);
+        var files = new List<(string Name, byte[] Content)>();
+        foreach (var name in new[] { "a", "b", "c" })
+        {
+            if (writer.Add($"images/val/{name}.jpg", Guid.Empty, "val", frame, null) is { } full)
+            {
+                files.Add(full);
+            }
+        }
+
+        files.AddRange(writer.Finish().Where(f => f.Name.Contains("tasks-")));
+
+        Assert.Equal(photos, files.Select(f => JsonDocument.Parse(f.Content).RootElement.GetArrayLength()));
+        Assert.Equal(photos.Select((_, i) => $"label-studio/tasks-{i + 1:D2}.json"), files.Select(f => f.Name));
+    }
+
+    [Fact]
+    public void LabelStudio_WithoutPhotos_HasAnEmptyTaskFile() =>
+        Assert.Equal("[]"u8.ToArray(), new LabelStudioWriter().Finish().First().Content);
 
     [Fact]
     public void WhatTheDetectorProposed_StaysOnlyWhereThePictureIsNotGrey()

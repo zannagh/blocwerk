@@ -80,9 +80,14 @@ public sealed partial class TrainingExportService(
                 await WritePhotoAsync(db, zip, photo, plan, coco, labelStudio, credits, report, ct);
             }
 
-            foreach (var (name, text) in coco.Select(c => ($"coco/{c.Key}.json", c.Value.Write())).Concat(labelStudio.Files()))
+            foreach (var (name, text) in coco.Select(c => ($"coco/{c.Key}.json", c.Value.Write())))
             {
                 await AddAsync(zip, name, text, ct);
+            }
+
+            foreach (var (name, content) in labelStudio.Finish())
+            {
+                await AddAsync(zip, name, content, ct);
             }
 
             await AddAsync(zip, "data.yaml", YoloLabels.DataYaml(), ct);
@@ -151,7 +156,11 @@ public sealed partial class TrainingExportService(
         await AddAsync(zip, $"images/{split}/{photo.BundleId}.jpg", frame.Image, ct);
         await AddAsync(zip, $"labels/{split}/{photo.BundleId}.txt", YoloLabels.Write(frame), ct);
         (coco.TryGetValue(split, out var writer) ? writer : coco[split] = new CocoWriter()).Add($"images/{split}/{photo.BundleId}.jpg", frame);
-        labelStudio.Add($"images/{split}/{photo.BundleId}.jpg", photo.BundleId, split, frame, bundle.Model?.Name);
+        if (labelStudio.Add($"images/{split}/{photo.BundleId}.jpg", photo.BundleId, split, frame, bundle.Model?.Name) is { } tasks)
+        {
+            await AddAsync(zip, tasks.Name, tasks.Content, ct);
+        }
+
         if (bundle.Rights.AuthorCredit is { } credit)
         {
             credits.Append($"{photo.BundleId}: {credit} ({bundle.Rights.LicenceName})\n");
