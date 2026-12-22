@@ -20,18 +20,19 @@ public sealed class ResetCodeAnswersTests : IDisposable
 
     public ResetCodeAnswersTests() => hashes.Hash(Arg.Any<string>()).Returns("hash");
 
+    /// <summary>The same answer every time. Only tries that are compared cost a hash; the others wait that long instead.</summary>
     [Theory]
-    [InlineData(null)]
-    [InlineData(10)]
-    [InlineData(-1)]
-    public async Task EveryWrongResetCode_AnswersAndCostsTheSame(int? minutesLeft)
+    [InlineData(null, 8)]
+    [InlineData(10, 5)]
+    [InlineData(-1, 0)]
+    public async Task EveryWrongResetCode_AnswersTheSame(int? minutesLeft, int compared)
     {
         await AddCodeAsync(EmailVerificationPurpose.PasswordReset, minutesLeft);
 
         for (var i = 1; i <= 8; i++)
         {
             Assert.Equal(EmailVerificationStatus.Invalid, (await Service().VerifyCodeAsync(EmailVerificationPurpose.PasswordReset, Address, "111111")).Status);
-            hashes.Received(i).Verify(Arg.Any<string>(), "111111");
+            hashes.Received(Math.Min(i, compared)).Verify(Arg.Any<string>(), "111111");
         }
     }
 

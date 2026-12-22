@@ -1,6 +1,8 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Services;
 
@@ -17,44 +19,42 @@ public class LoginLockoutService : ILoginLockoutService
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
+    private readonly ILogger logger;
 
-    public LoginLockoutService(IDbContextFactory<BlocwerkDbContext> dbContextFactory)
+    public LoginLockoutService(IDbContextFactory<BlocwerkDbContext> dbContextFactory, ILogger<LoginLockoutService>? logger = null)
     {
         this.dbContextFactory = dbContextFactory;
+        this.logger = logger ?? NullLogger<LoginLockoutService>.Instance;
     }
 
-    public async Task<bool> IsLockedAsync(Guid userId)
+    public async Task<bool> TryCountAsync(Guid userId)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        var user = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
-        return user?.LockoutUntil is { } until && until > DateTimeOffset.UtcNow;
-    }
-
-    public async Task RegisterFailureAsync(Guid userId)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId);
-        if (user is null)
-        {
-            return;
-        }
-
         var now = DateTimeOffset.UtcNow;
+        DateTimeOffset? until = now.Add(LockoutDuration);
 
-        // The previous window has elapsed — start counting fresh before recording this failure.
-        if (user.LockoutUntil is { } until && until <= now)
+        // One statement counts and decides. A lockout that has passed starts the count again.
+        var counted = await dbContext.Users
+            .Where(u => u.Id == userId && (u.LockoutUntil == null || u.LockoutUntil <= now))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.LockoutUntil, u => (u.LockoutUntil == null ? u.FailedAuthCount : 0) + 1 >= MaxFailures ? until : null)
+                .SetProperty(u => u.FailedAuthCount, u => (u.LockoutUntil == null ? u.FailedAuthCount : 0) + 1)) == 1;
+        if (!counted && userId != Guid.Empty)
         {
-            user.FailedAuthCount = 0;
-            user.LockoutUntil = null;
+            LimitNotice.Reached(logger, "sign-in");
         }
 
-        user.FailedAuthCount++;
-        if (user.FailedAuthCount >= MaxFailures)
-        {
-            user.LockoutUntil = now.Add(LockoutDuration);
-        }
+        return counted;
+    }
 
-        await dbContext.SaveChangesAsync();
+    public async Task GiveBackAsync(Guid userId)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+        await dbContext.Users
+            .Where(u => u.Id == userId && u.FailedAuthCount > 0)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.LockoutUntil, u => u.FailedAuthCount - 1 >= MaxFailures ? u.LockoutUntil : null)
+                .SetProperty(u => u.FailedAuthCount, u => u.FailedAuthCount - 1));
     }
 
     public async Task ResetAsync(Guid userId)

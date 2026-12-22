@@ -1,7 +1,9 @@
+using Blocwerk.Authentication.Endpoints;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Blocwerk.Authentication.Controllers;
 
@@ -30,6 +32,7 @@ public partial class AccountController
     /// </summary>
     [HttpPost("/account/totp/verify")]
     [AllowAnonymous]
+    [EnableRateLimiting(WebPasswordSignInRateLimit.Policy)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TotpVerify([FromForm] string? code)
     {

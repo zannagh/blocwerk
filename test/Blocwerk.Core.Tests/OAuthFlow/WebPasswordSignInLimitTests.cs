@@ -47,6 +47,18 @@ public sealed class WebPasswordSignInLimitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheAuthenticatorsCode_IsCountedWithThePasswords()
+    {
+        for (var i = 0; i < WebPasswordSignInRateLimit.AttemptsPerWindow; i++)
+        {
+            Assert.NotEqual(WebPasswordSignInRateLimit.RefusedPath + "&keep=0", await PostAsync("/account/totp/verify", Hall, new() { ["code"] = "000000" }));
+        }
+
+        Assert.Equal(WebPasswordSignInRateLimit.RefusedPath + "&keep=0", await PostAsync("/account/totp/verify", Hall, new() { ["code"] = "000000" }));
+        Assert.Equal("/oauth-select?perror=limit", await SignInAsync("anna", Hall));
+    }
+
+    [Fact]
     public async Task AnIpv6Caller_IsOneAddress_WhateverItTakesOfItsSlash64()
     {
         for (var i = 1; i <= WebPasswordSignInRateLimit.AttemptsPerWindow; i++)
@@ -80,7 +92,6 @@ public sealed class WebPasswordSignInLimitTests : IAsyncLifetime
         {
             ["username"] = name,
             ["password"] = "not-the-password",
-            ["__RequestVerificationToken"] = token,
         };
         if (keep)
         {
@@ -92,7 +103,13 @@ public sealed class WebPasswordSignInLimitTests : IAsyncLifetime
             fields["returnUrl"] = returnUrl;
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/account/password") { Content = new FormUrlEncodedContent(fields) };
+        return await PostAsync("/account/password", address, fields);
+    }
+
+    private async Task<string?> PostAsync(string path, string address, Dictionary<string, string> fields)
+    {
+        fields["__RequestVerificationToken"] = token;
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
         request.Headers.Add("X-Forwarded-For", address);
         using var response = await browser.SendAsync(request);
         return response.Headers.Location?.ToString();
