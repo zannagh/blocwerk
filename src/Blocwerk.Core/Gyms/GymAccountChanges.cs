@@ -32,10 +32,12 @@ internal static class GymAccountChanges
             ct);
         foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId).ToListAsync(ct))
         {
+            // With no heir the gym's sections stay with the erased account, as the gym does.
             var heir = await db.GymMembers.IgnoreQueryFilters()
                 .Where(m => m.GymId == gym.Id && m.UserId != userId && m.Role == GymRole.Admin && m.User.DeletedAt == null && m.User.SuspendedAt == null)
                 .OrderBy(m => m.CreatedAt).Select(m => (Guid?)m.UserId).FirstOrDefaultAsync(ct);
             gym.OwnerId = heir ?? userId;
+            await GymSectionOwner.FollowAsync(db, gym.Id, gym.OwnerId, ct);
             if (heir is null && !gym.IsHidden)
             {
                 gym.IsHidden = true;

@@ -1,3 +1,4 @@
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -49,7 +50,7 @@ public static class DevWallAdminSeeder
             user.Role = IdentityRole.Admin;
         }
 
-        var wallIds = await db.Walls.IgnoreQueryFilters().Select(w => w.Id).ToListAsync();
+        var wallIds = await db.Walls.IgnoreQueryFilters().OnlyBoards().Select(w => w.Id).ToListAsync();
         var existing = await db.WallMembers
             .Where(m => m.UserId == user.Id)
             .ToDictionaryAsync(m => m.WallId);

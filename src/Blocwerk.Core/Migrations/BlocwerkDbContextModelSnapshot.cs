@@ -3506,6 +3506,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int?>("KeptHoldsGeneration")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("LastResetAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3610,7 +3613,10 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ShareToken\" IS NOT NULL");
 
-                    b.ToTable("Walls");
+                    b.ToTable("Walls", t =>
+                        {
+                            t.HasCheckConstraint("CK_Walls_SectionHasGym", "\"Kind\" = 0 OR \"GymId\" IS NOT NULL");
+                        });
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallAccessRequest", b =>

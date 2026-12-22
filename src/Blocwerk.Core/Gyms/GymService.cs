@@ -44,6 +44,9 @@ public sealed partial class GymService(
     /// <summary>The refusal of anybody but an app admin adding a gym.</summary>
     public const string AppAdminsOnlyMessage = "Only the app's admins can add a gym.";
 
+    /// <summary>The refusal to delete a gym that has sections: what climbers wrote there would go with it.</summary>
+    public const string HasSectionsMessage = "This gym has sections with climbers' boulders, so it can't be deleted. Hide it instead.";
+
     /// <inheritdoc />
     public async Task<bool> MayAddAsync(CancellationToken ct = default)
     {
@@ -165,7 +168,7 @@ public sealed partial class GymService(
         var mine = userId == Guid.Empty ? [] : await db.Walls.Where(w => w.GymId == gymId).Select(w => w.Id).ToListAsync(ct);
         var open = publicWalls.Enabled && !gym.IsHidden;
         var rows = await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => w.GymId == gymId && !w.IsDemo && (mine.Contains(w.Id) || (open && !w.UnderMaintenance)))
+            .OnlyBoards().Where(w => w.GymId == gymId && !w.IsDemo && (mine.Contains(w.Id) || (open && !w.UnderMaintenance)))
             .OrderBy(w => w.Name).ThenBy(w => w.Id)
             .Select(w => new { w.Id, w.Name, PhotoSha256 = w.Photo != null ? w.PhotoSha256 : null })
             .ToListAsync(ct);
