@@ -1,0 +1,56 @@
+@inject SessionState SessionState
+@inject NavigationManager Navigation
+
+@* What "Log by grade" asks first: climbing right now, or a session that is over. *@
+<Modal Title="Log by grade" OnClose="OnClose">
+    @if (SessionState.Current is { } open)
+    {
+        <p class="grade-sheet-note">@(PlaceOf(open) is { } place ? $"You're in a session at {place}." : "You're in a session.")</p>
+    }
+    <div class="wall-pick-list">
+        @if (SessionState.Current is { WallId: null, GymId: null })
+        {
+            <a href="/session" class="wall-pick-item grade-sheet-link">Go to session</a>
+        }
+        else
+        {
+            <button type="button" class="wall-pick-item" disabled="@starting" @onclick="StartAsync">@(SessionState.HasActiveSession ? "End it and start here" : "Climbing now")</button>
+        }
+        <a href="/session/past" class="wall-pick-item grade-sheet-link">Log a past session</a>
+    </div>
+    @if (error is not null)
+    {
+        <p class="grade-sheet-note" role="alert">@error</p>
+    }
+    <div class="bw-modal-actions">
+        <button type="button" class="btn-secondary" @onclick="OnClose">Cancel</button>
+    </div>
+</Modal>
+
+@code {
+    private bool starting;
+    private string? error;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private static string? PlaceOf(ClimbingSession session) => session.Wall?.Name ?? session.GymName;
+
+    private async Task StartAsync()
+    {
+        starting = true;
+        error = null;
+        try
+        {
+            await SessionState.StartByGradeAsync();
+            Navigation.NavigateTo("/session");
+        }
+        catch (Exception)
+        {
+            error = "The session was not started. Please try again.";
+        }
+        finally
+        {
+            starting = false;
+        }
+    }
+}

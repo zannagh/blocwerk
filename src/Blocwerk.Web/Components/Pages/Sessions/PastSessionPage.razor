@@ -1,0 +1,48 @@
+@page "/session/past"
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+<PageTitle>Past session - Blocwerk</PageTitle>
+
+<div class="session-page">
+    <h1 class="page-title">Past session</h1>
+    @if (session is null)
+    {
+        <section class="session-card">
+            <label class="past-label" for="bw-past-start">When did you start?</label>
+            <input id="bw-past-start" type="datetime-local" class="past-input" value="@start" @onchange="e => start = e.Value?.ToString()" />
+
+            <span class="past-label" id="bw-past-length">How long?</span>
+            <div class="past-lengths" role="group" aria-labelledby="bw-past-length">
+                @foreach (var (text, length) in Lengths)
+                {
+                    <button type="button" class="past-length @(IsPicked(length) ? "picked" : null)" aria-pressed="@(IsPicked(length) ? "true" : "false")"
+                            @onclick="() => PickLength(length)">@text</button>
+                }
+                <button type="button" class="past-length @(custom ? "picked" : null)" aria-pressed="@(custom ? "true" : "false")" @onclick="() => custom = true">Other</button>
+            </div>
+            @if (custom)
+            {
+                <label class="past-label" for="bw-past-minutes">Minutes</label>
+                <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" />
+            }
+        </section>
+        <button type="button" class="session-end" disabled="@adding" @onclick="AddAsync">Next: add climbs</button>
+        <a href="/activity" class="session-all-walls">Cancel</a>
+    }
+    else
+    {
+        <p class="past-banner">
+            <LocalTime Value="@session.StartedAt" Format="LocalTimeFormat.Full" /> – <LocalTime Value="@session.EndedAt" Format="LocalTimeFormat.Time" />
+        </p>
+        <section class="session-card" aria-label="Add climbs">
+            <GradeLogger SessionId="session.Id" OnLogged="Add" OnUndone="Remove" OnScale="SetScale" />
+        </section>
+        <SessionLoggedList Logged="SessionLoggedBoulder.FromGym(climbs, session.StartedAt)" PreferFont="font" />
+        <button type="button" class="session-end" @onclick="Done">Done</button>
+    }
+    @if (error is not null)
+    {
+        <p class="session-hint" role="alert">@error</p>
+    }
+</div>

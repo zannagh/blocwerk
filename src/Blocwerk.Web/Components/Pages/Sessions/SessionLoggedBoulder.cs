@@ -7,7 +7,7 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Web.Components.Pages.Sessions;
 
 /// <summary>One boulder somebody climbed on in their session; in a gym session one grade they logged, with no boulder.</summary>
-internal sealed record SessionLoggedBoulder(Guid? BoulderId, string Name, string? Grade, AttemptType Best, int Tries)
+public sealed record SessionLoggedBoulder(Guid? BoulderId, string Name, string? Grade, AttemptType Best, int Tries)
 {
     /// <summary>The grades logged in a gym since <paramref name="start"/>, last climbed first.</summary>
     public static List<SessionLoggedBoulder> FromGym(IEnumerable<GymAscent> ascents, DateTimeOffset start) => ascents

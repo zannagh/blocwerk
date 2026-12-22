@@ -47,6 +47,11 @@
                                     {
                                         <button class="dropdown-item" @onclick="OpenWallPicker">Start session</button>
                                     }
+                                    @if (!KioskContext.IsKiosk)
+                                    {
+                                        <button class="dropdown-item" @onclick="OpenLogByGrade">Log by grade</button>
+                                        <a href="/session/past" class="dropdown-item">Log a past session</a>
+                                    }
                                 </div>
                             }
                         </div>
@@ -326,6 +331,11 @@
         </Modal>
     }
 
+    @if (_showLogByGrade)
+    {
+        <Blocwerk.Web.Components.Pages.Sessions.LogByGradeSheet OnClose="() => _showLogByGrade = false" />
+    }
+
     @if (_showWallPicker)
     {
         <Modal Title="Which wall are you on?" OnClose="() => _showWallPicker = false">
@@ -335,7 +345,8 @@
                 }
                 else if (_myWalls.Count == 0)
                 {
-                    <p class="empty-day">You're not a member of any wall yet.</p>
+                    <p class="empty-day">You're not a member of any wall yet. You can still log what you climb by its grade.</p>
+                    <button type="button" class="wall-pick-item" @onclick="OpenLogByGrade">Log by grade</button>
                 }
                 else
                 {
@@ -361,6 +372,7 @@
     private List<int> _years = [];
     private int _selectedYear;
     private bool _showWallPicker;
+    private bool _showLogByGrade;
     private bool _showScoreInfo;
     private List<Wall>? _myWalls;
     private int _weekCount;
@@ -404,6 +416,13 @@
         _showTrainingMenu = false;
         _showWallPicker = true;
         _myWalls ??= await WallService.GetMyWallsAsync();
+    }
+
+    private void OpenLogByGrade()
+    {
+        _showTrainingMenu = false;
+        _showWallPicker = false;
+        _showLogByGrade = true;
     }
 
     private async Task StartSession(Guid wallId)
