@@ -14,8 +14,8 @@
             var index = i;
             <label class="lap-picker" @key="index">
                 <span>@Blocwerk.Core.Helpers.LapGrades.Count(index + 2)</span>
-                <select value="@Value[index]" @onchange="e => SetAsync(index, e.Value?.ToString())">
-                    @foreach (var grade in Options(Value[index]))
+                <select value="@Shown(index)" @onchange="e => SetAsync(index, e.Value?.ToString())">
+                    @foreach (var grade in Options(Shown(index)))
                     {
                         <option @key="grade" value="@grade">@grade</option>
                     }
@@ -49,49 +49,94 @@
 
     [Parameter] public EventCallback<List<string>> ValueChanged { get; set; }
 
+    /// <summary>The scale the grade picker above was switched to, true for Fontainebleau; null for the grade's own.</summary>
+    [Parameter] public bool? UseFont { get; set; }
+
     /// <summary>Whether the wall allows in-between grades.</summary>
     [Parameter] public bool InBetween { get; set; }
 
     private bool IsCircuit => Value.Count > 0 && !string.IsNullOrEmpty(Grade);
 
-    private bool? _font;
-    private IReadOnlyList<string>? _before;
+    // The grades the form came with, and the one meant now for each number of laps, whatever scale is shown.
+    private List<string> _opened = [];
+    private List<GradeChoice> _choices = [];
+    private List<string>? _told;
+    private bool _font = true;
 
-    // The grade picker above changed the scale: the lap grades follow.
     protected override async Task OnParametersSetAsync()
     {
-        if (GradeScale.IsFont(Grade) is not { } font || font == _font)
+        // Lap grades set from outside (a form that was restored) are a new start; the editor's own changes are not.
+        if (_told is null || !Value.SequenceEqual(_told))
         {
-            return;
+            _told = _opened = Value;
+            _choices = Value.Select(g => new GradeChoice(g)).ToList();
         }
 
-        var changed = _font is not null;
-        _font = font;
-        if (changed && Value.Count > 0)
+        var font = UseFont ?? GradeScale.IsFont(Grade) ?? _font;
+        if (font != _font)
         {
-            var (now, before) = (Value, _before);
-            _before = now;
-            await ValueChanged.InvokeAsync(Blocwerk.Core.Helpers.LapGrades.InScale(now, font, before));
+            _font = font;
+            await TellAsync();
         }
     }
+
+    private string Shown(int index) => _choices[index].Shown(_font) ?? Value[index];
 
     // Every step is compared with the one before, one lap first; an unknown grade scores 0 and never counts as a fall.
     private bool Falls => Value.Prepend(Grade).Select(g => GradeScoring.GetScore(g, false)).ToList() is var scores
         && scores.Zip(scores.Skip(1)).Any(step => step.Second > 0 && step.Second < step.First);
 
-    // The scale the boulder is graded in, plus a grade stored in the other one.
+    // The scale shown, plus a grade that is in neither.
     private IEnumerable<string> Options(string current)
     {
-        var scale = GradeScale.Offered(GradeScale.IsFont(Grade ?? current) != false, InBetween);
+        var scale = GradeScale.Offered(_font, InBetween);
         return scale.Contains(current) ? scale : scale.Prepend(current);
     }
 
-    private Task ToggleAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value is true ? [GradeScale.Spelling(Grade) ?? GradeScale.FontGrades[0]] : []);
+    private Task ToggleAsync(ChangeEventArgs e)
+    {
+        _choices = e.Value is true ? [Another(0, GradeScale.Spelling(Grade) ?? GradeScale.FontGrades[0])] : [];
+        return TellAsync();
+    }
 
-    private Task SetAsync(int index, string? grade) =>
-        string.IsNullOrEmpty(grade) ? Task.CompletedTask : ValueChanged.InvokeAsync([.. Value[..index], grade, .. Value[(index + 1)..]]);
+    private Task SetAsync(int index, string? grade)
+    {
+        if (string.IsNullOrEmpty(grade))
+        {
+            return Task.CompletedTask;
+        }
 
-    private Task AddAsync() => ValueChanged.InvokeAsync([.. Value, Value[^1]]);
+        _choices[index].Pick(grade);
+        return TellAsync();
+    }
 
-    private Task RemoveLastAsync() => ValueChanged.InvokeAsync(Value[..^1]);
+    private Task AddAsync()
+    {
+        _choices.Add(Another(_choices.Count, _choices[^1].ToSave(_font)!));
+        return TellAsync();
+    }
+
+    private Task RemoveLastAsync()
+    {
+        _choices.RemoveAt(_choices.Count - 1);
+        return TellAsync();
+    }
+
+    // A lap added again still knows the grade it had when the form opened, as the save compares it with that one.
+    private GradeChoice Another(int index, string grade)
+    {
+        var choice = new GradeChoice(_opened.ElementAtOrDefault(index));
+        choice.Pick(grade);
+        return choice;
+    }
+
+    private async Task TellAsync()
+    {
+        var value = _choices.Select(c => c.ToSave(_font)).OfType<string>().ToList();
+        if (!value.SequenceEqual(Value))
+        {
+            Value = _told = value;
+            await ValueChanged.InvokeAsync(value);
+        }
+    }
 }

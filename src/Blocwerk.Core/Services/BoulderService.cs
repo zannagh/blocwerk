@@ -1093,6 +1093,8 @@ public partial class BoulderService : IBoulderService
                 throw new UserFacingException(CreatorOrAdminRevisionMessage);
             }
 
+            // A form that only switched the scale sends 6A as "V2", which alone would be read as 5+.
+            (grade, lapGrades) = (GradeScale.KeepStored(grade, boulder.Grade), LapGrades.KeepStored(lapGrades, boulder.LapGrades));
             (grade, lapGrades) = await SettleInBetweenAsync(db, boulder.WallId, boulderId, (grade, lapGrades), filledInEarlier);
             if (!boulder.IsHistoric && !boulder.IsDraft)
             {

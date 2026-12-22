@@ -54,6 +54,7 @@ public partial class WallDetail
         _holds = [.. _wall.Holds];
         _borderPoints = _wall.BorderPoints ?? [];
         _livePanels = page.Panels;
+        panelsReadFor = page.Wall.Id;
         _holdLinks = page.Links;
         _styleCatalog = page.Styles;
         _holdTypeCatalog = page.HoldTypes;

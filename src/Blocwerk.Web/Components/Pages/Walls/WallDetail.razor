@@ -741,6 +741,10 @@ else
                                 <SafeInputFile OnChange="OnPhotoSelected" accept="image/*" class="form-input" />
                             </div>
                         }
+                        else if (panelsReadFor == _wall.Id)
+                        {
+                            <WallWithoutPhoto Name="@(IsPublicGuest ? null : _wall.Name)" CanAdd="_isAdmin && _canEditHolds" />
+                        }
                     </div>
                 </div>
 
@@ -1183,6 +1187,9 @@ else
     private List<Hold> _holds = [];
     private List<ShapePoint> _borderPoints = [];
     private List<WallPanelInfo> _livePanels = [];
+
+    // The wall whose panels were read: before that, an empty list does not mean that the wall has no photo.
+    private Guid? panelsReadFor;
     private WallPanelInfo? _editingPanel;
     private List<Hold> _editingPanelHolds = [];
 
@@ -1958,11 +1965,13 @@ else
         {
             var panels = await WallPanelService.GetPanelsAsync(WallId);
             _livePanels = panels.Where(p => p.IsLive).ToList();
+            panelsReadFor = _wall.Id;
         }
         catch (Exception ex)
         {
             Logger.Log(ex is UnauthorizedAccessException ? LogLevel.Debug : LogLevel.Warning, ex, "Could not read the panels of wall {WallId}", WallId);
             _livePanels = [];
+            panelsReadFor = null;
         }
 
         // Keep the edited-panel selection pointing at a panel that still exists after a reload.

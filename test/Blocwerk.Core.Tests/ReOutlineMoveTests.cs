@@ -90,6 +90,7 @@ public class ReOutlineMoveTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task AReOutlinedHold_StaysOnItsBoulder_UnmarkedByThePromoteAndTheReMeasurement(bool postgres)
@@ -118,6 +119,7 @@ public class ReOutlineMoveTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task AHoldThatReallyMoved_IsStillMeasured_AsASuspicion_ThatMarksNothingAndKeepsTheWarpedSpot(bool postgres)
@@ -142,6 +144,7 @@ public class ReOutlineMoveTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task AnUnmovedIdenticalHold_StaysByTheOrdinaryMeasure_NotAsAReOutline(bool postgres)
@@ -157,6 +160,7 @@ public class ReOutlineMoveTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false, 1340)]
     [InlineData(true, 1340)]
     [InlineData(false, 1060)]

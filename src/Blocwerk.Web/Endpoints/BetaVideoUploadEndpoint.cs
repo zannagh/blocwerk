@@ -164,7 +164,8 @@ public static class BetaVideoUploadEndpoint
     }
 
     // Stores the original verbatim and records the row; the background normalizer re-encodes it to a web-safe MP4 (or
-    // fast-remuxes one that is already H.264/AAC) off the request thread. A failed record deletes the stored file again.
+    // fast-remuxes one that is already H.264/AAC) off the request thread. When the clip cannot be recorded, the service
+    // deletes the stored file again.
     private static async Task<IResult> StoreAsync(
         Guid boulderId,
         BetaVideoParts parts,
@@ -181,13 +182,7 @@ public static class BetaVideoUploadEndpoint
         }
         catch (InvalidOperationException ex)
         {
-            storage.Delete(storedName);
             return Results.BadRequest(ex.Message);
-        }
-        catch
-        {
-            storage.Delete(storedName);
-            throw;
         }
     }
 
