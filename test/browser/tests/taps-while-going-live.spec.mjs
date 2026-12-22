@@ -2,6 +2,7 @@
 // what the pressed button said, once, or nothing at all; what the browser clicks afterwards depends on the browser.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { openFirstHtml, goLive, sent } from '../harness/going-live.mjs';
+import { finger, middleOf, tapAcross, waysFor } from '../harness/finger.mjs';
 
 test.use({ hasTouch: true });
 
@@ -14,55 +15,6 @@ async function openBoulder(page, user, url) {
     await signIn(page, user, '/walls');
     await openFirstHtml(page, url);
 }
-
-// From the switch on, this element of the live page lies under the finger.
-const putUnderFinger = (page, selector, at) => page.evaluate(([css, x, y]) => {
-    const place = () => {
-        const found = Array.from(document.querySelectorAll(css)).find(e => !window.__old.has(e));
-        if (found) {
-            found.style.cssText = `position:fixed;left:${x - 40}px;top:${y - 20}px;width:80px;height:40px;z-index:99999;margin:0;transform:none`;
-        }
-    };
-    window.__old = new Set(document.querySelectorAll(css));
-    new MutationObserver(place).observe(document.documentElement, { childList: true, subtree: true });
-}, [selector, at.x, at.y]);
-
-async function middleOf(page, selector) {
-    const target = page.locator(selector).filter({ visible: true }).first();
-    await target.evaluate(e => e.scrollIntoView({ block: 'center' }));
-    const box = await target.boundingBox();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-async function finger(page, how) {
-    if (how === 'mouse') {
-        return {
-            down: at => page.mouse.move(at.x, at.y).then(() => page.mouse.down()),
-            move: at => page.mouse.move(at.x, at.y),
-            up: () => page.mouse.up()
-        };
-    }
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ ...p, id })) });
-    return {
-        down: at => touch('touchStart', at), move: at => touch('touchMove', at), up: () => touch('touchEnd'),
-        second: (at, other) => touch('touchStart', at, other), cancel: () => touch('touchCancel')
-    };
-}
-
-// Press, the page goes live, release; and long enough for any late click.
-async function tapAcross(page, how, pressed, under = pressed, between = async () => {}) {
-    const at = await middleOf(page, pressed);
-    const hand = await finger(page, how);
-    await putUnderFinger(page, under, at);
-    await hand.down(at);
-    await goLive(page);
-    await between(hand, at);
-    await hand.up();
-    await page.waitForTimeout(500);
-}
-
-const waysFor = browserName => browserName === 'chromium' ? ['mouse', 'touch'] : ['mouse'];
 
 test('each button pressed while the page goes live does what it said, once', async ({ page, world, browserName }) => {
     test.setTimeout(120000);
@@ -112,7 +64,8 @@ test('a press that was no clean tap sends nothing', async ({ page, world, browse
             ['touch', 'second finger', (hand, at) => hand.second(at, { x: at.x + 150, y: at.y - 100 })],
             ['touch', 'cancelled', async hand => { await hand.cancel(); hand.up = async () => {}; }]);
     }
-    spoilt.push(['mouse', 'another person', () => page.evaluate(() => { document.body.dataset.bwUser = 'somebody-else'; })]);
+    spoilt.push(['mouse', 'another person', () => page.evaluate(() => { document.body.dataset.bwUser = 'somebody-else'; })],
+        ['mouse', 'another boulder', () => page.evaluate(() => history.replaceState(history.state, '', `${location.pathname}-other`))]);
     for (const [how, what, between] of spoilt) {
         await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
         await tapAcross(page, how, ATTEMPT, ATTEMPT, between);
