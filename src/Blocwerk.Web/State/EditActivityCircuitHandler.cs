@@ -62,6 +62,7 @@ public sealed class EditActivityCircuitHandler : CircuitHandler, IAsyncDisposabl
         // back any the registry expired while the socket was down. The connection being up IS the
         // proof the client is there. A lease that expired for want of a HUMAN is not restored — the
         // registry re-checks the entry's own activity history and refuses it.
+        activity.ConnectionChanged(connected: true);
         activity.Resume();
         return Task.CompletedTask;
     }
@@ -71,6 +72,7 @@ public sealed class EditActivityCircuitHandler : CircuitHandler, IAsyncDisposabl
         // The hub no longer has a client — either it went away cleanly or it fell silent for longer
         // than ClientTimeoutInterval. Either way this circuit may no longer claim to be alive.
         connected = false;
+        activity.ConnectionChanged(connected: false);
         return Task.CompletedTask;
     }
 
