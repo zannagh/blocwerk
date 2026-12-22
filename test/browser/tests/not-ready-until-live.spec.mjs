@@ -78,3 +78,57 @@ test('logging at a specific time wakes with the page', async ({ page, world }) =
     await goLive(page);
     await expect(card.locator('button:enabled, input:enabled')).toHaveCount(4);
 });
+
+test('adding a boulder to a gym says it is not ready, and nothing moves when it is', async ({ page, world }) => {
+    await signIn(page, world.users.hugo, '/walls');
+    await openFirstHtml(page, `/gyms/${world.gym.id}/sections/${world.gym.sections.Slab}/add`);
+    const form = page.locator('.boulder-form');
+    const grade = form.locator('.grade-pad-grade').first();
+    await expect(form).toContainText('Connecting…');
+    await expect(form.locator('button:enabled, input:enabled')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add boulder', exact: true })).toBeDisabled();
+    const before = [await form.boundingBox(), await grade.boundingBox()];
+
+    await goLive(page);
+    await expect(form).not.toContainText('Connecting…');
+    await expect(form.locator('button:disabled, input:disabled')).toHaveCount(0);
+    expect([await form.boundingBox(), await grade.boundingBox()]).toEqual(before);
+    await grade.click();
+    await expect(grade).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('marking a boulder of a gym as gone wakes with the page', async ({ page, world }) => {
+    await signIn(page, world.users.hugo, '/walls');
+    await openFirstHtml(page, `/gyms/${world.gym.id}/boulders/${world.gym.boulders.fresh}`);
+    const actions = page.locator('.boulder-actions');
+    const gone = actions.getByRole('button', { name: "It's gone from the wall" });
+    await expect(actions).toHaveAccessibleName('Connecting…');
+    await expect(gone).toBeDisabled();
+    const before = await gone.boundingBox();
+
+    await goLive(page);
+    await expect(gone).toBeEnabled();
+    await expect(actions).toHaveAccessibleName('Change this boulder');
+    expect(await gone.boundingBox()).toEqual(before);
+    await gone.click();
+    await expect(page.getByText('Is this boulder off the wall?')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+});
+
+test("what a gym's team changes on its pages wakes with them", async ({ page, world }) => {
+    await signIn(page, world.users.hugo, '/walls');
+    for (const [path, part, count] of [
+        [`/gyms/${world.gym.id}`, '.section-add', 1],
+        [`/gyms/${world.gym.id}/sections/${world.gym.sections.Slab}`, '.section-manage button, .section-manage input', 4],
+        [`/gyms/${world.gym.id}/settings`, 'section[aria-labelledby="gym-climbers"] input', 1],
+    ]) {
+        await openFirstHtml(page, path);
+        const parts = page.locator(part);
+        await expect(parts).toHaveCount(count);
+        await expect(parts.and(page.locator(':enabled'))).toHaveCount(0);
+
+        // "Rename" stays off until there is another name.
+        await goLive(page);
+        await expect(parts.and(page.locator(':enabled'))).toHaveCount(count === 4 ? 3 : count);
+    }
+});

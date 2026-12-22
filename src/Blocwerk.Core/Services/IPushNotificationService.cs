@@ -141,6 +141,13 @@ public interface IPushNotificationService
     Task NotifyGymReportedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
 
     /// <summary>
+    /// Tells a gym's team that one climber marked many boulders there as gone, without saying who; leads to
+    /// <paramref name="boulderId"/>, the last of them, where the team can bring them back. The same opt-out as
+    /// <see cref="NotifyContentReportedAsync"/>.
+    /// </summary>
+    Task NotifyManyArchivedAsync(Guid gymId, Guid boulderId, int boulders, IReadOnlyCollection<Guid> teamIds) => Task.CompletedTask;
+
+    /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of
     /// <see cref="NotificationType.AppOnline"/>. For use ONLY after a real downtime window.
     /// </summary>

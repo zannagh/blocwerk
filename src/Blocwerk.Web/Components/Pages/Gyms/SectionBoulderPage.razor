@@ -41,6 +41,8 @@
             <p class="boulder-note" role="status">@note</p>
         }
 
+        <SectionBoulderActions @key="@($"do-{BoulderId}")" Detail="detail" OnChanged="ReloadAsync" />
+
         @if (detail.MayTakePart)
         {
             @* The buttons and the stars are written by offline-actions.js, which calls OnOfflineQueueFlushed afterwards. *@
