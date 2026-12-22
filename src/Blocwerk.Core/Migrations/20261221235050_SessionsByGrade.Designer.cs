@@ -334,6 +334,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
 
+                    b.Property<bool?>("TimeIsWallClock")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("Timestamp")
                         .HasColumnType("timestamp with time zone");
 
