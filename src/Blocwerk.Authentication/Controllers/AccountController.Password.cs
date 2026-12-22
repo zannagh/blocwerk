@@ -1,17 +1,20 @@
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Authentication.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Blocwerk.Authentication.Controllers;
 
 /// <summary>
-/// Password-login endpoint. Authenticates an EXISTING user (one created via OAuth) by their chosen
-/// login username + password. It never creates a user and never reveals whether a username exists.
+/// Password-login endpoint. Authenticates an EXISTING user by their login username or confirmed e-mail address
+/// (the form's one <c>username</c> field) + password. It never creates a user and never reveals whether a name exists.
 /// </summary>
 public partial class AccountController
 {
     [HttpPost("/account/password")]
     [AllowAnonymous]
+    [EnableRateLimiting(WebPasswordSignInRateLimit.Policy)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PasswordLogin(
         [FromForm] string? username,

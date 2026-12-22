@@ -78,6 +78,17 @@ public sealed class PostgresGradeVoteTests
     }
 
     [PostgresFact]
+    public async Task TheStatistics_ReadTheVotes()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var s = await GradeVoteScenario.SeedAsync(h, "6A", ["6B"]);
+        var climber = await s.ClimberAsync("climber");
+        await s.VoteAsync(climber, "6B");
+
+        Assert.Equal((6165, "6A"), await s.PointsAsync(climber));
+    }
+
+    [PostgresFact]
     public async Task EveryOpenProposal_BecomesAVoteWithoutALog_InBetweenGradesIncluded_AndADecidedOneDoesNot()
     {
         using var database = PostgresTestDatabase.CreateEmpty();

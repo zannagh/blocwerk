@@ -54,13 +54,16 @@ internal sealed class ClimberKit
     };
 
     public Task<BetaVideoInfo> AddVideoAsync(Guid boulderId) =>
-        Videos.AddVideoFromFileAsync(boulderId, $"{Guid.NewGuid():N}.mp4", 10, "video/mp4", [1, 2], "a.mp4");
+        Videos.AddVideoFromFileAsync(boulderId, $"{Guid.NewGuid():N}.mp4", 10, "video/mp4", CaptureScenario.TinyJpeg(), "a.mp4");
 
     /// <summary>The conversion of every clip has ended this way.</summary>
     public static async Task ConvertedAsync(WallTestHarness h, BetaVideoEncodingStatus status = BetaVideoEncodingStatus.Ready)
     {
         await using var db = h.CreateContext();
-        await db.BetaVideos.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(v => v.EncodingStatus, status));
+        DateTimeOffset? cleanedAt = status == BetaVideoEncodingStatus.Ready ? DateTimeOffset.UtcNow : null;
+        await db.BetaVideos.IgnoreQueryFilters().ExecuteUpdateAsync(s => s
+            .SetProperty(v => v.EncodingStatus, status)
+            .SetProperty(v => v.MetadataRemovedAt, cleanedAt));
     }
 
     /// <summary>How much of everything stands on the boulder.</summary>
