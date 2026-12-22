@@ -108,6 +108,44 @@ public sealed class GymSharingConsentTests
         Assert.Equal((false, false, false, false), await StoredAsync(h, fixture.LeaverId));
     }
 
+    [Fact]
+    public void NothingReadsTheSetting_OutsideItsOwnCode()
+    {
+        const string refused = "public Task SetSharesInfoInGymsAsync(bool shares) => throw NotSupported();";
+        var allowed = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["src/Blocwerk.Core/Entities/User.cs"] = ["public bool SharesInfoInGyms { get; set; }"],
+            ["src/Blocwerk.Core/Gyms/GymSharingConsent.cs"] = ["PublicSharingConsent.Showable(db, users).Where(u => u.SharesInfoInGyms);"],
+            ["src/Blocwerk.Core/Abstractions/ICurrentUserService.cs"] = ["Task SetSharesInfoInGymsAsync(bool shares);"],
+            ["src/Blocwerk.Authentication/Services/CurrentUserService.GymSharing.cs"] =
+            [
+                "public async Task SetSharesInfoInGymsAsync(bool shares)",
+                "dbUser.SharedInfoInGymsBefore |= shares || dbUser.SharesInfoInGyms;", "dbUser.SharesInfoInGyms = shares;",
+            ],
+            ["src/Blocwerk.Core/Capture/CaptureActingUser.cs"] = [refused],
+            ["src/Blocwerk.Web/State/RedetectActingUser.cs"] = [refused],
+            ["src/Blocwerk.Web/Endpoints/DevOwnerCurrentUserService.cs"] = [refused],
+            ["src/Blocwerk.Core/Feed/Social/UserProfileFeedMapper.cs"] = ["nameof(User.SharesInfoInGyms),"],
+            ["src/Blocwerk.Core/Services/AccountDeletionService.Erase.cs"] = ["user.SharesInfoInGyms = false;"],
+            ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoInGyms)", "user.SharesInfoInGyms);"],
+            ["src/Blocwerk.Web/Controllers/MeProfileController.cs"] =
+                ["if (patch.SharesInfoInGyms is { } sharesInGyms)", "await currentUser.SetSharesInfoInGymsAsync(sharesInGyms);"],
+            ["src/Blocwerk.Web/Controllers/ProfilePatch.cs"] =
+            [
+                "bool? SharesInfoInGyms,", "\"sharesInfoInGyms\" => ReadSharesInfoInGyms(patch, property.Value),",
+                "private static (ProfilePatch? Patch, string? Error) ReadSharesInfoInGyms(ProfilePatch patch, JsonElement value) =>",
+                "? (patch with { SharesInfoInGyms = value.GetBoolean() }, null)",
+            ],
+            ["src/Blocwerk.Web/Components/Shared/ProfilePanes/ProfileGymSharing.razor"] =
+            [
+                "<input type=\"checkbox\" checked=\"@User.SharesInfoInGyms\" @onchange=\"OnToggleAsync\" @key=\"revision\" />",
+                "await CurrentUserService.SetSharesInfoInGymsAsync(shares);", "User.SharesInfoInGyms = shares;",
+            ],
+        };
+
+        Assert.Empty(PublicSharingSettingTests.OtherLinesNaming("SharesInfoInGyms", allowed));
+    }
+
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
 
     private static async Task<(bool Walls, bool WallsBefore, bool Gyms, bool GymsBefore)> StoredAsync(WallTestHarness h, Guid userId)

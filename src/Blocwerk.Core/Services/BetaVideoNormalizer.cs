@@ -101,7 +101,7 @@ public sealed class BetaVideoNormalizer
             var storedName = storage.Commit(outPath, ".mp4");
             outPath = null; // ownership moved into the store
 
-            await MarkReadyAsync(videoId, storedName, result, hasHls, poster, cancellationToken);
+            var marked = await MarkReadyAsync(videoId, storedName, result, hasHls, poster, cancellationToken);
 
             // The row now points at the fresh file, so the previous disk rendition (if any) is safe to
             // drop. Legacy clips had their bytes in the row, cleared by MarkReadyAsync.
@@ -111,9 +111,9 @@ public sealed class BetaVideoNormalizer
             }
 
             logger.LogInformation("Beta clip {VideoId} normalized ({Bytes} bytes)", videoId, result.SizeBytes);
-            if (meta.IsNew && pushNotifications is not null)
+            if (marked && meta.IsNew && pushNotifications is not null)
             {
-                // Guarded inside: a push that fails does not fail the clip.
+                // Not for a clip that was deleted meanwhile. Guarded inside: a push that fails does not fail the clip.
                 await pushNotifications.NotifyBetaAsync(meta.BoulderId, meta.UploaderId, converted: true);
             }
 
@@ -229,13 +229,14 @@ public sealed class BetaVideoNormalizer
             db, "video-status", target, (IQueryable<BetaVideo> locked) => locked.ExecuteUpdateAsync(s => s.SetProperty(v => v.EncodingStatus, status), ct), status, null, logger, ct);
     }
 
-    private async Task MarkReadyAsync(
+    // False when the clip is gone.
+    private async Task<bool> MarkReadyAsync(
         Guid videoId, string storedName, VideoTranscodeResult result, bool hasHls, byte[]? poster, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateUnfilteredDbContext();
         var target = db.BetaVideos.Where(v => v.Id == videoId);
-        await FeedVideoBulk.StatusAsync(
-            db, "video-ready", target, (IQueryable<BetaVideo> locked) => WriteReadyAsync(locked, storedName, result, hasHls, poster, ct), BetaVideoEncodingStatus.Ready, hasHls, logger, ct);
+        return await FeedVideoBulk.StatusAsync(
+            db, "video-ready", target, (IQueryable<BetaVideo> locked) => WriteReadyAsync(locked, storedName, result, hasHls, poster, ct), BetaVideoEncodingStatus.Ready, hasHls, logger, ct) > 0;
     }
 
     // The file, the state and (when one was made) the poster move in one transaction with their video.status row.

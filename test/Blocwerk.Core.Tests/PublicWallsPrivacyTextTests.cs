@@ -46,10 +46,10 @@ public class PublicWallsPrivacyTextTests
         Assert.Contains(
             "The sections of a gym are open to everybody who is signed in. The setting for public walls does not count there. "
             + "@GymSharingText.Off "
-            + "On: they see your name with your comments and videos, also with old comments. Your profile picture is not shown there "
-            + "either way. The gym's admins and moderators see the same as everybody else. "
-            + "Before you switch it on: others then know which comments are yours. If you switch it off again, you do not get a "
-            + "made-up name back. They then see none of your comments and videos there.",
+            + "On: they see your name with your comments and videos, also with old ones: videos you uploaded before are then "
+            + "shown too. Your profile picture is not shown there either way. The gym's admins and moderators see the same as everybody else. "
+            + "Before you switch it on: others then know which comments are yours, and can watch your videos. "
+            + "If you switch it off again, you do not get a made-up name back. They then see none of your comments and videos there.",
             account,
             StringComparison.Ordinal);
 

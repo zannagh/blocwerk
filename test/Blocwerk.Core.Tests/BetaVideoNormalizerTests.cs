@@ -376,6 +376,26 @@ public class BetaVideoNormalizerTests
         Assert.Equal([boulder.Id, h.Owner.Id, true], call.GetArguments());
     }
 
+    [Fact]
+    public async Task AClipDeletedDuringItsConversion_IsNotAnnounced()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+        var transcoder = new FakeTranscoder { Meanwhile = async () =>
+        {
+            await using var db = h.CreateContext();
+            Assert.Equal(1, await db.BetaVideos.Where(v => v.Id == info.Id).ExecuteDeleteAsync());
+        } };
+
+        await new BetaVideoNormalizer(
+            h.RootContextFactory, h.BetaStorage, transcoder, new BlocwerkSettings(), NullLogger<BetaVideoNormalizer>.Instance, push)
+            .ProcessAsync(info.Id, default);
+
+        Assert.Empty(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+    }
+
     private static BetaVideoNormalizer NewNormalizer(
         WallTestHarness h, IVideoTranscoder transcoder, BlocwerkSettings? settings = null) =>
         new(h.RootContextFactory, h.BetaStorage, transcoder, settings ?? new BlocwerkSettings(),
@@ -431,8 +451,14 @@ public class BetaVideoNormalizerTests
 
         public int PosterCalls { get; private set; }
 
-        public Task<VideoProbeResult> ProbeAsync(string inputPath, CancellationToken cancellationToken) =>
-            Task.FromResult(Probe);
+        /// <summary>What happens to the clip while it is converted.</summary>
+        public Func<Task>? Meanwhile { get; set; }
+
+        public async Task<VideoProbeResult> ProbeAsync(string inputPath, CancellationToken cancellationToken)
+        {
+            await (Meanwhile?.Invoke() ?? Task.CompletedTask);
+            return Probe;
+        }
 
         public async Task<VideoTranscodeResult> RemuxAsync(string inputPath, string outputPath, CancellationToken cancellationToken)
         {

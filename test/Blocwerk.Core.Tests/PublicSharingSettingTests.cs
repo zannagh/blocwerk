@@ -288,6 +288,12 @@ public sealed class PublicSharingSettingTests
                 "await CurrentUserService.SetSharesInfoOnPublicWallsAsync(shares);", "User.SharesInfoOnPublicWalls = shares;",
             ],
         };
+        Assert.Empty(OtherLinesNaming("SharesInfoOnPublicWalls", allowed));
+    }
+
+    /// <summary>The lines of the source that name a sharing setting and are not allowed to.</summary>
+    internal static List<string> OtherLinesNaming(string setting, IReadOnlyDictionary<string, string[]> allowed)
+    {
         var root = RepoRoot();
         var offenders = new List<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
@@ -298,11 +304,11 @@ public sealed class PublicSharingSettingTests
             var lines = allowed.GetValueOrDefault(relative) ?? [];
             offenders.AddRange(File.ReadLines(file)
                 .Select(l => l.Trim())
-                .Where(l => l.Contains("SharesInfoOnPublicWalls", StringComparison.Ordinal) && !IsComment(l) && !lines.Contains(l))
+                .Where(l => l.Contains(setting, StringComparison.Ordinal) && !IsComment(l) && !lines.Contains(l))
                 .Select(l => $"{relative}: {l}"));
         }
 
-        Assert.Empty(offenders);
+        return offenders;
     }
 
     private static bool InFolder(string file, string folder) =>
