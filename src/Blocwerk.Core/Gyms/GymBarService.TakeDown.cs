@@ -62,7 +62,9 @@ public sealed partial class GymBarService
         var comments = await db.BoulderComments.IgnoreQueryFilters().Where(c => c.UserId == userId && c.Boulder.WallId == sectionId).ToListAsync(ct);
         var ratings = await db.BoulderRatings.IgnoreQueryFilters().Where(r => r.UserId == userId && r.Boulder.WallId == sectionId).ToListAsync(ct);
         var boulders = await db.Boulders.IgnoreQueryFilters().Where(b => b.CreatedByUserId == userId && b.WallId == sectionId && !b.IsArchived).ToListAsync(ct);
+        var votes = await db.GradeVotes.IgnoreQueryFilters().Where(v => v.UserId == userId && v.Boulder.WallId == sectionId).ToListAsync(ct);
         db.BoulderComments.RemoveRange(comments);
+        db.GradeVotes.RemoveRange(votes);
         db.BoulderRatings.RemoveRange(ratings);
         foreach (var boulder in boulders)
         {
@@ -71,7 +73,7 @@ public sealed partial class GymBarService
         }
 
         await db.SaveChangesAsync(ct);
-        return comments.Count + ratings.Count + boulders.Count + await DeleteVideosAsync(db, sectionId, userId, ct);
+        return comments.Count + ratings.Count + votes.Count + boulders.Count + await DeleteVideosAsync(db, sectionId, userId, ct);
     }
 
     // In bulk, as the clip's own delete does. The lock on sections does not see that, but the section was opened for managing.

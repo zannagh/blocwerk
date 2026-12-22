@@ -32,6 +32,7 @@ public sealed class GymTakeDownTests
 
         await using (var db = h.CreateContext())
         {
+            db.GradeVotes.Add(new GradeVote { BoulderId = w.BoulderId, UserId = user.Id, Lap = 1, Grade = "6A" });
             db.BoulderComments.Add(new BoulderComment { BoulderId = elsewhere, UserId = user.Id, Text = "On a wall" });
             await db.SaveChangesAsync();
         }
@@ -42,7 +43,7 @@ public sealed class GymTakeDownTests
         await service.BarAsync(w.GymId, user.Id);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymBarTests.BarsAs(h, w.Moderator).TakeDownAsync(w.GymId, user.Id));
 
-        Assert.Equal(7, await service.TakeDownAsync(w.GymId, user.Id));
+        Assert.Equal(8, await service.TakeDownAsync(w.GymId, user.Id));
         Assert.Equal(0, await service.TakeDownAsync(w.GymId, user.Id));
 
         Assert.Equal((1, 1, 0, 0), await ClimberKit.CountAsync(h, w.BoulderId));
@@ -50,7 +51,8 @@ public sealed class GymTakeDownTests
         Assert.Equal((1, 0, 0, 0), await ClimberKit.CountAsync(h, elsewhere));
         await using var after = h.CreateContext();
         Assert.Equal([own], await after.Boulders.IgnoreQueryFilters().Where(b => b.IsArchived).Select(b => b.Id).ToListAsync());
-        Assert.Equal("7", (await after.GymLog.SingleAsync(e => e.Type == GymLogType.ContentTakenDown)).Details);
+        Assert.Empty(await after.GradeVotes.IgnoreQueryFilters().ToListAsync());
+        Assert.Equal("8", (await after.GymLog.SingleAsync(e => e.Type == GymLogType.ContentTakenDown)).Details);
     }
 
     private static async Task<Guid> BoulderAsync(WallTestHarness h, Guid wallId, Guid userId)

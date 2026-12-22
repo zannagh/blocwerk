@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -42,13 +43,16 @@ public sealed partial class GradeVoteService(
 
         await using var db = await OpenAsync(user, ct);
         var boulder = await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct);
-        if (boulder is null || !await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct))
+        if (boulder is null
+            || !(await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.Read, ct)
+                || await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct)))
         {
             return [];
         }
 
-        // A log needs a member row, and so does a vote.
-        var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct);
+        // A log needs a member row, and so does a vote. In a gym's section both need the right to take part.
+        var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
+            || await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
         return await BlocksAsync(db, boulder, user, mayVote, ct);
     }
 
