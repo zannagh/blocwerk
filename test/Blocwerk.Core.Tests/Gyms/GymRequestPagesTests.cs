@@ -53,6 +53,7 @@ public sealed class GymRequestPagesTests
         var kit = await GymPageKit.RenderAsync<GymRequests>(h, admin, "administration/gym-requests");
         Assert.Contains("Asked by sam, who runs it", kit.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("<b>why</b>", kit.Html, StringComparison.Ordinal);
+        Assert.Contains("Write a reason to decline.", kit.Html, StringComparison.Ordinal);
 
         var page = kit.The<GymRequests>();
         var (first, second) = (page.Waiting![0], page.Waiting[1]);
