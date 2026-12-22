@@ -184,7 +184,7 @@ public partial class WallMarkerSettings
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            failure = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.");
+            failure = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.", WallId);
         }
         finally
         {

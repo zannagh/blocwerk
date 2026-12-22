@@ -136,7 +136,7 @@ public partial class WallCapturePanel
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // One bad file must not end the upload.
-            errors.Add(ActionErrorText.Sentence(ex, Logger, $"{file.Name}: this photo couldn't be added. Try again."));
+            errors.Add(ActionErrorText.Sentence(ex, Logger, $"{file.Name}: this photo couldn't be added. Try again.", WallId));
         }
     }
 
@@ -196,7 +196,7 @@ public partial class WallCapturePanel
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            errors.Add(ActionErrorText.Sentence(ex, Logger, "That did not work. Try again."));
+            errors.Add(ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.", WallId));
         }
         finally
         {

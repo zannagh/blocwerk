@@ -192,7 +192,7 @@ public partial class WallCapturePanelPicker
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            error = ActionErrorText.Sentence(ex, Logger, "The photo could not be used as a panel photo. Please try again.");
+            error = ActionErrorText.Sentence(ex, Logger, "The photo could not be used as a panel photo. Please try again.", WallId);
         }
         finally
         {

@@ -82,7 +82,7 @@ public partial class Wall3D
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            correctionMessage = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.");
+            correctionMessage = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.", WallId);
         }
         finally
         {

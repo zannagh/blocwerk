@@ -81,10 +81,9 @@ public sealed partial class WallRefreshProcessor
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Wall refresh {RefreshId}: the 3D capture could not start", refresh.Id);
-            var reason = ex is UserFacingException ? ex.Message : UserFacingException.GenericMessage;
             await StepAsync(
                 refresh, RefreshTimeline.Capture, RefreshStepState.Failed,
-                $"The 3D capture could not start: {reason} The panel update goes ahead.", ct);
+                $"The 3D capture could not start: {WrittenForPeople.Reason(ex)} The panel update goes ahead.", ct);
         }
     }
 
