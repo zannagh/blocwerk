@@ -207,7 +207,7 @@ public class AttemptService : IAttemptService
                 && !await db.Attempts.AnyAsync(a => a.BoulderId == boulderId && a.UserId == user.Id && a.Id != attempt.Id
                     && (a.Type == AttemptType.Send || a.Type == AttemptType.Flash)))
             {
-                await _pushNotificationService.NotifyAscentAsync(boulderId, user.Id, type == AttemptType.Flash);
+                await _pushNotificationService.NotifyAscentAsync(boulderId, user.Id, type == AttemptType.Flash, attempt.Laps);
             }
 
             return attempt;

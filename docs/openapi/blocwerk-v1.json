@@ -6674,6 +6674,16 @@
               "string"
             ]
           },
+          "leftOutDetections": {
+            "default": 0,
+            "description": "Detections the updates left out of the live photos and nobody answered, whether they are asked about or not.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
           "missingHolds": {
             "default": 0,
             "description": "Of the open findings: holds the update could not find and nobody has confirmed (they are not drawn on the wall).",

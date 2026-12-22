@@ -147,7 +147,7 @@ public sealed partial class PublicGuestReader(
         var rowData = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new
         {
             w.Id, w.Name, w.Description, w.Angle, w.CurrentGeneration, w.BorderPoints,
-            PhotoContentType = w.Photo != null ? w.PhotoContentType ?? "image/jpeg" : null, w.PhotoSha256,
+            PhotoContentType = w.Photo != null ? w.PhotoContentType ?? "image/jpeg" : null,
         }).SingleOrDefaultAsync(ct);
         if (rowData is null)
         {
@@ -159,6 +159,7 @@ public sealed partial class PublicGuestReader(
             Id = rowData.Id, Name = rowData.Name, Description = rowData.Description, Angle = rowData.Angle,
             CurrentGeneration = rowData.CurrentGeneration, BorderPoints = rowData.BorderPoints, PhotoContentType = rowData.PhotoContentType,
         };
+        var covers = await CoverPhotoShas.ReadAsync(db, db.Walls, [wallId], ct);
         var live = await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct);
         var panels = await db.WallPanels.AsNoTracking().Where(p => p.WallId == wallId && live.Contains(p.Id))
             .OrderBy(p => p.Row).ThenBy(p => p.Col)
@@ -213,7 +214,7 @@ public sealed partial class PublicGuestReader(
         var cast = visit.Meet(state.People);
         var shown = new GuestShownRows();
         var page = new PublicGuestPage(
-            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, wall.Boulders.ToDictionary(b => b.Id, b => cast.Byline(state.Credits.People.GetValueOrDefault(b.Id) ?? [], cast.IsTelling(b.Name, b.CustomRule))), Schematic(wall, json, null, links))
+            wall, covers.GetValueOrDefault(wallId), panels, links, styles, types, products, wall.Boulders.ToDictionary(b => b.Id, b => cast.Byline(state.Credits.People.GetValueOrDefault(b.Id) ?? [], cast.IsTelling(b.Name, b.CustomRule))), Schematic(wall, json, null, links))
         {
             People = await PublicGuestPeople.LoadAsync(people, wallId, cast, shown, ct),
             Leaderboard = state.Leaderboard ? await BoardAsync(people, wallId, cast, ct) : null,
@@ -256,10 +257,10 @@ public sealed partial class PublicGuestReader(
         return await HoldsDocumentProducts.ForAsync(catalogue, holds.Select(h => h.HoldProductId), ct) ?? [];
     }
 
-    // Every membership counts, including the read-only Guest role.
+    // Every membership counts, including the read-only Guest role, and so does a role in the wall's gym: its admins and
+    // moderators run the wall without a member row and never get the guest view of it.
     private async Task<bool> IsMemberAsync(Guid wallId, Guid userId)
     {
-        // A role in the wall's gym counts too: its admins and moderators run the wall without a member row.
         await using var db = root.CreateDbContext();
         return await db.Walls.AnyAsync(w => w.Id == wallId && (w.OwnerId == userId || w.Members.Any(m => m.UserId == userId)))
             || await GymWallAccess.RoleAsync(db, wallId, userId) is not null;

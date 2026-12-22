@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Migrations;
 
 /// <summary>Whether a wall row is a wall or a section of a gym; every wall there is stays one. A section has a gym.</summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222170000_AddWallKind")]
+[Migration("20261222190000_AddWallKind")]
 public sealed class AddWallKind : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

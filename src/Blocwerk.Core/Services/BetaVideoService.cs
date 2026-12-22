@@ -418,7 +418,7 @@ public partial class BetaVideoService : IBetaVideoService
             // on disk can be removed too. The uploader may always; anyone else as a moderator (ModerationRights).
             var clip = await db.BetaVideos.IgnoreQueryFilters()
                 .Where(v => v.Id == videoId)
-                .Select(v => new { v.StoragePath, v.UploadedByUserId, v.Boulder.WallId })
+                .Select(v => new { v.StoragePath, v.UploadedByUserId, v.BoulderId, v.Boulder.WallId })
                 .FirstOrDefaultAsync();
             var allowed = clip is not null
                 && (clip.UploadedByUserId == user.Id
@@ -445,6 +445,11 @@ public partial class BetaVideoService : IBetaVideoService
             storage.Delete(clip!.StoragePath);
             storage.DeleteHlsDirectory(videoId);
             logger.LogInformation("Beta video {VideoId} by {AuthorId} deleted by {UserId}", videoId, clip.UploadedByUserId, user.Id);
+            if (ModerationRights.IsModeration(clip.UploadedByUserId, user.Id))
+            {
+                db.ActivityLog.Add(ModerationLog.Entry(clip.WallId, clip.BoulderId, user.Id, ActivityType.BetaVideoRemoved));
+                await db.SaveChangesAsync();
+            }
         }
         catch (Exception ex)
         {

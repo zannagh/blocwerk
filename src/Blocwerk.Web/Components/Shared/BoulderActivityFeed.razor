@@ -187,13 +187,18 @@
 
     private static string Describe(ActivityLogEntry item, string name) => item.Type switch
     {
-        ActivityType.AttemptLogged => $"{name} {AttemptVerb(item.Details)} this",
+        ActivityType.AttemptLogged => $"{name} {AttemptVerb(item.Details)} this{Laps(item.Attempt?.Laps)}",
         ActivityType.CommentAdded => $"{name} commented",
         ActivityType.BoulderCreated => $"{name} created this",
         ActivityType.BoulderRevised => $"{name} revised this",
+        ActivityType.CommentRemoved => $"{name} removed a comment",
         ActivityType.BetaVideoUploaded => $"{name} added a beta video",
+        ActivityType.BetaVideoRemoved => $"{name} removed a beta video",
         _ => $"{name} made a change",
     };
+
+    // Read with the attempt, so only a wall's members see it, like the day it was climbed.
+    private static string Laps(int? laps) => laps is { } count ? $", {LapGrades.Count(count)}" : string.Empty;
 
     private static string AttemptVerb(string? details) => details switch
     {

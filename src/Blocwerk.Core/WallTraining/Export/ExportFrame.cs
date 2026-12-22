@@ -4,4 +4,8 @@
 namespace Blocwerk.Core.WallTraining.Export;
 
 /// <summary>One photo as a download carries it: the painted image, its labels, and how many labels were dropped.</summary>
-public sealed record ExportFrame(byte[] Image, int Width, int Height, IReadOnlyList<ExportLabel> Labels, int DroppedAtEdge, int Unchecked);
+public sealed record ExportFrame(byte[] Image, int Width, int Height, IReadOnlyList<ExportLabel> Labels, int DroppedAtEdge, int Unchecked)
+{
+    /// <summary>What the detector had proposed on the pixels that are not grey, whatever became of it.</summary>
+    public IReadOnlyList<ExportLabel> Proposed { get; init; } = [];
+}

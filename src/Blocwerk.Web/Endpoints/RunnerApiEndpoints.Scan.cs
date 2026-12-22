@@ -47,6 +47,21 @@ public static partial class RunnerApiEndpoints
                 return ValueTask.CompletedTask;
             });
 
+    /// <summary>Which of the scans a runner still has files of are needed again (<see cref="GpuJobQueue.WaitingScansAsync"/>).</summary>
+    private static async Task<IResult> WaitingScansAsync(
+        HttpContext http, [FromBody] RunnerScansAsked asked, [FromServices] GpuJobQueue queue, [FromServices] ILogger<GpuJobQueue> logger)
+    {
+        var (runner, refused) = await RunnerAsync(http, queue, logger);
+        if (runner is null)
+        {
+            return refused;
+        }
+
+        return asked.ScanIds is not { Count: <= RunnerScansAsked.Most } ids
+            ? Results.BadRequest(new { error = $"Give scanIds, at most {RunnerScansAsked.Most}." })
+            : Results.Json(new RunnerScansWaiting(await queue.WaitingScansAsync(ids, http.RequestAborted)));
+    }
+
     private static async Task<IResult> ScanListingAsync(Guid jobId, HttpContext http, [FromServices] GpuJobQueue queue, [FromServices] ILogger<GpuJobQueue> logger)
     {
         var (runner, refused) = await ScanRunnerAsync(http, queue, logger);

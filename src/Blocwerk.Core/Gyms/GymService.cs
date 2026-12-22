@@ -170,9 +170,10 @@ public sealed partial class GymService(
         var rows = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .OnlyBoards().Where(w => w.GymId == gymId && !w.IsDemo && (mine.Contains(w.Id) || (open && !w.UnderMaintenance)))
             .OrderBy(w => w.Name).ThenBy(w => w.Id)
-            .Select(w => new { w.Id, w.Name, PhotoSha256 = w.Photo != null ? w.PhotoSha256 : null })
+            .Select(w => new { w.Id, w.Name })
             .ToListAsync(ct);
-        return rows.Select(w => new GymWallView(w.Id, w.Name, ContentHash.ToHex(w.PhotoSha256))).ToList();
+        var covers = await CoverPhotoShas.ReadAsync(db, db.Walls.IgnoreQueryFilters(), [.. rows.Select(w => w.Id)], ct);
+        return rows.Select(w => new GymWallView(w.Id, w.Name, covers.GetValueOrDefault(w.Id))).ToList();
     }
 
     private static IQueryable<GymView> Views(BlocwerkDbContext db, IQueryable<Gym> gyms, Guid userId) => gyms.AsNoTracking().Select(g => new GymView(

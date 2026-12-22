@@ -204,6 +204,11 @@ public class CommentService : ICommentService
             }
 
             db.BoulderComments.Remove(comment);
+            if (ModerationRights.IsModeration(comment.UserId, user.Id))
+            {
+                db.ActivityLog.Add(ModerationLog.Entry(comment.Boulder.WallId, comment.BoulderId, user.Id, ActivityType.CommentRemoved));
+            }
+
             await db.SaveChangesAsync();
 
             _logger.LogInformation(

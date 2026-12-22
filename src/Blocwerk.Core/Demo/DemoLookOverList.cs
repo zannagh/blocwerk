@@ -13,7 +13,7 @@ namespace Blocwerk.Core.Demo;
 
 /// <summary>
 /// The look-over list: every free text a copy of the source wall takes over (the wall's, segments', styles', hold types'
-/// and published boulders' names) and every photo (the wall's and each live panel's, with the panel's earlier photo), read
+/// and published boulders' names) and every live panel's photo (with the panel's earlier photo), read
 /// from the source as the next refresh copies it, each with the choice stored for it.
 /// </summary>
 internal static class DemoLookOverList
@@ -34,9 +34,11 @@ internal static class DemoLookOverList
             items.Add(new DemoLookOverItem(kind, name, choices.GetValueOrDefault((kind, name))?.Replacement, DemoPhotoChoice.Keep, null, null));
         }
 
-        if (ContentHash.ToHex(source.PhotoSha256) is { } wallSha && source.Photo is not null)
+        // Asked no more, but an earlier answer that withholds it still keeps the 3D pictures out: listed until it is Keep.
+        if (ContentHash.ToHex(source.PhotoSha256) is { } wallSha
+            && choices.GetValueOrDefault((DemoLookOverKind.WallPhoto, wallSha)) is { Photo: not DemoPhotoChoice.Keep })
         {
-            items.Add(Photo(DemoLookOverKind.WallPhoto, wallSha, "Wall photo", null, choices));
+            items.Add(Photo(DemoLookOverKind.WallPhoto, wallSha, "Wall photo (3D view)", null, choices));
         }
 
         var live = await LiveWallHolds.LoadPanelIdsAsync(db, source.Id, ct);
