@@ -57,15 +57,6 @@ public partial class AccountMergeService
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.HandledById, (Guid?)targetUserId));
     }
 
-    /// <summary>A gym somebody asked for is still answered to them, and an app admin's decision still names who made it.</summary>
-    private static async Task MoveGymRequestsAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
-    {
-        await db.GymRequests.Where(r => r.UserId == sourceUserId)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.UserId, targetUserId));
-        await db.GymRequests.Where(r => r.DecidedByUserId == sourceUserId)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.DecidedByUserId, (Guid?)targetUserId));
-    }
-
     /// <summary>What the person set up or left unfinished stays theirs: runners, catalogue entries, captures, update mode.</summary>
     private static async Task MoveOwnedToolsAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
