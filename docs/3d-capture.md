@@ -290,7 +290,7 @@ gsplat and 12 GB.
 
 **Sharing.** Only a **site admin** can offer a runner to other walls (**Administration → 3D runners** →
 *Offer to other walls*; anyone can create a wall, so a runner's owner alone cannot). A wall then uses
-that runner only when **its own admin** ticked *Let this runner train this wall's photo-real view* on
+that runner only when **its own admin** ticked *Let this runner work on this wall's photos* on
 **that runner** in its 3D runners card: the consent names one machine, a runner offered later needs
 its own, and it lapses when the approving admin loses the wall (that wall's photos, without
 metadata, go to a machine someone else owns). Un-offering a runner drops all its approvals. A wall's own runners always go first; a shared

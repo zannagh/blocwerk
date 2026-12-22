@@ -30,7 +30,7 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report or a block. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report or a block. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
         and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
         gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
     </p>
@@ -155,14 +155,14 @@
 
     <h3>Other computers that process photos and scans</h3>
     <p>
-        Finding holds, building the 3D view and reading a scan need a strong graphics card, which the server does not
-        have. So other computers, called <strong>runners</strong>, can take over this work. They fetch the files, work on
-        them and send the result back. A runner can be:
+        Building the 3D view and reading a scan need a strong graphics card, which the server does not have. Finding
+        holds can run elsewhere too. So other computers, called <strong>runners</strong>, can take over this work. They
+        fetch the files, work on them and send the result back. A runner can be:
     </p>
     <ul>
         <li>
-            <strong>a wall's own runner</strong>, a computer that a wall admin connected. It also works for the other walls
-            this person owns;
+            <strong>a wall's own runner</strong>, a computer that a wall admin connected. The same computer can also
+            work for other walls this person owns or administers;
         </li>
         <li>
             <strong>a shared runner</strong>, a computer that somebody else owns and an administrator of this server offers to
@@ -171,20 +171,20 @@
         </li>
         <li>
             <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans. It works for every wall
-            whose admins have not turned it off, and only when the wall has no other runner that can do the job. The other kind finds
-            holds and their shapes in photos. It works for every wall and cannot be turned off for one.
+            whose admins have not turned it off, whenever none of the wall's other runners is free: also when the wall's own
+            runner is busy or switched off. The other kind finds holds and their shapes in photos. It works for every wall and cannot be turned off for one.
         </li>
     </ul>
     <p>
         <strong>What a runner gets:</strong> for a 3D view, the photos and video frames of the capture, where the camera stood
         and the shape of the wall; to find holds, the photos of the wall. For a scan it gets everything the app uploaded: video,
         photos, depth and motion data, the device model, the app and system version and the time of the scan, and also
-        the internal number of the account that started the job. It does not get your name or your e-mail address. The name of the
+        the wall's 3D model with the positions of its holds and the internal number of the account that started the job. It does not get your name or your e-mail address. The name of the
         wall or of its parts can be included.
     </p>
     <p>
         People who are in a photo or video are not made unrecognisable before a runner gets it. Details such as the
-        place are removed from capture photos when they are uploaded, but not from the files of a scan.
+        place are removed from wall, panel and capture photos when they are uploaded, but not from the files of a scan.
     </p>
     <p>
         <strong>How long a runner keeps the files:</strong> our software deletes them when the job is done. After a failed
@@ -193,7 +193,8 @@
     </p>
     <p>
         <strong>What a wall admin can choose:</strong> in the wall's settings, under "3D runners", they can connect their own
-        runner, approve or refuse shared ones, and turn off this server's 3D runner for the wall.
+        runner, approve or refuse shared ones, and turn off this server's 3D runner for the wall. They cannot stop a
+        shared runner that belongs to an administrator from processing the wall's scans.
     </p>
     <p>
         <strong>Wall Training</strong> (only for accounts an administrator has enabled it for): photos submitted to help
