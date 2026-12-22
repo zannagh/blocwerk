@@ -41,6 +41,31 @@ public class BoulderFamiliesTests
     }
 
     [Fact]
+    public void ACircuit_ShowsItsRangeAndTag_IsFoundByAnyOfItsGrades_AndSortsByOneLap()
+    {
+        var circuit = Member("Round", "5", null) with { LapGrades = ["6A", "6B"] };
+
+        var row = Assert.Single(BoulderFamilies.Rows([circuit])).Value;
+
+        Assert.Equal(("5–6B", "circuit", GradeScoring.GetScore("5", false)), (row.GradeRange, row.Circuit, row.LowestScore));
+        var sixB = GradeScoring.GetScore("6B", false);
+        Assert.True(BoulderFamilies.MatchesGradeRange(row, sixB, sixB));
+        Assert.False(BoulderFamilies.MatchesGradeRange(row, sixB + 1, null));
+    }
+
+    [Fact]
+    public void ACircuitAmongTheVariants_IsNamed_AndAnEasierLapNeverLowersTheSorting()
+    {
+        var parent = Member("Parent", "6A", null, Parent);
+        var circuit = Member("Round", "6B", Parent) with { LapGrades = ["4"] };
+
+        var row = Assert.Single(BoulderFamilies.Rows([parent, circuit])).Value;
+
+        Assert.Equal(("4–6B", "circuit: Round", GradeScoring.GetScore("6A", false)), (row.GradeRange, row.Circuit, row.LowestScore));
+        Assert.Null(Assert.Single(BoulderFamilies.Rows([parent])).Value.Circuit);
+    }
+
+    [Fact]
     public void ADraftVariant_KeepsItsOwnRow_AndNeverCounts()
     {
         var draft = Member("Draft", "8A", Parent) with { IsDraft = true };

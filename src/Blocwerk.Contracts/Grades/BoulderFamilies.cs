@@ -72,8 +72,9 @@ public static class BoulderFamilies
 
     private static BoulderFamilyRow RowOf(BoulderFamilyMember head, List<BoulderFamilyMember> variants)
     {
-        var grades = variants.Select(v => v.Grade).Prepend(head.Grade).ToList();
-        var scores = grades.Select(g => GradeScoring.GetScore(g, false)).Where(s => s > 0).ToList();
+        var oneLap = variants.Select(v => v.Grade).Prepend(head.Grade).ToList();
+        var grades = oneLap.Concat(variants.Prepend(head).SelectMany(m => m.LapGrades ?? [])).ToList();
+        var scores = oneLap.Select(g => GradeScoring.GetScore(g, false)).Where(s => s > 0).ToList();
         return new BoulderFamilyRow(
             variants.Count,
             GradeRange(grades),
@@ -82,6 +83,18 @@ public static class BoulderFamilies
             variants.Select(v => v.Name).ToList(),
             variants.Aggregate(head.Styles, (styles, v) => styles | v.Styles),
             variants.Select(v => v.Id).ToList(),
-            variants.Aggregate(head.HoldTypes, (types, v) => types | v.HoldTypes));
+            variants.Aggregate(head.HoldTypes, (types, v) => types | v.HoldTypes),
+            CircuitTag(head, variants));
+    }
+
+    private static string? CircuitTag(BoulderFamilyMember head, List<BoulderFamilyMember> variants)
+    {
+        if (head.LapGrades is { Count: > 0 })
+        {
+            return "circuit";
+        }
+
+        var names = variants.Where(v => v.LapGrades is { Count: > 0 }).Select(v => v.Name).ToList();
+        return names.Count > 0 ? $"circuit: {string.Join(", ", names)}" : null;
     }
 }

@@ -1,0 +1,13 @@
+@* "circuit" on a list row whose boulder, or a variant under it, is climbed in laps. A variant is named, so the row's
+   grade range does not read as one circuit's. *@
+
+@if (Family?.Circuit is { } circuit)
+{
+    <span class="circuit-badge" title="Climbed in laps, with a grade for each number of laps">@circuit</span>
+}
+
+@code {
+    /// <summary>Gets or sets the row's family.</summary>
+    [Parameter]
+    public Blocwerk.Core.Helpers.BoulderFamilyRow? Family { get; set; }
+}

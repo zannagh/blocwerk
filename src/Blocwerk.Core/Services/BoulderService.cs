@@ -932,6 +932,7 @@ public partial class BoulderService : IBoulderService
                     bh.Usage,
                     bh.Boulder.Name,
                     bh.Boulder.Grade,
+                    bh.Boulder.LapGrades,
                     bh.Boulder.IsDraft,
                     bh.Boulder.IsHistoric,
                 })
@@ -960,7 +961,7 @@ public partial class BoulderService : IBoulderService
                     var reference = new HoldUsageRef(
                         first.BoulderId,
                         first.Name,
-                        first.Grade,
+                        LapGrades.Label(first.Grade, first.LapGrades),
                         physical.Type,
                         physical.Usage,
                         first.IsDraft,

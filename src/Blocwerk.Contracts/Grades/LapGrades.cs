@@ -29,4 +29,16 @@ public static class LapGrades
         lapGrades is { Count: > 0 } && laps is > 1
             ? lapGrades[Math.Min(laps.Value - 2, lapGrades.Count - 1)]
             : grade;
+
+    /// <summary>What a short label shows of a boulder's grade: a circuit's range ("5–6B"), else the grade itself.</summary>
+    /// <param name="grade">The boulder's grade: one lap.</param>
+    /// <param name="lapGrades">The grades of two and more laps; null or empty for a boulder that is no circuit.</param>
+    /// <returns>The label, or null without a grade.</returns>
+    public static string? Label(string? grade, IReadOnlyList<string>? lapGrades) =>
+        lapGrades is { Count: > 0 } ? BoulderFamilies.GradeRange([grade, .. lapGrades]) : grade;
+
+    /// <summary>"1 lap", "2 laps".</summary>
+    /// <param name="laps">The number of laps.</param>
+    /// <returns>The words.</returns>
+    public static string Count(int laps) => laps == 1 ? "1 lap" : $"{laps} laps";
 }

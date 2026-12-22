@@ -104,7 +104,8 @@ public static class BoulderList
         var byId = DocumentHoldTypes.Index(holds);
         return BoulderFamilies.Rows(boulders.Select(b => new BoulderFamilyMember(
             b.Id, b.ParentBoulderId, b.Name, b.Grade, b.Draft == true, b.IsArchived, (styles ?? BoulderStyleCatalog.BuiltIn).FromNames(b.Styles), b.IsHistoric,
-            DocumentHoldTypes.Of(b, byId, holdTypes)?.Types ?? BoulderHoldType.None)));
+            DocumentHoldTypes.Of(b, byId, holdTypes)?.Types ?? BoulderHoldType.None,
+            b.LapGrades)));
     }
 
     private static IEnumerable<BouldersDocumentBoulder> Filter(
