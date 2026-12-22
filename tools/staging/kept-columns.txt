@@ -26,6 +26,7 @@ ExternalGyms: ExternalId Name Slug
 FeedEpochs:
 GpuJobs: BundlePath BundleSha256 Error FailedRunnerIdsJson FinishJobId InstalledPreviewPath PreparedPath PreviewFinishJobId PreviewFormat PreviewPath RefinishStateJson ResultFormat ResultPath ResultStatsJson Stage
 GradeProposals: ProposedGrade
+GradeVotes: Against Grade
 GuestContentStarts:
 GymGradePoints: Grade
 GymAscents: Grade
