@@ -136,6 +136,12 @@ The photos are checked against the wall's panels when processing starts: each mu
 and every live panel needs a photo (the update replaces every panel's picture). A package photo may be HEIC or JPEG;
 the server does not convert it. The pipeline writes each photo of the job as JPEG, `photos/<name>.jpg`, into the result.
 
+`photos/<name>.dist` is optional: how far the scan's surface is from the photo's camera. With it a hold found in the photo goes
+straight onto the wall face nearest to the surface it shows. Without it, it goes onto the first face its ray meets, which is
+the wrong one where a face stands in front of the real surface. The file is `BWD1`, the columns and rows (uint16), then one
+distance per cell, row by row from the top left (uint16, wall-model millimetres along the ray, 0 for no surface), all
+little-endian. A file that does not have this form fails the import.
+
 Fields not listed here may appear later; a runner ignores them.
 
 ## Scan files (runner routes)
