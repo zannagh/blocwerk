@@ -18,6 +18,14 @@ public sealed class PostgresGymTests
     public async Task AGymsWall_IsPublicWithoutItsFlag() =>
         await GymWallAccessTests.GymWallIsPublicAsync(new WallTestHarness(PostgresTestDatabase.Create()));
 
+    [PostgresFact]
+    public async Task AGymsSection_IsInNoReadOfWalls_ButTheOneItWasOpenedFor() =>
+        await GymSectionClosedTests.FilterAsync(new WallTestHarness(PostgresTestDatabase.Create()));
+
+    [PostgresFact]
+    public async Task ASectionWithoutAGym_IsRefused() =>
+        await GymSectionServiceTests.WithoutGymAsync(new WallTestHarness(PostgresTestDatabase.Create()));
+
     [PostgresTheory]
     [InlineData(false)]
     [InlineData(true)]

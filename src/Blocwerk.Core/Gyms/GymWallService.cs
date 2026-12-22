@@ -76,6 +76,8 @@ public sealed class GymWallService(
             });
         }
 
+        // The wall's own activity is closed to the gym's people from here on, so the gym keeps its own record.
+        db.GymLog.Add(new GymLogEntry { GymId = wall.Gym.Id, ActorId = user.Id, Type = GymLogType.WallTakenOut, Details = $"wall {wall.Id}" });
         await HandOverKeysAsync(db, wall, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

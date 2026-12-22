@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
@@ -42,13 +43,18 @@ public sealed class GymSectionServiceTests
             await db.SaveChangesAsync();
         }
 
+        var onKiosk = SectionKit.SectionsAs(h, w.Moderator, kiosk);
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => onKiosk.ListAsync(w.GymId));
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => onKiosk.AddAsync(w.GymId, "Mine"));
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => onKiosk.RenameAsync(w.SectionId, "Mine"));
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => onKiosk.SetArchivedAsync(w.SectionId, true));
+
         var refused = new[]
         {
             SectionKit.SectionsAs(h, await GymKit.AccountAsync(h, "stranger")),
             SectionKit.SectionsAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true)),
             SectionKit.SectionsAs(h, (await GymKit.GymAsync(h, "Another gym")).Owner),
             SectionKit.SectionsAs(h, suspended),
-            SectionKit.SectionsAs(h, w.Moderator, kiosk),
         };
         foreach (var service in refused)
         {

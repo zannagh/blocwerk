@@ -23,30 +23,6 @@ public sealed class GymSectionClosedTests
     [Fact]
     public Task TheWallFilter_LeavesSectionsOut_ButForTheOneThatWasOpened() => FilterAsync(new WallTestHarness());
 
-    internal static async Task FilterAsync(WallTestHarness harness)
-    {
-        using var h = harness;
-        var w = await SectionKit.WorldAsync(h);
-        var other = await SectionKit.SectionsAs(h, w.Moderator).AddAsync(w.GymId, "Slab");
-        var stranger = await GymKit.AccountAsync(h, "stranger");
-        foreach (var who in new[] { Guid.Empty, w.Owner.Id, w.Moderator.Id, stranger.Id })
-        {
-            await using var closed = h.CreateContext();
-            closed.CurrentUserId = who;
-            Assert.Empty(await closed.Walls.ToListAsync());
-        }
-
-        await using var db = h.CreateContext();
-        db.CurrentUserId = stranger.Id;
-        Assert.False(await GymClimberAccess.OpenAsync(db, w.SectionId, stranger.Id, SectionAccess.Read));
-        Assert.Empty(await db.Walls.ToListAsync());
-
-        db.CurrentUserId = w.Moderator.Id;
-        Assert.True(await GymClimberAccess.OpenAsync(db, w.SectionId, w.Moderator.Id, SectionAccess.Read));
-        Assert.Equal([w.SectionId], await db.Walls.Select(x => x.Id).ToListAsync());
-        Assert.NotEqual(other.Id, w.SectionId);
-    }
-
     [Fact]
     public async Task AVisitorOfPublicWalls_FindsNoSection_AndNothingInIt()
     {
@@ -84,14 +60,13 @@ public sealed class GymSectionClosedTests
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         h.ActingUser = w.Owner;
-        h.WallId = w.SectionId;
 
         await RefusedAsync(() => h.WallService.GetOrCreateJoinTokenAsync(w.SectionId));
         await RefusedAsync(() => h.WallService.RotateJoinTokenAsync(w.SectionId));
         await RefusedAsync(() => PublicWallKit.Service(h).MakePublicAsync(w.SectionId, PublicWallKit.Confirmed));
         await RefusedAsync(() => new WallVisitService(h.DbContextFactory, h.CurrentUser, NullLogger<WallVisitService>.Instance).CreateAsync(w.SectionId));
 
-        Assert.Empty(await h.WallService.GetWallsAsync());
+        Assert.Empty(await h.WallService.GetMyWallsAsync());
         Assert.Empty(await GymKit.ServiceAs(h, w.Owner).WallsAsync(w.GymId));
         var stored = await SectionKit.StoredAsync(h, w.SectionId);
         Assert.Equal((null, null, false), (stored.JoinToken, stored.ShareToken, PublicWalls.IsFlagged(stored)));
@@ -128,6 +103,30 @@ public sealed class GymSectionClosedTests
         db.CurrentUserId = w.Moderator.Id;
         Assert.False(await GymClimberAccess.OpenAsync(db, w.SectionId, w.Moderator.Id, SectionAccess.TakePart));
         Assert.True(await GymClimberAccess.OpenAsync(db, w.SectionId, w.Moderator.Id, SectionAccess.Read));
+    }
+
+    internal static async Task FilterAsync(WallTestHarness harness)
+    {
+        using var h = harness;
+        var w = await SectionKit.WorldAsync(h);
+        var other = await SectionKit.SectionsAs(h, w.Moderator).AddAsync(w.GymId, "Slab");
+        var stranger = await GymKit.AccountAsync(h, "stranger");
+        foreach (var who in new[] { Guid.Empty, w.Owner.Id, w.Moderator.Id, stranger.Id })
+        {
+            await using var closed = h.CreateContext();
+            closed.CurrentUserId = who;
+            Assert.Empty(await closed.Walls.ToListAsync());
+        }
+
+        await using var db = h.CreateContext();
+        db.CurrentUserId = stranger.Id;
+        Assert.False(await GymClimberAccess.OpenAsync(db, w.SectionId, stranger.Id, SectionAccess.Read));
+        Assert.Empty(await db.Walls.ToListAsync());
+
+        db.CurrentUserId = w.Moderator.Id;
+        Assert.True(await GymClimberAccess.OpenAsync(db, w.SectionId, w.Moderator.Id, SectionAccess.Read));
+        Assert.Equal([w.SectionId], await db.Walls.Select(x => x.Id).ToListAsync());
+        Assert.NotEqual(other.Id, w.SectionId);
     }
 
     private static async Task RefusedAsync(Func<Task> act) =>

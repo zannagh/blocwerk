@@ -37,7 +37,7 @@ internal static class GymWallRevocation
     /// </summary>
     public static async Task RecordAsync(BlocwerkDbContext db, Guid gymId, Guid actorId, CancellationToken ct)
     {
-        var walls = await db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => w.GymId == gymId && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);
+        var walls = await PublicWalls.ThroughGymAlone(db, gymId).Select(w => w.Id).ToListAsync(ct);
         db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
         {
             WallId = id,

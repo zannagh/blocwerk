@@ -72,6 +72,7 @@ public sealed class GymWallOutTests
         var entry = Assert.Single(await read.ActivityLog.IgnoreQueryFilters().Where(a => a.Type == ActivityType.WallMadePrivate).ToListAsync());
         Assert.Equal((h.WallId, who.Id), (entry.WallId, entry.UserId));
         await ServiceAs(h, h.Owner).TakeOutAsync(h.WallId);
+        await AssertOneLogEntryAsync(h, gymId, who);
         Assert.Equal(1, await read.ActivityLog.IgnoreQueryFilters().CountAsync(a => a.Type == ActivityType.WallMadePrivate));
     }
 
@@ -137,6 +138,9 @@ public sealed class GymWallOutTests
         var key = await read.ApiKeys.IgnoreQueryFilters().SingleAsync();
         Assert.Equal((h.Owner.Id, "Kiosk key abc"), (key.UserId, key.Name));
 
+        // The gym's own log has it also when the gym is hidden.
+        await AssertOneLogEntryAsync(h, gymId, h.Owner);
+
         // It was not public in the hidden gym, so nothing says it was made private now.
         Assert.False(await read.ActivityLog.IgnoreQueryFilters().AnyAsync(a => a.Type == ActivityType.WallMadePrivate));
     }
@@ -146,6 +150,13 @@ public sealed class GymWallOutTests
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
         return new GymWallService(h.DbContextFactory, current, documents ?? new DataDocumentStore(), NullLogger<GymWallService>.Instance, kiosk);
+    }
+
+    private static async Task AssertOneLogEntryAsync(WallTestHarness h, Guid gymId, User who)
+    {
+        await using var db = h.CreateContext();
+        var entry = Assert.Single(await db.GymLog.Where(e => e.GymId == gymId).ToListAsync());
+        Assert.Equal((GymLogType.WallTakenOut, who.Id, (Guid?)null, $"wall {h.WallId}"), (entry.Type, entry.ActorId, entry.SubjectUserId, entry.Details));
     }
 
     private static async Task<int> UpdatesAsync(WallTestHarness h)

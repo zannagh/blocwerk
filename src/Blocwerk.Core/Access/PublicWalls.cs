@@ -55,6 +55,13 @@ public static class PublicWalls
     internal static Task<bool> IsLinkOfAsync(BlocwerkDbContext db, string shareToken) =>
         db.Walls.IgnoreQueryFilters().SharedWith(shareToken).MadePublic().AnyAsync(w => !w.IsDemo);
 
+    /// <summary>The walls that are public through their gym alone, not by their owner's own flag: what hiding or deleting the gym closes.</summary>
+    /// <param name="db">Any context; the filters are ignored.</param>
+    /// <param name="gymId">The gym.</param>
+    /// <returns>The walls.</returns>
+    internal static IQueryable<Wall> ThroughGymAlone(BlocwerkDbContext db, Guid gymId) =>
+        db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => w.GymId == gymId && !w.IsPublic);
+
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>
     /// <returns>The stored flag.</returns>
@@ -171,7 +178,7 @@ public static class PublicWalls
     /// <returns>A task that completes with the entries added.</returns>
     internal static async Task NoteShownGymAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
     {
-        var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && w.Kind == WallKind.Board && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);
+        var walls = await ThroughGymAlone(db, gymId).Select(w => w.Id).ToListAsync(ct);
         db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
         {
             WallId = id, UserId = GhostUser.Id, Type = ActivityType.WallMadePublic, Timestamp = DateTimeOffset.UtcNow,
