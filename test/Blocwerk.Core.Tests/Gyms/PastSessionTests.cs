@@ -132,6 +132,19 @@ public sealed class PastSessionTests
     }
 
     [Fact]
+    public async Task TheKeyOfALiveSession_AnswersNoPastOne_AlsoOnceItEndedInTheHistory()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var key = Guid.NewGuid();
+        var live = await w.Sessions.StartGradeSessionAsync(key);
+        w.After(TimeSpan.FromHours(1));
+        await w.Sessions.EndSessionAsync();
+
+        Assert.NotNull((await w.SessionAsync(live.Id)).ActivityId);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => w.Sessions.AddPastSessionAsync(null, Start, 90, key));
+    }
+
+    [Fact]
     public async Task AClimbOfAPastSession_IsLoggedAtItsStart_OrAtATimeInsideIt_AndBelongsToItsActivity()
     {
         using var w = await SessionHistoryWorld.CreateAsync();

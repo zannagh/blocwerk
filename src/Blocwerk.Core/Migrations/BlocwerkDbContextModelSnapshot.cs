@@ -821,6 +821,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("ActivityId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AddedAfterwards")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AutoClosed")
                         .HasColumnType("boolean");
 
@@ -4381,15 +4384,15 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Generation")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PendingDetectionRevision")
+                        .HasColumnType("integer");
+
                     b.Property<byte[]>("Photo")
                         .HasColumnType("bytea");
 
                     b.Property<string>("PhotoContentType")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
-
-                    b.Property<int?>("PendingDetectionRevision")
-                        .HasColumnType("integer");
 
                     b.Property<int>("PhotoRevision")
                         .HasColumnType("integer");

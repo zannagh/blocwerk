@@ -46,6 +46,24 @@ public sealed class SessionAutoStartTests
     }
 
     [Fact]
+    public async Task ASessionAddedAfterwards_ThatDay_HoldsNothingBack_AndOneEndedOnPurposeStillDoes()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var past = await w.Sessions.AddPastSessionAsync(null, w.Clock.GetUtcNow().AddHours(-6), 60);
+
+        await LogAsync(w, AttemptType.Send);
+
+        var live = await w.Sessions.GetActiveSessionAsync();
+        Assert.Equal((w.Harness.WallId, false), (live!.WallId, live.AddedAfterwards));
+        Assert.True((await w.SessionAsync(past.Id)).AddedAfterwards);
+
+        w.Clock.Advance(TimeSpan.FromMinutes(30));
+        await w.Sessions.EndSessionAsync();
+        await LogAsync(w, AttemptType.Flash);
+        Assert.Null(await w.Sessions.GetActiveSessionAsync());
+    }
+
+    [Fact]
     public async Task AForgottenSession_IsClosed_AndReplaced()
     {
         using var w = await SessionHistoryWorld.CreateAsync();
