@@ -85,7 +85,6 @@ public partial class AccountMergeService : IAccountMergeService
         await MoveImportedClimbsAsync(db, sourceUserId, targetUserId);
         await DedupBoulderSettersAsync(db, sourceUserId, targetUserId);
         await MoveReportsAsync(db, sourceUserId, targetUserId);
-        await MoveGymRequestsAsync(db, sourceUserId, targetUserId);
         await MoveOwnedToolsAsync(db, sourceUserId, targetUserId);
         await MoveWallUpdatesAsync(db, sourceUserId, targetUserId);
         await MoveDevicesAsync(db, sourceUserId, targetUserId);
