@@ -1,0 +1,48 @@
+name: CI images
+
+# Copies the Postgres image the tests run against into this repository's own registry, where a job pulls it with its
+# token. Runs when this file changes on any branch, or by hand. For a newer Postgres, change version and digest here and
+# in the workflows that use the image; until the copy is there, their jobs fail while starting Postgres.
+on:
+  push:
+    paths:
+      - '.github/workflows/ci-images.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  postgres:
+    name: Copy Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/zannagh/blocwerk-ci-postgres
+      VERSION: '17.12'
+      # The index of the official image, all platforms. The copy keeps the digest, so nothing else can stand in for it.
+      DIGEST: sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Copy the image unless it is there
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$VERSION@$DIGEST" > /dev/null 2>&1; then
+            echo "::notice::$IMAGE:$VERSION@$DIGEST is already there"
+            exit 0
+          fi
+          for source in mirror.gcr.io/library/postgres docker.io/library/postgres public.ecr.aws/docker/library/postgres; do
+            echo "Copying from $source"
+            if docker buildx imagetools create --tag "$IMAGE:$VERSION" "$source@$DIGEST" \
+              && docker buildx imagetools inspect "$IMAGE:$VERSION@$DIGEST"; then
+              exit 0
+            fi
+          done
+          echo "::error::No registry gave postgres@$DIGEST"
+          exit 1

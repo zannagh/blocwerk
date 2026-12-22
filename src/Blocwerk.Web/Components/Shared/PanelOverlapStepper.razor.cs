@@ -10,6 +10,9 @@ namespace Blocwerk.Web.Components.Shared;
 /// </summary>
 public partial class PanelOverlapStepper
 {
+    [Inject]
+    private ILogger<PanelOverlapStepper> Logger { get; set; } = default!;
+
     [Parameter] public Guid WallId { get; set; }
     [Parameter] public Guid PanelId { get; set; }
     [Parameter] public int Col { get; set; }
@@ -86,8 +89,9 @@ public partial class PanelOverlapStepper
             var usage = await BoulderService.GetHoldUsageAsync(WallId);
             _boulderHoldIds = HoldReviewOrdering.LiveBoulderHoldIds(usage);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read which holds of wall {WallId} carry a boulder; the review keeps its plain order", WallId);
             _boulderHoldIds = [];
         }
 

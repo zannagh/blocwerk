@@ -22,6 +22,9 @@ internal static class MeMappings
             session.GymName);
     }
 
+    /// <summary>The session with its kind of place, for the routes that answer a session anywhere.</summary>
+    public static PlacedSessionResponse ToPlacedResponse(this ClimbingSession session) => new(session.ToResponse());
+
     public static AttemptResponse ToResponse(this Attempt attempt)
     {
         return new AttemptResponse(
@@ -31,7 +34,8 @@ internal static class MeMappings
             attempt.Timestamp,
             attempt.Notes,
             attempt.ClientRequestId,
-            attempt.ActivityId);
+            attempt.ActivityId,
+            attempt.Laps);
     }
 
     public static HangboardSessionResponse ToResponse(this HangboardSession session)
@@ -63,7 +67,8 @@ internal static class MeMappings
             summary.BoulderName,
             summary.Grade,
             summary.BestResult.ToString(),
-            summary.AttemptCount);
+            summary.AttemptCount,
+            summary.Laps);
     }
 
     public static ActivitySummaryResponse ToResponse(this ActivitySummary summary)

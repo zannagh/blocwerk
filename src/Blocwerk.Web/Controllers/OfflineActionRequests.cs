@@ -42,6 +42,9 @@ public sealed class LogAttemptRequest : OfflineActionRequest
     /// genuinely distinct offline attempts from collapsing into one. Omitted means "now".
     /// </summary>
     public DateTimeOffset? Timestamp { get; set; }
+
+    /// <summary>The finished laps of a send or flash on a circuit; omitted counts as one lap.</summary>
+    public int? Laps { get; set; }
 }
 
 public sealed class SetRatingRequest : OfflineActionRequest
