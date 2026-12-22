@@ -30,7 +30,7 @@ internal static class DemoStatsCopy
         var attempts = await db.Attempts.AsNoTracking()
             .Where(a => ids.Contains(a.BoulderId))
             .OrderBy(a => a.Timestamp)
-            .Select(a => new { a.BoulderId, a.UserId, a.Type, a.Timestamp })
+            .Select(a => new { a.BoulderId, a.UserId, a.Type, a.Timestamp, a.TimeIsWallClock })
             .ToListAsync(ct);
         var climbers = new DemoClimbers(attempts.Select(a => (a.UserId, a.Timestamp)));
 
@@ -43,6 +43,7 @@ internal static class DemoStatsCopy
                 UserId = a.By!.Value,
                 Type = a.Row.Type,
                 Timestamp = dates.Blur(a.Row.Timestamp),
+                TimeIsWallClock = a.Row.TimeIsWallClock,
             }));
 
         var ratings = await db.BoulderRatings.AsNoTracking()
