@@ -560,7 +560,7 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
 | `POST /api/v1/admin/users/{userId}/suspend`, `/unsuspend` | app admins | 204 |
 
 - **Filing.**
-  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder` or `Person`; `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
+  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder`, `Person` or `Gym`; `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
   - `wallId` is required for a `Person` (a wall you share with them) and ignored otherwise. `note` is at most 500 characters.
   - The server keeps a snapshot of the text (comment, clip file name, photo caption, boulder name and rule, display name), so the report reads the same after an edit or a removal.
   - Reporting the same thing again while your report is open answers that report.
@@ -571,9 +571,10 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
   - The push names only the wall. Its `url` is `/walls/{w}/reports` for wall admins and `/administration/reports` for app admins.
   - When the server has mail, the operator also gets an e-mail.
   - A report about one of the wall's own admins (or its owner) goes to the app admins only and never shows in the wall's queue.
+  - A report about a gym goes to the app admins only. In their queue it has `gymId`, a `wallId` of all zeros and the gym's name in `wallName`; removing it hides the gym.
   - A report about you never shows in your queue, the wall's or the installation's, even when you became an admin after it was filed. A report about the only app admin therefore waits in the installation queue until there is another app admin (or, if the report is not about one of the wall's admins, a wall admin handles it).
 - **Anonymity.** Wall admins never see who reported. App admins do, to notice misuse of the button.
-- **The report.** `{ id, wallId, wallName, kind, targetId, targetUserId, targetUserName, reason, note, snapshot, status: "Open"|"Removed"|"Dismissed", createdAt, handledAt, reporterId, reporterName }`. `reporterId` and `reporterName` are null on the wall routes.
+- **The report.** `{ id, wallId, wallName, kind, targetId, targetUserId, targetUserName, reason, note, snapshot, status: "Open"|"Removed"|"Dismissed", createdAt, handledAt, reporterId, reporterName, gymId }`. `reporterId` and `reporterName` are null on the wall routes.
 - **Remove.** For a comment, clip or photo, the content is deleted through its usual path (feed rows included); content already gone counts as removed. For a boulder or a person nothing is deleted: edit or delete the boulder, or remove the member (`DELETE /api/v1/walls/{w}/members/{userId}`, then rotate the invite link), then mark the report removed.
 - **Refusals.** A wall the caller is not a member of is a 404. A member without the role gets 403 `{ message }`. A report the caller may not see (one about the caller, another wall's, or on the wall routes one about a wall admin) is a 404.
 - **Account erasure.** Reports stay, as the wall's moderation history. The erased person's notes as a reporter are blanked, and so is the snapshot of a report about them as a person, about a clip of theirs, or about anything of theirs a report already removed.
