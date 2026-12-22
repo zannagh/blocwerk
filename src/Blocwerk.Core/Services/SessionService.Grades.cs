@@ -83,7 +83,7 @@ public partial class SessionService
             var session = await ReplayedPastAsync(db, user.Id, gymId, clientRequestId)
                 ?? await SavePastAsync(db, new ClimbingSession
                 {
-                    UserId = user.Id, GymId = gymId, StartedAt = from, EndedAt = from.AddMinutes(minutes), ClientRequestId = clientRequestId,
+                    UserId = user.Id, GymId = gymId, StartedAt = from, EndedAt = from.AddMinutes(minutes), AddedAfterwards = true, ClientRequestId = clientRequestId,
                 });
             await SessionDetails.PlaceAsync(db, session);
             await SessionDetails.FillAsync(db, session, now);
@@ -138,7 +138,7 @@ public partial class SessionService
         }
 
         // The key of a live start, or of a past session somewhere else, is a client bug, not a replay.
-        return replayed is { WallId: null, EndedAt: not null, AutoClosed: false, ActivityId: not null } && replayed.GymId == gymId
+        return replayed.AddedAfterwards && replayed.GymId == gymId
             ? replayed
             : throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedPastRequestIdMessage);
     }

@@ -4,6 +4,8 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -33,6 +35,22 @@ public sealed class PostgresGradeSessionTests
         await using var allowed = w.Harness.CreateContext();
         allowed.ClimbingSessions.Add(new ClimbingSession { UserId = owner });
         Assert.Equal(1, await allowed.SaveChangesAsync());
+    }
+
+    [PostgresFact]
+    public async Task GoingBack_DropsTheSessionsInNoPlace_AndKeepsTheOthersAndEveryClimb()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync(PostgresTestDatabase.Create());
+        var past = await w.Sessions.AddPastSessionAsync(null, SessionHistoryWorld.Evening.AddHours(-3), 90);
+        var climb = await GymKit.AscentsAs(w.Harness, w.Harness.Owner).LogAsync(null, "6B", AttemptType.Send, sessionId: past.Id);
+        var onWall = await w.StartAsync();
+
+        await using var db = w.Harness.CreateContext();
+        var all = db.Database.GetMigrations().ToList();
+        await db.GetService<IMigrator>().MigrateAsync(all[all.FindIndex(m => m.EndsWith("_SessionsByGrade", StringComparison.Ordinal)) - 1]);
+
+        Assert.Equal([onWall.Id], await db.Database.SqlQuery<Guid>($"SELECT \"Id\" AS \"Value\" FROM \"ClimbingSessions\"").ToListAsync());
+        Assert.Equal([climb.Id], await db.Database.SqlQuery<Guid>($"SELECT \"Id\" AS \"Value\" FROM \"GymAscents\"").ToListAsync());
     }
 
     [PostgresFact]

@@ -42,6 +42,9 @@ public class ClimbingSession
     /// </summary>
     public bool AutoClosed { get; set; }
 
+    /// <summary>Added once it was over, never live: it says nothing about whether its climber is climbing now.</summary>
+    public bool AddedAfterwards { get; set; }
+
     /// <summary>The history entry this session belongs to; null while live, when too short and when auto-closed.</summary>
     public Guid? ActivityId { get; set; }
 
