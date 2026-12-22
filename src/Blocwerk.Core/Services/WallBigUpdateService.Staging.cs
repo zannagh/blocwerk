@@ -203,13 +203,13 @@ public partial class WallBigUpdateService
     {
         if (photos.Count == 0)
         {
-            throw new InvalidOperationException("At least one photo is required.");
+            throw new UserFacingException("At least one photo is required.");
         }
 
         var stagedPositions = photos.Select(p => (p.Col, p.Row)).ToHashSet();
         if (stagedPositions.Count != photos.Count)
         {
-            throw new InvalidOperationException("Two photos share the same grid position.");
+            throw new UserFacingException("Two photos share the same grid position.");
         }
 
         // Center-first (decision D-D): a non-centre panel may be re-photographed only together with the
@@ -229,7 +229,7 @@ public partial class WallBigUpdateService
             var toward = StepTowardCentre(col, row);
             if (!stagedPositions.Contains(toward))
             {
-                throw new InvalidOperationException(
+                throw new UserFacingException(
                     $"Center-first update: panel ({col},{row}) can only be updated together with its more-central "
                     + $"neighbour ({toward.Col},{toward.Row}). Re-photograph outward from the centre.");
             }
@@ -237,7 +237,7 @@ public partial class WallBigUpdateService
 
         if (wall.Photo is null)
         {
-            throw new InvalidOperationException("Wall has no live photo to carry holds over from.");
+            throw new UserFacingException("Wall has no live photo to carry holds over from.");
         }
     }
 
