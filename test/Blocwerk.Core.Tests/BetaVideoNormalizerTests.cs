@@ -393,6 +393,21 @@ public class BetaVideoNormalizerTests
         Assert.Empty(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
     }
 
+    [Fact]
+    public async Task AClipThatCannotBeConverted_IsNotAnnounced_AlthoughItIsClean()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+
+        await NewNormalizer(h, new FakeTranscoder { ThrowOnEncode = true }, push: push).ProcessAsync(info.Id, default);
+
+        var clip = await OldClips.RowAsync(h, info.Id);
+        Assert.Equal((BetaVideoEncodingStatus.Failed, true), (clip.EncodingStatus, clip.MetadataRemovedAt is not null));
+        Assert.Empty(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+    }
+
     private static BetaVideoNormalizer NewNormalizer(
         WallTestHarness h, IVideoTranscoder transcoder, BlocwerkSettings? settings = null, IPushNotificationService? push = null) =>
         new(h.RootContextFactory, h.BetaStorage, transcoder, FakeTranscoder.Cleaner(h, transcoder), settings ?? new BlocwerkSettings(),
