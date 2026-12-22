@@ -145,6 +145,13 @@ public class User : IEquatable<User>
     public bool SharesInfoOnPublicWalls { get; set; }
 
     /// <summary>
+    /// Whether <see cref="SharesInfoOnPublicWalls"/> was ever on. Visitors have read the person's comments and climbs under
+    /// their real name then, so a made-up name on the same rows would tell whose it is: whoever shared once and does not
+    /// now is not shown to visitors at all. Goes with the account when it is erased.
+    /// </summary>
+    public bool SharedInfoBefore { get; set; }
+
+    /// <summary>
     /// The notification types this user has opted OUT of, stored as a <see cref="NotificationType"/>
     /// bitmask. <see cref="NotificationType.None"/> (0, the default) means every type is on, so any
     /// type added later is on-by-default for existing users. A set bit means that type is disabled.

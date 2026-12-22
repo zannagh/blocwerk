@@ -313,6 +313,7 @@ public partial class AccountDeletionService
 
         // The consent goes with the person: a tombstone agrees to nothing.
         user.SharesInfoOnPublicWalls = false;
+        user.SharedInfoBefore = false;
         user.DeletedAt = DateTimeOffset.UtcNow;
 
         await db.SaveChangesAsync(ct);

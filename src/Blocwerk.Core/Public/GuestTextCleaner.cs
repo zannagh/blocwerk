@@ -87,13 +87,22 @@ public sealed class GuestTextCleaner
         foreach (Match contact in Contact.Matches(text))
         {
             CleanHandles(text[at..contact.Index], result);
-            var remove = removeLinks || contact.Groups["private"].Success || InsideLink.IsMatch(contact.Value) || Names(contact.Value);
+            var remove = removeLinks || contact.Groups["private"].Success || Tells(contact.Value) || Tells(Decoded(contact.Value));
             result.Append(remove ? Removed : contact.Value);
             at = contact.Index + contact.Length;
         }
 
         CleanHandles(text[at..], result);
         return result.ToString();
+    }
+
+    /// <summary>Whether a text that is shown as it is written names somebody who is not shown as themselves.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>True when a comment with this text would be changed.</returns>
+    public bool NamesSomebody(string text)
+    {
+        text = NameFolding.Visible(text);
+        return Clean(text, removeLinks: false) != text;
     }
 
     // Two people, one name: nobody's.
@@ -162,8 +171,24 @@ public sealed class GuestTextCleaner
         return learned;
     }
 
-    private bool Names(string contact)
+    // "/anna%20berger" reads as a name in the address bar, also when it was encoded twice.
+    private static string Decoded(string link)
     {
+        for (var pass = 0; pass < 3; pass++)
+        {
+            link = Uri.UnescapeDataString(link);
+        }
+
+        return NameFolding.Visible(link.Replace('+', ' '));
+    }
+
+    private bool Tells(string contact)
+    {
+        if (InsideLink.IsMatch(contact))
+        {
+            return true;
+        }
+
         var cleaned = new StringBuilder();
         CleanNames(contact, cleaned);
         return cleaned.ToString() != contact;

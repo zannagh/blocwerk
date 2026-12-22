@@ -41,12 +41,22 @@ public sealed class GuestCast(IReadOnlyDictionary<Guid, GuestIdentity> shown, IR
     /// <returns>The text without anybody's name who is not shown by it, without mail addresses and phone numbers.</returns>
     public string Clean(string text, GuestIdentity author) => cleaner.Clean(text, author.MadeUp);
 
+    /// <summary>
+    /// Whether what a boulder is called, or its rule, names somebody who is not shown as themselves ("Annas Dach"). Both are
+    /// public as they are written, so no made-up name may stand beside them as the setter: it would tell whose it is.
+    /// </summary>
+    /// <param name="title">The boulder's name.</param>
+    /// <param name="rule">Its own rule, if it has one.</param>
+    /// <returns>True when one of them does.</returns>
+    public bool IsTelling(string title, string? rule) => cleaner.NamesSomebody(title) || (rule is not null && cleaner.NamesSomebody(rule));
+
     /// <summary>The byline of a boulder: the people credited, and "a setter" for all who are not shown.</summary>
     /// <param name="setters">The people credited.</param>
+    /// <param name="telling">Whether the boulder names somebody (<see cref="IsTelling"/>): made-up names stay away from it.</param>
     /// <returns>The byline.</returns>
-    public string Byline(IReadOnlyList<Guid> setters)
+    public string Byline(IReadOnlyList<Guid> setters, bool telling = false)
     {
-        var names = setters.Select(Of).OfType<GuestIdentity>().Select(i => i.Name).ToList();
+        var names = setters.Select(Of).OfType<GuestIdentity>().Where(i => !telling || !i.MadeUp).Select(i => i.Name).ToList();
         if (names.Count < setters.Count)
         {
             names.Add(DocumentAudiences.PublicByline);

@@ -3,7 +3,6 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
-using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Public;
@@ -22,7 +21,7 @@ public sealed partial class PublicGuestReader
     private async Task HoldBackAsync(Wall wall, HashSet<Guid> ids, CancellationToken ct)
     {
         await using var db = root.CreateDbContext();
-        ids.ExceptWith(await GuestReports.Open(db, ReportTargetKind.Boulder).Where(id => db.Boulders.Any(b => b.Id == id && b.WallId == wall.Id)).ToListAsync(ct));
+        ids.ExceptWith(await GuestReports.BouldersAsync(db, wall.Id, ct));
         wall.Boulders = wall.Boulders.Where(b => ids.Contains(b.Id)).OrderBy(b => b.CreatedAt).ToList();
         foreach (var b in wall.Boulders)
         {
@@ -43,7 +42,6 @@ public sealed partial class PublicGuestReader
     {
         await using var db = root.CreateDbContext();
         var credits = await PublicSetterCredits.LoadAsync(db, wallId, ct);
-        var reported = await GuestReports.Open(db, ReportTargetKind.Boulder).Where(id => credits.People.Keys.Contains(id)).ToListAsync(ct);
-        return new GuestWallState(credits, await GuestPeopleQueries.LoadAsync(db, wallId, viewer, ct), reported);
+        return new GuestWallState(credits, await GuestPeopleQueries.LoadAsync(db, wallId, viewer, ct), [.. credits.Reported]);
     }
 }

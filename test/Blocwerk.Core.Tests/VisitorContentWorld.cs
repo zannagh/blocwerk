@@ -125,7 +125,8 @@ internal sealed class VisitorContentWorld : IDisposable
     public async Task SetSharingAsync(Guid userId, bool shares)
     {
         await using var db = Harness.CreateContext();
-        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, shares));
+        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, shares)
+            .SetProperty(u => u.SharedInfoBefore, u => u.SharedInfoBefore || shares));
     }
 
     public async Task<string?> GetAsync(

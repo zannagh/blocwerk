@@ -61,13 +61,16 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
             .Take(Candidates)
             .Select(a => new
             {
-                a.Id, a.Type, a.Timestamp, a.UserId, a.BoulderId, Boulder = a.Boulder!.Name, a.Boulder.Grade,
+                a.Id, a.Type, a.Timestamp, a.UserId, a.BoulderId, Boulder = a.Boulder!.Name, a.Boulder.Grade, a.Boulder.CustomRule,
                 Tick = a.Attempt == null ? null : (AttemptType?)a.Attempt.Type, Climbed = a.Attempt == null ? null : (DateTimeOffset?)a.Attempt.Timestamp,
             })
             .ToListAsync(ct);
         var comments = await CommentsAsync(db, rows.Where(a => a.Type == ActivityType.CommentAdded).Select(a => a.BoulderId!.Value).Distinct().ToList(), ct);
         var kept = rows
             .Where(a => a.Type != ActivityType.CommentAdded || comments[(a.BoulderId!.Value, a.UserId)].Any(c => IsOf(c.At, a.Timestamp)))
+
+            // Who set or revised "Annas Dach" is told by its name, so no made-up name is said to have done it.
+            .Where(a => a.Type is not (ActivityType.BoulderCreated or ActivityType.BoulderRevised) || !cast.Of(a.UserId)!.MadeUp || !cast.IsTelling(a.Boulder, a.CustomRule))
             .Take(ActivityRows)
             .ToList();
         shown.Entries.UnionWith(kept.Select(a => a.Id));

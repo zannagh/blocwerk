@@ -106,6 +106,13 @@ public partial class AccountMergeService : IAccountMergeService
             await db.SaveChangesAsync();
         }
 
+        // The source's comments and climbs were readable under its real name once; they are the target's now.
+        if (source.SharedInfoBefore && !target.SharedInfoBefore)
+        {
+            target.SharedInfoBefore = true;
+            await db.SaveChangesAsync();
+        }
+
         db.Users.Remove(source);
         await db.SaveChangesAsync();
         await FeedAccountRows.MergeAsync(db, sourceUserId, targetUserId, feedWalls, logger);

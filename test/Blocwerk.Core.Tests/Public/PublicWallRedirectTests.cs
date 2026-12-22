@@ -5,6 +5,8 @@ using System.Net;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Public;
 using Blocwerk.Web.Access;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Authentication;
@@ -46,18 +48,47 @@ public sealed class PublicWallRedirectTests
     }
 
     [Fact]
-    public async Task APrivateWall_AShareLink_ASignedInCaller_AndTheSwitchOff_GoOnAsBefore()
+    public async Task APrivateWall_ASignedInCaller_AndTheSwitchOff_GoOnAsBefore()
     {
         using var w = await VisitorContentWorld.CreateAsync();
         await using var on = await StartAsync(w, PublicWallsSwitch.On, Substitute.For<IKioskContext>());
         await using var off = await StartAsync(w, PublicWallsSwitch.Off, Substitute.For<IKioskContext>());
         var wall = $"/walls/{w.Harness.WallId}";
 
-        await AssertPassesAsync(on, $"{wall}/shared/some-token");
         await AssertPassesAsync(on, PublicReadPipeline.SignedIn(wall));
         await AssertPassesAsync(off, wall);
+        await AssertPassesAsync(off, $"{wall}/shared/some-token");
         await w.SetPublicAsync(false);
         await AssertPassesAsync(on, wall);
+        await AssertPassesAsync(on, $"{wall}/shared/some-token");
+    }
+
+    [Theory]
+    [InlineData("/shared/t0ken", "")]
+    [InlineData("/shared/t0ken/3d?boulder=7", "/3d?boulder=7")]
+    [InlineData("/shared/t0ken/inventory", "/inventory")]
+    [InlineData("/boulders/{b}/shared/t0ken", "/boulders/{b}")]
+    public async Task AShareLinkOfAPublicWall_LeadsWhoeverIsNoMemberToThePublicPage(string link, string page)
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var wall = $"/walls/{w.Harness.WallId}";
+        var visitor = VisitFixture.Visitor(w.Harness.WallId);
+        var tablet = Substitute.For<IKioskContext>();
+        tablet.IsKiosk.Returns(true);
+        var stranger = await w.VisitorBlockingAsync(w.Hidden);
+
+        foreach (var (kiosk, user) in new (IKioskContext, User?)[] { (Substitute.For<IKioskContext>(), null), (Substitute.For<IKioskContext>(), stranger), (visitor, null) })
+        {
+            await using var app = await StartAsync(w, PublicWallsSwitch.On, kiosk, user);
+            using var response = await app.GetTestClient().GetAsync(wall + link.Replace("{b}", w.BoulderId.ToString()));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Equal(wall + page.Replace("{b}", w.BoulderId.ToString()), response.Headers.Location?.OriginalString);
+        }
+
+        await using var asMember = await StartAsync(w, PublicWallsSwitch.On, Substitute.For<IKioskContext>(), w.Hidden);
+        await using var onTablet = await StartAsync(w, PublicWallsSwitch.On, tablet);
+        await AssertPassesAsync(asMember, wall + link.Replace("{b}", w.BoulderId.ToString()));
+        await AssertPassesAsync(onTablet, wall + link.Replace("{b}", w.BoulderId.ToString()));
     }
 
     [Theory]
@@ -99,8 +130,15 @@ public sealed class PublicWallRedirectTests
     }
 
     // The app's order: authentication, then the redirect, then whatever page would have answered.
-    private static async Task<WebApplication> StartAsync(VisitorContentWorld w, PublicWallsSwitch publicWalls, IKioskContext kiosk)
+    private static async Task<WebApplication> StartAsync(VisitorContentWorld w, PublicWallsSwitch publicWalls, IKioskContext kiosk, User? user = null)
     {
+        var current = VisitorContentWorld.Nobody();
+        if (user is not null)
+        {
+            current = Substitute.For<ICurrentUserService>();
+            current.GetCurrentUserAsync().Returns(user);
+        }
+
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production", ContentRootPath = AppContext.BaseDirectory });
         builder.WebHost.UseTestServer();
         builder.Services.AddAuthentication(HeaderSignInHandler.Scheme)
@@ -108,6 +146,9 @@ public sealed class PublicWallRedirectTests
         builder.Services.AddSingleton(publicWalls);
         builder.Services.AddSingleton(new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, publicWalls));
         builder.Services.AddSingleton(kiosk);
+        builder.Services.AddSingleton(current);
+        builder.Services.AddSingleton(w.Harness.RootContextFactory);
+        builder.Services.AddScoped<PublicGuestReader>();
         builder.Services.AddSingleton(new PublicWallSet(TimeSpan.Zero));
         var app = builder.Build();
         app.UseAuthentication();
