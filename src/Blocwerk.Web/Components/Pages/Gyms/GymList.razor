@@ -7,7 +7,10 @@
 <div class="wall-list">
     <div class="list-header">
         <h1 class="page-title">Gyms</h1>
-        <a href="/gyms/create" class="btn-create">+ Add a gym</a>
+        @if (mayAdd)
+        {
+            <a href="/gyms/create" class="btn-create">+ Add a gym</a>
+        }
     </div>
 
     <WallBrowseSwitch Gyms="true" />
@@ -50,7 +53,7 @@
     else if (gyms.Count == 0)
     {
         <div class="empty-state">
-            <p>@(Searching ? "No gym matches. You can add it." : "No gyms yet. Add the first one!")</p>
+            <p>@(Searching ? "No gym matches." : "No gyms yet.")</p>
         </div>
     }
     else

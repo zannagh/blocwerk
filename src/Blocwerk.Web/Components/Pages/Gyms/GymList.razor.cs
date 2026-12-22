@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// The gyms half of the browser: the public gyms by name, a search by name and town, and the way to add one. It reads
+/// The gyms half of the browser: the public gyms by name, a search by name and town, and for app admins the way to add one. It reads
 /// through <see cref="IGymService"/> only, so a hidden gym is never listed.
 /// </summary>
 public partial class GymList
@@ -22,6 +22,7 @@ public partial class GymList
     // The newest search: an answer to an older one is dropped, whenever it arrives.
     private int newest;
     private bool readingMore;
+    private bool mayAdd;
 
     [Inject]
     private IGymService Gyms { get; set; } = null!;
@@ -32,6 +33,7 @@ public partial class GymList
 
     protected override Task OnInitializedAsync() => ReadAsync(async () =>
     {
+        mayAdd = await Gyms.MayAddAsync();
         own = await Gyms.MineAsync();
         await LoadAsync(0, newest);
     });

@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// Adding a gym in two steps: the gyms with a similar name in the same town are shown first
+/// Adding a gym, for app admins, in two steps: the gyms with a similar name in the same town are shown first
 /// (<see cref="IGymService.SearchAsync"/>), and only then is the gym added. Every refusal is the service's own words.
 /// </summary>
 public partial class GymCreate
