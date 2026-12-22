@@ -40,10 +40,6 @@ public sealed class CircuitEditActivity : IDisposable
     public IDisposable BeginBoulderRevise(Guid wallId, Guid? userId, DateTimeOffset? nowOverride = null) =>
         Begin(EditKind.BoulderRevise, wallId, userId, nowOverride);
 
-    /// <summary>Marks an inline boulder edit as in-flight; dispose the result to clear it.</summary>
-    public IDisposable BeginBoulderEdit(Guid wallId, Guid? userId, DateTimeOffset? nowOverride = null) =>
-        Begin(EditKind.BoulderEdit, wallId, userId, nowOverride);
-
     /// <summary>Marks the wall-create page as in-flight; dispose the result to clear it.</summary>
     public IDisposable BeginWallCreate(Guid? userId, DateTimeOffset? nowOverride = null) =>
         Begin(EditKind.WallCreate, null, userId, nowOverride);

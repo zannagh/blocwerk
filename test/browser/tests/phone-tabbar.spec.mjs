@@ -84,8 +84,8 @@ test('the tab bar steps aside only while the keyboard is up, and a page left zoo
         await name.focus();
         await fakeViewport(page, { height: 300 });
         await expect(html).toHaveClass(/\bbw-vv-away\b/, { timeout: 1000 });
+        expect((await tabbar(page)).visible).toBe(false);
     }).toPass();
-    expect((await tabbar(page)).visible).toBe(false);
 
     await name.blur();
     await fakeViewport(page, {});

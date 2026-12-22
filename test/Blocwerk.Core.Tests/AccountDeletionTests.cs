@@ -396,7 +396,7 @@ public class AccountDeletionTests
     public async Task Delete_RefusesWhenTheSuccessorDisappearsBeforeTheTransaction()
     {
         using var harness = new WallTestHarness();
-        var fixture = await DeletionFixture.CreateAsync(harness);
+        await DeletionFixture.CreateAsync(harness);
         harness.ActingUser = harness.Owner;
 
         var successor = await harness.AddMemberAsync("co-admin", WallRole.Admin);

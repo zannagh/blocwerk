@@ -14,7 +14,7 @@ namespace Blocwerk.Core.Gyms;
 internal static class GymAccountChanges
 {
     /// <summary>
-    /// The erased person's roles go. A gym they own passes to its longest-standing other admin. With none it stays with
+    /// The erased person's roles go. A gym they own passes to its longest-standing other admin who can act. With none it stays with
     /// the erased account (nobody can act as it) and is hidden: its name and address were theirs to give, so they leave
     /// the list and the search, and its walls are no longer public through it, until an app admin hands it over or shows
     /// it again.
@@ -26,16 +26,21 @@ internal static class GymAccountChanges
     public static async Task EraseAsync(BlocwerkDbContext db, Guid userId, ILogger logger, CancellationToken ct)
     {
         var closed = new List<(Guid Id, int Generation)>();
+        await GymRoleLock.TakeAsync(
+            db,
+            await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId || g.Members.Any(m => m.UserId == userId)).Select(g => g.Id).ToListAsync(ct),
+            ct);
         foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId).ToListAsync(ct))
         {
             var heir = await db.GymMembers.IgnoreQueryFilters()
-                .Where(m => m.GymId == gym.Id && m.UserId != userId && m.Role == GymRole.Admin && m.User.DeletedAt == null)
+                .Where(m => m.GymId == gym.Id && m.UserId != userId && m.Role == GymRole.Admin && m.User.DeletedAt == null && m.User.SuspendedAt == null)
                 .OrderBy(m => m.CreatedAt).Select(m => (Guid?)m.UserId).FirstOrDefaultAsync(ct);
             gym.OwnerId = heir ?? userId;
             if (heir is null && !gym.IsHidden)
             {
                 gym.IsHidden = true;
                 db.GymLog.Add(new GymLogEntry { GymId = gym.Id, ActorId = GhostUser.Id, Type = GymLogType.Hidden, Details = "owner erased" });
+                await GymWallRevocation.RecordAsync(db, gym.Id, ct);
                 closed.AddRange(await GymWallRevocation.WallsAsync(db, gym.Id, ct));
             }
         }
@@ -65,6 +70,13 @@ internal static class GymAccountChanges
     /// </summary>
     public static async Task MergeAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
+        await GymRoleLock.TakeAsync(
+            db,
+            await db.Gyms.IgnoreQueryFilters()
+                .Where(g => g.OwnerId == sourceUserId || g.Members.Any(m => m.UserId == sourceUserId || m.UserId == targetUserId))
+                .Select(g => g.Id).ToListAsync());
+        await db.GymLog.Where(e => e.ActorId == sourceUserId).ExecuteUpdateAsync(s => s.SetProperty(e => e.ActorId, targetUserId));
+        await db.GymLog.Where(e => e.SubjectUserId == sourceUserId).ExecuteUpdateAsync(s => s.SetProperty(e => e.SubjectUserId, targetUserId));
         var rows = await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == sourceUserId || m.UserId == targetUserId).ToListAsync();
         foreach (var source in rows.Where(m => m.UserId == sourceUserId))
         {
