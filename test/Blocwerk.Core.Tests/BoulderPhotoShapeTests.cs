@@ -63,11 +63,14 @@ public sealed partial class BoulderPhotoShapeTests
             await db.WallPanels.IgnoreQueryFilters().ExecuteDeleteAsync();
             var wall = await db.Walls.IgnoreQueryFilters().SingleAsync(x => x.Id == w.Harness.WallId);
             (wall.Photo, wall.PhotoContentType) = (TestImages.Noise(800, 500), "image/jpeg");
+            wall.BorderPoints = [new ShapePoint { Dx = 0.25, Dy = 0 }, new ShapePoint { Dx = 0.75, Dy = 0 }, new ShapePoint { Dx = 0.75, Dy = 1 }, new ShapePoint { Dx = 0.25, Dy = 1 }];
             await db.SaveChangesAsync();
         }
 
-        var frame = WallFrame(await w.Harness.WallService.GetWallAsync(w.Harness.WallId));
-        var expected = 1.6 * (frame is null ? 1 : (frame[2] - frame[0]) / (frame[3] - frame[1]));
+        // Half as wide as the photo, with the little margin the page leaves around a wall.
+        var frame = Assert.IsType<double[]>(WallFrame(await w.Harness.WallService.GetWallAsync(w.Harness.WallId)));
+        var expected = 1.6 * (frame[2] - frame[0]) / (frame[3] - frame[1]);
+        Assert.InRange(expected, 0.8, 1.0);
 
         var html = await HtmlAsync(w, guest: false);
         var written = Slot().Match(html).Groups[1].Value.Split(':')[1];
