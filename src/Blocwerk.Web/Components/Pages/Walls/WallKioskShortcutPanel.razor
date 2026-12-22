@@ -74,8 +74,9 @@
             var wall = await Cache.GetWallAsync(WallId);
             _allowed = wall?.AllowKioskKeyboardShortcuts ?? false;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read the shortcut setting of wall {WallId}", WallId);
             _allowed = false;
         }
     }

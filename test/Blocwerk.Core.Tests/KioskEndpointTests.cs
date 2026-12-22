@@ -218,6 +218,26 @@ public class KioskEndpointTests
     }
 
     [Fact]
+    public async Task ActAs_LogsTheLapsOfACircuit()
+    {
+        using var fixture = await KioskFixture.CreateAsync();
+        var (_, token) = await fixture.CreateKioskKeyAsync();
+        await fixture.RegisterAsync(token);
+        var member = await fixture.AddConsentingMemberAsync("laps@test", pin: null);
+        var boulder = await fixture.CreateBoulderAsync("Round the wall");
+        await using (var db = fixture.Harness.CreateContext())
+        {
+            db.Boulders.Single(b => b.Id == boulder.Id).LapGrades = ["6A", "6B"];
+            await db.SaveChangesAsync();
+        }
+
+        await fixture.Controller.ActAs(member.Id, null, boulder.Id, "Send", member.Id, pendingLaps: 3);
+
+        var attempt = Assert.Single(await fixture.Harness.AttemptService.GetAttemptsForBoulderAsync(boulder.Id));
+        Assert.Equal((member.Id, AttemptType.Send, 3), (attempt.UserId, attempt.Type, attempt.Laps));
+    }
+
+    [Fact]
     public async Task ActAs_DropsAPendingAscentPickedForSomebodyElse()
     {
         using var fixture = await KioskFixture.CreateAsync();

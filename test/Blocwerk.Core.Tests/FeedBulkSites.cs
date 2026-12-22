@@ -55,6 +55,7 @@ internal static class FeedBulkSites
         Rows("Capture/Retention/SupersededModelRetention.cs", typeof(WallGeometryModel), 1, "retired models stripped: view3d.changed in the strip's transaction"),
         Rows("LookOver/WallLookOverService.Missing.cs", typeof(Hold), 1, "Hold.NeedsReview after a tap-move: hold.changed, in one transaction with the settle"),
         Rows("Services/HoldProducts/HoldProductFeed.cs", typeof(Hold), 1, "a merge repoints the holds of a product: wall.resync for every wall showing either product, in the merge's transaction"),
+        Rows("Access/VisitorHomes.cs", typeof(User), 1, "a wall that is no longer public stops being a visitor's home: user.profile to their own devices, in the write's transaction"),
         Excluded("Services/HoldTexturePlacementService.EditedWrite.cs", typeof(Hold), 1, "a no-op row lock (FacetId = FacetId) that guards the edited write"),
         Excluded("Data/LinkedHoldSyncStartup.cs", typeof(Wall), 1, "Wall.LinkedHoldSyncVersion only (an unseen column); the hold writes before it are SaveChanges and mapped"),
         Excluded(
@@ -127,6 +128,7 @@ internal static class FeedBulkSites
         Resync(Merge, typeof(Wall), 2, "owner and staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallPanel), 1, "staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallReset), 1, MergedWalls),
+        Resync(Core + "Services/AccountMergeService.Imports.cs", typeof(ExternalAscent), 1, "imported climbs moved; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded(Merge, typeof(User), 1, "a no-op row lock on User.HealthSyncSince, taken in Health writes' order: no column changes"),
         Excluded(Merge, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Merge, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),

@@ -11,7 +11,7 @@ async function expectActive(page, label) {
     await expect(active(page)).toHaveAttribute('aria-current', 'page');
 }
 
-// Pia logs climbs in another spec, which starts a session and turns the first tab from Walls into Session.
+// Pia logs climbs in another spec, which starts a session and turns the Home tab into Session.
 async function withoutSession(page, world) {
     await signIn(page, world.users.pia, '/session');
     const end = page.locator('.session-end');
@@ -53,7 +53,7 @@ for (const [size, options, viewport] of sizes) {
                 await expect(page.getByText('Show Tools in navigation bar')).toHaveCount(0);
                 await shoot(page, `${size}-${scheme}-profile`);
 
-                for (const [url, label] of [['/tools', 'Tools'], ['/walls', 'Walls'], ['/profile', 'Profile'], ['/tools', 'Tools']]) {
+                for (const [url, label] of [['/tools', 'Tools'], ['/walls', 'Browse'], ['/profile', 'Profile'], ['/tools', 'Tools']]) {
                     await page.evaluate(u => window.Blazor.navigateTo(u), url);
                     await expect(page).toHaveURL(new RegExp(`${url}$`));
                     await expectActive(page, label);
@@ -69,7 +69,7 @@ test('the Guides page marks Tools, and back and forward re-mark the tab of the p
     await page.goto('/guides');
     await expectActive(page, 'Tools');
 
-    for (const [url, label] of [['/walls', 'Walls'], ['/profile', 'Profile']]) {
+    for (const [url, label] of [['/walls', 'Browse'], ['/profile', 'Profile']]) {
         await page.evaluate(u => window.Blazor.navigateTo(u), url);
         await expect(page).toHaveURL(new RegExp(`${url}$`));
         await expectActive(page, label);
@@ -77,11 +77,11 @@ test('the Guides page marks Tools, and back and forward re-mark the tab of the p
 
     await page.goBack();
     await expect(page).toHaveURL(/\/walls$/);
-    await expectActive(page, 'Walls');
+    await expectActive(page, 'Browse');
     await page.goBack();
     await expect(page).toHaveURL(/\/guides$/);
     await expectActive(page, 'Tools');
     await page.goForward();
     await expect(page).toHaveURL(/\/walls$/);
-    await expectActive(page, 'Walls');
+    await expectActive(page, 'Browse');
 });

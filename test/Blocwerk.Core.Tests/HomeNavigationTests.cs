@@ -24,9 +24,24 @@ public class HomeNavigationTests
     {
         string markup = ReadSource("src/Blocwerk.Web/Components/Layout/MainLayout.razor");
 
-        Assert.Contains("<a href=\"@HomeWallHref\" class=\"nav-item\"", markup);
-        Assert.Contains("_homeWallId is { } homeWallId ? $\"/walls/{homeWallId}\" : \"/walls\"", markup);
+        Assert.Contains("<HomeTab Href=\"@HomeWallHref\"", markup);
+        Assert.Contains("_homeWallId is { } homeWallId ? $\"/walls/{homeWallId}\" : \"/home/choose\"", markup);
         Assert.DoesNotContain("href=\"/home\"", markup);
+    }
+
+    /// <summary>The bar reads Browse, Activity, Home, Tools, Profile, and Home is there whether a home wall is set or not.</summary>
+    [Fact]
+    public void TheBar_KeepsItsOrder_WithHomeInTheMiddle()
+    {
+        string markup = ReadSource("src/Blocwerk.Web/Components/Layout/MainLayout.razor");
+        string bar = markup[markup.IndexOf("@* Browse, Activity, Home", StringComparison.Ordinal)..];
+
+        int[] order = new[] { "<span>Browse</span>", "<span>Activity</span>", "<HomeTab ", "<span>Tools</span>", "<span>Profile</span>" }
+            .Select(item => bar.IndexOf(item, StringComparison.Ordinal)).ToArray();
+
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+        Assert.DoesNotContain("_homeWallId is not null", markup);
     }
 
     /// <summary>
@@ -37,9 +52,9 @@ public class HomeNavigationTests
     [Fact]
     public void HomeTab_HandsTheSameUrlCaseToTheNavigationScript()
     {
-        string markup = ReadSource("src/Blocwerk.Web/Components/Layout/MainLayout.razor");
+        string markup = ReadSource("src/Blocwerk.Web/Components/Layout/HomeTab.razor");
 
-        Assert.Contains("onclick=\"return bwNav.goHomeWall(event, this.href)\"", markup);
+        Assert.Contains("<a href=\"@Href\" class=\"nav-item\" onclick=\"return bwNav.goHomeWall(event, this.href)\"", markup);
     }
 
     /// <summary>

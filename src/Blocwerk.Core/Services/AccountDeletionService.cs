@@ -153,7 +153,7 @@ public partial class AccountDeletionService : IAccountDeletionService
         // by its own transaction (the switch-on row it reads is gone).
         var trainingPhotos = await TrainingFileNamesAsync(db, userId, ct);
         var feedWalls = await FeedAccountRows.WallsAsync(db, userId, logger);
-        await TransferWallOwnershipAsync(db, userId, transfers, ct);
+        await TransferWallOwnershipAsync(db, userId, transfers, logger, ct);
         await ErasePersonalRowsAsync(db, userId, tokenOwnership, logger, ct);
         await ScrubUserRowAsync(db, user, ct);
         await AssertNoWallLeftToADeletedOwnerAsync(db, transfers, ct);
