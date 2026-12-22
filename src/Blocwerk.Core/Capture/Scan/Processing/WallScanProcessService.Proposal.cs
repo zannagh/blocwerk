@@ -40,7 +40,7 @@ public sealed partial class WallScanProcessService
 
         await using var db = await OpenForAdminAsync(wallId, ct);
         var userId = db.CurrentUserId;
-        var jobId = await CaptureImportLocks.RunAsync(scanId, () => ActivateProposalAsync(db, wallId, scanId, confirmation, ct), ct);
+        var jobId = await CaptureImportLocks.RunAsync(scanId, () => ActivateAndKeepAngleAsync(db, wallId, scanId, confirmation, ct), ct);
         logger.LogInformation("Scan {ScanId} on wall {WallId}: proposed 3D model of job {JobId} confirmed by {UserId}", scanId, wallId, jobId, userId);
         return await ImportResultAsync(jobId, userId);
     }
@@ -59,6 +59,25 @@ public sealed partial class WallScanProcessService
             logger.LogInformation("Scan {ScanId} on wall {WallId}: proposed 3D model of job {JobId} discarded by {UserId}", scanId, wallId, job.Id, db.CurrentUserId);
             return true;
         }, ct);
+    }
+
+    /// <summary>As <see cref="ActivateProposalAsync"/>; the angle typed for the wall is kept with the scan, for starting again.</summary>
+    private async Task<Guid> ActivateAndKeepAngleAsync(BlocwerkDbContext db, Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)
+    {
+        var before = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => w.Angle).FirstAsync(ct);
+        var jobId = await ActivateProposalAsync(db, wallId, scanId, confirmation, ct);
+        try
+        {
+            var confirmed = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => w.Angle).FirstAsync(CancellationToken.None);
+            new ScanJobFiles(files).RecordAngles(scanId, jobId, before, confirmed);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The model is confirmed; only starting again could not bring the typed angle back.
+            logger.LogWarning(ex, "Scan {ScanId}: the wall's angle from before could not be kept", scanId);
+        }
+
+        return jobId;
     }
 
     /// <summary>Applies the confirmation and makes the proposed model the wall's active one; answers the job to import.</summary>
