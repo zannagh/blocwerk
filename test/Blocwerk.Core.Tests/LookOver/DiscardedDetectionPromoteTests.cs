@@ -69,6 +69,25 @@ public class DiscardedDetectionPromoteTests
         Assert.Equal(1.0, listed.Single(f => f.ProbablyDuplicate).Overlap);
     }
 
+    [Theory]
+    [InlineData(0.9, UnchangedSinceOldPhoto, 1)]
+    [InlineData(0.89, UnchangedSinceOldPhoto, 0)]
+    [InlineData(0.9, OnMarker, 1)]
+    [InlineData(0.9, OnMarkerInNewPhoto, 0)]
+    [InlineData(1.0, OnMarkerInNewPhoto, 0)]
+    public async Task OnlyAMarkerTheNewPhotoShows_IsNeverAskedAbout_AndTheDetectionStaysListedAndCounted(double confidence, NewHoldDiscardReason reason, int open)
+    {
+        using var s = await DiscardedScenario.ApplyAsync((HoldColorScenario.RedSpot, confidence, reason));
+        var service = s.LookOver();
+
+        var state = (await service.GetStateAsync(s.WallId))!;
+
+        Assert.Equal((open == 1, open, 1), (state.Pending, state.OpenFindings, state.LeftOutDetections));
+        var listed = Assert.Single(await service.ListAsync(s.WallId));
+        Assert.Equal((open == 1, LookOverFindingStatus.Open), (listed.CountsAsOpen, listed.Status));
+        Assert.Equal([LookOverAnswer.Settle, LookOverAnswer.AddHold], listed.Answers);
+    }
+
     [Fact]
     public async Task TheNextUpdateOfThePanel_RemovesItsDiscardedDetections_AnsweredOrNot()
     {
