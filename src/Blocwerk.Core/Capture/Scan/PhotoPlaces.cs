@@ -12,18 +12,19 @@ namespace Blocwerk.Core.Capture.Scan;
 /// </summary>
 internal static class PhotoPlaces
 {
-    /// <summary>The most EXIF and XMP items a HEIC may have; an iPhone's has three. More would only keep the server busy.</summary>
+    /// <summary>The most EXIF, XMP and other data items a HEIC may have, and pieces of the latter; an iPhone's has four. More would only keep the server busy.</summary>
     private const int MaxMetadataItems = 16;
 
     /// <summary>
     /// A JPEG's segments that only describe the picture (XMP, IPTC, comments, what else a program put there, and any EXIF after
-    /// the first), and everything behind its end. Kept are the picture's own, the colour profile, and the first EXIF, in which
-    /// <see cref="ExifPlaces"/> finds what goes.
+    /// the first), and everything behind its end. Kept are the picture's own, and of the colour profile and the first EXIF
+    /// what <see cref="IccTexts"/> and <see cref="ExifPlaces"/> leave.
     /// </summary>
     public static List<PhotoWrite> InJpeg(byte[] file)
     {
         List<PhotoWrite> writes = [];
         var pieces = JpegStructure.Parse(file);
+        List<ByteRange> profile = [];
         var exifSeen = false;
         foreach (var piece in pieces.Where(p => p.Marker is (>= 0xE0 and <= 0xEF) or 0xFE && p.Length > 4))
         {
@@ -34,10 +35,19 @@ internal static class PhotoPlaces
                 exifSeen = true;
                 ExifPlaces.Collect(file, payload with { Start = payload.Start + 6 }, writes, knownEnd: false);
             }
-            else if (!IsNeeded(piece.Marker, bytes))
+            else if (piece.Marker == 0xE2 && bytes.StartsWith("ICC_PROFILE\0"u8))
+            {
+                profile.Add(payload);
+            }
+            else if (!IsNeeded(piece.Marker))
             {
                 writes.Add(new(payload, 0));
             }
+        }
+
+        if (profile.Count > 0)
+        {
+            IccTexts.Collect(file, ProfilePieces(file, profile), writes);
         }
 
         var end = pieces.Count > 0 ? pieces[^1].Start + pieces[^1].Length : 2;
@@ -51,14 +61,15 @@ internal static class PhotoPlaces
     }
 
     /// <summary>
-    /// A HEIC's XMP items whole, and what goes of its EXIF items. An item that lies over a picture, another item or the file's
+    /// A HEIC's XMP items whole, what goes of its EXIF items, and what <see cref="HeicTexts"/> finds. An item that lies over a picture, another item or the file's
     /// structure has a wrong place or length, and nothing of the file may be written then.
     /// </summary>
     public static List<PhotoWrite> InHeic(byte[] file)
     {
         var (items, structure) = HeifIndex.Read(file);
         List<PhotoWrite> writes = [];
-        if (items.Count(i => i.IsExif || i.IsXmp) > MaxMetadataItems)
+        if (items.Count(i => i.IsExif || i.IsXmp || i.IsOtherData) > MaxMetadataItems
+            || items.Where(i => i.IsOtherData).Sum(i => i.Extents?.Count ?? 0) > MaxMetadataItems)
         {
             throw new InvalidDataException("The HEIC file has too many metadata items.");
         }
@@ -86,7 +97,21 @@ internal static class PhotoPlaces
             }
         }
 
+        HeicTexts.Collect(file, items, structure, writes);
         return writes;
+    }
+
+    /// <summary>A JPEG's colour profile, which may be split: behind the mark, each piece says which one of how many it is.</summary>
+    private static List<ByteRange> ProfilePieces(byte[] file, List<ByteRange> segments)
+    {
+        const int numberAt = 12;
+        var sorted = segments.Where(s => s.Length > numberAt + 2).OrderBy(s => file[s.Start + numberAt]).ToList();
+        if (sorted.Count != segments.Count || sorted.Index().Any(s => file[s.Item.Start + numberAt] != s.Index + 1 || file[s.Item.Start + numberAt + 1] != sorted.Count))
+        {
+            throw new InvalidDataException("The JPEG's colour profile is not whole.");
+        }
+
+        return sorted.ConvertAll(s => s with { Start = s.Start + numberAt + 2 });
     }
 
     /// <summary>
@@ -119,10 +144,5 @@ internal static class PhotoPlaces
             : throw new InvalidDataException("The HEIC file's EXIF does not start where it says.");
     }
 
-    private static bool IsNeeded(byte marker, ReadOnlySpan<byte> payload) => marker switch
-    {
-        0xE0 or 0xEE => true, // JFIF, and Adobe's colour transform
-        0xE2 => payload.StartsWith("ICC_PROFILE\0"u8),
-        _ => false,
-    };
+    private static bool IsNeeded(byte marker) => marker is 0xE0 or 0xEE; // JFIF, and Adobe's colour transform
 }
