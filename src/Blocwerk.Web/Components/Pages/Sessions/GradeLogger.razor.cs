@@ -46,9 +46,8 @@ public partial class GradeLogger
     [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
-    protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
-
-    private Task LogAsync(GradeTick tick) => SaveAsync(async () =>
+    /// <summary>Saves one tap.</summary>
+    internal Task LogAsync(GradeTick tick) => SaveAsync(async () =>
     {
         // The same tap again after a failed save keeps its key: had it arrived after all, it is not logged twice.
         var key = unsaved is { } failed && failed.Tick == tick ? failed.Key : Guid.NewGuid();
@@ -58,7 +57,8 @@ public partial class GradeLogger
         await OnLogged.InvokeAsync(last);
     });
 
-    private Task UndoAsync() => SaveAsync(async () =>
+    /// <summary>Takes the climb logged last back.</summary>
+    internal Task UndoAsync() => SaveAsync(async () =>
     {
         if (last is { } climb)
         {
@@ -67,6 +67,8 @@ public partial class GradeLogger
             await OnUndone.InvokeAsync(climb);
         }
     });
+
+    protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
 
     private Task SaveScaleAsync(bool preferFont) => SaveAsync(async () =>
     {

@@ -16,6 +16,7 @@ internal static class ReportText
         ReportTargetKind.GalleryImage => "Gallery photo",
         ReportTargetKind.Boulder => "Boulder",
         ReportTargetKind.Person => "Person",
+        ReportTargetKind.Gym => "Gym",
         _ => kind.ToString(),
     };
 
@@ -45,10 +46,12 @@ internal static class ReportText
     /// The label of the button that closes a report as acted on: a comment, clip or photo is deleted; a boulder or a
     /// person is only marked handled (the admin edits the boulder or removes the member themselves).
     /// </summary>
-    internal static string RemoveLabel(ReportTargetKind kind) =>
-        kind is ReportTargetKind.Comment or ReportTargetKind.BetaVideo or ReportTargetKind.GalleryImage
-            ? "Remove content"
-            : "Mark handled";
+    internal static string RemoveLabel(ReportTargetKind kind) => kind switch
+    {
+        ReportTargetKind.Comment or ReportTargetKind.BetaVideo or ReportTargetKind.GalleryImage => "Remove content",
+        ReportTargetKind.Gym => "Hide the gym",
+        _ => "Mark handled",
+    };
 
     /// <summary>The open count for a card title or dashboard line: "3 open".</summary>
     internal static string OpenCount(int count) => $"{count} open";

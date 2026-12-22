@@ -3,6 +3,7 @@
 @inject IWallService WallService
 @inject ICurrentUserService CurrentUserService
 @inject NavigationManager Navigation
+@inject ILogger<Join> Logger
 
 <PageTitle>Join Wall - Blocwerk</PageTitle>
 
@@ -51,7 +52,7 @@
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(ex, Logger, "Joining failed", null);
             _isJoining = false;
         }
     }

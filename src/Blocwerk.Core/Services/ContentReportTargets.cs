@@ -45,6 +45,12 @@ internal static class ContentReportTargets
                 .Where(r => r.Id == id && r.Status == AccessRequestStatus.Pending && db.Walls.Any(w => w.Id == r.WallId))
                 .Select(r => new ContentReportTarget(r.WallId, r.UserId, r.Note))
                 .FirstOrDefaultAsync(ct),
+
+            // Only the owner's own gym names a person, for the refusal of one's own content: the report is about the gym.
+            ReportTargetKind.Gym => db.Gyms
+                .Where(g => g.Id == id && !g.IsHidden)
+                .Select(g => new ContentReportTarget(null, g.OwnerId == db.CurrentUserId ? g.OwnerId : null, g.Name + " | " + g.Address, g.Id))
+                .FirstOrDefaultAsync(ct),
             ReportTargetKind.Person => FindPersonAsync(db, id, request.WallId, ct),
             _ => Task.FromResult<ContentReportTarget?>(null),
         };
@@ -64,7 +70,8 @@ internal static class ContentReportTargets
         }
 
         var onWall = await db.WallMembers.IgnoreQueryFilters().AnyAsync(m => m.WallId == wall && m.UserId == userId, ct)
-                     || await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wall && w.OwnerId == userId, ct);
+                     || await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wall && w.OwnerId == userId, ct)
+                     || await Access.GymWallAccess.RoleAsync(db, wall, userId, ct) is not null;
         var person = onWall
             ? await db.Users.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct)
             : null;

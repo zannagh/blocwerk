@@ -173,6 +173,14 @@
         }
     }
 
+    // An invitation link opened again in the tab that shows the page changes only the part behind the #, which loads
+    // nothing. The page reads its token when it starts, so start it again.
+    window.addEventListener('hashchange', function () {
+        if (location.pathname === '/gyms/invitation') {
+            location.reload();
+        }
+    });
+
     window.addEventListener('popstate', moved);
     enhancedLoadListeners.push(moved);
 

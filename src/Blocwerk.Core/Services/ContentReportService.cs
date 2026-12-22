@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -17,6 +18,7 @@ public sealed partial class ContentReportService(
     ICommentService comments,
     IBetaVideoService betaVideos,
     IWallImageService wallImages,
+    IGymService gyms,
     ILogger<ContentReportService> logger,
     IPushNotificationService? push = null,
     IEmailSender? mail = null,
@@ -56,24 +58,25 @@ public sealed partial class ContentReportService(
             return existing;
         }
 
-        var wallAdmins = await PushNotificationService.WallAdminIdsAsync(db, target.WallId);
+        var wallAdmins = target.WallId is { } wallId ? await PushNotificationService.WallAdminIdsAsync(db, wallId) : [];
         var report = new ContentReport
         {
             ReporterId = user.Id,
             WallId = target.WallId,
+            GymId = target.GymId,
             TargetKind = request.Kind,
             TargetId = request.TargetId,
             TargetUserId = target.UserId,
             Reason = request.Reason,
             Note = note,
             Snapshot = ContentReportTargets.Clip(target.Snapshot),
-            AppAdminsOnly = target.UserId is { } author && wallAdmins.Contains(author),
+            AppAdminsOnly = target.GymId is not null || (target.UserId is { } author && wallAdmins.Contains(author)),
         };
         db.ContentReports.Add(report);
 
         // From here on nothing is cancelled: a report that is stored has to be announced.
         await db.SaveChangesAsync(CancellationToken.None);
-        logger.LogInformation("Report {ReportId} filed on {Kind} {TargetId} of wall {WallId}", report.Id, report.TargetKind, report.TargetId, report.WallId);
+        logger.LogInformation("Report {ReportId} filed on {Kind} {TargetId} of wall {WallId} or gym {GymId}", report.Id, report.TargetKind, report.TargetId, report.WallId, report.GymId);
 
         await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user);
         return report;
@@ -127,13 +130,15 @@ public sealed partial class ContentReportService(
         var toApp = appAdmins.Where(id => id != reporter.Id && id != report.TargetUserId && !toWall.Contains(id)).ToList();
         if (push is not null)
         {
-            await push.NotifyContentReportedAsync(report.WallId, toWall, toApp);
+            await (report.WallId is { } wallId ? push.NotifyContentReportedAsync(wallId, toWall, toApp) : push.NotifyGymReportedAsync(toApp));
         }
 
         if (mail is { IsConfigured: true })
         {
-            var wallName = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == report.WallId).Select(w => w.Name).FirstOrDefaultAsync();
-            await ContentReportMail.SendAsync(mail, report, wallName ?? string.Empty, reporter.Name, logger);
+            var place = report.GymId is { } gymId
+                ? await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync()
+                : await db.Walls.IgnoreQueryFilters().Where(w => w.Id == report.WallId).Select(w => w.Name).FirstOrDefaultAsync();
+            await ContentReportMail.SendAsync(mail, report, place ?? string.Empty, reporter.Name, logger);
         }
     }
 }

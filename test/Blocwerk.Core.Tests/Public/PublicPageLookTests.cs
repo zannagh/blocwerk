@@ -143,7 +143,7 @@ public sealed class PublicPageLookTests
         foreach (var marker in new[]
         {
             "href=\"/public/walls\"", "href=\"/tools\"", "href=\"/account/login?returnUrl=%2Fpublic%2Fwalls%2Fabc\" data-enhance-nav=\"false\"",
-            ">Walls<", ">Tools<", ">Profile<", "tabbar-toggle", "tabbar-restore",
+            ">Browse<", ">Tools<", ">Profile<", "tabbar-toggle", "tabbar-restore",
         })
         {
             Assert.Equal(!signedIn, html.Contains(marker, StringComparison.Ordinal));

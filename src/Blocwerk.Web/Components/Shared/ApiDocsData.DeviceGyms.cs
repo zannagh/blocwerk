@@ -47,8 +47,8 @@ internal static partial class ApiDocsData
             "{\n  \"name\": \"Blockhaus\",\n  \"address\": \"Musterstr. 1, Freiburg\",\n  \"latitude\": 47.99,\n  \"longitude\": 7.85\n}",
             GymJson,
             GymNotes + " 201. name (at most 256 characters) and address (at most 512) are required; latitude and longitude only together; "
-            + "kind is Gym (Crag is refused for now); externalGymId links a TopLogger gym. The word filter applies. At most 3 new gyms a day "
-            + "per account. 403 for anybody but an app admin, and with code terms_not_accepted before you agreed to the community rules."),
+            + "kind is Gym (Crag is refused for now); externalGymId links a TopLogger gym. The word filter applies. "
+            + "403 for anybody but an app admin, and with code terms_not_accepted before you agreed to the community rules."),
         new("PUT", "/api/v1/gyms/{gymId}", "Change a gym. Its admins only.", [GymParam],
             "{\n  \"name\": \"Blockhaus Freiburg\",\n  \"address\": \"Musterstr. 1, Freiburg\"\n}",
             GymJson,
@@ -56,11 +56,11 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/gyms/{gymId}/members", "The gym's admins and moderators.", [GymParam], null,
             "[\n  { \"userId\": \"<guid>\", \"name\": \"Sam\", \"role\": \"Admin\", \"isOwner\": true }\n]",
             GymNotes + " For the gym's admins and moderators only. A role in a gym is the same role on each of its walls."),
-        new("PUT", "/api/v1/gyms/{gymId}/members/{userId}", "Make a person an admin or a moderator, or change their role. Admins only.",
+        new("PUT", "/api/v1/gyms/{gymId}/members/{userId}", "Change the role of somebody who helps run the gym already. Admins only.",
             [GymParam, new("userId", "path", "The person.")],
             "{\n  \"role\": \"Moderator\"\n}",
             null,
-            GymNotes + " 204. The owner's role cannot be changed (400)."),
+            GymNotes + " 204. The owner's role cannot be changed (400). Nobody new is added here (404): an admin invites them on the gym's page."),
         new("DELETE", "/api/v1/gyms/{gymId}/members/{userId}", "Take a person's role away. Admins, or the person themselves.",
             [GymParam, new("userId", "path", "The person.")],
             null,

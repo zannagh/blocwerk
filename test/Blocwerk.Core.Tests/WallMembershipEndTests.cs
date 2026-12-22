@@ -82,8 +82,8 @@ public sealed class WallMembershipEndTests
         Assert.Equal(h.WallId, (await h.WallService.GetWallByShareTokenAsync(share))?.Id);
         Assert.Equal(share, await WallShareTokens.MintAsync(h));
         h.ActingUser = member;
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.WallService.JoinWallAsync(invite));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.WallService.JoinWallAsync(share));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.WallService.JoinWallAsync(invite));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.WallService.JoinWallAsync(share));
         await using var db = h.CreateContext();
         Assert.False(await db.WallMembers.AnyAsync(m => m.UserId == member.Id));
         Assert.True(await db.WallMembers.AnyAsync(m => m.UserId == stranger.Id));
