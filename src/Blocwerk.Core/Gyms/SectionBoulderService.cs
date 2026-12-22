@@ -35,7 +35,7 @@ public sealed partial class SectionBoulderService(
         var gymId = section.GymId!.Value;
         var mayAdd = section.IsActive && await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
         var boulders = await ReadAsync(db, sectionId, gymId, user.Id, archived, ct);
-        return new SectionBoulderList(gymId, sectionId, section.Name, !section.IsActive, mayAdd, boulders);
+        return new SectionBoulderList(gymId, sectionId, section.Name, !section.IsActive, mayAdd, boulders, await MineAsync(db, sectionId, user.Id, ct));
     }
 
     /// <inheritdoc />
@@ -49,7 +49,7 @@ public sealed partial class SectionBoulderService(
         }
 
         var boulder = await db.Boulders.AsNoTracking().SingleAsync(b => b.Id == boulderId, ct);
-        var section = await db.Walls.AsNoTracking().Where(w => w.Id == boulder.WallId).Select(w => new { w.GymId, w.Name }).SingleAsync(ct);
+        var section = await db.Walls.AsNoTracking().Where(w => w.Id == boulder.WallId).Select(w => new { w.GymId, w.Name, w.IsActive }).SingleAsync(ct);
         var gymId = section.GymId!.Value;
         var runs = await GymClimberAccess.RunsGymAsync(db, gymId, user.Id, ct);
         var own = boulder.CreatedByUserId == user.Id;
@@ -62,6 +62,7 @@ public sealed partial class SectionBoulderService(
             gymId,
             boulder.WallId,
             section.Name,
+            !section.IsActive,
             by is { Showing: GuestShowing.AsThemselves } ? by.Name : null,
             own,
             takesPart && SectionBoulders.MayChange(boulder, own, runs, mayAdd),
@@ -99,6 +100,13 @@ public sealed partial class SectionBoulderService(
             .ToListAsync(ct);
         return rows.OrderByDescending(b => SetDay(b.SetOn, b.CreatedAt)).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
     }
+
+    // The types stand in the order of the results: an attempt, a send, a flash.
+    private static Task<Dictionary<Guid, AttemptType>> MineAsync(BlocwerkDbContext db, Guid sectionId, Guid readerId, CancellationToken ct) =>
+        db.Attempts.Where(a => a.UserId == readerId && a.Boulder.WallId == sectionId)
+            .GroupBy(a => a.BoulderId)
+            .Select(g => new { g.Key, Best = g.Max(a => a.Type) })
+            .ToDictionaryAsync(g => g.Key, g => g.Best, ct);
 
     private static SectionBoulderView View(Boulder b) => new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null);
 

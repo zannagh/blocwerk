@@ -117,7 +117,8 @@ public class AttemptService : IAttemptService
             if (boulder is null)
             {
                 _logger.LogWarning("Cannot log attempt: boulder {BoulderId} not found for {UserId}", boulderId, user.Id);
-                throw new InvalidOperationException("Boulder not found");
+                throw new InvalidOperationException(
+                    await BoulderMemberGuard.ReadsInGymAsync(db, boulderId, user.Id) ? GymClimberAccess.NotNow : "Boulder not found");
             }
 
             // A draft is visible to every wall member but not climbable: block all logging (attempt,

@@ -83,7 +83,7 @@ public sealed class MeAttemptsController : ControllerBase
             // An empty clientRequestId, or laps out of range.
             return BadRequest(new ApiErrorResponse(ex.Message));
         }
-        catch (InvalidOperationException ex) when (ex.Message == NotAWallMember)
+        catch (InvalidOperationException ex) when (ex.Message is NotAWallMember or GymClimberAccess.NotNow)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(ex.Message));
         }

@@ -1,5 +1,5 @@
 // The sections of a gym, as a climber finds them: from the gym's page to a section, its boulders by the day they were set,
-// and the filter. BW_PICTURES names a folder that gets a picture of each page, light and dark.
+// the filter, and a boulder they log and rate. BW_PICTURES names a folder that gets a picture of each page, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 
@@ -28,6 +28,18 @@ for (const width of WIDTHS) {
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(wide, 'the page does not scroll sideways').toBeLessThanOrEqual(0);
 
+        await rows.first().click();
+        await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+        const badge = page.locator('.result-badge');
+        const before = await badge.count();
+        await page.getByRole('button', { name: 'Send', exact: true }).click();
+        await expect.poll(() => badge.count()).toBeGreaterThan(before);
+        await page.getByRole('button', { name: 'Rate 4 stars' }).click();
+        await expect(page.getByText(/\(1 rating\)/)).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Delete this send' }).first()).toBeVisible();
+        await page.getByRole('link', { name: /Slab$/ }).click();
+        await expect(page.getByRole('img', { name: 'Sent' })).toHaveCount(1);
+
         await page.getByRole('link', { name: 'Boulders that stood here before' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Archive of Slab' })).toBeVisible();
         await expect(rows).toHaveCount(4);
@@ -39,7 +51,7 @@ for (const width of WIDTHS) {
             await page.setViewportSize({ width, height: 844 });
             await page.emulateMedia({ colorScheme });
             const { gym } = world;
-            const pages = { gym: '', section: `/sections/${gym.sections.Slab}`, stripped: `/sections/${gym.sections['Vertical left of the entrance']}` };
+            const pages = { gym: '', section: `/sections/${gym.sections.Slab}`, stripped: `/sections/${gym.sections['Vertical left of the entrance']}`, boulder: `/boulders/${gym.boulders.climbed}`, fresh: `/boulders/${gym.boulders.fresh}` };
             await signIn(page, world.users.finn, `/gyms/${gym.id}`);
             const cookies = page.getByRole('button', { name: 'OK', exact: true });
             await expect(cookies).toBeVisible();
