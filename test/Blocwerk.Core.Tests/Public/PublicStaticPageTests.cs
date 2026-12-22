@@ -8,6 +8,7 @@ using Blocwerk.Core.Public;
 using Blocwerk.Web.Components.Pages.Public;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -99,6 +100,20 @@ public sealed class PublicStaticPageTests
         {
             Assert.DoesNotContain(person.ToString(), html, StringComparison.OrdinalIgnoreCase);
         }
+    }
+
+    [Fact]
+    public async Task ACircuitsPage_ShowsItsRangeBesideTheName()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using (var db = w.Harness.CreateContext())
+        {
+            var boulder = await db.Boulders.SingleAsync(b => b.Id == w.BoulderId);
+            (boulder.Grade, boulder.LapGrades) = ("5", ["6A", "6B"]);
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Matches("public-boulder-grade\">5(\u2013|&#x2013;)6B<", await RenderBoulderAsync(w, PublicWallsSwitch.On));
     }
 
     [Fact]
