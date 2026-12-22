@@ -159,6 +159,63 @@ test('what is typed, picked or ended only on the live page is off before it, and
     }
 });
 
+// What is switched off sits in a group of its own. A style rule that goes by the parent or the neighbour does not see past
+// it, so: with the group taken out, every element stands where it stood.
+test('the group around what is switched off moves nothing', async ({ page, world }) => {
+    test.setTimeout(180000);
+    await startByGrade(page, world.users.hugo);
+    const compare = `/walls/${world.walls.compare.id}/boulders/0b1d0000-0000-4000-8000-00000000f402`;
+    const urls = ['/session', '/session/past', '/gyms/suggest', `/gyms/${world.gym.id}/settings`, '/walls/create', '/profile', '/profile?tab=app',
+        '/training/pullups', '/training/hangboard', compare];
+    for (const url of urls) {
+        if (url === compare) {
+            await signIn(page, world.users.noor, '/walls');
+        }
+        await openFirstHtml(page, url);
+        await goLive(page);
+        await expect(page.locator('.until-live').first(), url).toBeAttached();
+        await page.waitForTimeout(500);
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 844 });
+            const moved = await page.evaluate(() => {
+                const all = Array.from(document.querySelectorAll('.content *:not(.until-live)'));
+                const at = () => all.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round).join(' '); });
+                const groups = Array.from(document.querySelectorAll('.until-live'));
+                const before = at();
+                const back = groups.map(group => {
+                    const [parent, next, children] = [group.parentNode, group.nextSibling, Array.from(group.childNodes)];
+                    group.replaceWith(...children);
+                    return () => { group.append(...children); parent.insertBefore(group, next); };
+                });
+                const after = at();
+                back.reverse().forEach(put => put());
+                return all.flatMap((e, i) => before[i] === after[i] ? [] : [`${e.tagName}.${e.className}: ${before[i]} -> ${after[i]}`]).slice(0, 5);
+            });
+            expect(moved, `${url} at ${width}`).toEqual([]);
+        }
+    }
+});
+
+test('today\'s project of a running session stands below the attempts on a phone, and is off until the page is live', async ({ page, world }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { alpha } = world.walls;
+    await signIn(page, world.users.carol, `/walls/${alpha.id}/boulders/${alpha.boulder}`);
+    const project = page.locator('.session-project-btn');
+    const log = page.locator('.attempt-section .attempt-btn.try');
+    await expect(log).toBeEnabled();
+    if (!await project.isVisible()) {
+        await log.click();
+    }
+    await expect(project).toBeVisible({ timeout: 20000 });
+    await openFirstHtml(page, `/walls/${alpha.id}/boulders/${alpha.boulder}`);
+    await expect(project).toBeDisabled();
+    const top = async locator => (await locator.boundingBox()).y;
+    expect(await top(project)).toBeGreaterThan(await top(page.locator('.attempt-section')));
+    await goLive(page);
+    await expect(project).toBeEnabled();
+    expect(await top(project)).toBeGreaterThan(await top(page.locator('.attempt-section')));
+});
+
 // The socket is there some milliseconds before the live page is: a tap in between reached nobody.
 test('End session between the connection and the live page is off, and one tap ends it once it is on', async ({ page, world }) => {
     await startByGrade(page, world.users.hugo);
