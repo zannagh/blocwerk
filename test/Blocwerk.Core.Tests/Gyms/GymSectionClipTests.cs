@@ -33,6 +33,22 @@ public sealed class GymSectionClipTests
         }
     }
 
+    [Theory]
+    [InlineData(ClipStates.RefusedReady)]
+    [InlineData(ClipStates.RefusedFailed)]
+    public async Task AClipThatCannotBeCleaned_IsListedForItsUploader_WithItsPreviewAndTheNote(string state)
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var uploader = new ClimberKit(h, await GymSectionNamesTests.PersonAsync(h, "uploader", shares: true));
+        var clip = await uploader.AddVideoAsync(w.BoulderId);
+        await ClipStates.PutAsync(h, clip.Id, state);
+
+        var listed = Assert.Single(await uploader.Videos.GetVideosAsync(w.BoulderId));
+
+        Assert.Equal((true, true), (listed.HasThumbnail, listed.OnlyForUploader));
+    }
+
     /// <summary>The route by hash is for a wall's people and opens no section, so the list must not send anybody there.</summary>
     [Fact]
     public async Task TheListNamesAnAddressForThePreview_ThatOpens()
