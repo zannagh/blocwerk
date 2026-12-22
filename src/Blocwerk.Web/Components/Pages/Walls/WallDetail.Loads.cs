@@ -143,8 +143,9 @@ public partial class WallDetail
         {
             _holdLinks = await WallPanelService.GetHoldLinksAsync(WallId);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.Log(ex is UnauthorizedAccessException ? LogLevel.Debug : LogLevel.Warning, ex, "Could not read the hold links of wall {WallId}", WallId);
             _holdLinks = [];
         }
     }
@@ -183,9 +184,10 @@ public partial class WallDetail
                 _reconciledHoldCounts[boulder.Id] = reconciled.Count;
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // A failed reconcile just leaves cards on their raw count — never blocks the wall page.
+            Logger.Log(ex is UnauthorizedAccessException ? LogLevel.Debug : LogLevel.Warning, ex, "Could not count the linked holds of wall {WallId}", WallId);
             _reconciledHoldCounts = [];
         }
     }

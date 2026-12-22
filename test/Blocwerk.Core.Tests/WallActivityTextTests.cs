@@ -17,4 +17,11 @@ public sealed class WallActivityTextTests
         Assert.Equal("left the wall", WallActivityText.Verb(ActivityType.MemberLeft, "Max"));
         Assert.Equal(("Member", "member"), (WallActivityText.Chip(ActivityType.MemberLeft), WallActivityText.ChipTone(ActivityType.MemberRemoved)));
     }
+
+    [Fact]
+    public void AnAdminsRemovalOfContent_SaysWhatWasRemoved()
+    {
+        Assert.Equal(("Comment", "removed a comment"), (WallActivityText.Chip(ActivityType.CommentRemoved), WallActivityText.Verb(ActivityType.CommentRemoved)));
+        Assert.Equal(("Video", "removed a beta video"), (WallActivityText.Chip(ActivityType.BetaVideoRemoved), WallActivityText.Verb(ActivityType.BetaVideoRemoved)));
+    }
 }

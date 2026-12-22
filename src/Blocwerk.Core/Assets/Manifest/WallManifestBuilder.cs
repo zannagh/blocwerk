@@ -37,7 +37,12 @@ public sealed class WallManifestBuilder(RootDbContextFactory dbContextFactory, I
 
         var (panels, originCovered) = await ManifestPhotoEntries.PanelsAsync(db, wallId, ct);
         var entries = new List<ManifestAsset>(panels);
-        entries.AddRange(await ManifestPhotoEntries.WallPhotoAsync(db, wallId, originCovered, ct));
+        if (!originCovered || audience is ManifestAudience.Member or ManifestAudience.Guest)
+        {
+            // The resolver finds it for nobody else while a live centre panel stands for the wall.
+            entries.AddRange(await ManifestPhotoEntries.WallPhotoAsync(db, wallId, originCovered, ct));
+        }
+
         entries.AddRange(await ManifestPhotoEntries.ResetsAsync(db, wallId, ct));
         entries.AddRange(await ManifestPhotoEntries.GalleryAsync(db, imageStorage, wallId, ct));
         entries.AddRange(await ManifestGeometryEntries.TexturesAsync(db, captureFiles, wallId, ct));

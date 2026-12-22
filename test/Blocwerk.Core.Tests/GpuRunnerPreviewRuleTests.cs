@@ -26,7 +26,7 @@ public class GpuRunnerPreviewRuleTests
         var pending = (await JobAsync(h)).PreviewPath!;
 
         await f.Runners.FailAsync(f.Runner, f.Job.Id, Fatal, CancellationToken.None);
-        Assert.False(await f.Runners.TryMarkPreviewInstalledAsync(f.Job.Id, 7000, pending, CancellationToken.None));
+        Assert.Null(await f.Runners.ClaimPreviewInstallAsync(f.Job.Id, 7000, pending, CancellationToken.None));
         await f.InstallPreviewAsync();
 
         var job = await JobAsync(h);

@@ -14,4 +14,4 @@ namespace Blocwerk.Core.Assets.DataDocs;
 /// For a document that names members by their kiosk consent (the kiosk class's comments), those of
 /// <paramref name="People"/> it named; null when consent decides nothing in it. A change to that set rebuilds it.
 /// </param>
-public sealed record BuiltDataDocument(byte[] Json, IReadOnlyCollection<Guid> People, IReadOnlyCollection<Guid>? Consented = null);
+public sealed record BuiltDataDocument(byte[] Json, IReadOnlyCollection<Guid> People, IReadOnlyCollection<Guid>? Consented = null, IReadOnlyCollection<Guid>? Withheld = null);

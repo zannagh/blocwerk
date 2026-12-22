@@ -160,7 +160,7 @@
         }
         catch (Exception ex)
         {
-            _error = $"Comments could not be loaded: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Comments could not be loaded", WallId);
         }
 
         _loaded = true;
@@ -190,7 +190,7 @@
         }
         catch (Exception ex)
         {
-            _error = $"That comment could not be deleted: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "That comment could not be deleted", WallId);
         }
     }
 }

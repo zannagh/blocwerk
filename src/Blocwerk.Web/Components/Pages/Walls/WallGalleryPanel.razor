@@ -71,7 +71,7 @@
             @if (CanReport(selected))
             {
                 @* Keys typed in the dialog must not reach the lightbox (arrows change the photo, Escape closes it). *@
-                <span @onkeydown="NoKey" @onkeydown:stopPropagation="true">
+                <span class="wall-lightbox-report" @onkeydown="NoKey" @onkeydown:stopPropagation="true">
                     <ContentMenu Kind="ReportTargetKind.GalleryImage" TargetId="selected.Id" WallId="WallId"
                                  OnReported="HideReportedAsync" />
                 </span>

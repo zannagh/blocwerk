@@ -17,7 +17,7 @@ namespace Blocwerk.Web.Endpoints;
 /// <c>GET /api/walls/{wallId}/visits/{visit}/boulders/{boulderId}/comments</c> and <c>…/videos</c>. The answers are made
 /// per visit (the names in them are the visit's), so they are never stored. The visit is the sealed token the server
 /// issued for this wall (<see cref="IVisitKeys"/>). The wall must be public and the boulder
-/// published and unarchived, both asked of a public-only context; every refusal is the same 404. A field that is hidden
+/// published and unarchived, both asked of a public-only context, and no report may be open about it; every refusal is the same 404. A field that is hidden
 /// is not written at all.
 /// </summary>
 public static class VisitorContentEndpoints
@@ -56,7 +56,7 @@ public static class VisitorContentEndpoints
 
         await using (db)
         {
-            return Results.Json(await PublicVisitContent.CommentsAsync(db, boulderId, identities, viewerId, ct), Json);
+            return Results.Json(await PublicVisitContent.CommentsAsync(db, wallId, boulderId, identities, viewerId, ct), Json);
         }
     }
 
@@ -94,6 +94,12 @@ public static class VisitorContentEndpoints
         }
 
         var db = services.GetRequiredService<RootDbContextFactory>().CreateDbContext();
+        if ((await GuestReports.BouldersAsync(db, wallId, ct)).Contains(boulderId))
+        {
+            await db.DisposeAsync();
+            return null;
+        }
+
         var identities = VisitorIdentities.Assign(key, await PublicPeople.OfWallAsync(db, wallId, ct));
         return (db, identities, await ViewerAsync(services.GetService<ICurrentUserService>()));
     }

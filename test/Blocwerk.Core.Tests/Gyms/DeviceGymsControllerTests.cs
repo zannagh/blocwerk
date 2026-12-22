@@ -67,6 +67,8 @@ public sealed class DeviceGymsControllerTests
         Refused(await As(h, owner).SetMember(gymId, friend.Id, new DeviceGymRoleRequest { Role = "0" }, default), 400);
         Refused(await As(h, stranger).SetMember(gymId, friend.Id, new DeviceGymRoleRequest { Role = "Admin" }, default), 403);
         Refused(await As(h, owner).SetMember(gymId, Guid.NewGuid(), new DeviceGymRoleRequest { Role = "Admin" }, default), 404, GymService.MemberNotFoundMessage);
+        Refused(await As(h, owner).SetMember(gymId, friend.Id, new DeviceGymRoleRequest { Role = "Admin" }, default), 404, GymService.MemberNotFoundMessage);
+        await GymKit.JoinAsync(h, owner, gymId, friend, GymRole.Admin);
         Assert.IsType<NoContentResult>(await As(h, owner).SetMember(gymId, friend.Id, new DeviceGymRoleRequest { Role = "moderator" }, default));
         Assert.Equal([(owner.Id, GymRole.Admin), (friend.Id, GymRole.Moderator)], await GymKit.RolesAsync(h, gymId));
         Assert.IsType<OkObjectResult>(await As(h, friend).Members(gymId, default));

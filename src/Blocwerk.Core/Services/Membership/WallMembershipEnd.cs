@@ -77,7 +77,7 @@ internal static class WallMembershipEnd
 
     // As account deletion does: a wall key authorises the wall, not the person, so it stays and changes hands; its name is
     // the person's free text and is replaced.
-    private static async Task HandWallKeysToOwnerAsync(BlocwerkDbContext db, Wall wall, Guid userId, CancellationToken ct)
+    internal static async Task HandWallKeysToOwnerAsync(BlocwerkDbContext db, Wall wall, Guid userId, CancellationToken ct)
     {
         var keys = await db.ApiKeys.IgnoreQueryFilters()
             .Where(k => k.UserId == userId && k.WallId == wall.Id && k.Scope != ApiKeyScope.User)

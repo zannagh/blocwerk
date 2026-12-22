@@ -1,0 +1,18 @@
+@* The way out of a gym, for the wall's owner and the gym's admins. Renders nothing for anybody else and on a home wall;
+   IGymWallService checks it again. *@
+
+@if (state is { } shown)
+{
+    <div class="settings-panel gym-wall-card">
+        <h3>In a gym</h3>
+        <p class="apikey-blurb">
+            This wall belongs to <a class="gym-wall-link" href="/gyms/@shown.GymId">@shown.GymName</a>. The gym's admins and moderators run it, and
+            a gym's walls are public.
+        </p>
+        <ConfirmAction Label="Take out of the gym" ConfirmLabel="Take it out" Disabled="@busy" Question="@Question(shown)" OnConfirm="TakeOutAsync" />
+        @if (error is not null)
+        {
+            <p class="hint" role="alert">@error</p>
+        }
+    </div>
+}

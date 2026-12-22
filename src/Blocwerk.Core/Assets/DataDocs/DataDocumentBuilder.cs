@@ -96,7 +96,7 @@ public sealed class DataDocumentBuilder(
         }
 
         var credited = document.Boulders.SelectMany(b => credits.People.GetValueOrDefault(b.Id) ?? []).ToHashSet();
-        return new BuiltDataDocument(Serialize(document), credited, credits.Sharing.Where(credited.Contains).ToHashSet());
+        return new BuiltDataDocument(Serialize(document), credited, credits.Sharing.Where(credited.Contains).ToHashSet(), credits.Reported);
     }
 
     private static byte[] Serialize(object document) =>

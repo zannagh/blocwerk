@@ -48,10 +48,10 @@ public class ScanResultImportTests
         var zipsBefore = Directory.GetFiles(Path.GetDirectoryName(s.Files.ResolvePhysicalPath("probe.bin")!)!, "*.zip").Length;
 
         var refused = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.UploadResultAsync(
-            s.Wall.WallId, s.ScanId, s.ResultZip(z => z.Files.Remove("photos/IMG_A.jpg")), None));
+            s.Wall.WallId, s.ScanId, s.ResultZip(z => z.Files.Remove("photos/p01.jpg")), None));
 
         Assert.Equal(ScanUploadException.Unprocessable, refused.StatusCode);
-        Assert.Equal("The result was refused: The result has no photos/IMG_A.jpg for the job's photo photos/IMG_A.heic.", refused.Message);
+        Assert.Equal("The result was refused: The result has no photos/p01.jpg for the job's photo photos/IMG_A.heic.", refused.Message);
         Assert.Equal((GpuJobStatus.Queued, WallCaptureStatus.ProcessingQueued), ((await s.JobAsync()).Status, (await s.CaptureAsync()).Status));
         Assert.Equal(zipsBefore, Directory.GetFiles(Path.GetDirectoryName(s.Files.ResolvePhysicalPath("probe.bin")!)!, "*.zip").Length);
     }
