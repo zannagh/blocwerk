@@ -113,7 +113,7 @@ public class RelocationSameHoldTests
         await s.Sessions().SaveCarryDecisionAsync(
             s.WallId, new CarryoverDecision(s.OldA, CarryKind.Carried, s.NewM, Confirmed: true));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => s.Sessions().DecideRelocationAsync(s.WallId, suggestion.Id, answer));
 
         var still = Assert.Single(await s.Sessions().GetRelocationSuggestionsAsync(s.WallId));

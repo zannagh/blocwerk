@@ -39,7 +39,7 @@ public partial class WallBigUpdateService
         const string Refusal = "is a HEIC photo that could not be converted. Export it as JPEG and upload that.";
         if (photoConverter is null)
         {
-            throw new InvalidOperationException($"The photo for panel ({photo.Col},{photo.Row}) {Refusal}");
+            throw new UserFacingException($"The photo for panel ({photo.Col},{photo.Row}) {Refusal}");
         }
 
         try
@@ -55,6 +55,6 @@ public partial class WallBigUpdateService
             logger.LogWarning(ex, "HEIC conversion failed for the staged photo of panel ({Col},{Row})", photo.Col, photo.Row);
         }
 
-        throw new InvalidOperationException($"The photo for panel ({photo.Col},{photo.Row}) {Refusal}");
+        throw new UserFacingException($"The photo for panel ({photo.Col},{photo.Row}) {Refusal}");
     }
 }
