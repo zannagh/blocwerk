@@ -150,7 +150,8 @@ The package is not zipped again (a scan is several GB). A runner fetches the fil
 
 The server erases where a photo (`photos/`) was taken: its GPS block and XMP, in a JPEG also comments, other text and
 everything behind the picture (a motion photo's video, a gain map). The size and the camera's EXIF stay (with the time, the
-lens and the camera's names); the hash does not. A photo that cannot be read to the end, or is neither JPEG nor HEIC inside,
+lens and the camera's names); the hash does not. It writes only inside the EXIF and XMP that
+the file's own structure names, and only when everything there fits. Any other photo, or one that is neither JPEG nor HEIC inside,
 is kept as uploaded but does not leave the server: the job fails (`410`, over) and the scan says which photo it is. For photos the listing's `sha256` therefore differs from the manifest's, and the listing counts.
 Videos and raw streams go out as uploaded.
 
