@@ -7,6 +7,10 @@
 @inject Blocwerk.Core.Configuration.BlocwerkSettings Settings
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject Blocwerk.Core.Abstractions.IApiKeySessionContext ApiKeySession
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider Authentication
+@inject Blocwerk.Authentication.Services.SessionRenewal SessionRenewal
+@inject OwnSignOut OwnSignOut
+@inject NavigationManager Navigation
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext> DbContextFactory
 
@@ -66,7 +70,7 @@
         }
     </details>
 
-    <details class="section profile-collapsible" id="password-section">
+    <details class="section profile-collapsible" id="password-section" open="@PasswordSaved">
         <summary>@(Target.HasPassword ? "Password sign-in (all set)" : "Password sign-in")</summary>
         @if (Target.HasPassword)
         {
@@ -82,6 +86,12 @@
                 replaces your linked accounts — it's an additional way in.
             </p>
         }
+
+        <p class="member-since">
+            A new password signs you out in every other browser and stops the notifications there. Linked apps and
+            <a href="/settings/api-keys">API keys</a> keep working: look through them if somebody else may have had
+            your password.
+        </p>
 
         <div class="field-group">
             <label class="field-label" for="login-username">Username</label>
@@ -113,9 +123,9 @@
             {
                 <p class="field-error">@passwordError</p>
             }
-            @if (passwordSuccess)
+            @if (PasswordSaved && passwordError == null)
             {
-                <p class="field-label">Password saved.</p>
+                <p class="field-label" role="status">Password saved. Your other browsers are signed out.</p>
             }
         </div>
     </details>
