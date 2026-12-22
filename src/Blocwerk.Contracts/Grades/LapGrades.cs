@@ -69,22 +69,12 @@ public static class LapGrades
         return lapGrades.Where(g => GradeScale.Spelling(g) is null).Select(g => $"Unknown grade '{g}'.").FirstOrDefault();
     }
 
-    /// <summary>
-    /// The lap grades in the other scale, for a form whose first grade changed scale. Going back gives the grades it came
-    /// from: "V2" alone would come back as 5+, whatever it was.
-    /// </summary>
-    /// <param name="lapGrades">The grades now.</param>
-    /// <param name="font">True for Fontainebleau, false for the V scale.</param>
-    /// <param name="before">The grades as they were in the scale now asked for; null when there are none.</param>
-    /// <returns>The grades; one the scale does not know stays as it is.</returns>
-    public static List<string> InScale(IReadOnlyList<string> lapGrades, bool font, IReadOnlyList<string>? before = null)
-    {
-        return lapGrades.Select((grade, i) => before?.ElementAtOrDefault(i) is { } was && GradeScale.IsFont(was) == font && Converted(was, !font) == grade
-            ? was
-            : Converted(grade, font)).ToList();
-
-        static string Converted(string grade, bool toFont) => (toFont ? GradeScale.ToFont(grade) : GradeScale.ToV(grade)) ?? grade;
-    }
+    /// <summary>Lap grades sent for a boulder that may have some: each as <see cref="GradeScale.KeepStored"/>, lap by lap.</summary>
+    /// <param name="sent">The grades as sent; null passes.</param>
+    /// <param name="stored">The grades stored now, or null.</param>
+    /// <returns>What to store.</returns>
+    public static IReadOnlyList<string?>? KeepStored(IReadOnlyList<string?>? sent, IReadOnlyList<string>? stored) =>
+        sent?.Select((grade, i) => GradeScale.KeepStored(grade, stored?.ElementAtOrDefault(i))).ToList();
 
     /// <summary>What a short label shows of a boulder's grade: a circuit's range ("5–6B"), else the grade itself.</summary>
     /// <param name="grade">The boulder's grade: one lap.</param>

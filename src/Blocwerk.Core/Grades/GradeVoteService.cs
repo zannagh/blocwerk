@@ -43,14 +43,18 @@ public sealed partial class GradeVoteService(
 
         await using var db = await OpenAsync(user, ct);
         var boulder = await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct);
-        if (boulder is null || !await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct))
+        if (boulder is null
+            || !(await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read, ct)
+                || await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct)))
         {
             return [];
         }
 
-        // Who can log can vote: a member, or one of the people who run the wall's gym, who need no member row.
+        // Who can log can vote: a member, one of the people who run the wall's gym, who need no member row, and in a gym's
+        // section whoever may take part there.
         var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
-            || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null;
+            || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null
+            || await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
         return await BlocksAsync(db, boulder, user, mayVote, ct);
     }
 

@@ -24,6 +24,13 @@
                 <span class="stat-value">@_overview.TotalWalls</span>
                 <span class="stat-label">Walls</span>
             </div>
+            @if (_overview.TotalSections > 0)
+            {
+                <div class="stat">
+                    <span class="stat-value">@_overview.TotalSections</span>
+                    <span class="stat-label">Gym sections</span>
+                </div>
+            }
             <div class="stat">
                 <span class="stat-value">@_overview.TotalUsers</span>
                 <span class="stat-label">Users</span>

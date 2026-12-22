@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -145,7 +146,7 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
     private static (byte[] Bytes, string ContentType)? Cleaned(byte[]? photo, string? contentType) =>
         DemoPhotos.Clean(photo) is { } clean ? (clean, contentType ?? "image/jpeg") : null;
 
-    private static IQueryable<Wall> Walls(BlocwerkDbContext db) => db.Walls.IgnoreQueryFilters().AsNoTracking();
+    private static IQueryable<Wall> Walls(BlocwerkDbContext db) => db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards();
 
     private static async Task<(Wall Demo, Wall Source)> DemoAndSourceAsync(BlocwerkDbContext db, Guid demoWallId, CancellationToken ct)
     {

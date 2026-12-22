@@ -44,7 +44,9 @@ public partial class BetaVideoService
             }
         }
 
-        if (!anonymous && await read(AccessibleVideos(db, videoId, shareToken)) is { } granted)
+        if (!anonymous
+            && (await read(AccessibleVideos(db, videoId, shareToken))
+                ?? (await SectionVideoAsync(db, videoId) is { } inSection ? await read(inSection) : null)) is { } granted)
         {
             return (granted, false);
         }
@@ -58,6 +60,16 @@ public partial class BetaVideoService
         }
 
         return anonymous ? throw new UnauthorizedAccessException() : (null, false);
+    }
+
+    // The clip of a section, or null. Exactly the clips the list shows can be played.
+    private static async Task<IQueryable<BetaVideo>?> SectionVideoAsync(BlocwerkDbContext db, Guid videoId)
+    {
+        var clip = db.BetaVideos.AsNoTracking().Where(v => v.Id == videoId);
+        return await clip.Select(v => (Guid?)v.BoulderId).FirstOrDefaultAsync() is { } boulderId
+            && await GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, Enums.SectionAccess.Read)
+                ? clip.InSectionFor(db.CurrentUserId)
+                : null;
     }
 
     /// <summary>

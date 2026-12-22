@@ -1722,6 +1722,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
 
+                    b.Property<bool>("ClimbersAddBoulders")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1810,6 +1813,29 @@ namespace Blocwerk.Core.Migrations
                         {
                             t.HasCheckConstraint("CK_GymAscents_WithoutGym", "NOT (\"WithoutGym\" AND \"GymId\" IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymBar", b =>
+                {
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BarredById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("GymId", "UserId");
+
+                    b.HasIndex("BarredById");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("GymBars");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
@@ -3565,6 +3591,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int?>("KeptHoldsGeneration")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("LastResetAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3669,7 +3698,10 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ShareToken\" IS NOT NULL");
 
-                    b.ToTable("Walls");
+                    b.ToTable("Walls", t =>
+                        {
+                            t.HasCheckConstraint("CK_Walls_SectionHasGym", "\"Kind\" = 0 OR \"GymId\" IS NOT NULL");
+                        });
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallAccessRequest", b =>
@@ -6308,6 +6340,32 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("ExternalGym");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymBar", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "BarredBy")
+                        .WithMany()
+                        .HasForeignKey("BarredById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BarredBy");
+
+                    b.Navigation("Gym");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymInvitation", b =>
