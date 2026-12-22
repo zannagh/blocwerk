@@ -558,7 +558,7 @@ The web boulder page's buttons, through `IBoulderService`. **Device key only**, 
 
 ## Reports and moderation
 
-Anyone with an account can report a comment, beta video, gallery photo, boulder or person they can see. Reports reach the wall's admins and the app admins at once. Wall admins can remove any comment or beta video on their wall, and app admins can suspend an account. **Device key only**, `no-store`; writes take the per-key write bucket, reads the sync bucket.
+Anyone with an account can report a comment, beta video, gallery photo, boulder or person they can see. Reports reach the wall's admins and the app admins at once. In a gym's section they reach the gym's admins and moderators instead of a wall's admins. Wall admins can remove any comment or beta video on their wall, and app admins can suspend an account. **Device key only**, `no-store`; writes take the per-key write bucket, reads the sync bucket.
 
 | Route | Who | What |
 | --- | --- | --- |
@@ -582,13 +582,14 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
 - **Who is told.**
   - A push of the new type `ContentReported` goes to the wall's owner and admins and to the app admins. It can be switched off like the others (the profile's `notifications`). The reporter and the person reported are left out.
   - The push names only the wall. Its `url` is `/walls/{w}/reports` for wall admins and `/administration/reports` for app admins.
+  - In a gym's section a comment, beta video or boulder can be reported by anyone who is shown it, a person cannot. The push goes to the gym's admins and moderators and to the app admins; it names the section, and its `url` for the gym's people is `/gyms/{g}`. A report about one of the gym's people goes to the app admins only.
   - When the server has mail, the operator also gets an e-mail.
   - A report about one of the wall's own admins (or its owner) goes to the app admins only and never shows in the wall's queue.
   - A report about a gym goes to the app admins only. In their queue it has `gymId`, a `wallId` of all zeros and the gym's name in `wallName`; removing it hides the gym.
   - A report about you never shows in your queue, the wall's or the installation's, even when you became an admin after it was filed. A report about the only app admin therefore waits in the installation queue until there is another app admin (or, if the report is not about one of the wall's admins, a wall admin handles it).
-- **Anonymity.** Wall admins never see who reported. App admins do, to notice misuse of the button.
+- **Anonymity.** Wall admins never see who reported. App admins do, to notice misuse of the button. A gym's admins and moderators see neither the reporter nor whose content it is, and the reported text without names; the note is shown as written. No route serves their queue yet, and the wall routes refuse a section.
 - **The report.** `{ id, wallId, wallName, kind, targetId, targetUserId, targetUserName, reason, note, snapshot, status: "Open"|"Removed"|"Dismissed", createdAt, handledAt, reporterId, reporterName, gymId }`. `reporterId` and `reporterName` are null on the wall routes.
-- **Remove.** For a comment, clip or photo, the content is deleted through its usual path (feed rows included); content already gone counts as removed. For a boulder or a person nothing is deleted: edit or delete the boulder, or remove the member (`DELETE /api/v1/walls/{w}/members/{userId}`, then rotate the invite link), then mark the report removed.
+- **Remove.** For a comment, clip or photo, the content is deleted through its usual path (feed rows included); content already gone counts as removed. A boulder in a gym's section is archived. For a boulder on a wall or a person nothing is deleted: edit or delete the boulder, or remove the member (`DELETE /api/v1/walls/{w}/members/{userId}`, then rotate the invite link), then mark the report removed.
 - **Refusals.** A wall the caller is not a member of is a 404. A member without the role gets 403 `{ message }`. A report the caller may not see (one about the caller, another wall's, or on the wall routes one about a wall admin) is a 404.
 - **Account erasure.** Reports stay, as the wall's moderation history. The erased person's notes as a reporter are blanked, and so is the snapshot of a report about them as a person, about a clip of theirs, or about anything of theirs a report already removed.
 - **Suspension.** A suspended account cannot sign in by any route (web, password, Apple, device link). Its open sessions end on their next request. Its device and API keys answer 401 until it is unsuspended, and its GPU and scan runners get no jobs; jobs they had already claimed go back to the queue at once. Kiosk tablets are the exception: a kiosk key belongs to its wall (it passes to the wall's owner when the account that minted it is erased), so a tablet registered with it keeps working and a new one can still register. Revoke the key to turn them off. Nothing is deleted. App admins cannot suspend themselves or another app admin (400).

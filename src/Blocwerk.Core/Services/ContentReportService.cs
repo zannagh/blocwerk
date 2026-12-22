@@ -84,7 +84,7 @@ public sealed partial class ContentReportService(
         await db.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Report {ReportId} filed on {Kind} {TargetId} of wall {WallId} or gym {GymId}", report.Id, report.TargetKind, report.TargetId, report.WallId, report.GymId);
 
-        await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user);
+        await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user, target.InSection);
         return report;
     }
 
@@ -136,7 +136,7 @@ public sealed partial class ContentReportService(
 
     // Takes no cancellation: the report is stored, and sending it again tells nobody (it is open already). So the admins
     // hear of it also when the reporter's connection breaks off here.
-    private async Task NotifyAsync(BlocwerkDbContext db, ContentReport report, List<Guid> wallAdmins, User reporter)
+    private async Task NotifyAsync(BlocwerkDbContext db, ContentReport report, List<Guid> wallAdmins, User reporter, bool inSection = false)
     {
         var appAdmins = await AppAdminIdsAsync(db, CancellationToken.None);
         var toWall = wallAdmins.Where(id => id != reporter.Id && id != report.TargetUserId).ToList();
@@ -151,7 +151,7 @@ public sealed partial class ContentReportService(
             var place = report.GymId is { } gymId
                 ? await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync()
                 : await db.Walls.IgnoreQueryFilters().Where(w => w.Id == report.WallId).Select(w => w.Name).FirstOrDefaultAsync();
-            await ContentReportMail.SendAsync(mail, report, place ?? string.Empty, reporter.Name, logger);
+            await ContentReportMail.SendAsync(mail, report, place ?? string.Empty, reporter.Name, inSection, logger);
         }
     }
 }

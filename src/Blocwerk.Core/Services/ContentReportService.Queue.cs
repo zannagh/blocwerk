@@ -70,7 +70,7 @@ public sealed partial class ContentReportService
                      ?? throw new InvalidOperationException(ReportNotFoundMessage);
         if (outcome == ReportStatus.Removed)
         {
-            await RemoveContentAsync(report, user.Id, ct);
+            await RemoveContentAsync(db, report, user.Id, ct);
             await DeclineReportedRequestAsync(db, report, user.Id, ct);
         }
 
@@ -123,8 +123,8 @@ public sealed partial class ContentReportService
                 ct);
     }
 
-    /// <summary>Deletes a reported comment, clip or photo, or hides a gym, through its own service; one already gone counts as removed.</summary>
-    private async Task RemoveContentAsync(ContentReport report, Guid userId, CancellationToken ct)
+    /// <summary>Deletes a reported comment, clip or photo, or hides a gym, through its own service, and archives a boulder of a gym's section; one already gone counts as removed.</summary>
+    private async Task RemoveContentAsync(BlocwerkDbContext db, ContentReport report, Guid userId, CancellationToken ct)
     {
         try
         {
@@ -138,6 +138,9 @@ public sealed partial class ContentReportService
                     break;
                 case ReportTargetKind.GalleryImage:
                     await wallImages.DeleteImageAsync(report.TargetId, userId, ct);
+                    break;
+                case ReportTargetKind.Boulder:
+                    await SectionBoulders.ArchiveAsync(db, report.TargetId, ct);
                     break;
                 case ReportTargetKind.Gym:
                     await gyms.SetHiddenAsync(report.TargetId, true, ct);
@@ -183,7 +186,7 @@ public sealed partial class ContentReportService
         var wallIds = rows.Select(r => r.WallId).OfType<Guid>().Distinct().ToList();
         var gymIds = rows.Select(r => r.GymId).OfType<Guid>().Distinct().ToList();
         var userIds = rows.Select(r => r.TargetUserId).OfType<Guid>().Concat(rows.Select(r => r.ReporterId)).Distinct().ToList();
-        var walls = await db.Walls.IgnoreQueryFilters().Where(w => wallIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+        var walls = await db.Walls.IgnoreQueryFilters().Where(w => wallIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => new { w.Name, w.Kind }, ct);
         var gymNames = await db.Gyms.IgnoreQueryFilters().Where(g => gymIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name, ct);
         var users = await db.Users.IgnoreQueryFilters()
             .Where(u => userIds.Contains(u.Id))
@@ -192,7 +195,7 @@ public sealed partial class ContentReportService
         return rows.Select(r => new ContentReportView(
                 r.Id,
                 r.WallId ?? Guid.Empty,
-                (r.GymId is { } gym ? gymNames.GetValueOrDefault(gym) : walls.GetValueOrDefault(r.WallId ?? Guid.Empty)) ?? string.Empty,
+                (r.GymId is { } gym ? gymNames.GetValueOrDefault(gym) : walls.GetValueOrDefault(r.WallId ?? Guid.Empty)?.Name) ?? string.Empty,
                 r.TargetKind,
                 r.TargetId,
                 r.TargetKind == ReportTargetKind.AccessRequest ? null : r.TargetUserId,
@@ -205,7 +208,8 @@ public sealed partial class ContentReportService
                 r.HandledAt,
                 withReporter ? r.ReporterId : null,
                 withReporter && users.TryGetValue(r.ReporterId, out var reporter) ? reporter.Name : null,
-                r.GymId))
+                r.GymId,
+                walls.GetValueOrDefault(r.WallId ?? Guid.Empty)?.Kind == WallKind.Section))
             .ToList();
     }
 }

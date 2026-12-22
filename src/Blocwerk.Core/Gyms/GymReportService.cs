@@ -123,14 +123,7 @@ public sealed class GymReportService(
             throw new UnauthorizedAccessException(NotAllowed);
         }
 
-        if (await db.Boulders.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == boulderId && b.WallId == sectionId && !b.IsArchived, ct) is not { } boulder)
-        {
-            return;
-        }
-
-        boulder.IsArchived = true;
-        boulder.ArchivedAt = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(ct);
+        await SectionBoulders.ArchiveAsync(db, boulderId, ct);
     }
 
     private async Task<(BlocwerkDbContext Db, Guid UserId)> OpenAsync(Guid gymId, CancellationToken ct)
