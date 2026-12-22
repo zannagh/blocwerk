@@ -31,7 +31,7 @@ public interface ICurrentUserService
     /// <summary>
     /// Sets (or clears, when <paramref name="wallId"/> is null) the current user's home wall and
     /// invalidates the cached user. When a wall id is given, the current user must be a member of
-    /// that wall; otherwise an <see cref="InvalidOperationException"/> is thrown and nothing changes.
+    /// that wall or the wall must be public now; otherwise an <see cref="InvalidOperationException"/> is thrown and nothing changes.
     /// </summary>
     Task SetHomeWallAsync(Guid? wallId);
 
@@ -79,8 +79,9 @@ public interface ICurrentUserService
     /// length; throws <see cref="InvalidOperationException"/> on failure and changes nothing. Invalidates
     /// the cached user. When the user already has a password, <paramref name="currentPassword"/> must
     /// match the existing one (step-up re-auth); a first-time set ignores it.
+    /// Ends every browser session of the user, this one included, and returns the moment they ended.
     /// </summary>
-    Task SetPasswordAsync(string loginUsername, string password, string? currentPassword);
+    Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword);
 
     /// <summary>
     /// Begins TOTP enrolment for the signed-in user: generates a fresh secret, persists it in its

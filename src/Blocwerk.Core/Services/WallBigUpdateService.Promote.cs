@@ -50,7 +50,7 @@ public partial class WallBigUpdateService
         var movePlan = await PlanHoldMovesAsync(db, confirmation);
         if (confirmation.ExpectedMovesVersion is { } confirmedMoves && confirmedMoves != movePlan.Version)
         {
-            throw new InvalidOperationException("The moved holds changed since they were confirmed. Check the summary again.");
+            throw new UserFacingException("The moved holds changed since they were confirmed. Check the summary again.");
         }
 
         // Resume the SAME open wall-update batch the staging run (StageAsync) opened, so the staged-hold INSERTs
@@ -358,7 +358,7 @@ public partial class WallBigUpdateService
         // holds in the journal. Null in unit tests; the delete behaviour below is unchanged either way.
         using (FeedAudienceScope.Begin(FeedAudience.Setters))
         using (FeedScope.Begin(wallId, ChangeJournal.WallUpdateBatchLabel))
-        using (var journalBatch = changeJournal?.BeginWallUpdateBatch(wallId))
+        using (changeJournal?.BeginWallUpdateBatch(wallId))
         {
             await DiscardStagedAsync(db, wallId, wall.CurrentGeneration + 1);
             await WallUpdateSessions.CloseOpenAsync(db, wallId, WallUpdateSessionStatus.Discarded, user.Id);

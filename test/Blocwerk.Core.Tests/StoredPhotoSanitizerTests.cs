@@ -98,7 +98,7 @@ public class StoredPhotoSanitizerTests
     {
         var truncated = PrivacyPhotos.GpsJpeg()[..200];
 
-        var ex = Assert.Throws<InvalidOperationException>(() => StoredPhotoSanitizer.Sanitize(truncated));
+        var ex = Assert.Throws<UserFacingException>(() => StoredPhotoSanitizer.Sanitize(truncated));
         Assert.Contains("damaged", ex.Message);
         Assert.Equal(default, StoredPhotoSanitizer.Inspect(truncated));
 

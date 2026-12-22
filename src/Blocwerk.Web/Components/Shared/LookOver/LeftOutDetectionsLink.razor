@@ -1,0 +1,46 @@
+@using Blocwerk.Core.LookOver
+@* The update page's quiet way to the detections the updates left out, while no look-over is waiting: nobody has to
+   answer them, but they must stay findable. The wall page says nothing about them. While a look-over is waiting,
+   its own link leads there. *@
+
+@if (state is { Pending: false, CanLookOver: true, LeftOutDetections: > 0 })
+{
+    <p class="hint">
+        @LookOverCopy.LeftOutLine(state.LeftOutDetections)
+        <a href="/walls/@WallId/look-over">@LookOverCopy.LeftOutLink</a>
+    </p>
+}
+
+@code {
+    private WallLookOverState? state;
+    private Guid loadedWallId;
+
+    [Parameter, EditorRequired]
+    public Guid WallId { get; set; }
+
+    [Inject]
+    private IWallLookOverService LookOver { get; set; } = default!;
+
+    [Inject]
+    private ILogger<LeftOutDetectionsLink> Logger { get; set; } = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedWallId == WallId)
+        {
+            return;
+        }
+
+        loadedWallId = WallId;
+        state = null;
+        try
+        {
+            state = await LookOver.GetStateAsync(WallId);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException)
+        {
+            // The update page must still render without the link.
+            Logger.LogDebug(ex, "No look-over state for wall {WallId}", WallId);
+        }
+    }
+}

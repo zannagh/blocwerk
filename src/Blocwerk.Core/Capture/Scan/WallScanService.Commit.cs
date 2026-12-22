@@ -36,6 +36,7 @@ public sealed partial class WallScanService
                     }
 
                     EnsureOpen(capture);
+                    await ScanPhotoPlaces.EraseAsync(storage, scanId, manifest.AllFiles(), ct);
                     await ReceiveUnderQuotaAsync(db, capture, scan, ct);
                     ScanFileTables.Forget(scanId);
                     logger.LogInformation("Scan {ScanId} on wall {WallId}: received ({Bytes} bytes)", scanId, wallId, state.TotalBytes);

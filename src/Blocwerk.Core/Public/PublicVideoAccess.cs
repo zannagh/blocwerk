@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -59,8 +60,11 @@ public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbC
             Take();
         }
 
+        // Withheld while a report about it is open, as on the guest pages.
         if (clip is null
-            || !await db.WallMembers.AnyAsync(m => m.WallId == clip.WallId && m.UserId == clip.UploadedByUserId, ct)
+            || await GuestReports.Open(db, ReportTargetKind.BetaVideo).ContainsAsync(videoId, ct)
+            || !(await db.WallMembers.AnyAsync(m => m.WallId == clip.WallId && m.UserId == clip.UploadedByUserId, ct)
+                || await GymWallAccess.RoleAsync(db, clip.WallId, clip.UploadedByUserId, ct) is not null)
             || !await PublicSharingConsent.SharesAsync(db, clip.UploadedByUserId, ct)
             || (viewerId is { } viewer && await db.UserBlocks.AnyAsync(
                 b => (b.BlockerId == viewer && b.BlockedId == clip.UploadedByUserId)

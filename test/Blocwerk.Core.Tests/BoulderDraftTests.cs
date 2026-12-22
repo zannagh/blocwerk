@@ -72,7 +72,7 @@ public class BoulderDraftTests
         var draft = await h.BoulderService.CreateBoulderAsync(
             h.WallId, "Empty", null, [], isDraft: true);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.PublishBoulderAsync(draft.Id));
     }
 
@@ -96,7 +96,7 @@ public class BoulderDraftTests
 
         h.CurrentUser.GetCurrentUserAsync().Returns(_ => Task.FromResult(other));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.PublishBoulderAsync(draft.Id));
     }
 
@@ -245,7 +245,7 @@ public class BoulderDraftTests
         var other = await h.AddMemberAsync("member@test", WallRole.Member);
         h.CurrentUser.GetCurrentUserAsync().Returns(_ => Task.FromResult(other));
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.ReviseBoulderAsync(boulder.Id, [new BoulderHoldInput(holds[1].Id)]));
         Assert.Equal(BoulderService.CreatorOrAdminRevisionMessage, ex.Message);
     }

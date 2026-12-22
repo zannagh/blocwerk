@@ -31,6 +31,12 @@ public sealed record WallCaller(Guid UserId, Guid OwnerId, WallRole? Role)
     /// <summary>True for an admin or a moderator (the web's <c>_canEditHolds</c>).</summary>
     public bool CanEditHolds => IsAdmin || Role == WallRole.Moderator;
 
+    /// <summary>True for a moderator who is not an admin (the web's <c>_isModerator</c>).</summary>
+    public bool IsModerator => Role == WallRole.Moderator;
+
+    /// <summary>True for the read-only Guest role.</summary>
+    public bool IsGuest => Role == WallRole.Guest;
+
     /// <summary>The role as the app shows it: Admin (the owner included), Moderator or Member.</summary>
     public string RoleName => IsAdmin ? nameof(WallRole.Admin) : (Role ?? WallRole.Member).ToString();
 

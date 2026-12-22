@@ -21,16 +21,13 @@ namespace Blocwerk.Core.Tests.Public;
 /// </summary>
 public sealed partial class GuestBoulderDemoTests
 {
-    // Comments, beta videos and activity.
-    private const int PlaceholderRows = GuestBoulderContent.Rows * 3;
-
     // The controls a guest may use on the boulder page: they change the view of the wall, and none of them writes.
     private static readonly string[] ReadOnlyControls = ["class=\"bw-stage-open", "class=\"heat-tool boulder-focus-tool\"", "class=\"tb-btn tb-toggle\""];
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AGuestsBoulderPage_IsADemo_WithNothingOfAnyoneWhoDoesNotShare(bool signedIn)
+    public async Task AGuestsBoulderPage_IsADemo_WithNobodyByNameWhoDoesNotShare(bool signedIn)
     {
         using var w = await VisitorContentWorld.CreateAsync();
         var h = w.Harness;
@@ -59,20 +56,20 @@ public sealed partial class GuestBoulderDemoTests
         // Who shares is there: comment, clip and what they did.
         Assert.Contains("shared-comment", html, StringComparison.Ordinal);
         Assert.Contains($"/api/beta-videos/{clip}", html, StringComparison.Ordinal);
-        Assert.Contains($"{w.Sharing.DisplayName} commented on a boulder", html, StringComparison.Ordinal);
+        Assert.Contains($"{w.Sharing.DisplayName} commented on this boulder", html, StringComparison.Ordinal);
 
-        // Nobody else is, and nothing personal of anyone: no id, rating, vote, own marks, backdating or time of day.
+        // Nobody else is by name, their older comment is not there, and nothing personal of anyone: no id, rating, vote, own marks, backdating or time of day.
         foreach (var secret in new[]
                  {
                      w.Hidden.DisplayName, w.Hidden.Id.ToString(), w.Sharing.Id.ToString(), h.Owner.Id.ToString(), "secret-comment",
-                     hiddenClip.ToString(), "logged an attempt", "rating", "Log at a specific time", "Propose different grade",
+                     hiddenClip.ToString(), "logged an attempt", "rating", "Log at a specific time", "Felt like",
                      "/profile/", "/api/users/", "comment-time", "public-comment-skeleton", "delete-btn",
                  })
         {
             Assert.DoesNotContain(secret, html, StringComparison.OrdinalIgnoreCase);
         }
 
-        Assert.Equal(PlaceholderRows, Count(html, "class=\"ph-row"));
+        Assert.DoesNotContain("ph-row", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<textarea", html, StringComparison.OrdinalIgnoreCase);
         var enabled = Control().Matches(html).Select(m => m.Value)
@@ -82,7 +79,7 @@ public sealed partial class GuestBoulderDemoTests
     }
 
     [Fact]
-    public async Task TwoBouldersWithDifferentActivity_ShowTheSamePlaceholderRows_AndAnArchivedOneStaysRefused()
+    public async Task AQuietBoulder_SaysSo_AndAnArchivedOneStaysRefused()
     {
         using var w = await VisitorContentWorld.CreateAsync();
         await EverybodyWasHereAsync(w, w.BoulderId);
@@ -95,8 +92,9 @@ public sealed partial class GuestBoulderDemoTests
         var empty = (await GuestPageRenderTests.RenderAsync<BoulderDetail>(w, nobody, GuestPageRenderTests.Route(w, quiet))).Html;
         var refused = (await GuestPageRenderTests.RenderAsync<BoulderDetail>(w, nobody, GuestPageRenderTests.Route(w, archived))).Html;
 
-        Assert.Equal(PlaceholderRows, Count(busy, "class=\"ph-row"));
-        Assert.Equal(PlaceholderRows, Count(empty, "class=\"ph-row"));
+        Assert.DoesNotContain("No activity yet.", busy, StringComparison.Ordinal);
+        Assert.Contains("No comments to show yet.", empty, StringComparison.Ordinal);
+        Assert.Contains("No activity yet.", empty, StringComparison.Ordinal);
         Assert.Equal(0, Count(empty, "class=\"comment-row\""));
         Assert.Contains("This boulder isn't public.", refused, StringComparison.Ordinal);
         Assert.DoesNotContain("shared-comment", refused, StringComparison.Ordinal);
@@ -165,17 +163,16 @@ public sealed partial class GuestBoulderDemoTests
             await db.SaveChangesAsync();
         }
 
-        var content = await PublicGuestBoulder.LoadAsync(h.RootContextFactory.CreateDbContext(), wallId, boulderId, viewer.Id);
+        var content = await GuestKit.BoulderAsync(w, viewer.Id, boulderId);
 
-        Assert.Equal((comments, videos, activity), (content.Comments.Count, content.Videos.Count, content.Activity.Count));
+        Assert.Equal((comments, videos, activity), (content.Comments.Count, content.Videos.Count, content.Activity.Count(a => !a.Person.MadeUp)));
 
-        // What is carried is a name and the content: no id of a person or a comment, no time, no skeleton, no picture.
+        // What is carried is a name and the content: no id of a person or a comment, no time, no picture.
         var state = JsonSerializer.Serialize(content);
         Assert.DoesNotContain(w.Hidden.DisplayName, state, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("secret-comment", state, StringComparison.Ordinal);
         Assert.DoesNotContain(w.Hidden.Id.ToString(), state, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(w.Sharing.Id.ToString(), state, StringComparison.OrdinalIgnoreCase);
-        Assert.All(content.Comments, c => Assert.True(c is { Id: null, At: null, Skeleton: null, Author: { Hidden: false, AvatarHandle: null } }));
     }
 
     [Fact]

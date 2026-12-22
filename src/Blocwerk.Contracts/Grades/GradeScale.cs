@@ -36,14 +36,33 @@ public static class GradeScale
 
     public static string[] FontGrades => Grades.Select(g => g.Font).Distinct().ToArray();
 
+    /// <summary>What a picker offers: the whole grades of a scale, on a wall that allows them with the in-between ones.</summary>
+    /// <param name="font">True for the Font scale, false for the V scale.</param>
+    /// <param name="inBetween">Whether the wall allows in-between grades.</param>
+    /// <returns>The grades, easiest first.</returns>
+    public static IReadOnlyList<string> Offered(bool font, bool inBetween) =>
+        inBetween ? (font ? InBetweenGrades.FontLadder : InBetweenGrades.VLadder) : (font ? FontGrades : VGrades);
+
     public static string? ToFont(string vGrade)
     {
         return Grades.FirstOrDefault(g => g.V == vGrade).Font ?? InBetweenGrades.ToFont(vGrade);
     }
 
+    /// <summary>The hardest Font grade a label stands for, for the upper end of a range: "V2" is 5+ and 6A, so 6A.</summary>
+    /// <param name="grade">The grade, in either scale.</param>
+    /// <returns>The Font grade; a grade that is in no scale comes back unchanged.</returns>
+    public static string HardestFont(string grade) => Grades.LastOrDefault(g => g.V == grade).Font ?? ToFont(grade) ?? grade;
+
     public static string? ToV(string fontGrade)
     {
         return Grades.FirstOrDefault(g => g.Font == fontGrade).V ?? InBetweenGrades.ToV(fontGrade);
+    }
+
+    /// <summary>The scale's own spelling of a grade typed in any case ("6a+" is "6A+"), or null when neither scale has it.</summary>
+    public static string? Spelling(string? grade)
+    {
+        var typed = grade?.Trim();
+        return InBetweenGrades.FontLadder.Concat(InBetweenGrades.VLadder).FirstOrDefault(g => string.Equals(g, typed, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

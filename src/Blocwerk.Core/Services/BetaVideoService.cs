@@ -297,8 +297,12 @@ public partial class BetaVideoService : IBetaVideoService
         try
         {
             await using var db = await dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = Guid.Empty;
+            if (await UsableTokenAsync(db, shareToken) is null)
+            {
+                return await GetVideosOfMemberAsync(boulderId);
+            }
 
+            db.CurrentUserId = Guid.Empty;
             return await ProjectAsync(db.BetaVideos
                 .Where(v => v.BoulderId == boulderId)
                 .OnSharedWall(shareToken));
@@ -371,6 +375,11 @@ public partial class BetaVideoService : IBetaVideoService
         try
         {
             // Members and share links only: a visitor is not served HLS and plays the progressive file instead.
+            await using (var links = await dbContextFactory.CreateDbContextAsync())
+            {
+                shareToken = await UsableTokenAsync(links, shareToken);
+            }
+
             await using var db = await OpenReadableAsync(shareToken);
             var meta = await AccessibleVideos(db, videoId, shareToken)
                 .Select(v => new { v.EncodingStatus, v.HasHls })
@@ -407,7 +416,7 @@ public partial class BetaVideoService : IBetaVideoService
             // on disk can be removed too. The uploader may always; anyone else as a moderator (ModerationRights).
             var clip = await db.BetaVideos.IgnoreQueryFilters()
                 .Where(v => v.Id == videoId)
-                .Select(v => new { v.StoragePath, v.UploadedByUserId, v.Boulder.WallId })
+                .Select(v => new { v.StoragePath, v.UploadedByUserId, v.BoulderId, v.Boulder.WallId })
                 .FirstOrDefaultAsync();
             var allowed = clip is not null
                 && (clip.UploadedByUserId == user.Id
@@ -434,6 +443,11 @@ public partial class BetaVideoService : IBetaVideoService
             storage.Delete(clip!.StoragePath);
             storage.DeleteHlsDirectory(videoId);
             logger.LogInformation("Beta video {VideoId} by {AuthorId} deleted by {UserId}", videoId, clip.UploadedByUserId, user.Id);
+            if (ModerationRights.IsModeration(clip.UploadedByUserId, user.Id))
+            {
+                db.ActivityLog.Add(ModerationLog.Entry(clip.WallId, clip.BoulderId, user.Id, ActivityType.BetaVideoRemoved));
+                await db.SaveChangesAsync();
+            }
         }
         catch (Exception ex)
         {
@@ -603,7 +617,9 @@ public partial class BetaVideoService : IBetaVideoService
     /// </summary>
     private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid wallId, Guid userId)
     {
-        var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == userId);
+        // A gym's admins and moderators run its walls without a member row.
+        var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == userId)
+            || await Access.GymWallAccess.RoleAsync(db, wallId, userId) is not null;
         if (!isMember)
         {
             throw new InvalidOperationException("Only wall members can do this");

@@ -67,6 +67,7 @@ public static partial class RunnerApiEndpoints
         group.MapPut("/jobs/{jobId:guid}/preview", PreviewAsync);
         group.MapPost("/jobs/{jobId:guid}/fail", FailAsync);
         group.MapGet("/models/{sha256:length(64)}", ModelAsync);
+        group.MapPost("/scans/waiting", WaitingScansAsync);
         MapScanFiles(app);
     }
 

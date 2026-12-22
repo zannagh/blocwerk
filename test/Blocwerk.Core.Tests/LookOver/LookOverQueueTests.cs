@@ -74,6 +74,23 @@ public class LookOverQueueTests
     }
 
     [Fact]
+    public void ThePageOpensWithTheDuplicates_OnlyWhenNothingElseIsOpen()
+    {
+        var duplicate = View(LookOverFindingKind.DiscardedDetection) with { DiscardReason = "overlap", Confidence = 0.9, Overlap = 0.9 };
+        var other = View(LookOverFindingKind.UnsureMatch);
+        var listing = new LookOverListing();
+        Assert.Equal(LookOverFilter.All, listing.FirstFilter(null));
+
+        listing.Take([duplicate, other]);
+        Assert.Equal(LookOverFilter.All, listing.FirstFilter(null));
+
+        listing.Take([duplicate, other with { Status = LookOverFindingStatus.Settled }]);
+        Assert.Equal(LookOverFilter.Duplicates, listing.FirstFilter(null));
+        Assert.Equal([duplicate.Id], listing.Queue(listing.FirstFilter(null), null).Select(f => f.Id));
+        Assert.Equal(LookOverFilter.All, listing.FirstFilter(Crimp.Id));
+    }
+
+    [Fact]
     public void AnAnsweredCard_LeavesTheQueue_TheRestKeepsItsOrder_AndUndoPutsItBackInItsPlace()
     {
         var (first, second, third) = (View(LookOverFindingKind.UnsureMatch, Crimp), View(LookOverFindingKind.UnsureMatch, Crimp), View(LookOverFindingKind.UnsureMatch));

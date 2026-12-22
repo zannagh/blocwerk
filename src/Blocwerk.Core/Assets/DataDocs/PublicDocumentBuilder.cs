@@ -34,8 +34,9 @@ internal static class PublicDocumentBuilder
             .Where(w => w.Id == wallId)
             .Select(w => new
             {
-                w.Name, w.Description, w.Angle, w.CurrentGeneration, HasPhoto = w.Photo != null, w.PhotoSha256, w.BorderPoints,
+                w.Name, w.Description, w.Angle, w.CurrentGeneration, w.BorderPoints,
                 w.UnderMaintenance,
+                w.AllowInBetweenGrades,
             })
             .FirstOrDefaultAsync(ct);
         if (wall is null)
@@ -49,6 +50,7 @@ internal static class PublicDocumentBuilder
             .Where(p => live.Contains(p.Id))
             .Select(p => new { p.Id, p.Col, p.Row, p.Generation, p.PhotoSha256, p.PhotoContentType })
             .ToListAsync(ct);
+        var covers = await CoverPhotoShas.ReadAsync(db, db.Walls, [wallId], ct);
         return new WallDocument(
             DataDocumentSchema.Version,
             wallId,
@@ -56,7 +58,7 @@ internal static class PublicDocumentBuilder
             wall.Description,
             wall.Angle,
             wall.CurrentGeneration,
-            wall.HasPhoto ? ContentHash.ToHex(wall.PhotoSha256) : null,
+            covers.GetValueOrDefault(wallId),
             DocumentPoints.From(wall.BorderPoints),
             segments.OrderBy(s => s.SortOrder).ThenBy(s => s.Id)
                 .Select(s => new WallDocumentSegment(
@@ -72,7 +74,8 @@ internal static class PublicDocumentBuilder
             panels.OrderBy(p => p.Row).ThenBy(p => p.Col).ThenBy(p => p.Id)
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))
                 .ToList(),
-            wall.UnderMaintenance);
+            wall.UnderMaintenance,
+            InBetweenGrades: wall.AllowInBetweenGrades);
     }
 
     /// <summary>The holds document without products, or null when the wall is not public.</summary>
@@ -105,7 +108,10 @@ internal static class PublicDocumentBuilder
         return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, documented);
     }
 
-    /// <summary>The published, unarchived boulders with no person in them, or null when the wall is not public.</summary>
+    /// <summary>
+    /// The published, unarchived boulders with no person in them and no report open about them, or null when the wall is
+    /// not public. They carry the day they were made, not the time (<see cref="PublicDays"/>).
+    /// </summary>
     public static async Task<BouldersDocument?> BouldersAsync(
         BlocwerkDbContext db, Guid wallId, PublicSetterCredits credits, CancellationToken ct)
     {
@@ -122,6 +128,8 @@ internal static class PublicDocumentBuilder
                 b.Id, b.Name, b.Grade, b.Generation, b.IsHistoric, b.CreatedAt, b.PublishedAt, b.NoMatch, b.KickboardFootholdsOn,
                 b.HandsFollowFeet, b.FootColorOnly, b.CustomRule, b.Styles, b.ParentBoulderId, b.HoldTypes, b.LapGrades))
             .ToListAsync(ct);
+        boulders.RemoveAll(b => credits.Reported.Contains(b.Id));
+        var days = PublicDays.Of(boulders.Select(b => (b.Id, b.CreatedAt)));
         var ids = boulders.Select(b => b.Id).ToHashSet();
         var holds = (await db.BoulderHolds.AsNoTracking()
                 .Where(h => ids.Contains(h.BoulderId))
@@ -130,7 +138,7 @@ internal static class PublicDocumentBuilder
             .ToLookup(h => h.BoulderId, h => new BouldersDocumentHold(h.HoldId, h.Type.ToString(), h.Usage.ToString()));
         var styles = await WallStyleQueries.CatalogAsync(db, wallId, ct);
         var holdTypes = await WallHoldTypeQueries.CatalogAsync(db, wallId, ct);
-        var documented = boulders.OrderBy(b => b.Id).Select(b => Map(b, credits.Of(b.Id), ids, holds[b.Id], styles, holdTypes)).ToList();
+        var documented = boulders.OrderBy(b => b.Id).Select(b => Map(b, days[b.Id], credits.Of(b.Id), ids, holds[b.Id], styles, holdTypes)).ToList();
         var ownStyles = styles.Own.Select(s => new BouldersDocumentStyle(s.Name, (int)s.Flag, s.Hidden)).ToList();
         var ownHoldTypes = holdTypes.Own.Select(t => new BouldersDocumentHoldType(t.Name, (int)t.Flag, t.Hidden)).ToList();
         return new BouldersDocument(
@@ -143,7 +151,7 @@ internal static class PublicDocumentBuilder
 
     // A parent the visitor cannot see (a draft, an archived boulder) is not named: its id would tell that it exists.
     private static BouldersDocumentBoulder Map(
-        PublicBoulderRow b, string byline, HashSet<Guid> visible, IEnumerable<BouldersDocumentHold> holds, BoulderStyleCatalog styles,
+        PublicBoulderRow b, DateTimeOffset created, string byline, HashSet<Guid> visible, IEnumerable<BouldersDocumentHold> holds, BoulderStyleCatalog styles,
         BoulderHoldTypeCatalog holdTypes) => new(
         b.Id,
         b.Name,
@@ -152,8 +160,8 @@ internal static class PublicDocumentBuilder
         Draft: null,
         b.IsHistoric,
         IsArchived: false,
-        b.CreatedAt,
-        b.PublishedAt,
+        created,
+        b.PublishedAt is { } published ? PublicDays.Of(published) : null,
         byline,
         b.NoMatch,
         b.KickboardFootholdsOn,

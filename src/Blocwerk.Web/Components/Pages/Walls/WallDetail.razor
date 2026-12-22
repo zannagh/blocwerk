@@ -3,7 +3,6 @@
 @rendermode InteractiveServer
 @inherits GuestWallComponent
 @inject IHoldColorProposalService HoldColors
-@inject Microsoft.EntityFrameworkCore.IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext> WallContexts
 @inject IWallService WallService
 @inject Blocwerk.Core.Capture.ICapturePhotoConverter Converter
 @inject IUserBlockService BlockService
@@ -13,6 +12,7 @@
 @inject IBoulderFeedbackService FeedbackService
 @inject IActivityLogService ActivityLogService
 @inject ICurrentUserService CurrentUserService
+@inject WallStandings Standings
 @inject IKioskService KioskService
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject CircuitEditActivity EditActivity
@@ -40,7 +40,19 @@
 
 @if (_wall == null)
 {
-    <p class="loading">Loading...</p>
+    if (_unavailable)
+    {
+        @* No longer public, deleted, or being updated while the visitor is not on it. *@
+        <div class="wall-unavailable" role="status">
+            <p>This wall isn't available.</p>
+            <a href="/walls" class="btn-secondary">Your walls</a>
+            @if (!KioskContext.IsKiosk) { <a href="/home/choose" class="btn-secondary">Choose your home wall</a> }
+        </div>
+    }
+    else
+    {
+        <p class="loading">Loading...</p>
+    }
 }
 else if (WallUpdateModeNotice.HidesFrom(_wall, _currentUserId))
 {
@@ -58,8 +70,8 @@ else
     <WallCarousel @ref="_carousel" InitialPage="@InitialCarouselPage" Locked="_isEditing" Limit="@GuestPageLimit"
                   PageClasses="|||boulders-page|" PageViews="@(IsPublicGuest ? GuestPageViews : CarouselPageViews)">
         <Page1>
-            @* A guest of a public wall: the way in, then the activity card with what members who share allow. *@
-            @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /><GuestWallActivity /> }
+            @* A guest of a public wall: the way in. What went on is on the wall's own page, where they arrive. *@
+            @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /> }
             @if (!IsPublicGuest)
             {
             @* Activity is visible to all wall members; settings/shape/API keys stay admin-only. A kiosk tablet reads
@@ -69,7 +81,7 @@ else
                 <div class="settings-card-body">
                     @if (_isAnonymous)
                     {
-                        <p class="empty-activity">Log in to see this wall's activity.</p>
+                        <p class="empty-activity">Sign in to see this wall's activity.</p>
                     }
                     else if (_activityItems == null)
                     {
@@ -290,7 +302,22 @@ else
                     @* "3D model: holds placed" (Wall3DHoldStats) is no longer shown: a diagnosis figure. *@
                     <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
                 </LazySettingsCard>
+                }
+            }
 
+            @* Moderators may change this one too, so it stands outside the admins' cards. *@
+            @if (_canEditHolds && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+            {
+                <LazySettingsCard Title="Grades">
+                    <WallInBetweenGradesPanel WallId="WallId" @bind-Allowed="_wall.AllowInBetweenGrades" />
+                </LazySettingsCard>
+            }
+
+            @if (_isAdmin)
+            {
+                @* Hidden while the update wizard is open, like the admins' cards above. *@
+                @if (!_showBigUpdate)
+                {
                 @if (_isAdmin && !KioskContext.IsKiosk)
                 {
                     <LazySettingsCard Title="Boulder styles">
@@ -356,6 +383,7 @@ else
                 @if (!_isAnonymous && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                 {
                     <DemoAdminCard WallId="WallId" />
+                    <GymWallCard WallId="WallId" />
                     <PublicWallCard WallId="WallId" />
                 }
 
@@ -549,6 +577,8 @@ else
                         </div>
                     }
 
+                    @* Members know which wall they opened; a guest often comes by a link. *@
+                    @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> }
                     @if (!string.IsNullOrEmpty(_wall.Description) && !_isEditing)
                     {
                         <p class="description">@_wall.Description</p>
@@ -778,7 +808,6 @@ else
                         {
                             <WallVisitLinkButton WallId="WallId" />
                         }
-                        @if (IsPublicGuest) { <GuestWallActions /> }
                         <Wall3DLink WallId="WallId" ShareToken="@ShareToken">
                             3D View
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -796,7 +825,9 @@ else
                             Show holds the last update did not find (@KeptHoldCount)
                         </label>
                     }
-                    @if (IsPublicGuest) { <GuestWallActions Hint="true" /> }
+                    @if (IsPublicGuest) { <button type="button" class="btn-primary guest-all-boulders" @onclick="GoToAllBouldersAsync">All boulders</button> }
+                    @if (IsPublicGuest) { <GuestWallActivity /> }
+                    @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /> }
 
                     @* A panel update left findings nobody checked: members read a neutral note down here; admins and
                        moderators get theirs above the photo (see the top of this page). Not behind a share link. *@
@@ -1004,6 +1035,9 @@ else
                                     </div>
                                 }
                                 @if (IsPublicGuest) { <GuestBoulderTools Filters="true" /> }
+                                <button type="button" class="btn-primary filter-show" @onclick="CloseFiltersAsync">
+                                    @(ActiveBoulders.Count switch { 0 => "No boulders match", 1 => "Show 1 boulder", var n => $"Show {n} boulders" })
+                                </button>
                             </div>
                         </div>
                         }
@@ -1295,13 +1329,16 @@ else
     // where focus sits while the search box is in use.
     private async Task OnFilterKeyDownAsync(KeyboardEventArgs e)
     {
-        if (!filtersOpen || e.Key != "Escape")
+        if (filtersOpen && e.Key == "Escape")
         {
-            return;
+            await CloseFiltersAsync();
         }
+    }
 
+    private async Task CloseFiltersAsync()
+    {
         filtersOpen = false;
-        await filtersToggle.FocusAsync();
+        await filtersToggle.FocusAsync(preventScroll: true);
     }
 
     // Active-filter badge for the collapsed filter card: a grade bound and each checked box count
@@ -1400,7 +1437,7 @@ else
         var terms = BoulderListSearch.Terms(_searchText);
         if (terms.Length > 0)
         {
-            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i).VariantNames));
+            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i)));
         }
 
         if (_fAttempted)
@@ -1440,25 +1477,14 @@ else
             src = src.Where(i => _currentUserId != Guid.Empty && AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
         }
 
-        var minScore = ScoreOf(_gradeMin);
-        var maxScore = ScoreOf(_gradeMax);
+        var minScore = BoulderFamilies.LowestOf(_gradeMin);
+        var maxScore = BoulderFamilies.HighestOf(_gradeMax);
         if (minScore.HasValue || maxScore.HasValue)
         {
             src = src.Where(i => BoulderFamilies.MatchesGradeRange(FamilyOf(i), minScore, maxScore));
         }
 
         return src;
-    }
-
-    private static int? ScoreOf(string? grade)
-    {
-        if (string.IsNullOrEmpty(grade))
-        {
-            return null;
-        }
-
-        var score = GradeScoring.GetScore(grade, false);
-        return score == 0 ? null : score;
     }
 
     private IEnumerable<BoulderListItem> ApplySort(IEnumerable<BoulderListItem> src) => _sort switch
@@ -1473,9 +1499,12 @@ else
         _ => src,
     };
 
+    // The load is over and this person can't read the wall.
+    private bool _unavailable;
+
     protected override async Task OnInitializedAsync()
     {
-        await DecideGuestAsync(WallId, ShareToken);
+        await DecideGuestAsync(WallId);
         // The prerender pass loads nothing and shows "Loading...": the interactive render replaces its output anyway,
         // so loading the wall there doubled every visit's server work and held the navigation's response for it.
         if (!RendererInfo.IsInteractive)
@@ -1510,11 +1539,12 @@ else
         // The search is a lookup on the wall it was typed on: whatever this wall's filters turn out to be, it starts
         // without one.
         _wall = null;
+        _unavailable = false;
         _jobsOpen = false;
         _show3D = false;
         CloseSearch();
         StateHasChanged();
-        await DecideGuestAsync(WallId, ShareToken);
+        await DecideGuestAsync(WallId);
         await LoadWallAndListFiltersAsync(restored: false);
     }
 
@@ -1548,6 +1578,7 @@ else
         }
         catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException or UnauthorizedAccessException)
         {
+            Logger.LogDebug(ex, "Could not read whom the viewer of wall {WallId} blocked", WallId);
             _blockedIds = [];
         }
     }
@@ -1644,7 +1675,7 @@ else
         {
             _kioskDialogError = "Please sign in again to change your kiosk settings.";
         }
-        catch (InvalidOperationException ex)
+        catch (UserFacingException ex)
         {
             _kioskDialogError = ex.Message;
         }
@@ -1736,6 +1767,8 @@ else
     // withMemberData: the activity, members and kiosk consent too (the first load of a wall), read alongside the rest.
     private async Task LoadWall(bool withMemberData = false)
     {
+        var wallId = WallId;
+
         // Cleared before ANY branch that can return when the wall changes, so no path out of this method
         // can leave last wall's answer standing while _wall already points at the next one. The early
         // return on the login redirect clears it itself: a render still happens before the navigation
@@ -1759,16 +1792,12 @@ else
             try
             {
                 var user = await CurrentUserService.GetCurrentUserAsync();
-                var membership = _wall?.Members.FirstOrDefault(m => m.UserId == user.Id);
-                var isOwner = _wall?.OwnerId == user.Id;
-                if (membership != null || isOwner)
+                if (_wall is not null && await Standings.OfAsync(_wall, user.Id) is { IsMember: true } caller)
                 {
                     _currentUserId = user.Id;
                     _isAnonymous = false;
                     _isMember = true;
-                    _isAdmin = membership?.Role == WallRole.Admin || isOwner;
-                    _isModerator = membership?.Role == WallRole.Moderator;
-                    _isGuest = membership?.Role == WallRole.Guest;
+                    (_isAdmin, _isModerator, _isGuest) = (caller.IsAdmin, caller.IsModerator, caller.IsGuest);
                 }
             }
             catch (UnauthorizedAccessException ex)
@@ -1785,20 +1814,10 @@ else
                 if (_wall != null)
                 {
                     var user = await CurrentUserService.GetCurrentUserAsync();
-                    var membership = _wall.Members.FirstOrDefault(m => m.UserId == user.Id);
+                    var caller = await Standings.OfAsync(_wall, user.Id);
                     _currentUserId = user.Id;
-                    var role = membership?.Role;
-                    if (_wall.GymId.HasValue)
-                    {
-                        await using var db = await WallContexts.CreateDbContextAsync();
-                        role = Blocwerk.Core.Access.GymWallAccess.Effective(role,
-                            await Blocwerk.Core.Access.GymWallAccess.RoleAsync(db, WallId, user.Id));
-                    }
-
-                    _isMember = role != null || _wall.OwnerId == user.Id;
-                    _isAdmin = role == WallRole.Admin || _wall.OwnerId == user.Id;
-                    _isModerator = role == WallRole.Moderator;
-                    _isGuest = role == WallRole.Guest;
+                    _isMember = caller.IsMember;
+                    (_isAdmin, _isModerator, _isGuest) = (caller.IsAdmin, caller.IsModerator, caller.IsGuest);
                 }
             }
             catch (UnauthorizedAccessException)
@@ -1833,6 +1852,7 @@ else
             && _wall != null
             && await BoulderService.CanCreateAnonymouslyAsync(WallId);
 
+        _unavailable = _wall == null;
         if (_wall == null)
         {
             await LoadOpenUpdateAsync();
@@ -1846,6 +1866,11 @@ else
         var wall = _wall;
         _holds = wall.Holds.Select(h => h.Clone()).ToList();
         _borderPoints = wall.BorderPoints?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList() ?? [];
+
+        if (!await ApplyStoredListFilterAsync(wallId))
+        {
+            return;
+        }
 
         // Independent reads, side by side instead of one after another: each opens its own context, and their
         // continuations still run one at a time on this circuit. Each writes only its own fields.
@@ -1934,8 +1959,9 @@ else
             var panels = await WallPanelService.GetPanelsAsync(WallId);
             _livePanels = panels.Where(p => p.IsLive).ToList();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.Log(ex is UnauthorizedAccessException ? LogLevel.Debug : LogLevel.Warning, ex, "Could not read the panels of wall {WallId}", WallId);
             _livePanels = [];
         }
 
@@ -2274,7 +2300,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Publish failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Publish failed", WallId));
         }
     }
 
@@ -2288,7 +2314,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Archive failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Archive failed", WallId));
         }
     }
 
@@ -2302,7 +2328,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Restore failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Restore failed", WallId));
         }
     }
 
@@ -2447,7 +2473,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Update mode change failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Update mode change failed", WallId));
         }
     }
 
@@ -2473,7 +2499,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Making the hold actual failed", WallId));
         }
     }
 
@@ -2500,7 +2526,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Merge failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Merge failed", WallId));
         }
     }
 
@@ -2523,7 +2549,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Merge failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Merge failed", WallId));
         }
     }
 
@@ -2541,7 +2567,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Marking the hold failed", WallId));
         }
     }
 
@@ -2561,7 +2587,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Restore failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Restore failed", WallId));
         }
     }
 

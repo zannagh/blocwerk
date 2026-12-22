@@ -22,6 +22,7 @@ public partial class AccountDeletionService : IAccountDeletionService
     private readonly IApiKeySessionContext? apiKeySession;
     private readonly ILogger<AccountDeletionService> logger;
     private readonly TrainingFileStore? trainingFiles;
+    private readonly IAccountSessionStates? sessions;
 
     public AccountDeletionService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -30,8 +31,10 @@ public partial class AccountDeletionService : IAccountDeletionService
         ILogger<AccountDeletionService> logger,
         IKioskContext? kioskContext = null,
         IApiKeySessionContext? apiKeySession = null,
-        TrainingFileStore? trainingFiles = null)
+        TrainingFileStore? trainingFiles = null,
+        IAccountSessionStates? sessions = null)
     {
+        this.sessions = sessions;
         this.trainingFiles = trainingFiles;
         this.dbContextFactory = dbContextFactory;
         this.betaVideoStorage = betaVideoStorage;
@@ -153,13 +156,14 @@ public partial class AccountDeletionService : IAccountDeletionService
         // by its own transaction (the switch-on row it reads is gone).
         var trainingPhotos = await TrainingFileNamesAsync(db, userId, ct);
         var feedWalls = await FeedAccountRows.WallsAsync(db, userId, logger);
-        await TransferWallOwnershipAsync(db, userId, transfers, ct);
+        await TransferWallOwnershipAsync(db, userId, transfers, logger, ct);
         await ErasePersonalRowsAsync(db, userId, tokenOwnership, logger, ct);
         await ScrubUserRowAsync(db, user, ct);
         await AssertNoWallLeftToADeletedOwnerAsync(db, transfers, ct);
         await FeedAccountRows.EraseAsync(db, userId, feedWalls, logger);
 
         await transaction.CommitAsync(ct);
+        sessions?.Forget(userId);
 
         // The user's other devices may have committed feed rows naming them while the serializable
         // snapshot above could not see them; a short read-committed pass catches those. Never fails.

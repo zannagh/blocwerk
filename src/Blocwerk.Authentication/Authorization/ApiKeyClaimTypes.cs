@@ -21,6 +21,9 @@ public static class ApiKeyClaimTypes
     /// </summary>
     public const string AllowWrite = "blocwerk:apikey_write";
 
+    /// <summary>Present (value "true") only on a personal key its owner allowed to log climbs (<c>ApiKey.AllowLogging</c>).</summary>
+    public const string AllowLogging = "blocwerk:apikey_log";
+
     /// <summary>Present (value "true") only on a personal key minted by a device link (<c>ApiKey.IsDevice</c>).</summary>
     public const string Device = "blocwerk:apikey_device";
 }

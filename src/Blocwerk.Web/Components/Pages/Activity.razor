@@ -3,7 +3,6 @@
 @attribute [Authorize]
 @inject IProgressionService ProgressionService
 @inject ITrainingService TrainingService
-@inject IWallService WallService
 @inject SessionState SessionState
 @inject NavigationManager Navigation
 @inject IActivityDeletionService ActivityDeletion
@@ -70,7 +69,7 @@
                                 }
                             </div>
                         }
-                        <div class="contribution-scroll">
+                        <div class="contribution-scroll" style="--weeks: @_weekCount">
                             <div>
                                 <div class="contribution-grid">
                                     @for (int week = 0; week < _weekCount; week++)
@@ -132,8 +131,9 @@
                                 <div class="summary-row">
                                     <span class="summary-name">@b.BoulderName</span>
                                     <span class="summary-meta">
-                                        @if (!string.IsNullOrEmpty(b.Grade)) { <span class="mini-grade">@b.Grade</span> }
+                                        @if (!string.IsNullOrEmpty(b.Grade) && b.Grade != b.BoulderName) { <span class="mini-grade">@b.Grade</span> }
                                         <span class="result-badge @b.BestResult.ToString().ToLower()">@b.BestResult</span>
+                                        @if (b.Laps is { } laps) { <span class="attempt-count">@LapGrades.Count(laps)</span> }
                                         @if (b.AttemptCount > 1) { <span class="attempt-count">@b.AttemptCount tries</span> }
                                     </span>
                                 </div>
@@ -270,7 +270,7 @@
                     {
                         <p class="empty-day" role="alert">@_deleteNotice</p>
                     }
-                    <p class="list-hint">@_activities.Count activities in the last @(_progression?.WindowDays ?? 0) days</p>
+                    <p class="list-hint">@_activities.Count @(_activities.Count == 1 ? "activity" : "activities") in the last @(_progression?.WindowDays ?? 0) days</p>
                     @foreach (var a in _activities)
                     {
                         <ActivityListRow @key="a.Id" Activity="a" DateText="@a.Date.ToString("ddd, dd MMM yyyy")"
@@ -339,24 +339,12 @@
     @if (_showWallPicker)
     {
         <Modal Title="Which wall are you on?" OnClose="() => _showWallPicker = false">
-                @if (_myWalls == null)
-                {
-                    <p class="loading">Loading walls…</p>
-                }
-                else if (_myWalls.Count == 0)
-                {
-                    <p class="empty-day">You're not a member of any wall yet. You can still log what you climb by its grade.</p>
-                    <button type="button" class="wall-pick-item" @onclick="OpenLogByGrade">Log by grade</button>
-                }
-                else
-                {
-                    <div class="wall-pick-list">
-                        @foreach (var wall in _myWalls)
-                        {
-                            <button class="wall-pick-item" @onclick="() => StartSession(wall.Id)">@wall.Name</button>
-                        }
-                    </div>
-                }
+                <WallPicker OnPick="StartSession">
+                    <Empty>
+                        <p class="empty-day">You're not a member of any wall yet. You can still log what you climb by its grade.</p>
+                        <button type="button" class="wall-pick-item" @onclick="OpenLogByGrade">Log by grade</button>
+                    </Empty>
+                </WallPicker>
                 <div class="bw-modal-actions">
                     <button class="btn-secondary" @onclick="() => _showWallPicker = false">Cancel</button>
                 </div>
@@ -374,7 +362,6 @@
     private bool _showWallPicker;
     private bool _showLogByGrade;
     private bool _showScoreInfo;
-    private List<Wall>? _myWalls;
     private int _weekCount;
     private UserProgression? _progression;
     private DaySummary? _selectedDay;
@@ -411,11 +398,10 @@
 
     private Task GoToActivities() => _carousel?.GoToPageAsync(1) ?? Task.CompletedTask;
 
-    private async Task OpenWallPicker()
+    private void OpenWallPicker()
     {
         _showTrainingMenu = false;
         _showWallPicker = true;
-        _myWalls ??= await WallService.GetMyWallsAsync();
     }
 
     private void OpenLogByGrade()

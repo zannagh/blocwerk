@@ -1,0 +1,176 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Grades;
+
+/// <inheritdoc cref="IGradeVoteService"/>
+/// <param name="contexts">The database.</param>
+/// <param name="currentUser">Who asks.</param>
+/// <param name="logger">The log.</param>
+/// <param name="push">Tells the setters; null in hosts without notices.</param>
+public sealed partial class GradeVoteService(
+    IDbContextFactory<BlocwerkDbContext> contexts,
+    ICurrentUserService currentUser,
+    ILogger logger,
+    IPushNotificationService? push = null) : IGradeVoteService
+{
+    /// <summary>The refusal of a vote by somebody who has not logged the boulder.</summary>
+    public const string NeedsLogMessage = "Log this boulder first, then say what it felt like.";
+
+    /// <summary>The refusal of a vote by one of the boulder's setters.</summary>
+    public const string SetterMessage = "You set this boulder, so its grade is already yours.";
+
+    /// <summary>The refusal when the set grade or the votes are no longer what the person saw.</summary>
+    public const string ChangedMessage = "The grade or the votes changed meanwhile. Take another look.";
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<GradeVoteBlock>> GetAsync(Guid boulderId, CancellationToken ct = default)
+    {
+        if (await KioskBylines.UserOrNullAsync(currentUser) is not { } user)
+        {
+            return [];
+        }
+
+        await using var db = await OpenAsync(user, ct);
+        var boulder = await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct);
+        if (boulder is null || !await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct))
+        {
+            return [];
+        }
+
+        // Who can log can vote: a member, or one of the people who run the wall's gym, who need no member row.
+        var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
+            || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null;
+        return await BlocksAsync(db, boulder, user, mayVote, ct);
+    }
+
+    /// <inheritdoc/>
+    public async Task<GradeVote> CastAsync(Guid boulderId, int lap, string grade, GradeSeen? seen, CancellationToken ct = default)
+    {
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await OpenAsync(user, ct);
+        await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, user.Id);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var boulder = await LockedAsync(db, boulderId, lap, ct);
+        var setGrade = LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap);
+        await EnsureMayVoteAsync(db, boulder, lap, user.Id, ct);
+        EnsureSeen(seen, setGrade);
+        var felt = await ReadGradeAsync(db, boulder, grade, setGrade);
+
+        var vote = await db.GradeVotes.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(v => v.BoulderId == boulderId && v.UserId == user.Id && v.Lap == lap, ct);
+        if (vote is { Settled: false, FromProposal: false } && vote.Grade == felt && CountedGradeVote.SameGrade(vote.Against, setGrade))
+        {
+            return vote;
+        }
+
+        if (vote is null)
+        {
+            vote = new GradeVote { BoulderId = boulderId, UserId = user.Id, Lap = lap, Grade = felt };
+            db.GradeVotes.Add(vote);
+        }
+
+        (vote.Grade, vote.Against, vote.Settled, vote.FromProposal, vote.UpdatedAt) = (felt, setGrade, false, false, DateTimeOffset.UtcNow);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        logger.LogInformation("Grade vote on boulder {BoulderId}, lap {Lap}, by {UserId}", boulderId, lap, user.Id);
+        if (push is not null && !CountedGradeVote.SameGrade(felt, setGrade))
+        {
+            await push.NotifyGradeProposalAsync(boulderId, user.Id, felt, lap);
+        }
+
+        return vote;
+    }
+
+    /// <inheritdoc/>
+    public async Task WithdrawAsync(Guid boulderId, int lap, CancellationToken ct = default)
+    {
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await OpenAsync(user, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // A decision that has read this vote must not find it gone when it saves.
+        await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
+        var own = await db.GradeVotes.FirstOrDefaultAsync(v => v.BoulderId == boulderId && v.UserId == user.Id && v.Lap == lap, ct);
+        if (own is not null)
+        {
+            db.GradeVotes.Remove(own);
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
+    private static async Task EnsureMayVoteAsync(BlocwerkDbContext db, Boulder boulder, int lap, Guid userId, CancellationToken ct)
+    {
+        if (await IsCreditedAsync(db, boulder, userId, ct))
+        {
+            throw new InvalidOperationException(SetterMessage);
+        }
+
+        if (!(await LoggedLapsAsync(db, boulder, userId, ct)).Contains(lap))
+        {
+            throw new InvalidOperationException(NeedsLogMessage);
+        }
+    }
+
+    private static async Task<bool> IsCreditedAsync(BlocwerkDbContext db, Boulder boulder, Guid userId, CancellationToken ct) =>
+        boulder.CreatedByUserId == userId || await db.BoulderSetters.AnyAsync(s => s.BoulderId == boulder.Id && s.UserId == userId, ct);
+
+    // The graded laps the person has a log of, tries included: a try is enough to say what it felt like.
+    private static async Task<HashSet<int>> LoggedLapsAsync(BlocwerkDbContext db, Boulder boulder, Guid userId, CancellationToken ct)
+    {
+        var laps = await db.Attempts.Where(a => a.BoulderId == boulder.Id && a.UserId == userId).Select(a => a.Laps).Distinct().ToListAsync(ct);
+        return laps.Select(l => LapGrades.LapFor(boulder.LapGrades, l)).ToHashSet();
+    }
+
+    private static void EnsureSeen(GradeSeen? seen, string? setGrade)
+    {
+        if (seen is not null && !CountedGradeVote.SameGrade(seen.SetGrade, setGrade))
+        {
+            throw new InvalidOperationException(ChangedMessage);
+        }
+    }
+
+    // "V2" is both 5+ and 6A. On a 6A it is the set grade, "5+" stays 5+: what the person read decides.
+    private static async Task<string> ReadGradeAsync(BlocwerkDbContext db, Boulder boulder, string grade, string? setGrade)
+    {
+        var label = GradeScale.Spelling(grade);
+        var felt = GradeScale.FromLabel(label, setGrade) ?? throw new UserFacingException("Pick a Font or V grade.");
+        if (GradeScale.IsFont(label) == false && GradeScoring.GetScore(setGrade, isFlash: false) > GradeScoring.GetScore(felt, isFlash: false))
+        {
+            // From above, the nearer of the two: one V step down from 6A+ is 6A, not 5+.
+            felt = GradeScale.HardestFont(label!);
+        }
+
+        await BoulderService.EnsureGradeAllowedAsync(db, boulder, felt);
+        return GradeScale.FromLabel(felt, near: null) ?? felt;
+    }
+
+    // The boulder with its row locked until the transaction ends, so that a vote and a decision never pass each other.
+    private static async Task<Boulder> LockedAsync(BlocwerkDbContext db, Guid boulderId, int lap, CancellationToken ct)
+    {
+        await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
+        var boulder = await db.Boulders.FirstOrDefaultAsync(b => b.Id == boulderId, ct) ?? throw new InvalidOperationException("Boulder not found");
+        return lap >= 1 && lap <= LapGrades.GradedLaps(boulder.LapGrades)
+            ? boulder
+            : throw new UserFacingException("This boulder has no grade for that number of laps.");
+    }
+
+    private async Task<BlocwerkDbContext> OpenAsync(User user, CancellationToken ct)
+    {
+        var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+        return db;
+    }
+}

@@ -72,6 +72,8 @@ test('the list\'s filters and sort survive a reload, through a year-long Lax coo
     await listPage(page).getByLabel('Has beta video').uncheck();
     await listPage(page).getByLabel('Not done by me').check();
     await expect(cards(page)).toHaveCount(40);
+    await listPage(page).getByRole('button', { name: 'Show 40 boulders' }).click();
+    await expect(listPage(page).locator('#boulder-filter-panel')).toHaveCount(0);
 
     await listPage(page).getByRole('button', { name: 'Search boulders' }).click();
     await listPage(page).getByRole('searchbox').fill('boulder 07');
@@ -95,8 +97,18 @@ test('the list\'s filters and sort survive a reload, through a year-long Lax coo
     expect(mine.slice(2)).toEqual(['4', '1', '', '']);
     expect(decodeURIComponent(cookie.value)).not.toContain('boulder');
 
-    // Every painted frame after the reload: the first card the list shows, whenever it shows one.
+    // Every painted frame after the reload: the first card the list shows, whenever it shows one. Reading the stored
+    // filters is slowed down: a list shown before they are there is then on screen for many frames, not for one now and then.
     await page.addInitScript(() => {
+        let prefs;
+        Object.defineProperty(window, 'bwPrefs', {
+            configurable: true,
+            get: () => prefs,
+            set: value => {
+                const read = value.getBoulderFilters;
+                prefs = Object.assign(value, { getBoulderFilters: () => new Promise(done => setTimeout(() => done(read()), 1000)) });
+            }
+        });
         window.__bwFirstCards = [];
         const tick = () => {
             const card = document.querySelector('.wall-carousel > .wall-page:nth-child(4) .boulder-card');
@@ -125,6 +137,53 @@ test('the list\'s filters and sort survive a reload, through a year-long Lax coo
     await listPage(page).getByLabel('Not done by me').uncheck();
     await listPage(page).locator('.filter-select').selectOption({ label: 'Newest' });
     await expect.poll(async () => (await context.cookies()).some(c => c.name === 'blocwerk-boulder-filters')).toBe(false);
+});
+
+test('opening another wall while the first one\'s filters are still being read shows that wall, with its own', async ({ page, world, context }) => {
+    const beta = await openList(page, world);
+    await listPage(page).getByRole('button', { name: /Filters/ }).click();
+    await listPage(page).locator('.filter-select').selectOption({ label: 'Oldest' });
+    await expect(cards(page).first()).toContainText('List boulder 01');
+    const stored = async () => decodeURIComponent((await context.cookies()).find(c => c.name === 'blocwerk-boulder-filters')?.value || '');
+    await expect.poll(stored).toContain(beta.id.replace(/-/g, ''));
+
+    // The first read of the page, beta's, takes two seconds; alpha's does not.
+    await page.addInitScript(() => {
+        let prefs;
+        window.__bwReads = { begun: 0, slowDone: false };
+        Object.defineProperty(window, 'bwPrefs', {
+            configurable: true,
+            get: () => prefs,
+            set: value => {
+                const read = value.getBoulderFilters;
+                prefs = Object.assign(value, {
+                    getBoulderFilters: () => ++window.__bwReads.begun > 1 ? read() : new Promise(done => setTimeout(() => {
+                        window.__bwReads.slowDone = true;
+                        done(read());
+                    }, 2000))
+                });
+            }
+        });
+    });
+    const alpha = world.walls.alpha.id;
+    await page.reload();
+    await page.waitForFunction(() => window.__bwReads.begun === 1);
+    await page.evaluate(url => window.Blazor.navigateTo(url), `/walls/${alpha}?view=boulders&style=all`);
+    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
+    await expect(cards(page).first()).toBeVisible();
+    expect(await page.evaluate(() => window.__bwReads.slowDone), 'alpha is there before beta\'s read has ended').toBe(false);
+    const names = await cards(page).allTextContents();
+    await page.waitForFunction(() => window.__bwReads.slowDone);
+    await page.waitForTimeout(1000); // nothing may happen: give the late answer time to do harm
+
+    expect(await cards(page).allTextContents()).toEqual(names);
+    await expect(cards(page).filter({ hasText: 'List boulder' })).toHaveCount(0);
+    await listPage(page).getByRole('button', { name: /Filters/ }).click();
+    await expect(listPage(page).locator('.filter-select')).toHaveValue('Newest');
+
+    // And what is chosen here is stored for this wall.
+    await listPage(page).locator('.filter-select').selectOption({ label: 'Oldest' });
+    await expect.poll(stored).toContain(alpha.replace(/-/g, ''));
 });
 
 test('only the page on screen is searchable: every other carousel page is inert', async ({ page, world }) => {

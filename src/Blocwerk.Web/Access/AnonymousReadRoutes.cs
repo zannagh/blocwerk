@@ -8,7 +8,7 @@ namespace Blocwerk.Web.Access;
 /// <summary>
 /// The routes on which a signed-out caller only reads (so <see cref="AnonymousRequestMiddleware"/> stamps the request): the
 /// wall data API, a beta video and its poster and HLS files, an avatar, and the share pages (a wall or a boulder opened with
-/// a share token), where a circuit may also run. Sign-in, pairing, join and every other route that writes without a user
+/// a share token), where a circuit may also run, and the static pages of the public walls and gyms. Sign-in, pairing, join and every other route that writes without a user
 /// are not here.
 /// </summary>
 public static partial class AnonymousReadRoutes
@@ -17,6 +17,7 @@ public static partial class AnonymousReadRoutes
     private static readonly PathString BetaVideoApi = new("/api/beta-videos");
     private static readonly PathString UserApi = new("/api/users");
     private static readonly PathString PublicPages = new("/public/walls");
+    private static readonly PathString PublicGyms = new("/public/gyms");
 
     /// <summary>True for a GET or HEAD route that only reads for a signed-out caller.</summary>
     /// <param name="method">The request method.</param>
@@ -29,7 +30,8 @@ public static partial class AnonymousReadRoutes
             || (path.StartsWithSegments(UserApi) && AvatarPath().IsMatch(path.Value ?? string.Empty))
             || IsSharePage(path)
             || PublicWallRedirect.TryLiveWall(path, out _)
-            || path.StartsWithSegments(PublicPages));
+            || path.StartsWithSegments(PublicPages)
+            || path.StartsWithSegments(PublicGyms));
 
     /// <summary>True for the share pages: a wall or a boulder opened with a share token (rendered, and possibly a circuit).</summary>
     /// <param name="path">The page path, with a leading slash.</param>

@@ -20,9 +20,13 @@
         else if (shown.IsPublicNow)
         {
             <p class="apikey-blurb">
-                This wall is public: anyone can read it without an account. Visitors see its name, description, photos, holds
-                and published boulders. Visitors can also see the wall's 3D scan if one is available.
+                This wall is public. @PublicWallPoints.VisitorsSee
             </p>
+            <label class="checkbox-label">
+                <input type="checkbox" @key="attempt" checked="@shown.LeaderboardShown" disabled="@busy" @onchange="ShowLeaderboardAsync" />
+                Visitors can see the leaderboard, with members' hardest send and score. Members who don't share their info
+                appear on it under a made-up name.
+            </label>
             <button class="btn btn-secondary" disabled="@busy" @onclick="MakePrivateAsync">Make this wall private</button>
         }
         else if (!confirming)
@@ -38,8 +42,7 @@
             <p class="apikey-blurb">Before the wall goes public, confirm each point:</p>
             <label class="checkbox-label">
                 <input type="checkbox" @bind="visitorsSee" disabled="@busy" />
-                Anyone can read the wall's name, description, photos, holds and published boulders without an account.
-                Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.
+                @PublicWallPoints.VisitorsSee
             </label>
             <label class="checkbox-label">
                 <input type="checkbox" @bind="photosLookedOver" disabled="@busy" />
@@ -47,7 +50,7 @@
             </label>
             <label class="checkbox-label">
                 <input type="checkbox" @bind="settersAgreed" disabled="@busy" />
-                The setters know. A setter is named only if their own account allows it; everyone else reads "a setter".
+                @PublicWallPoints.MembersKnow
             </label>
             <div class="public-wall-actions">
                 <button class="btn btn-primary" disabled="@(busy || !Checklist.IsComplete)" @onclick="MakePublicAsync">Make this wall public</button>
@@ -73,6 +76,9 @@
     private bool photosLookedOver;
     private bool settersAgreed;
     private bool busy;
+
+    // A new box after each change: after a refusal the browser's tick would stay, as the value is the same as before.
+    private int attempt;
     private string? message;
 
     private PublicWallChecklist Checklist => new(visitorsSee, photosLookedOver, settersAgreed);
@@ -95,6 +101,14 @@
 
     private Task MakePrivateAsync() =>
         RunAsync(() => PublicWall.MakePrivateAsync(WallId), "The wall is private again. Visitors can't read it any more.");
+
+    private Task ShowLeaderboardAsync(ChangeEventArgs e)
+    {
+        var show = e.Value is true;
+        return RunAsync(
+            () => PublicWall.ShowLeaderboardAsync(WallId, show),
+            show ? "Visitors can see the leaderboard now." : "Only members can see the leaderboard now.");
+    }
 
     private void Cancel()
     {
@@ -131,6 +145,7 @@
         {
             // Show the state that holds, whether the change went through or not.
             state = await PublicWall.StateAsync(WallId);
+            attempt++;
             busy = false;
         }
     }

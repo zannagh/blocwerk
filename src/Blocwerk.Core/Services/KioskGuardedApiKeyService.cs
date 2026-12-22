@@ -90,10 +90,11 @@ public sealed class KioskGuardedApiKeyService : IApiKeyService
         string name,
         DateTimeOffset? expiresAt,
         bool allowWrite = false,
+        bool allowLogging = false,
         CancellationToken ct = default)
     {
         EnsureNotKiosk();
-        return inner.CreateUserKeyAsync(userId, actingUserId, name, expiresAt, allowWrite, ct);
+        return inner.CreateUserKeyAsync(userId, actingUserId, name, expiresAt, allowWrite, allowLogging, ct);
     }
 
     public Task<(ApiKey Key, string Token)> CreateDeviceKeyAsync(Guid userId, string name, CancellationToken ct = default)
@@ -200,6 +201,18 @@ public sealed class KioskGuardedApiKeyService : IApiKeyService
         }
 
         return inner.SetAnonymousKioskSettingAsync(apiKeyId, actingUserId, allowed, ct);
+    }
+
+    public Task SetLoggingAsync(Guid apiKeyId, Guid actingUserId, bool allowed, CancellationToken ct = default)
+    {
+        // As above: allowing is refused on a kiosk, taking away is not; a session signed in with a key changes no key.
+        ApiKeySessionGuard.EnsureNotApiKeySession(apiKeySession);
+        if (allowed)
+        {
+            EnsureNotKiosk();
+        }
+
+        return inner.SetLoggingAsync(apiKeyId, actingUserId, allowed, ct);
     }
 
     public Task<ApiKey?> ValidateAsync(string token, CancellationToken ct = default)

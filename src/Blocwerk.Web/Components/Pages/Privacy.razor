@@ -30,7 +30,7 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report or a block. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report, a block or a suggested gym. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
         and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
         gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
     </p>
@@ -88,7 +88,7 @@
     <ul>
         <li>Boulders you create, and setter credits naming you as a setter or co-setter</li>
         <li>Attempts you log (attempt, send, flash), with time and optional notes</li>
-        <li>Comments, star ratings, grade proposals, favourites and the boulders you mark as projects</li>
+        <li>Comments, star ratings, grade votes, favourites and the boulders you mark as projects</li>
         <li>
             Live climbing sessions (the first climb you log on a day starts one), with the boulder you picked as the day's
             project and when you last said you are still climbing; hangboard sessions and pull-up sessions
@@ -144,13 +144,61 @@
 
     <h2>Photos, scans and captures of walls</h2>
     <p>
-        Wall and panel photos are uploaded by wall admins and processed on the server to detect
-        holds. They are pictures of a climbing wall, but people can end up in them. If you appear in
+        Wall and panel photos are uploaded by wall admins and processed to detect holds, on the server or on another
+        computer (see below). They are pictures of a climbing wall, but people can end up in them. If you appear in
         a wall photo and want it removed, contact the wall's admin or us at @BlocwerkContact.Email.
     </p>
     <p>
         A wall scan or capture uploaded from the app stores, with its photos and point cloud, the device
         model and the app version it was made with, so we can tell which device produced which result.
+    </p>
+
+    <h3>Other computers that process photos and scans</h3>
+    <p>
+        Building the 3D view and reading a scan need a strong graphics card, which the server does not have. Finding
+        holds can run elsewhere too. So other computers, called <strong>runners</strong>, can take over this work. They
+        fetch the files, work on them and send the result back. A runner can be:
+    </p>
+    <ul>
+        <li>
+            <strong>a wall's own runner</strong>, a computer that a wall admin connected. The same computer can also
+            work for other walls this person owns or administers;
+        </li>
+        <li>
+            <strong>a shared runner</strong>, a computer that somebody else owns and an administrator of this server offers to
+            other walls. It gets a wall's photos only after an admin of that wall approved it. If the administrator owns it,
+            it may also process a wall's scans, and that needs no approval;
+        </li>
+        <li>
+            <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans. It works for every wall
+            whose admins have not turned it off, whenever none of the wall's other runners is free: also when the wall's own
+            runner is busy or switched off. The other kind finds holds and their shapes in photos. It works for every wall and cannot be turned off for one.
+        </li>
+    </ul>
+    <p>
+        <strong>What a runner gets:</strong> for a 3D view, the photos and video frames of the capture, where the camera stood
+        and the shape of the wall; to find holds, the photos of the wall. For a scan it gets everything the app uploaded: video,
+        photos, depth and motion data, the device model, the app and system version and the time of the scan, and also
+        the wall's 3D model with the positions of its holds. It does not get your name, your e-mail address or the number of
+        your account. The name of the wall or of its parts can be included.
+    </p>
+    <p>
+        People who are in a photo or video are not made unrecognisable before a runner gets it. Details such as the
+        place are removed from wall, panel and capture photos when they are uploaded. From the photos of a scan the place is
+        removed before a runner gets them, but other details stay in them, such as the time, the names of the camera and the
+        lens, and the camera's serial number if it wrote one. If the place cannot be removed from a photo, no runner gets
+        the scan. The videos and the other recordings of a scan go to the runner as they were uploaded.
+    </p>
+    <p>
+        <strong>How long a runner keeps the files:</strong> our software deletes them when the job is done. After a failed
+        or interrupted job they can stay on that computer longer: the photos of a 3D view until the runner is started again, a scan
+        until nothing in it has changed for three days and this server says that no job needs it any more. Then the runner deletes
+        it, the next time it runs and has no other work. A runner with older software keeps such a scan until somebody deletes it. We cannot check what the owner of a wall's own or a shared runner does with the files.
+    </p>
+    <p>
+        <strong>What a wall admin can choose:</strong> in the wall's settings, under "3D runners", they can connect their own
+        runner, approve or refuse shared ones, and turn off this server's 3D runner for the wall. They cannot stop a
+        shared runner that belongs to an administrator from processing the wall's scans.
     </p>
     <p>
         <strong>Wall Training</strong> (only for accounts an administrator has enabled it for): photos submitted to help
@@ -208,56 +256,82 @@
     </p>
     <p>
         Some things are public whatever anyone shares. The wall's name, description and photos are public, and so is
-        anyone who is in a photo. So are the boulders' names, their custom rules and the dates they were created and
+        anyone who is in a photo. So are the boulders' names, their custom rules and the days they were created and
         published. Here is what such visitors see of the people on the wall.
     </p>
     <p>
         When someone shares a link to a public wall or boulder in a chat or on social media, that app may keep a preview
         with the wall's name, description and photo, also after the wall goes private.
     </p>
-    <p><strong>If you do not share your info</strong> (the default), a visitor who is not a member sees:</p>
+    <p><strong>If you never shared your info</strong> (the default), a visitor who is not a member sees on this website:</p>
     <ul>
         <li>a made-up name instead of yours. It is new on every visit, and the same only within one visit;</li>
-        <li>if you have a picture, a small blurred version of it. It differs on every visit;</li>
-        <li>your exact scores under that name, where the wall shows a leaderboard;</li>
         <li>
-            your comments as placeholders, without their text and time. Their number and order stay visible, and a
-            placeholder comes in one of three widths, so a comment's rough length shows;
+            <strong>the text of your comments</strong>, under that name, with the day you wrote them. We take out links,
+            e-mail addresses, phone numbers and the names of the wall's members where we recognise them. Only comments you
+            write after you have closed our notice about it are shown. On the website, that notice tells you when a wall of yours
+            is public. As long as you have not closed it, also if you only use the iPhone and iPad app, visitors read none of
+            your comments. The text of comments you wrote before this rule came, or while the wall was not public, is never
+            shown;
         </li>
-        <li>none of your beta videos;</li>
-        <li>"a setter" instead of your name on boulders you set.</li>
+        <li>
+            what you did on the wall's boulders, under that name: a boulder you set or revised, a comment, and a climb you
+            logged with its result (attempt, send or flash). They see the day and no time, and a climb only from the next day on;
+        </li>
+        <li>
+            your made-up name as the setter of boulders you set, or "a setter" where the boulder's name or rule seems to
+            name somebody;
+        </li>
+        <li>none of your beta videos and not your profile picture.</li>
     </ul>
     <p>
+        On a wall's simple page (its address has /public/ in it) and in the iPhone and iPad app such a visitor reads none of
+        your comments. They see a placeholder without text and time for each of them, whenever you wrote it and whether or
+        not you closed the notice, and "a setter" instead of your name.
+        Their number and order stay visible, and a placeholder comes in one of three widths, so a comment's rough length shows.
+        Your picture is not shown there either. Where a wall shows a leaderboard, your exact scores are on it under the
+        made-up name.
+    </p>
+    <p>
         <strong>If you share your info</strong>, they see your name, your profile picture (without its metadata),
-        the videos you uploaded, your comments, your name on boulders you set while you are a member and, where the
-        wall shows a leaderboard, your place on it.
+        the videos you uploaded, your comments (also old ones, and those you wrote before the wall was public),
+        what you did on the wall's boulders and the climbs you logged since this rule came, your name on boulders you set while you are a member and, where the wall shows a leaderboard, your place on it.
+    </p>
+    <p>
+        <strong>If you shared your info and stop</strong>, visitors already know which comments and climbs are yours, so you do
+        not get a made-up name again. They see none of your comments and videos, nothing you did and no scores of yours, and
+        "a setter" on your boulders. If you share again, they see everything as before.
+    </p>
+    <p>
+        A share link to a public wall leads anyone who is not a member to the page described here. Somebody a member let in
+        with a visitor link sees the wall as the tablet in the gym shows it, but on a public wall it says "a setter" for
+        setters who do not share their info. The tablet itself names the setters of all boulders.
+    </p>
+    <p>
+        Before a visitor reads a comment, we take out e-mail addresses, phone numbers and the names of members who do not
+        share their info, where we recognise them.
     </p>
     <p>
         The wall's own page also shows such a visitor what members get, as a preview. The settings of a wall admin are
         drawn greyed out and cannot be used; they show the wall's name, description, angle and its own boulder styles and
-        hold types, and nothing else of the wall's settings. The member list and the activity list name the members who
-        share their info: in the activity list for a boulder they set or revised, a comment and a beta video on a
-        published boulder, with the day it happened and no time of day. Everybody else is not named on that page, not
-        even under a made-up name; their boulders read "a setter". Grey placeholder rows stand in for them in the member
-        list and the activity list, the same number on every wall. The leaderboard on that page shows placeholder rows
-        only: nobody's name, score or place is on it, whether they share their info or not. A signed-in visitor is not
-        shown a member they blocked or who blocked them.
+        hold types, and nothing else of the wall's settings. The member list names only members who share their info, and
+        says that others are not listed. The leaderboard is shown there only if the wall's owner switched it on for visitors, and climbs count on it from the next day on. Nobody's ratings, grade votes or notes
+        on a climb are shown, and the buttons to log a climb are greyed out.
     </p>
     <p>
-        A boulder's own page works the same way for such a visitor. It shows the comments, the beta videos and the
-        activity (setting or revising the boulder, a comment, a beta video, with the day) of members who share their
-        info, under their name and without a picture; the same blocks apply. Of everybody else it shows nothing there,
-        no placeholder per comment either: a fixed number of grey rows stands in, the same on every boulder. Nobody's
-        attempts, sends, ratings or grade votes are on that page. The buttons to log a climb are greyed out.
+        A comment, a beta video or a boulder that somebody reported is not shown on these pages until an admin has decided
+        about it. A signed-in visitor is not shown a member who shares their info if one of them blocked the other. Members
+        under a made-up name stay visible then: if one went missing, the visitor would know who it is.
     </p>
     <p>
-        This is not perfect protection. A blurred picture keeps its rough colours, so someone determined could
-        compare it with a picture they already know. Scores are exact, and comments keep their order, so someone
-        determined could follow them from one visit to the next.
+        This is not perfect protection. Your comments are read as you wrote them, and on a small wall, or by somebody who
+        knows how you write, they can give you away. We cannot recognise every nickname in a text. The name changes from
+        visit to visit, but the comments and boulders stay the same, so somebody determined could follow them from one
+        visit to the next. Scores are exact.
     </p>
     <p>
         Accounts the operator has hidden, suspended accounts and deleted accounts are never shown to visitors, not
-        even under a made-up name. Their boulders stay on the wall, credited to "a setter".
+        even under a made-up name, and neither are their comments. Their boulders stay on the wall, credited to "a setter".
     </p>
     <p>
         The setting is called <strong>Allow sharing my info on public walls</strong>. It is off until you turn it on.
@@ -297,14 +371,22 @@
 
     <h2>Reports and blocking</h2>
     <p>
-        If you report a comment, beta video, gallery photo, boulder, person or request to join, we store who reported, what
+        If you report a comment, beta video, gallery photo, boulder, person, request to join or gym, we store who reported, what
         and why (a reason and an optional note of up to 500 characters) and a copy of the reported text, so the
-        report reads the same after an edit. The wall's admins and the operator of this server see the report;
+        report reads the same after an edit. The wall's admins and the operator of this server see the report (of a gym, the operator alone);
         wall admins never see who reported, the operator does, to notice misuse. If you block someone, we store
         that block so their comments, videos and activity are hidden for you; the blocked person is not told,
         and the operator is notified of the block. Deleting your account removes the blocks you made and the
         blocks of you; reports stay as the wall's moderation history, with your notes and the copied text about
         you blanked.
+    </p>
+
+    <h2>Suggesting a gym</h2>
+    <p>
+        If you suggest a gym, we store what you wrote (its name, address and website, what you have to do with it and why it
+        should be added), that it was you, and the answer. The operator and the other administrators of this server read it, nobody
+        else does. Approving it makes the gym public and you its maintainer. Deleting your account deletes your suggestions, but
+        cannot take back the e-mail about them; a gym that was added stays.
     </p>
 
     <h2>Push notifications</h2>
@@ -337,6 +419,10 @@
         When someone reports content (see below), an e-mail goes to the operator's address above with the
         wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
         reporter's name and account id.
+    </p>
+    <p>
+        When someone suggests a gym, an e-mail goes to the operator with everything written in the suggestion, and the
+        name and account id of whoever suggested it.
     </p>
 
     <h2>Cookies and local storage</h2>
@@ -419,14 +505,15 @@
             browser is signed out the next time it asks.
         </li>
         <li>Your TopLogger connection, its stored tokens and every ascent imported from it</li>
-        <li>Your hangboard, pull-up and climbing sessions, your training activities, your favourites and your projects</li>
+        <li>Your hangboard, pull-up and climbing sessions, your training activities, your favourites, your grade votes and your projects</li>
         <li>Your wall memberships, and with them your kiosk consent and kiosk PIN</li>
+        <li>The gyms you suggested, with your reasons</li>
         <li>Beta video clips you uploaded, including the files themselves</li>
     </ul>
     <p><strong>It deliberately does not erase</strong> the content other people's walls are built on:</p>
     <ul>
         <li>Boulders you created and setter credits naming you</li>
-        <li>Comments, star ratings and grade proposals you wrote</li>
+        <li>Comments, star ratings and old grade proposals (from before grade votes) you wrote</li>
         <li>Attempts you logged, so the send counts on shared boulders do not change</li>
         <li>Wall history entries (resets, photo updates) on walls you helped run</li>
         <li>
@@ -446,7 +533,7 @@
     </p>
     <p>
         <strong>Be aware of what that leaves.</strong> The words you wrote stay: the names you gave
-        your boulders, the text of your comments, your grade proposals. If any of it names you or
+        your boulders, the text of your comments, your old grade proposals. If any of it names you or
         describes you, it is still there after the deletion, credited to Ghost. We cannot review it
         for you &mdash; so if you want a specific boulder, comment or photo removed as well, ask us
         at @BlocwerkContact.Email before you delete your account.
@@ -490,6 +577,10 @@
         <li>
             <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
             availability; both act as processors under a data processing agreement.
+        </li>
+        <li>
+            <strong>Owners of runners</strong> &mdash; people whose computers process photos and scans of a wall, see "Other
+            computers that process photos and scans"
         </li>
     </ul>
     <p>

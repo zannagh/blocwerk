@@ -18,7 +18,7 @@ public partial class AccountController : Controller
 {
     // Records the provider a returning visitor asked us to remember, so /account/login can re-auth
     // silently instead of showing the selection page again.
-    private const string RememberedMethodCookie = "bw_login_method";
+    private const string RememberedMethodCookie = Services.BrowserSessionValidator.RememberedMethodCookie;
 
     private readonly BlocwerkSettings _configuration;
     private readonly RedirectUriProvider _redirectUriProvider;
@@ -101,8 +101,10 @@ public partial class AccountController : Controller
         }
 
         // Silent re-auth: if the visitor previously chose "remember my sign-in method" and that
-        // provider is still enabled, challenge it straight away and skip the selection page.
-        if (Request.Cookies.TryGetValue(RememberedMethodCookie, out var remembered)
+        // provider is still enabled, challenge it straight away and skip the selection page. Not in the request
+        // whose session was just refused: the provider would sign the browser in again without a click.
+        if (!Services.SignOutReason.WasRefused(HttpContext)
+            && Request.Cookies.TryGetValue(RememberedMethodCookie, out var remembered)
             && !string.IsNullOrEmpty(remembered)
             && GetProviderAuthConfig(remembered) is not null)
         {
@@ -128,9 +130,10 @@ public partial class AccountController : Controller
         {
             // The user cancelled or denied at the provider (no code returned) — route through the
             // normal error path rather than dead-ending on a bare 400.
-            // Taking the round trip spends its cookie and tells whether the sign-in form's box was ticked.
+            // Taking the round trip spends its cookie and tells whether the sign-in form's box was ticked. Without the
+            // cookie (the provider step took longer than it lives) nobody knows, so the box comes back unticked.
             var cancelled = _roundTripCookie.Take(Request, Response, state);
-            return Redirect(LoginFailure("cancelled", cancelled?.Persistent ?? true));
+            return Redirect(LoginFailure("cancelled", cancelled?.Persistent ?? false));
         }
 
         // Only the browser that started this round trip may complete it. Everything below — step-up,
@@ -139,7 +142,8 @@ public partial class AccountController : Controller
         var roundTrip = TakeRoundTrip(state);
         if (roundTrip is null)
         {
-            return Redirect("/account/login?error=auth_failed");
+            // The cookie is gone or expired, and the box's state with it: unticked, never a longer session than asked for.
+            return Redirect(LoginFailure("auth_failed", persistent: false));
         }
 
         // An Apple round trip completes through the Apple link model rather than through UserIdentities: its sign-in,

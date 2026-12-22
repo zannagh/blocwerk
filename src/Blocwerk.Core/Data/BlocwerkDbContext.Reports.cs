@@ -12,7 +12,7 @@ public partial class BlocwerkDbContext
     public DbSet<ContentReport> ContentReports => Set<ContentReport>();
 
     /// <remarks>
-    /// Gone with its wall and with its reporter. The wall index serves the wall admins' queue, the status index the app
+    /// Gone with its wall or gym, and with its reporter. The wall index serves the wall admins' queue, the status index the app
     /// admins' one, and the reporter index the daily limit and the duplicate check.
     /// </remarks>
     private static void ConfigureReports(ModelBuilder modelBuilder)
@@ -26,6 +26,11 @@ public partial class BlocwerkDbContext
             entity.HasOne(r => r.Wall)
                 .WithMany()
                 .HasForeignKey(r => r.WallId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(r => r.Gym)
+                .WithMany()
+                .HasForeignKey(r => r.GymId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.HasOne(r => r.Reporter)

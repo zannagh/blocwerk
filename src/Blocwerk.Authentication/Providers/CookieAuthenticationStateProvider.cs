@@ -1,25 +1,18 @@
 using System.Security.Claims;
-using System.Text;
 using Blocwerk.Authentication.Authorization;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
-using Serilog;
 
 namespace Blocwerk.Authentication.Providers;
 
 public class CookieAuthenticationStateProvider : AuthenticationStateProvider
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
     private AuthenticationState? _cachedState;
     private bool _isInitialized;
 
-    public CookieAuthenticationStateProvider(IHttpContextAccessor httpContextAccessor, IDataProtectionProvider dataProtectionProvider)
+    public CookieAuthenticationStateProvider(IHttpContextAccessor httpContextAccessor)
     {
-        _dataProtectionProvider = dataProtectionProvider;
         _httpContextAccessor = httpContextAccessor;
     }
 
@@ -65,57 +58,9 @@ public class CookieAuthenticationStateProvider : AuthenticationStateProvider
             return Task.FromResult(_cachedState);
         }
 
-        string cookieName = $".AspNetCore.{CookieAuthenticationDefaults.AuthenticationScheme}";
-        if (httpContext?.Request.Cookies.TryGetValue(cookieName, out string? cookieValue) == true
-            && !string.IsNullOrEmpty(cookieValue))
-        {
-            try
-            {
-                var principal = ParseCookieTicket(cookieValue);
-                if (principal?.Identity?.IsAuthenticated == true)
-                {
-                    _cachedState = new AuthenticationState(principal);
-                    return Task.FromResult(_cachedState);
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "[Cookie Authentication] Failed to parse cookie");
-            }
-        }
-
+        // Nobody. The cookie itself is never read here: HttpContext.User already is the session it holds, and one the
+        // cookie handler refused (an idle kiosk, a revoked key, a session ended elsewhere) must not come back to life.
         _cachedState = new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
         return Task.FromResult(_cachedState);
-    }
-
-    private ClaimsPrincipal? ParseCookieTicket(string cookieValue)
-    {
-        try
-        {
-            var dataProtector = _dataProtectionProvider.CreateProtector(
-                "Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationMiddleware",
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                "v2");
-
-            string ticketData = dataProtector.Unprotect(cookieValue);
-            var ticket = TicketSerializer.Default.Deserialize(Encoding.UTF8.GetBytes(ticketData));
-
-            // A session signed in with an API key is never rebuilt from the raw cookie: this path
-            // bypasses the cookie handler's OnValidatePrincipal, which is the only place the key behind
-            // it is re-checked. A key session the handler accepted is already on HttpContext.User above;
-            // one it REJECTED (revoked key) must not come back to life here.
-            if (ticket?.Principal != null &&
-                ticket.Properties.ExpiresUtc > DateTimeOffset.UtcNow &&
-                !Services.ApiKeySessionClaims.IsApiKeySession(ticket.Principal))
-            {
-                return ticket.Principal;
-            }
-        }
-        catch (Exception e)
-        {
-            Log.Error(e, "[Cookie Authentication] Failed to parse cookie, it may have expired or been tampered with");
-        }
-
-        return null;
     }
 }

@@ -27,6 +27,7 @@ public static class ReportReasonText
         ReportTargetKind.GalleryImage => "photo",
         ReportTargetKind.Boulder => "boulder",
         ReportTargetKind.AccessRequest => "request",
+        ReportTargetKind.Gym => "gym",
         _ => "person",
     };
 }

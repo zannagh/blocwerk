@@ -68,6 +68,7 @@ public partial class AccountDeletionService
         await db.PullupSessions.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.ClimbingSessions.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.GymAscents.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.GradeVotes.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderFavorites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderProjects.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
 
@@ -144,7 +145,7 @@ public partial class AccountDeletionService
     /// Deletes the refresh tokens that really are this account's, and only those. See
     /// <see cref="AccountRefreshTokenOwnership"/> for why the two sets are treated differently.
     /// </summary>
-    private static async Task EraseRefreshTokensAsync(
+    internal static async Task EraseRefreshTokensAsync(
         BlocwerkDbContext db,
         AccountRefreshTokenOwnership ownership,
         CancellationToken ct)
@@ -171,7 +172,7 @@ public partial class AccountDeletionService
     /// Works out which refresh-token subjects belong to this account alone, and which are shared with
     /// somebody else, before the identities that answer the question are deleted.
     /// </summary>
-    private static async Task<AccountRefreshTokenOwnership> ResolveRefreshTokenOwnershipAsync(
+    internal static async Task<AccountRefreshTokenOwnership> ResolveRefreshTokenOwnershipAsync(
         BlocwerkDbContext db,
         User user,
         CancellationToken ct)
@@ -313,6 +314,9 @@ public partial class AccountDeletionService
 
         // The consent goes with the person: a tombstone agrees to nothing.
         user.SharesInfoOnPublicWalls = false;
+        user.SharedInfoBefore = false;
+        user.PublicWallNoticeSeenAt = null;
+        user.PublicWallNoticeFirstSeenAt = null;
         user.DeletedAt = DateTimeOffset.UtcNow;
 
         await db.SaveChangesAsync(ct);

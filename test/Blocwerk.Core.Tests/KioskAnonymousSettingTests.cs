@@ -1,5 +1,6 @@
 using Blocwerk.Authentication.Kiosk;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -181,7 +182,7 @@ public class KioskAnonymousSettingTests
         var silent = await fixture.Harness.AddMemberAsync("silent@test", WallRole.Member);
         var boulders = fixture.BoulderServiceFor(fixture.LiveKioskContext());
 
-        var error = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+        var error = await Assert.ThrowsAsync<KioskSettingRefusedException>(
             () => fixture.CreateAsync(boulders, setterUserIds: [silent.Id]));
 
         Assert.Equal(KioskAnonymousSetting.UnconsentingSetterMessage, error.Message);
@@ -202,7 +203,7 @@ public class KioskAnonymousSettingTests
 
         // Consenting — but at a different wall's kiosk. Consent is per membership row, so naming the
         // user is not enough.
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+        await Assert.ThrowsAsync<KioskSettingRefusedException>(
             () => fixture.CreateAsync(boulders, setterUserIds: [stranger.Id]));
         Assert.Empty(await fixture.StoredBouldersAsync());
     }
@@ -215,7 +216,7 @@ public class KioskAnonymousSettingTests
         var good = await fixture.AddConsentingMemberAsync("good@test");
         var boulders = fixture.BoulderServiceFor(fixture.LiveKioskContext());
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+        await Assert.ThrowsAsync<KioskSettingRefusedException>(
             () => fixture.CreateAsync(boulders, setterUserIds: [good.Id, Guid.NewGuid()]));
 
         Assert.Empty(await fixture.StoredBouldersAsync());
@@ -233,7 +234,7 @@ public class KioskAnonymousSettingTests
             await fixture.CreateAsync(boulders, name: $"Problem {i}");
         }
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+        await Assert.ThrowsAsync<KioskSettingRefusedException>(
             () => fixture.CreateAsync(boulders, name: "One Too Many"));
 
         Assert.Equal(
@@ -409,7 +410,7 @@ public class KioskAnonymousSettingTests
 
         var boulders = fixture.BoulderServiceFor(fixture.LiveKioskContext(), withThrottle: false);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => fixture.CreateAsync(boulders));
+        await Assert.ThrowsAsync<KioskSettingRefusedException>(() => fixture.CreateAsync(boulders));
         Assert.Empty(await fixture.StoredBouldersAsync());
     }
 
@@ -428,7 +429,7 @@ public class KioskAnonymousSettingTests
 
         for (var i = 0; i < 5; i++)
         {
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            await Assert.ThrowsAsync<KioskSettingRefusedException>(
                 () => fixture.CreateAsync(boulders, name: $"Refused {i}", setterUserIds: [Guid.NewGuid()]));
         }
 

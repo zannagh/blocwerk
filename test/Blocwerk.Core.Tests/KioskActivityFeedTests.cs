@@ -60,12 +60,30 @@ public sealed class KioskActivityFeedTests : IAsyncLifetime
         await LogAsync(null, ActivityType.MemberJoined);
         await LogAsync(null, ActivityType.MemberRoleChanged);
         await LogAsync(null, ActivityType.WallPhotoStaged);
-        var wallLevel = await LogAsync(null, ActivityType.HoldAdded);
+        await LogAsync(null, ActivityType.HoldAdded);
         var sentinel = await SentinelAsync(kiosk, share, member);
 
         Assert.Equal([shown], ActivityIds(kiosk, sentinel)); // per boulder only: no wall-wide entry, not even a hold's
         Assert.Empty(ActivityIds(share, sentinel));
         Assert.Equal(7, ActivityIds(member, sentinel).Count);
+    }
+
+    /// <summary>What an admin removed is for the members, live and on catch-up, as in the tablet's list.</summary>
+    [Fact]
+    public async Task TheKiosk_DoesNotHearThatAnAdminRemovedSomething_AMemberDoes()
+    {
+        var boulder = await fixture.SeedAsync();
+        var start = (await feed.CurrentAsync()).ToString();
+        var kiosk = await SubscribeAsync(FeedViewer.Kiosk());
+        var member = await SubscribeAsync(FeedViewer.Member(fixture.OwnerId));
+
+        var comment = await LogAsync(boulder, ActivityType.CommentRemoved);
+        var clip = await LogAsync(boulder, ActivityType.BetaVideoRemoved);
+        var sentinel = await SentinelAsync(kiosk, member);
+
+        Assert.Empty(ActivityIds(kiosk, sentinel));
+        Assert.Equal([comment, clip], ActivityIds(member, sentinel));
+        Assert.Empty(await CaughtUpAsync(FeedViewer.Kiosk(), start));
     }
 
     [Fact]

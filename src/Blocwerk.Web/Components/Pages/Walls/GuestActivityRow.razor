@@ -1,0 +1,40 @@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.Public
+@using Blocwerk.Web.Components.Shared
+@* One activity row as a guest of a public wall reads it: who (as this visit shows them), what, and the day as plain text. *@
+<div class="activity-row">
+    @if (OnWall)
+    {
+        <span class="attempt-type activity-chip @WallActivityText.ChipTone(Item.Type)">@(Item.Tick?.ToString() ?? WallActivityText.Chip(Item.Type))</span>
+    }
+    else
+    {
+        <UserAvatar Name="@Item.Person.Name" CssClass="avatar-sm" />
+    }
+    <span class="activity-text">@Item.Person.Name @Verb @Target</span>
+    <span class="activity-time">@Item.On.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+</div>
+
+@code {
+    /// <summary>The row.</summary>
+    [Parameter, EditorRequired] public PublicGuestActivity Item { get; set; } = null!;
+
+    /// <summary>True on the wall page, which names the boulder; false on the boulder's own page.</summary>
+    [Parameter] public bool OnWall { get; set; }
+
+    private string Target => !OnWall ? "this boulder" : string.IsNullOrWhiteSpace(Item.Grade) ? Item.Boulder : $"{Item.Boulder} ({Item.Grade})";
+
+    private string Verb => Item.Type switch
+    {
+        ActivityType.AttemptLogged => Item.Tick switch
+        {
+            AttemptType.Flash => "flashed",
+            AttemptType.Send => "sent",
+            _ => "tried",
+        },
+        ActivityType.BoulderCreated => "set",
+        ActivityType.BoulderRevised => "revised",
+        ActivityType.BetaVideoUploaded => "added a beta video to",
+        _ => "commented on",
+    };
+}

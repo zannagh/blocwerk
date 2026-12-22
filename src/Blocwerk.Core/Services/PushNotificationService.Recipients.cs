@@ -1,4 +1,5 @@
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -50,7 +51,7 @@ public sealed partial class PushNotificationService
             var wallName = await WallNameAsync(db, wallId);
             var boulder = await db.Boulders
                 .Where(b => b.Id == boulderId)
-                .Select(b => new { b.Name, b.Grade })
+                .Select(b => new { b.Name, b.Grade, b.LapGrades })
                 .FirstOrDefaultAsync();
             if (boulder is null)
             {
@@ -63,7 +64,7 @@ public sealed partial class PushNotificationService
                 return;
             }
 
-            var name = string.IsNullOrWhiteSpace(boulder.Grade) ? boulder.Name : $"{boulder.Name} ({boulder.Grade})";
+            var name = string.IsNullOrWhiteSpace(boulder.Grade) ? boulder.Name : $"{boulder.Name} ({LapGrades.Label(boulder.Grade, boulder.LapGrades)})";
             var payload = new PushPayload(
                 Title: $"New boulder on {wallName}",
                 Body: name,
@@ -81,16 +82,46 @@ public sealed partial class PushNotificationService
             (actor, boulder) => $"{actor} commented on {boulder}.",
             "comment");
 
-    public Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash)
+    public Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash, int? laps = null)
     {
+        if (!ascents.TryClaim(boulderId, actorId))
+        {
+            return Task.CompletedTask;
+        }
+
         var verb = isFlash ? "flashed" : "sent";
+        var count = laps is { } finished ? $", {LapGrades.Count(finished)}" : string.Empty;
         return NotifyBoulderTargetedAsync(
             boulderId,
             actorId,
             NotificationType.SendOnYourBoulder,
-            (actor, boulder) => $"{actor} {verb} {boulder}.",
+            (actor, boulder) => $"{actor} {verb} {boulder}{count}.",
             "ascent");
     }
+
+    public Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1) =>
+        GuardAsync(nameof(NotifyGradeProposalAsync), async db =>
+        {
+            var boulder = await db.Boulders.Where(b => b.Id == boulderId).Select(b => new { b.Name, b.WallId }).FirstOrDefaultAsync();
+            if (boulder is null || await IsHiddenAsync(db, actorId))
+            {
+                return;
+            }
+
+            var recipients = await GradeProposalRecipientsAsync(db, boulder.WallId, boulderId, actorId);
+            if (recipients.Count == 0 || !gradeVotes.TryClaim(boulderId, actorId))
+            {
+                return;
+            }
+
+            var payload = new PushPayload(
+                Title: boulder.Name,
+                Body: lap == 1 ? $"Someone voted {grade} for {boulder.Name}." : $"Someone voted {grade} for {lap} laps of {boulder.Name}.",
+                Url: $"/walls/{boulder.WallId}/boulders/{boulderId}",
+                Tag: $"grade-{boulderId}");
+
+            await SendToUsersAsync(recipients, payload, NotificationType.GradeVoteOnYourBoulder);
+        });
 
     public Task NotifyBetaAsync(Guid boulderId, Guid actorId) =>
         NotifyBoulderTargetedAsync(
@@ -254,6 +285,19 @@ public sealed partial class PushNotificationService
             .Where(id => id != actorId && !blockers.Contains(id))
             .Distinct()
             .ToList();
+    }
+
+    /// <summary>Whoever decides on the grade (<see cref="GradeDeciders"/>), except the proposer and anyone who blocked them.</summary>
+    internal static async Task<List<Guid>> GradeProposalRecipientsAsync(Data.BlocwerkDbContext db, Guid wallId, Guid boulderId, Guid actorId)
+    {
+        var deciders = await GradeDeciders.SettersAsync(db, boulderId);
+        if (deciders.Count == 0)
+        {
+            deciders = await WallAdminIdsAsync(db, wallId);
+        }
+
+        var blockers = await db.UserBlocks.Where(b => b.BlockedId == actorId).Select(b => b.BlockerId).ToListAsync();
+        return deciders.Where(id => id != actorId && !blockers.Contains(id)).ToList();
     }
 
     private static async Task<List<Guid>> SubscribedUserIdsAsync(Data.BlocwerkDbContext db, bool adminsOnly)

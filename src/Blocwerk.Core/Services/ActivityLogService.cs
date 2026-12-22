@@ -5,6 +5,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Public;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -119,6 +120,7 @@ public class ActivityLogService : IActivityLogService
         int pageSize = 20,
         string? shareToken = null)
     {
+        shareToken = await UsableAsync(shareToken);
         var reader = await OpenReadableAsync(shareToken);
         await using var db = reader.Db;
 
@@ -127,7 +129,7 @@ public class ActivityLogService : IActivityLogService
             throw new UnauthorizedAccessException($"Wall {wallId} is not readable by this caller.");
         }
 
-        return await PageAsync(db, a => a.WallId == wallId, restingKioskWall: null, page, pageSize);
+        return await PageAsync(db, a => a.WallId == wallId, restingKioskWall: null, page, pageSize, forOutsider: !string.IsNullOrEmpty(shareToken));
     }
 
     public async Task<(List<ActivityLogEntry> Items, int TotalCount)> GetBoulderActivityAsync(
@@ -136,6 +138,7 @@ public class ActivityLogService : IActivityLogService
         int pageSize = 5,
         string? shareToken = null)
     {
+        shareToken = await UsableAsync(shareToken);
         var reader = await OpenReadableAsync(shareToken);
         await using var db = reader.Db;
 
@@ -160,7 +163,8 @@ public class ActivityLogService : IActivityLogService
 
         // The climb date is for members: not a share viewer, the resting kiosk, a guest of the wall or a visitor.
         var includeAttempt = string.IsNullOrEmpty(shareToken) && !reader.RestingKiosk && await IsFullMemberAsync(db, boulder.WallId);
-        return await PageAsync(db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize, includeAttempt);
+        return await PageAsync(
+            db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize, includeAttempt, forOutsider: reader.RestingKiosk || !string.IsNullOrEmpty(shareToken));
     }
 
     // The context carries the signed-in caller. A public wall's visitor reads it without a role; a gym role counts as
@@ -179,6 +183,18 @@ public class ActivityLogService : IActivityLogService
 
         var role = GymWallAccess.Effective(wall.Role, await GymWallAccess.RoleAsync(db, wallId, userId));
         return wall.OwnerId == userId || role is not (null or WallRole.Guest);
+    }
+
+    // On a public wall a share link opens no log: it carries names (PublicWalls.IsLinkOfAsync).
+    private async Task<string?> UsableAsync(string? shareToken)
+    {
+        if (string.IsNullOrEmpty(shareToken))
+        {
+            return null;
+        }
+
+        await using var db = await _dbContextFactory.CreateDbContextAsync();
+        return await PublicWalls.IsLinkOfAsync(db, shareToken) ? null : shareToken;
     }
 
     /// <summary>
@@ -232,7 +248,8 @@ public class ActivityLogService : IActivityLogService
         Guid? restingKioskWall,
         int page,
         int pageSize,
-        bool includeAttempt = false)
+        bool includeAttempt = false,
+        bool forOutsider = false)
     {
         // The resting kiosk reads one published, unarchived boulder's log here (checked by the caller), which is all of
         // KioskActivityVisibility a boulder's entries are subject to; only the bylines differ.
@@ -242,6 +259,11 @@ public class ActivityLogService : IActivityLogService
             .Include(a => a.User)
             .Include(a => a.SubjectUser)
             .AsQueryable();
+        if (forOutsider)
+        {
+            query = query.Where(ModerationLog.NotForOutsiders);
+        }
+
         if (includeAttempt)
         {
             query = query.Include(a => a.Attempt);
@@ -257,12 +279,23 @@ public class ActivityLogService : IActivityLogService
         return (items, total);
     }
 
-    // The resting tablet names consenting members and the setters of setting entries only (KioskBylines).
+    // The resting tablet names consenting members and the setters of setting entries only (KioskBylines). On a public wall
+    // a visitor link names those setters only when they share their info.
     private static async Task MaskForKioskAsync(BlocwerkDbContext db, Guid wallId, List<ActivityLogEntry> items, IKioskContext? kiosk)
     {
         var consented = await KioskBylines.ConsentedAsync(db, wallId, kiosk);
+        var setters = await PublicWallSetters.ApplyAsync(db, wallId, kiosk, shareLink: false)
+            ? await PublicSetterCredits.SharingAsync(db, wallId, items.Select(i => i.UserId).ToHashSet(), default)
+            : null;
         foreach (var item in items)
         {
+            if (setters is not null && KioskBylines.KeepsName(item.Type))
+            {
+                item.User = PublicWallSetters.Shown(item.User, item.UserId, setters);
+                item.UserId = item.User.Id;
+                continue;
+            }
+
             item.User = KioskBylines.Mask(item.User, consented.Contains(item.UserId) || KioskBylines.KeepsName(item.Type));
             item.UserId = item.User.Id == Guid.Empty ? Guid.Empty : item.UserId;
         }

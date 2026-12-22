@@ -18,13 +18,16 @@ public partial class AccountMergeService : IAccountMergeService
 {
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly ILogger<AccountMergeService> logger;
+    private readonly IAccountSessionStates? sessions;
 
     public AccountMergeService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
-        ILogger<AccountMergeService> logger)
+        ILogger<AccountMergeService> logger,
+        IAccountSessionStates? sessions = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.logger = logger;
+        this.sessions = sessions;
     }
 
     public async Task MergeUsersAsync(Guid sourceUserId, Guid targetUserId)
@@ -70,6 +73,7 @@ public partial class AccountMergeService : IAccountMergeService
         using var feedScope = FeedScope.BeginAccount("account-merge");
         await using var transaction = await db.Database.BeginTransactionAsync();
         await LockUsersAsync(db, sourceUserId, targetUserId);
+        await EnsureNeitherIsSuspendedAsync(db, sourceUserId, targetUserId);
         var feedWalls = await FeedAccountRows.WallsAsync(db, sourceUserId, logger);
 
         await RepointSimpleForeignKeysAsync(db, sourceUserId, targetUserId);
@@ -78,10 +82,16 @@ public partial class AccountMergeService : IAccountMergeService
         await MoveWallTrainingAsync(db, sourceUserId, targetUserId);
         await DedupWallMembersAsync(db, sourceUserId, targetUserId);
         await DedupBoulderRatingsAsync(db, sourceUserId, targetUserId);
+        await MoveGradeVotesAsync(db, sourceUserId, targetUserId);
         await DedupBoulderFavoritesAsync(db, sourceUserId, targetUserId);
         await DedupBoulderProjectsAsync(db, sourceUserId, targetUserId);
         await MergeBlocksAsync(db, sourceUserId, targetUserId);
         await MoveImportedClimbsAsync(db, sourceUserId, targetUserId);
+        await DedupBoulderSettersAsync(db, sourceUserId, targetUserId);
+        await MoveReportsAsync(db, sourceUserId, targetUserId);
+        await MoveOwnedToolsAsync(db, sourceUserId, targetUserId);
+        await MoveWallUpdatesAsync(db, sourceUserId, targetUserId);
+        await MoveDevicesAsync(db, sourceUserId, targetUserId);
 
         // Move the source's provider identities onto the target so every provider that used to resolve
         // to the source now resolves to the target.
@@ -106,17 +116,49 @@ public partial class AccountMergeService : IAccountMergeService
             await db.SaveChangesAsync();
         }
 
+        // The source's comments and climbs were readable under its real name once; they are the target's now.
+        if (source.SharedInfoBefore && !target.SharedInfoBefore)
+        {
+            target.SharedInfoBefore = true;
+            await db.SaveChangesAsync();
+        }
+
+        // Neither account's comments become readable by the join: the later first look counts, and none if one never had it.
+        // The notice comes again for whatever either of them was not told.
+        target.PublicWallNoticeFirstSeenAt = Both(source.PublicWallNoticeFirstSeenAt, target.PublicWallNoticeFirstSeenAt, later: true);
+        target.PublicWallNoticeSeenAt = Both(source.PublicWallNoticeSeenAt, target.PublicWallNoticeSeenAt, later: false);
+        await db.SaveChangesAsync();
+
+        await KeepLaterSessionEndAsync(db, sourceUserId, targetUserId);
         db.Users.Remove(source);
         await db.SaveChangesAsync();
         await FeedAccountRows.MergeAsync(db, sourceUserId, targetUserId, feedWalls, logger);
 
         await transaction.CommitAsync();
+        sessions?.Forget(sourceUserId);
+        sessions?.Forget(targetUserId);
 
         logger.LogInformation(
             "Merged user {SourceUserId} into {TargetUserId} (final role {Role}).",
             sourceUserId,
             targetUserId,
             target.Role);
+    }
+
+    private static DateTimeOffset? Both(DateTimeOffset? one, DateTimeOffset? other, bool later) =>
+        one is null || other is null ? null : (one > other) == later ? one : other;
+
+    /// <summary>
+    /// Signed out everywhere on either account holds for the surviving one: the later moment wins, or a session of the
+    /// account that is joined would come back to life. Read after the rows are locked, not from the loaded entities.
+    /// </summary>
+    private static async Task KeepLaterSessionEndAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
+    {
+        var ended = await db.Users.Where(u => u.Id == sourceUserId || u.Id == targetUserId).Select(u => u.SessionsEndedAt).ToListAsync();
+        if (ended.Max() is { } later)
+        {
+            await db.Users.Where(u => u.Id == targetUserId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SessionsEndedAt, later));
+        }
     }
 
     /// <summary>

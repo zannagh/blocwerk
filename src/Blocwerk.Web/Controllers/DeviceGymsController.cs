@@ -11,8 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// Public gyms for the companion app (<see cref="IGymService"/>): the list, the duplicate check, one gym, adding and
-/// changing one, its admins and moderators, and its walls.
+/// Public gyms for the companion app (<see cref="IGymService"/>): adding and changing one, its admins and moderators, and
+/// its walls. Finding one is <see cref="GymReadsController"/>.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. Reads take the key's sync limit, writes its write limit. The service decides
@@ -26,30 +26,6 @@ namespace Blocwerk.Web.Controllers;
 [Produces("application/json")]
 public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
 {
-    /// <summary>One page of the gyms, by name: <c>?page=0&amp;limit=20</c> (at most 50 a page, 20 pages).</summary>
-    [HttpGet]
-    [DeviceKeySyncRateLimit]
-    public Task<IActionResult> List([FromQuery] int page = 0, [FromQuery] int limit = 20, CancellationToken ct = default) =>
-        GymAnswers.RunAsync(async () =>
-        {
-            var result = await gyms.ListAsync(page, limit, ct);
-            return Ok(new { gyms = result.Gyms.Select(DeviceGym.From), nextPage = result.NextPage });
-        });
-
-    /// <summary>The duplicate check before adding a gym: <c>?name=</c> (two characters or more) and optionally <c>&amp;town=</c>.</summary>
-    [HttpGet("search")]
-    [DeviceKeySyncRateLimit]
-    public Task<IActionResult> Search([FromQuery] string? name, [FromQuery] string? town, CancellationToken ct) =>
-        GymAnswers.RunAsync(async () => Ok((await gyms.SearchAsync(name, town, ct)).Select(DeviceGym.From)));
-
-    /// <summary>One gym.</summary>
-    [HttpGet("{gymId:guid}")]
-    [DeviceKeySyncRateLimit]
-    public Task<IActionResult> Get(Guid gymId, CancellationToken ct) =>
-        GymAnswers.RunAsync(async () => await gyms.GetAsync(gymId, ct) is { } gym
-            ? Ok(DeviceGym.From(gym))
-            : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, GymService.NotFoundMessage));
-
     /// <summary>Adds a gym; app admins only. The caller becomes its owner.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
@@ -69,7 +45,7 @@ public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
         GymAnswers.RunAsync(async () => Ok((await gyms.MembersAsync(gymId, ct))
             .Select(m => new { userId = m.UserId, name = m.Name, role = m.Role.ToString(), isOwner = m.IsOwner })));
 
-    /// <summary>Makes a person an admin or a moderator of the gym, or changes their role; admins only.</summary>
+    /// <summary>Changes the role of one of the gym's maintainers; admins only. Somebody new accepts an invitation first.</summary>
     [HttpPut("{gymId:guid}/members/{userId:guid}")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> SetMember(Guid gymId, Guid userId, [FromBody] DeviceGymRoleRequest? body, CancellationToken ct)

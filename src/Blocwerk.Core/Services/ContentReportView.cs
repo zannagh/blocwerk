@@ -8,6 +8,7 @@ namespace Blocwerk.Core.Services;
 /// <summary>
 /// A report as an admin's queue shows it, with the wall's and the people's names. <c>ReporterId</c> and
 /// <c>ReporterName</c> are filled in for app admins only; the rest mirrors <see cref="Entities.ContentReport"/>.
+/// For a gym <c>WallId</c> is empty and <c>WallName</c> is the gym's name, so whoever only knows walls still shows it.
 /// </summary>
 public sealed record ContentReportView(
     Guid Id,
@@ -24,4 +25,5 @@ public sealed record ContentReportView(
     DateTimeOffset CreatedAt,
     DateTimeOffset? HandledAt,
     Guid? ReporterId,
-    string? ReporterName);
+    string? ReporterName,
+    Guid? GymId = null);

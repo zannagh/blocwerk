@@ -14,7 +14,7 @@ namespace Blocwerk.Web.Endpoints;
 /// <c>GET /api/walls/{wallId}/boulders/{boulderId}/visit</c>: a new visit to a public wall, for an app that reads the wall
 /// with no account (the web's static boulder page makes its own on every load). The token opens the visit's comments,
 /// clips and avatars of that wall (<c>/api/walls/{w}/visits/{visit}/…</c>) until it expires. Only a published,
-/// unarchived boulder of a wall that is public now, with the instance switch on: anything else is the same 404, as for a
+/// unarchived boulder with no open report, of a wall that is public now, with the instance switch on: anything else is the same 404, as for a
 /// wall that does not exist. Counted per address in the static pages' bucket (<see cref="PublicPageBucket"/>), as a
 /// page load is; never cached; no API key.
 /// </summary>
@@ -58,6 +58,14 @@ public static class PublicVisitEndpoint
         {
             if ((await PublicWalls.GrantAsync(db, wallId, ct)).Kind != WallReadGrantKind.Public
                 || !await db.Boulders.AnyAsync(b => b.Id == boulderId && b.WallId == wallId, ct))
+            {
+                return Results.NotFound();
+            }
+        }
+
+        await using (var root = services.GetRequiredService<RootDbContextFactory>().CreateDbContext())
+        {
+            if ((await GuestReports.BouldersAsync(root, wallId, ct)).Contains(boulderId))
             {
                 return Results.NotFound();
             }

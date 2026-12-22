@@ -65,7 +65,7 @@ public sealed class DemoWallCopyTests
     public async Task TicksAndRatings_ComeOverUnderPseudonyms_WithoutNotesHiddenAccountsOrComments()
     {
         using var h = new WallTestHarness();
-        var s = await DemoSourceScenario.SeedAsync(h);
+        await DemoSourceScenario.SeedAsync(h);
 
         var result = await DemoSourceScenario.CopyAsync(h);
 

@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
@@ -12,11 +11,6 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// </summary>
 internal sealed class BoulderStatsRead
 {
-    /// <summary>Gets or sets a value indicating whether the open grade proposal was re-read (it may be null).</summary>
-    public bool ProposalRead { get; set; }
-
-    public GradeProposal? Proposal { get; set; }
-
     public AttemptSummary? Summary { get; set; }
 
     public RatingInfo? Rating { get; set; }

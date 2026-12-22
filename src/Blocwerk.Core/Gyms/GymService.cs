@@ -21,16 +21,13 @@ public sealed partial class GymService(
     PublicWallsSwitch publicWalls,
     Assets.DataDocs.DataDocumentStore documents,
     ILogger<GymService> logger,
-    IKioskContext? kiosk = null) : IGymService
+    IKioskContext? kiosk = null) : IGymService, IGymInvitationService
 {
     /// <summary>The gyms on one page; a larger limit is cut to this. Also the most a search answers.</summary>
     public const int MaxPageSize = 50;
 
     /// <summary>The last page served (zero-based).</summary>
     public const int MaxPage = 19;
-
-    /// <summary>How many gyms one account may add in 24 hours.</summary>
-    public const int DailyLimit = 3;
 
     /// <summary>The answer for a gym that does not exist or is hidden from the caller.</summary>
     public const string NotFoundMessage = "Gym not found";
@@ -43,9 +40,6 @@ public sealed partial class GymService(
 
     /// <summary>The refusal of coordinates that are half given or off the globe.</summary>
     public const string CoordinatesMessage = "Give latitude (-90 to 90) and longitude (-180 to 180) together, or neither.";
-
-    /// <summary>The refusal past <see cref="DailyLimit"/>.</summary>
-    public const string LimitMessage = "You can add at most 3 gyms a day.";
 
     /// <summary>The refusal of anybody but an app admin adding a gym.</summary>
     public const string AppAdminsOnlyMessage = "Only the app's admins can add a gym.";
@@ -74,12 +68,6 @@ public sealed partial class GymService(
         await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, ct);
         TermsGuard.EnsureAccepted(user, kiosk);
         await EnsureExternalGymAsync(db, draft.ExternalGymId, ct);
-        var since = DateTimeOffset.UtcNow.AddDays(-1);
-        if (await db.Gyms.CountAsync(g => g.OwnerId == user.Id && g.CreatedAt > since, ct) >= DailyLimit)
-        {
-            throw new UserFacingException(LimitMessage);
-        }
-
         var gym = new Gym
         {
             Name = name, Address = address, Kind = draft.Kind, Latitude = draft.Latitude, Longitude = draft.Longitude,
@@ -95,11 +83,21 @@ public sealed partial class GymService(
     /// <inheritdoc />
     public async Task<GymView?> GetAsync(Guid gymId, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync(null, ct);
+        var (db, userId) = await OpenReaderAsync(ct);
         await using var held = db;
-        var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
-        return await Views(db, db.Gyms.Where(g => g.Id == gymId && (!g.IsHidden || appAdmin || g.Members.Any(m => m.UserId == user.Id))), user.Id)
+        var appAdmin = userId != Guid.Empty && await AppAdminGuard.IsAppAdminAsync(db, userId, ct);
+        return await Views(db, db.Gyms.Where(g => g.Id == gymId && (!g.IsHidden || appAdmin || g.Members.Any(m => m.UserId == userId))), userId)
             .FirstOrDefaultAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<GymView>> MineAsync(CancellationToken ct = default)
+    {
+        var (db, userId) = await OpenReaderAsync(ct);
+        await using var held = db;
+        return userId == Guid.Empty
+            ? []
+            : await Views(db, db.Gyms.Where(g => g.Members.Any(m => m.UserId == userId)).OrderBy(g => g.Name).ThenBy(g => g.Id), userId).ToListAsync(ct);
     }
 
     /// <inheritdoc />
@@ -107,11 +105,11 @@ public sealed partial class GymService(
     {
         page = Math.Clamp(page, 0, MaxPage);
         limit = Math.Clamp(limit, 1, MaxPageSize);
-        var (db, user) = await OpenAsync(null, ct);
+        var (db, userId) = await OpenReaderAsync(ct);
         await using var held = db;
 
         // One more than the page, to know whether another follows.
-        var rows = await Views(db, db.Gyms.Where(g => !g.IsHidden).OrderBy(g => g.Name).ThenBy(g => g.Id).Skip(page * limit).Take(limit + 1), user.Id)
+        var rows = await Views(db, db.Gyms.Where(g => !g.IsHidden).OrderBy(g => g.Name).ThenBy(g => g.Id).Skip(page * limit).Take(limit + 1), userId)
             .ToListAsync(ct);
         return new GymPage(rows.Take(limit).ToList(), rows.Count > limit && page < MaxPage ? page + 1 : null);
     }
@@ -119,11 +117,11 @@ public sealed partial class GymService(
     /// <inheritdoc />
     public async Task<IReadOnlyList<GymView>> SearchAsync(string? name, string? town, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync(null, ct);
+        var (db, userId) = await OpenReaderAsync(ct);
         await using var held = db;
         var term = name?.Trim().ToLowerInvariant() ?? string.Empty;
         var place = town?.Trim().ToLowerInvariant() ?? string.Empty;
-        if (term.Length < 2)
+        if (term.Length is < 2 or > Gym.NameMaxLength || place.Length > Gym.AddressMaxLength)
         {
             return [];
         }
@@ -132,7 +130,7 @@ public sealed partial class GymService(
                 db,
                 db.Gyms.Where(g => !g.IsHidden && g.Name.ToLower().Contains(term) && (place == string.Empty || g.Address.ToLower().Contains(place)))
                     .OrderBy(g => g.Name).ThenBy(g => g.Id).Take(MaxPageSize),
-                user.Id)
+                userId)
             .ToListAsync(ct);
     }
 
@@ -157,20 +155,22 @@ public sealed partial class GymService(
     /// <inheritdoc />
     public async Task<IReadOnlyList<GymWallView>> WallsAsync(Guid gymId, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync(null, ct);
+        var (db, userId) = await OpenReaderAsync(ct);
         await using var held = db;
-        var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: null, ct);
+        var gym = await GymForAsync(db, gymId, userId, adminsOnly: null, ct);
 
         // The caller's own: the wall filter lets in a member of the wall and a maintainer of the gym. Read first, as
-        // lifting the filter for the public ones would lift it inside a subquery too.
-        var mine = await db.Walls.Where(w => w.GymId == gymId).Select(w => w.Id).ToListAsync(ct);
+        // lifting the filter for the public ones would lift it inside a subquery too. Nobody signed in has none: the
+        // filtered set is not asked at all without a person.
+        var mine = userId == Guid.Empty ? [] : await db.Walls.Where(w => w.GymId == gymId).Select(w => w.Id).ToListAsync(ct);
         var open = publicWalls.Enabled && !gym.IsHidden;
         var rows = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .Where(w => w.GymId == gymId && !w.IsDemo && (mine.Contains(w.Id) || (open && !w.UnderMaintenance)))
             .OrderBy(w => w.Name).ThenBy(w => w.Id)
-            .Select(w => new { w.Id, w.Name, PhotoSha256 = w.Photo != null ? w.PhotoSha256 : null })
+            .Select(w => new { w.Id, w.Name })
             .ToListAsync(ct);
-        return rows.Select(w => new GymWallView(w.Id, w.Name, ContentHash.ToHex(w.PhotoSha256))).ToList();
+        var covers = await CoverPhotoShas.ReadAsync(db, db.Walls.IgnoreQueryFilters(), [.. rows.Select(w => w.Id)], ct);
+        return rows.Select(w => new GymWallView(w.Id, w.Name, covers.GetValueOrDefault(w.Id))).ToList();
     }
 
     private static IQueryable<GymView> Views(BlocwerkDbContext db, IQueryable<Gym> gyms, Guid userId) => gyms.AsNoTracking().Select(g => new GymView(
@@ -182,7 +182,8 @@ public sealed partial class GymService(
         new(g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId, role,
             g.ExternalGymId is { } linked && await db.ExternalAscents.AnyAsync(a => a.UserId == userId && a.ExternalGymId == linked, ct));
 
-    private static (string Name, string Address) Validate(GymDraft draft)
+    /// <summary>The name and address trimmed and allowed, or the refusal; a request for a gym is held to the same.</summary>
+    internal static (string Name, string Address) Validate(GymDraft draft)
     {
         var (name, address) = (draft.Name?.Trim(), draft.Address?.Trim());
         if (string.IsNullOrEmpty(name) || name.Length > Gym.NameMaxLength || string.IsNullOrEmpty(address) || address.Length > Gym.AddressMaxLength)
@@ -229,6 +230,32 @@ public sealed partial class GymService(
         var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = user.Id;
         return (db, user);
+    }
+
+    // A reader and a context of theirs. Nobody signed in reads too, as nobody (the empty id, which is no member, no
+    // maintainer and no app admin), while the installation's public walls are switched on: what is not hidden of a gym
+    // is public. A suspended or deleted account reads the same public data, as nobody and never through its own roles
+    // (the web's current-user service refuses it before, which lands in the same place).
+    private async Task<(BlocwerkDbContext Db, Guid UserId)> OpenReaderAsync(CancellationToken ct)
+    {
+        User? user;
+        try
+        {
+            user = await currentUser.GetCurrentUserAsync();
+        }
+        catch (UnauthorizedAccessException) when (publicWalls.Enabled)
+        {
+            user = null;
+        }
+
+        if (user is { IsSuspended: true } or { DeletedAt: not null })
+        {
+            user = publicWalls.Enabled ? null : throw new UnauthorizedAccessException("This account can't use gyms.");
+        }
+
+        var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user?.Id ?? Guid.Empty;
+        return (db, user?.Id ?? Guid.Empty);
     }
 
     // The gym with its roles, tracked. Hidden, it is there only for its maintainers and app admins. adminsOnly true asks

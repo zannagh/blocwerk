@@ -6,9 +6,13 @@ namespace Blocwerk.Web.Components.Shared;
 /// <summary>Public gyms (list, duplicate check, add, change, maintainers, walls), for the device key reference.</summary>
 internal static partial class ApiDocsData
 {
-    private const string GymNotes =
-        "Device key only. Reads take the key's sync limit, writes its write limit. A refusal is { message }: 400 for a bad body, "
+    private const string GymRules =
+        "Reads take the key's sync limit, writes its write limit. A refusal is { message }: 400 for a bad body, "
         + "403 without the role, 404 for a gym that does not exist or is hidden.";
+
+    private const string GymNotes = "Device key only. " + GymRules;
+
+    private const string LoggingNotes = "A device key, or a personal key you allowed to log climbs. " + GymRules;
 
     private const string GymJson =
         "{\n  \"id\": \"<guid>\", \"name\": \"Blockhaus\", \"kind\": \"Gym\", \"address\": \"Musterstr. 1, Freiburg\",\n"
@@ -30,21 +34,21 @@ internal static partial class ApiDocsData
             [new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Gyms a page, 1 to 50 (default 20).")],
             null,
             "{\n  \"gyms\": [ " + "{ … }" + " ],\n  \"nextPage\": 1\n}",
-            GymNotes + " nextPage is null on the last page. Hidden gyms are never listed."),
+            LoggingNotes + " nextPage is null on the last page. Hidden gyms are never listed."),
         new("GET", "/api/v1/gyms/search", "The duplicate check before adding a gym: gyms with a similar name in the same town.",
             [new("name", "query", "Part of the name, two characters or more."), new("town", "query", "Optional: part of the address.")],
             null,
             "[ " + "{ … }" + " ]",
-            GymNotes + " At most 50, by name; case is ignored. A shorter name answers an empty list."),
+            LoggingNotes + " At most 50, by name; case is ignored. A shorter name answers an empty list."),
         new("GET", "/api/v1/gyms/{gymId}", "One gym.", [GymParam], null, GymJson,
-            GymNotes + " myRole is Admin, Moderator or null. A hidden gym is read by its maintainers and app admins only."),
+            LoggingNotes + " myRole is Admin, Moderator or null. A hidden gym is read by its maintainers and app admins only."),
         new("POST", "/api/v1/gyms", "Add a gym. App admins only; you become its owner and an admin.",
             [],
             "{\n  \"name\": \"Blockhaus\",\n  \"address\": \"Musterstr. 1, Freiburg\",\n  \"latitude\": 47.99,\n  \"longitude\": 7.85\n}",
             GymJson,
             GymNotes + " 201. name (at most 256 characters) and address (at most 512) are required; latitude and longitude only together; "
-            + "kind is Gym (Crag is refused for now); externalGymId links a TopLogger gym. The word filter applies. At most 3 new gyms a day "
-            + "per account. 403 for anybody but an app admin, and with code terms_not_accepted before you agreed to the community rules."),
+            + "kind is Gym (Crag is refused for now); externalGymId links a TopLogger gym. The word filter applies. "
+            + "403 for anybody but an app admin, and with code terms_not_accepted before you agreed to the community rules."),
         new("PUT", "/api/v1/gyms/{gymId}", "Change a gym. Its admins only.", [GymParam],
             "{\n  \"name\": \"Blockhaus Freiburg\",\n  \"address\": \"Musterstr. 1, Freiburg\"\n}",
             GymJson,
@@ -52,11 +56,11 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/gyms/{gymId}/members", "The gym's admins and moderators.", [GymParam], null,
             "[\n  { \"userId\": \"<guid>\", \"name\": \"Sam\", \"role\": \"Admin\", \"isOwner\": true }\n]",
             GymNotes + " For the gym's admins and moderators only. A role in a gym is the same role on each of its walls."),
-        new("PUT", "/api/v1/gyms/{gymId}/members/{userId}", "Make a person an admin or a moderator, or change their role. Admins only.",
+        new("PUT", "/api/v1/gyms/{gymId}/members/{userId}", "Change the role of somebody who helps run the gym already. Admins only.",
             [GymParam, new("userId", "path", "The person.")],
             "{\n  \"role\": \"Moderator\"\n}",
             null,
-            GymNotes + " 204. The owner's role cannot be changed (400)."),
+            GymNotes + " 204. The owner's role cannot be changed (400). Nobody new is added here (404): an admin invites them on the gym's page."),
         new("DELETE", "/api/v1/gyms/{gymId}/members/{userId}", "Take a person's role away. Admins, or the person themselves.",
             [GymParam, new("userId", "path", "The person.")],
             null,
@@ -70,17 +74,17 @@ internal static partial class ApiDocsData
             [GymParam, new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
             null,
             "{\n  \"ascents\": [ " + "{ … }" + " ],\n  \"nextPage\": null\n}",
-            GymNotes + " Yours only: nobody else reads them. Also answered while the gym is hidden."),
+            LoggingNotes + " Yours only: nobody else reads them. Also answered while the gym is hidden."),
         new("POST", "/api/v1/gyms/{gymId}/ascents", "Log a climb by its grade.", [GymParam],
             "{\n  \"grade\": \"6B\",\n  \"type\": \"Send\",\n  \"clientRequestId\": \"<guid>\"\n}",
             GymAscentJson,
-            GymNotes + " grade is a Font or V grade (6B, V5) and is stored and answered as Font; type is Attempt, Send or Flash; loggedAt is optional "
+            LoggingNotes + " grade is a Font or V grade (6B, V5) and is stored and answered as Font; type is Attempt, Send or Flash; loggedAt is optional "
             + "(now) and at most five minutes ahead of the server. The same clientRequestId again answers the climb already saved; the empty id, or one used in another gym, is a 400. "
             + "Sends and flashes count in your rating and every climb in your activities. When the gym's syncedFromTopLogger is true, "
             + "what you log here may count twice."),
         new("DELETE", "/api/v1/gyms/{gymId}/ascents/{ascentId}", "Delete one of your climbs in the gym.",
             [GymParam, new("ascentId", "path", "The climb.")], null, null,
-            GymNotes + " 204. 404 for a climb that is not yours or not in this gym."),
+            LoggingNotes + " 204. 404 for a climb that is not yours or not in this gym."),
         new("POST", "/api/v1/gyms/{gymId}/sessions", "Start a session in the gym, ending any session that was still open.", [GymParam],
             "{\n  \"clientRequestId\": \"<guid>\"\n}",
             GymSessionJson,
@@ -96,10 +100,10 @@ internal static partial class ApiDocsData
             [new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
             null,
             "{\n  \"ascents\": [ " + "{ … }" + " ],\n  \"nextPage\": null\n}",
-            GymNotes + " Also the climbs of a gym that was deleted since (gymId null, withoutGym false) and those logged without a gym (withoutGym true)."),
+            LoggingNotes + " Also the climbs of a gym that was deleted since (gymId null, withoutGym false) and those logged without a gym (withoutGym true)."),
         new("DELETE", "/api/v1/me/gym-ascents/{ascentId}", "Delete one of your climbs, whichever gym.",
             [new("ascentId", "path", "The climb.")], null, null,
-            GymNotes + " 204. 404 for a climb that is not yours."),
+            LoggingNotes + " 204. 404 for a climb that is not yours."),
         new("POST", "/api/v1/gyms/{gymId}/sessions/{sessionId}/finish", "End this session of yours in the gym.",
             [GymParam, new("sessionId", "path", "The session.")], null,
             "{\n  \"session\": { … },\n  \"autoClosed\": false,\n  \"activity\": { … }\n}",

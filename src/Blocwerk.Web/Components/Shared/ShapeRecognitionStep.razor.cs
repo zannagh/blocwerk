@@ -77,7 +77,7 @@ public partial class ShapeRecognitionStep : IDisposable
     /// <summary>Skips the step: every hold keeps the shape it has now.</summary>
     public async Task SkipAsync()
     {
-        if (await CallAsync(() => Shapes.SkipAsync(WallId, SessionId)))
+        if (await CallAsync("Could not skip the shapes", () => Shapes.SkipAsync(WallId, SessionId)))
         {
             await OnSkip.InvokeAsync();
         }
@@ -115,17 +115,17 @@ public partial class ShapeRecognitionStep : IDisposable
 
     private async Task StartAsync(bool rerun)
     {
-        await CallAsync(() => Shapes.StartRecognitionAsync(
+        await CallAsync("Could not start the shape recognition", () => Shapes.StartRecognitionAsync(
             WallId, new ShapeRecognitionOptions(_scope, _overwriteManual, rerun), SessionId));
         EnsurePolling();
     }
 
     private async Task RefreshAsync()
     {
-        await CallAsync(() => Shapes.GetStatusAsync(WallId));
+        await CallAsync("Could not read the shape recognition", () => Shapes.GetStatusAsync(WallId));
     }
 
-    private async Task<bool> CallAsync(Func<Task<ShapeRecognitionStatusInfo>> call)
+    private async Task<bool> CallAsync(string failed, Func<Task<ShapeRecognitionStatusInfo>> call)
     {
         try
         {
@@ -135,7 +135,7 @@ public partial class ShapeRecognitionStep : IDisposable
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(ex, Logger, failed, WallId);
             return false;
         }
     }

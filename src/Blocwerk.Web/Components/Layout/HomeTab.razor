@@ -1,0 +1,103 @@
+@implements IAsyncDisposable
+@inject SessionState SessionState
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* The middle tab: Home, or Session while one is live (its page leads to the wall). An island of its own, because the
+   layout is static: the tab has to change the moment a logged climb starts a session, or another device ends it. *@
+@if (SessionState.HasActiveSession)
+{
+    <a href="/session" class="nav-item session" aria-label="Session, active">
+        <span class="session-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
+                <circle cx="12" cy="12" r="7" />
+            </svg>
+        </span>
+        <span>Session</span>
+    </a>
+}
+else
+{
+    @* Tapped on the home wall itself there is nothing to navigate to: bwNav moves the wall's pages instead. The href stays,
+       so middle-click and open-in-new-tab work. *@
+    <a href="@Href" class="nav-item" onclick="return bwNav.goHomeWall(event, this.href)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+            <path d="M3 10 12 3l9 7" />
+            <path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" />
+        </svg>
+        <span>Home</span>
+    </a>
+}
+
+@code {
+    /// <summary>The home wall's overview, or the page that asks for one while none is set.</summary>
+    [Parameter, EditorRequired] public string Href { get; set; } = "/home/choose";
+
+    private DotNetObjectReference<HomeTab>? selfRef;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SessionState.Changed += OnChanged;
+        await SessionState.EnsureLoadedAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        Navigation.LocationChanged += OnLocationChanged;
+        selfRef = DotNetObjectReference.Create(this);
+        try
+        {
+            await JS.InvokeVoidAsync("blocwerkOfflineActions.registerRefresh", selfRef);
+        }
+        catch (Exception)
+        {
+            // Without the callback the tab still follows the next navigation.
+        }
+    }
+
+    /// <summary>Called by offline-actions.js once a logged climb reached the server: it may have started a session.</summary>
+    [JSInvokable]
+    public Task OnOfflineQueueFlushed() => InvokeAsync(SessionState.RefreshAsync);
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = RefreshQuietlyAsync();
+
+    private async Task RefreshQuietlyAsync()
+    {
+        try
+        {
+            await InvokeAsync(SessionState.RefreshAsync);
+        }
+        catch (Exception)
+        {
+            // The tab keeps what it showed; the next navigation reads again.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        SessionState.Changed -= OnChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+        if (selfRef is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("blocwerkOfflineActions.unregisterRefresh", selfRef);
+        }
+        catch (Exception)
+        {
+            // The circuit is usually gone by now; the script drops the stale reference itself.
+        }
+
+        selfRef.Dispose();
+    }
+}

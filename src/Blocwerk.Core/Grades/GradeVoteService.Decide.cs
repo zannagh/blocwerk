@@ -1,0 +1,95 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Grades;
+
+/// <summary>Reading the votes for one person, and the setters' decision.</summary>
+public sealed partial class GradeVoteService
+{
+    /// <inheritdoc/>
+    public async Task DecideAsync(Guid boulderId, GradeDecision decision, CancellationToken ct = default)
+    {
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await OpenAsync(user, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var boulder = await LockedAsync(db, boulderId, decision.Lap, ct);
+        var tally = Tally(boulder, decision.Lap, await GradeVoteQuery.CountedAsync(db, [boulderId], ct: ct));
+        var moveTo = decision.MoveTo is null ? null : await ReadGradeAsync(db, boulder, decision.MoveTo, tally.SetGrade);
+        var others = tally.Votes.Where(v => v.Disagrees && v.UserId != user.Id && (moveTo is null || v.Grade == moveTo));
+        if (!await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulderId, user.Id, others.Any()))
+        {
+            logger.LogWarning("Grade decision denied: user {UserId}, boulder {BoulderId}", user.Id, boulderId);
+            throw new InvalidOperationException(BoulderService.GradeDecisionMessage);
+        }
+
+        EnsureSeen(decision.Seen, tally.SetGrade);
+        if (decision.Seen?.Votes is { } seen && !tally.Counts().ToDictionary(c => c.Grade, c => c.Count).OrderBy(c => c.Key).SequenceEqual(seen.OrderBy(c => c.Key)))
+        {
+            throw new InvalidOperationException(ChangedMessage);
+        }
+
+        if (moveTo is not null && !CountedGradeVote.SameGrade(moveTo, tally.SetGrade))
+        {
+            Move(boulder, decision.Lap, moveTo);
+        }
+
+        await GradeVoteQuery.SettleAsync(db, boulderId, decision.Lap, ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        logger.LogInformation("Grade of boulder {BoulderId}, lap {Lap}, decided by {UserId}", boulderId, decision.Lap, user.Id);
+    }
+
+    private static void Move(Boulder boulder, int lap, string grade)
+    {
+        if (lap == 1)
+        {
+            boulder.Grade = grade;
+            return;
+        }
+
+        var laps = boulder.LapGrades!.ToList();
+        laps[lap - 2] = grade;
+        boulder.LapGrades = laps;
+    }
+
+    private static GradeVoteTally Tally(Boulder boulder, int lap, IEnumerable<CountedGradeVote> votes) =>
+        new(LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap), votes.Where(v => v.Lap == lap).ToList());
+
+    private static async Task<IReadOnlyList<GradeVoteBlock>> BlocksAsync(
+        BlocwerkDbContext db, Boulder boulder, User user, bool mayWrite, CancellationToken ct)
+    {
+        var counted = await GradeVoteQuery.CountedAsync(db, [boulder.Id], ct: ct);
+        var own = await db.GradeVotes.AsNoTracking().Where(v => v.BoulderId == boulder.Id && v.UserId == user.Id)
+            .ToDictionaryAsync(v => v.Lap, v => v.Grade, ct);
+        var logged = mayWrite && !await IsCreditedAsync(db, boulder, user.Id, ct) ? await LoggedLapsAsync(db, boulder, user.Id, ct) : [];
+        var decidesAlways = await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, user.Id, othersDisagree: false);
+        var decidesOnOthers = decidesAlways || await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, user.Id, othersDisagree: true);
+
+        var inBetween = await db.Walls.AnyAsync(w => w.Id == boulder.WallId && w.AllowInBetweenGrades, ct);
+        var font = user.PreferFontGrades;
+        GradeLabel? Label(string? grade) => grade is null ? null : new GradeLabel(grade, GradeScale.Display(grade, font));
+        return Enumerable.Range(1, LapGrades.GradedLaps(boulder.LapGrades)).Select(lap =>
+        {
+            var tally = Tally(boulder, lap, counted);
+            return new GradeVoteBlock(
+                lap,
+                tally.SetGrade,
+                Label(tally.SetGrade)?.Label,
+                tally.IsDisputed,
+                tally.Counts().Select(c => new GradeVoteCount(c.Grade, GradeScale.Display(c.Grade, font), c.Count)).ToList(),
+                Label(tally.Leading().FirstOrDefault()?.Grade),
+                Label(own.GetValueOrDefault(lap)),
+                Label(GradeScale.Below(tally.SetGrade, font, inBetween)),
+                Label(GradeScale.Above(tally.SetGrade, font, inBetween)),
+                logged.Contains(lap),
+                decidesAlways || (decidesOnOthers && tally.Votes.Any(v => v.Disagrees && v.UserId != user.Id)));
+        }).ToList();
+    }
+}

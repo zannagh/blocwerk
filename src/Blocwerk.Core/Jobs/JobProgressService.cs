@@ -74,7 +74,7 @@ public sealed class JobProgressService(
             : throw new UnauthorizedAccessException($"User {user.Id} is not an admin of wall {id}.");
     }
 
-    /// <summary>The walls the user owns or is an admin member of (the two branches of <see cref="WallAdminGuard"/>).</summary>
+    /// <summary>The walls the user owns, is an admin member of or administers through a gym (the branches of <see cref="WallAdminGuard"/>).</summary>
     internal static async Task<HashSet<Guid>> AdministeredWallsAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
     {
         var member = await db.WallMembers.AsNoTracking()
@@ -85,6 +85,7 @@ public sealed class JobProgressService(
             .Where(w => w.OwnerId == userId)
             .Select(w => w.Id)
             .ToListAsync(ct);
-        return [.. member, .. owned];
+        var throughGym = await Access.GymWallAccess.AdministeredWalls(db, userId).ToListAsync(ct);
+        return [.. member, .. owned, .. throughGym];
     }
 }

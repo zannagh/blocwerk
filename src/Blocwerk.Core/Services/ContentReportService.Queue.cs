@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -110,7 +111,7 @@ public sealed partial class ContentReportService
                 ct);
     }
 
-    /// <summary>Deletes a reported comment, clip or photo through its own service; one already gone counts as removed.</summary>
+    /// <summary>Deletes a reported comment, clip or photo, or hides a gym, through its own service; one already gone counts as removed.</summary>
     private async Task RemoveContentAsync(ContentReport report, Guid userId, CancellationToken ct)
     {
         try
@@ -126,9 +127,12 @@ public sealed partial class ContentReportService
                 case ReportTargetKind.GalleryImage:
                     await wallImages.DeleteImageAsync(report.TargetId, userId, ct);
                     break;
+                case ReportTargetKind.Gym:
+                    await gyms.SetHiddenAsync(report.TargetId, true, ct);
+                    break;
             }
         }
-        catch (InvalidOperationException ex) when (ex.Message is "Comment not found" or "Beta video not found" or "Wall image not found")
+        catch (InvalidOperationException ex) when (ex.Message is "Comment not found" or "Beta video not found" or "Wall image not found" or GymService.NotFoundMessage)
         {
             logger.LogInformation("Reported {Kind} {TargetId} was already gone", report.TargetKind, report.TargetId);
         }
@@ -164,17 +168,19 @@ public sealed partial class ContentReportService
     private static async Task<IReadOnlyList<ContentReportView>> ViewsAsync(
         BlocwerkDbContext db, IReadOnlyList<ContentReport> rows, bool withReporter, CancellationToken ct)
     {
-        var wallIds = rows.Select(r => r.WallId).Distinct().ToList();
+        var wallIds = rows.Select(r => r.WallId).OfType<Guid>().Distinct().ToList();
+        var gymIds = rows.Select(r => r.GymId).OfType<Guid>().Distinct().ToList();
         var userIds = rows.Select(r => r.TargetUserId).OfType<Guid>().Concat(rows.Select(r => r.ReporterId)).Distinct().ToList();
         var walls = await db.Walls.IgnoreQueryFilters().Where(w => wallIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+        var gymNames = await db.Gyms.IgnoreQueryFilters().Where(g => gymIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name, ct);
         var users = await db.Users.IgnoreQueryFilters()
             .Where(u => userIds.Contains(u.Id))
             .Select(u => new User { Id = u.Id, Identifier = string.Empty, DisplayName = u.DisplayName, CustomDisplayName = u.CustomDisplayName })
             .ToDictionaryAsync(u => u.Id, ct);
         return rows.Select(r => new ContentReportView(
                 r.Id,
-                r.WallId,
-                walls.GetValueOrDefault(r.WallId) ?? string.Empty,
+                r.WallId ?? Guid.Empty,
+                (r.GymId is { } gym ? gymNames.GetValueOrDefault(gym) : walls.GetValueOrDefault(r.WallId ?? Guid.Empty)) ?? string.Empty,
                 r.TargetKind,
                 r.TargetId,
                 r.TargetKind == ReportTargetKind.AccessRequest ? null : r.TargetUserId,
@@ -186,7 +192,8 @@ public sealed partial class ContentReportService
                 r.CreatedAt,
                 r.HandledAt,
                 withReporter ? r.ReporterId : null,
-                withReporter && users.TryGetValue(r.ReporterId, out var reporter) ? reporter.Name : null))
+                withReporter && users.TryGetValue(r.ReporterId, out var reporter) ? reporter.Name : null,
+                r.GymId))
             .ToList();
     }
 }

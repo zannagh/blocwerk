@@ -16,6 +16,7 @@ internal static class FeedBulkSites
     private const string Core = "Blocwerk.Core/";
     private const string Erase = Core + "Services/AccountDeletionService.Erase.cs";
     private const string Merge = Core + "Services/AccountMergeService.cs";
+    private const string MergeRest = Core + "Services/AccountMergeService.Remaining.cs";
     private const string ErasedWalls = "the erasure's walls each get a wall.resync in its transaction (FeedAccountRows.EraseAsync)";
     private const string MergedWalls = "the source's walls each get a wall.resync in the merge's transaction (FeedAccountRows.MergeAsync)";
     private const string Quarantined = "Assets/Resolution/AssetHashQuarantine.cs";
@@ -55,6 +56,7 @@ internal static class FeedBulkSites
         Rows("Capture/Retention/SupersededModelRetention.cs", typeof(WallGeometryModel), 1, "retired models stripped: view3d.changed in the strip's transaction"),
         Rows("LookOver/WallLookOverService.Missing.cs", typeof(Hold), 1, "Hold.NeedsReview after a tap-move: hold.changed, in one transaction with the settle"),
         Rows("Services/HoldProducts/HoldProductFeed.cs", typeof(Hold), 1, "a merge repoints the holds of a product: wall.resync for every wall showing either product, in the merge's transaction"),
+        Rows("Access/VisitorHomes.cs", typeof(User), 1, "a wall that is no longer public stops being a visitor's home: user.profile to their own devices, in the write's transaction"),
         Excluded("Services/HoldTexturePlacementService.EditedWrite.cs", typeof(Hold), 1, "a no-op row lock (FacetId = FacetId) that guards the edited write"),
         Excluded("Data/LinkedHoldSyncStartup.cs", typeof(Wall), 1, "Wall.LinkedHoldSyncVersion only (an unseen column); the hold writes before it are SaveChanges and mapped"),
         Excluded(
@@ -85,6 +87,7 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(WallMember), 1, "memberships deleted; " + ErasedWalls + "; their devices reload and lose the wall"),
         Resync(Erase, typeof(ExternalAscent), 1, "imported ascents deleted; the erasure scrubs every row addressed to the user"),
         Resync(Erase, typeof(BoulderFavorite), 1, "user-private (favorite.changed is User); the erasure scrubs every row addressed to the user"),
+        Resync(Erase, typeof(GradeVote), 1, "the erased person's votes; " + ErasedWalls),
         Resync(Erase, typeof(BoulderProject), 1, "user-private (project.changed is User); the erasure scrubs every row addressed to the user"),
         Excluded(Erase, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
@@ -115,8 +118,8 @@ internal static class FeedBulkSites
         Rows(
             Core + "Access/PublicWalls.cs",
             typeof(Wall),
-            2,
-            "the owner's public flag: wall.updated in the change's transaction, so a visitor's stream decides again; and the flag cleared "
+            4,
+            "the owner's public flag and the way out of a gym: wall.updated in the change's transaction, so a visitor's stream decides again; whether visitors see the leaderboard: no row, an open page notices by its stamp; and the flag cleared "
             + "as a wall changes hands in the erasure's ownership transfer: " + ErasedWalls),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),
@@ -129,14 +132,22 @@ internal static class FeedBulkSites
         Resync(Merge, typeof(WallPanel), 1, "staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallReset), 1, MergedWalls),
         Resync(Core + "Services/AccountMergeService.Imports.cs", typeof(ExternalAscent), 1, "imported climbs moved; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
-        Excluded(Merge, typeof(User), 1, "a no-op row lock on User.HealthSyncSince, taken in Health writes' order: no column changes"),
+        Resync(MergeRest, typeof(Wall), 1, "update mode follows its holder; " + MergedWalls),
+        Excluded(MergeRest, typeof(ContentReport), 5, "moderation queue, read on demand (FeedCoverage: excluded)"),
+        Excluded(MergeRest, typeof(GpuRunnerApproval), 1, "whose approval it is, runner administration"),
+        Excluded(MergeRest, typeof(WallRefresh), 1, "whose run it is (update procedure)"),
+        Excluded(MergeRest, typeof(WallUpdateSession), 2, "whose update it is (update procedure)"),
+        Excluded(MergeRest, typeof(WallCapture), 1, "whose capture it is (unpublished capture workflow)"),
+        Excluded(Merge, typeof(User), 2, "a no-op row lock on User.HealthSyncSince, taken in Health writes' order, and User.SessionsEndedAt: the owner's own sessions, not among UserProfileFeedMapper's columns"),
         Excluded(Merge, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Merge, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
         Excluded(Merge, typeof(ApiKey), 1, "credentials; no wall view shows them"),
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
+        Excluded("Services/SignOutEverywhereService.cs", typeof(User), 1, "User.SessionsEndedAt only: when the owner ended their browser sessions, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),
+        Excluded("Public/PublicWallNoticeService.cs", typeof(User), 2, "the two moments of the notice about public walls: the person's own, not among UserProfileFeedMapper's columns and not a feed event"),
     ];
 
     // Health times and ratings are read by their owner only (the wall leaderboard leaves Health times out), and no feed row carries them.
@@ -176,7 +187,7 @@ internal static class FeedBulkSites
         Excluded("Runners/GpuJobQueue.Scan.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Capture/Scan/Processing/ScanResultImporter.Failure.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Preview.cs", typeof(GpuJob), 2, GpuQueue),
-        Excluded("Runners/GpuJobQueue.PreviewInstall.cs", typeof(GpuJob), 2, GpuQueue),
+        Excluded("Runners/GpuJobQueue.PreviewInstall.cs", typeof(GpuJob), 3, GpuQueue),
         Excluded("Runners/GpuJobQueue.Reattach.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Release.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Report.cs", typeof(GpuJob), 1, GpuQueue),

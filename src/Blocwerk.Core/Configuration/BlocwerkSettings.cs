@@ -48,6 +48,12 @@ public class BlocwerkSettings
     public SmtpSettings Smtp { get; private set; } = new();
 
     /// <summary>
+    /// Where the e-mail about a new request for a gym goes: env <c>GYMS__REQUESTEMAIL</c>, by default the operator's
+    /// address. Set but empty sends none.
+    /// </summary>
+    public string GymRequestEmail { get; private set; } = BlocwerkContact.Email;
+
+    /// <summary>
     /// The wall-geometry compute worker (solve + textures for glyph walls): env
     /// <c>GEOMETRYSERVICE__URL</c> / <c>GEOMETRYSERVICE__APIKEY</c>. Empty URL = in-app capture is off.
     /// </summary>
@@ -241,6 +247,8 @@ public class BlocwerkSettings
             Security = ParseSmtpSecurity(
                 section["Smtp:Security"] ?? Environment.GetEnvironmentVariable("SMTP__SECURITY")),
         };
+
+        GymRequestEmail = section["Gyms:RequestEmail"] ?? Environment.GetEnvironmentVariable("GYMS__REQUESTEMAIL") ?? BlocwerkContact.Email;
 
         // A textures job over 200 full-size photos runs well past the old 30 min (wall-geometry: TEXTURES_TIMEOUT_S 45 min).
         GeometryService = ComputeServiceSettings.Bind(section, "GeometryService", "GEOMETRYSERVICE", TimeSpan.FromMinutes(60));

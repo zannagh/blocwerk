@@ -63,6 +63,7 @@ public interface ISessionService
     Task<SessionEdit> KeepSessionAsync(Guid sessionId, Guid? gymId = null);
 }
 
+/// <summary>Starts, changes and ends the climbing sessions of the acting user.</summary>
 public partial class SessionService : ISessionService
 {
     /// <summary>The refusal of a <c>clientRequestId</c> the caller already used for another session: in another place, or one added afterwards.</summary>
