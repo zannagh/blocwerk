@@ -26,6 +26,7 @@ public partial class GymSettings
     private string? error;
     private string? done;
     private bool busy;
+    private int tries;
     private bool loading = true;
 
     /// <summary>Gets or sets the gym of the route.</summary>
@@ -129,9 +130,13 @@ public partial class GymSettings
             await change();
             done = said;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        catch (Exception ex) when (ex is UserFacingException or KioskRestrictedException)
         {
             error = ex.Message;
+        }
+        catch (InvalidOperationException ex) when (ex.Message is GymService.NotFoundMessage or GymService.MemberNotFoundMessage)
+        {
+            error = "They don't help run this gym any more.";
         }
         catch (UnauthorizedAccessException)
         {
@@ -140,6 +145,7 @@ public partial class GymSettings
         finally
         {
             await LoadAsync();
+            tries++;
             busy = false;
         }
     }

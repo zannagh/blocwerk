@@ -60,7 +60,8 @@
                     }
                     else if (Admin)
                     {
-                        <select class="role-select" aria-label="@($"Role of {member.Name}")" value="@member.Role" disabled="@busy"
+                        @* A new element after each try: a refused change would otherwise leave the browser on what was picked. *@
+                        <select @key="(member.UserId, tries)" class="role-select" aria-label="@($"Role of {member.Name}")" value="@member.Role" disabled="@busy"
                                 @onchange="e => SetRoleAsync(member, e.Value?.ToString())">
                             <option value="@GymRole.Moderator">Moderator</option>
                             <option value="@GymRole.Admin">Admin</option>
