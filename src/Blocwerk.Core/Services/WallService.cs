@@ -42,6 +42,7 @@ public partial class WallService : IWallService
     private readonly IChangeJournal? _changeJournal;
     private readonly IHoldEnrichmentService? holdEnrichment;
     private readonly IHoldRefinementQueue? refinementQueue;
+    private readonly IBetaVideoStorage? clipStorage;
 
     /// <summary>Creates the service.</summary>
     /// <remarks>
@@ -63,8 +64,10 @@ public partial class WallService : IWallService
         IHoldRefinementQueue? refinementQueue = null,
         WallCreationOptions? creationOptions = null, HoldSearchJobs? searchJobs = null,
         Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null,
-        Access.PublicWallsSwitch? publicWalls = null)
+        Access.PublicWallsSwitch? publicWalls = null,
+        IBetaVideoStorage? clipStorage = null)
     {
+        this.clipStorage = clipStorage;
         this.publicWalls = publicWalls ?? Access.PublicWallsSwitch.Off;
         jobs = searchJobs;
         scopes = scopeFactory;
@@ -435,7 +438,7 @@ public partial class WallService : IWallService
             }
 
             db.Walls.Remove(wall);
-            await db.SaveChangesAsync();
+            await ClipsOfDeletedBoulders.SaveAsync(db, clipStorage, _logger);
             _logger.LogInformation("Wall {WallId} deleted by {UserId}", wallId, user.Id);
         }
         catch (Exception ex)
