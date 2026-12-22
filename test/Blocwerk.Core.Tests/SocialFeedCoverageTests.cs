@@ -23,7 +23,7 @@ public sealed class SocialFeedCoverageTests
         var mapped = new FeedMapperRegistry(FeedMappers.Create()).MappedTypes;
         Type[] social =
         [
-            typeof(BoulderComment), typeof(BetaVideo), typeof(Attempt), typeof(BoulderRating), typeof(GradeProposal),
+            typeof(BoulderComment), typeof(BetaVideo), typeof(Attempt), typeof(BoulderRating), typeof(GradeProposal), typeof(GradeVote),
             typeof(BoulderFavorite), typeof(WallImage), typeof(ActivityLogEntry), typeof(WallGeometryModel), typeof(User),
         ];
 

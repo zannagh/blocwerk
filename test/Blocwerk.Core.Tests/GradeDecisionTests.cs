@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Tests;
 
 /// <summary>
 /// A boulder's setters decide on its grade, nobody else; the wall's admins only when no setter is left, and never on their
-/// own proposal. The deciders hear of a proposal once per opinion, and setters of a person's first send only.
+/// own proposal. The deciders hear of every new opinion (the notice itself goes out once a day), and setters of a person's first send only.
 /// </summary>
 public sealed class GradeDecisionTests
 {
@@ -177,6 +177,9 @@ public sealed class GradeDecisionTests
         var climber = await h.AddMemberAsync("climber", WallRole.Member);
         h.ActingUser = setter;
         var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "Slab King", "6B", [new BoulderHoldInput(holds[0].Id)]);
+        await using var db = h.CreateContext();
+        db.Attempts.AddRange(new[] { climber, h.Owner }.Select(u => new Attempt { BoulderId = boulder.Id, UserId = u.Id, Type = AttemptType.Attempt }));
+        await db.SaveChangesAsync();
         return (boulder.Id, setter, climber);
     }
 

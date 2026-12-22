@@ -4,7 +4,8 @@
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// Which ascents the setters were told about in the last day, so a climb deleted and logged again is not announced twice.
+/// Which ascents (and, in a memory of their own, grade votes) the setters were told about in the last day, so a climb
+/// deleted and logged again is not announced twice, nor a vote changed back and forth.
 /// Only in memory: after a restart such a climb may be announced once more. A repeat that is still stored is held back by
 /// the stored attempts (<see cref="AttemptService"/>), restart or not.
 /// </summary>
