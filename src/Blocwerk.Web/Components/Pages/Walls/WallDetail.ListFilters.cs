@@ -18,8 +18,8 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// <para>
 /// Filters: remembered per user and wall in <see cref="BoulderListFilterCookie"/>. The prerender pass shows "Loading..."
 /// and no list, so the cookie is read in the interactive pass alongside the wall and applied before the boulders are
-/// loaded: any of the loads beside them may render the page as soon as they are there. Not on a share link or a kiosk tablet: the one is someone else's view, the other a shared device
-/// whose next climber should not inherit the last one's filters.
+/// loaded: any of the loads beside them may render the page as soon as they are there. Not on a share link or a kiosk
+/// tablet: the one is someone else's view, the other a shared device whose next climber should not inherit the last one's filters.
 /// </para>
 /// </summary>
 public partial class WallDetail
