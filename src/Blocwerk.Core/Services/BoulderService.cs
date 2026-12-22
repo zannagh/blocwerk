@@ -1579,11 +1579,6 @@ public partial class BoulderService : IBoulderService
 
     private static void EnsureLapGrades(string? grade, IReadOnlyList<string?>? lapGrades)
     {
-        foreach (var lapGrade in lapGrades ?? [])
-        {
-            EnsureNotInBetween(GradeScale.Spelling(lapGrade));
-        }
-
         if (LapGrades.Error(grade, lapGrades) is { } error)
         {
             throw new UserFacingException(error);
