@@ -40,7 +40,7 @@ public sealed class WallAccessRequestUnblockTests
         var kim = await BlockedAsync(h, "kim");
         await using (var db = h.CreateContext())
         {
-            // As after a merge of two accounts that were both blocked.
+            // As when an account with an open request takes over a blocked one, and that request is then blocked too.
             db.WallAccessRequests.AddRange(new[] { h.WallId, other }.Select(wall => new WallAccessRequest
             {
                 WallId = wall, UserId = sam.Id, Status = AccessRequestStatus.Blocked, CreatedAt = Start.AddDays(-9), DecidedAt = Start.AddDays(-8),
