@@ -55,6 +55,21 @@ public class LookOverListingTests
     }
 
     [Fact]
+    public void AddAll_LeavesOutWhatIsOnAMarkerOfTheNewPhoto_AndSaysHowMany()
+    {
+        LookOverFindingView Left(string reason, double confidence) =>
+            View(LookOverFindingKind.DiscardedDetection) with { DiscardReason = reason, Confidence = confidence, Overlap = 0 };
+        var (unchanged, formerMarker) = (Left("UnchangedSinceOldPhoto", 0.95), Left("OnMarker", 0.97));
+        var listing = new LookOverListing();
+        listing.Take([unchanged, formerMarker, Left("OnMarkerInNewPhoto", 0.98), Left("OnMarkerInNewPhoto", 0.99), Left("OnMarkerInNewPhoto", 0.5)]);
+
+        Assert.Equal(new HashSet<Guid> { unchanged.Id, formerMarker.Id }, listing.LikelyMissedIds().ToHashSet());
+        Assert.Equal(2, listing.SureOnMarker());
+        Assert.Contains("2 on markers are skipped", LookOverCopy.AddAllQuestion(2, listing.SureOnMarker()), StringComparison.Ordinal);
+        Assert.Null(LookOverCopy.OnMarkerSkipped(0));
+    }
+
+    [Fact]
     public void TheBulkAnswer_CountsItsTwoScopes_FromWhatIsOpenNow()
     {
         var listing = new LookOverListing();

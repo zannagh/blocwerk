@@ -70,7 +70,8 @@ internal static class ContentReportTargets
         }
 
         var onWall = await db.WallMembers.IgnoreQueryFilters().AnyAsync(m => m.WallId == wall && m.UserId == userId, ct)
-                     || await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wall && w.OwnerId == userId, ct);
+                     || await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wall && w.OwnerId == userId, ct)
+                     || await Access.GymWallAccess.RoleAsync(db, wall, userId, ct) is not null;
         var person = onWall
             ? await db.Users.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct)
             : null;

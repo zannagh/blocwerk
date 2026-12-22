@@ -6,9 +6,10 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Core.Gyms;
 
 /// <summary>
-/// Public gyms: an app admin adds one; its admins maintain it and name admins and moderators, and everybody reads the
-/// others. App admins hand a gym over, hide it or delete it. Every write, and the maintainers' list, refuses a caller
-/// who is not signed in or is suspended with <see cref="UnauthorizedAccessException"/>. The reads (one gym, the list,
+/// Public gyms: an app admin adds one; its admins maintain it, and everybody reads the others (who else runs a gym is
+/// invited: <see cref="IGymInvitationService"/>). App admins hand a gym over, hide it or delete it. Every write, and
+/// the maintainers' list, refuses a caller who is not signed in or is suspended with
+/// <see cref="UnauthorizedAccessException"/>. The reads (one gym, the list,
 /// the search, a gym's walls) are public data while the installation's public walls are switched on: nobody signed in
 /// reads what is not hidden and, of the walls, the public ones, and a suspended or deleted account reads exactly that,
 /// as nobody, never through its own roles. With public walls switched off both are refused. A gym the caller cannot
@@ -46,14 +47,18 @@ public interface IGymService
     /// <summary>The gym's admins and moderators; for them only.</summary>
     Task<IReadOnlyList<GymMemberView>> MembersAsync(Guid gymId, CancellationToken ct = default);
 
-    /// <summary>Makes a person an admin or a moderator, or changes their role; admins only, never for the owner.</summary>
+    /// <summary>
+    /// Changes the role of somebody who maintains the gym already; admins only, never for the owner. Nobody new is named
+    /// here (<see cref="IGymInvitationService"/>).
+    /// </summary>
     Task SetMemberAsync(Guid gymId, Guid userId, GymRole role, CancellationToken ct = default);
 
     /// <summary>Takes a person's role away; admins, or the person themselves. The owner cannot be removed.</summary>
     Task RemoveMemberAsync(Guid gymId, Guid userId, CancellationToken ct = default);
 
     /// <summary>Hands the gym to <paramref name="newOwnerId"/>, with an audit entry; app admins only. The former owner stays an admin.</summary>
-    Task HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default);
+    /// <returns>False when they own it already: nothing changed.</returns>
+    Task<bool> HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default);
 
     /// <summary>Hides the gym or shows it again, with an audit entry; app admins only.</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);

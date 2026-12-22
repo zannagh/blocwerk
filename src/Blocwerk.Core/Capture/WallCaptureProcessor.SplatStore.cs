@@ -68,8 +68,9 @@ public sealed partial class WallCaptureProcessor
     /// Makes <paramref name="row"/> the model's view (the old one and its files go), unless <paramref name="guard"/> (run
     /// under the lock) says no: then the row's files are deleted and false returned. They are deleted too when the swap throws
     /// before the commit is attempted; once it is, they stay (the row may be live, and an orphan is swept later).
+    /// <paramref name="undo"/> takes back what the guard claimed, in that same case: the view was not replaced.
     /// </summary>
-    private async Task<bool> SwapViewAsync(WallGeometrySplat row, Func<Task<bool>>? guard, CancellationToken ct)
+    private async Task<bool> SwapViewAsync(WallGeometrySplat row, Func<Task<bool>>? guard, CancellationToken ct, Func<Task>? undo = null)
     {
         await ViewSwapLock.WaitAsync(ct);
         try
@@ -90,6 +91,11 @@ public sealed partial class WallCaptureProcessor
             {
                 // Nothing names the new files: without this they stay until the orphan sweep.
                 DeleteNewViewFiles(row);
+                if (undo is not null)
+                {
+                    await UndoQuietlyAsync(undo, row.GeometryModelId);
+                }
+
                 throw;
             }
 
@@ -107,6 +113,19 @@ public sealed partial class WallCaptureProcessor
             "Stored the photo-real view of model {ModelId} ({Bytes} bytes, alignment residual {Residual})",
             row.GeometryModelId, row.SizeBytes, CaptureSplatDocuments.ResidualText(row.FrameJson));
         return true;
+    }
+
+    // The store's own failure is the one to report: a failed undo is logged and the first exception goes on.
+    private async Task UndoQuietlyAsync(Func<Task> undo, Guid modelId)
+    {
+        try
+        {
+            await undo();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not take back the claim on the view of model {ModelId} after its store failed", modelId);
+        }
     }
 
     private void DeleteNewViewFiles(WallGeometrySplat row)

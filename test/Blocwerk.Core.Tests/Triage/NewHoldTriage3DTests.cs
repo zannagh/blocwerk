@@ -28,7 +28,7 @@ public class NewHoldTriage3DTests
 
         Assert.Equal(NewHoldDiscardReason.KnownHoldIn3D, result[Known]);
         Assert.Equal(NewHoldDiscardReason.OffWallIn3D, result[OffWall]);
-        Assert.Equal(NewHoldDiscardReason.OnMarker, result[OnMarker]);
+        Assert.Equal(NewHoldDiscardReason.OnMarkerInNewPhoto, result[OnMarker]);
         Assert.False(result.ContainsKey(Seen));
         Assert.False(result.ContainsKey(Plain));
     }

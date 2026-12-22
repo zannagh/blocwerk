@@ -52,7 +52,7 @@ public class ManifestAudienceTests
     {
         using var f = new ManifestFixture();
         var s = await f.SeedAsync();
-        var expected = Everything(s).Where(sha => sha != s.DraftVideoThumbnail).Order().ToList();
+        var expected = Everything(s).Where(sha => sha != s.DraftVideoThumbnail && sha != s.WallPhoto).Order().ToList();
 
         f.Assets.Caller = null;
         var anonymous = await f.GetAsync(AssetRouteFixture.ShareToken);
@@ -72,7 +72,7 @@ public class ManifestAudienceTests
 
         var manifest = await f.GetAsync();
 
-        Assert.Equal(Everything(s).Where(sha => sha != s.VideoThumbnail && sha != s.DraftVideoThumbnail).Order(), Shas(manifest).Order());
+        Assert.Equal(Everything(s).Where(sha => sha != s.VideoThumbnail && sha != s.DraftVideoThumbnail && sha != s.WallPhoto).Order(), Shas(manifest).Order());
         Assert.DoesNotContain(manifest!.Assets, a => a.Kind == ManifestAssetKinds.VideoThumbnail);
         await AssertAllFetchableAsync(f, manifest);
     }

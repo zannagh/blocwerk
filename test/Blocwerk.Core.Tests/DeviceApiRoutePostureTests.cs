@@ -159,6 +159,8 @@ public sealed class DeviceApiRoutePostureTests
         ("DELETE", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/redetect/{planId:guid}"),
         ("GET", "api/v1/me/security"),
         ("POST", "api/v1/me/terms"),
+        ("GET", "api/v1/me/public-wall-notice"),
+        ("POST", "api/v1/me/public-wall-notice/seen"),
         ("GET", "api/v1/me/wall-training"),
         ("POST", "api/v1/me/wall-training/projects"),
         ("GET", "api/v1/me/wall-training/projects/{projectId:guid}"),

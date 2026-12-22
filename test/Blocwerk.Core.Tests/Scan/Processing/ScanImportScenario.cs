@@ -96,6 +96,13 @@ internal sealed class ScanImportScenario : IDisposable
         return File.OpenRead(zip.Write(Path.Combine(storeDir, "uploads", $"{Guid.NewGuid():N}.zip")));
     }
 
+    /// <summary>Makes the job one from before the numbered photo names: its files name the photo as uploaded.</summary>
+    public void NameThePhotoAsUploaded()
+    {
+        Job = Job with { Photos = [new ScanJobPhoto(Photo, "IMG_A", 0, 0)] };
+        new ScanJobFiles(Files).Keep(Job);
+    }
+
     public async Task<GpuJob> JobAsync()
     {
         await using var db = Harness.CreateContext();

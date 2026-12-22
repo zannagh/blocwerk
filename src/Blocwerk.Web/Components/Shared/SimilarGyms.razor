@@ -1,0 +1,33 @@
+@using Blocwerk.Core.Gyms
+@* The gyms with a similar name in the same town, shown before one is added or suggested. *@
+<section class="gym-similar" aria-label="Similar gyms">
+    @if (Gyms.Count == 0)
+    {
+        <p class="form-hint">No gym with a similar name in @Town yet.</p>
+    }
+    else
+    {
+        <h2>Is it one of these?</h2>
+        <div class="wall-cards">
+            @foreach (var gym in Gyms)
+            {
+                <a href="/gyms/@gym.Id" class="wall-card gym-card">
+                    <div class="wall-card-info">
+                        <h3>@gym.Name</h3>
+                        <span class="member-count">@gym.Address</span>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>The gyms found.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<GymView> Gyms { get; set; } = [];
+
+    /// <summary>The town they were looked for in.</summary>
+    [Parameter, EditorRequired]
+    public string Town { get; set; } = string.Empty;
+}

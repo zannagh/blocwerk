@@ -5319,6 +5319,23 @@
         },
         "type": "object"
       },
+      "PublicWallNoticeSeenRequest": {
+        "description": "The person has read the notice.",
+        "properties": {
+          "asOf": {
+            "description": "The `asOf` of the notice they read.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "asOf"
+        ],
+        "type": "object"
+      },
       "RedetectEarlier": {
         "description": "An earlier answer about a spot. It is shown on the card; it is not taken as the truth.",
         "properties": {
@@ -6147,14 +6164,14 @@
             ]
           },
           "settersAgreed": {
-            "description": "Checklist, needed to go public: the setters know; a setter is named only if their own account allows it.",
+            "description": "Checklist, needed to go public: the members know; they are named only if their own account allows it, and everyone else appears on the web under a made-up name with the text of their comments.",
             "type": [
               "null",
               "boolean"
             ]
           },
           "visitorsSeeTheWall": {
-            "description": "Checklist, needed to go public: anyone can read the wall's name, photos, holds and published boulders without an account.",
+            "description": "Checklist, needed to go public: anyone can read the wall's name, photos, holds and published boulders without an account, and on the web also the comments and what people set and climbed.",
             "type": [
               "null",
               "boolean"
@@ -6653,6 +6670,16 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
+              "integer",
+              "string"
+            ]
+          },
+          "leftOutDetections": {
+            "default": 0,
+            "description": "Detections the updates left out of the live photos and nobody answered, whether they are asked about or not.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
               "integer",
               "string"
             ]
@@ -8150,7 +8177,7 @@
             "description": "OK"
           }
         },
-        "summary": "Makes a person an admin or a moderator of the gym, or changes their role; admins only.",
+        "summary": "Changes the role of one of the gym's maintainers; admins only. Somebody new accepts an invitation first.",
         "tags": [
           "DeviceGyms"
         ]
@@ -9829,6 +9856,58 @@
         "summary": "Removes the project mark.",
         "tags": [
           "MeBoulderMarks"
+        ]
+      }
+    },
+    "/api/v1/me/public-wall-notice": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The notice to show, or 204 when there is nothing to tell.",
+        "tags": [
+          "MePublicWallNotice"
+        ]
+      }
+    },
+    "/api/v1/me/public-wall-notice/seen": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicWallNoticeSeenRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicWallNoticeSeenRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicWallNoticeSeenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Marks the notice as seen, once the person has closed it. 204, also when there was none.",
+        "tags": [
+          "MePublicWallNotice"
         ]
       }
     },
@@ -22251,6 +22330,9 @@
     },
     {
       "name": "MeProfile"
+    },
+    {
+      "name": "MePublicWallNotice"
     },
     {
       "name": "MeSecurity"

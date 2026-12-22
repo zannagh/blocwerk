@@ -17,16 +17,14 @@ namespace Blocwerk.Core.Tests;
 public sealed class PublicAssetTests
 {
     [Fact]
-    public async Task OnAPublicWall_AnAnonymousReader_GetsTheLivePanelPhotoAndTheWallPhoto()
+    public async Task OnAPublicWall_AnAnonymousReader_GetsTheLivePanelPhoto()
     {
         using var f = await PublicFixtureAsync();
 
-        foreach (var sha in new[] { f.Seeded.Panel, f.Seeded.WallPhoto })
-        {
-            var asset = await f.Resolver().ResolveAsync(f.Harness.WallId, sha, null, default);
-            Assert.NotNull(asset);
-            Assert.True(asset.ListedForPublic, sha);
-        }
+        var asset = await f.Resolver().ResolveAsync(f.Harness.WallId, f.Seeded.Panel, null, default);
+
+        Assert.NotNull(asset);
+        Assert.True(asset.ListedForPublic);
     }
 
     [Fact]
@@ -113,10 +111,9 @@ public sealed class PublicAssetTests
         var sha = AssetRouteFixture.Hex(stored);
         await using (var db = f.Harness.CreateContext())
         {
-            await db.Walls.Where(w => w.Id == f.Harness.WallId).ExecuteUpdateAsync(s => s
-                .SetProperty(w => w.Photo, stored)
-                .SetProperty(w => w.PhotoSha256, ContentHash.Of(stored))
-                .SetProperty(w => w.PhotoContentType, "image/jpeg"));
+            await db.WallPanels.Where(p => p.Id == f.Seeded.PanelId).ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.Photo, stored)
+                .SetProperty(p => p.PhotoSha256, ContentHash.Of(stored)));
         }
 
         var anonymous = await f.GetAsync(f.Harness.WallId, sha);
@@ -143,10 +140,9 @@ public sealed class PublicAssetTests
         var sha = AssetRouteFixture.Hex(stored);
         await using (var db = f.Harness.CreateContext())
         {
-            await db.Walls.Where(w => w.Id == f.Harness.WallId).ExecuteUpdateAsync(s => s
-                .SetProperty(w => w.Photo, stored)
-                .SetProperty(w => w.PhotoSha256, ContentHash.Of(stored))
-                .SetProperty(w => w.PhotoContentType, "image/jpeg"));
+            await db.WallPanels.Where(p => p.Id == f.Seeded.PanelId).ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.Photo, stored)
+                .SetProperty(p => p.PhotoSha256, ContentHash.Of(stored)));
         }
 
         var wall = f.Harness.WallId;
@@ -195,10 +191,9 @@ public sealed class PublicAssetTests
         var sha = AssetRouteFixture.Hex(stored);
         await using (var db = f.Harness.CreateContext())
         {
-            await db.Walls.Where(w => w.Id == f.Harness.WallId).ExecuteUpdateAsync(s => s
-                .SetProperty(w => w.Photo, stored)
-                .SetProperty(w => w.PhotoSha256, ContentHash.Of(stored))
-                .SetProperty(w => w.PhotoContentType, "image/jpeg"));
+            await db.WallPanels.Where(p => p.Id == f.Seeded.PanelId).ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.Photo, stored)
+                .SetProperty(p => p.PhotoSha256, ContentHash.Of(stored)));
         }
 
         var head = await f.GetAsync(f.Harness.WallId, sha, width: 640, method: "HEAD");
