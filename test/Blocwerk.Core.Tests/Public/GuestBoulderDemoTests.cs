@@ -62,7 +62,7 @@ public sealed partial class GuestBoulderDemoTests
         foreach (var secret in new[]
                  {
                      w.Hidden.DisplayName, w.Hidden.Id.ToString(), w.Sharing.Id.ToString(), h.Owner.Id.ToString(), "secret-comment",
-                     hiddenClip.ToString(), "logged an attempt", "rating", "Log at a specific time", "Propose different grade",
+                     hiddenClip.ToString(), "logged an attempt", "rating", "Log at a specific time", "Felt like",
                      "/profile/", "/api/users/", "comment-time", "public-comment-skeleton", "delete-btn",
                  })
         {

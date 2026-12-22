@@ -1,0 +1,148 @@
+@using Blocwerk.Core.Abstractions
+@using Blocwerk.Core.Grades
+@inject IGradeVoteService Votes
+@inject ICurrentUserService CurrentUser
+@inject ILogger<GradeVotes> Logger
+
+@* What the boulder felt like: one's own vote after a log, what others say while the setters have not decided, and
+   their two buttons. Nothing of it for anybody who is no member. *@
+@if (_refusal is not null || _blocks.Any(b => b.CanVote || b.Leading is not null))
+{
+    <div class="grade-votes">
+        @foreach (var block in _blocks)
+        {
+            @if (block.Leading is { } leading)
+            {
+                <section class="grade-dispute">
+                    <h2>@Heading(block)</h2>
+                    <GradeVoteBars Block="block" />
+                    @if (block.SetLabel is not null)
+                    {
+                        <p class="dispute-note">The dashed line is the setter's grade.</p>
+                    }
+                    else
+                    {
+                        <p class="dispute-note">This boulder has no grade yet.</p>
+                    }
+                    @if (block.CanDecide)
+                    {
+                        <div class="dispute-actions">
+                            <button type="button" class="proposal-btn accept" disabled="@_busy" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
+                            <button type="button" class="proposal-btn reject" disabled="@_busy" @onclick="() => DecideAsync(block, null)">@(block.SetLabel is { } set ? $"Keep {set}" : "Leave it without")</button>
+                        </div>
+                    }
+                </section>
+            }
+            @if (block.CanVote)
+            {
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="_busy" OnPick="grade => VoteAsync(block, grade)" />
+            }
+        }
+        @if (_refusal is not null)
+        {
+            <p class="vote-refusal" role="status">@_refusal</p>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The boulder.</summary>
+    [Parameter, EditorRequired] public Guid BoulderId { get; set; }
+
+    /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
+    [Parameter] public bool InBetween { get; set; }
+
+    /// <summary>Raised after the setters decided, with the grade as it is now.</summary>
+    [Parameter] public EventCallback<GradeVoteBlock> OnDecided { get; set; }
+
+    private IReadOnlyList<GradeVoteBlock> _blocks = [];
+    private Guid _loaded;
+    private bool _useFont = true;
+    private bool _busy;
+    private string? _refusal;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded != BoulderId)
+        {
+            (_loaded, _blocks, _refusal) = (BoulderId, [], null);
+            await ReadAsync();
+        }
+    }
+
+    /// <summary>Reads the votes again: after a log, or when somebody else voted.</summary>
+    public async Task ReloadAsync()
+    {
+        await ReadAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private static string Heading(GradeVoteBlock block) =>
+        block.Lap == 1 ? "Grade votes" : $"Grade votes for {block.Lap} laps";
+
+    // On the V scale 5+ and 6A are both V2: then only the Font grade says what would change.
+    private static string MoveText(GradeVoteBlock block, GradeLabel to) =>
+        $"{(block.SetLabel is null ? "Make it" : "Move to")} {(to.Label == block.SetLabel ? to.Grade : to.Label)}";
+
+    private Task VoteAsync(GradeVoteBlock block, string? grade) => SaveAsync(() => grade is null
+        ? Votes.WithdrawAsync(BoulderId, block.Lap)
+        : Votes.CastAsync(BoulderId, block.Lap, grade, new GradeSeen(block.SetGrade)));
+
+    private Task DecideAsync(GradeVoteBlock block, string? moveTo) => SaveAsync(async () =>
+    {
+        var seen = new GradeSeen(block.SetGrade, block.Votes.ToDictionary(v => v.Grade, v => v.Count));
+        await Votes.DecideAsync(BoulderId, new GradeDecision(moveTo, block.Lap, seen));
+        await ReadAsync();
+        if (_blocks.FirstOrDefault(b => b.Lap == block.Lap) is { } now)
+        {
+            await OnDecided.InvokeAsync(now);
+        }
+    });
+
+    private async Task SaveAsync(Func<Task> save)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        (_busy, _refusal) = (true, null);
+        try
+        {
+            await save();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or UserFacingException)
+        {
+            _refusal = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "A grade vote on boulder {BoulderId} could not be saved", BoulderId);
+            _refusal = "That could not be saved. Try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        var boulderId = BoulderId;
+        try
+        {
+            var blocks = await Votes.GetAsync(boulderId);
+            var useFont = blocks.Count == 0 || (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+            if (boulderId == BoulderId)
+            {
+                (_blocks, _useFont) = (blocks, useFont);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The grade votes of boulder {BoulderId} could not be read", boulderId);
+        }
+    }
+}

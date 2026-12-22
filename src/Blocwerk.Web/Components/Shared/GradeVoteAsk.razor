@@ -1,0 +1,84 @@
+@using Blocwerk.Core.Grades
+@using Blocwerk.Core.Helpers
+
+@if (Block.Mine is { } mine && !_changing)
+{
+    <p class="vote-said">
+        <span>@(mine.Label == Block.SetLabel ? $"Your vote: {mine.Label}, felt right" : $"Your vote: {mine.Label}")@Laps</span>
+        <button type="button" class="vote-link" @onclick="() => _changing = true">Change</button>
+    </p>
+}
+else
+{
+    <div class="vote-ask">
+        <div class="vote-head">
+            <span class="vote-title">@(Block.SetLabel is null ? "Which grade?" : "Felt like…")@Laps</span>
+            @if (Block.SetGrade is { } set)
+            {
+                <button type="button" class="vote-right" disabled="@Busy" @onclick="() => PickAsync(set)">Felt right!</button>
+            }
+        </div>
+        <div class="vote-choices">
+            @if (Block.Below is { } below)
+            {
+                <button type="button" class="vote-choice" disabled="@Busy" @onclick="() => PickAsync(below.Grade)">@below.Label</button>
+            }
+            <select class="vote-choice" aria-label="Another grade" disabled="@Busy" @onchange="e => PickAsync(e.Value as string)">
+                <option value="">Other</option>
+                @foreach (var grade in GradeScale.Offered(UseFont, InBetween))
+                {
+                    <option value="@grade">@grade</option>
+                }
+            </select>
+            @if (Block.Above is { } above)
+            {
+                <button type="button" class="vote-choice" disabled="@Busy" @onclick="() => PickAsync(above.Grade)">@above.Label</button>
+            }
+        </div>
+        @if (Block.Mine is not null)
+        {
+            <div class="vote-foot">
+                <button type="button" class="vote-link" disabled="@Busy" @onclick="TakeBackAsync">Take my vote back</button>
+                <button type="button" class="vote-link" @onclick="() => _changing = false">Cancel</button>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The votes on one grade.</summary>
+    [Parameter, EditorRequired] public GradeVoteBlock Block { get; set; } = default!;
+
+    /// <summary>Whether the reader's scale is Font.</summary>
+    [Parameter] public bool UseFont { get; set; } = true;
+
+    /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
+    [Parameter] public bool InBetween { get; set; }
+
+    /// <summary>Whether something is being saved.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Raised with the grade picked, or null to take the vote back.</summary>
+    [Parameter] public EventCallback<string?> OnPick { get; set; }
+
+    private bool _changing;
+
+    private string Laps => Block.Lap == 1 ? string.Empty : $" ({Block.Lap} laps)";
+
+    private async Task PickAsync(string? grade)
+    {
+        if (string.IsNullOrEmpty(grade))
+        {
+            return;
+        }
+
+        _changing = false;
+        await OnPick.InvokeAsync(grade);
+    }
+
+    private async Task TakeBackAsync()
+    {
+        _changing = false;
+        await OnPick.InvokeAsync(null);
+    }
+}
