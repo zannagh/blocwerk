@@ -113,7 +113,8 @@ public sealed partial class GymSprayWallTests
 
         await SubmitAsync(page);
         await walls.Received(1).CreateFromFormAsync(
-            Arg.Any<Guid>(), "Spray", Arg.Any<string?>(), 0, null, null, true, Arg.Any<CancellationToken>(), new GymWallPlacement(gymId, Confirmed));
+            Arg.Any<Guid>(), Arg.Is("Spray"), Arg.Any<string?>(), Arg.Is(0), Arg.Is<byte[]?>(b => b == null), Arg.Is<string?>(c => c == null), Arg.Is(true),
+            Arg.Any<CancellationToken>(), Arg.Is(new GymWallPlacement(gymId, Confirmed)));
     }
 
     [Fact]
