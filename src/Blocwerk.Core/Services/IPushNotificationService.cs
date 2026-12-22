@@ -29,8 +29,14 @@ public interface IPushNotificationService
     /// <summary>Notifies the boulder's setters + creator (except the actor) of a new comment.</summary>
     Task NotifyCommentAsync(Guid boulderId, Guid actorId);
 
-    /// <summary>Notifies the boulder's setters + creator (except the actor) of a send/flash.</summary>
+    /// <summary>
+    /// Notifies the boulder's setters + creator (except the actor) of a person's first send/flash. The same person and
+    /// boulder again within a day is not announced, so deleting and logging it again says nothing.
+    /// </summary>
     Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash);
+
+    /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
+    Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade);
 
     /// <summary>Notifies the boulder's setters + creator (except the actor) of a new beta video.</summary>
     Task NotifyBetaAsync(Guid boulderId, Guid actorId);

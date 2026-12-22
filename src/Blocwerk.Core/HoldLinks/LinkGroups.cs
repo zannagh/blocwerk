@@ -14,6 +14,7 @@ internal sealed class LinkGroups
     private readonly Dictionary<Guid, Guid> parent = [];
     private readonly Dictionary<Guid, HashSet<Guid>> panels = [];
 
+    /// <summary>Joins the linked holds into groups.</summary>
     /// <param name="panelOf">Every live hold's panel photo (hold id → panel id).</param>
     /// <param name="links">The wall's stored links.</param>
     public LinkGroups(IReadOnlyDictionary<Guid, Guid> panelOf, IEnumerable<(Guid A, Guid B)> links)

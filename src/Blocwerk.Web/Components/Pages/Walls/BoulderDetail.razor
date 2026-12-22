@@ -199,9 +199,8 @@ else
                                 OnConfirm="ConfirmReview" />
         }
 
-        @* Same rule again. On a Ghost boulder a creator-only accept/reject meant an open proposal
-           nobody in the installation could ever resolve. *@
-        @if (_activeProposal != null && CanManageBoulder)
+        @* The boulder's setters decide; the wall's admins only when none is left (GradeDeciders). *@
+        @if (_activeProposal != null && _decidesGrade)
         {
             <div class="bw-grade-proposal-notice creator">
                 <p><strong>@_activeProposal.ProposedBy.Name</strong> proposed changing the grade to <strong>@_activeProposal.ProposedGrade</strong></p>
@@ -492,7 +491,7 @@ else
             </div>
 
             @* Proposing stays exactly as the server has it (ProposeGradeAsync refuses only your OWN
-               boulder), so a setter or wall admin who did not create it can still propose. *@
+               boulder). For a co-setter it changes the grade at once. *@
             @if (!_isCreator)
             {
                 @if (_showGradeForm)
@@ -503,14 +502,14 @@ else
                                      InBetween="_boulder.Wall?.AllowInBetweenGrades == true" />
                         <div class="grade-propose-actions">
                             <button class="proposal-btn accept" @onclick="SubmitGradeProposal"
-                                    disabled="@(string.IsNullOrEmpty(_proposedGrade))">Propose</button>
+                                    disabled="@(string.IsNullOrEmpty(_proposedGrade))">@(_isSetter ? "Save" : "Propose")</button>
                             <button class="proposal-btn reject" @onclick="CancelGradeForm">Cancel</button>
                         </div>
                     </div>
                 }
                 else
                 {
-                    <button class="btn-propose-grade" @onclick="ShowGradeForm">Propose different grade</button>
+                    <button class="btn-propose-grade" @onclick="ShowGradeForm">@(_isSetter ? "Change the grade" : "Propose different grade")</button>
                 }
             }
         }
@@ -724,6 +723,13 @@ else
     private bool UsingMultiPanel => _boulder is not null && _livePanels.Count > 0;
 
     private GradeProposal? _activeProposal;
+
+    // Whether this viewer accepts or rejects it; asked of the server's own rule.
+    private bool _decidesGrade;
+
+    private async Task<bool> DecidesGradeAsync(GradeProposal? proposal) =>
+        proposal is not null && !ReadOnlyViewer && await BoulderService.CanDecideGradeAsync(proposal.BoulderId);
+
     private bool _showGradeForm;
     private string? _proposedGrade;
     private bool _isFavorite;
@@ -1394,6 +1400,7 @@ else
         await LoadWallHolds();
         await LoadPanelData();
         _activeProposal = await BoulderService.GetActiveProposalAsync(BoulderId);
+        _decidesGrade = await DecidesGradeAsync(_activeProposal);
 
         if (!_isAnonymous)
         {
@@ -1959,10 +1966,19 @@ else
             return;
         }
 
-        _activeProposal = await BoulderService.ProposeGradeAsync(BoulderId, _proposedGrade);
+        var saved = await BoulderService.ProposeGradeAsync(BoulderId, _proposedGrade);
+
+        // A setter's own is not a proposal: the boulder has the grade already.
+        _activeProposal = saved.IsResolved ? null : saved;
+        _decidesGrade = await DecidesGradeAsync(_activeProposal);
+        if (saved.IsResolved && _boulder != null)
+        {
+            _boulder.Grade = saved.ProposedGrade;
+        }
+
         _showGradeForm = false;
         SyncBoulderEditLease();
-        await ShowToast("Grade proposal submitted");
+        await ShowToast(saved.IsResolved ? "Grade updated" : "Grade proposal submitted");
     }, "Could not submit that proposal");
 
     private Task AcceptProposal() => Guard(async () =>
