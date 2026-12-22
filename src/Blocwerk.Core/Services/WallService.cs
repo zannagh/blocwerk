@@ -1302,6 +1302,11 @@ public partial class WallService : IWallService
 
             if (generation >= wall.CurrentGeneration)
             {
+                if (await CurrentWallPhoto.TagAsync(db, wallId) is { } current)
+                {
+                    return current;
+                }
+
                 return wall.Length == 0
                     ? null
                     : new WallPhotoTag(
@@ -2419,6 +2424,11 @@ public partial class WallService : IWallService
 
         if (generation >= wall.CurrentGeneration)
         {
+            if (await CurrentWallPhoto.ReadAsync(db, wallId) is { } current)
+            {
+                return current;
+            }
+
             return wall.Photo == null ? null : new WallPhoto(wall.Photo, wall.PhotoContentType);
         }
 

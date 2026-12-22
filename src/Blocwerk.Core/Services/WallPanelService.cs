@@ -436,6 +436,11 @@ public partial class WallPanelService : IWallPanelService
             throw new InvalidOperationException("Panel not found");
         }
 
+        if (panel.Photo is not null)
+        {
+            throw new InvalidOperationException("This photo is live on the wall and cannot be discarded.");
+        }
+
         using var stagedAudience = FeedAudienceScope.Begin(FeedAudience.Setters);
         using var feedScope = FeedScope.Begin(wallId, "panel-discard");
 
