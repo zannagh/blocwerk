@@ -46,8 +46,6 @@ public partial class GradeLogger
     [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
-    protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
-
     /// <summary>Saves one tap.</summary>
     internal Task LogAsync(GradeTick tick) => SaveAsync(async () =>
     {
@@ -58,6 +56,8 @@ public partial class GradeLogger
         unsaved = null;
         await OnLogged.InvokeAsync(last);
     });
+
+    protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
 
     private Task UndoAsync() => SaveAsync(async () =>
     {

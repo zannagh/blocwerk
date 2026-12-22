@@ -20,7 +20,8 @@ public partial class GymClimbs
     private string? error;
 
     /// <summary>Gets or sets the gym.</summary>
-    [Parameter, EditorRequired]
+    [Parameter]
+    [EditorRequired]
     public Guid GymId { get; set; }
 
     /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale, else on the V scale.</summary>
