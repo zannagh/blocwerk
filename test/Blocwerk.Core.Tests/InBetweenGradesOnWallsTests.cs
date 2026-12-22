@@ -1,12 +1,14 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
@@ -102,6 +104,30 @@ public sealed class InBetweenGradesOnWallsTests
         Assert.Equal(("6B+", null), await GradesAsync(h, boulder.Id));
         Assert.Null(Notice(await Queue(h).Revise(boulder.Id, Request("6C"))));
         Assert.Equal(("6C", null), await GradesAsync(h, boulder.Id));
+    }
+
+    /// <summary>The app and the offline client read the switch from the wall's document: members, share links and the public.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheWallDocument_SaysIt(bool allowed)
+    {
+        using var f = new DataDocumentFixture();
+        await f.SeedAsync();
+        await using (var db = f.Harness.CreateContext())
+        {
+            var wall = await db.Walls.FirstAsync(w => w.Id == f.WallId);
+            (wall.AllowInBetweenGrades, wall.IsPublic) = (allowed, true);
+            await db.SaveChangesAsync();
+        }
+
+        f.Caller = f.Member;
+        var member = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall);
+        f.Kiosk.IsKiosk.Returns(false);
+        f.Caller = null;
+        var visitor = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall);
+
+        Assert.Equal((allowed, allowed), (member.InBetweenGrades, visitor.InBetweenGrades));
     }
 
     private static OfflineBouldersController Queue(WallTestHarness h) => new(h.BoulderService, h.CurrentUser, h.WallHoldTypes);
