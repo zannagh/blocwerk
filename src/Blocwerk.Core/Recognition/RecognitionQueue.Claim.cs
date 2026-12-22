@@ -13,7 +13,8 @@ namespace Blocwerk.Core.Recognition;
 /// Claiming: a runner is offered the queued jobs of the kinds it advertises, whose memory fits its hello's
 /// <c>memoryBudgetMb</c>, of walls it may serve (<see cref="GpuJobQueue.Assignments"/>, <see cref="GpuJobQueue.Approvals"/>);
 /// interactive before background, oldest first. A job this runner already failed (<see cref="GpuJobFailedRunners"/>) is
-/// left to another online runner that could take it; with none, it tries again (the attempt budget still ends it). A
+/// left to another online runner that could take it; with none, it tries again (the attempt budget still ends it). The
+/// deployment runner serves every wall that did not opt out, and comes last (<see cref="TakenBeforeDeploymentAsync"/>). A
 /// runner holds at most one recognition claim at a time; after a restart it gets that one back (<see cref="ReattachAsync"/>).
 /// The instance runner is the exception: its processes share one row, so it holds one claim per claim token (per process),
 /// which is what lets several recognition replicas outline one photo together.
@@ -116,18 +117,25 @@ public sealed partial class RecognitionQueue
                  && (claimToken == null || j.ClaimToken == claimToken),
             ct);
 
-    /// <summary>Picks for <paramref name="runner"/>: the instance runner serves every wall, any other runner its own and approved ones.</summary>
+    /// <summary>
+    /// Picks for <paramref name="runner"/>: the instance runner serves every wall, the deployment runner every wall that did
+    /// not opt out, any other runner its own and approved ones.
+    /// </summary>
     private async Task<RecognitionJob?> PickAsync(BlocwerkDbContext db, GpuRunner runner, List<string> kinds, CancellationToken ct)
     {
         var anyWall = runner.Scope == RunnerScope.Instance;
+        var last = runner.Scope == RunnerScope.Deployment;
+        var served = GpuJobQueue.DeploymentServedWalls(db);
         var own = gpuQueue.Assignments(db).Where(rw => rw.RunnerId == runner.Id);
         var approved = gpuQueue.Approvals(db).Where(a => a.RunnerId == runner.Id);
         var budget = runner.MemoryBudgetMb ?? 0;
         var candidates = await db.RecognitionJobs.AsNoTracking()
             .Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind) && (j.RequiredMemoryMb ?? 0) <= budget
-                        && (anyWall || own.Any(rw => rw.WallId == j.WallId) || approved.Any(a => a.WallId == j.WallId)))
+                        && (anyWall || (last && served.Contains(j.WallId))
+                            || own.Any(rw => rw.WallId == j.WallId) || approved.Any(a => a.WallId == j.WallId)))
             .OrderBy(j => j.Lane).ThenBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
-        foreach (var job in candidates)
+        var before = last ? await TakenBeforeDeploymentAsync(db, candidates, ct) : [];
+        foreach (var job in candidates.Where(j => !before.Contains(j.Id)))
         {
             var failed = GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson);
             if (!failed.Contains(runner.Id) || !await AnotherRunnerOnlineAsync(db, job, failed, ct))
@@ -150,7 +158,9 @@ public sealed partial class RecognitionQueue
             .Where(a => a.WallId == job.WallId && a.Runner.LastSeenAt >= online && a.Runner.Paused != true && !failed.Contains(a.RunnerId))
             .Select(a => new { a.Runner.Capabilities, a.Runner.MemoryBudgetMb }).ToListAsync(ct);
         var instance = await gpuQueue.ActiveRunners(db)
-            .Where(r => r.Scope == RunnerScope.Instance && r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id))
+            .Where(r => (r.Scope == RunnerScope.Instance
+                         || (r.Scope == RunnerScope.Deployment && GpuJobQueue.DeploymentServedWalls(db).Contains(job.WallId)))
+                        && r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id))
             .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
         return own.Concat(shared).Concat(instance).Any(r => Able(job, r.Capabilities, r.MemoryBudgetMb));
     }
