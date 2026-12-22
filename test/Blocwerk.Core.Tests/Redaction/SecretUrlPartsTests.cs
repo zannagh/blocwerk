@@ -87,6 +87,43 @@ public sealed class SecretUrlPartsTests
         Assert.DoesNotContain(tags.Values, v => v?.Contains(Secret, StringComparison.Ordinal) == true);
     }
 
+    /// <summary>
+    /// The server's own two lines about each request, at the level the site logs them: both are written, with the address
+    /// masked. They hold it in properties, which the enricher cleans; should an update of the framework write it another
+    /// way, this fails.
+    /// </summary>
+    [Theory]
+    [InlineData("/join/" + Secret, "/join/REDACTED")]
+    [InlineData("/visit/" + Secret, "/visit/REDACTED")]
+    [InlineData("/walls/shared/" + Secret, "/walls/shared/REDACTED")]
+    [InlineData("/walls/0b6e4c1e-6a53-4f3e-9f0e-2f1f0f6f7a11/shared/" + Secret + "/3d?token=" + Secret, "/walls/0b6e4c1e-6a53-4f3e-9f0e-2f1f0f6f7a11/shared/REDACTED/3d?token=REDACTED")]
+    public async Task TheServersRequestStartingAndFinishedLines_AreThere_AndMasked(string address, string masked)
+    {
+        var sink = new ListSink();
+        await using var serilog = new LoggerConfiguration().MinimumLevel.Information()
+            .Enrich.FromLogContext().Enrich.With<SecretUrlLogEnricher>().WriteTo.Sink(sink).CreateLogger();
+        await using (var app = Site(serilog, new()))
+        {
+            await app.StartAsync();
+            var root = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+            using var client = new HttpClient();
+            using var answer = await client.GetAsync(root + address); // no such page in this small site; the lines are the same
+            await app.StopAsync();
+        }
+
+        var lines = sink.Events
+            .Where(e => e.Level == LogEventLevel.Information
+                && e.Properties.GetValueOrDefault("SourceContext")?.ToString() == "\"Microsoft.AspNetCore.Hosting.Diagnostics\"")
+            .Select(e => e.RenderMessage(CultureInfo.InvariantCulture)).ToList();
+        foreach (var start in new[] { "Request starting ", "Request finished " })
+        {
+            var line = Assert.Single(lines, l => l.StartsWith(start, StringComparison.Ordinal));
+            Assert.Contains(masked, line.Replace("\"", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain(sink.Events, e => (e.RenderMessage(CultureInfo.InvariantCulture) + string.Join(' ', e.Properties.Values)).Contains(Secret, StringComparison.Ordinal));
+    }
+
     /// <summary>The site's own start-up registers both: the log one after every other enricher, the trace one before the exporter.</summary>
     [Fact]
     public void TheSite_UsesBoth()
