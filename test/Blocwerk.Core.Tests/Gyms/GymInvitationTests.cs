@@ -180,6 +180,31 @@ public sealed class GymInvitationTests
         Assert.Contains((stranger.Id, GymRole.Moderator), await GymKit.RolesAsync(h, gymId));
     }
 
+    [Fact]
+    public async Task TheLinkOpenedAgainInTheSameTab_IsRead_AndAnotherPagesAddressIsNot()
+    {
+        using var h = new WallTestHarness();
+        var (gymId, owner) = await GymKit.GymAsync(h);
+        var stranger = await GymKit.AccountAsync(h, "stranger");
+        var token = (await GymKit.ServiceAs(h, owner).InviteAsync(gymId, GymRole.Moderator)).Token;
+
+        await GymPageKit.RenderAsync<GymInvitationPage>(h, stranger, "gyms/invitation", whileOpen: async kit =>
+        {
+            Assert.DoesNotContain("Blockhaus", kit.State(), StringComparison.Ordinal);
+            kit.Open($"gyms/{gymId}#{token}");
+            await Task.Delay(200);
+            Assert.DoesNotContain("Blockhaus", kit.State(), StringComparison.Ordinal);
+
+            kit.Open($"gyms/invitation#{token}");
+            for (var i = 0; i < 100 && !kit.State().Contains("Blockhaus", StringComparison.Ordinal); i++)
+            {
+                await Task.Delay(50);
+            }
+
+            Assert.Contains("Blockhaus", kit.State(), StringComparison.Ordinal);
+        });
+    }
+
     private static async Task GoneAsync(WallTestHarness h, User who, string token) => Assert.Equal(
         GymService.InvitationGoneMessage,
         (await Assert.ThrowsAsync<UserFacingException>(() => GymKit.ServiceAs(h, who).AcceptInvitationAsync(token))).Message);
