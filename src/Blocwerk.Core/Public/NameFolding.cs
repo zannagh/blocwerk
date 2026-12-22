@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text;
+using Blocwerk.Core.Helpers;
 
 namespace Blocwerk.Core.Public;
 
@@ -26,7 +27,8 @@ public static class NameFolding
         var start = -1;
         for (var i = 0; i <= text.Length; i++)
         {
-            var inside = i < text.Length && (char.IsLetterOrDigit(text[i]) || char.IsSurrogate(text[i]) || IsMark(text[i]));
+            // Both halves of a letter outside the basic plane belong to the word; an emoji ends it.
+            var inside = i < text.Length && (char.IsLetterOrDigit(text, IsSecondHalf(text, i) ? i - 1 : i) || IsMark(text[i]));
             if (inside && start < 0)
             {
                 start = i;
@@ -50,11 +52,16 @@ public static class NameFolding
         return spelled == plain ? [spelled] : [spelled, plain];
     }
 
-    /// <summary>The text without invisible characters, which could split a name unseen, and with composed letters.</summary>
+    /// <summary>
+    /// The text without invisible characters, which could split a name unseen, and with composed letters. A joiner inside
+    /// one emoji stays, as in a profile name.
+    /// </summary>
     /// <param name="text">The text.</param>
     /// <returns>The text to search and show.</returns>
     public static string Visible(string text) =>
-        Compose(string.Concat(text.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format)));
+        Compose(DisplayNameRules.WithoutInvisible(text));
+
+    private static bool IsSecondHalf(string text, int i) => i > 0 && char.IsSurrogatePair(text[i - 1], text[i]);
 
     // Half a surrogate pair cannot be normalised; such a text is compared as it is.
     private static string Compose(string text)

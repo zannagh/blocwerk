@@ -16,6 +16,14 @@ public sealed class GuestCast(IReadOnlyDictionary<Guid, GuestIdentity> shown, IR
     /// <summary>Gets nobody.</summary>
     public static GuestCast Empty { get; } = new(new Dictionary<Guid, GuestIdentity>(), []);
 
+    /// <summary>The people of a page that shows no made-up names: whoever does not share is "someone" in its texts.</summary>
+    /// <param name="people">The people around one wall.</param>
+    /// <returns>The people who share, as themselves.</returns>
+    public static GuestCast OnlyNamed(IReadOnlyList<GuestPerson> people) => new(
+        people.Where(p => p.Showing == GuestShowing.AsThemselves && !string.IsNullOrWhiteSpace(p.Name))
+            .ToDictionary(p => p.Id, p => new GuestIdentity(p.Name.Trim(), MadeUp: false)),
+        people);
+
     /// <summary>Gets the ids of the people shown as themselves.</summary>
     public Guid[] Named { get; } = shown.Where(s => !s.Value.MadeUp).Select(s => s.Key).ToArray();
 
@@ -30,7 +38,7 @@ public sealed class GuestCast(IReadOnlyDictionary<Guid, GuestIdentity> shown, IR
     /// <summary>What a guest reads of a comment.</summary>
     /// <param name="text">The comment as written.</param>
     /// <param name="author">Its author.</param>
-    /// <returns>The text without anybody's name who is not shown by it.</returns>
+    /// <returns>The text without anybody's name who is not shown by it, without mail addresses and phone numbers.</returns>
     public string Clean(string text, GuestIdentity author) => cleaner.Clean(text, author.MadeUp);
 
     /// <summary>The byline of a boulder: the people credited, and "a setter" for all who are not shown.</summary>

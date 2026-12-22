@@ -56,7 +56,7 @@ public static class VisitorContentEndpoints
 
         await using (db)
         {
-            return Results.Json(await PublicVisitContent.CommentsAsync(db, boulderId, identities, viewerId, ct), Json);
+            return Results.Json(await PublicVisitContent.CommentsAsync(db, wallId, boulderId, identities, viewerId, ct), Json);
         }
     }
 

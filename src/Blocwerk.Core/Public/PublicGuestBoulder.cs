@@ -55,8 +55,7 @@ public sealed record PublicGuestBoulder(
         var reported = GuestReports.Open(db, ReportTargetKind.Comment);
 
         // Without the row no comment of anybody unnamed is shown.
-        var from = await db.GuestContentStarts.AsNoTracking().Where(s => s.Id == GuestContentStart.SingletonId)
-            .Select(s => (DateTimeOffset?)s.CommentsFrom).FirstOrDefaultAsync(ct) ?? DateTimeOffset.MaxValue;
+        var from = await GuestStartQuery.ReadAsync(db, ct);
         var rows = await db.BoulderComments.AsNoTracking()
             .Where(c => c.BoulderId == boulderId && !reported.Contains(c.Id))
             .Where(c => named.Contains(c.UserId) || (madeUp.Contains(c.UserId) && c.CreatedAt >= from))
@@ -64,7 +63,7 @@ public sealed record PublicGuestBoulder(
             .Take(Most)
             .Select(c => new { c.Id, c.UserId, c.Text, c.CreatedAt })
             .ToListAsync(ct);
-        shown.Comments.AddRange(rows.Select(c => c.Id));
+        shown.Comments.UnionWith(rows.Select(c => c.Id));
         return rows
             .Select(c => (Row: c, Author: cast.Of(c.UserId)!))
             .Select(c => new GuestComment(c.Author, cast.Clean(c.Row.Text, c.Author), DateOnly.FromDateTime(c.Row.CreatedAt.UtcDateTime)))
@@ -81,7 +80,7 @@ public sealed record PublicGuestBoulder(
             .Take(Most)
             .Select(v => new { v.Id, v.UploadedByUserId, HasThumbnail = v.Thumbnail != null })
             .ToListAsync(ct);
-        shown.Videos.AddRange(rows.Select(v => v.Id));
+        shown.Videos.UnionWith(rows.Select(v => v.Id));
 
         // A guest page has no pictures of people, so no avatar handle.
         return rows.Select(v => new PublicVideo(v.Id, new VisitorIdentity(cast.Of(v.UploadedByUserId)!.Name, false, null), v.HasThumbnail)).ToList();

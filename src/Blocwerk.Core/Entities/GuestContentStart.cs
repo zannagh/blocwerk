@@ -8,7 +8,8 @@ namespace Blocwerk.Core.Entities;
 
 /// <summary>
 /// From when on the comments of people who do not share their info are shown to guests of a public wall, under a made-up
-/// name. Older ones were written while their text was promised to stay with the members. One row
+/// name, and the climbs of people who share under their own. Older comments were written while their text was promised to
+/// stay with the members, and whoever turned sharing on before was not told about climbs. One row
 /// (<see cref="SingletonId"/>), written by the migration that brought the feature; without it none of them is shown.
 /// </summary>
 public class GuestContentStart
@@ -20,6 +21,6 @@ public class GuestContentStart
     [DatabaseGenerated(DatabaseGeneratedOption.None)]
     public int Id { get; set; } = SingletonId;
 
-    /// <summary>Comments written at or after this moment are shown.</summary>
+    /// <summary>Comments written and climbs logged at or after this moment are shown.</summary>
     public DateTimeOffset CommentsFrom { get; set; }
 }

@@ -22,21 +22,43 @@ public static class GuestPeopleQueries
     /// <returns>The people, shown or not.</returns>
     public static async Task<IReadOnlyList<GuestPerson>> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
     {
-        // Hidden accounts too: they are never shown, but their names must not be read in a comment either.
+        // Hidden accounts too: they are never shown, but their names must not be read in a comment either. Whoever uses the
+        // context next must not see them.
+        var before = db.ShowHiddenAccounts;
         db.ShowHiddenAccounts = true;
+        try
+        {
+            return await ReadAsync(db, wallId, viewerId, ct);
+        }
+        finally
+        {
+            db.ShowHiddenAccounts = before;
+        }
+    }
+
+    // The name members see.
+    internal static string Shown(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
+
+    private static async Task<IReadOnlyList<GuestPerson>> ReadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
+    {
         var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
         var boulders = db.Boulders.AsNoTracking().Where(b => b.WallId == wallId);
         var ids = boulders.Select(b => b.Id);
         var ghost = GhostUser.Id;
+        var log = db.ActivityLog.AsNoTracking().Where(a => a.WallId == wallId);
+
+        // From the wall's own rows: an open page asks this every few seconds, so it must not go through every user there is.
+        var around = members
+            .Union(boulders.Select(b => b.CreatedByUserId))
+            .Union(db.BoulderSetters.Where(s => ids.Contains(s.BoulderId)).Select(s => s.UserId))
+            .Union(db.BoulderComments.Where(c => ids.Contains(c.BoulderId)).Select(c => c.UserId))
+            .Union(db.Attempts.Where(a => ids.Contains(a.BoulderId)).Select(a => a.UserId))
+            .Union(log.Select(a => a.UserId))
+            .Union(log.Where(a => a.SubjectUserId != null).Select(a => a.SubjectUserId!.Value));
         var rows = await db.Users.AsNoTracking()
-            .Where(u => u.Id != ghost && (members.Contains(u.Id)
-                || boulders.Any(b => b.CreatedByUserId == u.Id)
-                || db.BoulderSetters.Any(s => s.UserId == u.Id && ids.Contains(s.BoulderId))
-                || db.BoulderComments.Any(c => c.UserId == u.Id && ids.Contains(c.BoulderId))
-                || db.Attempts.Any(a => a.UserId == u.Id && ids.Contains(a.BoulderId))
-                || db.ActivityLog.Any(a => a.WallId == wallId && (a.UserId == u.Id || a.SubjectUserId == u.Id))))
+            .Where(u => u.Id != ghost && around.Contains(u.Id))
             .OrderBy(u => u.Id)
-            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.Identifier, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
+            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
             .ToListAsync(ct);
         var sharing = (await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => members.Contains(u.Id))).Select(u => u.Id).ToListAsync(ct)).ToHashSet();
         var blocked = viewerId is { } viewer
@@ -45,12 +67,16 @@ public static class GuestPeopleQueries
             : [];
         return rows.Select(u => new GuestPerson(
             u.Id,
-            PublicGuestPeople.Name(u.DisplayName, u.CustomDisplayName),
-            new[] { u.DisplayName, u.CustomDisplayName, Handle(u.Identifier) }.OfType<string>().Where(n => n.Length > 0).ToList(),
+            Shown(u.DisplayName, u.CustomDisplayName),
+            new[] { u.DisplayName, u.CustomDisplayName, u.LoginUsername, Handle(u.Identifier) }.OfType<string>().Where(IsAName).ToList(),
             !u.Member || u.Gone || db.IsListedAsHidden(u.Id) ? GuestShowing.LeftOut
                 : !sharing.Contains(u.Id) ? GuestShowing.MadeUp
                 : blocked.Contains(u.Id) ? GuestShowing.LeftOut : GuestShowing.AsThemselves)).ToList();
     }
+
+    // An account made with a password or since deleted has a word of the server's in the place of a name.
+    private static bool IsAName(string name) =>
+        name.Trim().Length > 0 && !PlaceholderIdentity.IsPlaceholder(name) && name is not ("local" or "deleted");
 
     // The account name, without the sign-in provider's id behind it and without a mail provider.
     private static string Handle(string identifier) => identifier.Split("__")[0].Split('@')[0];
