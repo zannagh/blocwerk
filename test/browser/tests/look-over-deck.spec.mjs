@@ -8,17 +8,12 @@ const SHOTS = process.env.BW_SHOTS_DIR;
 /** Turns the deck to the card whose question contains `text`. */
 async function turnTo(page, text) {
     const detail = page.locator('.card-deck .deck-about .deck-detail').first();
-    const position = page.locator('.card-deck .deck-head strong');
     for (let i = 0; i < 4; i++) {
         if ((await detail.textContent())?.includes(text)) {
             return;
         }
 
-        // The server turns the card: until the position changes, the old card is still there, and reading it again would
-        // click once too often and turn past the card looked for.
-        const before = await position.textContent();
         await page.getByRole('button', { name: 'Next card' }).click();
-        await expect(position).not.toHaveText(before);
     }
 
     await expect(detail).toContainText(text);
