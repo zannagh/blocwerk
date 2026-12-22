@@ -36,17 +36,12 @@ public sealed class JsClientStoreSource : IClientStoreSource, IDisposable
         Parse(await CallAsync("bwClientStore.docsJson", partition, wallId.ToString()), ClientJsonContext.Default.StoreDocs);
 
     /// <inheritdoc />
-    public async Task<bool> ClearAsync()
+    public async Task<ClearResult> ClearAsync() => await CallAsync("bwClientStore.clear") switch
     {
-        try
-        {
-            return await js.InvokeAsync<bool>("bwClientStore.clear");
-        }
-        catch (JSException)
-        {
-            return false;
-        }
-    }
+        "cleared" => ClearResult.Cleared,
+        "reopen" => ClearResult.Reopen,
+        _ => ClearResult.Failed,
+    };
 
     /// <inheritdoc />
     public async Task ListenAsync(Func<Task> changed)

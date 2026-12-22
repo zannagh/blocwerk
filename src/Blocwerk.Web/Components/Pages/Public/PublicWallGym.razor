@@ -1,0 +1,29 @@
+@* The gym a public wall is in, as a link to the gym's page; nothing for a home wall and for a hidden gym. *@
+@using Blocwerk.Core.Public
+@inject PublicWallPages Pages
+
+@if (gym is not null)
+{
+    <a class="@(Back ? "public-back" : "public-wall-gym")" href="/public/gyms/@gym.Id">@(Back ? "← " : "In ")@gym.Name</a>
+}
+else if (Back && read)
+{
+    <a class="public-back" href="/public/walls">Public walls</a>
+}
+
+@code {
+    private PublicWallGymView? gym;
+    private bool read;
+
+    /// <summary>The wall.</summary>
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>Whether it is the page's way back, which leads to all public walls when there is no gym.</summary>
+    [Parameter] public bool Back { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        gym = await Pages.GymAsync(WallId);
+        read = true;
+    }
+}

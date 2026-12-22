@@ -176,6 +176,7 @@ public static class CoreServices
         builder.Services.AddScoped<IBoulderFeedbackService, BoulderFeedbackService>();
         builder.Services.AddScoped<IBoulderProjectService, BoulderProjectService>();
         builder.Services.AddScoped<IAttemptService, AttemptService>();
+        builder.Services.AddScoped<Gyms.SectionNames>();
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
@@ -334,6 +335,10 @@ public static class CoreServices
         builder.Services.AddScoped<Gyms.IGymRequestService, Gyms.GymRequestService>();
         builder.Services.AddScoped<Gyms.IGymHandOverService, Gyms.GymHandOverService>();
         builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();
+        builder.Services.AddScoped<Gyms.IGymSectionService, Gyms.GymSectionService>();
+        builder.Services.AddScoped<Gyms.IGymBarService, Gyms.GymBarService>();
+        builder.Services.AddScoped<Gyms.IGymReportService, Gyms.GymReportService>();
+        builder.Services.AddScoped<Gyms.ISectionBoulderService, Gyms.SectionBoulderService>();
         builder.Services.AddScoped<Gyms.IGymAscentService, Gyms.GymAscentService>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();

@@ -17,6 +17,8 @@ public partial class BlocwerkDbContext
 
     public DbSet<GymInvitation> GymInvitations => Set<GymInvitation>();
 
+    public DbSet<GymBar> GymBars => Set<GymBar>();
+
     public DbSet<GymRequest> GymRequests => Set<GymRequest>();
 
     public DbSet<GymAscent> GymAscents => Set<GymAscent>();
@@ -51,6 +53,16 @@ public partial class BlocwerkDbContext
         modelBuilder.Entity<GymLogEntry>(entity =>
         {
             entity.HasIndex(e => new { e.GymId, e.Timestamp });
+        });
+        modelBuilder.Entity<GymBar>(entity =>
+        {
+            entity.HasKey(b => new { b.GymId, b.UserId });
+            entity.HasIndex(b => b.Id).IsUnique();
+            entity.HasIndex(b => b.UserId);
+            entity.HasIndex(b => b.BarredById);
+            entity.HasOne(b => b.Gym).WithMany().HasForeignKey(b => b.GymId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(b => b.User).WithMany().HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(b => b.BarredBy).WithMany().HasForeignKey(b => b.BarredById).OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<GymInvitation>(entity =>
         {

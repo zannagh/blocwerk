@@ -37,6 +37,7 @@ public sealed class ScanViewerMigrationTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task TwoMeshesOfEqualTimes_TheLowerIdWins_InTheCodeAndInTheDownMigration(bool postgres)

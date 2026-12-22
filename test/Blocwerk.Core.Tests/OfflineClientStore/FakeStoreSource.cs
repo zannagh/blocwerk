@@ -54,7 +54,13 @@ internal sealed class FakeStoreSource : IClientStoreSource
     /// <summary>Runs inside the next ClearAsync, before it clears (this tab's own channel post, say).</summary>
     public Action? DuringClear { get; set; }
 
-    public Task<bool> ClearAsync()
+    /// <summary>What ClearAsync answers. Anything but <see cref="ClearResult.Cleared"/> leaves the snapshot as it is.</summary>
+    public ClearResult ClearAnswer { get; set; } = ClearResult.Cleared;
+
+    /// <summary>Holds the next ClearAsync until completed (a storage call that hangs).</summary>
+    public TaskCompletionSource? ClearGate { get; set; }
+
+    public async Task<ClearResult> ClearAsync()
     {
         Clears++;
         if (DuringClear is { } during)
@@ -63,8 +69,18 @@ internal sealed class FakeStoreSource : IClientStoreSource
             during();
         }
 
-        Snapshot = StoreSnapshot.Nothing("empty");
-        return Task.FromResult(true);
+        if (ClearGate is { } gate)
+        {
+            ClearGate = null;
+            await gate.Task;
+        }
+
+        if (ClearAnswer == ClearResult.Cleared)
+        {
+            Snapshot = StoreSnapshot.Nothing("empty");
+        }
+
+        return ClearAnswer;
     }
 
     public Task ListenAsync(Func<Task> changed)

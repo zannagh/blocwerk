@@ -356,6 +356,34 @@
         below.
     </p>
 
+    <h2 id="gym-sections">Sections of a gym</h2>
+    <p>
+        A gym can have sections with boulders of its own. They are not public walls: only people who are signed in can read
+        them, but that is everybody who is signed in, not only people you share a wall with.
+    </p>
+    <p>
+        Gyms have a setting of their own, <strong>Allow sharing my info in gyms</strong>. It is off until you turn it on, also if you
+        share your info on public walls. You find it under Profile &rarr; Account on the web.
+    </p>
+    <ul>
+        <li>
+            <strong>If you never shared your info in gyms</strong> (the default), @GymSharingText.NeverShared
+        </li>
+        <li><strong>if you share your info in gyms</strong>, your name stands with your comments and videos there;</li>
+        <li>
+            <strong>if you shared it and stop</strong>, others see none of your comments and videos there, because they
+            already know which are yours;
+        </li>
+        <li>your profile picture is not shown there, and there is no way from a comment or a video to your account;</li>
+        <li>the climbs you log there are shown to you alone. Votes on a grade are shown as numbers, without names.</li>
+    </ul>
+    <p>
+        The gym's admins and moderators see the same names as everybody else. Only the administrators of this Blocwerk
+        server can look up whose account a comment comes from. We take the names of people who do not share their info in gyms
+        out of comments there, where we recognise them. A notification says "Someone" in place of your name unless you share
+        your info in gyms.
+    </p>
+
     <h2>API keys</h2>
     <p>
         You can create personal API keys (they begin <code>bwk_</code>) so a script or device can act
@@ -374,7 +402,9 @@
         If you report a comment, beta video, gallery photo, boulder, person, request to join or gym, we store who reported, what
         and why (a reason and an optional note of up to 500 characters) and a copy of the reported text, so the
         report reads the same after an edit. The wall's admins and the operator of this server see the report (of a gym, the operator alone);
-        wall admins never see who reported, the operator does, to notice misuse. If you block someone, we store
+        wall admins never see who reported, the operator does, to notice misuse. In a gym's sections it is the gym's admins
+        and moderators who see the report instead of a wall's admins. They see the reported text without names and your note
+        as you wrote it, but neither who reported nor whose comment, video or boulder it is; the operator sees both. If you block someone, we store
         that block so their comments, videos and activity are hidden for you; the blocked person is not told,
         and the operator is notified of the block. Deleting your account removes the blocks you made and the
         blocks of you; reports stay as the wall's moderation history, with your notes and the copied text about

@@ -1,0 +1,67 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.Gyms;
+
+/// <summary>
+/// The boulders of a gym's sections. Everybody signed in reads them; the gym's admins and moderators add and change them, and
+/// a climber their own where the gym lets climbers add. Never from a kiosk tablet.
+/// </summary>
+public interface ISectionBoulderService
+{
+    /// <summary>A section and its boulders.</summary>
+    /// <param name="sectionId">The section.</param>
+    /// <param name="archived">The archived boulders instead of those that stand there now.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The section, or null when the reader may not read it or it is none.</returns>
+    Task<SectionBoulderList?> ListAsync(Guid sectionId, bool archived = false, CancellationToken ct = default);
+
+    /// <summary>One boulder.</summary>
+    /// <param name="boulderId">The boulder.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The boulder, or null when the reader may not read it or it is in no section.</returns>
+    Task<SectionBoulderDetail?> GetAsync(Guid boulderId, CancellationToken ct = default);
+
+    /// <summary>Boulders there now of the same colour and at most one grade away, to look at before adding the same one twice.</summary>
+    /// <param name="sectionId">The section.</param>
+    /// <param name="grade">The grade entered.</param>
+    /// <param name="holdColor">The colour entered.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The boulders, none for a grade or section that is not known.</returns>
+    Task<IReadOnlyList<SectionBoulderView>> SimilarAsync(Guid sectionId, string grade, string holdColor, CancellationToken ct = default);
+
+    /// <summary>Adds a boulder.</summary>
+    /// <param name="sectionId">The section.</param>
+    /// <param name="input">What was entered.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The boulder.</returns>
+    Task<SectionBoulderView> AddAsync(Guid sectionId, SectionBoulderInput input, CancellationToken ct = default);
+
+    /// <summary>Changes a boulder. Another grade is for the people who run the gym, and settles the votes on it.</summary>
+    /// <param name="boulderId">The boulder.</param>
+    /// <param name="input">What it is from now on.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The boulder.</returns>
+    Task<SectionBoulderView> EditAsync(Guid boulderId, SectionBoulderInput input, CancellationToken ct = default);
+
+    /// <summary>Archives a boulder that stands there no more. Logs, comments and clips stay, and everybody still reads it.</summary>
+    /// <param name="boulderId">The boulder.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes when it is saved.</returns>
+    Task ArchiveAsync(Guid boulderId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Brings a boulder back from the archive: the people who run the gym. One that was taken down, never whoever added it; and
+    /// one an app admin took down only an app admin, who needs no role in the gym.
+    /// </summary>
+    /// <param name="boulderId">The boulder.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes when it stands there again.</returns>
+    Task BringBackAsync(Guid boulderId, CancellationToken ct = default);
+
+    /// <summary>The section was set anew: archives every boulder there. For the people who run the gym; the gym's log records it.</summary>
+    /// <param name="sectionId">The section.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>How many were archived.</returns>
+    Task<int> ResetAsync(Guid sectionId, CancellationToken ct = default);
+}

@@ -1,5 +1,6 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -68,6 +69,10 @@ public sealed class MeAttemptsController : ControllerBase
                 laps: request.Laps);
 
             return Ok(attempt.ToResponse());
+        }
+        catch (TermsNotAcceptedException)
+        {
+            return OfflineActionRunner.TermsRefusal();
         }
         catch (UnauthorizedAccessException)
         {

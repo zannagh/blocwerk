@@ -122,6 +122,11 @@ public sealed class MeProfileController : ControllerBase
             await currentUser.SetSharesInfoOnPublicWallsAsync(shares);
         }
 
+        if (patch.SharesInfoInGyms is { } sharesInGyms)
+        {
+            await currentUser.SetSharesInfoInGymsAsync(sharesInGyms);
+        }
+
         foreach (var (type, enabled) in patch.Notifications)
         {
             await currentUser.SetNotificationDisabledAsync(type, disabled: !enabled);
