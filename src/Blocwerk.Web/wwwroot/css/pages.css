@@ -169,7 +169,7 @@ body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16
 .btn-join:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .wall-cards { display: flex; flex-direction: column; gap: 12px; }
-.wall-list > h2, .gym-similar h2 { margin: 20px 0 8px; font-size: 1.1rem; }
+.gym-list > h2, .gym-similar h2 { margin: 20px 0 8px; font-size: 1.1rem; }
 
 .wall-card {
     display: flex; gap: 12px; padding: 12px; background: var(--bg-surface);
