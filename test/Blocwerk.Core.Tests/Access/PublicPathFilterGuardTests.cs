@@ -70,14 +70,14 @@ public sealed class PublicPathFilterGuardTests
         // The owner's own change of who sees the leaderboard, by wall id and owner id, in the owner's transaction.
         "src/Blocwerk.Core/Access/PublicWalls.cs: await db.Walls.IgnoreQueryFilters()",
 
-        // The ids of a gym's walls, to note in their logs that they are public again; in the app admin's transaction that
-        // shows the gym, on the gym service's context, never a public reader's.
-        "src/Blocwerk.Core/Access/PublicWalls.cs: var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);",
-
         // Whether a wall is public by its flag, also while it is updated: a yes or no, no row leaves. Asked for people who
         // came by a link, a visitor link or the feed, on the request's own context, to show them less, never more.
         "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().MadePublic().AnyAsync(w => w.Id == wallId && !w.IsDemo);",
         "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().SharedWith(shareToken).MadePublic().AnyAsync(w => !w.IsDemo);",
+
+        // The gym's walls that are public through it alone, to note in their logs that they close or open with it; in the app
+        // admin's transaction that hides, shows or deletes the gym, never on a public reader's context.
+        "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic);",
 
         // AssetBlobLookups serves members, share links and kiosks on the request's own context, where the wall and its
         // resets are looked up by id past the membership filter (the access gate has decided already). The public path
