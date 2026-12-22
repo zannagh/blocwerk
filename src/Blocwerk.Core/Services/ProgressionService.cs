@@ -142,6 +142,7 @@ public record ActivityDetail(
     ActivityTimeSource TimeSource = ActivityTimeSource.Events,
     int? SessionRating = null);
 
+/// <summary>A climber's progress, their activities and the boards, read from what they logged.</summary>
 public partial class ProgressionService : IProgressionService
 {
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;

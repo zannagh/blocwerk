@@ -2,6 +2,7 @@
 @inject SessionState SessionState
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject ILogger<HomeTab> Logger
 
 @* The middle tab: Home, or Session while one is live (its page leads to the wall). An island of its own, because the
    layout is static: the tab has to change the moment a logged climb starts a session, or another device ends it. *@
@@ -74,8 +75,10 @@ else
         {
             await InvokeAsync(SessionState.RefreshAsync);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read the live session for the middle tab");
+
             // The tab keeps what it showed; the next navigation reads again.
         }
     }
