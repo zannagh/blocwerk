@@ -1,11 +1,15 @@
 using Blocwerk.Authentication;
 using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
@@ -99,6 +103,10 @@ public class AuthenticationChallengeTests
         });
 
         builder.ConfigureAuthenticationAndAuthorization(new BlocwerkSettings(new ConfigurationBuilder().Build()));
+
+        // What the API-key handler is made with; a challenge uses neither.
+        builder.Services.AddSingleton(Substitute.For<IApiKeyService>());
+        builder.Services.AddSingleton(Substitute.For<IDbContextFactory<BlocwerkDbContext>>());
 
         return builder.Services.BuildServiceProvider();
     }
