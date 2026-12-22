@@ -113,7 +113,7 @@ public sealed class LinkPhotoTests
     [InlineData("link", StatusCodes.Status404NotFound)]
     [InlineData("visitor", StatusCodes.Status404NotFound)]
     [InlineData("tablet", StatusCodes.Status404NotFound)]
-    [InlineData("tablet with a member picked", StatusCodes.Status404NotFound)]
+    [InlineData("tablet with a member picked", StatusCodes.Status200OK)]
     public async Task APhotoThatIsNotLiveYet_IsTheMembersAlone(string who, int expected)
     {
         using var f = await WallAsync();

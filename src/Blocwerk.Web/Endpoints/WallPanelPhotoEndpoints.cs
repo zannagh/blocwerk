@@ -70,7 +70,8 @@ public static class WallPanelPhotoEndpoints
             CancellationToken ct) =>
                 ServeAsync(
                     wallId, panelId, token, w, user, http, currentUserService, dbContextFactory, kioskContext,
-                    // Not live yet: the wall's members only, never a share link, a visitor or a tablet.
+                    // Not live yet: the wall's members only, never a share link, a visitor or a tablet with nobody picked.
+                    // An admin picked on the tablet may update its wall there and needs it.
                     variants, ImageIdentity.StagedSlot, membersOnly: true,
                     () => panelService.GetPanelStagedPhotoTagAsync(wallId, panelId),
                     () => panelService.GetPanelStagedPhotoAsync(wallId, panelId),
@@ -151,11 +152,6 @@ public static class WallPanelPhotoEndpoints
         IKioskContext kioskContext,
         CancellationToken ct)
     {
-        if (membersOnly && kioskContext.IsKiosk)
-        {
-            return false;
-        }
-
         if (!membersOnly && !string.IsNullOrEmpty(token))
         {
             await using var anonymousDb = await dbContextFactory.CreateDbContextAsync(ct);
