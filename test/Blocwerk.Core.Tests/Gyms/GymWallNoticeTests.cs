@@ -21,7 +21,7 @@ public sealed class GymWallNoticeTests
     [Fact]
     public async Task SomebodyWhoClosedTheNotice_IsToldAgain_WhenTheyAddAWallToAGym()
     {
-        await using var w = await VisitorContentWorld.CreateAsync();
+        using var w = await VisitorContentWorld.CreateAsync();
         var h = w.Harness;
         var (gymId, _) = await GymKit.GymAsync(h, "Blockhaus", (w.Hidden, GymRole.Admin));
         await NoticeKit.ToldAsync(w, w.Hidden, DateTimeOffset.UtcNow.AddMinutes(-1));
