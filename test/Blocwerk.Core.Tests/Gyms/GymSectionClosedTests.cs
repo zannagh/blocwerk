@@ -120,7 +120,7 @@ public sealed class GymSectionClosedTests
 
         await using var db = h.CreateContext();
         db.CurrentUserId = stranger.Id;
-        Assert.False(await GymClimberAccess.OpenAsync(db, w.SectionId, stranger.Id, SectionAccess.Read));
+        Assert.False(await GymClimberAccess.OpenAsync(db, w.SectionId, stranger.Id, SectionAccess.Manage));
         Assert.Empty(await db.Walls.ToListAsync());
 
         db.CurrentUserId = w.Moderator.Id;

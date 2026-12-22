@@ -10,8 +10,9 @@ namespace Blocwerk.Core.Access;
 
 /// <summary>
 /// The one answer to "what may this person do in this gym section", and the only place that opens one on a context
-/// (<see cref="BlocwerkDbContext.OpenSectionId"/>). For now a section is open to the gym's own people alone: its admins and
-/// moderators, not suspended, never from a kiosk tablet or a visit.
+/// (<see cref="BlocwerkDbContext.OpenSectionId"/>). The gym's admins and moderators do everything there. Anybody else signed
+/// in reads the sections of a gym that is not hidden, and takes part unless the gym barred them. Never from a kiosk
+/// tablet or a visit, and never a suspended account.
 /// </summary>
 public static class GymClimberAccess
 {
@@ -34,7 +35,7 @@ public static class GymClimberAccess
             .FirstOrDefaultAsync(ct);
         if (section?.GymId is not { } gymId
             || (access == SectionAccess.TakePart && !section.IsActive)
-            || !await RunsGymAsync(db, gymId, userId, ct))
+            || !(await RunsGymAsync(db, gymId, userId, ct) || await IsOpenToClimberAsync(db, gymId, userId, access, ct)))
         {
             return false;
         }
@@ -42,6 +43,17 @@ public static class GymClimberAccess
         db.OpenSection(sectionId, access);
         return true;
     }
+
+    /// <summary>Whether the person may add boulders to the gym's sections: its own people, and every climber who may take part where the gym allows it.</summary>
+    /// <param name="db">Any context; a kiosk's or a visitor's is refused.</param>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="userId">The person.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>Whether they may.</returns>
+    public static async Task<bool> MayAddBouldersAsync(BlocwerkDbContext db, Guid gymId, Guid userId, CancellationToken ct = default) =>
+        await RunsGymAsync(db, gymId, userId, ct)
+        || (await db.Gyms.IgnoreQueryFilters().AnyAsync(g => g.Id == gymId && g.ClimbersAddBoulders, ct)
+            && await IsOpenToClimberAsync(db, gymId, userId, SectionAccess.TakePart, ct));
 
     /// <summary>Opens a section that is being added, so it can be saved, when the person helps run its gym.</summary>
     /// <param name="db">The caller's context.</param>
@@ -70,4 +82,13 @@ public static class GymClimberAccess
         db.KioskWallId is null && !db.PublicOnly && userId != Guid.Empty
         && await db.GymMembers.IgnoreQueryFilters().AnyAsync(
             m => m.GymId == gymId && m.UserId == userId && m.User.DeletedAt == null && m.User.SuspendedAt == null, ct);
+
+    // Somebody with no role in the gym. Taking part also needs the rules accepted and no bar.
+    private static async Task<bool> IsOpenToClimberAsync(BlocwerkDbContext db, Guid gymId, Guid userId, SectionAccess access, CancellationToken ct) =>
+        access != SectionAccess.Manage && db.KioskWallId is null && !db.PublicOnly
+        && await db.Gyms.IgnoreQueryFilters().AnyAsync(g => g.Id == gymId && !g.IsHidden, ct)
+        && await db.Users.IgnoreQueryFilters().AnyAsync(
+            u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null
+                && (access == SectionAccess.Read
+                    || (u.TermsAcceptedAt != null && !db.GymBars.Any(b => b.GymId == gymId && b.UserId == u.Id))), ct);
 }

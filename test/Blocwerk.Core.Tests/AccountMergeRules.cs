@@ -42,6 +42,8 @@ internal static class AccountMergeRules
         ["GradeProposal.ProposedByUserId"] = Moved,
         ["Gym.OwnerId"] = Moved,
         ["GymAscent.UserId"] = Moved,
+        ["GymBar.BarredById"] = Moved,
+        ["GymBar.UserId"] = "moved, unless the target has the same: whoever is barred with one of the two stays barred",
         ["GymInvitation.InvitedById"] = Moved,
         ["GymLogEntry.ActorId"] = Moved,
         ["GymLogEntry.SubjectUserId"] = Moved,

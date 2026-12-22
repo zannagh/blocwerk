@@ -26,4 +26,10 @@ public enum GymLogType
 
     /// <summary>The wall's owner or an admin took a wall out of the gym; the details keep the wall's id.</summary>
     WallTakenOut = 6,
+
+    /// <summary>An admin barred the subject from taking part in the gym's sections.</summary>
+    Barred = 7,
+
+    /// <summary>An admin lifted the subject's bar.</summary>
+    BarLifted = 8,
 }
