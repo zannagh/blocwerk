@@ -43,5 +43,6 @@ internal static class ActionErrorText
         or KioskRestrictedException
         or GuestReadOnlyException
         or AnonymousWriteException
+        or KioskSettingRefusedException
         or ImageRecognitionUnavailableException;
 }

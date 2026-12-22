@@ -31,6 +31,7 @@ public class ActionErrorTextTests
         Assert.Equal(
             $"Publish failed: {ImageRecognitionUnavailableException.QueueMessage}",
             Describe(new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.QueueMessage)));
+        Assert.Equal("Publish failed: Sign in", Describe(new KioskSettingRefusedException("Sign in")));
         Assert.Empty(logger.ReceivedCalls());
     }
 
@@ -87,6 +88,8 @@ public class ActionErrorTextTests
     [InlineData("../Pages/Walls/WallGalleryPanel.Feed.cs")]
     [InlineData("../Pages/Walls/WallKioskAnonymousPanel.razor")]
     [InlineData("../Pages/Walls/WallList.razor")]
+    [InlineData("../Pages/Walls/BoulderCreate.razor")]
+    [InlineData("../Pages/Walls/BoulderRevise.razor")]
     public void Screens_ShowNoRawError(string file) =>
         Assert.DoesNotContain(
             "ex.Message",
@@ -98,6 +101,8 @@ public class ActionErrorTextTests
     [InlineData("BigWallUpdate.Promote.cs", 1)]
     [InlineData("CarryoverReview.Relocations.cs", 2)]
     [InlineData("CarryoverReview.Reviewed.cs", 1)]
+    [InlineData("../Pages/Walls/BoulderCreate.razor", 1)]
+    [InlineData("../Pages/Walls/BoulderRevise.razor", 1)]
     public void WhereUnsavedDecisionsAreInThePage_NoErrorAdvisesAReload(string file, int places)
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Blocwerk.Web", "Components", "Shared", file));
