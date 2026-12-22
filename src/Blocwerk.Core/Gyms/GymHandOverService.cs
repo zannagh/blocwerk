@@ -55,8 +55,7 @@ public sealed class GymHandOverService(
     /// <inheritdoc />
     public async Task HandOverAsync(Guid gymId, Guid userId, CancellationToken ct = default)
     {
-        await gyms.HandOverAsync(gymId, userId, ct);
-        if (push is not null)
+        if (await gyms.HandOverAsync(gymId, userId, ct) && push is not null)
         {
             await push.NotifyGymHandedOverAsync(userId, gymId);
         }

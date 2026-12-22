@@ -80,6 +80,20 @@ public sealed class GymHandOverTests
 
         await panel.HandOverAsync(panel.Found[0], new(Guid.NewGuid(), "nobody", DateTimeOffset.UtcNow));
         Assert.Equal("The gym or the account is no longer there. Search again.", panel.Error);
+
+        // The admin loses the role while the page is open.
+        await using (var db = h.CreateContext())
+        {
+            (await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == admin.Id)).Role = IdentityRole.User;
+            await db.SaveChangesAsync();
+        }
+
+        panel.Pick(panel.Found![0]);
+        await panel.FindPeopleAsync();
+        Assert.Equal("Only the app's admins can hand a gym over.", panel.Error);
+        Assert.Null(panel.Found);
+        Assert.Null(panel.Picked);
+        Assert.Null(panel.People);
     }
 
     [Fact]
@@ -93,6 +107,7 @@ public sealed class GymHandOverTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.HandOverAsync(gymId, Guid.NewGuid()));
         await push.DidNotReceiveWithAnyArgs().NotifyGymHandedOverAsync(default, default);
+        await service.HandOverAsync(gymId, ben.Id);
         await service.HandOverAsync(gymId, ben.Id);
         await push.Received(1).NotifyGymHandedOverAsync(ben.Id, gymId);
     }

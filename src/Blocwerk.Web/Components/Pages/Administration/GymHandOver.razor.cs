@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Administration;
@@ -82,6 +83,11 @@ public partial class GymHandOver
             // "Gym not found" or "Member not found": gone or suspended since the search.
             Logger.LogInformation(ex, "A gym could not be changed");
             Error = "The gym or the account is no longer there. Search again.";
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
+        {
+            // The role was lost while the page was open: nothing found stays on screen.
+            (Found, Picked, People, Error) = (null, null, null, "Only the app's admins can hand a gym over.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -86,14 +86,14 @@ public sealed partial class GymService
     }
 
     /// <inheritdoc />
-    public async Task HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default)
+    public async Task<bool> HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default)
     {
         var (db, gym, admin) = await AsAppAdminAsync(gymId, "Handing a gym over", ct);
         await using var held = db;
         await EnsureLiveAsync(db, newOwnerId, ct);
         if (gym.OwnerId == newOwnerId)
         {
-            return;
+            return false;
         }
 
         var former = gym.OwnerId;
@@ -102,6 +102,7 @@ public sealed partial class GymService
         Log(db, gym, admin, GymLogType.HandedOver, newOwnerId, $"from {former}");
         await db.SaveChangesAsync(ct);
         logger.LogWarning("Gym {GymId} handed over from {FormerOwnerId} to {OwnerId} by {AdminId}", gymId, former, newOwnerId, admin);
+        return true;
     }
 
     /// <inheritdoc />
