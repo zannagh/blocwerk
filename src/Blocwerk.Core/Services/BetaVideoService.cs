@@ -276,8 +276,14 @@ public partial class BetaVideoService : IBetaVideoService
             var clips = db.BetaVideos
                 .Where(v => v.BoulderId == boulderId
                             && db.Walls.Any(w => w.Id == v.Boulder.WallId));
+            if (!inSection)
+            {
+                return await ProjectAsync(clips.ListedFor(MemberOf(db)), MemberOf(db));
+            }
 
-            return await ProjectAsync(inSection ? clips.InSectionFor(db.CurrentUserId) : clips.ListedFor(MemberOf(db)), MemberOf(db));
+            // By hash a preview goes to the people of a wall, and a section has none: the page asks by the clip's id.
+            var shown = await ProjectAsync(clips.InSectionFor(db.CurrentUserId), MemberOf(db));
+            return shown.ConvertAll(clip => clip with { ThumbnailSha = null });
         }
         catch (Exception ex)
         {
