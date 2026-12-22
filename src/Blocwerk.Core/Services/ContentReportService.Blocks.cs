@@ -53,12 +53,12 @@ public sealed partial class ContentReportService
             AppAdminsOnly = true,
         };
         db.ContentReports.Add(report);
-        await db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Block of {UserId} filed as report {ReportId}", blockedUserId, report.Id);
 
         if (!noticed)
         {
-            await NotifyAsync(db, report, [], user, ct);
+            await NotifyAsync(db, report, [], user);
         }
 
         return report;

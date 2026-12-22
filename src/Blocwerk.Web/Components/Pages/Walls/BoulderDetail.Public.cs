@@ -7,7 +7,7 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 
 public partial class BoulderDetail
 {
-    // Comments, clips and activity of the members who share, for a guest of a public wall; nobody else's is ever read.
+    // Comments, clips and activity for a guest of a public wall, by people as this visit shows them.
     private PublicGuestBoulder? guestContent;
 
     private async Task LoadPublicBoulderAsync()

@@ -134,7 +134,7 @@ public sealed partial class WallScanProcessService
         try
         {
             var document = new ScanJobFiles(files).Read(job);
-            var samePhotos = photos is null || ScanJobPhotos.Choose(manifest, photos).SequenceEqual(document.Photos);
+            var samePhotos = photos is null || SamePhotos(ScanJobPhotos.Choose(manifest, photos), document.Photos);
             var sameModel = model is null
                 ? document.IsCreate
                 : document.IsCreate ? model.Source == ScanResultImporter.ProposalSource(job.Id)
@@ -146,6 +146,10 @@ public sealed partial class WallScanProcessService
             return null;
         }
     }
+
+    /// <summary>The same uploaded photos on the same panels; a job from before the numbered names compares by the uploaded ones.</summary>
+    private static bool SamePhotos(IReadOnlyList<ScanJobPhoto> chosen, IReadOnlyList<ScanJobPhoto> jobs) =>
+        chosen.Select(p => (p.Uploaded, p.Col, p.Row)).SequenceEqual(jobs.Select(p => (p.Uploaded, p.Col, p.Row)));
 
     /// <summary>
     /// The job with its bundle written to the store (not saved yet). Refused up front when it would be placed by holds

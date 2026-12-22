@@ -89,6 +89,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 | `images/<split>/<id>.jpg` | the photo with pixels nobody checked, and ignored ones, painted grey |
 | `labels/<split>/<id>.txt` | YOLO segmentation: class, then the outline as fractions; holes filled |
 | `coco/<split>.json` | COCO: box and polygon, or an uncompressed run-length mask (with `iscrowd: 0`, which pycocotools reads) for an outline with holes; `area` leaves the holes out |
+| `label-studio/` | `tasks-01.json`, `tasks-02.json`, … for Label Studio, about 25 MB each (the checked labels as annotations, the detector's proposal as predictions, holes filled), the matching `config.xml`, and a `README.txt` on how to open it with the pictures in `images/` |
 | `data.yaml` | YOLO layout (paths relative to the file; all three split folders exist, also when empty) and classes: `0 hold`, `1 volume` (check the order against the training workspace) |
 | `split.json` | bundle, photo, group and split |
 | `credits.txt` | author credits of open-licence photos |
