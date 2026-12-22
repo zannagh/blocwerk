@@ -26,7 +26,7 @@ public sealed class CommunityRulesTests
         Assert.Contains("<h2", CommunityRules.Html, StringComparison.Ordinal);
     }
 
-    /// <summary>One person runs an instance in their free time: no text may promise a time for looking at a report.</summary>
+    /// <summary>No text may promise a time for looking at a report.</summary>
     [Fact]
     public void NoText_PromisesAReviewWithinADay()
     {
