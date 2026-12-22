@@ -130,6 +130,28 @@ public sealed class DeviceBoulderActionsControllerTests
     }
 
     [Fact]
+    public async Task ACoSetterMayPropose_AndTheirGradeAppliesAtOnce_AMemberWithoutALogMayNot()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", "6A", [new BoulderHoldInput(holds[0].Id)]);
+        var coSetter = await h.AddMemberAsync("cosetter@test", WallRole.Member);
+        await using (var db = h.CreateContext())
+        {
+            db.BoulderSetters.Add(new BoulderSetter { BoulderId = boulder.Id, UserId = coSetter.Id });
+            await db.SaveChangesAsync();
+        }
+
+        h.ActingUser = coSetter;
+        Assert.True(State(await Controller(h).GetProposal(h.WallId, boulder.Id, default)).CanPropose);
+        var after = State(await Controller(h).Propose(h.WallId, boulder.Id, new DeviceBoulderActionRequests { Grade = "6B" }, default));
+        Assert.Equal((null, true), (after.Proposal, after.CanPropose));
+
+        h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        Assert.False(State(await Controller(h).GetProposal(h.WallId, boulder.Id, default)).CanPropose);
+    }
+
+    [Fact]
     public async Task AMemberProposesAGrade_TheCreatorAcceptsIt()
     {
         using var h = new WallTestHarness();
@@ -139,6 +161,8 @@ public sealed class DeviceBoulderActionsControllerTests
 
         h.ActingUser = member;
         Refused(await Controller(h).Propose(h.WallId, boulder.Id, new DeviceBoulderActionRequests { Grade = "6Z" }, default), 400);
+        Refused(await Controller(h).Propose(h.WallId, boulder.Id, new DeviceBoulderActionRequests { Grade = "7A" }, default), 403);
+        await LogAsync(h, boulder.Id);
         var proposed = State(await Controller(h).Propose(h.WallId, boulder.Id, new DeviceBoulderActionRequests { Grade = "7A" }, default));
         Assert.Equal(("7A", member.Id, true, false), (proposed.Proposal!.ProposedGrade, proposed.Proposal.ProposedByUserId, proposed.CanPropose, proposed.CanResolve));
         Refused(await Controller(h).Accept(h.WallId, boulder.Id, proposed.Proposal.Id, Expect("7A"), default), 403);
@@ -193,9 +217,9 @@ public sealed class DeviceBoulderActionsControllerTests
         var holds = await h.SeedWallAsync();
         var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", "6A", [new BoulderHoldInput(holds[0].Id)]);
         h.ActingUser = await h.AddMemberAsync("a@test", WallRole.Member);
+        await LogAsync(h, boulder.Id);
         var seen = State(await Controller(h).Propose(h.WallId, boulder.Id, new DeviceBoulderActionRequests { Grade = "7A" }, default)).Proposal!;
-        h.ActingUser = await h.AddMemberAsync("b@test", WallRole.Member);
-        Assert.Equal(seen.Id, State(await Controller(h).Propose(h.WallId, boulder.Id, new DeviceBoulderActionRequests { Grade = "7C" }, default)).Proposal!.Id);
+        State(await Controller(h).Propose(h.WallId, boulder.Id, new DeviceBoulderActionRequests { Grade = "7C" }, default));
 
         h.ActingUser = h.Owner;
         Refused(await Controller(h).Accept(h.WallId, boulder.Id, seen.Id, Expect("7A"), default), 409);
@@ -211,6 +235,8 @@ public sealed class DeviceBoulderActionsControllerTests
         var first = await h.BoulderService.CreateBoulderAsync(h.WallId, "A", "6A", [new BoulderHoldInput(holds[0].Id)]);
         var second = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", "6A", [new BoulderHoldInput(holds[1].Id)]);
         h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        await LogAsync(h, first.Id);
+        await LogAsync(h, second.Id);
         var key = Guid.NewGuid();
         State(await Controller(h).Propose(h.WallId, first.Id, new DeviceBoulderActionRequests { Grade = "7A", ClientRequestId = key }, default));
         var other = State(await Controller(h).Propose(h.WallId, second.Id, new DeviceBoulderActionRequests { Grade = "7B" }, default)).Proposal!;
@@ -264,6 +290,8 @@ public sealed class DeviceBoulderActionsControllerTests
         var refused = Assert.IsType<ObjectResult>(result);
         Assert.Contains(refused.StatusCode ?? 0, statuses);
     }
+
+    private static Task LogAsync(WallTestHarness h, Guid boulderId) => h.AttemptService.LogAttemptAsync(boulderId, AttemptType.Send);
 
     private static DeviceBoulderActionRequests Expect(string grade) => new() { ExpectedGrade = grade };
 
