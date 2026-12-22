@@ -90,7 +90,7 @@
                     }
                     else if (CanReport(video))
                     {
-                        <div style="position: absolute; top: 6px; right: 6px;">
+                        <div class="beta-more">
                             <ContentMenu Kind="ReportTargetKind.BetaVideo" TargetId="video.Id" WallId="WallId"
                                          AuthorId="@(InSection ? null : video.UploadedByUserId)" AuthorName="@video.UploaderName"
                                          OnReported="() => HideReported(video.Id)" OnBlocked="LoadAsync" />
