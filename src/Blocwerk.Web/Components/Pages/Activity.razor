@@ -386,8 +386,7 @@
     protected override async Task OnInitializedAsync()
     {
         _years = await ProgressionService.GetActivityYearsAsync();
-        var currentYear = DateTime.UtcNow.Year;
-        _selectedYear = _years.Contains(currentYear) ? currentYear : _years.Max();
+        _selectedYear = _years.Max(); // The list ends with this year, by the person's own day.
         _grid = await ProgressionService.GetActivityGridForYearAsync(_selectedYear);
         _weekCount = (_grid.Count + 6) / 7;
         _progression = await ProgressionService.GetProgressionAsync();

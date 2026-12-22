@@ -85,6 +85,7 @@ public class StagingAnonymiseTests
         Assert.Empty(await db.TrainingSplits.ToListAsync());
         Assert.Single(await db.TrainingAccesses.ToListAsync());
         Assert.Null(user.HealthSyncSince);
+        Assert.Null(user.TimeZoneId);
         var activities = await db.Activities.IgnoreQueryFilters().ToListAsync();
         Assert.All(activities, a => Assert.True(a.HealthStart is null && a.HealthEnd is null));
         var own = Assert.Single(activities, a => a.Effort is not null);
@@ -96,6 +97,7 @@ public class StagingAnonymiseTests
     {
         var now = DateTimeOffset.UtcNow;
         user.HealthSyncSince = now;
+        user.TimeZoneId = "Europe/Berlin";
         db.Activities.Add(new Activity
         {
             UserId = user.Id, HealthStart = now, HealthEnd = now, Effort = 5, EffortSource = ActivityEffortSource.Health,

@@ -151,7 +151,7 @@ public sealed class MeActivityController : ControllerBase
             : NotFound(new ApiErrorResponse("Activity not found."));
     }
 
-    /// <summary>What the caller did on <paramref name="date"/> (yyyy-MM-dd, UTC), inside the progression window or not.</summary>
+    /// <summary>What the caller did on <paramref name="date"/> (yyyy-MM-dd, in the time zone of their profile; UTC while it has none), inside the progression window or not.</summary>
     [HttpGet("days/{date}")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
     public async Task<IActionResult> GetDay(string date)

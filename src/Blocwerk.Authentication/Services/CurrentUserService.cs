@@ -129,6 +129,29 @@ public partial class CurrentUserService : ICurrentUserService
         InvalidateCache();
     }
 
+    public async Task SetTimeZoneAsync(string zoneId)
+    {
+        // A wall tablet stands where the wall is, not where the person lives.
+        EnsureNotKiosk("Changing your time zone");
+        if (!PersonDay.IsZone(zoneId))
+        {
+            throw new ArgumentException("Unknown time zone.", nameof(zoneId));
+        }
+
+        var user = await GetCurrentUserAsync();
+        if (user.TimeZoneId == zoneId)
+        {
+            return;
+        }
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
+        dbUser.TimeZoneId = zoneId;
+        await dbContext.SaveChangesAsync();
+
+        InvalidateCache();
+    }
+
     public async Task SetPreferFontGradesAsync(bool preferFont)
     {
         var user = await GetCurrentUserAsync();

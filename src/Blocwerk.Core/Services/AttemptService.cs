@@ -185,7 +185,8 @@ public class AttemptService : IAttemptService
             // Group the attempt into a training activity (created/extended in this same context, so
             // it commits atomically with the attempt). The boulder's wall becomes the activity's wall; a climb in a
             // gym's section gives it none, like a climb logged there by grade.
-            attempt.ActivityId = await ActivityGrouping.ResolveActivityIdAsync(db, user.Id, attempt.Timestamp, db.OpenSectionId == boulder.WallId ? null : boulder.WallId);
+            attempt.ActivityId = await ActivityGrouping.ResolveActivityIdAsync(
+                db, user.Id, attempt.Timestamp, db.OpenSectionId == boulder.WallId ? null : boulder.WallId, pickedTime);
 
             db.Attempts.Add(attempt);
             db.ActivityLog.Add(AttemptActivityEntries.For(attempt, boulder.WallId)); // the entry commits with the attempt

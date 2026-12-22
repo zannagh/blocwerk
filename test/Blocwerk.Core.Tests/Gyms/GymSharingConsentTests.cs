@@ -127,7 +127,7 @@ public sealed class GymSharingConsentTests
             ["src/Blocwerk.Web/Endpoints/DevOwnerCurrentUserService.cs"] = [refused],
             ["src/Blocwerk.Core/Feed/Social/UserProfileFeedMapper.cs"] = ["nameof(User.SharesInfoInGyms),"],
             ["src/Blocwerk.Core/Services/AccountDeletionService.Erase.cs"] = ["user.SharesInfoInGyms = false;"],
-            ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoInGyms)", "user.SharesInfoInGyms);"],
+            ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoInGyms,", "user.SharesInfoInGyms,"],
             ["src/Blocwerk.Web/Controllers/MeProfileController.cs"] =
                 ["if (patch.SharesInfoInGyms is { } sharesInGyms)", "await currentUser.SetSharesInfoInGymsAsync(sharesInGyms);"],
             ["src/Blocwerk.Web/Controllers/ProfilePatch.cs"] =

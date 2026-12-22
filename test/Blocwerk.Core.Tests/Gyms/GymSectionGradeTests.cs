@@ -29,7 +29,7 @@ public sealed class GymSectionGradeTests
         Assert.Equal((true, false), (block.CanVote, block.CanDecide));
         foreach (var who in new[] { setter, climber, (await GymKit.GymAsync(h, "Another gym")).Owner })
         {
-            var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => As(h, who).DecideAsync(w.BoulderId, new GradeDecision("6B")));
+            var refused = await Assert.ThrowsAsync<UserFacingException>(() => As(h, who).DecideAsync(w.BoulderId, new GradeDecision("6B")));
             Assert.Equal(BoulderService.GradeDecisionMessage, refused.Message);
         }
 
@@ -55,7 +55,7 @@ public sealed class GymSectionGradeTests
         }
 
         Assert.False(Assert.Single(await As(h, climber).GetAsync(w.BoulderId)).CanVote);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => As(h, climber).CastAsync(w.BoulderId, 1, "6C", seen: null));
+        await Assert.ThrowsAsync<UserFacingException>(() => As(h, climber).CastAsync(w.BoulderId, 1, "6C", seen: null));
         await As(h, climber).WithdrawAsync(w.BoulderId, 1);
         await using var after = h.CreateContext();
         Assert.Empty(await after.GradeVotes.IgnoreQueryFilters().ToListAsync());
