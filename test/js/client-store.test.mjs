@@ -145,7 +145,7 @@ test('Clear offline data inside the client, with none of Web\'s globals: active 
     const tab = new client.win.BroadcastChannel('bw-asset-clear');
     tab.onmessage = e => heard.push(e.data.type);
 
-    assert.equal(await client.store.clear(), true);
+    assert.equal(await client.store.clear(), 'cleared');
     await new Promise(resolve => setImmediate(resolve));
 
     for (const label of ['anon', USER_A]) {
@@ -214,7 +214,7 @@ test('without the shared modules nothing is read and nothing throws', async () =
     const client = loadClient({ modules: [] });
     same(await client.store.snapshot(), { state: 'unavailable', partition: null, shareWall: null, walls: [], mine: [] });
     assert.equal(await client.store.docs(USER_A, W1), null);
-    assert.equal(await client.store.clear(), false);
+    assert.equal(await client.store.clear(), 'failed');
     assert.equal(await client.store.snapshotJson(), JSON.stringify({ state: 'unavailable', partition: null, shareWall: null, walls: [], mine: [] }));
     assert.equal(await client.store.docsJson(USER_A, W1), null);
 });

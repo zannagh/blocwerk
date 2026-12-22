@@ -47,7 +47,7 @@ public sealed class ClientStoreRefreshTests
 
         var clearing = store.ClearAsync();
         gate.SetResult();
-        Assert.True(await clearing);
+        Assert.Equal(ClearResult.Cleared, await clearing);
 
         Assert.Equal(StoreState.Empty, store.State);
         Assert.Empty(store.Walls);
