@@ -126,7 +126,7 @@
     [Parameter]
     public IReadOnlyList<Wall> MyWalls { get; set; } = [];
 
-    // Friendly labels for the per-type notification opt-out checkboxes. Order mirrors the enum.
+    // Friendly labels for the per-type notification opt-out checkboxes. Those about your own boulders stand together.
     private static readonly (NotificationType Type, string Label)[] NotificationOptions =
     [
         (NotificationType.SessionStarted, "Someone starts a session on your wall"),
@@ -135,6 +135,7 @@
         (NotificationType.CommentOnYourBoulder, "Someone comments on a boulder you set"),
         (NotificationType.SendOnYourBoulder, "Someone sends/flashes a boulder you set"),
         (NotificationType.BetaOnYourBoulder, "Someone adds a beta video to a boulder you set"),
+        (NotificationType.GradeVoteOnYourBoulder, "Someone would give a boulder you set another grade"),
         (NotificationType.MemberJoined, "Someone joins your wall"),
         (NotificationType.WallModelReady, "A wall's 3D model is ready, or ready to confirm"),
         (NotificationType.WallUpdateReady, "An update of a wall you administer is ready to review"),
