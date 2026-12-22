@@ -185,7 +185,7 @@ public class BoulderFeedbackTests
         var boulder = await h.BoulderService.CreateBoulderAsync(
             h.WallId, "Live", null, [new BoulderHoldInput(holds[0].Id)]);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.ArchiveBoulderAsync(boulder.Id));
     }
 

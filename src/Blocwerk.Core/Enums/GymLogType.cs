@@ -23,4 +23,7 @@ public enum GymLogType
 
     /// <summary>An app admin deleted the gym; the details keep its name.</summary>
     Deleted = 5,
+
+    /// <summary>The wall's owner or an admin took a wall out of the gym; the details keep the wall's id.</summary>
+    WallTakenOut = 6,
 }

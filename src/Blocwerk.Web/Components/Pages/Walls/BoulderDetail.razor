@@ -117,11 +117,11 @@ else
 
             @if (_boulder.Setters.Count > 0)
             {
-                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; <LocalTime Value="@_boulder.CreatedAt" Format="LocalTimeFormat.Date" /></p>
+                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
             }
             else
             {
-                <p class="meta">by @CreatorDisplay &middot; <LocalTime Value="@_boulder.CreatedAt" Format="LocalTimeFormat.Date" /></p>
+                <p class="meta">by @CreatorDisplay &middot; @CreatedOn</p>
             }
 
         </div>
@@ -133,11 +133,11 @@ else
             <p class="boulder-full-name">@_boulder.Name</p>
             @if (_boulder.Setters.Count > 0)
             {
-                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; <LocalTime Value="@_boulder.CreatedAt" Format="LocalTimeFormat.Date" /></p>
+                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
             }
             else
             {
-                <p class="meta">by @CreatorDisplay &middot; <LocalTime Value="@_boulder.CreatedAt" Format="LocalTimeFormat.Date" /></p>
+                <p class="meta">by @CreatorDisplay &middot; @CreatedOn</p>
             }
         </div>
 
@@ -1152,6 +1152,11 @@ else
     private string SettersDisplay =>
         BoulderSetterNames.Format(_boulder?.Setters.Select(s => s.User.Name));
 
+    // A guest reads the day as text: a time element would carry the moment and shift the day by their time zone.
+    private RenderFragment CreatedOn => GuestPage is null
+        ? @<LocalTime Value="@_boulder!.CreatedAt" Format="LocalTimeFormat.Date" />
+        : @<text>@_boulder!.CreatedAt.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</text>;
+
     /// <summary>
     /// Who added the boulder, through the SAME formatter the wall list's byline uses, so the two
     /// pages can never disagree. It reads "Ghost" for a boulder set at an unattended kiosk (the
@@ -1274,7 +1279,7 @@ else
         _publishError = null;
         _statsFeed?.Dispose();
         _statsFeed = null;
-        if (await DecideGuestAsync(WallId, ShareToken))
+        if (await DecideGuestAsync(WallId))
         {
             if (RendererInfo.IsInteractive) await LoadPublicBoulderAsync();
             return;

@@ -102,7 +102,7 @@ public sealed class ScanResultUnpackerTests : IDisposable
             (Job with { Photos = [new ScanJobPhoto("photos/IMG_5230.HEIC", "img_5230", 0, 0)] }).ToJson());
 
         await RefusedAsync(model, "model.json in the result is not the model this job was made with (its SHA-256 differs); pack the job's own model.json, byte for byte.");
-        await RefusedAsync(photos, "job.json in the result names the photos img_5230; the job's photos (the package's photo names) are IMG_5230.");
+        await RefusedAsync(photos, "job.json in the result names the photos img_5230; the job's photos are IMG_5230.");
     }
 
     [Fact]

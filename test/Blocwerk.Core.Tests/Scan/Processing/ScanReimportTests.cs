@@ -41,6 +41,25 @@ public class ScanReimportTests
         Assert.Equal(2, s.Actors.Users.Count);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AKeptResult_IsImportedAgain_ForTheSameChosenPhotos(bool beforeTheNumbers)
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        if (beforeTheNumbers)
+        {
+            s.NameThePhotoAsUploaded();
+        }
+
+        var first = (await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, s.ResultZip(), None)).RefreshId!.Value;
+        await DiscardAsync(h, s, first);
+
+        Assert.Equal(s.JobId, await s.Service.StartAsync(s.Wall.WallId, s.ScanId, [new ScanPanelPhoto(ScanImportScenario.Photo, 0, 0)], None));
+        Assert.Equal(WallCaptureStatus.Imported, (await s.CaptureAsync()).Status);
+    }
+
     [Fact]
     public async Task AScanWhoseUpdateWasApplied_IsRefused()
     {

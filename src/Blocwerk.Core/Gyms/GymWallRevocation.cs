@@ -31,17 +31,18 @@ internal static class GymWallRevocation
     }
 
     /// <summary>
-    /// Adds the entry to each wall's activity that its owner's own switch would write, for the walls that are public
-    /// through the gym alone: a wall its owner made public stays as it is. The caller saves.
+    /// Adds the entry to each wall's activity that its owner's own switch would write as it turns private, for the walls
+    /// that are public through the gym alone: a wall its owner made public stays as it is. The caller saves.
+    /// <c>PublicWalls.NoteShownGymAsync</c> writes the other direction.
     /// </summary>
-    public static async Task RecordAsync(BlocwerkDbContext db, Guid gymId, Guid actorId, bool isPublic, CancellationToken ct)
+    public static async Task RecordAsync(BlocwerkDbContext db, Guid gymId, Guid actorId, CancellationToken ct)
     {
         var walls = await PublicWalls.ThroughGymAlone(db, gymId).Select(w => w.Id).ToListAsync(ct);
         db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
         {
             WallId = id,
             UserId = actorId,
-            Type = isPublic ? ActivityType.WallMadePublic : ActivityType.WallMadePrivate,
+            Type = ActivityType.WallMadePrivate,
             Timestamp = DateTimeOffset.UtcNow,
         }));
     }

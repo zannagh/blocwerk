@@ -91,7 +91,7 @@ public sealed partial class GymService
     }
 
     /// <inheritdoc />
-    public async Task HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default)
+    public async Task<bool> HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default)
     {
         var (db, _, admin) = await AsAppAdminAsync(gymId, "Handing a gym over", ct);
         await using var held = db;
@@ -102,7 +102,7 @@ public sealed partial class GymService
         await EnsureLiveAsync(db, newOwnerId, ct);
         if (gym.OwnerId == newOwnerId)
         {
-            return;
+            return false;
         }
 
         var former = gym.OwnerId;
@@ -112,6 +112,7 @@ public sealed partial class GymService
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         logger.LogWarning("Gym {GymId} handed over from {FormerOwnerId} to {OwnerId} by {AdminId}", gymId, former, newOwnerId, admin);
+        return true;
     }
 
     /// <inheritdoc />
@@ -123,7 +124,15 @@ public sealed partial class GymService
         {
             gym.IsHidden = hidden;
             Log(db, gym, admin, hidden ? GymLogType.Hidden : GymLogType.Shown, null, null);
-            await GymWallRevocation.RecordAsync(db, gymId, admin, isPublic: !hidden, ct);
+            if (hidden)
+            {
+                await GymWallRevocation.RecordAsync(db, gymId, admin, ct);
+            }
+            else
+            {
+                await Access.PublicWalls.NoteShownGymAsync(db, gymId, ct);
+            }
+
             await SaveAndCloseWallsAsync(db, gymId, ct);
             logger.LogWarning("Gym {GymId} {Change} by {AdminId}", gymId, hidden ? "hidden" : "shown", admin);
         }
@@ -137,7 +146,7 @@ public sealed partial class GymService
 
         if (!gym.IsHidden)
         {
-            await GymWallRevocation.RecordAsync(db, gymId, admin, isPublic: false, ct);
+            await GymWallRevocation.RecordAsync(db, gymId, admin, ct);
         }
 
         // Its walls stay, as home walls of their owners: the database clears their GymId.

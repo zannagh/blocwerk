@@ -11,7 +11,8 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// <summary>
 /// The bundle of a scan job (<see cref="Entities.GpuJobKind.ProcessScan"/>): a small zip of <c>job.json</c> and the wall's
 /// model (<c>model.json</c>); a create job's bundle is <c>job.json</c> alone. The scan's files are not in it; the runner
-/// fetches them one by one.
+/// fetches them one by one. It leaves the server, so it does not say who started the job, nor the names the photos
+/// were uploaded with (<see cref="ScanJobDocument.ForRunner"/>): both stay in the copy kept with the scan (<see cref="ScanJobFiles"/>).
 /// </summary>
 public static class ScanJobBundle
 {
@@ -27,7 +28,7 @@ public static class ScanJobBundle
             (output, _) =>
             {
                 using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
-                Write(zip, ScanJobDocument.FileName, job.ToJson());
+                Write(zip, ScanJobDocument.FileName, job.ForRunner().ToJson());
                 if (modelJson is not null)
                 {
                     Write(zip, ScanJobDocument.ModelFile, modelJson);

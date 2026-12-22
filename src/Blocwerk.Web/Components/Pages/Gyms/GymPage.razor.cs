@@ -42,6 +42,9 @@ public partial class GymPage
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
     [Inject]
+    private Blocwerk.Core.Access.PublicWallsSwitch PublicWalls { get; set; } = null!;
+
+    [Inject]
     private IAssetHashReader AssetHashes { get; set; } = null!;
 
     protected override async Task OnParametersSetAsync()

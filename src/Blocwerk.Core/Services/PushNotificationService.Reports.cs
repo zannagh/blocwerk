@@ -24,6 +24,12 @@ public sealed partial class PushNotificationService
                 NotificationType.ContentReported);
         });
 
+    public Task NotifyGymReportedAsync(IReadOnlyCollection<Guid> appAdminIds) =>
+        GuardAsync(nameof(NotifyGymReportedAsync), _ => SendToUsersAsync(
+            appAdminIds,
+            new PushPayload(Title: "New report", Body: "A gym was reported. Please have a look.", Url: "/administration/reports", Tag: "report-admin"),
+            NotificationType.ContentReported));
+
     public Task NotifyAccessRequestedAsync(Guid wallId, string wallName, int waiting, IReadOnlyCollection<Guid> wallAdminIds) =>
         GuardAsync(nameof(NotifyAccessRequestedAsync), async _ =>
         {

@@ -39,7 +39,7 @@ public sealed partial class GpuJobQueue
     /// </summary>
     private async Task ScanJobEndedAsync(BlocwerkDbContext db, GpuJob job, string reason, CancellationToken ct)
     {
-        ScanJobFiles.Drop(job.CaptureId);
+        ScanJobFiles.Drop(job.Id);
         var stage = Clip($"Processing failed: {reason}", 200);
         var changed = await db.WallCaptures
             .Where(c => c.Id == job.CaptureId

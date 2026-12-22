@@ -13,8 +13,8 @@ namespace Blocwerk.Core.Public;
 /// exception is a collision: when two people would get the same name, the one with the larger hash takes the next value
 /// of their own hash, so that one person's name can change when their collision partner comes or goes. A name never
 /// equals a member's real one and never carries a number. A person for whom no free name is found is left out of the
-/// visit altogether, sooner than shown under a name that is taken. Whether a person has a picture is visible: only then
-/// do they have an avatar handle.
+/// visit altogether, sooner than shown under a name that is taken. Only people who share their info have an avatar
+/// handle, and only if they have a picture.
 /// </summary>
 public static class VisitorIdentities
 {
@@ -53,7 +53,7 @@ public static class VisitorIdentities
         {
             if (FreeName(key, person.Id, names, prefixes, real, taken) is { } name)
             {
-                result[person.Id] = new VisitorIdentity(name, Hidden: true, person.HasAvatar ? HandleOf(key, person.Id) : null);
+                result[person.Id] = new VisitorIdentity(name, Hidden: true, null);
             }
         }
 

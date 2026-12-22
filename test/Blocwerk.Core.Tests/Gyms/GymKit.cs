@@ -60,6 +60,14 @@ internal static class GymKit
         return new GymRequestService(h.DbContextFactory, current, new Blocwerk.Core.Configuration.BlocwerkSettings(), NullLogger<GymRequestService>.Instance, push, mail, kiosk);
     }
 
+    /// <summary>Finding and handing over gyms as <paramref name="who"/>.</summary>
+    public static GymHandOverService HandOversAs(WallTestHarness h, User who, IPushNotificationService? push = null, IKioskContext? kiosk = null)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        return new GymHandOverService(h.DbContextFactory, current, ServiceAs(h, who, kiosk: kiosk), push, kiosk);
+    }
+
     /// <summary>Sessions as <paramref name="who"/> (nobody when null: the caller is not signed in), on the given clock or the real one.</summary>
     public static Services.SessionService SessionsAs(WallTestHarness h, User? who, TimeProvider? clock = null)
     {

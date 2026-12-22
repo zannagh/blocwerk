@@ -101,10 +101,12 @@ public sealed record LookOverFindingView(
     public bool ProbablyDuplicate => Discarded && Overlap >= LookOverRules.DuplicateOverlap;
 
     /// <summary>Gets a value indicating whether it counts as an open finding: everything but a discarded detection that is not likely a missed hold.</summary>
-    public bool CountsAsOpen => !Discarded || LookOverRules.LikelyMissed(Confidence, Overlap);
+    public bool CountsAsOpen => !Discarded || LookOverRules.LikelyMissed(Confidence, Overlap, DiscardReason);
 
-    /// <summary>Gets where a discarded detection stands among its kind: what overlaps no hold first, then the surest; 0 for every other finding.</summary>
-    public double DiscardedOrder => Discarded ? (Overlap < LookOverRules.NoOverlapBelow ? 0 : ProbablyDuplicate ? 4 : 2) - (Confidence ?? 0) : 0;
+    /// <summary>Gets where a discarded detection stands among its kind: what overlaps no hold first, what is on a marker behind it, each the surest first; 0 for every other finding.</summary>
+    public double DiscardedOrder => Discarded
+        ? (ProbablyDuplicate ? 4 : DiscardReason == LookOverRules.OnMarker ? 3 : Overlap < LookOverRules.NoOverlapBelow ? 0 : 2) - (Confidence ?? 0)
+        : 0;
 
     /// <summary>
     /// Gets a value indicating whether this is a hold the update could not find and nobody has confirmed: it is asked

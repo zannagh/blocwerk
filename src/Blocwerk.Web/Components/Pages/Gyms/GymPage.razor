@@ -21,7 +21,13 @@
     {
         <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
         <header class="gym-head">
-            <h1 class="page-title">@gym.Name</h1>
+            <div class="gym-title">
+                <h1 class="page-title">@gym.Name</h1>
+                @if (!gym.IsOwner && !gym.IsHidden)
+                {
+                    <ContentMenu Kind="ReportTargetKind.Gym" TargetId="gym.Id" />
+                }
+            </div>
             <p class="gym-address">@gym.Address</p>
             @if (gym.IsHidden)
             {
@@ -32,6 +38,10 @@
                 <div class="gym-actions">
                     <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
                     <a href="/gyms/@GymId/settings" class="gym-action">Settings</a>
+                    @if (!gym.IsHidden && PublicWalls.Enabled)
+                    {
+                        <a href="/gyms/@gym.Id/walls/create" class="gym-action">Add a wall</a>
+                    }
                 </div>
             }
         </header>

@@ -33,7 +33,7 @@ public partial class WallCreate
     [Inject]
     private Blocwerk.Core.Abstractions.IKioskContext KioskContext { get; set; } = default!;
 
-    private string KeepKey => KeptCopyKey.For(_keepUserId, KioskContext, "wall-create");
+    private string KeepKey => KeptCopyKey.For(_keepUserId, KioskContext, KeepName);
 
     private bool IsDirty =>
         !string.IsNullOrWhiteSpace(_model.Name) || !string.IsNullOrWhiteSpace(_model.Description)
@@ -62,7 +62,7 @@ public partial class WallCreate
         var notice = _photoData is null
             ? "Your new wall's details were kept on this device before an update."
             : "Your new wall's details were kept on this device before an update; please add the photo again.";
-        return await DeployDraftInterop.KeepAsync(JS, KeepKey, payload, notice, "/walls/create")
+        return await DeployDraftInterop.KeepAsync(JS, KeepKey, payload, notice, OwnPath)
             ? EditFlushOutcome.KeptOnDevice
             : EditFlushOutcome.NotSaved;
     }
