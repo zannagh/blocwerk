@@ -20,8 +20,7 @@
         else if (shown.IsPublicNow)
         {
             <p class="apikey-blurb">
-                This wall is public: anyone can read it without an account. Visitors see its name, description, photos, holds
-                and published boulders. Visitors can also see the wall's 3D scan if one is available.
+                This wall is public. @PublicWallPoints.VisitorsSee
             </p>
             <label class="checkbox-label">
                 <input type="checkbox" @key="attempt" checked="@shown.LeaderboardShown" disabled="@busy" @onchange="ShowLeaderboardAsync" />
@@ -43,9 +42,7 @@
             <p class="apikey-blurb">Before the wall goes public, confirm each point:</p>
             <label class="checkbox-label">
                 <input type="checkbox" @bind="visitorsSee" disabled="@busy" />
-                Anyone can read the wall's name, description, photos, holds and published boulders without an account, and also
-                the comments and what people set and climbed.
-                Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.
+                @PublicWallPoints.VisitorsSee
             </label>
             <label class="checkbox-label">
                 <input type="checkbox" @bind="photosLookedOver" disabled="@busy" />
@@ -53,8 +50,7 @@
             </label>
             <label class="checkbox-label">
                 <input type="checkbox" @bind="settersAgreed" disabled="@busy" />
-                The members know. They are named only if their own account allows it; everyone else appears under a made-up
-                name, with the text of their comments.
+                @PublicWallPoints.MembersKnow
             </label>
             <div class="public-wall-actions">
                 <button class="btn btn-primary" disabled="@(busy || !Checklist.IsComplete)" @onclick="MakePublicAsync">Make this wall public</button>

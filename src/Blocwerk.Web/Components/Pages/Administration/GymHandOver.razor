@@ -57,7 +57,7 @@
                 <span class="hint">here since <LocalTime Value="@person.CreatedAt" Format="LocalTimeFormat.Date" /></span>
             </div>
             <ConfirmAction Label="@($"Hand over to {person.Name}")" ConfirmLabel="Hand over" Disabled="busy" OnConfirm="() => HandOverAsync(picked, person)"
-                           Question="@($"Hand {picked.Name} over to {person.Name}? They run it from then on. Whoever runs it now stays one of its admins.")" />
+                           Question="@($"Hand {picked.Name} over to {person.Name}? They run it from then on. Whoever runs it now stays one of its admins, and each wall stays with its owner.")" />
         </div>
     }
 }

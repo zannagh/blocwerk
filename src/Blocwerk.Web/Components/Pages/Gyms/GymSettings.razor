@@ -76,7 +76,7 @@
                     {
                         <ConfirmAction Label="@(member.UserId == me ? "Leave" : "Remove")" Disabled="busy" OnConfirm="() => RemoveAsync(member)"
                                        ConfirmLabel="@(member.UserId == me ? "Leave" : "Remove")"
-                                       Question="@(member.UserId == me ? "Stop helping to run this gym? You need a new invitation to come back." : $"Remove {member.Name}? They lose their role here and on the gym's walls.")" />
+                                       Question="@(member.UserId == me ? LeaveQuestion : RemoveQuestion(member.Name))" />
                     }
                 </div>
             }
