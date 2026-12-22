@@ -8,7 +8,7 @@ using Blocwerk.Core.Capture.Scan;
 
 namespace Blocwerk.Core.Tests.Scan;
 
-/// <summary>A scan's photo loses the names of people in its EXIF; the camera's and the lens's stay.</summary>
+/// <summary>A scan's photo loses whatever can hold a person's name in its EXIF; the camera's and the lens's names stay.</summary>
 public class PhotoNameEraserTests
 {
     private const ushort Artist = 0x013B;
@@ -39,6 +39,46 @@ public class PhotoNameEraserTests
         Assert.All(new[] { "Alice", "Carol", "Xaver", "Olga", "Tom" }, name => Assert.False(Has(photo, name)));
         Assert.True(Has(photo, "Maker") && Has(photo, "Lens 24mm"));
         Assert.Equal(PhotoPlaceResult.Clean, PhotoPlaceEraser.Erase(photo));
+    }
+
+    [Theory]
+    [InlineData(0x010D)] // DocumentName
+    [InlineData(0x010E)] // ImageDescription
+    [InlineData(0x013C)] // HostComputer
+    [InlineData(0x02BC)] // XMP
+    [InlineData(0x83BB)] // IPTC
+    [InlineData(0x8649)] // Photoshop
+    [InlineData(0x9286)] // UserComment
+    [InlineData(0x927C)] // MakerNote
+    [InlineData(0x9C9B)] // XPTitle
+    [InlineData(0x9C9C)] // XPComment
+    [InlineData(0x9C9E)] // XPKeywords
+    [InlineData(0x9C9F)] // XPSubject
+    [InlineData(0xA436)] // ImageTitle
+    [InlineData(0xA437)] // Photographer
+    [InlineData(0xA438)] // ImageEditor
+    public void FreeTextAndTheMakersBlock_GoFromEitherBlock(int tag)
+    {
+        var photo = Photo(new ExifTextBlock(little: false).Build(
+            first: [(Make, "Maker"), ((ushort)tag, "By Alice")], exif: [((ushort)tag, "For Olga"), (LensModel, "Lens 24mm")], thumbnail: []), jpeg: true);
+
+        Assert.Equal(PhotoPlaceResult.Erased, PhotoPlaceEraser.Erase(photo));
+
+        Assert.False(Has(photo, "Alice") || Has(photo, "Olga"));
+        Assert.True(Has(photo, "Maker") && Has(photo, "Lens 24mm"));
+    }
+
+    [Fact]
+    public void AWrongLength_NeverReachesTheJpegsPicture()
+    {
+        var tiff = new ExifTextBlock(little: true).Build(first: [(Artist, "Alice Artist")], exif: [], thumbnail: []);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(14), 18); // More than the segment has left.
+        var photo = Photo(tiff, jpeg: true);
+        var picture = photo[^9..];
+
+        Assert.Equal(PhotoPlaceResult.Unreadable, PhotoPlaceEraser.Erase(photo));
+
+        Assert.Equal(picture, photo[^9..]);
     }
 
     [Fact]

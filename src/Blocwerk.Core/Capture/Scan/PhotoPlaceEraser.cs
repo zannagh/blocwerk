@@ -4,10 +4,10 @@
 namespace Blocwerk.Core.Capture.Scan;
 
 /// <summary>
-/// Erases where a scan's photo (HEIC or JPEG) was taken, and the names of people in it, in place: the file keeps its size, its
+/// Erases where a scan's photo (HEIC or JPEG) was taken, and what can hold a person's name, in place: the file keeps its size, its
 /// picture and the camera's EXIF (the pipeline needs the lens). <see cref="StoredPhotoSanitizer"/> cannot do this: it knows no
-/// HEIC, drops the lens and changes the size, which a scan's manifest fixes. Erased are the GPS block and the names (artist,
-/// copyright, author, camera owner) of every EXIF block in the file, all XMP, and in a JPEG every segment the picture does not
+/// HEIC, drops the lens and changes the size, which a scan's manifest fixes. Erased are the GPS block, the names, the free
+/// text and the camera maker's private block of every EXIF block in the file, all XMP, and in a JPEG every segment the picture does not
 /// need and everything behind the picture (a motion photo's video, a gain map).
 /// What cannot be read to the end is <see cref="PhotoPlaceResult.Unreadable"/>, never "nothing to erase".
 /// </summary>
@@ -42,7 +42,7 @@ public static class PhotoPlaceEraser
 
     /// <summary>
     /// Looks at the result once more, the way a reader does: the photo's own EXIF block, found through the file's index, has no
-    /// GPS entries and no names, and nothing of an XMP packet is left (one without its end, or with names of its own).
+    /// GPS entries and nothing personal, and nothing of an XMP packet is left (one without its end, or with names of its own).
     /// </summary>
     private static bool IsClean(byte[] file)
     {
