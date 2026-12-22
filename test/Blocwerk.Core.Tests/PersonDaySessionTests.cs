@@ -72,9 +72,37 @@ public sealed class PersonDaySessionTests
     {
         using var w = await WorldAsync(Denver);
         var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
-        await w.LogAsync(new DateTimeOffset(day, TimeSpan.Zero).AddMinutes(30)); // The evening before in Denver.
+        await LogAsync(w, new DateTimeOffset(day, TimeSpan.Zero).AddMinutes(30)); // The evening before in Denver.
 
         Assert.Equal(DateOnly.FromDateTime(day.AddDays(-1)), Assert.Single(await w.Progression.GetActivitiesAsync()).Date);
+    }
+
+    [Theory]
+    [InlineData(Denver, 0)]
+    [InlineData("Pacific/Auckland", 0)]
+    [InlineData(Denver, 6)] // Midnight in Denver itself.
+    [InlineData(Berlin, -2)] // Midnight in Berlin itself.
+    public async Task AnImport_StaysOnItsDate_WhateverTheZone(string zone, int hoursFromUtcMidnight)
+    {
+        using var w = await WorldAsync(zone);
+        var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
+        await StoreAsync(w, new DateTimeOffset(day, TimeSpan.Zero).AddHours(hoursFromUtcMidnight), imported: true);
+
+        Assert.Equal(DateOnly.FromDateTime(day), Assert.Single(await w.Progression.GetActivitiesAsync()).Date);
+    }
+
+    [Theory]
+    [InlineData(Denver)]
+    [InlineData("Pacific/Auckland")]
+    public async Task AnOldPickedClimb_StaysOnTheDatePicked(string zone)
+    {
+        using var w = await WorldAsync(zone);
+        var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
+
+        // As such a climb was stored before zones were known: the picked clock time also as the activity's start.
+        await StoreAsync(w, new DateTimeOffset(day, TimeSpan.Zero).AddMinutes(5), imported: false);
+
+        Assert.Equal(DateOnly.FromDateTime(day), Assert.Single(await w.Progression.GetActivitiesAsync()).Date);
     }
 
     [Fact]
@@ -102,6 +130,27 @@ public sealed class PersonDaySessionTests
         var activity = await db.Activities.SingleAsync();
         Assert.Equal((picked, activity.Id), (backdated.Timestamp, backdated.ActivityId));
         Assert.Equal((tap, tap.AddMinutes(30)), (activity.StartedAt, activity.LastEventAt));
+    }
+
+    private static async Task StoreAsync(SessionHistoryWorld w, DateTimeOffset at, bool imported)
+    {
+        var owner = w.Harness.Owner.Id;
+        await using var db = w.Harness.CreateContext();
+        var activity = new Activity { UserId = owner, StartedAt = at, LastEventAt = at };
+        db.Activities.Add(activity);
+        if (imported)
+        {
+            db.ExternalAscents.Add(new ExternalAscent { UserId = owner, ExternalId = "t", ClimbName = "Blue", LoggedAt = at, ActivityId = activity.Id });
+        }
+        else
+        {
+            db.Attempts.Add(new Attempt
+            {
+                UserId = owner, BoulderId = w.BoulderId, Type = AttemptType.Send, Timestamp = at, TimeIsWallClock = true, ActivityId = activity.Id,
+            });
+        }
+
+        await db.SaveChangesAsync();
     }
 
     private static async Task<SessionHistoryWorld> WorldAsync(string zone)

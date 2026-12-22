@@ -36,6 +36,14 @@ public static class PersonDay
     public static DateOnly Of(DateTimeOffset instant, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
 
+    /// <summary>
+    /// The day of an imported climb, the same in every zone. An import knows a date only. It comes as midnight, in UTC or at
+    /// the climber's place (in Berlin 22:00 or 23:00 UTC of the day before), so the nearest UTC midnight says which day.
+    /// </summary>
+    /// <param name="loggedAt">What is stored for it.</param>
+    /// <returns>The day it was climbed.</returns>
+    public static DateOnly OfImport(DateTimeOffset loggedAt) => DateOnly.FromDateTime(loggedAt.UtcDateTime.AddHours(12));
+
     /// <summary>The first instant of <paramref name="day"/>.</summary>
     /// <param name="day">The day.</param>
     /// <param name="zone">The person's zone.</param>

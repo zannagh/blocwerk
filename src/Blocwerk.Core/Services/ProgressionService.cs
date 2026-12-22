@@ -306,7 +306,7 @@ public partial class ProgressionService : IProgressionService
             // Imported ascents are anchored to a recovered local day, so read their year the same way.
             if (minExternal.HasValue)
             {
-                earliestYears.Add(ExternalLocalDate(minExternal.Value).Year);
+                earliestYears.Add(PersonDay.OfImport(minExternal.Value).Year);
             }
 
             var currentYear = DateTimeOffset.UtcNow.Year;
@@ -370,7 +370,7 @@ public partial class ProgressionService : IProgressionService
                 .Select(a => a.LoggedAt)
                 .ToListAsync();
             var externalStamps = external
-                .Select(t => new DateTimeOffset(ExternalLocalDate(t).ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero))
+                .Select(t => new DateTimeOffset(PersonDay.OfImport(t).ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero))
                 .ToList();
 
             // Climbs logged by grade carry their real time, like attempts.
@@ -469,7 +469,7 @@ public partial class ProgressionService : IProgressionService
             var externalAscents = (await db.ExternalAscents
                 .Where(a => a.UserId == user.Id && a.LoggedAt >= extStart && a.LoggedAt < extEnd)
                 .ToListAsync())
-                .Where(a => ExternalLocalDate(a.LoggedAt) == date)
+                .Where(a => PersonDay.OfImport(a.LoggedAt) == date)
                 .ToList();
             boulders.AddRange(externalAscents
                 .GroupBy(a => a.ClimbId ?? a.ExternalId)
@@ -579,11 +579,11 @@ public partial class ProgressionService : IProgressionService
             var ids = activities.Select(a => a.Id).ToList();
 
             var counts = await ActivityItemCounts.LoadAsync(db, ids);
-            var zone = PersonDay.Zone(user.TimeZoneId);
+            var days = await ActivityDays.LoadAsync(db, ids, PersonDay.Zone(user.TimeZoneId));
 
             return activities.Select(a => new ActivitySummary(
                 a.Id,
-                PersonDay.Of(a.StartedAt, zone),
+                days.Of(a),
                 a.StartedAt,
                 ActivityDuration.Minutes(a),
                 counts.Boulders(a.Id),
@@ -844,19 +844,6 @@ public partial class ProgressionService : IProgressionService
         string.IsNullOrEmpty(climbName) || climbName == "Unknown climb"
             ? (mappedGrade ?? "Ungraded")
             : climbName;
-
-    /// <summary>
-    /// The local calendar day an imported (TopLogger) ascent belongs to. Imports are date-anchored at the
-    /// climber's LOCAL midnight and stored as UTC, so their instant sits a few hours off UTC midnight
-    /// (e.g. Berlin midnight = 22:00/23:00 UTC the previous day). Rounding to the nearest UTC midnight
-    /// recovers the day the user actually climbed, which is what the activity heatmap and day popup show.
-    /// </summary>
-    private static DateOnly ExternalLocalDate(DateTimeOffset loggedAt)
-    {
-        var utc = loggedAt.UtcDateTime;
-        var day = utc.TimeOfDay >= TimeSpan.FromHours(12) ? utc.Date.AddDays(1) : utc.Date;
-        return DateOnly.FromDateTime(day);
-    }
 
     private static IEnumerable<int> ExternalSendScores(List<ExternalAscent> ascents) =>
         ascents
