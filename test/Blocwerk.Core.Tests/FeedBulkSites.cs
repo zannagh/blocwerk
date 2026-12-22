@@ -204,6 +204,7 @@ internal static class FeedBulkSites
             1,
             "a photo job the app did itself after the queue left it unserved is marked done in the app (progress display only); recognition jobs have no feed rows or pulse"),
         Excluded("Recognition/RecognitionQueue.Claim.cs", typeof(RecognitionJob), 1, RecognitionQueue),
+        Excluded("Recognition/RecognitionQueue.DeploymentNotice.cs", typeof(Wall), 1, "Wall.DeploymentRunnerNoticeAt only (an unseen column)"),
         Excluded("Recognition/RecognitionQueue.End.cs", typeof(RecognitionJob), 2, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Reattach.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Report.cs", typeof(RecognitionJob), 1, RecognitionQueue),

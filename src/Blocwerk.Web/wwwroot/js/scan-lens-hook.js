@@ -192,7 +192,7 @@
         /** The magnifier opened. `point`: { fx, fy (share of the photo), photoWidth (px in the magnifier), x, y }. */
         open: function (element, photo, size, point) {
             this.close();
-            const editor = photo.closest('.photo-editor');
+            const editor = photo.closest('.photo-editor, .bw-stage-world');
             const layer = editor && editor.querySelector('.scan-zoom-layer[data-bw-lens]');
             if (layer) {
                 clearTimeout(releaseTimer);

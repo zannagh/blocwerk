@@ -80,6 +80,23 @@ internal static class DeploymentRunnerSupport
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.DeploymentRunnerOptOut, true));
     }
 
+    /// <summary>Registers the deployment or the instance runner, online now, for the recognition kinds in <paramref name="capabilities"/> (default: all).</summary>
+    public static async Task<GpuRunner> RecognitionRunnerAsync(RecognitionFixture f, RunnerScope scope, string? capabilities = null)
+    {
+        var runner = scope == RunnerScope.Instance
+            ? (await RegisterInstanceAsync(f.Runners, RecognitionOptions("instance-key-for-tests-0123456789abcdefghijk")))!
+            : (await RegisterAsync(f.Runners, Enabled()))!;
+        runner.Capabilities = capabilities ?? string.Join(',', RecognitionKinds.All);
+        runner.MemoryBudgetMb = 2048;
+        runner.LastSeenAt = f.Clock.GetUtcNow();
+        await using var db = f.Harness.CreateContext();
+        await db.GpuRunners.Where(r => r.Id == runner.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(r => r.Capabilities, runner.Capabilities)
+            .SetProperty(r => r.MemoryBudgetMb, runner.MemoryBudgetMb)
+            .SetProperty(r => r.LastSeenAt, runner.LastSeenAt));
+        return runner;
+    }
+
     /// <summary>Pauses <paramref name="runner"/> (as its hello would).</summary>
     public static async Task PauseAsync(RunnerFixture f, GpuRunner runner)
     {

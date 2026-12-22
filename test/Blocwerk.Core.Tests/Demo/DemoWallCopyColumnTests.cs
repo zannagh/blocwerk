@@ -54,6 +54,7 @@ public sealed class DemoWallCopyColumnTests
     private static readonly string[] UncopiedTimes =
     [
         "Wall.CreatedAt", "Wall.StagedAt", "Wall.LastResetAt", "Wall.LookOverPendingSince", "Wall.LookOverCompletedAt",
+        "Wall.DeploymentRunnerNoticeAt",
         "WallStyle.CreatedAt", "WallHoldType.CreatedAt", "WallPanel.StagedAt", "WallPanel.CreatedAt",
         "Boulder.ArchivedAt", "Boulder.SetOn", "BoulderSetter.CreatedAt", "WallGeometryModel.CreatedAt", "WallGeometryModel.RetiredAt",
         "WallGeometryModel.FilesRemovedAt", "WallGeometryTexture.CreatedAt", "WallGeometrySplat.CreatedAt",
