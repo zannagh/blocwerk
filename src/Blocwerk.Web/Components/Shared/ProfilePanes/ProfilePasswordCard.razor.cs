@@ -73,10 +73,12 @@ public partial class ProfilePasswordCard
 
         busy = true;
         DateTimeOffset? stored = null;
+        var session = (await Authentication.GetAuthenticationStateAsync()).User;
         try
         {
             // The service checks the username and who the person is; its refusals surface here as InvalidOperationException.
             OwnSignOut.Begin();
+            SessionRenewal.Announce(session);
             stored = await OwnPassword.SetAsync(username, password, current, NeedsCode ? mailCode : totpCode);
         }
         catch (InvalidOperationException ex)
@@ -90,18 +92,13 @@ public partial class ProfilePasswordCard
 
         if (stored is { } moment)
         {
-            await StaySignedInAsync(moment);
+            // The new password ended this browser's session too. Only a request can write a new cookie, so the page is loaded again.
+            Navigation.NavigateTo(SessionRenewal.PathFor(session, Target.Id, moment), forceLoad: true);
             return;
         }
 
+        SessionRenewal.Withdraw(session);
         OwnSignOut.GiveUp();
         busy = false;
-    }
-
-    // The new password ended this browser's session too. Only a request can write a new cookie, so the page is loaded again.
-    private async Task StaySignedInAsync(DateTimeOffset ended)
-    {
-        var principal = (await Authentication.GetAuthenticationStateAsync()).User;
-        Navigation.NavigateTo(SessionRenewal.PathFor(principal, Target.Id, ended), forceLoad: true);
     }
 }
