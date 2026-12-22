@@ -202,7 +202,7 @@ public sealed class AssetRouteFixture : IDisposable
         Blocwerk.Core.Data.BlocwerkDbContext db, Guid wallId)
     {
         byte[] texture = [10, 10], mask = [11, 11], splat = [12, 12, 12, 12], lod = [13, 13];
-        var model = new WallGeometryModel { WallId = wallId, Json = "{}", Source = "test" };
+        var model = new WallGeometryModel { WallId = wallId, Json = "{}", Source = "test", IsActive = true };
         db.WallGeometryModels.Add(model);
         db.WallGeometryTextures.Add(new WallGeometryTexture
         {
