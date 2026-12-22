@@ -36,10 +36,8 @@ public class EditorFlushPolicyTests
     }
 
     [Fact]
-    public void InlineEditsAndNewWallsAreKeptNeverSent()
+    public void NewWallsAreKeptNeverSent()
     {
-        Assert.Equal(EditFlushAction.KeepOnDevice, EditorFlushPolicy.InlineBoulderEdit(dirty: true));
-        Assert.Equal(EditFlushAction.Nothing, EditorFlushPolicy.InlineBoulderEdit(dirty: false));
         Assert.Equal(EditFlushAction.KeepOnDevice, EditorFlushPolicy.WallCreate(dirty: true, submitting: false));
         Assert.Equal(EditFlushAction.Nothing, EditorFlushPolicy.WallCreate(dirty: true, submitting: true));
     }

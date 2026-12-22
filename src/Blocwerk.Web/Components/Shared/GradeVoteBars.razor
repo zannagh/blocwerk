@@ -1,0 +1,26 @@
+@using Blocwerk.Core.Grades
+
+<div class="vote-bars" role="img" aria-label="@($"Votes: {GradeVoteColumns.InWords(_columns)}")">
+    @foreach (var column in _columns)
+    {
+        <div class="vote-column @(column.IsSet ? "set" : "")">
+            <span class="vote-count">@column.Count</span>
+            <span class="vote-track"><span class="vote-bar" style="height:@(100 * column.Count / _most)%"></span></span>
+            <span class="vote-label">@column.Label</span>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The votes on one grade.</summary>
+    [Parameter, EditorRequired] public GradeVoteBlock Block { get; set; } = default!;
+
+    private IReadOnlyList<GradeVoteColumn> _columns = [];
+    private int _most = 1;
+
+    protected override void OnParametersSet()
+    {
+        _columns = GradeVoteColumns.Of(Block);
+        _most = _columns.Select(c => c.Count).DefaultIfEmpty(1).Max();
+    }
+}

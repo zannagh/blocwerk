@@ -207,7 +207,7 @@ public class BigUpdateCarryRepairTests
         var oldCentre = (await h.SeedWallAsync(holdCount: 1))[0];
         var oldNeighbour = await SeedLiveNeighbourHoldAsync(h);
         await LinkAsync(h, oldCentre.Id, oldNeighbour.Id);
-        var (_, stagedCentreId) = await SeedStagedCenterAsync(h);
+        await SeedStagedCenterAsync(h);
         var (_, stagedNeighbourId) = await SeedStagedNeighbourAsync(h);
         var service = NewService(h);
 

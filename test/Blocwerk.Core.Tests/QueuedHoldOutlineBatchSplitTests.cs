@@ -274,7 +274,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         var orphan = await s.Fixture.EnqueueAsync(RecognitionLane.Background, RecognitionKinds.OutlineHolds, callerKey: "shape-outlines:test:0000000000000000");
 
         var call = s.Batch.OutlineInBackgroundAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Separately, "shape-outlines:test", CancellationToken.None);
-        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
         var jobs = new[] { await s.Pods[0].ClaimAsync(), await s.Pods[1].ClaimAsync() };
         await s.ServeAsync(jobs[0], s.Pods[0]);
         await s.ServeAsync(jobs[1], s.Pods[1]);

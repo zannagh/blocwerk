@@ -18,7 +18,7 @@ public class AccountReauthTests
     public async Task AnOAuthOnlyAccountIsRefusedWithoutAFreshProviderSignIn()
     {
         using var harness = new WallTestHarness();
-        var (service, store, user) = await BuildAsync(harness, withPassword: false);
+        var (service, store, _) = await BuildAsync(harness, withPassword: false);
 
         var requirements = await service.GetRequirementsAsync();
         Assert.True(requirements.RequiresProviderReauth);

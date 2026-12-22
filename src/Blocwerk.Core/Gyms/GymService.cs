@@ -121,7 +121,7 @@ public sealed partial class GymService(
         await using var held = db;
         var term = name?.Trim().ToLowerInvariant() ?? string.Empty;
         var place = town?.Trim().ToLowerInvariant() ?? string.Empty;
-        if (term.Length < 2)
+        if (term.Length is < 2 or > Gym.NameMaxLength || place.Length > Gym.AddressMaxLength)
         {
             return [];
         }

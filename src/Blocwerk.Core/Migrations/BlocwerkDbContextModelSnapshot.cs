@@ -6319,17 +6319,6 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("InvitedBy");
                 });
 
-            modelBuilder.Entity("Blocwerk.Core.Entities.GymLogEntry", b =>
-                {
-                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
-                        .WithMany()
-                        .HasForeignKey("GymId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Gym");
-                });
-
             modelBuilder.Entity("Blocwerk.Core.Entities.GymMember", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
