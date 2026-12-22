@@ -18,7 +18,7 @@ namespace Blocwerk.Core.Services;
 /// Whether the optional OpenCV carryover auto-matching pass ran, could not load, or failed. The
 /// session is fully populated regardless (carry-all needs no matcher); this drives the review banner.
 /// </param>
-/// <param name="AutoMatchMessage">Optional human-readable detail for a non-<see cref="Enums.AutoMatchStatus.Ok"/> status.</param>
+/// <param name="AutoMatchMessage">Optional detail for a non-<see cref="Enums.AutoMatchStatus.Ok"/> status, only if it was written for people (<see cref="WrittenForPeople"/>).</param>
 /// <param name="CarriedWarpPositions">
 /// The matcher's warp-predicted new-image position (new-image normalized) for each old hold that got
 /// NO carryover proposal. Promote clones those unmatched carried holds at the warped position instead

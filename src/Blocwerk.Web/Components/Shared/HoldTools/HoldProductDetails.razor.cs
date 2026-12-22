@@ -22,6 +22,9 @@ public partial class HoldProductDetails
     [Inject]
     private IHoldProductService Products { get; set; } = default!;
 
+    [Inject]
+    private ILogger<HoldProductDetails> Logger { get; set; } = default!;
+
     /// <summary>The product being edited.</summary>
     [Parameter, EditorRequired]
     public HoldProductView Product { get; set; } = default!;
@@ -59,9 +62,11 @@ public partial class HoldProductDetails
         {
             await OnSaved.InvokeAsync(await change());
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            error = ex is UnauthorizedAccessException ? "You can't edit this product." : ex.Message;
+            error = ex is UnauthorizedAccessException
+                ? "You can't edit this product."
+                : ActionErrorText.Sentence(ex, Logger, "The product could not be saved. Try again.");
         }
         finally
         {

@@ -33,12 +33,12 @@ public static class PanelCropImage
     {
         var origin = OriginOf(source);
         using var bitmap = SKBitmap.Decode(source)
-            ?? throw new InvalidOperationException("The panel photo could not be read, so it cannot be cropped.");
+            ?? throw new UserFacingException("The panel photo could not be read, so it cannot be cropped.");
         var pixels = Snap(PanelCropOrientation.ToRaw(rect, origin), bitmap.Width, bitmap.Height);
         using var subset = new SKBitmap();
         if (!bitmap.ExtractSubset(subset, pixels))
         {
-            throw new InvalidOperationException("The crop rectangle does not fit the photo.");
+            throw new UserFacingException("The crop rectangle does not fit the photo.");
         }
 
         var png = CapturePhotoFormat.Sniff(source) == CapturePhotoKind.Png;
@@ -60,7 +60,7 @@ public static class PanelCropImage
     {
         using var stream = new SKMemoryStream(source);
         using var codec = SKCodec.Create(stream)
-            ?? throw new InvalidOperationException("The panel photo could not be read, so it cannot be cropped.");
+            ?? throw new UserFacingException("The panel photo could not be read, so it cannot be cropped.");
         var (width, height, origin) = (codec.Info.Width, codec.Info.Height, codec.EncodedOrigin);
         var raw = Normalize(Snap(PanelCropOrientation.ToRaw(rect, origin), width, height), width, height);
         return PanelCropOrientation.ToDisplayed(raw, origin);

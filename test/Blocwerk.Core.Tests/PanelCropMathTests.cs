@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.PanelCrop;
 
 namespace Blocwerk.Core.Tests;
@@ -150,6 +151,6 @@ public class PanelCropMathTests
     [InlineData(double.NaN, 0, 0.5, 0.5)]
     public void Validate_RefusesUselessRectangles(double left, double top, double width, double height)
     {
-        Assert.Throws<ArgumentException>(() => new PanelCropRect(left, top, width, height).Validate());
+        Assert.Throws<PanelCropRectException>(() => new PanelCropRect(left, top, width, height).Validate());
     }
 }

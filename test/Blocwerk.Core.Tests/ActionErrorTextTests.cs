@@ -31,6 +31,7 @@ public class ActionErrorTextTests
         Assert.Equal(
             $"Publish failed: {ImageRecognitionUnavailableException.QueueMessage}",
             Describe(new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.QueueMessage)));
+        Assert.Equal($"Publish failed: {TermsNotAcceptedException.Refusal}", Describe(new TermsNotAcceptedException()));
         Assert.Equal("Publish failed: Sign in", Describe(new KioskSettingRefusedException("Sign in")));
         Assert.Empty(logger.ReceivedCalls());
     }

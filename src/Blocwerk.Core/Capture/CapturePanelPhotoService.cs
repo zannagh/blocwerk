@@ -19,7 +19,7 @@ public sealed class CapturePanelPhotoService(
         var frontier = await panels.GetFrontierPositionsAsync(photo.WallId);
         if (!frontier.Any(p => p.Col == col && p.Row == row))
         {
-            throw new InvalidOperationException(
+            throw new UserFacingException(
                 $"({col},{row}) is not an empty cell next to a live panel, so a new panel cannot go there.");
         }
 
@@ -35,17 +35,17 @@ public sealed class CapturePanelPhotoService(
     {
         if (assignments.Count == 0)
         {
-            throw new InvalidOperationException("Pick at least one photo for the wall update.");
+            throw new UserFacingException("Pick at least one photo for the wall update.");
         }
 
         if (assignments.Select(a => a.PhotoId).Distinct().Count() != assignments.Count)
         {
-            throw new InvalidOperationException("A photo can only go to one panel.");
+            throw new UserFacingException("A photo can only go to one panel.");
         }
 
         if (assignments.Select(a => (a.Col, a.Row)).Distinct().Count() != assignments.Count)
         {
-            throw new InvalidOperationException("Two photos are aimed at the same panel.");
+            throw new UserFacingException("Two photos are aimed at the same panel.");
         }
 
         var result = new List<CaptureUpdatePhoto>(assignments.Count);
