@@ -23,8 +23,8 @@ internal static partial class ApiDocsData
             "{\n  \"phase\": \"pending\"\n}",
             AccessRequestNotes + " Both fields are optional: note at most 280 characters, shownName at most 40 (the admins see it only if your "
             + "account does not share its info on public walls); a prohibited word is a 400. At most 5 new requests a day per account (429), "
-            + "50 open per wall (phase notTakingRequests). A declined request can be sent again after 30 days; until then, and after a block, "
-            + "the phase is notAccepted. The admins get one notice an hour that says how many asked, with no name."),
+            + "50 open per wall (phase notTakingRequests). A declined request can be sent again after 30 days; until then, and after a block "
+            + "(until an admin takes it back on the wall's page), the phase is notAccepted. The admins get one notice an hour that says how many asked, with no name."),
         new("GET", "/api/v1/walls/{wallId}/access-requests/pending", "The wall's pending requests, oldest first.",
             [WallParam],
             null,
