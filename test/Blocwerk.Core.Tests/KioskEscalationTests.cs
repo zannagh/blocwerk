@@ -526,7 +526,7 @@ public class KioskEscalationTests
         // service resolves a user or touches the database, which is why no session is needed here.
         await Assert.ThrowsAsync<KioskRestrictedException>(
             () => users.SetPasswordAsync("climber", "hunter2hunter2", null));
-        await Assert.ThrowsAsync<KioskRestrictedException>(() => users.BeginTotpEnrollmentAsync());
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => users.BeginTotpEnrollmentAsync("password"));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => users.DisableTotpAsync("123456"));
 
         // And the fourth thing the page links to: minting a key. The inner service must not even be

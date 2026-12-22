@@ -269,7 +269,7 @@ public partial class CurrentUserService : ICurrentUserService
         }
     }
 
-    public async Task<TotpEnrollment> BeginTotpEnrollmentAsync()
+    public async Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword)
     {
         EnsureNotKiosk("Enrolling a second factor");
 
@@ -281,6 +281,15 @@ public partial class CurrentUserService : ICurrentUserService
         {
             throw new InvalidOperationException("Set a password before enabling two-factor authentication.");
         }
+
+        EnsureNotThrottled(user.Id, AccountProof.CurrentPassword);
+        if (!await _passwordLoginService.IsPasswordAsync(user.Id, currentPassword))
+        {
+            _throttle.RegisterFailure(user.Id, AccountProof.CurrentPassword);
+            throw new WrongCurrentPasswordException();
+        }
+
+        _throttle.Reset(user.Id, AccountProof.CurrentPassword);
 
         var secret = _totpService.GenerateSecret();
         var label = string.IsNullOrWhiteSpace(user.LoginUsername) ? user.Name : user.LoginUsername;

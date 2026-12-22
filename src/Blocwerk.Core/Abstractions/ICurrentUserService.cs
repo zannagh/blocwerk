@@ -87,10 +87,11 @@ public interface ICurrentUserService
     /// Begins TOTP enrolment for the signed-in user: generates a fresh secret, persists it in its
     /// encrypted form on the user (leaving <see cref="Entities.User.TotpEnabled"/> false — enrolment is
     /// pending until a code is confirmed), and returns the secret, provisioning URI and QR to display
-    /// once. The user must already have a password configured; otherwise an
+    /// once. Asks for the password (<paramref name="currentPassword"/>): whoever switches it on decides who can sign in
+    /// with that password afterwards. The user must already have one; otherwise an
     /// <see cref="InvalidOperationException"/> is thrown. Invalidates the cached user.
     /// </summary>
-    Task<TotpEnrollment> BeginTotpEnrollmentAsync();
+    Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword);
 
     /// <summary>
     /// Confirms a pending TOTP enrolment by verifying <paramref name="code"/> against the stored

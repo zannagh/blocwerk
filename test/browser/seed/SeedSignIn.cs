@@ -19,6 +19,9 @@ internal static class SeedSignIn
     private const int People = 12;
     private const int MailPeople = 4;
 
+    /// <summary>What new-password.spec.mjs changes a password from and to, so that a retry finds the same.</summary>
+    public const string PasswordToChange = "a-password-for-the-test";
+
     public static void Add(BlocwerkDbContext db)
     {
         var passwords = new PasswordService();

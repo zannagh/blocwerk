@@ -39,7 +39,7 @@ internal sealed class RedetectActingUser(User user) : ICurrentUserService
 
     public Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword) => throw NotSupported();
 
-    public Task<TotpEnrollment> BeginTotpEnrollmentAsync() => throw NotSupported();
+    public Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword) => throw NotSupported();
 
     public Task<bool> ConfirmTotpAsync(string code) => throw NotSupported();
 

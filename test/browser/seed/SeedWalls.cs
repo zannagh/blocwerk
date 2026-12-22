@@ -118,6 +118,7 @@ internal sealed class SeedWalls
         SeedView3D.AddGeometry(db, model.Wall.Id);
         SeedView3D.AddGeometry(db, modelTwo.Wall.Id);
         var uma = AddUser("uma@browser.test", "Uma");
+        (uma.LoginUsername, uma.PasswordHash) = ("uma", new PasswordService().Hash(SeedSignIn.PasswordToChange));
         var undo = AddWall("Undo", uma, panels: 1, seed: 130);
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
         var lou = AddUser("lou@browser.test", "Lou");

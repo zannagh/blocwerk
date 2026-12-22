@@ -1,11 +1,20 @@
 // Two open pages of one person: the one from before two-factor was switched on cannot replace it.
-import { test, expect, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect } from '../harness/fixtures.mjs';
 import { totpCode } from '../harness/totp.mjs';
 
 // SeedSignIn has a person for each browser and retry.
 const personOf = info => `way-${8 + (info.project.name === 'webkit' ? 2 : 0) + Math.min(info.retry, 1)}`;
 
 const card = page => page.locator('details', { has: page.locator('summary', { hasText: 'Two-factor authentication' }) });
+
+// Typed again with each click: what is typed before the page is interactive is lost, and a try empties the field.
+async function enable(page, done) {
+    await expect(async () => {
+        await page.locator('#totp-password').fill('the-first-password', { timeout: 1000 });
+        await card(page).getByRole('button', { name: 'Enable 2FA' }).click({ timeout: 1000 });
+        await done();
+    }).toPass({ timeout: 40000 });
+}
 
 test('a page from before two-factor was on says so, shows it, and changes nothing', async ({ page, context }, info) => {
     const name = personOf(info);
@@ -23,13 +32,13 @@ test('a page from before two-factor was on says so, shows it, and changes nothin
 
     await card(page).locator('summary').click();
     const secret = card(page).locator('code');
-    await clickUntil(card(page).getByRole('button', { name: 'Enable 2FA' }), () => expect(secret).toBeVisible({ timeout: 2000 }));
+    await enable(page, () => expect(secret).toBeVisible({ timeout: 2000 }));
     const text = await secret.textContent();
     await page.locator('#totp-confirm').fill(totpCode(text));
     await card(page).getByRole('button', { name: 'Confirm & enable' }).click();
     await expect(card(page).locator('summary')).toContainText('all set');
 
-    await clickUntil(card(old).getByRole('button', { name: 'Enable 2FA' }), () =>
+    await enable(old, () =>
         expect(card(old).locator('.field-error')).toContainText('Two-factor is already on', { timeout: 2000 }));
     await expect(card(old).locator('summary')).toContainText('all set');
     await expect(card(old).getByRole('button', { name: 'Disable 2FA' })).toBeVisible();
