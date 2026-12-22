@@ -72,26 +72,71 @@ test('offline, the client shows the device\'s walls, and its own Clear offline d
     expect(await page.evaluate(([p, w]) => window.bwClientStore.docs(p, w), [alice, world.walls.alpha.id])).toBeNull();
 });
 
-test('a clear that fails says so and leaves the walls, and the next one works', async ({ page, world, server }) => {
+// Alice's walls in the offline client, with the server gone, and the message a clear can leave there.
+async function aliceOffline(page, world, server) {
     expect(await precacheAsAlice(page, world, server)).toBe('complete');
+    const alice = await partitionOf(page); // the server's answer, so before it is gone
     await server.unreachable();
     await expectClient(page, '/walls');
     await storeState(page, 'ready');
+    return { alice, button: page.getByRole('button', { name: 'Clear offline data' }), alert: page.getByRole('alert').filter({ hasText: /offline data|Clearing/ }) };
+}
+
+test('a cache the browser will not delete: the client says something is left, and the next clear works', async ({ page, world, server }) => {
+    const { alice, button, alert } = await aliceOffline(page, world, server);
     await page.evaluate(() => {
-        // Blazor keeps the function it called first, so this one stays and passes the second call on.
-        const real = window.bwClientStore.clear;
-        let calls = 0;
-        window.bwClientStore.clear = async () => (calls++ === 0 ? false : real());
+        window.realDelete = CacheStorage.prototype.delete;
+        CacheStorage.prototype.delete = () => Promise.reject(new Error('refused'));
     });
-    const failed = page.getByRole('alert').filter({ hasText: "couldn't be cleared" });
 
-    await page.getByRole('button', { name: 'Clear offline data' }).click();
-    await expect(failed).toBeVisible();
-    await storeState(page, 'ready');
+    await button.click();
+    await expect(alert).toContainText('Please try again');
+    await expect(page.getByText('No walls saved on this device', { exact: true })).toBeVisible();
+    await expect(page.getByText('Nothing saved')).toHaveCount(0);
+    expect(await partitionCaches(page, alice)).not.toEqual([]);
 
-    await page.getByRole('button', { name: 'Clear offline data' }).click();
+    await page.evaluate(() => { CacheStorage.prototype.delete = window.realDelete; });
+    await button.click();
+    await expect.poll(() => partitionCaches(page, alice)).toEqual([]);
+    await expect(button).toBeEnabled();
+    await expect(alert).toHaveCount(0);
     await storeState(page, 'empty');
-    await expect(failed).toHaveCount(0);
+});
+
+test('rows the browser will not delete: the message stays when the notice changes, and a new page finishes the clear', async ({ page, world, server }) => {
+    const { alice, button, alert } = await aliceOffline(page, world, server);
+    await page.evaluate(() => { IDBObjectStore.prototype.delete = () => { throw new Error('refused'); }; });
+
+    await button.click();
+    await storeState(page, 'unavailable');
+    await expect(alert).toContainText('Close Blocwerk, open it again');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not everything was cleared');
+
+    await page.reload();
+    await storeState(page, 'empty');
+    await button.click();
+    await expect(button).toBeEnabled();
+    await expect(alert).toHaveCount(0);
+    expect((await ledger(page, alice)).walls).toEqual([]);
+    expect(await mineRows(page, alice)).toEqual([]);
+});
+
+test('a delete that never answers: the button comes back with a message, which goes when the clear ends after all', async ({ page, world, server }) => {
+    const { button, alert } = await aliceOffline(page, world, server);
+    await page.evaluate(() => {
+        const real = CacheStorage.prototype.delete;
+        const held = new Promise(resolve => { window.letGo = resolve; });
+        CacheStorage.prototype.delete = function (name) { return held.then(() => real.call(this, name)); };
+    });
+
+    await button.click();
+    await expect(page.getByRole('button', { name: 'Clearing…' })).toBeDisabled();
+    await expect(alert).toContainText('longer than usual', { timeout: 15000 });
+    await expect(button).toBeEnabled();
+
+    await page.evaluate(() => window.letGo());
+    await storeState(page, 'empty');
+    await expect(alert).toHaveCount(0);
 });
 
 test('a locked partition renders only the sign-in prompt and Clear, and Clear removes it with the lock', async ({ page, context, world, baseURL, server }) => {

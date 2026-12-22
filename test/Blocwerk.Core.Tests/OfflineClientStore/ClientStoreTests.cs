@@ -220,12 +220,12 @@ public sealed class ClientStoreTests
         var changes = 0;
         store.Changed += () => changes++;
 
-        Assert.True(await store.ClearAsync());
+        Assert.Equal(ClearResult.Cleared, await store.ClearAsync());
 
         Assert.Equal(1, source.Clears);
         Assert.Equal(StoreState.Empty, store.State);
         Assert.Empty(store.Walls);
         Assert.Null(await store.GetWallAsync(Wall));
-        Assert.Equal(1, changes);
+        Assert.Equal(2, changes); // the answer, then the empty device
     }
 }
