@@ -7,7 +7,7 @@
     </div>
     <select class="grade-select" value="@Value" @onchange="OnGradeChanged">
         <option value="">No grade</option>
-        @foreach (var grade in _useFont ? GradeScale.FontGrades : GradeScale.VGrades)
+        @foreach (var grade in Offered)
         {
             <option value="@grade">@grade</option>
         }
@@ -25,7 +25,25 @@
     /// </summary>
     [Parameter] public bool? DefaultUseFont { get; set; }
 
+    /// <summary>Whether the wall allows in-between grades ("6B+/6C"). The grade it opened with is offered either way.</summary>
+    [Parameter] public bool InBetween { get; set; }
+
     private bool _useFont;
+    private string? _picked;
+
+    // The grade it opened with, or was given last: switching the scale back and forth returns to it. "V2" alone would come
+    // back as 5+, whatever it was.
+    private string? _near;
+
+    private IEnumerable<string> Offered
+    {
+        get
+        {
+            var offered = GradeScale.Offered(_useFont, InBetween);
+            var own = _near is null ? null : GradeScale.Display(_near, _useFont);
+            return own is null || !InBetweenGrades.Is(own) || offered.Contains(own) ? offered : offered.Append(own).OrderBy(g => GradeScoring.GetScore(g, false));
+        }
+    }
 
     protected override void OnInitialized()
     {
@@ -35,6 +53,16 @@
         // caller's preferred scale. Runs only on first init, so a later SetScale interaction is never
         // overwritten by a parent re-render.
         _useFont = GradeScale.IsFont(Value) ?? DefaultUseFont ?? _useFont;
+        _near = Value;
+    }
+
+    // A grade set from outside (a form that was restored) is a new start; the picker's own changes are not.
+    protected override void OnParametersSet()
+    {
+        if (GradeScale.FromLabel(Value, _near) is { } meant && meant != _near && Value != _picked)
+        {
+            _near = Value;
+        }
     }
 
     private void SetScale(bool font)
@@ -44,10 +72,10 @@
 
         if (!string.IsNullOrEmpty(Value))
         {
-            var converted = font ? GradeScale.ToFont(Value) : GradeScale.ToV(Value);
+            var converted = GradeScale.FromLabel(Value, _near) is { } meant ? GradeScale.Display(meant, font) : null;
             if (converted != null)
             {
-                Value = converted;
+                Value = _picked = converted;
                 ValueChanged.InvokeAsync(Value);
             }
         }
@@ -56,7 +84,8 @@
     private async Task OnGradeChanged(ChangeEventArgs e)
     {
         var val = e.Value?.ToString();
-        Value = string.IsNullOrEmpty(val) ? null : val;
+        Value = _picked = string.IsNullOrEmpty(val) ? null : val;
+        _near = GradeScale.FromLabel(Value, _near);
         await ValueChanged.InvokeAsync(Value);
     }
 }

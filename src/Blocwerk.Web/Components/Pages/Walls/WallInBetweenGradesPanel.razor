@@ -1,0 +1,52 @@
+@* The wall's switch for grades between two neighbours. For moderators too, unlike the other wall settings;
+   WallService.SetInBetweenGradesAsync checks that against the database. *@
+@inject IWallService WallService
+@inject ILogger<WallInBetweenGradesPanel> Logger
+
+<div class="settings-panel">
+    <p class="hint">
+        A boulder between 6B+ and 6C can then be graded 6B+/6C (V4+/5). It counts with the points in the middle, and a filter for
+        either grade finds it. Boulders keep the grades they have until somebody changes them. Switched off again, they keep them
+        too, but nobody can pick a new one.
+    </p>
+    <label class="checkbox-label">
+        <input type="checkbox" checked="@Allowed" disabled="@busy" @onchange="e => ToggleAsync(e.Value is true)" />
+        Allow grades in between
+    </label>
+    @if (message is not null)
+    {
+        <p class="hint" role="status">@message</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>The wall's current setting.</summary>
+    [Parameter] public bool Allowed { get; set; }
+
+    [Parameter] public EventCallback<bool> AllowedChanged { get; set; }
+
+    private bool busy;
+    private string? message;
+
+    private async Task ToggleAsync(bool allow)
+    {
+        busy = true;
+        try
+        {
+            await WallService.SetInBetweenGradesAsync(WallId, allow);
+            await AllowedChanged.InvokeAsync(allow);
+            message = "Saved.";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not change the in-between grades of wall {WallId}.", WallId);
+            message = "Could not change this setting. Nothing was saved. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

@@ -31,6 +31,7 @@ internal static class WallDocumentBuilder
                 w.PhotoSha256,
                 w.BorderPoints,
                 w.UnderMaintenance,
+                w.AllowInBetweenGrades,
                 w.MaintenanceByUserId,
             })
             .FirstOrDefaultAsync(ct);
@@ -70,6 +71,7 @@ internal static class WallDocumentBuilder
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))
                 .ToList(),
             wall.UnderMaintenance,
-            wall.UnderMaintenance ? wall.MaintenanceByUserId : null);
+            wall.UnderMaintenance ? wall.MaintenanceByUserId : null,
+            wall.AllowInBetweenGrades);
     }
 }

@@ -291,6 +291,13 @@ else
                     <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
                 </LazySettingsCard>
 
+                @if (_canEditHolds && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                {
+                    <LazySettingsCard Title="Grades">
+                        <WallInBetweenGradesPanel WallId="WallId" @bind-Allowed="_wall.AllowInBetweenGrades" />
+                    </LazySettingsCard>
+                }
+
                 @if (_isAdmin && !KioskContext.IsKiosk)
                 {
                     <LazySettingsCard Title="Boulder styles">

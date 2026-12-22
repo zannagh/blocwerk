@@ -51,7 +51,8 @@ public partial interface IBoulderService
         BoulderStyle styles = BoulderStyle.None,
         Guid? variantOfBoulderId = null,
         bool keepOnOldWall = false,
-        IReadOnlyList<string?>? lapGrades = null);
+        IReadOnlyList<string?>? lapGrades = null,
+        bool filledInEarlier = false);
 
     /// <summary>
     /// Whether THIS session — a registered kiosk tablet with nobody signed in — satisfies every
@@ -153,6 +154,10 @@ public partial interface IBoulderService
     /// <paramref name="lapGrades"/> are a circuit's grades for two and more laps: null leaves them untouched, an empty
     /// list makes the boulder no circuit.
     /// </para>
+    /// <para>
+    /// <paramref name="filledInEarlier"/> is for a form out of the offline queue or saved before an update: an in-between
+    /// grade the wall no longer allows then becomes the easier neighbour instead of a refusal (<see cref="BoulderService.LoweredNote"/>).
+    /// </para>
     /// </summary>
     Task<Boulder> ReviseBoulderAsync(
         Guid boulderId,
@@ -167,7 +172,8 @@ public partial interface IBoulderService
         string? customRule = null,
         BoulderStyle? styles = null,
         BoulderHoldTypeChange? holdType = null,
-        IReadOnlyList<string?>? lapGrades = null);
+        IReadOnlyList<string?>? lapGrades = null,
+        bool filledInEarlier = false);
 
     /// <summary>
     /// Permanently removes a boulder. Only its creator, one of its setters, or an admin of its
@@ -307,7 +313,8 @@ public partial class BoulderService : IBoulderService
         BoulderStyle styles = BoulderStyle.None,
         Guid? variantOfBoulderId = null,
         bool keepOnOldWall = false,
-        IReadOnlyList<string?>? lapGrades = null)
+        IReadOnlyList<string?>? lapGrades = null,
+        bool filledInEarlier = false)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Create", wallId);
         try
@@ -388,8 +395,8 @@ public partial class BoulderService : IBoulderService
             }
 
             ProhibitedWordList.EnsureAllowed(name);
+            (grade, lapGrades) = await SettleInBetweenAsync(db, wallId, variantOfBoulderId, (grade, lapGrades), filledInEarlier);
             EnsureLapGrades(grade, lapGrades);
-            EnsureNotInBetween(grade);
             var boulder = new Boulder
             {
                 Id = id ?? Guid.NewGuid(),
@@ -1016,7 +1023,8 @@ public partial class BoulderService : IBoulderService
         string? customRule = null,
         BoulderStyle? styles = null,
         BoulderHoldTypeChange? holdType = null,
-        IReadOnlyList<string?>? lapGrades = null)
+        IReadOnlyList<string?>? lapGrades = null,
+        bool filledInEarlier = false)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Revise");
         try
@@ -1052,6 +1060,7 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException(CreatorOrAdminRevisionMessage);
             }
 
+            (grade, lapGrades) = await SettleInBetweenAsync(db, boulder.WallId, boulderId, (grade, lapGrades), filledInEarlier);
             if (!boulder.IsHistoric && !boulder.IsDraft)
             {
                 // A live/published boulder. An offline replay of an already-applied revise arrives
@@ -1124,7 +1133,6 @@ public partial class BoulderService : IBoulderService
             // "" clears the grade, as "" clears the foot colour; null leaves it alone.
             if (grade != null)
             {
-                EnsureNotInBetween(grade);
                 boulder.Grade = NormalizeGrade(grade);
             }
 
@@ -1351,7 +1359,7 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Cannot propose a grade for your own boulder");
             }
 
-            EnsureNotInBetween(proposedGrade);
+            await SettleInBetweenAsync(db, boulder.WallId, boulderId, (proposedGrade, null), filledInEarlier: false);
             var existing = await FindOpenProposalAsync(db, boulderId);
 
             if (existing != null)
@@ -1460,6 +1468,8 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException(ProposalChangedMessage);
             }
 
+            // Proposed before the wall went back to whole grades: refused, the setter can still reject it or set a grade.
+            await SettleInBetweenAsync(db, proposal.Boulder.WallId, proposal.BoulderId, (proposal.ProposedGrade, null), filledInEarlier: false);
             proposal.Boulder.Grade = proposal.ProposedGrade;
             proposal.IsResolved = true;
             await db.SaveChangesAsync();
@@ -1572,15 +1582,6 @@ public partial class BoulderService : IBoulderService
         if (LapGrades.Error(grade, lapGrades) is { } error)
         {
             throw new UserFacingException(error);
-        }
-    }
-
-    // No wall allows in-between grades yet. Any other text passes as before: refusing it could block an old boulder's save.
-    private static void EnsureNotInBetween(string? grade)
-    {
-        if (InBetweenGrades.Is(grade?.Trim()))
-        {
-            throw new UserFacingException("This wall uses whole grades only.");
         }
     }
 

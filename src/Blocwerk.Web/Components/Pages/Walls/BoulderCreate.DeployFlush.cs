@@ -80,11 +80,11 @@ public partial class BoulderCreate
             var boulder = await BoulderService.CreateBoulderAsync(
                 WallId, _name, _grade, _selectedHolds, isDraft: true,
                 _allKickboardOn, EffectiveHandsFollowFeet, _footColorOnly, _clientId, _noMatch,
-                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: _lapGrades);
+                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: _lapGrades, filledInEarlier: true);
 
             // Saved. Everything below needs the browser, is bounded, and cannot undo the save.
             NavigateQuietly(DetailUrl);
-            await DeployDraftInterop.TellSavedAsync(JS, KeepKey, $"Your boulder “{boulder.Name}” was saved as a draft before an update.", DetailUrl);
+            await DeployDraftInterop.TellSavedAsync(JS, KeepKey, LoweredOr(boulder, $"Your boulder “{boulder.Name}” was saved as a draft before an update."), DetailUrl);
             return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -94,6 +94,10 @@ public partial class BoulderCreate
             return false;
         }
     }
+
+    // The wall may have gone back to whole grades while the form was open: the draft is saved all the same, and says so.
+    private string LoweredOr(Blocwerk.Core.Entities.Boulder saved, string notice) =>
+        Blocwerk.Core.Services.BoulderService.LoweredNote(saved, _grade, _lapGrades) is { } note ? $"{notice} {note}" : notice;
 
     /// <summary>Takes back a create kept on this device, once, after the wall has loaded.</summary>
     /// <remarks>

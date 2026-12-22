@@ -67,8 +67,8 @@
 
             <div class="form-group">
                 <label>Proposed Grade</label>
-                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" />
-                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" />
+                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" InBetween="_wall.AllowInBetweenGrades" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" InBetween="_wall.AllowInBetweenGrades" />
             </div>
         </div>
 

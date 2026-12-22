@@ -36,6 +36,13 @@ public static class GradeScale
 
     public static string[] FontGrades => Grades.Select(g => g.Font).Distinct().ToArray();
 
+    /// <summary>What a picker offers: the whole grades of a scale, on a wall that allows them with the in-between ones.</summary>
+    /// <param name="font">True for the Font scale, false for the V scale.</param>
+    /// <param name="inBetween">Whether the wall allows in-between grades.</param>
+    /// <returns>The grades, easiest first.</returns>
+    public static IReadOnlyList<string> Offered(bool font, bool inBetween) =>
+        inBetween ? (font ? InBetweenGrades.FontLadder : InBetweenGrades.VLadder) : (font ? FontGrades : VGrades);
+
     public static string? ToFont(string vGrade)
     {
         return Grades.FirstOrDefault(g => g.V == vGrade).Font ?? InBetweenGrades.ToFont(vGrade);
@@ -50,7 +57,7 @@ public static class GradeScale
     public static string? Spelling(string? grade)
     {
         var typed = grade?.Trim();
-        return FontGrades.Concat(VGrades).FirstOrDefault(g => string.Equals(g, typed, StringComparison.OrdinalIgnoreCase));
+        return InBetweenGrades.FontLadder.Concat(InBetweenGrades.VLadder).FirstOrDefault(g => string.Equals(g, typed, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

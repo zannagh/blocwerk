@@ -3314,6 +3314,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("AllowAnonymousKioskSetting")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("AllowInBetweenGrades")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AllowKioskKeyboardShortcuts")
                         .HasColumnType("boolean");
 

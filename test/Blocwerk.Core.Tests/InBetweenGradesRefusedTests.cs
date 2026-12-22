@@ -10,7 +10,7 @@ using static Blocwerk.Core.Tests.DeviceSetterFixture;
 
 namespace Blocwerk.Core.Tests;
 
-/// <summary>No wall allows in-between grades yet, so nothing stores one, although the scale can read them.</summary>
+/// <summary>A wall that does not allow in-between grades, which is every wall at first: nothing stores one.</summary>
 public sealed class InBetweenGradesRefusedTests
 {
     [Theory]

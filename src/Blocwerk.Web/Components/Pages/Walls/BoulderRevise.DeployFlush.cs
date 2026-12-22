@@ -80,13 +80,13 @@ public partial class BoulderRevise
         try
         {
             _isSubmitting = true;
-            await BoulderService.ReviseBoulderAsync(
+            var saved = await BoulderService.ReviseBoulderAsync(
                 BoulderId, ReplaceHolds ? _selectedHolds : null, _name, _grade ?? string.Empty, _allKickboardOn, EffectiveHandsFollowFeet,
                 _footColorOnly ?? string.Empty, _noMatch, _selectedSetters.ToList(), _customRule ?? string.Empty, _styles,
-                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes), _lapGrades);
+                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes), _lapGrades, filledInEarlier: true);
 
             // Saved. Everything below needs the browser, is bounded, and cannot undo the save.
-            await DeployDraftInterop.TellSavedAsync(JS, KeepKey, $"Your draft “{_name}” was saved before an update.", DetailUrl);
+            await DeployDraftInterop.TellSavedAsync(JS, KeepKey, $"Your draft “{_name}” was saved before an update. {Blocwerk.Core.Services.BoulderService.LoweredNote(saved, _grade, _lapGrades)}".TrimEnd(), DetailUrl);
             try
             {
                 Navigation.NavigateTo(DetailUrl);
