@@ -44,11 +44,14 @@ internal sealed class ScanLineScenario
         Assert.Equal((WallRefreshStatus.ReadyToApply, (string?)null), await StatusAsync(run));
     }
 
-    /// <summary>The worker takes the run up and cannot save what it found, so it gives the run up as it does in the app.</summary>
-    public async Task FailAsync(Guid run)
+    /// <summary>
+    /// The worker takes the run up and cannot save what it found, so it gives the run up as it does in the app: with a sentence
+    /// written for people, or with <paramref name="failure"/>.
+    /// </summary>
+    public async Task FailAsync(Guid run, Exception? failure = null)
     {
         var actors = scan.Actors.Actors;
-        scan.Actors.Actors = actors with { Sessions = new FailingDecisionSessions(actors.Sessions) };
+        scan.Actors.Actors = actors with { Sessions = new FailingDecisionSessions(actors.Sessions, failure ?? new UserFacingException("The decisions could not be saved.")) };
         await processor.ProcessAsync(run, CancellationToken.None);
         scan.Actors.Actors = actors;
         Assert.Equal(WallRefreshStatus.Failed, (await StatusAsync(run)).Status);

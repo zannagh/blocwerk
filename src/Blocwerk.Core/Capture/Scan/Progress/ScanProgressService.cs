@@ -99,7 +99,7 @@ public sealed class ScanProgressService(
             _ when session == WallUpdateSessionStatus.Promoted => (null, null), // Live, also when the run was not told.
             WallRefreshStatus.Running or WallRefreshStatus.Applying => (ScanProgressStep.Importing, null),
             WallRefreshStatus.ReadyToApply => (ScanProgressStep.ReviewWaits, null),
-            WallRefreshStatus.Failed => (ScanProgressStep.UpdateFailed, run.Error),
+            WallRefreshStatus.Failed => (ScanProgressStep.UpdateFailed, run.Error == UserFacingException.GenericMessage ? null : run.Error),
             WallRefreshStatus.Discarded when run.Error == WallRefreshProcessor.IdleDiscard => (ScanProgressStep.NotChecked, null),
             WallRefreshStatus.Discarded => (ScanProgressStep.UpdateDiscarded, null),
             WallRefreshStatus.Done when session == WallUpdateSessionStatus.Discarded => (ScanProgressStep.UpdateDiscarded, null),

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Capture.Scan.Progress;
@@ -49,6 +50,34 @@ public sealed class ScanLineAfterImportTests
         Assert.Equal((s.ScanId, ScanProgressStep.UpdateFailed, emptyWall, true), (admin!.ScanId, admin.Step, admin.FirstContent, admin.CanStart));
         Assert.Contains("could not be saved", admin.Reason);
         Assert.Equal(emptyWall ? new ScanProgress(s.ScanId, ScanProgressStep.UpdateFailed, true) : null, member);
+    }
+
+    [Fact]
+    public async Task AnUpdateThatFailsWithAnErrorNotWrittenForPeople_StaysOnTheLine_WithoutAReason()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        var line = new ScanLineScenario(h, s);
+        await line.FailAsync(await line.ImportAsync(), new InvalidOperationException("relation \"Holds\""));
+
+        var admin = await line.ReadAsync();
+
+        Assert.Equal((ScanProgressStep.UpdateFailed, (string?)null, true), (admin!.Step, admin.Reason, admin.CanStart));
+    }
+
+    [Theory]
+    [InlineData("photos/photos.json", ScanResultImporter.UnexpectedReason)]
+    [InlineData("viewer/viewer.json", "The scan's viewer folder is not usable: viewer.json cannot be read.")]
+    public async Task AnImportThatStops_SaysOurOwnSentenceOnTheLine_NeverTheErrorsText(string brokenFile, string expected)
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        await s.Service.UploadResultAsync(
+            s.Wall.WallId, s.ScanId, s.ResultZip(z => z.Files[brokenFile] = Encoding.UTF8.GetBytes("{ not json")), CancellationToken.None);
+
+        var admin = await new ScanLineScenario(h, s).ReadAsync();
+
+        Assert.Equal((ScanProgressStep.Failed, expected, true), (admin!.Step, admin.Reason, admin.CanStart));
     }
 
     [Fact]
