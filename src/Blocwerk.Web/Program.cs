@@ -244,6 +244,8 @@ public static class Program
         // Primes IKioskContext at circuit start, while the connection's HttpContext is still on the
         // stack, so the kiosk device cookie is captured once and held for the circuit's life.
         builder.Services.AddScoped<CircuitHandler, KioskCircuitHandler>();
+        builder.Services.AddScoped<OwnSignOut>();
+        builder.Services.AddScoped<CircuitHandler, BrowserSessionCircuitHandler>();
         builder.Services.AddScoped<CircuitHandler, Access.AnonymousCircuitHandler>();
         builder.Services.AddSingleton<Blocwerk.Core.Public.IVisitKeys, Access.DataProtectedVisitKeys>();
         builder.Services.AddSingleton<Blocwerk.Core.Public.VisitHandles>();
