@@ -45,7 +45,7 @@
 
     private string Label(int laps)
     {
-        var count = laps == 1 ? "1 lap" : $"{laps} laps";
+        var count = Blocwerk.Core.Helpers.LapGrades.Count(laps);
         return Blocwerk.Core.Helpers.LapGrades.GradeFor(Grade, LapGrades, laps) is { } grade ? $"{count} · {grade}" : count;
     }
 

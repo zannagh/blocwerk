@@ -1,0 +1,24 @@
+@* A circuit's grades on the boulder page, a line per number of laps. Draws nothing for any other boulder. *@
+
+@if (LapGrades is { Count: > 0 })
+{
+    <dl class="lap-grades" aria-label="Grades by laps">
+        @for (var laps = 1; laps <= LapGrades.Count + 1; laps++)
+        {
+            <div @key="laps">
+                <dt>@Blocwerk.Core.Helpers.LapGrades.Count(laps)</dt>
+                <dd class="mini-grade">@(Blocwerk.Core.Helpers.LapGrades.GradeFor(Grade, LapGrades, laps) ?? "?")</dd>
+            </div>
+        }
+    </dl>
+}
+
+@code {
+    /// <summary>Gets or sets the boulder's grade: one lap.</summary>
+    [Parameter]
+    public string? Grade { get; set; }
+
+    /// <summary>Gets or sets the grades of two and more laps; null or empty for a boulder that is no circuit.</summary>
+    [Parameter]
+    public IReadOnlyList<string>? LapGrades { get; set; }
+}

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Pages.Walls;
 
@@ -53,6 +54,23 @@ public class BoulderListSearchTests
         Assert.True(Finds("6a+", item));
         Assert.True(Finds("zoe", item));
         Assert.True(Finds("6a crimp zoe", item));
+    }
+
+    /// <summary>What the row shows as "5–6B" is found by each grade in it, and so is a family by a variant's grade.</summary>
+    [Theory]
+    [InlineData("6b", true)]
+    [InlineData("5 loop", true)]
+    [InlineData("7a", true)]
+    [InlineData("7b", false)]
+    public void FindsTheLapGrades_AndTheVariantsGrades(string query, bool found)
+    {
+        var item = Item("Loop", "5");
+        var family = BoulderFamilies.Rows([
+            new BoulderFamilyMember(item.Boulder.Id, null, "Loop", "5", false, false) { LapGrades = ["6A", "6B"] },
+            new BoulderFamilyMember(Guid.NewGuid(), item.Boulder.Id, "Hard loop", "7A", false, false),
+        ])[item.Boulder.Id];
+
+        Assert.Equal(found, BoulderListSearch.Matches(item, BoulderListSearch.Terms(query), family));
     }
 
     [Fact]

@@ -235,4 +235,10 @@ public interface IWallService
     /// it, so a tablet cannot grant itself the imagery.
     /// </remarks>
     Task SetKioskScanViewAsync(Guid wallId, bool shown);
+
+    /// <summary>
+    /// Allows or stops in-between grades ("6B+/6C") on the wall (<c>Wall.AllowInBetweenGrades</c>). Requires the caller to be
+    /// a moderator or above. Boulders keep the grades they have.
+    /// </summary>
+    Task SetInBetweenGradesAsync(Guid wallId, bool allowed);
 }
