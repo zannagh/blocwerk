@@ -163,7 +163,7 @@ public partial class ProgressionService : IProgressionService
     public async Task<UserProgression> GetProgressionAsync()
     {
         var user = await _currentUserService.GetCurrentUserAsync();
-        return await ComputeProgressionAsync(user.Id, user.ProgressionWindowDays, user.ProgressionGroupBy, ActivityDuration.Minutes);
+        return await ComputeProgressionAsync(user.Id, user.ProgressionWindowDays, user.ProgressionGroupBy, ActivityDuration.Minutes, PersonDay.Zone(user.TimeZoneId));
     }
 
     public async Task<UserProgression> GetProgressionForUserAsync(Guid userId, int windowDays, ProgressionGroupBy groupBy)
@@ -179,11 +179,14 @@ public partial class ProgressionService : IProgressionService
         }
 
         Func<Activity, int> length = viewer.Id == userId ? ActivityDuration.Minutes : ActivityDuration.SharedMinutes;
-        return await ComputeProgressionAsync(userId, Math.Clamp(windowDays, 7, 365), groupBy, length);
+
+        // Only the person sees anything of their time zone: for everybody else the days are UTC days.
+        var zone = viewer.Id == userId ? PersonDay.Zone(viewer.TimeZoneId) : TimeZoneInfo.Utc;
+        return await ComputeProgressionAsync(userId, Math.Clamp(windowDays, 7, 365), groupBy, length, zone);
     }
 
     private async Task<UserProgression> ComputeProgressionAsync(
-        Guid userId, int windowDays, ProgressionGroupBy groupBy, Func<Activity, int> length)
+        Guid userId, int windowDays, ProgressionGroupBy groupBy, Func<Activity, int> length, TimeZoneInfo zone)
     {
         using var op = BlocwerkMetrics.TimeOperation("Progression.Get");
         try
@@ -234,7 +237,9 @@ public partial class ProgressionService : IProgressionService
 
             // Boulder is a rolling rating per bucket (smooth, continuous); training and volume are
             // per-period sums. Reuses the rows already loaded above.
-            var buckets = BuildBuckets(groupBy, cutoff, attempts, disputes, ascents, gymAscents, hangboard, pullups, activities, length);
+            var days = await ActivityDays.LoadAsync(db, activities.Select(a => a.Id).ToList(), zone);
+            var volume = activities.Select(a => (days.Of(a), length(a))).ToList();
+            var buckets = BuildBuckets(groupBy, cutoff, attempts, disputes, ascents, gymAscents, hangboard, pullups, volume, zone);
 
             return new UserProgression(boulderScore, boulderGrade, trainingScore, windowDays, groupBy, buckets);
         }
@@ -248,8 +253,8 @@ public partial class ProgressionService : IProgressionService
     public async Task<List<DayActivity>> GetActivityGridAsync(int weeks = 20)
     {
         var days = weeks * 7;
-        var endDate = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime.Date);
-        var startDate = DateOnly.FromDateTime(DateTimeOffset.UtcNow.AddDays(-days).UtcDateTime.Date);
+        var endDate = PersonDay.Of(DateTimeOffset.UtcNow, PersonDay.Zone((await _currentUserService.GetCurrentUserAsync()).TimeZoneId));
+        var startDate = endDate.AddDays(-days);
         return await ComputeActivityGridAsync(startDate, endDate, "Progression.GetActivityGrid");
     }
 
@@ -273,8 +278,9 @@ public partial class ProgressionService : IProgressionService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
 
-            var minAttempt = await db.Attempts
-                .Where(a => a.UserId == user.Id).Select(a => (DateTimeOffset?)a.Timestamp).MinAsync();
+            var zone = PersonDay.Zone(user.TimeZoneId);
+            var firstAttempt = await db.Attempts
+                .Where(a => a.UserId == user.Id).OrderBy(a => a.Timestamp).Select(a => new { a.Timestamp, a.TimeIsWallClock }).FirstOrDefaultAsync();
             var minHangboard = await db.HangboardSessions
                 .Where(h => h.UserId == user.Id).Select(h => (DateTimeOffset?)h.Timestamp).MinAsync();
             var minPullup = await db.PullupSessions
@@ -287,31 +293,31 @@ public partial class ProgressionService : IProgressionService
             var earliestYears = new List<int>();
             if (minGym.HasValue)
             {
-                earliestYears.Add(minGym.Value.UtcDateTime.Year);
+                earliestYears.Add(PersonDay.Of(minGym.Value, zone).Year);
             }
 
-            if (minAttempt.HasValue)
+            if (firstAttempt is not null)
             {
-                earliestYears.Add(minAttempt.Value.UtcDateTime.Year);
+                earliestYears.Add(PersonDay.Of(PersonDay.InstantOf(firstAttempt.Timestamp, firstAttempt.TimeIsWallClock, zone), zone).Year);
             }
 
             if (minHangboard.HasValue)
             {
-                earliestYears.Add(minHangboard.Value.UtcDateTime.Year);
+                earliestYears.Add(PersonDay.Of(minHangboard.Value, zone).Year);
             }
 
             if (minPullup.HasValue)
             {
-                earliestYears.Add(minPullup.Value.UtcDateTime.Year);
+                earliestYears.Add(PersonDay.Of(minPullup.Value, zone).Year);
             }
 
             // Imported ascents are anchored to a recovered local day, so read their year the same way.
             if (minExternal.HasValue)
             {
-                earliestYears.Add(ExternalLocalDate(minExternal.Value).Year);
+                earliestYears.Add(PersonDay.OfImport(minExternal.Value).Year);
             }
 
-            var currentYear = DateTimeOffset.UtcNow.Year;
+            var currentYear = PersonDay.Of(DateTimeOffset.UtcNow, zone).Year;
             if (earliestYears.Count == 0)
             {
                 return [currentYear];
@@ -346,13 +352,17 @@ public partial class ProgressionService : IProgressionService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
 
-            var since = new DateTimeOffset(startDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-            var until = new DateTimeOffset(endDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            // A day more on each side: what is stored of a picked time is up to 14 hours from its instant, and an imported
+            // day can round up. What falls on no day of the range is left out below.
+            var zone = PersonDay.Zone(user.TimeZoneId);
+            var since = PersonDay.Start(startDate, zone).AddDays(-1);
+            var until = PersonDay.End(endDate, zone).AddDays(1);
 
-            var attempts = await db.Attempts
+            var attempts = (await db.Attempts
                 .Where(a => a.UserId == user.Id && a.Timestamp >= since && a.Timestamp < until)
-                .Select(a => a.Timestamp)
-                .ToListAsync();
+                .Select(a => new { a.Timestamp, a.TimeIsWallClock })
+                .ToListAsync())
+                .Select(a => PersonDay.InstantOf(a.Timestamp, a.TimeIsWallClock, zone));
 
             var hangboard = await db.HangboardSessions
                 .Where(h => h.UserId == user.Id && h.Timestamp >= since && h.Timestamp < until)
@@ -366,14 +376,12 @@ public partial class ProgressionService : IProgressionService
 
             // Imported TopLogger ascents are date-anchored at local midnight (stored as UTC), so bucket
             // them at noon of their recovered local day — otherwise a UTC-day grid lights the wrong day.
-            // The recovered day can round up to +1, so widen the query a day on each side.
             var external = await db.ExternalAscents
-                .Where(a => a.UserId == user.Id && a.LoggedAt >= since.AddDays(-1) && a.LoggedAt < until.AddDays(1))
+                .Where(a => a.UserId == user.Id && a.LoggedAt >= since && a.LoggedAt < until)
                 .Select(a => a.LoggedAt)
                 .ToListAsync();
             var externalStamps = external
-                .Select(t => new DateTimeOffset(ExternalLocalDate(t).ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero))
-                .ToList();
+                .Select(t => PersonDay.At(PersonDay.OfImport(t).ToDateTime(new TimeOnly(12, 0)), zone));
 
             // Climbs logged by grade carry their real time, like attempts.
             var gym = await db.GymAscents
@@ -381,16 +389,12 @@ public partial class ProgressionService : IProgressionService
                 .Select(a => a.LoggedAt)
                 .ToListAsync();
 
-            var allTimestamps = attempts.Concat(hangboard).Concat(pullups).Concat(externalStamps).Concat(gym).ToList();
+            var byDay = attempts.Concat(hangboard).Concat(pullups).Concat(externalStamps).Concat(gym).ToLookup(t => PersonDay.Of(t, zone));
 
             var result = new List<DayActivity>();
             for (var date = startDate; date <= endDate; date = date.AddDays(1))
             {
-                var dayStart = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-                var dayEnd = dayStart.AddDays(1);
-
-                var dayStamps = allTimestamps.Where(t => t >= dayStart && t < dayEnd).ToList();
-                result.Add(new DayActivity(date, DayIntensity(dayStamps)));
+                result.Add(new DayActivity(date, DayIntensity([.. byDay[date]])));
             }
 
             return result;
@@ -439,13 +443,18 @@ public partial class ProgressionService : IProgressionService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
 
-            var dayStart = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-            var dayEnd = dayStart.AddDays(1);
+            var zone = PersonDay.Zone(user.TimeZoneId);
+            var dayStart = PersonDay.Start(date, zone);
+            var dayEnd = PersonDay.End(date, zone);
 
-            var attempts = await db.Attempts
+            // A picked time is stored up to 14 hours from its instant.
+            var attempts = (await db.Attempts
                 .Include(a => a.Boulder)
-                .Where(a => a.UserId == user.Id && a.Timestamp >= dayStart && a.Timestamp < dayEnd)
-                .ToListAsync();
+                .Where(a => a.UserId == user.Id && a.Timestamp >= dayStart.AddDays(-1) && a.Timestamp < dayEnd.AddDays(1))
+                .ToListAsync())
+                .Where(a => PersonDay.Of(InstantOf(a), zone) == date)
+                .ToList();
+            DateTimeOffset InstantOf(Attempt a) => PersonDay.InstantOf(a.Timestamp, a.TimeIsWallClock, zone);
 
             var boulders = attempts
                 .GroupBy(a => a.BoulderId)
@@ -471,7 +480,7 @@ public partial class ProgressionService : IProgressionService
             var externalAscents = (await db.ExternalAscents
                 .Where(a => a.UserId == user.Id && a.LoggedAt >= extStart && a.LoggedAt < extEnd)
                 .ToListAsync())
-                .Where(a => ExternalLocalDate(a.LoggedAt) == date)
+                .Where(a => PersonDay.OfImport(a.LoggedAt) == date)
                 .ToList();
             boulders.AddRange(externalAscents
                 .GroupBy(a => a.ClimbId ?? a.ExternalId)
@@ -488,7 +497,7 @@ public partial class ProgressionService : IProgressionService
             boulders.AddRange(GymAscentStats.Rows(gymAscents));
 
             TimeSpan? sessionDuration = null;
-            var allTimestamps = attempts.Select(a => a.Timestamp)
+            var allTimestamps = attempts.Select(InstantOf)
                 .Concat(gymAscents.Select(a => a.LoggedAt))
                 .Concat(hangboard.Select(h => h.Timestamp))
                 .Concat(pullups.Select(p => p.Timestamp))
@@ -581,10 +590,11 @@ public partial class ProgressionService : IProgressionService
             var ids = activities.Select(a => a.Id).ToList();
 
             var counts = await ActivityItemCounts.LoadAsync(db, ids);
+            var days = await ActivityDays.LoadAsync(db, ids, PersonDay.Zone(user.TimeZoneId));
 
             return activities.Select(a => new ActivitySummary(
                 a.Id,
-                DateOnly.FromDateTime(a.StartedAt.UtcDateTime.Date),
+                days.Of(a),
                 a.StartedAt,
                 ActivityDuration.Minutes(a),
                 counts.Boulders(a.Id),
@@ -847,19 +857,6 @@ public partial class ProgressionService : IProgressionService
             ? (mappedGrade ?? "Ungraded")
             : climbName;
 
-    /// <summary>
-    /// The local calendar day an imported (TopLogger) ascent belongs to. Imports are date-anchored at the
-    /// climber's LOCAL midnight and stored as UTC, so their instant sits a few hours off UTC midnight
-    /// (e.g. Berlin midnight = 22:00/23:00 UTC the previous day). Rounding to the nearest UTC midnight
-    /// recovers the day the user actually climbed, which is what the activity heatmap and day popup show.
-    /// </summary>
-    private static DateOnly ExternalLocalDate(DateTimeOffset loggedAt)
-    {
-        var utc = loggedAt.UtcDateTime;
-        var day = utc.TimeOfDay >= TimeSpan.FromHours(12) ? utc.Date.AddDays(1) : utc.Date;
-        return DateOnly.FromDateTime(day);
-    }
-
     private static IEnumerable<int> ExternalSendScores(List<ExternalAscent> ascents) =>
         ascents
             .Where(a => a.Type >= AttemptType.Send && !a.NeedsGradeMapping && !string.IsNullOrEmpty(a.MappedGrade))
@@ -922,26 +919,28 @@ public partial class ProgressionService : IProgressionService
         List<GymAscent> gymAscents,
         List<HangboardSession> hangboard,
         List<PullupSession> pullups,
-        List<Activity> activities,
-        Func<Activity, int> length)
+        List<(DateOnly Day, int Minutes)> volume,
+        TimeZoneInfo zone)
     {
-        var start = DateOnly.FromDateTime(cutoff.UtcDateTime.Date);
-        var end = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime.Date);
+        var start = PersonDay.Of(cutoff, zone);
+        var end = PersonDay.Of(DateTimeOffset.UtcNow, zone);
+        var climbs = attempts.Select(a => (Attempt: a, At: PersonDay.InstantOf(a.Timestamp, a.TimeIsWallClock, zone))).ToList();
+        var imports = ascents.Select(a => (Ascent: a, At: PersonDay.At(PersonDay.OfImport(a.LoggedAt).ToDateTime(new TimeOnly(12, 0)), zone))).ToList();
 
         var buckets = new List<ProgressionBucket>();
         foreach (var (bucketStart, bucketEnd, label) in EnumerateBuckets(groupBy, start, end))
         {
-            var from = new DateTimeOffset(bucketStart.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-            var to = new DateTimeOffset(bucketEnd.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            var from = PersonDay.Start(bucketStart, zone);
+            var to = PersonDay.End(bucketEnd, zone);
 
             // Boulder: rolling rating as of the end of the bucket — every send in the trailing
             // rating window counts, so the curve is continuous and smooth rather than spiky.
-            var ratingAttempts = attempts.Where(a => a.Timestamp >= to.AddDays(-RatingWindowDays) && a.Timestamp < to).ToList();
-            var ratingAscents = ascents.Where(a => a.LoggedAt >= to.AddDays(-RatingWindowDays) && a.LoggedAt < to).ToList();
+            var ratingAttempts = climbs.Where(c => c.At >= to.AddDays(-RatingWindowDays) && c.At < to).Select(c => c.Attempt).ToList();
+            var ratingAscents = imports.Where(i => i.At >= to.AddDays(-RatingWindowDays) && i.At < to).Select(i => i.Ascent).ToList();
             // Training/volume: only this period's own items.
             var bucketHang = hangboard.Where(h => h.Timestamp >= from && h.Timestamp < to).ToList();
             var bucketPull = pullups.Where(p => p.Timestamp >= from && p.Timestamp < to).ToList();
-            var bucketVolume = activities.Where(a => a.StartedAt >= from && a.StartedAt < to).Sum(length);
+            var bucketVolume = volume.Where(v => v.Day >= bucketStart && v.Day <= bucketEnd).Sum(v => v.Minutes);
 
             var ratingGym = GymAscentStats.SendScores(gymAscents.Where(a => a.LoggedAt >= to.AddDays(-RatingWindowDays) && a.LoggedAt < to));
             var bScore = CalculateBoulderScore(ratingAttempts, disputes, ratingAscents, ratingGym);

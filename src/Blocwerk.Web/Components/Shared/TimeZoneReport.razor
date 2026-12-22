@@ -1,0 +1,33 @@
+@inject ICurrentUserService CurrentUser
+@inject IApiKeySessionContext ApiKeySession
+@inject IJSRuntime Js
+@inject ILogger<TimeZoneReport> Logger
+@* Shows nothing: tells the server once per visit which time zone this browser is in, so that the person's days start and
+   end where they are. For the person's own devices only, never on a kiosk tablet
+   or in a session signed in with an API key. *@
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || ApiKeySession.IsApiKeySession)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await Js.InvokeAsync<string?>("bwTime.zone") is { } zone && PersonDay.IsZone(zone))
+            {
+                await CurrentUser.SetTimeZoneAsync(zone);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or UnauthorizedAccessException)
+        {
+            // The page is gone, or an old script is still cached: the next visit reports it.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Storing the browser's time zone failed");
+        }
+    }
+}
