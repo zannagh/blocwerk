@@ -497,6 +497,10 @@ body:has(.oauth-container) { display: flow-root; background: linear-gradient(135
     border-radius: 12px; border: 2px dashed var(--border);
 }
 .upload-prompt p { color: var(--text-secondary); margin-bottom: 12px; }
+.upload-prompt.wall-without-photo { padding: 64px 20px; }
+.upload-prompt.wall-without-photo p { margin: 0; }
+/* The pencil lies over the top right corner of this box. */
+.wall-without-photo-name { margin: 0 0 10px; padding-right: 54px; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
 
 /* --stats-wrap/--stat-basis are the tier switch: on the phone the bar is one nowrap row of
    flex:1 0-basis cards (unchanged); in the narrow desktop rail the cards keep a 130px basis and
@@ -3878,6 +3882,9 @@ a.wall-update-link, a.wall-inventory-link {
     font-size: 0.9rem;
     line-height: 1.5;
 }
+
+/* A link that looks like a button: a block of its own, or it covers the text above it. */
+.delete-account-page a.btn-secondary { display: block; box-sizing: border-box; margin-top: 12px; text-align: center; text-decoration: none; }
 
 .delete-account-page .field-label { display: block; margin-bottom: 6px; font-size: 0.9rem; }
 
