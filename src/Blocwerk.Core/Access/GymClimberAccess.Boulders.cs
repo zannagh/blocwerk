@@ -16,7 +16,8 @@ public static partial class GymClimberAccess
     /// <summary>
     /// Opens the section <paramref name="boulderId"/> stands in when the person may have <paramref name="access"/> there.
     /// Without it, or for a wall's boulder, the context stays as it was and the wall filter answers as always. A draft is
-    /// for whoever added it and the people who run the gym: climbers are no members who share drafts.
+    /// for whoever added it and the people who run the gym: climbers are no members who share drafts. So is one that was taken
+    /// down, and there whoever added it only reads.
     /// </summary>
     /// <param name="db">The caller's context.</param>
     /// <param name="boulderId">The boulder.</param>
@@ -30,10 +31,12 @@ public static partial class GymClimberAccess
     {
         var boulder = await db.Boulders.IgnoreQueryFilters().AsNoTracking()
             .Where(b => b.Id == boulderId && b.Wall.Kind == WallKind.Section)
-            .Select(b => new { b.WallId, b.Wall.GymId, b.IsDraft, b.CreatedByUserId })
+            .Select(b => new { b.WallId, b.Wall.GymId, b.IsDraft, b.TakenDown, b.CreatedByUserId })
             .FirstOrDefaultAsync(ct);
         if (boulder?.GymId is not { } gymId
-            || (boulder.IsDraft && boulder.CreatedByUserId != userId && !await RunsGymAsync(db, gymId, userId, ct)))
+            || ((boulder.IsDraft || boulder.TakenDown is not null)
+                && (boulder.CreatedByUserId != userId || (boulder.TakenDown is not null && access >= SectionAccess.TakePart))
+                && !await RunsGymAsync(db, gymId, userId, ct)))
         {
             return false;
         }

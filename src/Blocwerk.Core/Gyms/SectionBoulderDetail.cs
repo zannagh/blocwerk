@@ -11,6 +11,7 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="AddedBy">Who added it: only somebody who shares their info in gyms, else null. No made-up name, since the boulder's own name may tell whose it is.</param>
 /// <param name="AddedByReader">Whether the reader added it.</param>
 /// <param name="MayEdit">Whether the reader may change and archive it.</param>
+/// <param name="MayBringBack">Whether the reader may bring it back from the archive.</param>
 /// <param name="MayTakePart">Whether the reader may log, rate and write there now.</param>
 public sealed record SectionBoulderDetail(
-    SectionBoulderView Boulder, Guid GymId, Guid SectionId, string SectionName, string? AddedBy, bool AddedByReader, bool MayEdit, bool MayTakePart);
+    SectionBoulderView Boulder, Guid GymId, Guid SectionId, string SectionName, string? AddedBy, bool AddedByReader, bool MayEdit, bool MayBringBack, bool MayTakePart);

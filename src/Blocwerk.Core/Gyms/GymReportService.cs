@@ -105,7 +105,7 @@ public sealed class GymReportService(
             {
                 ReportTargetKind.Comment => comments.DeleteCommentAsync(report.TargetId),
                 ReportTargetKind.BetaVideo => betaVideos.DeleteVideoAsync(report.TargetId),
-                _ => ArchiveAsync(report.TargetId, report.WallId!.Value, userId, ct),
+                _ => TakeDownAsync(report.TargetId, report.WallId!.Value, userId, ct),
             });
         }
         catch (InvalidOperationException ex) when (ex.Message is "Comment not found" or "Beta video not found")
@@ -114,7 +114,7 @@ public sealed class GymReportService(
         }
     }
 
-    private async Task ArchiveAsync(Guid boulderId, Guid sectionId, Guid userId, CancellationToken ct)
+    private async Task TakeDownAsync(Guid boulderId, Guid sectionId, Guid userId, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = userId;
@@ -123,7 +123,7 @@ public sealed class GymReportService(
             throw new UnauthorizedAccessException(NotAllowed);
         }
 
-        await SectionBoulders.ArchiveAsync(db, boulderId, ct);
+        await SectionBoulders.TakeDownAsync(db, boulderId, BoulderTakeDown.ByGym, ct);
     }
 
     private async Task<(BlocwerkDbContext Db, Guid UserId)> OpenAsync(Guid gymId, CancellationToken ct)

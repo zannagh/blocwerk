@@ -512,6 +512,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Styles")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("TakenDown")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("WallId")
                         .HasColumnType("uuid");
 

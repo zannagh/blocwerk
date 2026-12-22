@@ -11,5 +11,6 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="SetOn">The day it was set, or null.</param>
 /// <param name="Rule">Its own rule, or null.</param>
 /// <param name="IsArchived">Whether it stands there no more.</param>
+/// <param name="IsTakenDown">Whether it was taken down: only the gym's people and whoever added it are shown it.</param>
 public sealed record SectionBoulderView(
-    Guid Id, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, string? Rule, bool IsArchived);
+    Guid Id, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, string? Rule, bool IsArchived, bool IsTakenDown);

@@ -44,12 +44,20 @@ public interface ISectionBoulderService
     /// <returns>The boulder.</returns>
     Task<SectionBoulderView> EditAsync(Guid boulderId, SectionBoulderInput input, CancellationToken ct = default);
 
-    /// <summary>Archives a boulder that stands there no more, or brings it back, which only the people who run the gym may. Logs, comments and clips stay.</summary>
+    /// <summary>Archives a boulder that stands there no more. Logs, comments and clips stay, and everybody still reads it.</summary>
     /// <param name="boulderId">The boulder.</param>
-    /// <param name="archived">Whether it is archived from now on.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>A task that completes when it is saved.</returns>
-    Task SetArchivedAsync(Guid boulderId, bool archived, CancellationToken ct = default);
+    Task ArchiveAsync(Guid boulderId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Brings a boulder back from the archive: the people who run the gym. One that was taken down, never whoever added it; and
+    /// one an app admin took down only an app admin, who needs no role in the gym.
+    /// </summary>
+    /// <param name="boulderId">The boulder.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes when it stands there again.</returns>
+    Task BringBackAsync(Guid boulderId, CancellationToken ct = default);
 
     /// <summary>The section was set anew: archives every boulder there. For the people who run the gym; the gym's log records it.</summary>
     /// <param name="sectionId">The section.</param>

@@ -35,6 +35,9 @@ public sealed partial class SectionBoulderService
     /// <summary>The refusal of a name over <see cref="NameMaxLength"/>.</summary>
     public const string NameMessage = "A name can have at most 64 characters.";
 
+    /// <summary>The refusal of a rule over <see cref="Boulder.CustomRuleMaxLength"/>.</summary>
+    public const string RuleMessage = "A rule can have at most 200 characters.";
+
     /// <summary>The refusal of a day that has not come yet.</summary>
     public const string SetOnMessage = "The day it was set can't be in the future.";
 
@@ -83,7 +86,7 @@ public sealed partial class SectionBoulderService
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         Fill(boulder, input);
         var before = boulder.Grade;
-        var grade = Font(input.Grade);
+        var grade = input.Grade is null ? before : Font(input.Grade, before);
         if (!CountedGradeVote.SameGrade(before, grade))
         {
             boulder.Grade = runs ? grade : throw new UserFacingException(GradeIsTheGymsMessage);
@@ -96,28 +99,17 @@ public sealed partial class SectionBoulderService
     }
 
     /// <inheritdoc />
-    public async Task SetArchivedAsync(Guid boulderId, bool archived, CancellationToken ct = default)
+    public async Task ArchiveAsync(Guid boulderId, CancellationToken ct = default)
     {
-        var (db, boulder, runs) = await ChangeAsync(boulderId, ct);
+        var (db, boulder, _) = await ChangeAsync(boulderId, ct);
         await using var held = db;
-        if (boulder.IsArchived == archived)
+        if (boulder.IsArchived)
         {
             return;
         }
 
-        if (!archived)
-        {
-            // Not by whoever added it: the gym may have taken it down after a report.
-            if (!runs)
-            {
-                throw new UnauthorizedAccessException(NotAllowed);
-            }
-
-            await EnsureNotFullAsync(db, boulder.WallId, ct);
-        }
-
-        boulder.IsArchived = archived;
-        boulder.ArchivedAt = archived ? DateTimeOffset.UtcNow : null;
+        boulder.IsArchived = true;
+        boulder.ArchivedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
     }
 
@@ -174,6 +166,11 @@ public sealed partial class SectionBoulderService
             throw new UserFacingException(NameMessage);
         }
 
+        if (input.Rule?.Trim().Length > Boulder.CustomRuleMaxLength)
+        {
+            throw new UserFacingException(RuleMessage);
+        }
+
         ProhibitedWordList.EnsureAllowedChange(name, boulder.Name);
         var unnamed = name.Length == 0 || (boulder.HoldColor is { } old && name == SectionColors.Name(old));
         boulder.CustomRule = BoulderCustomRule.Normalize(input.Rule, boulder.CustomRule);
@@ -182,8 +179,9 @@ public sealed partial class SectionBoulderService
         boulder.SetOn = input.SetOn;
     }
 
-    private static string Font(string grade) =>
-        Step(grade) is >= 0 and var step ? GradeScale.FontGrades[step] : throw new UserFacingException(GradeMessage);
+    // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A.
+    private static string Font(string? grade, string? stored = null) =>
+        GradeScale.FromLabel(grade, stored) is { } font && (font == stored || GradeScale.IsWhole(font)) ? font : throw new UserFacingException(GradeMessage);
 
     private static async Task EnsureNotFullAsync(BlocwerkDbContext db, Guid sectionId, CancellationToken ct)
     {
@@ -193,7 +191,7 @@ public sealed partial class SectionBoulderService
         }
     }
 
-    // The boulder, tracked, on a context opened for it: for the people who run the gym, and for whoever added it.
+    // The boulder, tracked, on a context opened for it: for the people who run the gym, and for whoever added it while they may add there.
     private async Task<(BlocwerkDbContext Db, Boulder Boulder, bool RunsGym)> ChangeAsync(Guid boulderId, CancellationToken ct)
     {
         var (db, user) = await OpenAsync(ct);
@@ -204,7 +202,8 @@ public sealed partial class SectionBoulderService
                 var boulder = await db.Boulders.SingleAsync(b => b.Id == boulderId, ct);
                 var gymId = await db.Walls.Where(w => w.Id == boulder.WallId).Select(w => w.GymId).SingleAsync(ct);
                 var runs = await GymClimberAccess.RunsGymAsync(db, gymId!.Value, user.Id, ct);
-                if (runs || boulder.CreatedByUserId == user.Id)
+                var mayAdd = await GymClimberAccess.MayAddBouldersAsync(db, gymId.Value, user.Id, ct);
+                if (SectionBoulders.MayChange(boulder, boulder.CreatedByUserId == user.Id, runs, mayAdd))
                 {
                     TermsGuard.EnsureAccepted(user, kiosk);
                     return (db, boulder, runs);

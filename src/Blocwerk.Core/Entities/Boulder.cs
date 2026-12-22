@@ -120,6 +120,12 @@ public class Boulder
     /// <summary>The day it was set, as far as whoever added it to a gym's section knew; null on a wall.</summary>
     public DateOnly? SetOn { get; set; }
 
+    /// <summary>
+    /// Set while a boulder in a gym's section is taken down, and by whom: it is archived then, and only the gym's people and
+    /// whoever added it still read it. Null for one that is archived as usual, which everybody reads, and on a wall.
+    /// </summary>
+    public BoulderTakeDown? TakenDown { get; set; }
+
     public bool IsHistoric { get; set; }
 
     public bool NeedsReview { get; set; }

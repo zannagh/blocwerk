@@ -33,7 +33,8 @@ public sealed class SectionBoulderServiceTests
         Assert.Equal(("Red", "6A"), (plain.Name, plain.Grade));
         var list = (await BouldersAs(h, await GymKit.AccountAsync(h, "climber")).ListAsync(w.SectionId))!;
         Assert.Equal((w.GymId, "Cave", false, false), (list.GymId, list.Name, list.IsArchived, list.MayAdd));
-        Assert.Equal([plain.Id, older.Id, w.BoulderId], list.Boulders.Select(b => b.Id));
+        // The one without a day was added today.
+        Assert.Equal([w.BoulderId, plain.Id, older.Id], list.Boulders.Select(b => b.Id));
         Assert.True((await service.ListAsync(w.SectionId))!.MayAdd);
     }
 
@@ -49,6 +50,8 @@ public sealed class SectionBoulderServiceTests
         await RefusedAsync(Red6A with { Grade = "11" }, SectionBoulderService.GradeMessage);
         await RefusedAsync(Red6A with { HoldColor = "beige" }, SectionBoulderService.ColorMessage);
         await RefusedAsync(Red6A with { Name = new string('a', SectionBoulderService.NameMaxLength + 1) }, SectionBoulderService.NameMessage);
+        await RefusedAsync(Red6A with { Grade = null }, SectionBoulderService.GradeMessage);
+        await RefusedAsync(Red6A with { Rule = new string('a', Boulder.CustomRuleMaxLength + 1) }, SectionBoulderService.RuleMessage);
         await RefusedAsync(Red6A with { SetOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2) }, SectionBoulderService.SetOnMessage);
 
         Assert.Equal([w.BoulderId], (await service.ListAsync(w.SectionId))!.Boulders.Select(b => b.Id));
@@ -111,9 +114,15 @@ public sealed class SectionBoulderServiceTests
             (await Assert.ThrowsAsync<UserFacingException>(() => service.EditAsync(own.Id, new SectionBoulderInput("6B", "blue")))).Message);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.EditAsync(w.BoulderId, Red6A));
 
-        await service.SetArchivedAsync(own.Id, true);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SetArchivedAsync(own.Id, false));
-        await BouldersAs(h, w.Moderator).SetArchivedAsync(own.Id, false);
+        // "V2" is 5+ and 6A: read from the 6A, it is no other grade.
+        Assert.Equal("6A", (await service.EditAsync(own.Id, new SectionBoulderInput("V2", "blue"))).Grade);
+
+        await service.ArchiveAsync(own.Id);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.EditAsync(own.Id, new SectionBoulderInput(null, "red")));
+        Assert.False((await service.GetAsync(own.Id))!.MayEdit);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.BringBackAsync(own.Id));
+        Assert.True((await BouldersAs(h, w.Moderator).GetAsync(own.Id))!.MayBringBack);
+        await BouldersAs(h, w.Moderator).BringBackAsync(own.Id);
         Assert.Contains((await service.ListAsync(w.SectionId))!.Boulders, b => b.Id == own.Id && b.Grade == "6A");
 
         for (var i = 1; i < SectionLimits.Boulders; i++)
@@ -172,6 +181,13 @@ public sealed class SectionBoulderServiceTests
         }
 
         Assert.Equal("moderator", (await service.GetAsync(w.BoulderId))!.AddedBy);
+        await using (var db = h.CreateContext())
+        {
+            db.UserBlocks.Add(new UserBlock { BlockerId = w.Moderator.Id, BlockedId = reader.Id });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Null((await service.GetAsync(w.BoulderId))!.AddedBy);
     }
 
     [Fact]
@@ -186,12 +202,18 @@ public sealed class SectionBoulderServiceTests
             near.Add((await service.AddAsync(w.SectionId, Red6A with { Grade = grade })).Id);
         }
 
-        await service.AddAsync(w.SectionId, Red6A with { Grade = "6B" });
+        var harder = (await service.AddAsync(w.SectionId, Red6A with { Grade = "6B" })).Id;
+        var easier = (await service.AddAsync(w.SectionId, Red6A with { Grade = "5" })).Id;
         await service.AddAsync(w.SectionId, Red6A with { HoldColor = "blue" });
         var gone = await service.AddAsync(w.SectionId, Red6A);
-        await service.SetArchivedAsync(gone.Id, true);
+        await service.ArchiveAsync(gone.Id);
 
         Assert.Equal(near.Order(), (await service.SimilarAsync(w.SectionId, "6A", "red")).Select(b => b.Id).Order());
+
+        // Around both grades "V2" stands for.
+        var both = (await service.SimilarAsync(w.SectionId, "V2", "red")).Select(b => b.Id).ToList();
+        Assert.Equal(near.Append(easier).Order(), both.Order());
+        Assert.DoesNotContain(harder, both);
         Assert.Empty(await service.SimilarAsync(w.SectionId, "nonsense", "red"));
     }
 
@@ -209,8 +231,12 @@ public sealed class SectionBoulderServiceTests
             await db.SaveChangesAsync();
         }
 
-        await service.EditAsync(boulder.Id, Red6A with { Name = "Dach" });
-        Assert.False(await SettledAsync(h));
+        foreach (var untouched in new[] { "6A", "V2", null })
+        {
+            Assert.Equal("6A", (await service.EditAsync(boulder.Id, Red6A with { Name = "Dach", Grade = untouched })).Grade);
+            Assert.False(await SettledAsync(h));
+        }
+
         Assert.Equal("6A+", (await service.EditAsync(boulder.Id, Red6A with { Name = "Dach", Grade = "6A+" })).Grade);
         Assert.True(await SettledAsync(h));
     }
@@ -241,7 +267,7 @@ public sealed class SectionBoulderServiceTests
         Assert.Equal((w.GymId, w.Moderator.Id, "2 boulders in Cave"), (entry.GymId, entry.ActorId, entry.Details));
     }
 
-    private static SectionBoulderService BouldersAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
+    internal static SectionBoulderService BouldersAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
@@ -253,7 +279,7 @@ public sealed class SectionBoulderServiceTests
         Assert.False((await service.GetAsync(w.BoulderId))!.MayEdit);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.AddAsync(w.SectionId, Red6A));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.EditAsync(w.BoulderId, Red6A));
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SetArchivedAsync(w.BoulderId, true));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ArchiveAsync(w.BoulderId));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ResetAsync(w.SectionId));
     }
 

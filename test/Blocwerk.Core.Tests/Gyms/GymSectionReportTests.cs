@@ -223,7 +223,7 @@ public sealed class GymSectionReportTests
         Assert.Equal(1, (await ClimberKit.CountAsync(h, w.BoulderId)).Comments);
     }
 
-    private static GymReportService ReportsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
+    internal static GymReportService ReportsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
@@ -231,7 +231,7 @@ public sealed class GymSectionReportTests
         return new GymReportService(h.DbContextFactory, current, kit.Comments, kit.Videos, NullLogger<GymReportService>.Instance, kiosk);
     }
 
-    private static Task<ContentReport> FileAsync(
+    internal static Task<ContentReport> FileAsync(
         WallTestHarness h, User who, ReportTargetKind kind, Guid target, IPushNotificationService? push = null, Guid? wallId = null)
     {
         h.ActingUser = who;

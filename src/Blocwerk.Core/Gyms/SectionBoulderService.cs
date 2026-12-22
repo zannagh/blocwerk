@@ -34,7 +34,8 @@ public sealed partial class SectionBoulderService(
         var section = await db.Walls.AsNoTracking().Where(w => w.Id == sectionId).Select(w => new { w.GymId, w.Name, w.IsActive }).SingleAsync(ct);
         var gymId = section.GymId!.Value;
         var mayAdd = section.IsActive && await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
-        return new SectionBoulderList(gymId, sectionId, section.Name, !section.IsActive, mayAdd, await ReadAsync(db, sectionId, archived, ct));
+        var boulders = await ReadAsync(db, sectionId, gymId, user.Id, archived, ct);
+        return new SectionBoulderList(gymId, sectionId, section.Name, !section.IsActive, mayAdd, boulders);
     }
 
     /// <inheritdoc />
@@ -53,7 +54,9 @@ public sealed partial class SectionBoulderService(
         var runs = await GymClimberAccess.RunsGymAsync(db, gymId, user.Id, ct);
         var own = boulder.CreatedByUserId == user.Id;
         var by = own ? null : await GuestPeopleQueries.LoadOneAsync(db, boulder.CreatedByUserId, user.Id, ct);
-        var takesPart = await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
+        var mayAdd = await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
+        var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
+        var takesPart = (boulder.TakenDown is null || runs) && await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
         return new SectionBoulderDetail(
             View(boulder),
             gymId,
@@ -61,7 +64,8 @@ public sealed partial class SectionBoulderService(
             section.Name,
             by is { Showing: GuestShowing.AsThemselves } ? by.Name : null,
             own,
-            takesPart && (runs || own),
+            takesPart && SectionBoulders.MayChange(boulder, own, runs, mayAdd),
+            takesPart && boulder.IsArchived && SectionBoulders.MayBringBack(boulder, own, runs, appAdmin),
             takesPart);
     }
 
@@ -76,19 +80,27 @@ public sealed partial class SectionBoulderService(
             return [];
         }
 
-        return (await ReadAsync(db, sectionId, archived: false, ct))
-            .Where(b => b.HoldColor == holdColor && Step(b.Grade) is >= 0 and var other && Math.Abs(other - step) <= 1)
+        // "V2" is two Font grades, and the range goes around both.
+        var hardest = Step(GradeScale.HardestFont(grade));
+        var gymId = await db.Walls.Where(w => w.Id == sectionId).Select(w => w.GymId!.Value).SingleAsync(ct);
+        return (await ReadAsync(db, sectionId, gymId, user.Id, archived: false, ct))
+            .Where(b => b.HoldColor == holdColor && Step(b.Grade) is >= 0 and var other && other >= step - 1 && other <= hardest + 1)
             .ToList();
     }
 
     // No drafts: a section's boulders are added live, and one that got there otherwise is for its author alone.
-    private static async Task<IReadOnlyList<SectionBoulderView>> ReadAsync(BlocwerkDbContext db, Guid sectionId, bool archived, CancellationToken ct)
+    // One that was taken down is for the same people as by its id (GymClimberAccess.OpenForBoulderAsync).
+    private static async Task<IReadOnlyList<SectionBoulderView>> ReadAsync(
+        BlocwerkDbContext db, Guid sectionId, Guid gymId, Guid readerId, bool archived, CancellationToken ct)
     {
-        var rows = await db.Boulders.AsNoTracking().Where(b => b.WallId == sectionId && b.IsArchived == archived && !b.IsDraft).ToListAsync(ct);
-        return rows.OrderByDescending(b => b.SetOn ?? DateOnly.MinValue).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
+        var runs = await GymClimberAccess.RunsGymAsync(db, gymId, readerId, ct);
+        var rows = await db.Boulders.AsNoTracking()
+            .Where(b => b.WallId == sectionId && b.IsArchived == archived && !b.IsDraft && (b.TakenDown == null || runs || b.CreatedByUserId == readerId))
+            .ToListAsync(ct);
+        return rows.OrderByDescending(b => b.SetOn ?? DateOnly.FromDateTime(b.CreatedAt.UtcDateTime)).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
     }
 
-    private static SectionBoulderView View(Boulder b) => new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived);
+    private static SectionBoulderView View(Boulder b) => new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null);
 
     // The place on the Font scale, or -1 for a grade that is no whole one.
     private static int Step(string? grade) =>

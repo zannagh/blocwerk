@@ -9,6 +9,6 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="Name">The section's name.</param>
 /// <param name="IsArchived">Whether the section is archived: read, and closed for anything new.</param>
 /// <param name="MayAdd">Whether the reader may add boulders there now.</param>
-/// <param name="Boulders">The boulders, the latest set first.</param>
+/// <param name="Boulders">The boulders, the latest set first; one without a day counts by when it was added.</param>
 public sealed record SectionBoulderList(
     Guid GymId, Guid SectionId, string Name, bool IsArchived, bool MayAdd, IReadOnlyList<SectionBoulderView> Boulders);

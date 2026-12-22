@@ -123,7 +123,7 @@ public sealed partial class ContentReportService
                 ct);
     }
 
-    /// <summary>Deletes a reported comment, clip or photo, or hides a gym, through its own service, and archives a boulder of a gym's section; one already gone counts as removed.</summary>
+    /// <summary>Deletes a reported comment, clip or photo, or hides a gym, through its own service, and takes down a boulder of a gym's section; one already gone counts as removed.</summary>
     private async Task RemoveContentAsync(BlocwerkDbContext db, ContentReport report, Guid userId, CancellationToken ct)
     {
         try
@@ -140,7 +140,7 @@ public sealed partial class ContentReportService
                     await wallImages.DeleteImageAsync(report.TargetId, userId, ct);
                     break;
                 case ReportTargetKind.Boulder:
-                    await SectionBoulders.ArchiveAsync(db, report.TargetId, ct);
+                    await SectionBoulders.TakeDownAsync(db, report.TargetId, BoulderTakeDown.ByAppAdmin, ct);
                     break;
                 case ReportTargetKind.Gym:
                     await gyms.SetHiddenAsync(report.TargetId, true, ct);
