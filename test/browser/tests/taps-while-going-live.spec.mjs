@@ -69,7 +69,7 @@ test('a press that was no clean tap sends nothing', async ({ page, world, browse
     for (const [how, what, between] of spoilt) {
         await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
         await tapAcross(page, how, ATTEMPT, ATTEMPT, between);
-        expect(await sent(page), `${how}: ${what}`).toEqual([]);
+        expect.soft(await sent(page), `${how}: ${what}`).toEqual([]);
     }
 });
 
