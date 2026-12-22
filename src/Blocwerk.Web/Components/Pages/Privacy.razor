@@ -116,8 +116,9 @@
     <p>
         Some of this is visible to other members of the walls you belong to: your name and avatar,
         your boulders and setter credits, your comments and ratings, your logged sends on a wall
-        leaderboard, your progression, and the wall activity log. When you start a session on a wall, its members can get a
-        notification with your name. A wall admin can also generate an anonymous share
+        leaderboard, your progression, and the wall activity log. Some notifications to them carry your
+        name: all members can get one when you join the wall or start a session on it yourself, and the setters of a boulder when
+        you comment on it, send it or add a video to it. A wall admin can also generate an anonymous share
         link that lets someone without an account view that wall and its activity.
     </p>
 
@@ -186,8 +187,10 @@
         </li>
     </ul>
     <p>
-        If you connect a runner, we store the name you give it, what it tells us about its graphics card, memory and system,
-        and when it last asked for work. Deleting your account deletes this.
+        If you connect a runner, we store the name you give it, what it tells us about its graphics card, memory, system and
+        software version, when it last asked for work, when it last took a job, and which of its jobs failed and why. The admins of the walls it works for
+        see it with your name. If it is shared, admins of other walls see it too. The administrators of this server see every
+        runner. Deleting your account deletes all of this.
     </p>
     <p>
         <strong>What a runner gets:</strong> for a 3D view, the photos and video frames of the capture, where the camera stood
@@ -218,7 +221,9 @@
         <strong>Wall Training</strong> (only for accounts an administrator has enabled it for): photos submitted to help
         train the hold detector are stored with the rights and credit text given for them and whether an
         administrator approved them. An administrator downloads approved photos to train the detector. Deleting your
-        account deletes your photos on this server, but not the copies that were downloaded before.
+        account deletes your photos on this server, but not the copies that were downloaded before. A short fingerprint of each
+        downloaded photo stays, so that we recognise similar photos. The photo cannot be made from it, and it does not lead
+        to you.
     </p>
 
     <h2>Kiosk mode (the tablet at the wall)</h2>
@@ -271,7 +276,7 @@
     </p>
     <p>
         A gym's wall is public because it is in the gym, not by a switch of its owner. It stops being public when it is taken
-        out of the gym.
+        out of the gym, or when the gym is hidden or deleted.
     </p>
     <p>
         Some things are public whatever anyone shares. The wall's name, description and photos are public, and so is
@@ -375,34 +380,6 @@
         below.
     </p>
 
-    <h2 id="gym-sections">Sections of a gym</h2>
-    <p>
-        A gym can have sections with boulders of its own. They are not public walls: only people who are signed in can read
-        them, but that is everybody who is signed in, not only people you share a wall with.
-    </p>
-    <p>
-        Gyms have a setting of their own, <strong>Allow sharing my info in gyms</strong>. It is off until you turn it on, also if you
-        share your info on public walls. You find it under Profile &rarr; Account on the web.
-    </p>
-    <ul>
-        <li>
-            <strong>If you never shared your info in gyms</strong> (the default), @GymSharingText.NeverShared
-        </li>
-        <li><strong>if you share your info in gyms</strong>, your name stands with your comments and videos there;</li>
-        <li>
-            <strong>if you shared it and stop</strong>, others see none of your comments and videos there, because they
-            already know which are yours;
-        </li>
-        <li>your profile picture is not shown there, and there is no way from a comment or a video to your account;</li>
-        <li>the climbs you log there are shown to you alone. Votes on a grade are shown as numbers, without names.</li>
-    </ul>
-    <p>
-        The gym's admins and moderators see the same names as everybody else. Only the administrators of this Blocwerk
-        server can look up whose account a comment comes from. We take the names of people who do not share their info in gyms
-        out of comments there, where we recognise them. A notification says "Someone" in place of your name unless you share
-        your info in gyms.
-    </p>
-
     <h2>API keys</h2>
     <p>
         You can create personal API keys (they begin <code>bwk_</code>) so a script or device can act
@@ -421,9 +398,7 @@
         If you report a comment, beta video, gallery photo, boulder, person, request to join or gym, we store who reported, what
         and why (a reason and an optional note of up to 500 characters) and a copy of the reported text, so the
         report reads the same after an edit. The wall's admins and the operator of this server see the report (of a gym, the operator alone);
-        wall admins never see who reported, the operator does, to notice misuse. In a gym's sections it is the gym's admins
-        and moderators who see the report instead of a wall's admins. They see the reported text without names and your note
-        as you wrote it, but neither who reported nor whose comment, video or boulder it is; the operator sees both. If you block someone, we store
+        wall admins never see who reported, the operator does, to notice misuse. If you block someone, we store
         that block so their comments, videos and activity are hidden for you; the blocked person is not told,
         and the operator is notified of the block. Deleting your account removes the blocks you made and the
         blocks of you; reports stay as the wall's moderation history, with your notes and the copied text about
@@ -432,34 +407,34 @@
 
     <h2 id="gyms">Gyms</h2>
     <p>
+        There is a setting of its own for gyms, <strong>Allow sharing my info in gyms</strong>. It is off until you turn it on,
+        also if you share your info on public walls. You find it under Profile &rarr; Account on the web. We store what you
+        chose, and whether it was ever on. So far it changes nothing that others see of you.
+    </p>
+    <p>
         If you log a climb by grade, in a gym or without one, we store the grade, the result (attempt, send or flash), the time
         and the gym. Only you see these climbs one by one. They count in your progression, which everybody who shares a wall
-        with you can open. Whoever helps run a gym counts as sharing each of its walls. If the gym is deleted, your climbs stay, without the gym.
+        with you can open. If you are a member of a gym's wall, the people who run the gym can open it too. If the gym is deleted, your climbs stay, without the gym.
     </p>
     <p>
         If you help run a gym, we store your role (admin or moderator) and since when you have it. The others who run the gym
         and the administrators of this server see it with your name; the gym's page names nobody. We also keep a record of
         what was done in a gym, by whom, to whom and when: roles given and taken, handing the gym over, hiding, showing or
-        deleting it, taking a wall out, adding, changing and resetting sections, barring somebody and taking down what they
-        added. The record holds account numbers, not names of people. It stays when you delete your account; your number then
-        leads to an empty record without your name. If you invite somebody to help, we store that the invitation is yours until
-        it is used, taken back or has run out and is cleared.
-    </p>
-    <p>
-        A gym's admins can bar somebody from taking part in its sections. We store who is barred, by whom, since when and whether
-        it was for a comment, a video or a boulder. The admins see the name only of people who share their info in gyms.
-        Deleting your account deletes a bar against you; the entry in the record above stays.
+        deleting it, and taking a wall out. It holds account numbers, not names of people. It stays when you delete your
+        account; your number then leads to an account without a name. If you invite somebody to help, we store that you made
+        the invitation, until it is used, taken back or has run out.
     </p>
     <p>
         Whoever added or suggested a gym is its maintainer, until an administrator of this server hands it to somebody else.
         If the maintainer deletes their account, the gym passes to its longest-standing other admin. If there is none, the gym is
-        hidden: it is in no list, nothing can be logged in it and its walls are no longer public through it, until an
+        hidden: nobody else finds it, nothing can be logged in it and visitors can no longer see its walls, until an
         administrator hands it to somebody or shows it again.
     </p>
     <p>
         If you suggest a gym, we store what you wrote (its name, address and website, what you have to do with it and why it
         should be added), that it was you, and the answer. The operator and the other administrators of this server read it, nobody
-        else does. Approving it makes the gym public and you its maintainer. Deleting your account deletes your suggestions, but
+        else does. Approving it makes the gym public and you its maintainer. A suggestion you take back is deleted about a day after you
+        made it; until then it counts towards how many you can make in a day. Deleting your account deletes your suggestions, but
         cannot take back the e-mail about them; a gym that was added stays, as described above.
     </p>
 
@@ -492,7 +467,7 @@
     <p>
         When someone reports content or blocks a person (see above), an e-mail goes to the operator's address above with the
         wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
-        reporter's name and account id.
+        reporter's name and account id. If it is about a person, it also has that person's account number.
     </p>
     <p>
         When someone suggests a gym, an e-mail goes to the operator with everything written in the suggestion, and the
@@ -582,7 +557,7 @@
         <li>Your hangboard, pull-up and climbing sessions, the climbs you logged by grade, your training activities, your favourites, your grade votes and your projects</li>
         <li>Your wall memberships, and with them your kiosk consent and kiosk PIN</li>
         <li>Your roles in gyms, and the gyms you suggested, with your reasons</li>
-        <li>Your requests to join a wall, the blocks you made, and the blocks and bars against you</li>
+        <li>Your requests to join a wall, the blocks you made and the blocks against you</li>
         <li>What we stored to send you notifications, the runners you connected, and photos you gave to Wall Training</li>
         <li>Beta video clips you uploaded, including the files themselves</li>
     </ul>
@@ -601,8 +576,8 @@
         </li>
     </ul>
     <p>
-        Your user record is stripped of every personal field and left as an anonymous placeholder
-        shown as <strong>Ghost</strong>, and the free text you typed that was only ever about you
+        Your user record is stripped of every personal field and left as a placeholder shown as <strong>Ghost</strong>.
+        The days the account was made and deleted stay on it. Also, the free text you typed that was only ever about you
         &mdash; the notes on your logged attempts, and any text you entered that was copied into the
         wall activity log &mdash; is blanked. Deleting the rest instead would tear holes in walls
         other members depend on.

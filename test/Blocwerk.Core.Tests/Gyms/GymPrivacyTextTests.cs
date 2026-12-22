@@ -13,10 +13,10 @@ namespace Blocwerk.Core.Tests.Gyms;
 public class GymPrivacyTextTests
 {
     [Theory]
-    [InlineData("Only you see these climbs one by one. They count in your progression, which everybody who shares a wall with you can open. Whoever helps run a gym counts as sharing each of its walls.")]
+    [InlineData("Only you see these climbs one by one. They count in your progression, which everybody who shares a wall with you can open. If you are a member of a gym's wall, the people who run the gym can open it too.")]
     [InlineData("If the gym is deleted, your climbs stay, without the gym")]
     [InlineData("The others who run the gym and the administrators of this server see it with your name; the gym's page names nobody")]
-    [InlineData("The record holds account numbers, not names of people. It stays when you delete your account; your number then leads to an empty record without your name.")]
+    [InlineData("It holds account numbers, not names of people. It stays when you delete your account; your number then leads to an account without a name.")]
     [InlineData("If the maintainer deletes their account, the gym passes to its longest-standing other admin. If there is none, the gym is hidden")]
     [InlineData("A gym's wall is public because it is in the gym, not by a switch of its owner")]
     [InlineData("switched it on for visitors, never on a gym's wall")]
@@ -24,8 +24,13 @@ public class GymPrivacyTextTests
     [InlineData("the climbs you logged by grade, your training activities")]
     [InlineData("<li>Your roles in gyms, and the gyms you suggested, with your reasons</li>")]
     [InlineData("<strong>When you agreed to the community rules</strong>")]
-    [InlineData("When you start a session on a wall, its members can get a notification with your name")]
-    [InlineData("We store who is barred, by whom, since when and whether it was for a comment, a video or a boulder. The admins see the name only of people who share their info in gyms.")]
+    [InlineData("all members can get one when you join the wall or start a session on it yourself, and the setters of a boulder when you comment on it, send it or add a video to it")]
+    [InlineData("It stops being public when it is taken out of the gym, or when the gym is hidden or deleted")]
+    [InlineData("until it is used, taken back or has run out")]
+    [InlineData("A suggestion you take back is deleted about a day after you made it")]
+    [InlineData("The admins of the walls it works for see it with your name. If it is shared, admins of other walls see it too.")]
+    [InlineData("A short fingerprint of each downloaded photo stays")]
+    [InlineData("The days the account was made and deleted stay on it")]
     [InlineData("If you connect a runner, we store the name you give it")]
     [InlineData("the runners you connected, and photos you gave to Wall Training</li>")]
     public void ThePrivacyPage_Says(string claim) =>

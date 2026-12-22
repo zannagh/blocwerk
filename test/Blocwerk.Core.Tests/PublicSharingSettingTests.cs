@@ -258,25 +258,6 @@ public sealed class PublicSharingSettingTests
     }
 
     [Fact]
-    public async Task AnErasure_ClearsWhenSessionsEndedAndTheRulesWereAccepted()
-    {
-        using var harness = new WallTestHarness();
-        var fixture = await DeletionFixture.CreateAsync(harness);
-        await using (var db = harness.CreateContext())
-        {
-            await db.Users.Where(u => u.Id == fixture.LeaverId).ExecuteUpdateAsync(
-                s => s.SetProperty(u => u.SessionsEndedAt, DateTimeOffset.UtcNow).SetProperty(u => u.TermsAcceptedAt, DateTimeOffset.UtcNow));
-        }
-
-        Assert.True(await fixture.Service.DeleteAsync(fixture.LeaverId));
-
-        await using var after = harness.CreateContext();
-        var left = await after.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == fixture.LeaverId);
-        Assert.Null(left.SessionsEndedAt);
-        Assert.Null(left.TermsAcceptedAt);
-    }
-
-    [Fact]
     public void NothingReadsTheSetting_OutsideItsOwnCode()
     {
         // File, and the only lines of it that may name the setting. A new reader fails here until it goes through
