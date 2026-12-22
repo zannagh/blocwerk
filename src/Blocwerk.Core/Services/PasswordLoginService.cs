@@ -70,7 +70,7 @@ public partial class PasswordLoginService : IPasswordLoginService
         {
             if (string.IsNullOrEmpty(currentPassword) || !passwordService.Verify(dbUser.PasswordHash!, currentPassword))
             {
-                throw new InvalidOperationException("Your current password is incorrect.");
+                throw new WrongCurrentPasswordException();
             }
         }
 

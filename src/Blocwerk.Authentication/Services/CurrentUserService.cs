@@ -26,6 +26,7 @@ public partial class CurrentUserService : ICurrentUserService
     private readonly IApiKeySessionContext? _apiKeySession;
     private readonly ActingUser? _actingUser;
     private readonly PublicOnlyDbContextFactory? _publicReads;
+    private readonly AccountReauthThrottle _throttle;
 
     // Scoped service = one instance per circuit / HTTP request. The signed-in identity is stable for
     // that lifetime (sign-in/out does a full reload that starts a fresh scope), so resolve the User
@@ -49,8 +50,10 @@ public partial class CurrentUserService : ICurrentUserService
         IKioskContext? kioskContext = null,
         IApiKeySessionContext? apiKeySession = null,
         ActingUser? actingUser = null,
-        PublicOnlyDbContextFactory? publicReads = null)
+        PublicOnlyDbContextFactory? publicReads = null,
+        AccountReauthThrottle? throttle = null)
     {
+        _throttle = throttle ?? new AccountReauthThrottle();
         _publicReads = publicReads;
         _actingUser = actingUser;
         _kioskContext = kioskContext;
@@ -251,10 +254,19 @@ public partial class CurrentUserService : ICurrentUserService
         // the credential is attached to. There is no path here that creates a user.
         var user = await GetCurrentUserAsync();
 
-        var ended = await _passwordLoginService.SetPasswordAsync(user.Id, loginUsername, password, currentPassword);
-
-        InvalidateCache();
-        return ended;
+        EnsureNotThrottled(user.Id, AccountProof.CurrentPassword);
+        try
+        {
+            var ended = await _passwordLoginService.SetPasswordAsync(user.Id, loginUsername, password, currentPassword);
+            _throttle.Reset(user.Id, AccountProof.CurrentPassword);
+            InvalidateCache();
+            return ended;
+        }
+        catch (WrongCurrentPasswordException)
+        {
+            _throttle.RegisterFailure(user.Id, AccountProof.CurrentPassword);
+            throw;
+        }
     }
 
     public async Task<TotpEnrollment> BeginTotpEnrollmentAsync()
@@ -371,11 +383,14 @@ public partial class CurrentUserService : ICurrentUserService
             return false;
         }
 
+        EnsureNotThrottled(user.Id, AccountProof.TotpOff);
         if (!_totpService.Verify(secret, code))
         {
+            _throttle.RegisterFailure(user.Id, AccountProof.TotpOff);
             return false;
         }
 
+        _throttle.Reset(user.Id, AccountProof.TotpOff);
         dbUser.TotpSecretProtected = null;
         dbUser.TotpEnabled = false;
         dbUser.TotpLastUsedStep = null;
@@ -411,6 +426,15 @@ public partial class CurrentUserService : ICurrentUserService
             .ToListAsync();
     }
 
+
+    // Signing in stays possible: this count is not the sign-in's lockout.
+    private void EnsureNotThrottled(Guid userId, AccountProof proof)
+    {
+        if (_throttle.IsBlocked(userId, proof))
+        {
+            throw new InvalidOperationException("Too many wrong attempts. Please wait 15 minutes and try again.");
+        }
+    }
 
     /// <summary>
     /// Refuses an account-security change while the session belongs to a kiosk tablet.
