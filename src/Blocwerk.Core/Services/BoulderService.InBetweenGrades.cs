@@ -27,8 +27,11 @@ public partial class BoulderService
     /// <returns>The note, or null.</returns>
     public static string? LoweredNote(Boulder saved, string? grade, IReadOnlyList<string?>? lapGrades)
     {
-        var lowered = (InBetweenGrades.Is(grade?.Trim()) && !SameGrade(grade, saved.Grade))
-            || (lapGrades ?? []).Zip(saved.LapGrades ?? []).Any(g => InBetweenGrades.Is(g.First?.Trim()) && !SameGrade(g.First, g.Second));
+        // Only when the boulder has the neighbour now: a retry may find it graded anew since, which is no news about this save.
+        static bool Lowered(string? sent, string? stored) =>
+            InBetweenGrades.Is(Spelled(sent)) && SameGrade(InBetweenGrades.Lowered(Spelled(sent)), stored);
+
+        var lowered = Lowered(grade, saved.Grade) || (lapGrades ?? []).Zip(saved.LapGrades ?? []).Any(g => Lowered(g.First, g.Second));
         return lowered ? $"“{saved.Name}” was saved as {LapGrades.Label(saved.Grade, saved.LapGrades)}: this wall uses whole grades only now." : null;
     }
 
@@ -45,7 +48,8 @@ public partial class BoulderService
         (string? Grade, IReadOnlyList<string?>? LapGrades) sent,
         bool filledInEarlier)
     {
-        var between = (sent.LapGrades ?? []).Append(sent.Grade).Where(g => InBetweenGrades.Is(g?.Trim())).ToList();
+        sent = (Spelled(sent.Grade), sent.LapGrades?.Select(Spelled).ToList());
+        var between = (sent.LapGrades ?? []).Append(sent.Grade).Where(InBetweenGrades.Is).ToList();
         if (between.Count == 0 || await db.Walls.AnyAsync(w => w.Id == wallId && w.AllowInBetweenGrades))
         {
             return sent;
@@ -61,13 +65,16 @@ public partial class BoulderService
             throw new UserFacingException(WholeGradesOnlyMessage);
         }
 
-        string? Settle(string? grade) => had.Any(h => SameGrade(grade, h)) ? grade : InBetweenGrades.Lowered(grade?.Trim());
+        string? Settle(string? grade) => had.Any(h => SameGrade(grade, h)) ? grade : InBetweenGrades.Lowered(grade);
         return (Settle(sent.Grade), sent.LapGrades?.Select(Settle).ToList());
     }
 
+    // An in-between grade as the scale writes it ("6c/6c+" is "6C/6C+"); any other text as it came.
+    private static string? Spelled(string? grade) => GradeScale.Spelling(grade) is { } own && InBetweenGrades.Is(own) ? own : grade;
+
     // By the place on the scale, not the text: a picker writes the same grade in the other scale when the scale is switched.
     private static bool SameGrade(string? a, string? b) =>
-        !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && FontOf(a.Trim()) == FontOf(b.Trim());
+        !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && FontOf(a) == FontOf(b);
 
-    private static string FontOf(string grade) => GradeScale.ToFont(grade) ?? grade;
+    private static string FontOf(string grade) => GradeScale.Spelling(grade) is { } own ? GradeScale.ToFont(own) ?? own : grade.Trim();
 }

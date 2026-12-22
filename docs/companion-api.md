@@ -291,7 +291,9 @@ The app adds and removes media through the web's own upload code, as the key's o
 
 ## Setting boulders
 
-The setter flow, through the web's own service calls (`IBoulderService.CreateBoulderAsync`, `ReviseBoulderAsync`). **Device key only**, `no-store`, per-key write limit. `clientRequestId` is **required** on both routes (400 without). Answers are `{ applied, clientRequestId, result: { boulderId, wallId, name, grade, isDraft, holdCount } }` or `{ message, permanent }`.
+The setter flow, through the web's own service calls (`IBoulderService.CreateBoulderAsync`, `ReviseBoulderAsync`). **Device key only**, `no-store`, per-key write limit. `clientRequestId` is **required** on both routes (400 without). Answers are `{ applied, clientRequestId, result: { boulderId, wallId, name, grade, isDraft, holdCount, notice } }` or `{ message, permanent }`.
+
+A grade in between (`6B+/6C`) on a wall that does not take them is never refused here, because the app may send from its queue: the boulder is saved with the easier neighbour, and `notice` is the sentence to show the setter (null otherwise; a replay answers it again). A boulder that already has such a grade keeps it.
 
 ### Create: `POST /api/v1/walls/{w}/boulders`
 

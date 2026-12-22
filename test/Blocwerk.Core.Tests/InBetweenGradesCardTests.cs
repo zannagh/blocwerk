@@ -1,0 +1,58 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Public;
+using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Public;
+using Blocwerk.Web.Components.Pages.Walls;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests;
+
+/// <summary>Who finds the "Grades" card on the wall page: the people the service lets change it, moderators included.</summary>
+public sealed class InBetweenGradesCardTests
+{
+    private const string Card = "<h2>Grades</h2>";
+    private const string AdminsCard = "<h2>Wall Settings</h2>";
+
+    [Theory]
+    [InlineData(WallRole.Member, false, false)]
+    [InlineData(WallRole.Moderator, true, false)]
+    [InlineData(WallRole.Admin, true, true)]
+    public async Task TheCard_IsThereForModeratorsToo(WallRole role, bool card, bool adminsCard)
+    {
+        await using var f = new CircuitCacheFixture();
+        var h = f.Harness;
+        await h.SeedWallAsync();
+        h.ActingUser = await h.AddMemberAsync("someone@test", role);
+
+        var html = await RenderWallAsync(f);
+
+        Assert.Equal((card, adminsCard), (html.Contains(Card, StringComparison.Ordinal), html.Contains(AdminsCard, StringComparison.Ordinal)));
+    }
+
+    private static async Task<string> RenderWallAsync(CircuitCacheFixture f)
+    {
+        var h = f.Harness;
+        var budget = Substitute.For<IGuestReadBudget>();
+        budget.TryTake().Returns(true);
+        var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
+            .AddSingleton<ICurrentUserService>(h.CurrentUser).AddSingleton(budget).AddSingleton(f.Cache)
+            .AddSingleton<IWallService>(h.WallService).AddSingleton<IBoulderService>(h.BoulderService)
+            .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On))
+            .AddSingleton(h.RootContextFactory).AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
+            .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}")).AddSupplyValueFromQueryProvider()
+            .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
+            .BuildServiceProvider();
+        await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given), interactive: true);
+        return await renderer.RenderAsync<WallDetail>(new() { [nameof(WallDetail.WallId)] = h.WallId });
+    }
+}

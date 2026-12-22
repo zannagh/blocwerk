@@ -132,7 +132,7 @@ public sealed class InBetweenGradesOnWallsTests
 
     private static OfflineBouldersController Queue(WallTestHarness h) => new(h.BoulderService, h.CurrentUser, h.WallHoldTypes);
 
-    private static string? Notice(IActionResult result)
+    internal static string? Notice(IActionResult result)
     {
         var body = Assert.IsType<OfflineActionResponse>(Assert.IsType<OkObjectResult>(result).Value);
         return (string?)body.Result!.GetType().GetProperty("notice")!.GetValue(body.Result);

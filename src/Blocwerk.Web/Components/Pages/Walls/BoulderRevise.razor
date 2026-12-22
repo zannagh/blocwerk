@@ -452,7 +452,7 @@
         // back to the reviser's personal preference when the boulder has no grade yet.
         _preferFont = string.IsNullOrWhiteSpace(_boulder.Grade)
             ? user.PreferFontGrades
-            : GradeScale.FontGrades.Contains(_boulder.Grade);
+            : GradeScale.IsFont(_boulder.Grade) == true;
         _isDraft = _boulder.IsDraft;
         _name = _boulder.Name;
         _grade = _boulder.Grade;

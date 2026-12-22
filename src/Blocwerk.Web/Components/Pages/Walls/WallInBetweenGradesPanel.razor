@@ -10,7 +10,7 @@
         too, but nobody can pick a new one.
     </p>
     <label class="checkbox-label">
-        <input type="checkbox" checked="@Allowed" disabled="@busy" @onchange="e => ToggleAsync(e.Value is true)" />
+        <input type="checkbox" @key="attempt" checked="@Allowed" disabled="@busy" @onchange="e => ToggleAsync(e.Value is true)" />
         Allow grades in between
     </label>
     @if (message is not null)
@@ -27,6 +27,8 @@
 
     [Parameter] public EventCallback<bool> AllowedChanged { get; set; }
 
+    // Changes with every attempt, so the box is made anew and shows what is stored, not a click that was not saved.
+    private int attempt;
     private bool busy;
     private string? message;
 
@@ -46,6 +48,7 @@
         }
         finally
         {
+            attempt++;
             busy = false;
         }
     }
