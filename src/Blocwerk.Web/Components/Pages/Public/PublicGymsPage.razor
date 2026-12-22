@@ -13,7 +13,7 @@
 <PageTitle>@(gym?.Name ?? "Gyms") - Blocwerk</PageTitle>
 <PublicHead Tags="@(new[] { ("robots", "noindex") })" />
 
-<div class="wall-list gym-list">
+<div class="wall-list gym-list @(GymId is null ? null : "gym-one")">
     @if (!found)
     {
         @if (PublicWalls.Enabled)
@@ -29,7 +29,7 @@
         <h1 class="page-title" tabindex="-1">@gym.Name</h1>
         <p class="guest-intro">@gym.Address</p>
         <p class="guest-intro">
-            <a href="@Login" data-enhance-nav="false">Log in</a> to log your climbs here by grade
+            <a href="@Login" data-enhance-nav="false">Sign in</a> to log your climbs here by grade
             · <a href="/signup">Create an account</a>
         </p>
         <h2>Walls</h2>
@@ -51,7 +51,7 @@
         </div>
         <p class="guest-intro">
             You're looking around as a guest.
-            <a href="@Login" data-enhance-nav="false">Log in</a> to log your climbs
+            <a href="@Login" data-enhance-nav="false">Sign in</a> to log your climbs
             · <a href="/public/walls">Public walls</a>
         </p>
         @if (list.Count == 0)
