@@ -1,8 +1,8 @@
 @* "Remove this photo?": shows the photo, what the removal does and, when it is so, that it ends the undo of the last
-   update. Used by the wall settings and the gallery. *@
+   update. Used by the wall settings, the gallery and the administration. *@
 
 <Modal Title="Remove this photo?" OnClose="CloseAsync">
-    <img class="earlier-photo-large" src="@Url(WallId, Photo, ResponsiveImage.InitialWidth)" alt="The photo to remove" />
+    <img class="earlier-photo-large" src="@(UrlOf is null ? Url(WallId, Photo, ResponsiveImage.InitialWidth) : UrlOf(Photo, ResponsiveImage.InitialWidth))" alt="The photo to remove" />
     <p class="hint">@Photo.Position, until <LocalTime Value="@Photo.Until" Format="LocalTimeFormat.DateDmy" /></p>
     <ul class="earlier-photo-facts">
         <li>A plain grey picture takes its place, for everybody, and the same picture in the gallery is deleted too. This cannot be undone.</li>

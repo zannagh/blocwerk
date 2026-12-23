@@ -13,7 +13,7 @@ namespace Blocwerk.Browser.Seed;
 /// </summary>
 internal static class SeedEarlierPhotos
 {
-    public static Guid Add(BlocwerkDbContext db, Wall wall, IReadOnlyList<WallPanel> first, Guid ownerId)
+    public static Guid Add(BlocwerkDbContext db, Wall wall, IReadOnlyList<WallPanel> first, Guid ownerId, int seed)
     {
         var (longAgo, justNow) = (DateTimeOffset.UtcNow.AddDays(-40), DateTimeOffset.UtcNow.AddHours(-1));
         foreach (var panel in first)
@@ -22,8 +22,8 @@ internal static class SeedEarlierPhotos
         }
 
         var centre = first.Single(p => p.Col == 0);
-        var second = Panel(wall, 0, 2, 137, longAgo);
-        List<WallPanel> live = [Panel(wall, 0, 3, 138, justNow), Panel(wall, first.Single(p => p.Col != 0).Col, 3, 139, justNow)];
+        var second = Panel(wall, 0, 2, seed, longAgo);
+        List<WallPanel> live = [Panel(wall, 0, 3, seed + 1, justNow), Panel(wall, first.Single(p => p.Col != 0).Col, 3, seed + 2, justNow)];
         db.WallPanels.AddRange([second, .. live]);
         db.WallResets.AddRange(Reset(wall, centre, longAgo, ownerId), Reset(wall, second, justNow, ownerId));
         (wall.CurrentGeneration, wall.Photo, wall.PhotoContentType) = (3, live[0].Photo, live[0].PhotoContentType);

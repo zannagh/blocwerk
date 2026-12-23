@@ -548,6 +548,9 @@ public static class Program
         // Wall Training's photo upload and previews (see WallTrainingEndpoints).
         app.MapWallTraining();
 
+        // An earlier photo of any wall, for the administration page that removes one (see EarlierPhotoAdministrationEndpoint).
+        app.MapEarlierPhotoAdministration();
+
         // The app admin's demo routes: make, refresh and look over a demo wall (see DemoAdminEndpoints).
         app.MapDemoAdmin();
 

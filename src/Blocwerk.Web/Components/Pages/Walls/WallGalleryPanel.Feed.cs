@@ -19,7 +19,10 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// </summary>
 public partial class WallGalleryPanel
 {
-    private static readonly IReadOnlySet<string> Kinds = new HashSet<string> { FeedKinds.GalleryChanged, FeedKinds.GalleryDeleted };
+    // The manifest too: an earlier photo that was removed is no gallery row of its own.
+    private static readonly IReadOnlySet<string> Kinds =
+        new HashSet<string> { FeedKinds.GalleryChanged, FeedKinds.GalleryDeleted, FeedKinds.WallManifest };
+
     private static readonly IReadOnlySet<string> Removals = new HashSet<string> { FeedKinds.GalleryDeleted };
     private static readonly IReadOnlySet<string> NoUpserts = new HashSet<string>();
 

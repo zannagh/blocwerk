@@ -355,6 +355,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Administration.Dashboard",
         "Blocwerk.Web.Components.Pages.Administration.DbStats",
         "Blocwerk.Web.Components.Pages.Administration.DemoLookOverPage",
+        "Blocwerk.Web.Components.Pages.Administration.EarlierPhotosAdmin",
         "Blocwerk.Web.Components.Pages.Administration.GymRequests",
         "Blocwerk.Web.Components.Pages.Administration.HoldProductsAdmin",
         "Blocwerk.Web.Components.Pages.Administration.Jobs",

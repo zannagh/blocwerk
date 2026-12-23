@@ -247,6 +247,7 @@ public class KioskAuthTests
     [InlineData("/settings/api-keys", true)]
     [InlineData("/administration", true)]
     [InlineData("/administration/db-stats", true)]
+    [InlineData("/administration/earlier-photos", true)]
     [InlineData("/wall-training", true)]
     [InlineData("/wall-training/0f0e0d0c-0b0a-0908-0706-050403020100", true)]
     [InlineData("/api/wall-training/projects", true)]

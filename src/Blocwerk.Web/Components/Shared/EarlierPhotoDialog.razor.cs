@@ -23,6 +23,14 @@ public partial class EarlierPhotoDialog
     [EditorRequired]
     public EarlierPhoto Photo { get; set; } = default!;
 
+    /// <summary>The photo's address at a width; null for the wall's own, which its members can open.</summary>
+    [Parameter]
+    public Func<EarlierPhoto, int, string?>? UrlOf { get; set; }
+
+    /// <summary>Removes the photo; null for the way of the wall's admins.</summary>
+    [Parameter]
+    public Func<EarlierPhoto, Task<EarlierPhotoRemoval>>? Remove { get; set; }
+
     /// <summary>Raised when the question is dismissed.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
@@ -59,7 +67,7 @@ public partial class EarlierPhotoDialog
         EarlierPhotoRemoval? removal = null;
         try
         {
-            removal = await Photos.RemoveAsync(WallId, Photo.Kind, Photo.Id);
+            removal = Remove is null ? await Photos.RemoveAsync(WallId, Photo.Kind, Photo.Id) : await Remove(Photo);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
