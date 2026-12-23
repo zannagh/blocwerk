@@ -106,6 +106,15 @@ test('the worker refuses the label again when the lock stands after a page witho
     }
 });
 
+test('a page that gives the marker back just after the lock was unlocked in another tab takes it away again', async () => {
+    const { it, before } = await lockedDevice();
+    const { locked } = it.meta();
+    const late = await it.signedOut();
+    await it.alice();
+    await late.win.bwAssetLock.sync(locked, false);
+    await unlocked(it, before);
+});
+
 test('a note of the release before, `locked: null` without a mark, is a Clear, also after pages without storage', async () => {
     const old = JSON.stringify({ activePartition: 'anon', userTag: '', locked: null, kiosk: false });
     for (const between of [async () => undefined, it => it.signedOut(REFUSED), it => it.alice(REFUSED)]) {

@@ -153,6 +153,10 @@ window.bwAssetLock = (function (win) {
             }
         } else if (lock && !(await marked(lock))) {
             await mark(lock);
+            // The same person can have unlocked it in another tab meanwhile: nothing would take this marker away again.
+            if (!(await current())) {
+                await mark(null);
+            }
             tellWorker();
         }
         render(lock);

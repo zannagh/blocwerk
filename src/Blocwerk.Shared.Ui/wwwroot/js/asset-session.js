@@ -66,7 +66,8 @@ window.bwAssetSession = (function () {
                 return Object.assign({}, stored, { locked: null, dropLocked: label, cleared });
             }
             // The locked person signed in on a page without storage: she is the last user, not the disk's anonymous one, or
-            // her next page would announce a changed user and the drafts she wrote there would go.
+            // her next page would announce a changed user and the drafts she wrote there would go. The price: an `unknown`
+            // page without a user counts as a changed one here, and drops the lock.
             const userTag = label && saved && saved.activePartition === label && typeof saved.userTag === 'string' ? saved.userTag : stored.userTag;
             const locked = stored.locked || (saved && saved.locked && saved.locked.label === stored.activePartition ? saved.locked : null);
             return Object.assign({}, stored, { userTag, locked, cleared });
