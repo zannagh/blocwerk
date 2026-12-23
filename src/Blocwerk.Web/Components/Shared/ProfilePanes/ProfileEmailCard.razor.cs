@@ -21,6 +21,7 @@ public partial class ProfileEmailCard
     private bool busy;
     private bool opened;
     private OwnerProof needed;
+    private bool proofKnown;
 
     // The page hands in a new User after every reload. Only then is the address filled in, so that a render from elsewhere
     // never overwrites what is being typed.
@@ -53,6 +54,7 @@ public partial class ProfileEmailCard
         syncedFor = Target;
         address = Target.EmailVerified ? string.Empty : Target.Email ?? string.Empty;
         needed = await RecoveryEmail.NeededProofAsync();
+        proofKnown = true;
     }
 
     private string Sentence(RecoveryEmailResult result) => result switch

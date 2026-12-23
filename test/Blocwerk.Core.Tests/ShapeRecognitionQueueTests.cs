@@ -55,7 +55,7 @@ public sealed class ShapeRecognitionQueueTests
         await shapes.StageAsync(Staged, ShapeStepFixture.AutoHold(0.9), ShapeStepFixture.AutoHold(0.5));
 
         var run = shapes.RecogniseAsync();
-        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f));
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: run));
         f.Clock.Advance(f.Options.InstanceStaleAfter + TimeSpan.FromSeconds(1));
         var status = await run;
 
@@ -74,7 +74,7 @@ public sealed class ShapeRecognitionQueueTests
         await shapes.StageAsync(Staged, ShapeStepFixture.AutoHold(0.9));
 
         var run = shapes.RecogniseAsync();
-        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f));
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: run));
         f.Clock.Advance(f.Options.BackgroundClaimWait + TimeSpan.FromMinutes(1));
         var status = await run;
 

@@ -247,7 +247,6 @@ function isOwnAsset(url) {
         || url.pathname.startsWith('/js/')
         || url.pathname.startsWith('/_content/')
         || url.pathname.startsWith('/icons/')
-        || url.pathname.startsWith('/fonts/')
         || url.pathname === '/manifest.webmanifest';
 }
 
@@ -259,6 +258,16 @@ function fetchAndCache(request) {
         }
         return response;
     });
+}
+
+// The web fonts, from this worker's own shell cache first; only a file missing there is fetched, and then kept. Every page
+// asks for them, and network-first fetched and stored each one again on every load. So a changed font never reaches a device
+// that has the old one, unless its file gets a new name or CACHE does (a new shell starts empty, and activate deletes the
+// old one). test/js/sw-fonts.test.mjs fails when neither happened.
+function respondWithFont(request) {
+    return caches.match(request, { cacheName: CACHE, ignoreVary: true })
+        .catch(() => undefined)
+        .then(cached => cached || fetchAndCache(request));
 }
 
 self.addEventListener('fetch', event => {
@@ -299,6 +308,11 @@ self.addEventListener('fetch', event => {
         event.respondWith(
             caches.match(request).then(cached => cached || fetchAndCache(request))
         );
+        return;
+    }
+
+    if (url.pathname.startsWith('/fonts/')) {
+        event.respondWith(respondWithFont(request));
         return;
     }
 

@@ -31,7 +31,8 @@
     }
     else
     {
-        <div class="field-group">
+        @* data-bw-carry: what is entered before the page is live is kept (early-fields.js), once it is known what is asked. *@
+        <div class="field-group" data-bw-carry="own-email" data-bw-carry-ready="@(RendererInfo.IsInteractive && proofKnown)">
             <label class="field-label" for="verify-email">@(Target.EmailVerified ? "New email address" : "Email address")</label>
             <input id="verify-email" class="text-input" type="email" maxlength="256" autocomplete="email"
                    @bind="address" @bind:event="oninput" />
@@ -69,7 +70,9 @@
             }
 
             <div class="field-actions">
-                <button class="btn-primary" @onclick="SendAsync" disabled="@busy">Send code</button>
+                <UntilLive Ready="proofKnown">
+                    <button class="btn-primary" @onclick="SendAsync" disabled="@busy">Send code</button>
+                </UntilLive>
             </div>
 
             @if (sentTo is not null)

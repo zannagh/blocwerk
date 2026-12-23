@@ -2,11 +2,16 @@
    typed or picked is gone when the live page takes its place. The browser switches off every button and field in a
    disabled fieldset, and this one takes no room, so nothing moves. If the live page never comes, the page says so itself
    (circuit-watchdog.js). Not for buttons that a script answers before that (data-bw-action). *@
-<fieldset class="until-live" disabled="@(!RendererInfo.IsInteractive)" aria-label="@(RendererInfo.IsInteractive ? null : "Connecting…")">
+<fieldset class="until-live" disabled="@(!On)" aria-label="@(On ? null : "Connecting…")">
     @ChildContent
 </fieldset>
 
 @code {
+    private bool On => RendererInfo.IsInteractive && Ready;
+
+    /// <summary>False as long as the live page still reads what these buttons and fields need.</summary>
+    [Parameter] public bool Ready { get; set; } = true;
+
     /// <summary>The buttons and fields.</summary>
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
 }
