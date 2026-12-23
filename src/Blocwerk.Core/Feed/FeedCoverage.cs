@@ -39,7 +39,10 @@ public static class FeedCoverage
         [typeof(HoldProposal)] = "shape proposals, an editor workflow; accepting one changes Hold rows",
         [typeof(HoldLinkSuggestion)] = "link suggestions, an editor workflow; accepting one writes HoldLink rows",
         [typeof(HoldDuplicateDismissal)] = "editor bookkeeping of dismissed duplicate pairs",
-        [typeof(WallReset)] = "written only by the promote, inside its FeedScope, in the save that moves Wall.CurrentGeneration (wall.updated)",
+        [typeof(WallReset)] = "written by the promote, inside its FeedScope, in the save that moves Wall.CurrentGeneration (wall.updated), "
+            + "and by the removal of an earlier photo, which appends its own rows (wall.manifest, wall.updated)",
+        [typeof(WallRemovedPhoto)] = "hashes of removed photos, written once with the removal's own rows (wall.manifest, wall.updated); "
+            + "devices read them from the wall's manifest",
         [typeof(HoldGenerationLink)] = "lineage is written with the holds it links (carry, merge repoint, delete tombstone), whose hold rows evict the same sets",
         [typeof(WallTemperatureReading)] = "sensor telemetry every few minutes; the wall card polls it, and no viewer's state depends on a sample",
         [typeof(Activity)] = "a user's own training activity (ascents grouped by time gap), derived from their attempts; no "
