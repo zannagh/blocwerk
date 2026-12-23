@@ -5,15 +5,16 @@
     {
         <div class="grade-pad-how" role="group" aria-label="@($"Log {chosen}")">
             <span class="grade-pad-chosen">@chosen</span>
-            <button type="button" class="attempt-btn flash" disabled="@Off" @onclick="() => LogAsync(chosen, AttemptType.Flash)">Flash</button>
-            <button type="button" class="attempt-btn send" disabled="@Off" @onclick="() => LogAsync(chosen, AttemptType.Send)">Send</button>
-            <button type="button" class="attempt-btn try" disabled="@Off" @onclick="() => LogAsync(chosen, AttemptType.Attempt)">Attempt</button>
+            <button type="button" class="attempt-btn flash" disabled="@(Off || !CanLog)" @onclick="() => LogAsync(chosen, AttemptType.Flash)">Flash</button>
+            <button type="button" class="attempt-btn send" disabled="@(Off || !CanLog)" @onclick="() => LogAsync(chosen, AttemptType.Send)">Send</button>
+            <button type="button" class="attempt-btn try" disabled="@(Off || !CanLog)" @onclick="() => LogAsync(chosen, AttemptType.Attempt)">Attempt</button>
         </div>
     }
 </div>
 
 @code {
     private string? picked;
+    private bool begun;
 
     // In the finished HTML a tap would reach nobody: off until the page is live. If that never comes, the page itself says
     // so (circuit-watchdog.js).
@@ -27,30 +28,61 @@
     /// <summary>A climb is being saved: nothing can be tapped.</summary>
     [Parameter] public bool Busy { get; set; }
 
+    /// <summary>False while there is no session for the climb: a grade can be picked, not logged.</summary>
+    [Parameter] public bool CanLog { get; set; } = true;
+
+    /// <summary>A grade that is picked from the start, once; one the scale does not have is left out.</summary>
+    [Parameter] public string? StartWith { get; set; }
+
+    /// <summary>A grade was picked, or let go (null).</summary>
+    [Parameter] public EventCallback<string?> OnPick { get; set; }
+
     [Parameter] public EventCallback<bool> OnScale { get; set; }
 
     [Parameter] public EventCallback<GradeTick> OnLog { get; set; }
 
-    private void Pick(string grade) => picked = grade == picked ? null : grade;
+    /// <summary>Lets the picked grade go, without a word to the page that asks for it.</summary>
+    public void LetGo()
+    {
+        picked = null;
+        StateHasChanged();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (StartWith is { } grade && !begun)
+        {
+            begun = true;
+            picked = (PreferFont ? GradeScale.FontGrades : GradeScale.VGrades).Contains(grade) ? grade : null;
+        }
+    }
+
+    internal Task Pick(string grade) => SetAsync(grade == picked ? null : grade);
+
+    private Task SetAsync(string? grade)
+    {
+        picked = grade;
+        return OnPick.InvokeAsync(grade);
+    }
 
     private async Task PickScaleAsync(bool font)
     {
         if (font != PreferFont)
         {
-            picked = null;
+            await SetAsync(null);
             await OnScale.InvokeAsync(font);
         }
     }
 
-    private async Task LogAsync(string grade, AttemptType type)
+    internal async Task LogAsync(string grade, AttemptType type)
     {
         // The second tap of a double tap, on buttons the first one already took away.
-        if (Busy || picked != grade)
+        if (Busy || !CanLog || picked != grade)
         {
             return;
         }
 
-        picked = null;
+        await SetAsync(null);
         await OnLog.InvokeAsync(new GradeTick(grade, type));
     }
 }

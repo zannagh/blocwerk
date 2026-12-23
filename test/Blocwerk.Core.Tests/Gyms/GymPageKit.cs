@@ -11,6 +11,7 @@ using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
+using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,12 @@ internal sealed class GymPageKit : IComponentActivator
 
     public string Html { get; private set; } = string.Empty;
 
+    /// <summary>The page's HTML as it is now, for a test that taps while it is open.</summary>
+    public Func<string> HtmlNow { get; private set; } = () => string.Empty;
+
+    /// <summary>The live session as the page's circuit knows it.</summary>
+    public SessionState Sessions { get; private set; } = null!;
+
     public NavigationManager Navigation { get; }
 
     /// <summary>Renders <typeparamref name="TPage"/> at <paramref name="path"/> as <paramref name="who"/>.</summary>
@@ -51,8 +58,10 @@ internal sealed class GymPageKit : IComponentActivator
         publicWalls ??= PublicWallsSwitch.On;
         var kit = new GymPageKit(path);
         var climber = who is null ? null : new ClimberKit(h, who);
+        ISessionService sessions = who is null ? Substitute.For<ISessionService>() : GymKit.SessionsAs(h, who);
+        kit.Sessions = new SessionState(sessions);
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
-            .AddSingleton(current).AddSingleton<IComponentActivator>(kit)
+            .AddSingleton(current).AddSingleton<IComponentActivator>(kit).AddSingleton(sessions).AddSingleton(kit.Sessions)
             .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
             .AddSingleton(requests ?? (who is null ? Substitute.For<IGymRequestService>() : GymKit.RequestsAs(h, who)))
             .AddSingleton<IGymHandOverService>(_ => GymKit.HandOversAs(h, who!))
@@ -72,7 +81,8 @@ internal sealed class GymPageKit : IComponentActivator
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
             .BuildServiceProvider();
         await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given));
-        kit.Html = await renderer.RenderAsync<TPage>(parameters ?? []);
+        kit.HtmlNow = await renderer.RenderLiveAsync<TPage>(parameters ?? []);
+        kit.Html = kit.HtmlNow();
         if (whileOpen is not null)
         {
             // On the renderer's own thread, as a tap arrives: only there may a component draw itself again.
@@ -91,6 +101,14 @@ internal sealed class GymPageKit : IComponentActivator
 
     /// <summary>The rendered instance of <typeparamref name="T"/>.</summary>
     public T The<T>() => made.OfType<T>().Single();
+
+    /// <summary>As a tap on one of its buttons: the handler runs as the component's own event, which draws it again.</summary>
+    public Task TapAsync<T>(Func<T, Task> handler)
+        where T : IComponent
+    {
+        var component = made.OfType<T>().Last();
+        return EventCallback.Factory.Create(component, () => handler(component)).InvokeAsync();
+    }
 
     /// <summary>Every string, id and name the rendered components of this app hold in their fields and properties, two levels deep.</summary>
     public string State()

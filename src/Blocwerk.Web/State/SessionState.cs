@@ -73,6 +73,36 @@ public sealed class SessionState
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Starts a session in the gym in place of the one the climber was shown (<paramref name="shown"/>, null for none);
+    /// false when another is open by now, which is then <see cref="Current"/> and was not ended. The start ends an open
+    /// session, so the server is asked first. One that is open in the gym already is kept.
+    /// </summary>
+    public async Task<bool> StartInGymAsync(Guid gymId, Guid? shown, Guid clientRequestId)
+    {
+        await RefreshAsync();
+        if (Current is { } open && open.GymId == gymId)
+        {
+            return true;
+        }
+
+        if (Current?.Id != shown)
+        {
+            return false;
+        }
+
+        var started = await sessionService.StartGymSessionAsync(gymId, clientRequestId);
+        if (started.EndedAt is not null)
+        {
+            // A repeated request is answered with the session it once started, also when that one is over: a new one then.
+            started = await sessionService.StartGymSessionAsync(gymId, Guid.NewGuid());
+        }
+
+        Current = started;
+        Changed?.Invoke();
+        return true;
+    }
+
     /// <summary>Sets (or clears) the live session's project; answers why not when it was refused.</summary>
     public Task<string?> SetProjectAsync(Guid? boulderId) => EditAsync(s => sessionService.SetProjectAsync(s.Id, boulderId));
 

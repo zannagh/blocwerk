@@ -4,19 +4,22 @@
 using System.Globalization;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Pages.Sessions;
 
-/// <summary>A session that is over: when it started and how long it lasted, then its climbs by grade.</summary>
+/// <summary>A session that is over: when it started and how long it lasted, then its climbs by grade, in a gym or in no place.</summary>
 public partial class PastSessionPage
 {
     private static readonly (string Text, int Minutes)[] Lengths = [("1 h", 60), ("1.5 h", 90), ("2 h", 120), ("3 h", 180)];
 
     private readonly List<GymAscent> climbs = [];
     private ClimbingSession? session;
+    private GymView? gym;
+    private bool gymMissing;
     private string? start;
     private bool startPicked;
 
@@ -27,6 +30,17 @@ public partial class PastSessionPage
     private bool adding;
     private bool font = true;
     private string? error;
+
+    /// <summary>The gym it was in; none for a session in no place.</summary>
+    [SupplyParameterFromQuery(Name = "gym")]
+    public string? Gym { get; set; }
+
+    /// <summary>The grade that was tapped in the gym, picked again once climbs can be added.</summary>
+    [SupplyParameterFromQuery(Name = "grade")]
+    public string? Grade { get; set; }
+
+    [Inject]
+    private IGymService Gyms { get; set; } = null!;
 
     [Inject]
     private ISessionService Sessions { get; set; } = null!;
@@ -40,7 +54,25 @@ public partial class PastSessionPage
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
-    protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+    // The address names a gym that is not read yet, or is not there: added now, the session would be in no place.
+    private bool AwaitsGym => !string.IsNullOrEmpty(Gym) && gym is null;
+
+    /// <summary>The way here from a gym, with the grade that was tapped there.</summary>
+    internal static string Href(Guid gymId, string? grade) =>
+        $"/session/past?gym={gymId}{(grade is null ? null : $"&grade={Uri.EscapeDataString(grade)}")}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+        if (string.IsNullOrEmpty(Gym))
+        {
+            return;
+        }
+
+        // A hidden gym takes no session, from the people who run it either. Never one in no place instead.
+        gym = Guid.TryParse(Gym, out var id) && await Gyms.GetAsync(id) is { IsHidden: false } found ? found : null;
+        gymMissing = gym is null;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -95,7 +127,7 @@ public partial class PastSessionPage
 
     private async Task AddAsync()
     {
-        if (adding || session is not null)
+        if (adding || AwaitsGym || session is not null)
         {
             return;
         }
@@ -112,7 +144,7 @@ public partial class PastSessionPage
                 return;
             }
 
-            session = await Sessions.AddPastSessionAsync(null, from, minutes, KeyOfThisTry());
+            session = await Sessions.AddPastSessionAsync(gym?.Id, from, minutes, KeyOfThisTry());
         }
         catch (UserFacingException ex)
         {

@@ -1,5 +1,6 @@
 @* The grade pad with what happens after a tap: the climb is saved, said, and can be taken back. *@
-<GradePad PreferFont="font" Busy="saving" OnScale="SaveScaleAsync" OnLog="LogAsync" />
+<GradePad @ref="pad" PreferFont="font" Busy="saving" CanLog="CanLog" StartWith="@(scaleRead ? StartWith : null)" OnPick="OnPick"
+          OnScale="SaveScaleAsync" OnLog="LogAsync" />
 <div class="grade-logged" role="status">
     @if (last is not null)
     {

@@ -78,6 +78,7 @@ jobs:
         tests/early-fields
         tests/first-html-
         tests/gym-adding
+        tests/gym-sessions
         tests/gym-takeover
         tests/hangboard-
         tests/harness-
