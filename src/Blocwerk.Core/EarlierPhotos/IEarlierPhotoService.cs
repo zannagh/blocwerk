@@ -21,7 +21,7 @@ public interface IEarlierPhotoService
     /// <param name="kind">Which row the photo is listed by.</param>
     /// <param name="id">That row's id.</param>
     /// <param name="ct">Cancellation.</param>
-    /// <returns>A task that ends when the photo and its copies are gone.</returns>
+    /// <returns>What could not be reached, once the photo and its copies are gone.</returns>
     /// <exception cref="Services.UserFacingException">It is today's photo, or an update or capture is not finished.</exception>
-    Task RemoveAsync(Guid wallId, EarlierPhotoKind kind, Guid id, CancellationToken ct = default);
+    Task<EarlierPhotoRemoval> RemoveAsync(Guid wallId, EarlierPhotoKind kind, Guid id, CancellationToken ct = default);
 }

@@ -18,6 +18,7 @@ public static class ScanRawFiles
     private const string WarnedMark = "retention-warned";
     private const string RemovingMark = "raw-removing";
     private const string RemovedMark = "raw-removed";
+    private const string PhotosMark = "photos-removed";
 
     public static long Size(ScanStorage storage, Guid scanId) =>
         Entries(storage, scanId).Sum(e => Directory.Exists(e) ? RetentionFiles.FolderSize(e) : new FileInfo(e).Length);
@@ -47,6 +48,25 @@ public static class ScanRawFiles
         {
             File.Delete(entry);
         }
+    }
+
+    /// <summary>Deletes one uploaded photo, because the wall photo made of it was removed for good, and remembers its name.</summary>
+    public static void DeletePhoto(ScanStorage storage, Guid scanId, string name)
+    {
+        var path = storage.FilePath(scanId, name);
+        if (File.Exists(path))
+        {
+            // The mark first: the file must not be reported as missing in between.
+            File.AppendAllLines(Path.Combine(Directory.CreateDirectory(Path.Combine(storage.Folder(scanId), Derived)).FullName, PhotosMark), [name]);
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>The names of the photos <see cref="DeletePhoto"/> removed.</summary>
+    public static IReadOnlySet<string> PhotosRemoved(ScanStorage storage, Guid scanId)
+    {
+        var path = Path.Combine(storage.Folder(scanId), Derived, PhotosMark);
+        return File.Exists(path) ? File.ReadAllLines(path).ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
     }
 
     /// <summary>When retention finished removing the raw files, or null.</summary>

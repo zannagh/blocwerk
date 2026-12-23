@@ -48,13 +48,14 @@ public sealed class EarlierPhotoService(
     }
 
     /// <inheritdoc/>
-    public async Task RemoveAsync(Guid wallId, EarlierPhotoKind kind, Guid id, CancellationToken ct = default)
+    public async Task<EarlierPhotoRemoval> RemoveAsync(Guid wallId, EarlierPhotoKind kind, Guid id, CancellationToken ct = default)
     {
         await using var db = await OpenAsync(wallId, ct);
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
         List<Guid> walls;
         List<string> unused;
         List<(Guid Id, string Name)> uploads;
+        var scans = new ScanOriginals(db, files, wallId, ct);
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             await WallVersionLock.TakeAsync(db, wallId, ct);
@@ -62,7 +63,7 @@ public sealed class EarlierPhotoService(
             var rows = await WallPhotoRows.LoadAsync(db, wallId, ct);
             if (Find(rows, kind, id) is not { } sha)
             {
-                return;
+                return new EarlierPhotoRemoval(ScanOriginalStays: false);
             }
 
             var shas = rows.SamePicture(sha);
@@ -71,16 +72,18 @@ public sealed class EarlierPhotoService(
                 throw new UserFacingException(TodaysMessage);
             }
 
-            (walls, var dropped) = await EraseAsync(db, wallId, rows, shas, ct);
+            await scans.FindAsync(rows.Panels.Where(p => shas.Contains(p.Sha)));
+            (walls, var dropped, var removed) = await EraseAsync(db, wallId, rows, shas, ct);
             uploads = await gallery.DropAsync(db, wallId, shas, ct);
             db.ActivityLog.Add(new ActivityLogEntry { WallId = wallId, UserId = db.CurrentUserId, Type = ActivityType.WallPhotoRemoved });
             await db.SaveChangesAsync(ct);
-            unused = await UnusedAsync(db, dropped, ct);
+            unused = [.. await UnusedAsync(db, dropped, ct), .. await scans.DropResultsAsync(removed)];
             await transaction.CommitAsync(CancellationToken.None);
         }
 
         logger.LogInformation("Earlier photo {Kind} {Id} of wall {WallId} removed by {UserId}", kind, id, wallId, db.CurrentUserId);
-        await DeleteFilesAsync(walls, unused, uploads);
+        await DeleteFilesAsync(walls, unused, uploads, scans);
+        return new EarlierPhotoRemoval(scans.Unclear);
     }
 
     /// <summary>The photo's hash, or null when it is removed already.</summary>
@@ -98,7 +101,7 @@ public sealed class EarlierPhotoService(
     }
 
     /// <summary>The wall itself, then its demo copy, which may show the photo as its own.</summary>
-    private async Task<(List<Guid> Walls, List<string> Files)> EraseAsync(
+    private async Task<(List<Guid> Walls, List<string> Files, HashSet<string> Removed)> EraseAsync(
         BlocwerkDbContext db, Guid wallId, WallPhotoRows rows, HashSet<string> shas, CancellationToken ct)
     {
         var demos = await db.Walls.IgnoreQueryFilters().Where(w => w.IsDemo && w.DemoSourceWallId == wallId).Select(w => w.Id).ToListAsync(ct);
@@ -121,7 +124,7 @@ public sealed class EarlierPhotoService(
             dropped.AddRange(copy.Files);
         }
 
-        return ([wallId, .. demos], dropped);
+        return ([wallId, .. demos], dropped, own.Removed);
     }
 
     private static async Task<HashSet<string>> WithCleanedAsync(
@@ -149,12 +152,14 @@ public sealed class EarlierPhotoService(
 
     /// <summary>
     /// The photo is gone from the database by now, so a file that cannot be deleted is not the person's to solve, and never
-    /// keeps the next one. The sweep tries the captures' files and the scaled copies again; a gallery file only the log names.
+    /// keeps the next one. The sweep tries the captures' files and the scaled copies again; a gallery file only the log names,
+    /// and a scan's upload goes with the scan's other files.
     /// </summary>
-    private async Task DeleteFilesAsync(List<Guid> walls, List<string> unused, List<(Guid Id, string Name)> uploads)
+    private async Task DeleteFilesAsync(List<Guid> walls, List<string> unused, List<(Guid Id, string Name)> uploads, ScanOriginals scans)
     {
         List<(string What, Func<Task> Delete)> steps =
         [
+            .. scans.Steps().Select(s => (s.What, Step(s.Delete))),
             .. unused.Select(name => ($"capture file {name}", Step(() => files.Delete(name)))),
             .. uploads.Select(u => ($"gallery file {u.Name}", Step(() => gallery.DeleteFile(u.Name)))),
             .. uploads.Select(u => ($"scaled copies of upload {u.Id}", Step(() => scaledCopies.DeleteOfUpload(u.Id)))),

@@ -146,6 +146,9 @@ public sealed class ScanJobFiles(ICaptureFileStore files)
         }
     }
 
+    /// <summary>Unpacked results a crash or a busy file left behind. Only for a scan nothing imports now.</summary>
+    public void DropLeftoverResults(Guid scanId) => Drop(Path.Combine(storage.Folder(scanId), "derived", "results"));
+
     private string RunPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.run");
 
     private string NotifiedPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.notified");
