@@ -14,10 +14,11 @@
 .tool-btn.active.danger { background: #cc2244; }
 .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.option-bar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: #22223a; flex-wrap: wrap; }
+/* Dark in both schemes, so it has a text colour of its own: what sets none would take the page's, nearly black in light. */
+.option-bar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: #22223a; color: rgba(255,255,255,0.6); flex-wrap: wrap; }
 .option-group { display: flex; align-items: center; gap: 4px; }
 .option-group.swatches { flex-wrap: wrap; max-width: 100%; }
-.option-group label { color: rgba(255,255,255,0.6); font-size: 0.75rem; }
+.option-group label, .option-label { color: rgba(255,255,255,0.6); font-size: 0.75rem; }
 .option-group input[type=range] { width: 60px; accent-color: var(--accent); }
 /* "Sits on: …": the buttons go to the next line when there is no room, the label stays with its value. */
 .hold-stack-controls { flex-wrap: wrap; max-width: 100%; }
@@ -802,7 +803,8 @@
     .bw-toolbar-row-inner .option-group { flex-wrap: wrap; gap: 4px; }
     .bw-toolbar-row-inner .opt-btn { padding: 3px 7px; font-size: 0.75rem; white-space: nowrap; }
     .bw-toolbar-row-inner .option-bar > label,
-    .bw-toolbar-row-inner .option-group > label { font-size: 0.78rem; }
+    .bw-toolbar-row-inner .option-group > label,
+    .bw-toolbar-row-inner .option-label { font-size: 0.78rem; }
 }
 
 .legend-dot { display: inline-flex; align-items: center; gap: 0.3rem; font-style: normal; }
