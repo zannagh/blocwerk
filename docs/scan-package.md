@@ -6,7 +6,9 @@ What the companion app uploads for a wall update by iPhone scan, and how. The se
 synthetic package.
 
 Conventions are ARKit's, unconverted: world right-handed, Y up = gravity, metres; camera x right, y up, looking down −Z.
-Times are seconds on the session clock (`ARFrame.timestamp`).
+Times are seconds on one clock for the whole package, the raw streams included. The app counts from the start of the
+recording, and the clock runs on through pauses; builds up to 202612231230 sent `ARFrame.timestamp`, the time since the
+iPhone started. The server takes both: times must be finite, rise within a segment and lie inside it.
 
 ## Package
 

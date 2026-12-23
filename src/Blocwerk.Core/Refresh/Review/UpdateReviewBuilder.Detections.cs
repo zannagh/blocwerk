@@ -89,7 +89,8 @@ internal static partial class UpdateReviewBuilder
             answer is null ? null : Name(facts, by),
             leavesFinding,
             hold.X,
-            hold.Y);
+            hold.Y,
+            FirstPhoto: facts.FirstPhotos?.Contains(hold.PanelId) == true);
 
     private static Entities.WallUpdateReviewAnswer? AnswerAbout(UpdateReviewFacts facts, Guid holdId) =>
         facts.Answers.GetValueOrDefault((holdId, ReviewSubject.NewHold)) ?? facts.Answers.GetValueOrDefault((holdId, ReviewSubject.LeftOut));

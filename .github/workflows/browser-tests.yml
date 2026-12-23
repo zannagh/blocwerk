@@ -31,7 +31,7 @@ jobs:
     name: Browser Tests (non-blocking, ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
     if: github.event_name != 'pull_request' || (github.event.action != 'closed' && !github.event.pull_request.draft)
     # Each engine is split by test file (Playwright --shard); every job starts its own app, Postgres and seeded world.
-    # A PR runs everything in Chromium, and in WebKit the specs where Safari really differs, chosen by file name: the
+    # A PR runs everything in Chromium, and in WebKit the specs where Safari really differs (WEBKIT_ON_PRS below): the
     # service worker, the offline client and its stores, the kiosk, logging laps, adding in a gym, signing in and out, what a
     # tap does while a page goes live, a tap on a hold, and the tests of the harness itself. Any other run takes both engines in full.
     strategy:
@@ -41,7 +41,7 @@ jobs:
           ${{ fromJSON(github.event_name == 'pull_request' && '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
-            {"project": "webkit", "shard": 1, "shards": 1, "specs": "tests/(harness-|sw-|client-|kiosk-|laps|offline-|page-fill|mine-store|storage-retry|ledger-upgrade|cache-js-move|settings-card|update-ready|clear-site-data|logout|sign-out-|sign-in-ways|second-factor|new-password|linked-accounts|apple-link|health-card|device-link|taps-while-|clicks-after-|open-parts|away-page|not-ready-|first-html-|clip-menu|early-fields|boulder-page-goes-live|boulder-page-keeps-|scan-goes-live|scan-review-model|update-review-cards|gym-adding|gym-takeover|hangboard-|pullup-|hold-tap)"}
+            {"project": "webkit", "shard": 1, "shards": 1, "listed": true}
           ]' || '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
@@ -62,6 +62,50 @@ jobs:
       NuGetPackageSourceCredentials_zannagh: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
       # Read by MSBuild as a property: the analyzers run in the main workflow's build job.
       RunAnalyzers: 'false'
+      # What WebKit runs on a PR: every spec whose file name begins like one of these. One per line and sorted, so that two
+      # PRs that each add one rarely touch the same line. Letters, digits and dashes only: the shell splits it into filters.
+      WEBKIT_ON_PRS: >-
+        tests/apple-link
+        tests/away-page
+        tests/boulder-page-goes-live
+        tests/boulder-page-keeps-
+        tests/cache-js-move
+        tests/clear-site-data
+        tests/clicks-after-
+        tests/client-
+        tests/clip-menu
+        tests/device-link
+        tests/early-fields
+        tests/first-html-
+        tests/gym-adding
+        tests/gym-takeover
+        tests/hangboard-
+        tests/harness-
+        tests/health-card
+        tests/hold-tap
+        tests/kiosk-
+        tests/laps
+        tests/ledger-upgrade
+        tests/linked-accounts
+        tests/logout
+        tests/mine-store
+        tests/new-password
+        tests/not-ready-
+        tests/offline-
+        tests/open-parts
+        tests/page-fill
+        tests/pullup-
+        tests/scan-goes-live
+        tests/scan-review-model
+        tests/second-factor
+        tests/settings-card
+        tests/sign-in-ways
+        tests/sign-out-
+        tests/storage-retry
+        tests/sw-
+        tests/taps-while-
+        tests/update-ready
+        tests/update-review-cards
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
     services:
@@ -117,8 +161,8 @@ jobs:
           CI: "true"
           BW_BROWSER_PG: postgres://postgres:blocwerk@postgres:5432/bw_browser_ci
           BW_BROWSER_PG_SERVICE: postgres
-          SPECS: ${{ matrix.specs }}
-        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} ${SPECS:+"$SPECS"}
+          LISTED: ${{ matrix.listed }}
+        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} ${LISTED:+$WEBKIT_ON_PRS}
 
       # Retries hide a flaky test from the result (playwright.config.mjs: one retry in CI); name each one here instead.
       # Per shard: each shard's report holds its own files, and every annotation names the engine.

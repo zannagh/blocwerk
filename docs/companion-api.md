@@ -695,6 +695,17 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. Changes the role of somebody who maintains the gym already; anybody else is a 404 (new maintainers accept an invitation link on the web). The owner's role cannot be changed (400). |
 | `DELETE /api/v1/gyms/{g}/members/{userId}` | the gym's admins, or the person themselves | none | 204. The owner cannot be removed (400). |
 | `GET /api/v1/gyms/{g}/walls` | any signed-in account | none | `[{ id, name, photoSha256 }]`: every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has public walls switched on, the others that are not being updated. |
+| `GET /api/v1/gyms/{g}/sections` | any signed-in account | none | `[{ id, name, boulderCount, lastSet, holdColors }]`: the gym's open sections by name, an empty list when it has none. `boulderCount` is what the next route lists for the same caller, `lastSet` the latest day one of them was set (`2026-12-20`) or null, `holdColors` the keys of the colours there. |
+| `GET /api/v1/gyms/{g}/sections/{s}/boulders?archived=` | any signed-in account | none | `{ id, name, isClosed, hasArchive, boulders }`: the boulders there now, the latest set first and those without a day last; with `archived=true` those that stood there before. `boulders`: `[{ id, name, grade, holdColor, setOn, rule, isTakenDown, myBest }]`. |
+
+**Sections.** A section is a part of a gym with the boulders the gym set there; it is no wall and has no photo. Everybody signed in reads the sections of a gym that is not hidden, the gym's admins and moderators always.
+
+- `holdColor` is a key of the hold palette or `several` for a boulder of more than one colour; `grade` is a Font grade, shown in the profile's scale. Both can be null.
+- `myBest` is the caller's own best result there, `Attempt`, `Send` or `Flash`, or null. The routes name nobody: not who added a boulder and not who climbed it.
+- A boulder that was taken down is answered (`isTakenDown` true) only to the gym's people and to whoever added it.
+- Neither list has a limit today. A later server may answer only the newest boulders of an archive.
+- A closed section is not in the list, but its boulders are still read by its id (`isClosed` true).
+- 404 for a gym that does not exist or is hidden (also for an app admin without a role there), and for a section that does not exist or is in another gym. A server older than these routes answers 404 too: for a gym that `GET /api/v1/gyms/{g}` knows, that means it has no such route.
 
 ### Logging by grade
 

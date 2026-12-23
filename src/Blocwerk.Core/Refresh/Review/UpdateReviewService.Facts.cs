@@ -56,7 +56,8 @@ public sealed partial class UpdateReviewService
             matched?.CarriedWarpPositions,
             moves,
             // The run's summary keeps the set; the match in memory only for a summary made before it was kept.
-            (seenAtSpot ?? matched?.SeenAtSpot)?.ToHashSet());
+            (seenAtSpot ?? matched?.SeenAtSpot)?.ToHashSet(),
+            await FirstPhotosAsync(db, wallId, panels));
     }
 
     private static async Task<List<ReviewPanel>> StagedPanelsAsync(BlocwerkDbContext db, Guid wallId, int stagedGen)
@@ -71,6 +72,19 @@ public sealed partial class UpdateReviewService
             .ThenBy(p => p.Col)
             .Select(p => new ReviewPanel(p.Id, p.Col, p.Row, PanelPositionName.Describe(p.Col, p.Row)))
             .ToList();
+    }
+
+    /// <summary>The staged panels whose place never had a photo, of any generation; a wall without panels keeps its photo on itself, which is the centre's.</summary>
+    private static async Task<HashSet<Guid>> FirstPhotosAsync(BlocwerkDbContext db, Guid wallId, IReadOnlyList<ReviewPanel> staged)
+    {
+        var taken = await db.WallPanels.AsNoTracking().Where(p => p.WallId == wallId && p.Photo != null).Select(p => new { p.Col, p.Row }).Distinct().ToListAsync();
+        var places = taken.Select(p => (p.Col, p.Row)).ToHashSet();
+        if (await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.Photo != null))
+        {
+            places.Add((0, 0));
+        }
+
+        return staged.Where(p => !places.Contains((p.Col, p.Row))).Select(p => p.PanelId).ToHashSet();
     }
 
     private static async Task<List<StagedFact>> StagedHoldsAsync(BlocwerkDbContext db, Guid wallId, int stagedGen)
