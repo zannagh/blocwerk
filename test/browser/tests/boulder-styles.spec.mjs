@@ -89,26 +89,40 @@ test('desktop: the same cards and filtering', async ({ page, world }) => {
     await expect(rows(page)).toHaveCount(2);
 });
 
-test('tagging from the boulder page saves at once and the style shows up in the cards', async ({ page, world }) => {
-    const wall = await openBrowser(page, world, 'view=boulders&style=all');
-    await rows(page).filter({ hasText: 'Styled boulder 7' }).click();
-    await expect(page).toHaveURL(/\/boulders\//);
-    const funky = page.locator('.boulder-styles .style-pick[data-style="funky"]');
-    await funky.click();
-    await expect(funky).toHaveAttribute('aria-pressed', 'true');
-    await page.reload();
-    await expect(page.locator('.boulder-styles .style-pick[data-style="funky"]')).toHaveAttribute('aria-pressed', 'true');
+test.describe('tagging a boulder', () => {
+    const funky = page => page.locator('.boulder-styles .style-pick[data-style="funky"]');
 
-    await page.goto(`/walls/${wall.id}?view=boulders&browse=styles`);
-    await expect(listPage(page).locator('.style-card[data-card="funky"] .style-card-count')).toHaveText('2');
+    async function openStyled7(page, world) {
+        const wall = await openBrowser(page, world, 'view=boulders&style=all');
+        await rows(page).filter({ hasText: 'Styled boulder 7' }).click();
+        await expect(page).toHaveURL(/\/boulders\//);
+        // Only the live page measures the photo; a tap before that is lost.
+        const photo = page.locator('.boulder-detail .photo-viewport.photo-section');
+        await expect.poll(() => photo.evaluate(b => b.style.getPropertyValue('--fit-aspect'))).not.toBe('');
+        return wall;
+    }
 
-    // The database is shared by the browser projects: put the boulder back as seeded, so the next project counts the same.
-    await page.goto(`/walls/${wall.id}?view=boulders&style=all`);
-    await rows(page).filter({ hasText: 'Styled boulder 7' }).click();
-    await page.locator('.boulder-styles .style-pick[data-style="funky"]').click();
-    await expect(page.locator('.boulder-styles .style-pick[data-style="funky"]')).toHaveAttribute('aria-pressed', 'false');
-    await page.reload();
-    await expect(page.locator('.boulder-styles .style-pick[data-style="funky"]')).toHaveAttribute('aria-pressed', 'false');
+    // The database is shared by the browser projects and by retries: put the boulder back as seeded, also after a failure.
+    test.afterEach(async ({ page, world }) => {
+        await openStyled7(page, world);
+        if (await funky(page).getAttribute('aria-pressed') === 'true') {
+            await funky(page).click();
+        }
+        await expect(funky(page)).toHaveAttribute('aria-pressed', 'false');
+        await page.reload();
+        await expect(funky(page)).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    test('tagging from the boulder page saves at once and the style shows up in the cards', async ({ page, world }) => {
+        const wall = await openStyled7(page, world);
+        await funky(page).click();
+        await expect(funky(page)).toHaveAttribute('aria-pressed', 'true');
+        await page.reload();
+        await expect(funky(page)).toHaveAttribute('aria-pressed', 'true');
+
+        await page.goto(`/walls/${wall.id}?view=boulders&browse=styles`);
+        await expect(listPage(page).locator('.style-card[data-card="funky"] .style-card-count')).toHaveText('2');
+    });
 });
 
 test('offline client: the cards, the counts and the filtered list at phone width', async ({ page, world, server }) => {

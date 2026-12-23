@@ -36,12 +36,22 @@
             }
         }
         const h = banner ? Math.ceil(banner.getBoundingClientRect().height) + GAP_PX : 0;
-        // An enhanced navigation syncs <html> to the new page and drops the inline value: set it again.
-        if (h === last && document.documentElement.style.getPropertyValue('--bw-banner-h') !== '') {
-            return;
+        if (h !== last) {
+            last = h;
+            setRoom();
         }
-        last = h;
-        document.documentElement.style.setProperty('--bw-banner-h', `${h}px`);
+    }
+
+    function setRoom() {
+        document.documentElement.style.setProperty('--bw-banner-h', `${last}px`);
+    }
+
+    // An enhanced navigation syncs <html> to the new page and drops the inline value. An observer runs before the next
+    // frame is drawn, so the new page never shows without the room (its photo would shrink a moment later, under a finger).
+    function keepRoom() {
+        if (last >= 0 && document.documentElement.style.getPropertyValue('--bw-banner-h') === '') {
+            setRoom();
+        }
     }
 
     // Blazor renders the banners after the circuit starts and removes them on a tap, so watch the
@@ -61,6 +71,7 @@
 
     function start() {
         new MutationObserver(onMutation).observe(document.body, { childList: true, subtree: true });
+        new MutationObserver(keepRoom).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
         window.addEventListener('resize', onMutation);
         update();
     }

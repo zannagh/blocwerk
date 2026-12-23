@@ -191,3 +191,53 @@ for (const width of [390, 1280]) {
         await onWide();
     });
 }
+
+// A notice at the bottom takes its room from the photo. A move to another page keeps that room from the first picture on:
+// without it the photo shrinks a moment later, and what stands below it moves away under the finger.
+// The second boulder has no holds: its viewer asks for them first, and keeps the photo's place meanwhile.
+// On a phone the styles stand below the comments, which are read anew when the page goes live: only the ascent buttons count there.
+for (const [wall, user, name, width, height] of [
+    ['shapes', 'hana', null, 1280, 720],
+    ['styled', 'stella', 'Styled boulder 7', 1280, 720],
+    ['styled', 'stella', 'Styled boulder 7', 390, 844],
+    ['styled', 'stella', 'Styled boulder 7', 844, 390]
+]) {
+    test(`with the cookie notice showing, nothing on a boulder moves after the step from the list (${wall}, ${width} x ${height})`, async ({ page, world }) => {
+        const list = `/walls/${world.walls[wall].id}?view=boulders&style=all`;
+        await page.setViewportSize({ width, height });
+        await signIn(page, world.users[user], list);
+        await expect(page.locator('.bw-consent')).toBeVisible();
+        const room = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--bw-banner-h'));
+        await expect.poll(async () => parseInt(await room(), 10)).toBeGreaterThan(8);
+        const before = await room();
+        await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
+        await page.evaluate(wide => {
+            const seen = window.__places = [];
+            const top = e => Math.round(e.getBoundingClientRect().top + scrollY);
+            const look = () => {
+                const send = document.querySelector('.boulder-detail .attempt-section .attempt-btn.send');
+                const style = document.querySelector('.boulder-styles .style-pick[data-style="funky"]');
+                if (send && style) {
+                    const box = document.querySelector('.boulder-detail .photo-viewport.photo-section')?.getBoundingClientRect();
+                    const photo = box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'none';
+                    const place = `photo ${photo}, Send at ${top(send)}${wide ? `, style at ${top(style)}` : ''}`;
+                    if (seen.at(-1) !== place) {
+                        seen.push(place);
+                    }
+                }
+                requestAnimationFrame(look);
+            };
+            requestAnimationFrame(look);
+        }, width === 1280);
+
+        await page.locator('.boulder-card', name ? { hasText: name } : {}).first().click();
+
+        // Only the live page measures the photo.
+        const photo = page.locator('.boulder-detail .photo-viewport.photo-section');
+        await expect.poll(() => photo.evaluate(b => b.style.getPropertyValue('--fit-aspect'))).not.toBe('');
+        await page.waitForTimeout(500);
+        expect(await page.evaluate(() => window.__places)).toHaveLength(1);
+        await expect(page.locator('.bw-consent')).toBeVisible();
+        expect(await room()).toBe(before);
+    });
+}

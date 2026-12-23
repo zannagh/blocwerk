@@ -15,6 +15,11 @@
     {
         <p class="empty-msg">No panels to show.</p>
     }
+    else if (LensOverlay)
+    {
+        @* On a boulder's page the empty box already has the photo's size (--photo-aspect): what stands below does not move. *@
+        <div class="photo-viewport photo-section" aria-hidden="true"></div>
+    }
 }
 else
 {
