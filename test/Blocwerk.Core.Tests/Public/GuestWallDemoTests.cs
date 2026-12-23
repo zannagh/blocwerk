@@ -95,7 +95,8 @@ public sealed partial class GuestWallDemoTests
         Assert.DoesNotContain("wall-visit", html, StringComparison.Ordinal);
         Assert.Matches("<button[^>]*class=\"btn-add-boulder guest-new\"[^>]* disabled", html);
         Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
-        var outside = FieldsetDisabled().Replace(html, string.Empty);
+        // The page is live here: UntilLive's group is on and holds nothing back. Only its opening tag goes, what is in it is looked at.
+        var outside = FieldsetDisabled().Replace(LiveGroup().Replace(html, string.Empty), string.Empty);
         Assert.DoesNotContain("<fieldset", outside, StringComparison.Ordinal);
         var enabled = Control().Matches(outside).Select(m => m.Value)
             .Where(tag => !tag.Contains(" disabled", StringComparison.Ordinal) && !ReadOnlyControls.Any(c => tag.Contains(c, StringComparison.Ordinal)));
@@ -325,6 +326,9 @@ public sealed partial class GuestWallDemoTests
     private static int Count(string html, string part) => html.Split(part).Length - 1;
 
     private static string Root([CallerFilePath] string here = "") => new FileInfo(here).Directory!.Parent!.Parent!.Parent!.FullName;
+
+    [GeneratedRegex("<fieldset class=\"until-live\"(?![^>]* disabled)[^>]*>")]
+    private static partial Regex LiveGroup();
 
     [GeneratedRegex("<fieldset[^>]* disabled[^>]*>.*?</fieldset>", RegexOptions.Singleline)]
     private static partial Regex FieldsetDisabled();
