@@ -3,6 +3,7 @@
 @using System.Globalization
 @attribute [Authorize]
 @inject IProgressionService ProgressionService
+@inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 
 <PageTitle>Activity - Blocwerk</PageTitle>
 
@@ -52,7 +53,11 @@
             }
         </div>
 
-        <EffortPicker Value="_activity.Effort" Disabled="_savingEffort" OnPick="SaveEffort" />
+        @* Not on a wall's tablet, where others look too: the service keeps it back there. *@
+        @if (!KioskContext.IsKiosk)
+        {
+            <EffortPicker Value="_activity.Effort" Disabled="_savingEffort" OnPick="SaveEffort" />
+        }
         <SessionRatingPicker Value="_activity.SessionRating" Disabled="_savingEffort" OnPick="SaveRating" />
 
         @if (_activity.Boulders.Count > 0)
@@ -143,6 +148,7 @@
 
     private string DurationHint() => _activity?.TimeSource switch
     {
+        ActivityTimeSource.Health when KioskContext.IsKiosk => "set it to override",
         ActivityTimeSource.Health => "taken from a workout in Apple Health — set it to override",
         ActivityTimeSource.LiveSession => "taken from your session's start and end — set it to override",
         _ => "auto-estimated from the span of logged items — set it to override",

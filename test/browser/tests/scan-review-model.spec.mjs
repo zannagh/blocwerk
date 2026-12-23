@@ -24,6 +24,7 @@ test('the review of a new wall says that nobody has checked its 3D model', async
     await expect(note).toContainText("Nobody has checked this wall's 3D model. Measured angle: 32°.", { timeout: 60000 });
     await expect(page.getByRole('button', { name: /^Apply/ })).toBeVisible();
 
+    await expect(page.locator('.review-card')).toContainText('Found on the photo. Is it a hold?');
     await page.locator('.bw-consent-accept').click();
     // The page gives the banner's room back a moment later.
     await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--bw-banner-h'))).toBe('0px');

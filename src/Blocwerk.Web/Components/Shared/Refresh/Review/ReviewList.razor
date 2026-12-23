@@ -14,7 +14,7 @@
                 {
                     <img loading="lazy" onerror="this.style.visibility='hidden'" src="@Crop(item, CheckCropView.Old)" alt="Old photo" />
                 }
-                <img loading="lazy" onerror="this.style.visibility='hidden'" src="@Crop(item, CheckCropView.New)" alt="New photo" />
+                <img loading="lazy" onerror="this.style.visibility='hidden'" src="@Crop(item, CheckCropView.New)" alt="@ReviewCopy.NewPhoto(item)" />
             </div>
             <div class="review-row-text">
                 <p>@ReviewCopy.Question(item)</p>

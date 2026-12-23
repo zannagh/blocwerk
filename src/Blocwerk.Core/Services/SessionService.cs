@@ -74,14 +74,17 @@ public partial class SessionService : ISessionService
     private readonly ILogger<SessionService> _logger;
     private readonly IPushNotificationService? _pushNotificationService;
     private readonly TimeProvider _clock;
+    private readonly ICallerSide? _side;
 
     public SessionService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUserService,
         ILogger<SessionService> logger,
         IPushNotificationService? pushNotificationService = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        ICallerSide? side = null)
     {
+        _side = side;
         _clock = clock ?? TimeProvider.System;
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;

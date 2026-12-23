@@ -862,6 +862,9 @@ namespace Blocwerk.Core.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("EndedFrom")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("GymId")
                         .HasColumnType("uuid");
 

@@ -222,7 +222,7 @@ The app shows the web's 3D wall page in a web view, with no Authorization header
 | `POST /api/v1/me/sessions/{id}/finish` | none | `{ session, autoClosed, activity }`: ends that session; safe to repeat; `activity` (as `/activities/{id}`) is null when it did not enter the history; 404 for someone else's or an unknown id; a server without the route answers 404 too, so fall back to `POST /sessions/end` |
 | `GET /api/v1/me/health` | none | `{ enabled, since }`; a server without Apple Health support answers 404 |
 | `PUT /api/v1/me/health` | `{ enabled }` (required) | `{ enabled, since }`; opting out deletes the stored workout times and `Health` ratings |
-| `GET /api/v1/me/activities/sync?since=` | none | `{ activities: [{ id, revision, startedAt, lastEventAt, start, end, timeSource, durationMinutes, durationIsManual, gymImport, boulderCount, hangboardCount, pullupCount, effort, effortSource }], complete }`, newest first, at most 1000 |
+| `GET /api/v1/me/activities/sync?since=` | none | `{ activities: [{ id, revision, startedAt, lastEventAt, start, end, timeSource, durationMinutes, durationIsManual, gymImport, boulderCount, hangboardCount, pullupCount, effort, effortSource, attemptCount, sessionEnds }], complete }`, newest first, at most 1000. `attemptCount`: every logged try and lap, and one for each climb logged by grade or imported. `sessionEnds`: one entry for each session in the activity, by its start, `App` (ended or added in the app), `Web` (website or wall tablet) or `Unknown` (older sessions, API keys); starting a session ends the open one on the side that starts. Empty without a session. A server without these fields sends neither |
 | `PUT /api/v1/me/activities/{id}/time` | `{ revision, start, end, effort? }`; times need `Z` or an offset | 204, also for a repeat of what is stored; 409 `{ message, reason: "notEnabled"\|"typed"\|"stale"\|"overlap" }`; 400 unless 1 minute to 24 hours, not in the future and within 24 hours of the logged items; 404 for someone else's. `effort` never replaces a rating given in Blocwerk, nor one cleared there. The `reason` codes are stable; the messages may change |
 | `DELETE /api/v1/me/activities/{id}/time` | none | 204: removes the workout times and a `Health` rating; 404 for someone else's |
 | `GET /api/v1/me/days/{yyyy-MM-dd}` | none | `{ date, boulders, hangboard, pullups, sessionDurationMinutes }` for any day, also outside the window |
@@ -695,6 +695,17 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. Changes the role of somebody who maintains the gym already; anybody else is a 404 (new maintainers accept an invitation link on the web). The owner's role cannot be changed (400). |
 | `DELETE /api/v1/gyms/{g}/members/{userId}` | the gym's admins, or the person themselves | none | 204. The owner cannot be removed (400). |
 | `GET /api/v1/gyms/{g}/walls` | any signed-in account | none | `[{ id, name, photoSha256 }]`: every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has public walls switched on, the others that are not being updated. |
+| `GET /api/v1/gyms/{g}/sections` | any signed-in account | none | `[{ id, name, boulderCount, lastSet, holdColors }]`: the gym's open sections by name, an empty list when it has none. `boulderCount` is what the next route lists for the same caller, `lastSet` the latest day one of them was set (`2026-12-20`) or null, `holdColors` the keys of the colours there. |
+| `GET /api/v1/gyms/{g}/sections/{s}/boulders?archived=` | any signed-in account | none | `{ id, name, isClosed, hasArchive, boulders }`: the boulders there now, the latest set first and those without a day last; with `archived=true` those that stood there before. `boulders`: `[{ id, name, grade, holdColor, setOn, rule, isTakenDown, myBest }]`. |
+
+**Sections.** A section is a part of a gym with the boulders the gym set there; it is no wall and has no photo. Everybody signed in reads the sections of a gym that is not hidden, the gym's admins and moderators always.
+
+- `holdColor` is a key of the hold palette or `several` for a boulder of more than one colour; `grade` is a Font grade, shown in the profile's scale. Both can be null.
+- `myBest` is the caller's own best result there, `Attempt`, `Send` or `Flash`, or null. The routes name nobody: not who added a boulder and not who climbed it.
+- A boulder that was taken down is answered (`isTakenDown` true) only to the gym's people and to whoever added it.
+- Neither list has a limit today. A later server may answer only the newest boulders of an archive.
+- A closed section is not in the list, but its boulders are still read by its id (`isClosed` true).
+- 404 for a gym that does not exist or is hidden (also for an app admin without a role there), and for a section that does not exist or is in another gym. A server older than these routes answers 404 too: for a gym that `GET /api/v1/gyms/{g}` knows, that means it has no such route.
 
 ### Logging by grade
 
