@@ -94,6 +94,11 @@ internal sealed class SeedWalls
         var widePanels = db.WallPanels.Local.Where(p => p.WallId == wide.Wall.Id).OrderBy(p => p.Col).Select(p => p.Id).ToList();
         var multiPanel = SeedMultiPanel.Add(db, wide.Wall.Id, widePanels, pia.Id);
         AddSpecBoulders(wide.Wall.Id, pia.Id);
+        // Two photos of different shapes, the second one upright (boulder-page-goes-live.spec.mjs).
+        var hana = AddUser("hana@browser.test", "Hana");
+        var shapes = AddWall("Shapes", hana, panels: 2, seed: 170, lastHeight: 2560);
+        var shapesPanels = db.WallPanels.Local.Where(p => p.WallId == shapes.Wall.Id).OrderBy(p => p.Col).Select(p => p.Id).ToList();
+        var shapesBoulder = SeedMultiPanel.Add(db, shapes.Wall.Id, shapesPanels, hana.Id).Boulder;
         var vera = AddUser("vera@browser.test", "Vera");
         var variants = AddWall("Variants", vera, panels: 1, seed: 60);
         SeedVariants.Add(db, variants.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == variants.Wall.Id).Id, vera.Id);
@@ -161,7 +166,7 @@ internal sealed class SeedWalls
         var hugo = AddUser("hugo@browser.test", "Hugo");
         var finn = AddUser("finn@browser.test", "Finn");
         var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id, AddUser("nele@browser.test", "Nele"));
-        var emptyGym = SeedGym.AddEmpty(db, hugo.Id);
+        var emptyGyms = SeedGym.AddEmpty(db, hugo.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -176,6 +181,7 @@ internal sealed class SeedWalls
                 ["cora"] = new(cora.Id, cora.DisplayName),
                 ["dave"] = new(dave.Id, dave.DisplayName),
                 ["pia"] = new(pia.Id, pia.DisplayName),
+                ["hana"] = new(hana.Id, hana.DisplayName),
                 ["stella"] = new(stella.Id, stella.DisplayName),
                 ["vera"] = new(vera.Id, vera.DisplayName),
                 ["noor"] = new(noor.Id, noor.DisplayName),
@@ -207,6 +213,7 @@ internal sealed class SeedWalls
                 ["bobs"] = new(bobs.Wall.Id, bobs.Shas, null, null, null, null),
                 ["social"] = new(socialWall.Wall.Id, socialWall.Shas, null, null, null, null),
                 ["wide"] = new(wide.Wall.Id, wide.Shas, null, null, null, null),
+                ["shapes"] = new(shapes.Wall.Id, shapes.Shas, null, null, null, null, shapesBoulder),
                 ["variants"] = new(variants.Wall.Id, variants.Shas, null, null, null, null),
                 ["compare"] = new(compare.Wall.Id, compare.Shas, null, null, null, null, compareBoulder),
                 ["grips"] = new(grips.Wall.Id, grips.Shas, null, null, null, null),
@@ -234,7 +241,7 @@ internal sealed class SeedWalls
             multiPanel,
             expiredVisitToken,
             gym,
-            emptyGym);
+            emptyGyms);
     }
 
     // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this
@@ -264,7 +271,7 @@ internal sealed class SeedWalls
         return user;
     }
 
-    private (Wall Wall, List<string> Shas) AddWall(string name, User owner, int panels, int seed)
+    private (Wall Wall, List<string> Shas) AddWall(string name, User owner, int panels, int seed, int lastHeight = 1024)
     {
         var wall = new Wall { Name = name, OwnerId = owner.Id };
         db.Walls.Add(wall);
@@ -274,7 +281,7 @@ internal sealed class SeedWalls
         for (var col = 0; col < panels; col++)
         {
             // Wider than the fit cap (1920) so every rendition the fill asks for is a real downscale.
-            var photo = SeedImages.Jpeg(2048, 1024, seed + col);
+            var photo = SeedImages.Jpeg(2048, col == panels - 1 ? lastHeight : 1024, seed + col);
             db.WallPanels.Add(new WallPanel { WallId = wall.Id, Col = col, Row = 0, Photo = photo, PhotoContentType = "image/jpeg" });
             shas.Add(Hex(photo));
         }
@@ -360,7 +367,8 @@ internal sealed class SeedWalls
 
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
-    SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym, Guid EmptyGym);
+    SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym,
+    Dictionary<string, Guid> EmptyGyms);
 
 internal sealed record SeededUser(Guid Id, string Name);
 

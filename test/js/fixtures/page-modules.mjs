@@ -4,7 +4,7 @@
 const web = new URL('../../../src/Blocwerk.Web/wwwroot/js/', import.meta.url);
 const sharedUi = new URL('../../../src/Blocwerk.Shared.Ui/wwwroot/js/', import.meta.url);
 
-export const SHARED_UI_MODULES = new Set(['asset-ledger-idb.js', 'asset-ledger.js', 'asset-wipe.js', 'asset-lock.js', 'asset-session.js', 'asset-clear.js']);
+export const SHARED_UI_MODULES = new Set(['asset-mirror.js', 'asset-ledger-idb.js', 'asset-ledger.js', 'asset-wipe.js', 'asset-lock.js', 'asset-session.js', 'asset-clear.js']);
 
 /** The file URL of page module `name` (e.g. 'asset-ledger.js'). */
 export function moduleUrl(name) {
