@@ -134,6 +134,12 @@ public sealed class PushSenderBackgroundService : BackgroundService
             logger.LogWarning("Web Push send to subscription {SubscriptionId} timed out after {Timeout}s; dropping.",
                 job.SubscriptionId, SendTimeout.TotalSeconds);
         }
+        catch (WebPushException ex)
+        {
+            // The status only: the exception's text holds the whole answer, and that may repeat the address.
+            logger.LogWarning("Web Push send to subscription {SubscriptionId} was refused with status {Status}; dropping this send.",
+                job.SubscriptionId, (int)ex.StatusCode);
+        }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Web Push send failed for subscription {SubscriptionId}; dropping this send.",

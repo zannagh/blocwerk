@@ -59,7 +59,7 @@ from the second failure in a row a warning for site admins on the runner overvie
 a runner up and it has had nothing queued, claimed or running for `IDLEMINUTES` (10), the server posts
 `{ "action": "release", "instance", "requestId" }` (a release that must be tried again is dropped once the runner has work
 again); "nothing" counts every job and recognition job an installation runner may take or holds. It never releases a computer that was on already or a wake it did not store.
-The URL appears in full in the server's log at every call, so a secret belongs in the token, never in the URL.
+The URL appears in the server's log and traces, so a secret belongs in the token, never in the URL.
 The receiver decides about power. `KINDS` (default `process-scan`) lists the waking job kinds; only scan jobs wake so far.
 
 A wall with an active 3D model gets an **update job**: the job carries that model, and the result is placed on it. A wall

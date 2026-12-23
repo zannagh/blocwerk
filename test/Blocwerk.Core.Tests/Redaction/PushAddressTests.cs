@@ -16,12 +16,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
+using Serilog.Extensions.Logging;
 using WebPush;
 
 namespace Blocwerk.Core.Tests.Redaction;
@@ -36,8 +36,7 @@ public sealed class PushAddressTests
     public async Task APushToAnIPhone_LeavesNoTokenInTheLog()
     {
         var sink = new ListSink();
-        await using var serilog = new LoggerConfiguration().MinimumLevel.Verbose()
-            .Enrich.FromLogContext().Enrich.With<SecretUrlLogEnricher>().WriteTo.Sink(sink).CreateLogger();
+        await using var serilog = LogTo(sink);
         var apple = new ScriptedApple();
         var services = new ServiceCollection().AddLogging(l => l.SetMinimumLevel(LogLevel.Trace).AddSerilog(serilog));
         services.AddApns(new ConfigurationBuilder().Build(), staging: false);
@@ -50,9 +49,26 @@ public sealed class PushAddressTests
         Assert.Equal(ApnsOutcome.Delivered, (await client.SendAsync(ApnsTestData.Job(Guid.NewGuid(), token), CancellationToken.None)).Outcome);
 
         Assert.EndsWith(token, Assert.Single(apple.Requests).Request.RequestUri!.ToString(), StringComparison.Ordinal);
-        var lines = sink.Events.Select(e => e.RenderMessage(CultureInfo.InvariantCulture) + string.Join(' ', e.Properties.Values)).ToList();
+        var lines = sink.Lines();
         Assert.Contains(lines, l => l.Contains("Sending HTTP request", StringComparison.Ordinal) && l.Contains("/3/device/REDACTED", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, l => l.Contains(token, StringComparison.Ordinal));
+    }
+
+    /// <summary>A push service's answer is in the exception's text, and it may repeat the address it was asked at.</summary>
+    [Fact]
+    public async Task APushTheBrowsersServiceRefuses_LeavesNoAddressInTheLog()
+    {
+        var asked = new ConcurrentQueue<(string Path, bool Traced)>();
+        await using var app = PushServices(asked, StatusCodes.Status403Forbidden);
+        await app.StartAsync();
+        var sink = new ListSink();
+        await using var serilog = LogTo(sink);
+
+        await SendWebPushAsync($"{app.Urls.Single()}/browser/{Secret}", () => sink.Lines().Any(l => l.Contains("Web Push send", StringComparison.Ordinal)), serilog);
+
+        Assert.Single(asked);
+        Assert.DoesNotContain(sink.Lines(), l => l.Contains(Secret, StringComparison.Ordinal));
+        Assert.Contains(sink.Lines(), l => l.Contains("was refused with status 403", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -72,7 +88,7 @@ public sealed class PushAddressTests
         {
             using var http = new HttpClient();
             (await http.PostAsync($"{root}/3/device/{Secret}", null)).EnsureSuccessStatusCode();
-            await SendWebPushAsync($"{root}/browser/{Secret}", asked);
+            await SendWebPushAsync($"{root}/browser/{Secret}", () => asked.Count == 2, Logger.None);
         }
 
         // Both arrived; the first shows that calls are traced here at all, the second has no trace and carries no trace id.
@@ -80,18 +96,22 @@ public sealed class PushAddressTests
         Assert.Equal([$"{root}/3/device/REDACTED"], spans);
     }
 
-    private static async Task SendWebPushAsync(string address, ConcurrentQueue<(string Path, bool Traced)> asked)
+    private static Logger LogTo(ListSink sink) => new LoggerConfiguration().MinimumLevel.Verbose()
+        .Enrich.FromLogContext().Enrich.With<SecretUrlLogEnricher>().WriteTo.Sink(sink).CreateLogger();
+
+    private static async Task SendWebPushAsync(string address, Func<bool> done, Serilog.ILogger serilog)
     {
         var (server, browser) = (VapidHelper.GenerateVapidKeys(), VapidHelper.GenerateVapidKeys());
         var queue = new PushSendQueue();
+        using var loggers = new SerilogLoggerFactory(serilog);
         using var sender = new PushSenderBackgroundService(
             new RootDbContextFactory(new DbContextOptions<BlocwerkDbContext>()),
             queue,
             new VapidOptions { Subject = "mailto:push@site.example", PublicKey = server.PublicKey, PrivateKey = server.PrivateKey },
-            NullLogger<PushSenderBackgroundService>.Instance);
+            loggers.CreateLogger<PushSenderBackgroundService>());
         await sender.StartAsync(CancellationToken.None);
         queue.TryEnqueue(new PushSendJob(Guid.NewGuid(), address, browser.PublicKey, "AAAAAAAAAAAAAAAAAAAAAA", "{}"));
-        for (var i = 0; i < 200 && asked.Count < 2; i++)
+        for (var i = 0; i < 200 && !done(); i++)
         {
             await Task.Delay(50);
         }
@@ -100,7 +120,7 @@ public sealed class PushAddressTests
     }
 
     /// <summary>Stands in for Apple and for a browser's push service.</summary>
-    private static WebApplication PushServices(ConcurrentQueue<(string Path, bool Traced)> asked)
+    private static WebApplication PushServices(ConcurrentQueue<(string Path, bool Traced)> asked, int status = StatusCodes.Status201Created)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -109,7 +129,7 @@ public sealed class PushAddressTests
         app.MapPost("/{**path}", (HttpContext http) =>
         {
             asked.Enqueue((http.Request.Path.Value!, http.Request.Headers.ContainsKey("traceparent")));
-            return Results.StatusCode(StatusCodes.Status201Created);
+            return Results.Text($"asked at {http.Request.Path}", statusCode: status);
         });
         return app;
     }
@@ -117,6 +137,10 @@ public sealed class PushAddressTests
     private sealed class ListSink : ILogEventSink
     {
         public ConcurrentQueue<LogEvent> Events { get; } = new();
+
+        /// <summary>Each line as a sink may write it: the message, its values and the exception.</summary>
+        public List<string> Lines() =>
+            [.. Events.Select(e => $"{e.RenderMessage(CultureInfo.InvariantCulture)} {string.Join(' ', e.Properties.Values)} {e.Exception}")];
 
         public void Emit(LogEvent logEvent) => Events.Enqueue(logEvent);
     }
