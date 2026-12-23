@@ -166,7 +166,8 @@ test('the group around what is switched off moves nothing', async ({ page, world
     await startByGrade(page, world.users.hugo);
     const compare = `/walls/${world.walls.compare.id}/boulders/0b1d0000-0000-4000-8000-00000000f402`;
     const urls = ['/session', '/session/past', '/gyms/suggest', `/gyms/${world.gym.id}/settings`, '/walls/create', '/profile', '/profile?tab=app',
-        '/training/pullups', '/training/hangboard', compare];
+        '/training/pullups', '/training/hangboard', `/gyms/${world.gym.id}/sections/${world.gym.sections.Slab}`,
+        `/gyms/${world.gym.id}/boulders/${world.gym.boulders.climbed}`, '/activity', compare];
     for (const url of urls) {
         if (url === compare) {
             await signIn(page, world.users.noor, '/walls');
@@ -175,8 +176,8 @@ test('the group around what is switched off moves nothing', async ({ page, world
         await goLive(page);
         await expect(page.locator('.until-live').first(), url).toBeAttached();
         await page.waitForTimeout(500);
-        for (const width of [390, 1280]) {
-            await page.setViewportSize({ width, height: 844 });
+        for (const [width, height] of [[390, 844], [844, 390], [1280, 844]]) {
+            await page.setViewportSize({ width, height });
             const moved = await page.evaluate(() => {
                 const all = Array.from(document.querySelectorAll('.content *:not(.until-live)'));
                 const at = () => all.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(Math.round).join(' '); });

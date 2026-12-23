@@ -1,37 +1,39 @@
 @* Narrows the boulders of a section by hold colour and grade. Offers only what stands there. *@
 @using Blocwerk.Core.Gyms
-<div class="section-filter" role="group" aria-label="Filter">
-    @if (Colors.Count > 1)
-    {
-        <div class="section-filter-colors">
-            @foreach (var key in Colors)
-            {
-                <button type="button" @key="key" class="section-filter-color @(key == color ? "active" : null)" aria-pressed="@(key == color ? "true" : "false")"
-                        aria-label="@SectionColors.Name(key)" title="@SectionColors.Name(key)" @onclick="() => PickAsync(key)">
-                    <HoldColorDot Color="@key" Class="hold-dot-pick" />
-                </button>
-            }
-        </div>
-    }
-    @if (Grades.Count > 1)
-    {
-        <div class="section-filter-grades">
-            <label for="section-from">Grade</label>
-            <select id="section-from" class="grade-select" aria-label="Easiest grade" value="@from" @onchange="e => FromAsync(e.Value?.ToString())">
-                <option value="">Any</option>
-                @foreach (var grade in Grades)
+<UntilLive>
+    <div class="section-filter" role="group" aria-label="Filter">
+        @if (Colors.Count > 1)
+        {
+            <div class="section-filter-colors">
+                @foreach (var key in Colors)
                 {
-                    <option value="@grade">@grade</option>
+                    <button type="button" @key="key" class="section-filter-color @(key == color ? "active" : null)" aria-pressed="@(key == color ? "true" : "false")"
+                            aria-label="@SectionColors.Name(key)" title="@SectionColors.Name(key)" @onclick="() => PickAsync(key)">
+                        <HoldColorDot Color="@key" Class="hold-dot-pick" />
+                    </button>
                 }
-            </select>
-            <span aria-hidden="true">&ndash;</span>
-            <select class="grade-select" aria-label="Hardest grade" value="@to" @onchange="e => ToAsync(e.Value?.ToString())">
-                <option value="">Any</option>
-                @foreach (var grade in Grades)
-                {
-                    <option value="@grade">@grade</option>
-                }
-            </select>
-        </div>
-    }
-</div>
+            </div>
+        }
+        @if (Grades.Count > 1)
+        {
+            <div class="section-filter-grades">
+                <label for="section-from">Grade</label>
+                <select id="section-from" class="grade-select" aria-label="Easiest grade" value="@from" @onchange="e => FromAsync(e.Value?.ToString())">
+                    <option value="">Any</option>
+                    @foreach (var grade in Grades)
+                    {
+                        <option value="@grade">@grade</option>
+                    }
+                </select>
+                <span aria-hidden="true">&ndash;</span>
+                <select class="grade-select" aria-label="Hardest grade" value="@to" @onchange="e => ToAsync(e.Value?.ToString())">
+                    <option value="">Any</option>
+                    @foreach (var grade in Grades)
+                    {
+                        <option value="@grade">@grade</option>
+                    }
+                </select>
+            </div>
+        }
+    </div>
+</UntilLive>

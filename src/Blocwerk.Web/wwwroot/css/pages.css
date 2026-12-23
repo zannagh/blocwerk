@@ -304,6 +304,7 @@ body:has(.oauth-container) { display: flow-root; background: linear-gradient(135
     flex: 0 0 auto;
 }
 .carousel-dots .dot {
+    color: inherit;
     width: 7px;
     height: 7px;
     border-radius: 50%;
@@ -1210,7 +1211,7 @@ a.wall3d-link {
 }
 .proposal-btn.accept { background: #4CAF50; color: white; }
 .proposal-btn.accept:hover { background: #43A047; }
-.proposal-btn.accept:disabled { opacity: 0.5; cursor: not-allowed; }
+.proposal-btn:disabled { animation: off-dims 0.5s step-end forwards; cursor: not-allowed; }
 .proposal-btn.reject { background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border); }
 .proposal-btn.reject:hover { background: var(--bg-surface-alt); }
 
@@ -1311,7 +1312,7 @@ a.wall3d-link {
     background: var(--bg-surface); cursor: pointer; font-weight: 600; font-size: 0.85rem;
     transition: all 0.15s;
 }
-.attempt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.attempt-btn:disabled, .lap-picker select:disabled { animation: off-dims 0.5s step-end forwards; cursor: not-allowed; }
 .attempt-btn.try { color: var(--label-try); }
 .attempt-btn.try:hover:not(:disabled) { border-color: var(--label-try); background: var(--warning-bg); }
 .attempt-btn.send { color: var(--label-send); }
@@ -1387,9 +1388,9 @@ a.wall3d-link {
 /* The "more" menu over a clip: on the dark ground the delete cross has, and no wider than the clip, or the strip cuts it off. */
 .beta-more { position: absolute; top: 6px; right: 6px; }
 .beta-more-left { right: auto; left: 6px; }
-.beta-more-left .content-menu > .content-menu-items { right: auto; left: 0; }
+.beta-more-left .content-menu .content-menu-items { right: auto; left: 0; }
 .beta-more .content-menu > .content-menu-button { background: rgba(0, 0, 0, 0.55); color: #fff; }
-.beta-more .content-menu > .content-menu-items { min-width: 0; width: max-content; max-width: 96px; }
+.beta-more .content-menu .content-menu-items { min-width: 0; width: max-content; max-width: 96px; }
 .beta-more .content-menu .content-menu-item { padding: 6px 10px; min-height: 44px; font-size: 0.85rem; line-height: 1.25; }
 .beta-more .content-menu-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1401,6 +1402,7 @@ a.wall3d-link {
 }
 .beta-add:hover .beta-add-mark { border-color: var(--accent); }
 .beta-add.busy { pointer-events: none; opacity: 0.6; }
+.beta-add:not(.busy):has(:disabled) { animation: off-dims 0.5s step-end forwards; }
 
 /* The file input is driven by the tile it sits in; only the label is ever visible. */
 .beta-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -1604,7 +1606,7 @@ a.wall3d-link {
 .bw-draft-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--warning-bg); color: var(--warning-text); padding: 12px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 0.88rem; }
 .bw-draft-notice .draft-actions { display: flex; gap: 8px; }
 .btn-publish { background: var(--accent); color: var(--on-accent); border: none; border-radius: 7px; padding: 7px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
-.btn-publish:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-publish[disabled] { opacity: 0.5; cursor: not-allowed; }
 .card-publish { background: var(--accent); color: var(--on-accent); border: none; border-radius: 6px; padding: 4px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
 
 /* ========== Join ========== */
@@ -1843,7 +1845,7 @@ a.summary-row { text-decoration: none; }
 .window-control { display: flex; gap: 8px; }
 
 /* The "N activities" score card doubles as a button that swipes to the list page. */
-.score-card-action { border: none; cursor: pointer; font: inherit; }
+.score-card-action { border: none; cursor: pointer; font: inherit; color: inherit; }
 .score-card-action:hover { box-shadow: 0 3px 12px var(--shadow-md); }
 
 /* ---- Progression line charts (ProgressionChart.razor) ---- */
@@ -3206,7 +3208,6 @@ html.bw-compact {
 }
 .btn-danger-soft:hover:not(:disabled) { background: var(--warning-bg, #fbeee4); border-color: var(--warning-text, #b3541e); }
 /* Disabled: read as a greyed-out button, not the bare orange text it fell back to without padding. */
-.btn-danger-soft:disabled,
 .btn-danger-soft[disabled] {
     opacity: 0.5;
     cursor: not-allowed;
@@ -4146,9 +4147,12 @@ a.wall-update-link, a.wall-inventory-link {
         --boulder-photo-chrome: var(--boulder-first-screen-chrome);
         --photo-fit-floor: 120px;
     }
-    /* Everything is "below the fold" unless it is given a place on the first screen. */
-    .boulder-detail :is(.boulder-main-row, .boulder-photo-col, .boulder-side-col, .boulder-wide-col) > * { order: 20; margin-top: 0; margin-bottom: 0; }
-    .boulder-detail .boulder-wide-group > * { order: 20; margin-top: 0; margin-bottom: 0; }
+    /* Everything is "below the fold" unless it is given a place on the first screen. What stands in an UntilLive group
+       counts as if the group were not there (it has no box). */
+    .boulder-detail :is(.boulder-main-row, .boulder-photo-col, .boulder-side-col, .boulder-wide-col) > *,
+    .boulder-detail :is(.boulder-main-row, .boulder-photo-col, .boulder-side-col, .boulder-wide-col) > :where(.until-live) > * { order: 20; margin-top: 0; margin-bottom: 0; }
+    .boulder-detail .boulder-wide-group > *,
+    .boulder-detail .boulder-wide-group > :where(.until-live) > * { order: 20; margin-top: 0; margin-bottom: 0; }
     .boulder-detail .page-header { order: 1; margin: 0; }
     .boulder-detail .boulder-toggle-row { order: 2; margin: 0; }
     .boulder-detail:has(.boulder-toggle-row:not(:has(.view-toggle))) { --boulder-toggles-h: 0px; }
@@ -4205,8 +4209,10 @@ a.wall-update-link, a.wall-inventory-link {
     .boulder-detail .page-header { grid-column: 2; grid-row: 1; }
     .boulder-detail .boulder-toggle-row { grid-column: 2; grid-row: 2; flex-direction: column; }
     .boulder-detail .attempt-section { grid-column: 2; grid-row: 3; }
-    .boulder-detail :is(.boulder-main-row, .boulder-photo-col, .boulder-side-col, .boulder-wide-col) > :not(.page-header, .boulder-toggle-row, .boulder-view-slot, .attempt-section) { grid-column: 1 / -1; grid-row: auto; }
-    .boulder-detail .boulder-wide-group > * { grid-column: 1 / -1; grid-row: auto; }
+    .boulder-detail :is(.boulder-main-row, .boulder-photo-col, .boulder-side-col, .boulder-wide-col) > :not(.page-header, .boulder-toggle-row, .boulder-view-slot, .attempt-section),
+    .boulder-detail :is(.boulder-main-row, .boulder-photo-col, .boulder-side-col, .boulder-wide-col) > :where(.until-live) > :not(.page-header, .boulder-toggle-row, .boulder-view-slot, .attempt-section) { grid-column: 1 / -1; grid-row: auto; }
+    .boulder-detail .boulder-wide-group > *,
+    .boulder-detail .boulder-wide-group > :where(.until-live) > * { grid-column: 1 / -1; grid-row: auto; }
 }
 
 /* What's new (/whats-new): Blocwerk's GitHub release notes, linked from the version in the Info popover. */
@@ -4335,7 +4341,7 @@ a.wall-update-link, a.wall-inventory-link {
     font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
 }
 .style-pick.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.style-pick:disabled { opacity: 0.6; cursor: progress; }
+.style-pick[disabled] { opacity: 0.6; cursor: progress; }
 .boulder-styles { margin: 8px 0; }
 .boulder-styles.editable { display: flex; flex-direction: column; gap: 6px; }
 .boulder-styles-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }

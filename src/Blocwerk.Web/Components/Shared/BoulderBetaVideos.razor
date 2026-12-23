@@ -36,7 +36,7 @@
                    browsers open the file picker twice. The id is still needed — beta-video.js
                    looks the element up to read the selected file for the poster frame. *@
                 @* Off until the page is live: a clip picked before that lands in a field that is about to be replaced. *@
-                <label class="beta-tile beta-add @(AddOff ? "busy" : string.Empty)">
+                <label class="beta-tile beta-add @(_uploading ? "busy" : string.Empty)">
                     <span class="beta-add-mark">@(_uploading ? "…" : "+")</span>
                     <SafeInputFile id="@_inputId" OnChange="OnVideoSelected" accept="video/*"
                                disabled="@AddOff" class="beta-file-input" />
@@ -44,61 +44,63 @@
                 </label>
             }
 
-            @foreach (var video in (_videos ?? []).Where(v => !_reported.Contains(v.Id)))
-            {
-                @* A wrapper (not a nested button) so the uploader's delete affordance can sit over the
-                   tile without producing invalid <button>-inside-<button> markup. *@
-                <div class="beta-tile-wrap" style="position: relative; flex: none; scroll-snap-align: start;">
-                    <button type="button" class="beta-tile" @onclick="() => OpenVideo(video)"
-                            title="@($"Beta by {video.UploaderName}")">
-                        <span class="beta-thumb">
-                            @if (video.HasThumbnail)
-                            {
-                                <img src="@ThumbnailUrl(video)" alt="" loading="lazy" />
-                            }
-                            else
-                            {
-                                <span class="beta-thumb-fallback" aria-hidden="true"></span>
-                            }
-                            @if (IsPlayable(video.EncodingStatus))
-                            {
-                                @* Ready plays the normalized rendition; Failed plays the ORIGINAL as a
-                                   fallback (it played before this feature, so it must still play). *@
-                                <span class="beta-play" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                                        <path d="M8 5v14l11-7z" />
-                                    </svg>
-                                </span>
-                            }
-                            else
-                            {
-                                @* Pending/Processing: not yet a verified file, so show an "optimizing"
-                                   badge rather than a play button that would open a not-yet-served clip. *@
-                                <span class="beta-play beta-processing" aria-hidden="true"
-                                      title="@ProcessingTitle()">…</span>
-                            }
-                        </span>
-                        <span class="beta-uploader">@video.UploaderName</span>
-                    </button>
-                    @if (CanDelete(video.UploadedByUserId))
-                    {
-                        <button type="button" title="Delete beta" aria-label="Delete beta"
-                                @onclick="() => ConfirmDeleteAsync(video)" @onclick:stopPropagation="true"
-                                style="position: absolute; top: 6px; right: 6px; width: 24px; height: 24px;
-                                       display: grid; place-items: center; padding: 0; border: none;
-                                       border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff;
-                                       font-size: 1rem; line-height: 1; cursor: pointer;">&times;</button>
-                    }
-                    @if (CanReport(video) && (BarGymId is not null || !CanDelete(video.UploadedByUserId)))
-                    {
-                        <div class="beta-more @(CanDelete(video.UploadedByUserId) ? "beta-more-left" : null)">
-                            <ContentMenu Kind="ReportTargetKind.BetaVideo" TargetId="video.Id" WallId="WallId"
-                                         AuthorId="@(InSection ? null : video.UploadedByUserId)" AuthorName="@video.UploaderName" BarGymId="BarGymId" InSection="InSection"
-                                         OnReported="() => HideReported(video.Id)" OnBlocked="LoadAsync" />
-                        </div>
-                    }
-                </div>
-            }
+            <UntilLive>
+                @foreach (var video in (_videos ?? []).Where(v => !_reported.Contains(v.Id)))
+                {
+                    @* A wrapper (not a nested button) so the uploader's delete affordance can sit over the
+                       tile without producing invalid <button>-inside-<button> markup. *@
+                    <div class="beta-tile-wrap" style="position: relative; flex: none; scroll-snap-align: start;">
+                        <button type="button" class="beta-tile" @onclick="() => OpenVideo(video)"
+                                title="@($"Beta by {video.UploaderName}")">
+                            <span class="beta-thumb">
+                                @if (video.HasThumbnail)
+                                {
+                                    <img src="@ThumbnailUrl(video)" alt="" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span class="beta-thumb-fallback" aria-hidden="true"></span>
+                                }
+                                @if (IsPlayable(video.EncodingStatus))
+                                {
+                                    @* Ready plays the normalized rendition; Failed plays the ORIGINAL as a
+                                       fallback (it played before this feature, so it must still play). *@
+                                    <span class="beta-play" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                                            <path d="M8 5v14l11-7z" />
+                                        </svg>
+                                    </span>
+                                }
+                                else
+                                {
+                                    @* Pending/Processing: not yet a verified file, so show an "optimizing"
+                                       badge rather than a play button that would open a not-yet-served clip. *@
+                                    <span class="beta-play beta-processing" aria-hidden="true"
+                                          title="@ProcessingTitle()">…</span>
+                                }
+                            </span>
+                            <span class="beta-uploader">@video.UploaderName</span>
+                        </button>
+                        @if (CanDelete(video.UploadedByUserId))
+                        {
+                            <button type="button" title="Delete beta" aria-label="Delete beta"
+                                    @onclick="() => ConfirmDeleteAsync(video)" @onclick:stopPropagation="true"
+                                    style="position: absolute; top: 6px; right: 6px; width: 24px; height: 24px;
+                                           display: grid; place-items: center; padding: 0; border: none;
+                                           border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff;
+                                           font-size: 1rem; line-height: 1; cursor: pointer;">&times;</button>
+                        }
+                        @if (CanReport(video) && (BarGymId is not null || !CanDelete(video.UploadedByUserId)))
+                        {
+                            <div class="beta-more @(CanDelete(video.UploadedByUserId) ? "beta-more-left" : null)">
+                                <ContentMenu Kind="ReportTargetKind.BetaVideo" TargetId="video.Id" WallId="WallId"
+                                             AuthorId="@(InSection ? null : video.UploadedByUserId)" AuthorName="@video.UploaderName" BarGymId="BarGymId" InSection="InSection"
+                                             OnReported="() => HideReported(video.Id)" OnBlocked="LoadAsync" />
+                            </div>
+                        }
+                    </div>
+                }
+            </UntilLive>
 
             @if (_videos is { Count: 0 } && (IsAnonymous || !MayWrite))
             {

@@ -154,13 +154,12 @@ public partial class BoulderDetail
         var types = new Dictionary<Guid, (HoldType Type, HoldUsage Usage)>();
         onPanels.ForEach(bh => types[bh.HoldId] = (bh.Type, bh.Usage));
         await ExpandLinkedTwinsAsync(onPanels, byPanel, live, types);
-        var startId = byPanel.OrderByDescending(kv => kv.Value.Count).Select(kv => (Guid?)kv.Key).FirstOrDefault();
         return new BoulderPanels(generation, live)
         {
             // Null when nothing was grouped: the viewer then asks LoadPanelHoldsAsync for the panel's own holds.
             HoldsByPanel = byPanel.Count == 0 ? null : byPanel.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<PanelHold>)kv.Value),
             Types = types,
-            Start = live.FirstOrDefault(p => p.Id == startId),
+            Start = BoulderStartPanel.Of(live, id => byPanel.GetValueOrDefault(id)?.Count ?? 0),
             Compare = IsPublicGuest ? null : await LoadCompareAsync(live),
         };
     }

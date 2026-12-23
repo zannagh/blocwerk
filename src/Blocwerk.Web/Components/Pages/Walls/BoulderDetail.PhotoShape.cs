@@ -23,7 +23,8 @@ public partial class BoulderDetail
         ? $"--photo-aspect:{aspect.ToString("0.#####", CultureInfo.InvariantCulture)}"
         : null;
 
-    // start: the panel the viewer opens on. Somebody with a share link is given no panels and sees the wall's one photo.
+    // start: the panel the viewer opens on. Somebody with a share link who is not signed in is given no panels and sees the
+    // wall's one photo.
     private async Task<double?> ReadPhotoShapeAsync(WallPanelInfo? start, bool historic)
     {
         // The old single photo of an earlier generation is not in a panel or wall row.

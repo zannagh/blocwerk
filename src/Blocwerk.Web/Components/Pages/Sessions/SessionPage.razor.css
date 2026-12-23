@@ -21,4 +21,4 @@
     display: block; width: 100%; min-height: 48px; margin-top: 8px; border: none; border-radius: 12px;
     background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
 }
-.session-end:disabled { opacity: 0.6; cursor: default; }
+.session-end[disabled] { opacity: 0.6; cursor: default; }

@@ -1,4 +1,4 @@
 /* Greyed out, still readable: no colour of its kind, the secondary text colour and a dashed edge. */
-.attempt-btn[disabled] { opacity: 1; cursor: not-allowed; color: var(--text-secondary); border-style: dashed; border-color: var(--text-secondary); }
+.attempt-btn[disabled] { animation: none; opacity: 1; cursor: not-allowed; color: var(--text-secondary); border-style: dashed; border-color: var(--text-secondary); }
 .guest-attempt-hint { margin: 8px 0 0; }
 .guest-attempt-hint a { color: var(--secondary); font-weight: 600; text-decoration: underline; }

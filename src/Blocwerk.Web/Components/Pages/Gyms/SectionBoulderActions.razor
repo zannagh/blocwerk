@@ -14,19 +14,21 @@
         {
             <a href="@SectionBoulderEdit.Href(Detail.GymId, Detail.Boulder.Id)" class="btn-secondary">Edit</a>
         }
-        @if (Detail.MayArchive)
-        {
-            <ConfirmAction Label="It's gone from the wall" Neutral="true" ConfirmClass="btn-primary" ConfirmLabel="It's gone" Disabled="Off" OnConfirm="ArchiveAsync"
-                           Question="@($"Is this boulder off the wall? It goes to the archive, with everything people logged and wrote.{(Detail.MayGrade ? null : " Only the gym's team can bring it back.")}")" />
-        }
-        @if (Detail.MayBringBack)
-        {
-            <button type="button" class="btn-secondary" disabled="@Off" @onclick="BringBackAsync">Bring it back</button>
-        }
-        @if (Detail.GoneBySamePerson > 1)
-        {
-            <ConfirmAction Label="@($"Bring back {Detail.GoneBySamePerson} this climber marked as gone")" Neutral="true" ConfirmClass="btn-primary" ConfirmLabel="Bring them back"
-                           Disabled="Off" OnConfirm="BringBackAllAsync" Question="@BringBackAllQuestion(Detail.GoneBySamePerson)" />
-        }
+        <UntilLive>
+            @if (Detail.MayArchive)
+            {
+                <ConfirmAction Label="It's gone from the wall" Neutral="true" ConfirmClass="btn-primary" ConfirmLabel="It's gone" Disabled="busy" OnConfirm="ArchiveAsync"
+                               Question="@($"Is this boulder off the wall? It goes to the archive, with everything people logged and wrote.{(Detail.MayGrade ? null : " Only the gym's team can bring it back.")}")" />
+            }
+            @if (Detail.MayBringBack)
+            {
+                <button type="button" class="btn-secondary" disabled="@busy" @onclick="BringBackAsync">Bring it back</button>
+            }
+            @if (Detail.GoneBySamePerson > 1)
+            {
+                <ConfirmAction Label="@($"Bring back {Detail.GoneBySamePerson} this climber marked as gone")" Neutral="true" ConfirmClass="btn-primary" ConfirmLabel="Bring them back"
+                               Disabled="busy" OnConfirm="BringBackAllAsync" Question="@BringBackAllQuestion(Detail.GoneBySamePerson)" />
+            }
+        </UntilLive>
     </div>
 }
