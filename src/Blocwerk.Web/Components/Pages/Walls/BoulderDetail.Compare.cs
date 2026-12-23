@@ -21,12 +21,12 @@ public partial class BoulderDetail
     // Null while nothing can be compared; the page then keeps the Then / Now buttons.
     private PanelCompare? _compare;
 
-    private async Task<PanelCompare?> LoadCompareAsync()
+    private async Task<PanelCompare?> LoadCompareAsync(List<WallPanelInfo> livePanels)
     {
         if (_boulder is null || _showHistoric || _historicGeneration is not { } generation
             || !BoulderReviseRules.OfferGenerationToggle(true, _boulder.NeedsReview, _boulder.IsHistoric, _showHistoric)
             || !BoulderGenerationView.RendersOnPanels(
-                _livePanels, _boulder.BoulderHolds.Select(bh => new HoldPlacement(bh.Hold.WallPanelId, bh.Hold.Generation))))
+                livePanels, _boulder.BoulderHolds.Select(bh => new HoldPlacement(bh.Hold.WallPanelId, bh.Hold.Generation))))
         {
             return null;
         }
@@ -37,7 +37,7 @@ public partial class BoulderDetail
             List<BoulderHoldAtGeneration> holds = [.. await BoulderService.GetBoulderHoldsAtGenerationAsync(BoulderId, generation, ShareToken)];
 
             // No old holds, or no panel in the same place: there is nothing to lay side by side.
-            if (holds.Count == 0 || !panels.Any(p => _livePanels.Any(l => l.Col == p.Col && l.Row == p.Row)))
+            if (holds.Count == 0 || !panels.Any(p => livePanels.Any(l => l.Col == p.Col && l.Row == p.Row)))
             {
                 return null;
             }
