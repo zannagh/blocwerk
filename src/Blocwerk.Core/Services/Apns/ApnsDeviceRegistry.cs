@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -40,7 +41,7 @@ public sealed class ApnsDeviceRegistry
         }
         catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
         {
-            // A concurrent registration of the same key or token won the unique index: apply this one over it.
+            // A concurrent registration of the same key with another token won the unique index: apply this one over it.
             await SaveAsync(userId, apiKeyId, normalized, environment, instanceUrl, ct);
         }
 
@@ -58,6 +59,9 @@ public sealed class ApnsDeviceRegistry
         Guid userId, Guid apiKeyId, string token, ApnsEnvironment environment, string? instanceUrl, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+
+        // Registrations of the same token take turns: the second moves the first one's token, instead of being refused.
+        await using var held = await LimitLock.HoldNameAsync(db, $"push-address:{token}", ct);
         await db.ApnsDevices.Where(d => d.Token == token && d.ApiKeyId != apiKeyId).ExecuteDeleteAsync(ct);
 
         var now = DateTime.UtcNow;
@@ -74,5 +78,6 @@ public sealed class ApnsDeviceRegistry
         row.InstanceUrl = string.IsNullOrWhiteSpace(instanceUrl) ? null : instanceUrl.Trim();
         row.LastSeenUtc = now;
         await db.SaveChangesAsync(ct);
+        await held.CommitAsync(ct);
     }
 }

@@ -12,8 +12,12 @@ internal sealed class PauseBeforeSave(string connectionString) : SaveChangesInte
 {
     private readonly TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int refused;
 
     public Task Reached => reached.Task;
+
+    /// <summary>How many saves the database refused.</summary>
+    public int Refused => refused;
 
     public void Release() => released.TrySetResult();
 
@@ -25,5 +29,11 @@ internal sealed class PauseBeforeSave(string connectionString) : SaveChangesInte
         reached.TrySetResult();
         await released.Task.WaitAsync(cancellationToken);
         return result;
+    }
+
+    public override Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref refused);
+        return Task.CompletedTask;
     }
 }
