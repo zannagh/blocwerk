@@ -31,7 +31,8 @@ public sealed class AppleWebSignIn(
     AppleSignInSettings tokenSettings,
     AppleWebAccounts accounts,
     IAppleSignInService links,
-    AppleWebConfirmation confirmation)
+    AppleWebConfirmation confirmation,
+    AppleGrantStore kept)
 {
     /// <summary>Gets a value indicating whether the four settings are present and the key loads.</summary>
     public bool IsEnabled => settings.IsConfigured && clientSecret.HasKey;
@@ -73,25 +74,32 @@ public sealed class AppleWebSignIn(
         callbacks.TryTake(code, state, out ticket);
 
     /// <summary>
-    /// The verified Apple <c>sub</c> for <paramref name="code"/>, when Apple's identity token answers
+    /// The verified Apple ID for <paramref name="code"/>, when Apple's identity token answers
     /// <paramref name="rawNonce"/>, the nonce of this browser's round trip; otherwise null.
     /// </summary>
-    public async Task<string?> VerifyAsync(string code, string rawNonce, string redirectUri, CancellationToken ct = default)
+    public async Task<AppleWebIdentity?> VerifyAsync(string code, string rawNonce, string redirectUri, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(rawNonce))
         {
             return null;
         }
 
-        var idToken = await tokens.ExchangeAsync(code, redirectUri, ct);
-        if (idToken is null)
+        var given = await tokens.ExchangeAsync(code, redirectUri, ct);
+        if (given is null)
         {
             return null;
         }
 
-        var identity = await validator.ValidateAsync(idToken, rawNonce, tokenSettings.WebAudiences, ct);
-        return identity?.Subject;
+        var identity = await validator.ValidateAsync(given.IdToken, rawNonce, tokenSettings.WebAudiences, ct);
+        return identity is null ? null : new AppleWebIdentity(identity.Subject, given.RefreshToken);
     }
+
+    /// <summary>
+    /// Keeps the token that came with <paramref name="identity"/>, to be withdrawn when its link ends. Called once the round
+    /// trip did its work: an Apple ID linked to no account by then leaves nothing here.
+    /// </summary>
+    public Task KeepTokenAsync(AppleWebIdentity identity, CancellationToken ct = default) =>
+        kept.KeepAsync(identity.Subject, settings.ServicesId, identity.RefreshToken, ct);
 
     /// <inheritdoc cref="AppleWebAccounts.FindOrCreateAsync"/>
     public Task<User?> FindOrCreateUserAsync(string subject, string? name, CancellationToken ct = default) =>

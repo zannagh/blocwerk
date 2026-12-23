@@ -59,6 +59,7 @@ public class StagingAnonymiseTests
         Assert.Empty(await db.DeviceLinkCodes.ToListAsync());
         Assert.Empty(await db.WallVisitLinks.IgnoreQueryFilters().ToListAsync());
         Assert.Empty(await db.AppleSignInNonces.ToListAsync());
+        Assert.Empty(await db.AppleGrants.ToListAsync());
         var apple = Assert.Single(await db.AppleLinks.ToListAsync());
         Assert.Equal("apple-subject", apple.Subject);
         Assert.Null(apple.LinkedFrom);
@@ -77,7 +78,9 @@ public class StagingAnonymiseTests
             WallId = wallId, CreatedByUserId = userId, TokenHash = "token-hash", ExpiresAt = expires, RedemptionId = Guid.NewGuid(),
         });
         db.AppleSignInNonces.Add(new AppleSignInNonce { NonceHash = "nonce-hash", ExpiresAt = expires });
-        db.AppleLinks.Add(new AppleLink { UserId = userId, Subject = "apple-subject", LinkedFrom = "iPhone: Real Name" });
+        var link = new AppleLink { UserId = userId, Subject = "apple-subject", LinkedFrom = "iPhone: Real Name" };
+        db.AppleLinks.Add(link);
+        db.AppleGrants.Add(new AppleGrant { LinkId = link.Id, ClientId = "app.example.web", Protected = "ciphertext" });
     }
 
     private static async Task AssertTrainingAndHealthClearedAsync(BlocwerkDbContext db, User user)

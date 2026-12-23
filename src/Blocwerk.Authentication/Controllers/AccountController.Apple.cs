@@ -38,26 +38,37 @@ public partial class AccountController
 
         try
         {
-            var subject = await _apple.VerifyAsync(code, roundTrip.Nonce, AppleRedirectUri, HttpContext.RequestAborted);
-            if (TryReadReauthIntent(state, out var reauthUserId))
+            var identity = await _apple.VerifyAsync(code, roundTrip.Nonce, AppleRedirectUri, HttpContext.RequestAborted);
+            var result = await UseAppleIdAsync(identity?.Subject, state, ticket.Name, roundTrip.Persistent);
+            if (identity is not null)
             {
-                return await HandleAppleReauthAsync(subject, reauthUserId);
+                await _apple.KeepTokenAsync(identity, HttpContext.RequestAborted);
             }
 
-            // Only a link started for Apple, in this very round trip: an abandoned "Link GitHub", or an abandoned
-            // "Link Apple" from earlier, must not turn this sign-in into a link of whichever Apple ID comes back now.
-            if (TryReadLinkIntent(state, out var linkUserId, out var linkProvider) && linkProvider == AppleWebSettings.Provider)
-            {
-                return await HandleAppleLinkAsync(subject, linkUserId, state);
-            }
-
-            return await SignInWithAppleAsync(subject, ticket.Name, roundTrip.Persistent);
+            return result;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.Error("[Web Authentication] Apple callback error: {Message}", ex.Message);
             return Redirect(LoginFailure("callback_failed", roundTrip.Persistent));
         }
+    }
+
+    private async Task<IActionResult> UseAppleIdAsync(string? subject, string state, string? name, bool persistent)
+    {
+        if (TryReadReauthIntent(state, out var reauthUserId))
+        {
+            return await HandleAppleReauthAsync(subject, reauthUserId);
+        }
+
+        // Only a link started for Apple, in this very round trip: an abandoned "Link GitHub", or an abandoned
+        // "Link Apple" from earlier, must not turn this sign-in into a link of whichever Apple ID comes back now.
+        if (TryReadLinkIntent(state, out var linkUserId, out var linkProvider) && linkProvider == AppleWebSettings.Provider)
+        {
+            return await HandleAppleLinkAsync(subject, linkUserId, state);
+        }
+
+        return await SignInWithAppleAsync(subject, name, persistent);
     }
 
     private async Task<IActionResult> SignInWithAppleAsync(string? subject, string? name, bool persistent)

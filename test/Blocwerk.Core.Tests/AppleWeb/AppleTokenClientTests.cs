@@ -18,9 +18,9 @@ public class AppleTokenClientTests
         var stub = StubAppleHandler.WithIdToken("the.id.token");
         var client = Client(stub, out _);
 
-        var idToken = await client.ExchangeAsync("code-1", "https://blocwerk.test/oauth-callback/apple");
+        var given = await client.ExchangeAsync("code-1", "https://blocwerk.test/oauth-callback/apple");
 
-        Assert.Equal("the.id.token", idToken);
+        Assert.Equal(("the.id.token", "r"), (given?.IdToken, given?.RefreshToken));
         Assert.Equal("https://apple.test/auth/token", stub.Urls.Single()!.ToString());
         var form = stub.Forms.Single();
         Assert.Equal(AppleWebTestKeys.ServicesId, form["client_id"]);
@@ -42,6 +42,19 @@ public class AppleTokenClientTests
     }
 
     [Fact]
+    public async Task AWithdrawal_PostsTheToken_AsTheClientItWasGivenTo()
+    {
+        var stub = new StubAppleHandler(HttpStatusCode.OK, string.Empty);
+
+        Assert.True(await Client(stub, out _).RevokeAsync("refresh-1", "app.example.ios"));
+
+        Assert.Equal("https://apple.test/auth/revoke", stub.Urls.Single()!.ToString());
+        var form = stub.Forms.Single();
+        Assert.Equal(("refresh-1", "refresh_token", "app.example.ios"), (form["token"], form["token_type_hint"], form["client_id"]));
+        Assert.Equal("app.example.ios", new JsonWebToken(form["client_secret"]).Subject);
+    }
+
+    [Fact]
     public async Task WithoutAKey_NothingIsSentToApple()
     {
         var stub = StubAppleHandler.WithIdToken("x");
@@ -49,6 +62,7 @@ public class AppleTokenClientTests
         var client = new AppleTokenClient(Factory(stub), settings, new AppleClientSecret(settings), NullLogger<AppleTokenClient>.Instance);
 
         Assert.Null(await client.ExchangeAsync("code", "https://blocwerk.test/oauth-callback/apple"));
+        Assert.False(await client.RevokeAsync("refresh-1", AppleWebTestKeys.ServicesId));
         Assert.Empty(stub.Forms);
     }
 

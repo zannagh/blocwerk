@@ -56,6 +56,18 @@ public class AppleClientSecretTests
         Assert.True(new JsonWebToken(renewed!).ValidTo > clock.GetUtcNow().UtcDateTime.AddDays(1));
     }
 
+    [Fact]
+    public void EachClient_HasASecretOfItsOwn()
+    {
+        var secrets = new AppleClientSecret(AppleWebTestKeys.Settings(AppleWebTestKeys.NewKey().Pem), new MutableTestClock(Start));
+
+        var app = secrets.Get("app.example.ios");
+
+        Assert.Equal("app.example.ios", new JsonWebToken(app!).Subject);
+        Assert.Equal(AppleWebTestKeys.ServicesId, new JsonWebToken(secrets.Get()!).Subject);
+        Assert.Equal(app, secrets.Get("app.example.ios"));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("not a key")]

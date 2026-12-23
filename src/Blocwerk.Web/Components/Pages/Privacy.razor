@@ -1,5 +1,6 @@
 @page "/privacy"
 @attribute [AllowAnonymous]
+@inject Blocwerk.Authentication.Apple.AppleWebSignIn AppleWeb
 
 <PageTitle>Privacy Policy - Blocwerk</PageTitle>
 
@@ -80,6 +81,13 @@
         <li>
             <strong>Sign in with Apple</strong>, if you use it: the account identifier Apple gives us for you and
             the name of the device you linked it from (shown on your profile so you can recognise it).
+            @if (AppleWeb.IsEnabled)
+            {
+                <text>
+                    We also keep a token from Apple, encrypted, only to withdraw the sign-in at Apple when you unlink your
+                    Apple ID or delete your account. It is deleted then, at the latest 30 days later.
+                </text>
+            }
         </li>
         <li><strong>An avatar image</strong>, if you upload one.</li>
         <li>
