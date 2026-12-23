@@ -26,6 +26,7 @@ namespace Blocwerk.Core.Refresh.Review;
 /// <param name="Spots">Where the matcher puts an old hold on the new photo, when it is known.</param>
 /// <param name="Moves">The summary's measured moves: the suspected ones are asked about, the confirmed ones shown answered.</param>
 /// <param name="SeenAtSpot">Old holds the same-spot rule keeps without a question (seen at their spot on the new photo).</param>
+/// <param name="FirstPhotos">The staged panels whose place on the wall never had a photo (a wall's first photos, or a new place beside them).</param>
 internal sealed record UpdateReviewFacts(
     IReadOnlyList<ReviewPanel> Panels,
     Guid CentrePanelId,
@@ -43,7 +44,8 @@ internal sealed record UpdateReviewFacts(
     IReadOnlyDictionary<Guid, string> UserNames,
     IReadOnlyDictionary<Guid, HoldPositionNorm>? Spots = null,
     IReadOnlyList<MovedHoldLine>? Moves = null,
-    IReadOnlySet<Guid>? SeenAtSpot = null);
+    IReadOnlySet<Guid>? SeenAtSpot = null,
+    IReadOnlySet<Guid>? FirstPhotos = null);
 
 /// <summary>One old hold's carry verdict.</summary>
 internal sealed record CarryFact(CarryKind Kind, Guid? PairedHoldId, bool Confirmed, Guid? ConfirmedByUserId);
