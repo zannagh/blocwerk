@@ -95,6 +95,9 @@
     /// <summary>Set on a share-link route. Share routes are not live, as everywhere else on the boulder page.</summary>
     [Parameter] public string? ShareToken { get; set; }
 
+    /// <summary>The comments as the page read them, shown until this list has read for itself.</summary>
+    [Parameter] public CommentsRead? First { get; set; }
+
     private readonly HashSet<Guid> _reported = [];
     private CommentList _list = new();
     private LeafFeed? _feed;
@@ -115,6 +118,13 @@
         _feed = WallId == Guid.Empty || !string.IsNullOrEmpty(ShareToken)
             ? null
             : LeafFeed.Open(Cache, new LeafScope(WallId, BoulderId, CommentList.Kinds), InvokeAsync, ApplyAsync, logger: Logger);
+        if (First is { } first && first.BoulderId == BoulderId)
+        {
+            _list.Load(first.Items, first.Total, _feed?.Viewer);
+            _loaded = true;
+        }
+
+        // Also after the page's read: only a load through the feed knows which events it already holds.
         await LoadAsync();
     }
 
