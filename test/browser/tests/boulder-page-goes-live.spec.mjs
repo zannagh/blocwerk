@@ -204,12 +204,14 @@ for (const width of [390, 1280]) {
 // A notice at the bottom takes its room from the photo. A move to another page keeps that room from the first picture on:
 // without it the photo shrinks a moment later, and what stands below it moves away under the finger.
 // The second boulder has no holds: its viewer asks for them first, and keeps the photo's place meanwhile.
-// On a phone the styles stand below the comments, so they also tell whether the comments stay.
+// On a phone the styles stand below the comments, the clips and the variants, so they also tell whether those stay.
 for (const [wall, user, name, width, height] of [
     ['shapes', 'hana', null, 1280, 720],
     ['styled', 'stella', 'Styled boulder 7', 1280, 720],
     ['styled', 'stella', 'Styled boulder 7', 390, 844],
-    ['styled', 'stella', 'Styled boulder 7', 844, 390]
+    ['styled', 'stella', 'Styled boulder 7', 844, 390],
+    ['variants', 'vera', 'Family parent', 1280, 720],
+    ['variants', 'vera', 'Family parent', 390, 844]
 ]) {
     test(`with the cookie notice showing, nothing on a boulder moves after the step from the list (${wall}, ${width} x ${height})`, async ({ page, world }) => {
         const list = `/walls/${world.walls[wall].id}?view=boulders&style=all`;

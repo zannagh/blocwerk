@@ -10,7 +10,7 @@ namespace Blocwerk.Browser.Seed;
 /// <summary>
 /// The variants wall (Vera's): a family of a parent (6A), two published variants (5+ and 7A) and a draft variant (8A) that
 /// must not count; Origin (dedicated footholds and a custom rule), which the Add Variant test starts from; and Mark start and Mark other,
-/// which the Mark Variant test links and unlinks. Every boulder uses the same four outlined holds, rising from left to
+/// which the Mark Variant test links and unlinks. The parent has a clip. Every boulder uses the same four outlined holds, rising from left to
 /// right; a fifth at the far right belongs to none, for adding to a variant.
 /// </summary>
 internal static class SeedVariants
@@ -35,6 +35,15 @@ internal static class SeedVariants
         }
 
         var parent = Add("Family parent", "6A");
+        db.BetaVideos.Add(new BetaVideo
+        {
+            BoulderId = parent.Id,
+            UploadedByUserId = setterId,
+            ContentType = "video/mp4",
+            Thumbnail = SeedImages.Jpeg(320, 180, 42),
+            EncodingStatus = BetaVideoEncodingStatus.Ready,
+            MetadataRemovedAt = DateTimeOffset.UtcNow,
+        });
         Add("Family hard", "7A", parent.Id);
         Add("Family easy", "5+", parent.Id);
         Add("Family draft", "8A", parent.Id, isDraft: true);
