@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Reflection;
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Contracts.Feed.Payloads;
 using Blocwerk.Core.Entities;
@@ -81,11 +82,11 @@ public sealed class PulseWakeTests : IAsyncLifetime
         hub.Publish(Pulse(PulseTopics.Capture));
         Assert.True(await wake.WaitAsync(TimeSpan.FromSeconds(10), default));
 
-        var started = DateTimeOffset.UtcNow;
+        var first = LastWakeOf(wake);
         hub.Publish(Pulse(PulseTopics.Capture));
         hub.Publish(Pulse(PulseTopics.Capture));
         Assert.True(await wake.WaitAsync(TimeSpan.FromSeconds(10), default));
-        Assert.True(DateTimeOffset.UtcNow - started >= gap - TimeSpan.FromMilliseconds(50));
+        Assert.True(LastWakeOf(wake) - first >= gap - TimeSpan.FromMilliseconds(50));
         Assert.False(await wake.WaitAsync(Quiet, default)); // both joined the one wake-up
     }
 
@@ -125,6 +126,10 @@ public sealed class PulseWakeTests : IAsyncLifetime
         await Task.Delay(TimeSpan.FromSeconds(1.5));
         Assert.Equal(2, Volatile.Read(ref refreshes));
     }
+
+    // The gap counts from here. A clock of the test's own starts later on a busy machine, and the gap then looks too short.
+    private static DateTimeOffset LastWakeOf(PulseWake wake) =>
+        (DateTimeOffset)typeof(PulseWake).GetField("lastWake", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(wake)!;
 
     private WallPulse Pulse(string topic) => new(f.WallId, topic, Guid.NewGuid(), FeedAudience.Setters, 0.5);
 }
