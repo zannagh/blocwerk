@@ -3,7 +3,7 @@
 
 namespace Blocwerk.Web.Components.Shared;
 
-/// <summary>Public gyms (list, duplicate check, add, change, maintainers, walls), for the device key reference.</summary>
+/// <summary>Public gyms (list, duplicate check, add, change, maintainers, walls, sections), for the device key reference.</summary>
 internal static partial class ApiDocsData
 {
     private const string GymRules =
@@ -70,6 +70,17 @@ internal static partial class ApiDocsData
             "[\n  { \"id\": \"<guid>\", \"name\": \"Spray wall\", \"photoSha256\": \"<hex>\" }\n]",
             GymNotes + " Every wall for the people who run the gym; for anybody else the walls they are a member of and, while the server has "
             + "public walls switched on, the others that are not being updated. A gym's wall is public whatever its own setting says."),
+        new("GET", "/api/v1/gyms/{gymId}/sections", "The gym's open sections, by name.", [GymParam], null,
+            "[\n  { \"id\": \"<guid>\", \"name\": \"Cave\", \"boulderCount\": 12, \"lastSet\": \"2026-12-20\", \"holdColors\": [\"red\", \"blue\"] }\n]",
+            GymNotes + " An empty list when it has none. lastSet is the latest day a boulder there was set, or null. A hidden gym's sections are read by the people who run it only."),
+        new("GET", "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders", "A section and its boulders, the latest set first.",
+            [GymParam, new("sectionId", "path", "A section of the gym."), new("archived", "query", "true for the boulders that stood there before (default false).")],
+            null,
+            "{\n  \"id\": \"<guid>\", \"name\": \"Cave\", \"isClosed\": false, \"hasArchive\": true,\n  \"boulders\": [\n"
+            + "    { \"id\": \"<guid>\", \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\",\n"
+            + "      \"rule\": null, \"isTakenDown\": false, \"myBest\": \"Send\" }\n  ]\n}",
+            GymNotes + " grade, holdColor, setOn and rule can be null. myBest is your own best result, Attempt, Send or Flash, or null; nobody else is named. "
+            + "holdColor is a colour of the holds, or several. A closed section is not in the list but still answers here. 404 for a section of another gym."),
         new("GET", "/api/v1/gyms/{gymId}/ascents", "Your own climbs logged by grade in the gym, newest first, in pages.",
             [GymParam, new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
             null,
