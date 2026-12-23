@@ -31,6 +31,9 @@ public record WallPanelInfo(
 {
     public bool DetectionPending { get; init; }
 
+    /// <summary>Gets a value indicating whether an admin had this earlier photo removed: a plain grey picture stands in its place.</summary>
+    public bool PhotoRemoved { get; init; }
+
     /// <summary>
     /// <paramref name="photoUrl"/> with <c>rev=N</c> appended, so the live photo URL changes after a crop or its undo;
     /// unchanged for a photo never rewritten in place, so its URL (and every cached rendition of it) stays as it was.

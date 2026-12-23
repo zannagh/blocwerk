@@ -39,7 +39,9 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
         Panels.GetPanelHoldsAsync(default, default, default).ReturnsForAnyArgs([]);
         Boulders.GetBoulderAsync(default).ReturnsForAnyArgs(call => Task.FromResult<Boulder?>(Boulder(call.Arg<Guid>())));
         Boulders.GetHistoricGenerationAsync(default, default, default).ReturnsForAnyArgs(_ => Task.FromResult(Earlier));
+        Boulders.GetVariantsAsync(default).ReturnsForAnyArgs([]);
         Comments.GetCommentsAsync(default).ReturnsForAnyArgs((new List<BoulderComment>(), 0));
+        Videos.GetVideosAsync(default).ReturnsForAnyArgs([]);
     }
 
     public IWallPanelService Panels { get; } = Substitute.For<IWallPanelService>();
@@ -47,6 +49,8 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
     public IBoulderService Boulders { get; } = Substitute.For<IBoulderService>();
 
     public ICommentService Comments { get; } = Substitute.For<ICommentService>();
+
+    public IBetaVideoService Videos { get; } = Substitute.For<IBetaVideoService>();
 
     public IJSRuntime Js { get; } = Substitute.For<IJSRuntime>();
 
@@ -68,11 +72,11 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
     /// <summary>Gets every panel viewer the page made so far; one that stays is one entry.</summary>
     public IReadOnlyList<MultiPanelViewer> Viewers => made.OfType<MultiPanelViewer>().ToList();
 
-    public static async Task<LiveBoulderPage> OpenAsync(Action<LiveBoulderPage>? before = null)
+    public static async Task<LiveBoulderPage> OpenAsync(Action<LiveBoulderPage>? before = null, bool untilQuiet = true)
     {
         var page = new LiveBoulderPage(await VisitorContentWorld.CreateAsync());
         before?.Invoke(page);
-        await page.StartAsync();
+        await page.StartAsync(untilQuiet);
         return page;
     }
 
@@ -137,7 +141,7 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
         world.Dispose();
     }
 
-    private async Task StartAsync()
+    private async Task StartAsync(bool untilQuiet)
     {
         var feedback = Substitute.For<IBoulderFeedbackService>();
         feedback.GetRatingAsync(default).ReturnsForAnyArgs(new RatingInfo(null, 0, null));
@@ -156,13 +160,17 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
         var services = new GuestPageServices(GuestPageRenderTests.Given(world, h.CurrentUser)
             .AddSingleton(feedback).AddSingleton(votes).AddSingleton(styles).AddSingleton(Boulders).AddSingleton(Panels).AddSingleton(activator).AddSingleton(Js).AddSingleton(Comments)
             .AddSingleton<IWallService>(h.WallService).AddSingleton<IAttemptService>(h.AttemptService)
-            .AddSingleton(h.WallHoldTypes).AddSingleton(h.BetaVideoService).BuildServiceProvider());
+            .AddSingleton(h.WallHoldTypes).AddSingleton(Videos).BuildServiceProvider());
         renderer = new InteractiveHtmlRenderer(services);
         var route = GuestPageRenderTests.Route(world, world.BoulderId);
         route[nameof(KeptBoulderPage.Made)] = (Action<KeptBoulderPage>)(page => kept = page);
         root = await renderer.Dispatcher.InvokeAsync(() =>
             renderer.BeginRenderingComponent(typeof(KeptBoulderPage), ParameterView.FromDictionary(route)));
-        await root.QuiescenceTask;
+        if (untilQuiet)
+        {
+            await root.QuiescenceTask;
+        }
+
         cache = (WallCacheState)services.GetService(typeof(WallCacheState))!;
     }
 }

@@ -1,0 +1,7 @@
+.earlier-photo-large { display: block; width: 100%; max-height: 45vh; border-radius: var(--r-md); object-fit: contain; background: var(--bg-surface-alt); }
+.earlier-photo-facts { margin: 0; padding-left: 18px; font-size: 0.9rem; line-height: 1.45; }
+.earlier-photo-warning {
+    margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--warning-bg); color: var(--warning-text);
+    font-size: 0.85rem; line-height: 1.45;
+}
+.bw-modal-actions > button { margin: 0; }

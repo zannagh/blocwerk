@@ -15,7 +15,9 @@ internal sealed partial class WallPhotoEraser(
     BlocwerkDbContext db, Guid wallId, WallPhotoRows rows, IReadOnlySet<string> shas, HistoryOfOtherWalls others, CancellationToken ct)
 {
     private readonly Dictionary<string, byte[]> greys = new(StringComparer.Ordinal);
-    private readonly DateTimeOffset now = DateTimeOffset.UtcNow;
+
+    /// <summary>Gets the time written on every row: it is how the list finds who removed a photo.</summary>
+    public DateTimeOffset At { get; } = DateTimeOffset.UtcNow;
 
     /// <summary>Gets the hashes of all removed bytes: the ones asked for, and older cuts found in the change history.</summary>
     public HashSet<string> Removed { get; } = new(shas, StringComparer.Ordinal);
@@ -54,7 +56,7 @@ internal sealed partial class WallPhotoEraser(
                 s => s.SetProperty(p => p.Photo, grey).SetProperty(p => p.PhotoSha256, hash)
                     .SetProperty(p => p.PhotoContentType, GreyPhoto.ContentType)
                     .SetProperty(p => p.PhotoRevision, p => p.PhotoRevision + 1)
-                    .SetProperty(p => p.PhotoRemovedAt, now),
+                    .SetProperty(p => p.PhotoRemovedAt, At),
                 ct);
         }
     }
@@ -83,7 +85,7 @@ internal sealed partial class WallPhotoEraser(
             await row.ExecuteUpdateAsync(
                 s => s.SetProperty(r => r.PreviousPhoto, grey).SetProperty(r => r.PreviousPhotoSha256, hash)
                     .SetProperty(r => r.PreviousPhotoContentType, GreyPhoto.ContentType)
-                    .SetProperty(r => r.PhotoRemovedAt, now),
+                    .SetProperty(r => r.PhotoRemovedAt, At),
                 ct);
         }
     }

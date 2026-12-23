@@ -71,6 +71,11 @@ public partial class BoulderDetail
         }
     }
 
+    // On a panel with this boulder's holds, in the "Then" view or on the slider's "Then" side.
+    private bool ThenPhotoRemoved =>
+        _livePanels.Any(p => p.PhotoRemoved && _highlightedPanelIds.Contains(p.Id))
+        || (_compare is { } then && then.Panels.Any(p => p.PhotoRemoved && then.HoldsByPanel.ContainsKey(p.Id)));
+
     private void ShowPanels(BoulderPanels panels, double? aspect)
     {
         _livePanels = panels.Live;

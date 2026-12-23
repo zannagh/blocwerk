@@ -275,6 +275,10 @@ else
                 @HistoricHoldsMissing were set on holds that aren't on these photos.
             </p>
         }
+        @if (ThenPhotoRemoved)
+        {
+            <p class="boulder-outdated-note" role="status">The photo from then was removed. The holds are where they were.</p>
+        }
         <div class="boulder-view-slot" style="@PhotoShapeStyle">
         @if (_show3D && !_showHistoric)
         {
@@ -494,11 +498,11 @@ else
         {
         <BoulderBetaVideos @ref="_betaVideos" BoulderId="BoulderId" WallId="WallId" CurrentUserId="_currentUserId"
                            IsAnonymous="_isAnonymous" ShareToken="@ShareToken" ReadOnly="_isGuest"
-                           CanModerate="CanModerate" Uploaded="OnBetaVideoUploaded" />
+                           CanModerate="CanModerate" First="_firstVideos" Uploaded="OnBetaVideoUploaded" />
         }
         @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Videos" WallId="WallId" /> }
 
-        <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
+        <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" First="_firstVariants" />
         @if (!IsPublicGuest)
         {
         <BoulderVariantActions Boulder="_boulder" CanEdit="CanManageBoulder" IsAnonymous="ReadOnlyViewer" />
@@ -1221,7 +1225,7 @@ else
         }
 
         await LoadForCurrentRouteAsync();
-        await Task.WhenAll(ReadFirstVotesAsync(), ReadFirstCommentsAsync());
+        await ReadFirstCardsAsync();
         ReleaseStats();
     }
 

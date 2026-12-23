@@ -1,0 +1,16 @@
+.earlier-version + .earlier-version { margin-top: 14px; }
+.earlier-photos {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px;
+    margin: 0; padding: 0; list-style: none;
+}
+.earlier-photo {
+    display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0; border: 0; border-radius: var(--r-md);
+    background: none; color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600; text-align: left;
+}
+button.earlier-photo { cursor: pointer; }
+.earlier-photo img, .earlier-photo-grey {
+    display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: var(--r-md); object-fit: cover; background: var(--bg-surface-alt);
+}
+.earlier-photo-grey { background: #8b8b90; }
+.earlier-photo small { color: var(--text-secondary); font-size: 0.78rem; font-weight: 400; }
+.earlier-photo.is-removed > span:not(.earlier-photo-grey) { color: var(--text-secondary); }
