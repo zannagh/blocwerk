@@ -8,34 +8,36 @@
     <h1>Suggest a gym</h1>
     <p class="form-hint">We look at every suggestion before a gym appears. Once it is added, you run it: you can add its walls and choose who helps you.</p>
 
-    <div class="form-group">
-        <label for="gym-name">Name</label>
-        <input id="gym-name" @bind="Name" @bind:after="Changed" class="form-input" maxlength="256" placeholder="e.g. Blockhaus" />
-    </div>
-    <div class="form-group">
-        <label for="gym-street">Street and number (optional)</label>
-        <input id="gym-street" @bind="Street" class="form-input" maxlength="250" placeholder="e.g. Musterstr. 1" />
-    </div>
-    <div class="form-group">
-        <label for="gym-town">Town</label>
-        <input id="gym-town" @bind="Town" @bind:after="Changed" class="form-input" maxlength="250" placeholder="e.g. Freiburg" />
-    </div>
-    <div class="form-group">
-        <label for="gym-website">Website (optional)</label>
-        <input id="gym-website" type="url" @bind="Website" class="form-input" maxlength="256" placeholder="https://" />
-    </div>
-    <div class="form-group">
-        <label for="gym-relation">You and the gym</label>
-        <select id="gym-relation" @bind="Relation" class="form-input">
-            <option value="@GymRelation.Climber">@GymRequestText.Mine(GymRelation.Climber)</option>
-            <option value="@GymRelation.Staff">@GymRequestText.Mine(GymRelation.Staff)</option>
-            <option value="@GymRelation.Operator">@GymRequestText.Mine(GymRelation.Operator)</option>
-        </select>
-    </div>
-    <div class="form-group">
-        <label for="gym-reason">Why should we add it?</label>
-        <textarea id="gym-reason" @bind="Reason" class="form-input" rows="4" maxlength="1000"></textarea>
-    </div>
+    <UntilLive>
+        <div class="form-group">
+            <label for="gym-name">Name</label>
+            <input id="gym-name" @bind="Name" @bind:after="Changed" class="form-input" maxlength="256" placeholder="e.g. Blockhaus" />
+        </div>
+        <div class="form-group">
+            <label for="gym-street">Street and number (optional)</label>
+            <input id="gym-street" @bind="Street" class="form-input" maxlength="250" placeholder="e.g. Musterstr. 1" />
+        </div>
+        <div class="form-group">
+            <label for="gym-town">Town</label>
+            <input id="gym-town" @bind="Town" @bind:after="Changed" class="form-input" maxlength="250" placeholder="e.g. Freiburg" />
+        </div>
+        <div class="form-group">
+            <label for="gym-website">Website (optional)</label>
+            <input id="gym-website" type="url" @bind="Website" class="form-input" maxlength="256" placeholder="https://" />
+        </div>
+        <div class="form-group">
+            <label for="gym-relation">You and the gym</label>
+            <select id="gym-relation" @bind="Relation" class="form-input">
+                <option value="@GymRelation.Climber">@GymRequestText.Mine(GymRelation.Climber)</option>
+                <option value="@GymRelation.Staff">@GymRequestText.Mine(GymRelation.Staff)</option>
+                <option value="@GymRelation.Operator">@GymRequestText.Mine(GymRelation.Operator)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="gym-reason">Why should we add it?</label>
+            <textarea id="gym-reason" @bind="Reason" class="form-input" rows="4" maxlength="1000"></textarea>
+        </div>
+    </UntilLive>
 
     @if (Error is not null)
     {

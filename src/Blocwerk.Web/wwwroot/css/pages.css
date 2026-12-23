@@ -2019,7 +2019,7 @@ img.avatar { object-fit: cover; }
 .profile-shell .profile-grid > .section { margin-bottom: 0; }
 .profile-shell .profile-grid > .profile-collapsible { margin-bottom: 0; }
 .profile-grid-wide { grid-column: 1 / -1; }
-.profile-grid + .profile-section-card { margin-top: 14px; }
+.profile-grid + .profile-section-card, .until-live + .profile-section-card { margin-top: 14px; }
 
 /* The App tab's link rows (ProfileAppLinks.razor): Tools and, for an admin, Administration, one tappable row each. */
 .profile-link-list {
@@ -2077,6 +2077,7 @@ img.avatar { object-fit: cover; }
         text-align: left; padding: 16px; align-items: center;
     }
     .profile-shell .profile-side .profile-card > .avatar-edit,
+    .profile-shell .profile-side .profile-card > .until-live > .avatar-edit,
     .profile-shell .profile-side .profile-card > .avatar {
         grid-column: 1; grid-row: 1 / span 3; margin: 0; align-self: center;
     }

@@ -37,7 +37,9 @@
         {
             <section class="session-card">
                 <p class="session-hint">Nothing logged for a while. The session ends by itself at <LocalTime Value="@session.ClosesAt!.Value" Format="LocalTimeFormat.Time" />.</p>
-                <button type="button" class="btn-secondary" @onclick="KeepAsync">Still climbing</button>
+                <UntilLive>
+                    <button type="button" class="btn-secondary" @onclick="KeepAsync">Still climbing</button>
+                </UntilLive>
             </section>
         }
 
@@ -82,7 +84,9 @@
         {
             <a href="/walls/@session.WallId" class="btn-secondary session-go">Go to wall</a>
         }
-        <button type="button" class="session-end" disabled="@ending" @onclick="EndAsync">End session</button>
+        <UntilLive>
+            <button type="button" class="session-end" disabled="@ending" @onclick="EndAsync">End session</button>
+        </UntilLive>
     }
 
     @if (endedActivityId is { } activityId)
