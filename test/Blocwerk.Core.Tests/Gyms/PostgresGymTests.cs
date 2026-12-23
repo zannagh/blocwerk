@@ -43,6 +43,10 @@ public sealed class PostgresGymTests
     }
 
     [PostgresFact]
+    public async Task ClimbsByGrade_NameTheirGym() =>
+        await SectionPlacesTests.ByGradeAsync(new WallTestHarness(PostgresTestDatabase.Create()));
+
+    [PostgresFact]
     public async Task ASectionWithoutAGym_IsRefused() =>
         await GymSectionServiceTests.WithoutGymAsync(new WallTestHarness(PostgresTestDatabase.Create()));
 

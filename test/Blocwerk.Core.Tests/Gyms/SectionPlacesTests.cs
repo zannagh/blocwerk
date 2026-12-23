@@ -100,6 +100,38 @@ public class SectionPlacesTests
     }
 
     [Fact]
+    public async Task ClimbsByGrade_NameTheirGym_AloneAndBesideASection() => await ByGradeAsync(new WallTestHarness());
+
+    /// <summary>Climbs by grade name their gym; also run on PostgreSQL, which translates the read.</summary>
+    internal static async Task ByGradeAsync(WallTestHarness harness)
+    {
+        using var h = harness;
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+
+        await GymKit.AscentsAs(h, climber).LogAsync(w.GymId, "6B", AttemptType.Send);
+        Assert.Equal(("Blockhaus", "Blockhaus"), await PlacesAsync(h.DbContextFactory, h, climber));
+
+        // Not everything was in the section, so it is not named.
+        await new ClimberKit(h, climber).Attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
+        Assert.Equal(("Blockhaus", "Blockhaus"), await PlacesAsync(h.DbContextFactory, h, climber));
+    }
+
+    [Fact]
+    public async Task ClimbsByGrade_InNoGym_OrInAHiddenOne_HaveNoPlace()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var (free, climber) = (await GymKit.AccountAsync(h, "free"), await GymKit.AccountAsync(h, "climber"));
+        await GymKit.AscentsAs(h, free).LogAsync(null, "6B", AttemptType.Send);
+        await GymKit.AscentsAs(h, climber).LogAsync(w.GymId, "6B", AttemptType.Send);
+        await GymKit.HideAsync(h, w.GymId);
+
+        Assert.Equal((null, null), await PlacesAsync(h.DbContextFactory, h, free));
+        Assert.Equal((null, null), await PlacesAsync(h.DbContextFactory, h, climber));
+    }
+
+    [Fact]
     public async Task AWallTablet_NamesNoSection()
     {
         using var h = new WallTestHarness();
