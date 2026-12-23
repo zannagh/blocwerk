@@ -152,9 +152,11 @@ public partial class ProgressionService : IProgressionService
     private readonly ICurrentUserService _currentUserService;
     private readonly IWallService _wallService;
     private readonly ILogger<ProgressionService> _logger;
+    private readonly IKioskContext? _kiosk;
 
-    public ProgressionService(IDbContextFactory<BlocwerkDbContext> dbContextFactory, ICurrentUserService currentUserService, IWallService wallService, ILogger<ProgressionService> logger)
+    public ProgressionService(IDbContextFactory<BlocwerkDbContext> dbContextFactory, ICurrentUserService currentUserService, IWallService wallService, ILogger<ProgressionService> logger, IKioskContext? kiosk = null)
     {
+        _kiosk = kiosk;
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
         _wallService = wallService;
@@ -607,8 +609,8 @@ public partial class ProgressionService : IProgressionService
                 counts.Pullups(a.Id),
                 WallLabel(a, sections),
                 a.ExternalGym?.Name,
-                a.Effort,
-                Activity.ShownEffortSource(a.Effort, a.EffortSource),
+                ShownEffort(a),
+                Activity.ShownEffortSource(ShownEffort(a), a.EffortSource),
                 a.SessionRating)).ToList();
         }
         catch (Exception ex)
@@ -681,8 +683,8 @@ public partial class ProgressionService : IProgressionService
                 pullups,
                 WallLabel(activity, sections),
                 activity.ExternalGym?.Name,
-                activity.Effort,
-                Activity.ShownEffortSource(activity.Effort, activity.EffortSource),
+                ShownEffort(activity),
+                Activity.ShownEffortSource(ShownEffort(activity), activity.EffortSource),
                 ActivityTimes.Of(activity).Source,
                 activity.SessionRating,
                 days.HasStartTime(activity),
@@ -941,7 +943,7 @@ public partial class ProgressionService : IProgressionService
         var imports = ascents.Select(a => (Ascent: a, At: PersonDay.At(PersonDay.OfImport(a.LoggedAt).ToDateTime(new TimeOnly(12, 0)), zone))).ToList();
 
         var buckets = new List<ProgressionBucket>();
-        foreach (var (bucketStart, bucketEnd, label) in EnumerateBuckets(groupBy, start, end))
+        foreach (var (bucketStart, bucketEnd, label) in ProgressionPeriods.Enumerate(groupBy, start, end))
         {
             var from = PersonDay.Start(bucketStart, zone);
             var to = PersonDay.End(bucketEnd, zone);
@@ -970,40 +972,5 @@ public partial class ProgressionService : IProgressionService
         }
 
         return buckets;
-    }
-
-    private static IEnumerable<(DateOnly Start, DateOnly End, string Label)> EnumerateBuckets(
-        ProgressionGroupBy groupBy, DateOnly start, DateOnly end)
-    {
-        switch (groupBy)
-        {
-            case ProgressionGroupBy.Day:
-                for (var d = start; d <= end; d = d.AddDays(1))
-                {
-                    yield return (d, d, d.ToString("dd.MM"));
-                }
-
-                break;
-
-            case ProgressionGroupBy.Month:
-                var month = new DateOnly(start.Year, start.Month, 1);
-                var lastMonth = new DateOnly(end.Year, end.Month, 1);
-                while (month <= lastMonth)
-                {
-                    yield return (month, month.AddMonths(1).AddDays(-1), month.ToString("MMM yy"));
-                    month = month.AddMonths(1);
-                }
-
-                break;
-
-            default: // Week: ISO weeks anchored on Monday.
-                var weekStart = start.AddDays(-((7 + (int)start.DayOfWeek - (int)DayOfWeek.Monday) % 7));
-                for (var w = weekStart; w <= end; w = w.AddDays(7))
-                {
-                    yield return (w, w.AddDays(6), w.ToString("dd.MM"));
-                }
-
-                break;
-        }
     }
 }

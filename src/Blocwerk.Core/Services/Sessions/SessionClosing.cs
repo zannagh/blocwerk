@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,9 +22,11 @@ internal static class SessionClosing
     public static readonly TimeSpan MinimumLength = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    /// Closes a session the climber ends, with End or by starting the next one. Marks the tracked row; the caller saves.
+    /// Closes a session the climber ends, with End or by starting the next one, from <paramref name="side"/>. Marks the
+    /// tracked row; the caller saves.
     /// </summary>
-    public static async Task CloseAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default)
+    public static async Task CloseAsync(
+        BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, SessionSide? side, CancellationToken ct = default)
     {
         var lastSign = await LastSignAsync(db, session, now, ct);
         if (IsQuiet(lastSign, now))
@@ -33,6 +36,7 @@ internal static class SessionClosing
         }
 
         session.EndedAt = now;
+        session.EndedFrom = side;
         if (now - session.StartedAt >= MinimumLength)
         {
             await SessionActivityLink.ApplyAsync(db, session, now, ct);

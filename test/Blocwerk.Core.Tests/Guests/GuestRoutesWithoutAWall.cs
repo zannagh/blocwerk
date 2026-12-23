@@ -40,6 +40,7 @@ internal static class GuestRoutesWithoutAWall
         ["PUT api/v1/me/activities/{activityId:guid}/effort"] = Training,
         ["PUT api/v1/me/activities/{activityId:guid}/rating"] = Training,
         ["PUT api/v1/me/health"] = Account,
+        ["PUT api/v1/me/health/ratings-count"] = Account,
         ["PUT api/v1/me/activities/{activityId:guid}/time"] = Training,
         ["DELETE api/v1/me/activities/{activityId:guid}/time"] = Training,
         ["POST api/v1/me/training/hangboard"] = Training,

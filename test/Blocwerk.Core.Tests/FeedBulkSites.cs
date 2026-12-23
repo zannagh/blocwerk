@@ -176,7 +176,7 @@ internal static class FeedBulkSites
     [
         Excluded("Services/Health/HealthDataRemoval.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
         Excluded("Services/Health/HealthTimeService.Write.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
-        Excluded("Services/Health/HealthTimeService.cs", typeof(User), 3, "User.HealthSyncSince only (opt-in, opt-out and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),
+        Excluded("Services/Health/HealthTimeService.cs", typeof(User), 4, "User.HealthSyncSince and HealthRatingsCountSince only (opt-in, opt-out, the yes to its ratings and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),
     ];
 
     private static IEnumerable<FeedBulkSite> Workflow() =>

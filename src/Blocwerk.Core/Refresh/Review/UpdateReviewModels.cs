@@ -51,6 +51,7 @@ public sealed record ReviewPanel(Guid PanelId, int Col, int Row, string Name);
 /// <param name="LeavesFinding">An unanswered item becomes a look-over finding after Apply.</param>
 /// <param name="X">The spot across the new photo (normalised), when known.</param>
 /// <param name="Y">The spot down the new photo (normalised), when known.</param>
+/// <param name="FirstPhoto">A detection on the first photo of its place on the wall: there is no old photo it could be missing on.</param>
 public sealed record ReviewItem(
     string Key,
     ReviewGroup Group,
@@ -67,7 +68,8 @@ public sealed record ReviewItem(
     string? AnsweredBy,
     bool LeavesFinding,
     double? X = null,
-    double? Y = null)
+    double? Y = null,
+    bool FirstPhoto = false)
 {
     /// <summary>Gets a value indicating whether a person answered it.</summary>
     public bool IsAnswered => Answer is not null;

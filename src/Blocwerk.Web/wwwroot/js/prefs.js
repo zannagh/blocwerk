@@ -46,30 +46,42 @@ window.bwPrefs = (function () {
             ';path=/;max-age=' + ONE_YEAR + ';SameSite=Lax' + secure;
     }
 
-    // Paths we never remember as the "last page", so the homepage redirect can't loop or drop a
-    // returning user back into a flow that doesn't make sense to resume. This MUST stay consistent
-    // with the server-side LastPageRedirect.IsSafeTarget check:
-    //   - "/" itself (that's where the redirect starts — recording it would loop),
-    //   - "/account" (settings/profile), "/login", "/logout" (auth flow),
-    //   - "/join/{token}" invite links,
-    //   - "/home" (the resume redirect itself — recording it would loop),
-    //   - any path with a "/shared/" segment (e.g. "/walls/{id}/boulders/{bid}/shared/{token}")
-    //     — don't resurrect a one-off share-token URL.
-    const NON_RECORDABLE = /^\/$|^\/(account|login|logout)(\/|$)|^\/join(\/|$)|^\/home(\/|$)|\/shared\//;
-
-    // A single UUID path segment, and a full boulder-DETAIL path built from two of them:
-    //   "/walls/{wallId}/boulders/{boulderId}". We record such a detail as its boulder LIST
-    //   ("/walls/{wallId}?view=boulders") instead, so returning from a boulder lands on the list
-    //   rather than resuming an individual boulder. The trailing "$" means a "/shared/{token}"
-    //   variant never matches here (it carries extra segments and is excluded above anyway).
     const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+
+    // The only pages worth coming back to, and the only parts of a query they are remembered with. An address can hold a
+    // secret (an invitation, a visitor or share link, a sign-in code), which must not stay in a cookie for a year, so a page is
+    // left out unless it stands here. This MUST stay the same as LastPageRedirect.cs; test/js/fixtures/last-page-routes.json
+    // holds both to one list.
+    const REOPENABLE = new RegExp(('^/(?:'
+        + 'walls(?:/ID(?:/3d|/inventory)?)?'
+        + '|gyms(?:/ID(?:/(?:sections|boulders)/ID)?)?'
+        + '|public/(?:gyms(?:/ID)?|walls(?:/ID(?:/boulders/ID)?)?)'
+        + '|activity(?:/ID)?|training/(?:hangboard|pullups)|session|profile|guides|tools'
+        + ')$').replace(/ID/g, UUID));
+    const REOPENABLE_QUERY = ['view', 'browse', 'style', 'hold', 'mine', 'boulder', 'mode', 'tab', 'page', 'archive', 'session'];
+
+    // A boulder's page is remembered as its boulder LIST, so returning from a boulder lands on the list.
     const BOULDER_DETAIL = new RegExp('^/walls/(' + UUID + ')/boulders/' + UUID + '$');
 
-    function isRecordablePath(path) {
-        if (!path) {
-            return false;
+    // The part of a query that may be remembered, with its "?", or nothing.
+    function reopenableQuery(search) {
+        const kept = [...new URLSearchParams(search)].filter(([key]) => REOPENABLE_QUERY.includes(key.toLowerCase()));
+        return kept.length ? '?' + new URLSearchParams(kept) : '';
+    }
+
+    function isReopenable(value) {
+        const at = value.indexOf('?');
+        const path = at < 0 ? value : value.slice(0, at);
+        return REOPENABLE.test(path)
+            && [...new URLSearchParams(at < 0 ? '' : value.slice(at))].every(([key]) => REOPENABLE_QUERY.includes(key.toLowerCase()));
+    }
+
+    // An address an earlier version remembered may be one that must not be: it goes, on whatever page this runs.
+    function clearUnfitLastPage() {
+        const there = (document.cookie || '').split(';').some(c => c.trim().indexOf(LAST_PAGE_KEY + '=') === 0);
+        if (there && !isReopenable(readCookie(LAST_PAGE_KEY) || '')) {
+            document.cookie = LAST_PAGE_KEY + '=;path=/;max-age=0;SameSite=Lax';
         }
-        return !NON_RECORDABLE.test(path);
     }
 
     // The viewer's own lists BoulderBrowse.From reads (BoulderMines.FromSlug); any other ?mine= value names no list.
@@ -90,18 +102,19 @@ window.bwPrefs = (function () {
     function recordLastPage() {
         // Defensive: never let a blocked cookie store or an odd location throw and break navigation.
         try {
+            clearUnfitLastPage();
             const path = location.pathname;
-            if (!isRecordablePath(path)) {
-                return;
-            }
 
             // Collapse a boulder-detail view to its boulder list so returning lands on the list: the list it was
             // opened from (its ?hold=, ?mine= or ?style=, which the boulder page carries), else the whole list. A bare
             // ?view=boulders would land on the boulder browser's cards instead.
             const detail = path.match(BOULDER_DETAIL);
+            if (!detail && !REOPENABLE.test(path)) {
+                return;
+            }
             const value = detail
                 ? '/walls/' + detail[1] + '?view=boulders&' + boulderListLevel(new URLSearchParams(location.search))
-                : path + location.search;
+                : path + reopenableQuery(location.search);
 
             writeCookie(LAST_PAGE_KEY, value);
         } catch (e) {

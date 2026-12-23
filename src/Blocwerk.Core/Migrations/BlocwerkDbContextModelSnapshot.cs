@@ -862,6 +862,9 @@ namespace Blocwerk.Core.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("EndedFrom")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("GymId")
                         .HasColumnType("uuid");
 
@@ -3388,6 +3391,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<int>("FailedAuthCount")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("HealthRatingsCountSince")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset?>("HealthSyncSince")
                         .HasColumnType("timestamp with time zone");

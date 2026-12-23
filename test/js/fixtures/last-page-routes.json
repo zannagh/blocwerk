@@ -1,0 +1,23 @@
+[
+  "/activity",
+  "/activity/{ActivityId:guid}",
+  "/guides",
+  "/gyms",
+  "/gyms/{GymId:guid}",
+  "/gyms/{GymId:guid}/boulders/{BoulderId:guid}",
+  "/gyms/{GymId:guid}/sections/{SectionId:guid}",
+  "/profile",
+  "/public/gyms",
+  "/public/gyms/{GymId:guid}",
+  "/public/walls",
+  "/public/walls/{WallId:guid}",
+  "/public/walls/{WallId:guid}/boulders/{BoulderId:guid}",
+  "/session",
+  "/tools",
+  "/training/hangboard",
+  "/training/pullups",
+  "/walls",
+  "/walls/{WallId:guid}",
+  "/walls/{WallId:guid}/3d",
+  "/walls/{WallId:guid}/inventory"
+]

@@ -96,7 +96,7 @@
             yield return (CheckCropView.Old, "Old photo");
         }
 
-        yield return (CheckCropView.New, "New photo");
+        yield return (CheckCropView.New, ReviewCopy.NewPhoto(item));
         if (item.Key.StartsWith("c-", StringComparison.Ordinal) && item.Group is Blocwerk.Core.Enums.ReviewGroup.PossiblyRemoved or Blocwerk.Core.Enums.ReviewGroup.Conflicting3D)
         {
             yield return (CheckCropView.Model, "3D texture");

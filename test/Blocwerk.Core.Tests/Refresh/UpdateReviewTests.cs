@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Refresh.Review;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared.Refresh.Review;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Refresh;
@@ -17,6 +18,9 @@ namespace Blocwerk.Core.Tests.Refresh;
 /// </summary>
 public class UpdateReviewTests
 {
+    private const string NotOnTheOldPhoto = "Found on the new photo, not on the old one. Is it a hold?";
+    private const string OnTheFirstPhoto = "Found on the photo. Is it a hold?";
+
     [Fact]
     public async Task TheReview_HoldsEveryLaterFinding_AndItsOpenCountIsTheLookOvers()
     {
@@ -35,6 +39,52 @@ public class UpdateReviewTests
 
         Assert.Equal(WallRefreshStatus.Done, done.Status);
         Assert.Equal(review.Counts.Open, done.LookOver!.OpenFindings);
+    }
+
+    [Theory]
+    [InlineData(true, true, NotOnTheOldPhoto)]
+    [InlineData(false, true, NotOnTheOldPhoto)]
+    [InlineData(false, false, OnTheFirstPhoto)]
+    public async Task ANewDetection_IsComparedWithTheOldPhoto_OnlyWhereThereIsOne(bool onPanels, bool onWall, string question)
+    {
+        using var h = new WallTestHarness();
+        using var s = await ReviewScenario.PrepareAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            byte[]? photo = onWall ? [1, 2, 3] : null;
+            await db.Walls.IgnoreQueryFilters().ExecuteUpdateAsync(w => w.SetProperty(x => x.Photo, photo));
+            if (!onPanels)
+            {
+                await db.WallPanels.ExecuteUpdateAsync(p => p.SetProperty(x => x.Photo, (byte[]?)null));
+            }
+        }
+
+        var news = (await s.ReadAsync()).Items.Where(i => i.Group == ReviewGroup.NewHold).ToList();
+
+        Assert.Equal([question, question], news.Select(ReviewCopy.Question));
+    }
+
+    [Fact]
+    public async Task ANewPlaceBesideOldPhotos_IsAFirstPhoto_AndItsNeighbourIsNot()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ReviewScenario.PrepareAsync(h);
+        Guid moved;
+        await using (var db = h.CreateContext())
+        {
+            var staged = await db.WallPanels.SingleAsync(p => p.StagedPhoto != null);
+            var beside = new WallPanel { WallId = h.WallId, Col = 1, Row = 0, Generation = staged.Generation, StagedPhoto = staged.StagedPhoto };
+            db.WallPanels.Add(beside);
+            var hold = await db.Holds.FirstAsync(x => x.WallPanelId == staged.Id);
+            hold.WallPanelId = beside.Id;
+            moved = hold.Id;
+            await db.SaveChangesAsync();
+        }
+
+        var news = (await s.ReadAsync()).Items.Where(i => i.Group == ReviewGroup.NewHold).ToList();
+
+        Assert.Equal(2, news.Count);
+        Assert.All(news, i => Assert.Equal(i.Key == $"n-{moved}" ? OnTheFirstPhoto : NotOnTheOldPhoto, ReviewCopy.Question(i)));
     }
 
     [Fact]

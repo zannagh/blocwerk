@@ -76,6 +76,12 @@ internal sealed class SeedWalls
         // Links the companion app in device-link.spec.mjs and owns nothing else, so the keys it mints touch no other spec.
         var dina = AddUser("dina@browser.test", "Dina");
 
+        // One for each engine: the spec switches it off.
+        var hedda = AddUser("hedda@browser.test", "Hedda");
+        var heidi = AddUser("heidi@browser.test", "Heidi");
+        SeedHealth.Add(db, hedda);
+        SeedHealth.Add(db, heidi);
+
         var alpha = AddWall("Alpha", alice, panels: 2, seed: 1);
         db.WallMembers.Add(new WallMember { WallId = alpha.Wall.Id, UserId = carol.Id, Role = WallRole.Member, KioskConsentedAt = DateTimeOffset.UtcNow });
         var geometry = await AddGeometryAsync(alpha.Wall.Id);
@@ -227,6 +233,8 @@ internal sealed class SeedWalls
                 ["hugo"] = new(hugo.Id, hugo.DisplayName),
                 ["finn"] = new(finn.Id, finn.DisplayName),
                 ["kit"] = new(kit.Id, kit.DisplayName),
+                ["health-chromium"] = new(hedda.Id, hedda.DisplayName),
+                ["health-webkit"] = new(heidi.Id, heidi.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
