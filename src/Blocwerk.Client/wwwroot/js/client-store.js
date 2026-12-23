@@ -19,7 +19,7 @@
  * `anon` is a share link's class: only the wall whose stored token hash the /v/ path's token matches is read
  * (client-store-rows.js); a tokenless /v/ wipes `anon`.
  * THE START (once per page): a lock past 7 days goes with its partition, rule 6 above, and on a durable ledger a
- * degraded page's leftovers (the mirror's `cleared` labels, a lock it dropped or unlocked) and the every-start sweep of
+ * degraded page's leftovers (the mirror's `cleared` labels, with a lock on one of them) and the every-start sweep of
  * every other partition (the locked one kept).
  * WEB-ONLY GLOBALS (bwAssetStore, bwAssetCache, bwAssetReport, bwDeployDrafts) are not loaded here. asset-lock.js
  * posts to the worker itself without bwAssetStore; asset-clear.js's clear() is a silent no-op without bwAssetCache, so
@@ -53,24 +53,21 @@ window.bwClientStore = (function (win) {
         return saved ? saved.activePartition ?? null : null;
     }
 
-    // What pages without storage could not write here (asset-mirror.js): the labels they had to delete, and a lock they
-    // dropped or unlocked.
+    // What pages without storage could not write here (asset-mirror.js): the labels they had to delete. A lock goes with
+    // its label; any other lock stands, whatever the mirror says about it.
     async function leftovers(env, ledger) {
         const saved = Mirror().read(win);
         const cleared = Mirror().clearedOf(saved);
         const stored = Lock().valid((await ledger.getMeta()).locked);
-        const fate = stored ? Mirror().fateOf(saved, stored.label) : null;
-        for (const label of new Set(cleared.concat(fate === 'dropped' ? [stored.label] : []))) {
+        const dropped = !!stored && Mirror().dropped(saved, stored.label);
+        for (const label of new Set(cleared.concat(dropped ? [stored.label] : []))) {
             await Wipe().dropPartition(env, label);
-        }
-        if (fate === 'unlocked') {
-            await ledger.setMeta({ activePartition: stored.label, userTag: saved.userTag, locked: null });
         }
         if (ledger.degraded) {
             return; // it failed just now: the mirror keeps all of it for the next start
         }
         Mirror().settle(win, cleared);
-        if (fate) {
+        if (dropped) {
             await Lock().forget(ledger);
         }
     }
@@ -86,6 +83,9 @@ window.bwClientStore = (function (win) {
         if (plan.drop) {
             await Wipe().dropPartition(env, plan.drop);
             await Lock().forget(ledger);
+        }
+        if (plan.lock) {
+            await Lock().sync(plan.lock, false);
         }
         const active = await activeOf(ledger);
         if (active === 'anon' && !Rows().shareOf()) {

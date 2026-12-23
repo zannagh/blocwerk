@@ -11,13 +11,15 @@ test('the client leaves a lock alone that nobody touched', async () => {
     assert.deepEqual(it.held(USER_A), before);
 });
 
-test('after an unlock without storage the client shows the copy, and deletes nothing', async () => {
+test('after a sign-in without storage the client says locked and deletes nothing, until her next page', async () => {
     const { it, before } = await lockedDevice();
     await it.alice(REFUSED);
-    const { state, partition, walls } = await it.client().store.snapshot();
-    assert.deepEqual([state, partition, walls.length], ['ready', USER_A, before.walls]);
+    const { state, walls } = await it.client().store.snapshot();
+    assert.deepEqual([state, walls.length], ['locked', 0]);
+    assert.deepEqual(it.held(USER_A), before);
+    await it.alice();
     await unlocked(it, before);
-    assert.equal(it.mirror().unlocked, null, 'the disk knows it now');
+    assert.equal((await it.client().store.snapshot()).walls.length, before.walls);
 });
 
 test('the storage is lost while the client catches up: the next start still unlocks', async () => {

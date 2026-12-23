@@ -70,7 +70,7 @@ test('after an unlock without storage, a session that expires again locks it aga
     assert.ok(it.marker(), 'the worker refuses it');
 });
 
-test('a mirror that does not say why the lock is gone deletes, as before', async () => {
+test('a mirror of the release before, that does not say why the lock is gone, deletes, as before', async () => {
     const { it } = await lockedDevice();
     it.storage.set('blocwerk-asset-identity', JSON.stringify({ activePartition: USER_A, userTag: 'x', locked: null }));
     await it.alice();
@@ -92,21 +92,24 @@ test('what is owed stays through every page without storage, for several people,
     assert.equal(it.mirror().cleared, USER_A, 'one label is a string, as an older client reads it');
     await it.alice(REFUSED);
     assert.deepEqual(it.mirror().cleared, [USER_A, USER_B]);
-    assert.equal(it.mirror().unlocked, null, 'an owed delete is no unlock');
     await it.alice();
-    assert.deepEqual([it.mirror().cleared, it.mirror().unlocked], [null, null]);
+    assert.equal(it.mirror().cleared, null);
 });
 
-test('no page notes an unlock of what is owed, and a mark beside another active label keeps nothing', async () => {
+test('a sign-in takes no owed delete back, and a mirror that merely names no lock leaves it standing', async () => {
     const { it } = await lockedDevice();
     await deletes['a Clear, a sign-in, and the session expires again'](it);
     await it.alice(REFUSED);
-    assert.deepEqual([it.mirror().cleared, it.mirror().unlocked], [USER_A, null]);
+    assert.equal(it.mirror().cleared, USER_A);
+    await it.alice();
+    assert.deepEqual(it.held(USER_A), NOTHING);
 
-    const { it: other } = await lockedDevice();
-    other.storage.set('blocwerk-asset-identity', JSON.stringify({ activePartition: null, locked: null, unlocked: USER_A }));
+    const { it: other, before } = await lockedDevice();
+    other.storage.set('blocwerk-asset-identity', JSON.stringify({ activePartition: null, locked: null, notes: 1 }));
+    await other.signedOut();
+    assert.deepEqual(other.held(USER_A), before);
     await other.alice();
-    assert.deepEqual(other.held(USER_A), NOTHING);
+    await unlocked(other, before);
 });
 
 test('a 401 on a page without storage: `expired` locks again, anything else owes the delete', async () => {
@@ -114,7 +117,6 @@ test('a 401 on a page without storage: `expired` locks again, anything else owes
         const { it, before } = await lockedDevice();
         const page = await it.alice(REFUSED);
         await page.win.bwAssetLock.refused(page.cache.state(), { status: 401, headers: { get: () => reason } });
-        assert.equal(it.mirror().unlocked, null);
         await it.alice();
         assert.deepEqual(it.held(USER_A), kept ? before : NOTHING, reason);
     }

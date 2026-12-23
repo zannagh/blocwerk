@@ -74,6 +74,14 @@ export function browser() {
         assert.ok(it.writesLeft < 0, 'it was lost');
         it.writesLeft = null;
     };
+    /** Runs `act`; then the browser crashes and takes back everything it wrote into localStorage, and nothing else. */
+    it.takenBack = async act => {
+        const before = new Map(it.storage);
+        await act();
+        assert.notDeepEqual([...it.storage], [...before], 'something was written');
+        it.storage.clear();
+        before.forEach((value, key) => it.storage.set(key, value));
+    };
     /** The offline client (/v/) on the same disk. */
     it.client = () => {
         it.refuse = false;

@@ -9,9 +9,13 @@
  *              sign-out, another person, a dropped lock). They stay, whatever happens since, until a start with storage
  *              has deleted them. Noted BEFORE the first wait and settled after the deletes: a page can be closed while
  *              its storage hangs. Stored as null, one label, or an array of several; read through clearedOf().
- *   unlocked   the `u-` label that signed in again on a page without storage, so the disk still says it is locked.
- *              THE ONLY thing that keeps a lock's data when the mirror holds no lock: a stored lock beside `locked: null`
- *              without it was dropped, and is deleted. An owed delete always wins over it.
+ *
+ * A LOST WRITE. A crash of the browser can take back what was written here last (WebKit), so nothing may be concluded from
+ * what is missing: `locked: null` beside a lock on the disk says nothing, the lock stands (neither shown nor deleted). Only
+ * a label in `cleared` makes a start delete what the disk has locked, and every delete writes it.
+ *   notes      1: written by a version that notes every delete in `cleared`. A mirror of the release before it has no such
+ *              mark, and there `locked: null` alone can be a Clear: it still deletes. Such a mirror stays unmarked through
+ *              pages without storage, until a start with storage has acted on it.
  */
 window.bwAssetMirror = (function () {
     'use strict';
@@ -46,11 +50,17 @@ window.bwAssetMirror = (function () {
         }
     }
 
+    /** `locked: null` as the release before `notes` left it: perhaps a Clear that is written nowhere else. */
+    const oldDrop = saved => !!saved && saved.locked === null && saved.notes !== 1;
+
+    /** Whether the disk's lock on `label` was dropped by a page without storage: its data must go. Else it stands. */
+    const dropped = (saved, label) => clearedOf(saved).includes(label) || oldDrop(saved);
+
     /** Merges `change` into the mirror; returns the merged mirror, or null when it cannot be read. */
     function patch(win, change) {
         const current = read(win);
         if (current) {
-            write(win, Object.assign(current, change));
+            write(win, Object.assign(current, oldDrop(current) ? {} : { notes: 1 }, change));
         }
         return current;
     }
@@ -83,9 +93,9 @@ window.bwAssetMirror = (function () {
         }
     }
 
-    /** Every label a mirror, or a ledger's meta, names as holding data: active, locked, unlocked without storage. */
+    /** Every label a mirror, or a ledger's meta, names as holding data: active or locked. */
     function labelsOf(saved) {
-        return clearedOf({ cleared: saved ? [saved.activePartition, saved.locked && saved.locked.label, saved.unlocked] : [] });
+        return clearedOf({ cleared: saved ? [saved.activePartition, saved.locked && saved.locked.label] : [] });
     }
 
     /**
@@ -96,23 +106,9 @@ window.bwAssetMirror = (function () {
     function signOut(win, meta) {
         const saved = read(win);
         const owed = clearedOf(saved).concat(labelsOf(saved), labelsOf(meta));
-        patch(win, { activePartition: null, locked: null, unlocked: null, cleared: pack(owed) });
+        patch(win, { activePartition: null, locked: null, cleared: pack(owed) });
         return owed;
     }
 
-    /**
-     * What pages without storage did to the lock `label` that the disk still holds: 'dropped' (its data must go),
-     * 'unlocked' (its own person is signed in again), or null (nothing: it stands). In doubt it is 'dropped'.
-     */
-    function fateOf(saved, label) {
-        if (clearedOf(saved).includes(label)) {
-            return 'dropped';
-        }
-        if (!saved || !('locked' in saved) || saved.locked !== null) {
-            return null;
-        }
-        return saved.unlocked === label && saved.activePartition === label ? 'unlocked' : 'dropped';
-    }
-
-    return { KEY, read, write, patch, clearedOf, pack, owe, settle, labelsOf, signOut, fateOf };
+    return { KEY, read, write, patch, clearedOf, pack, owe, settle, labelsOf, signOut, oldDrop, dropped };
 })();
