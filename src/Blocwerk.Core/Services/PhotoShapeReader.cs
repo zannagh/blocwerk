@@ -25,8 +25,13 @@ public sealed class PhotoShapeReader(IDbContextFactory<BlocwerkDbContext> dbCont
     internal static async Task<IReadOnlyDictionary<Guid, double>> ReadAsync(
         BlocwerkDbContext db, Guid wallId, IReadOnlyCollection<Guid> panelIds, Wall3DViewCache? cache, CancellationToken ct)
     {
-        var keys = panelIds.Count == 0 ? [new Wall3DPhotoKey(null, 0)] : panelIds.Select(id => new Wall3DPhotoKey(id, 0));
-        var photos = await PanelPhotoInfoLoader.LoadAsync(db, wallId, keys, cache, ct);
-        return photos.ToDictionary(p => p.Key.PanelId ?? wallId, p => p.Value.ShownAspect);
+        if (panelIds.Count == 0)
+        {
+            var shown = new Wall3DPhotoKey(await CurrentWallPhoto.PanelIdAsync(db, wallId, ct), 0);
+            return (await PanelPhotoInfoLoader.LoadAsync(db, wallId, [shown], cache, ct)).Values.ToDictionary(_ => wallId, p => p.ShownAspect);
+        }
+
+        var photos = await PanelPhotoInfoLoader.LoadAsync(db, wallId, panelIds.Select(id => new Wall3DPhotoKey(id, 0)), cache, ct);
+        return photos.ToDictionary(p => p.Key.PanelId!.Value, p => p.Value.ShownAspect);
     }
 }
