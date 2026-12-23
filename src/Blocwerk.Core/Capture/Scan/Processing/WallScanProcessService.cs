@@ -64,10 +64,11 @@ public sealed partial class WallScanProcessService(
         var hasModel = await db.WallGeometryModels.AnyAsync(m => m.WallId == wallId && m.IsActive, ct);
         var openUpdate = await HasOpenUpdateAsync(db, wallId, ct);
         var job = await LatestJobAsync(db, scanId, ct);
+        var confirmBlocked = await ConfirmBlockedAsync(db, wallId, ct);
         return new ScanProcessInfo(
             scanId, ScanJobPhotos.Offered(manifest), hasModel, openUpdate, await BlockedAsync(db, capture, hasModel, ct), job?.Id,
             job is { Status: GpuJobStatus.Claimed or GpuJobStatus.Running } ? null : await queue.ScanRunnerAvailabilityAsync(db, wallId, !hasModel, ct),
-            hasModel ? null : await ConfirmBlockedAsync(db, wallId, ct));
+            hasModel && confirmBlocked is not null ? ScanResultImporter.ImportNeedsWallAdmin : confirmBlocked);
     }
 
     public async Task<ScanRunnerAvailability> RunnerAvailabilityAsync(Guid wallId, CancellationToken ct)
