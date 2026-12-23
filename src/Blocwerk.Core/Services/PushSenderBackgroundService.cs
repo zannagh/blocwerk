@@ -28,7 +28,10 @@ public sealed class PushSenderBackgroundService : BackgroundService
     private readonly PushSendQueue queue;
     private readonly VapidOptions vapid;
     private readonly ILogger<PushSenderBackgroundService> logger;
-    private readonly WebPushClient client = new();
+
+    // No trace of these calls: a browser's push address is a secret as a whole, and its form is up to the browser's maker.
+    private readonly HttpClient http = new(new SocketsHttpHandler { ActivityHeadersPropagator = null });
+    private readonly WebPushClient client;
 
     public PushSenderBackgroundService(
         RootDbContextFactory dbContextFactory,
@@ -40,6 +43,7 @@ public sealed class PushSenderBackgroundService : BackgroundService
         this.queue = queue;
         this.vapid = vapid;
         this.logger = logger;
+        client = new WebPushClient(http);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -155,6 +159,7 @@ public sealed class PushSenderBackgroundService : BackgroundService
     public override void Dispose()
     {
         client.Dispose();
+        http.Dispose();
         base.Dispose();
     }
 }
