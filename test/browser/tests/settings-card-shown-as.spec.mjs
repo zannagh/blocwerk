@@ -58,7 +58,7 @@ for (const width of [390, 1280]) {
 
 test('after the own name there is no made-up one, by keyboard', async ({ page, world }, info) => {
     // Nobody goes back from the name: each engine and each try has somebody of its own.
-    const [first, second] = info.project.name === 'webkit' ? [world.users.nuno, world.users.nick] : [world.users.nora, world.users.nele];
+    const [first, second] = info.project.name === 'webkit' ? [world.users.nuno, world.users.nick] : [world.users.nora, world.users.neva];
     const card = await open(page, info.retry ? second : first, '#gym-sharing-section');
     await answer(card, 'madeUp').focus();
     await page.keyboard.press('ArrowDown');
