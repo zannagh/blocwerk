@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -59,26 +60,8 @@ public partial class AccountMergeService
         }
 
         await db.SaveChangesAsync();
-        await RemoveEmptiedActivitiesAsync(db, pairs.Select(p => p.Own.ActivityId).OfType<Guid>().Distinct().ToList());
-    }
 
-    /// <summary>
-    /// The sessions that held only climbs the target has as well: they would show the same day twice, once empty. One the
-    /// person timed or rated stays.
-    /// </summary>
-    private static async Task RemoveEmptiedActivitiesAsync(BlocwerkDbContext db, List<Guid> activityIds)
-    {
-        var emptied = await db.Activities
-            .Where(x => activityIds.Contains(x.Id)
-                && x.DurationMinutes == null && x.TimedStart == null && x.HealthStart == null && x.Effort == null && x.SessionRating == null
-                && !db.Attempts.Any(a => a.ActivityId == x.Id)
-                && !db.HangboardSessions.Any(h => h.ActivityId == x.Id)
-                && !db.PullupSessions.Any(p => p.ActivityId == x.Id)
-                && !db.ExternalAscents.Any(e => e.ActivityId == x.Id)
-                && !db.GymAscents.Any(g => g.ActivityId == x.Id)
-                && !db.ClimbingSessions.Any(c => c.ActivityId == x.Id))
-            .ToListAsync();
-        db.Activities.RemoveRange(emptied);
-        await db.SaveChangesAsync();
+        // The activities that held only climbs the target has as well: they would show the same day twice, once empty.
+        await EmptiedActivities.RemoveAsync(db, pairs.Select(p => p.Own.ActivityId).OfType<Guid>().Distinct().ToList());
     }
 }

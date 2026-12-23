@@ -103,6 +103,9 @@
     padding: 4px 10px; background: var(--success-bg); color: var(--success-text);
     border-radius: 6px; font-size: 0.8rem; font-weight: 600;
 }
+.sets-state { text-align: center; font-size: 0.9rem; line-height: 1.45; color: var(--text-secondary); }
+.sets-state p { margin: 0 0 12px; }
+.sets-state .sets-unsaved { color: var(--danger-text); font-weight: 600; }
 .timer-display { margin-bottom: 20px; }
 .timer-value { font-size: 3rem; font-weight: 700; color: var(--text-heading); font-variant-numeric: tabular-nums; }
 .timer-value.rest { color: #FF9800; font-size: 2rem; }
