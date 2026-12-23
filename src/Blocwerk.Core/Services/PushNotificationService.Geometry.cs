@@ -1,3 +1,4 @@
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Refresh;
 using Microsoft.EntityFrameworkCore;
@@ -87,7 +88,7 @@ public sealed partial class PushNotificationService
             await SendToUsersAsync(await WallAdminIdsAsync(db, wallId), payload, type: null);
         });
 
-    public Task NotifyWallUpdateReadyAsync(Guid wallId) =>
+    public Task NotifyWallUpdateReadyAsync(Guid wallId, Guid? startedBy = null) =>
         GuardAsync(nameof(NotifyWallUpdateReadyAsync), async db =>
         {
             var wallName = await WallNameAsync(db, wallId);
@@ -107,7 +108,31 @@ public sealed partial class PushNotificationService
                     Url: $"/walls/{wallId}/update",
                     Tag: $"wall-update-{wallId}");
 
-            await SendToUsersAsync(admins, payload, NotificationType.WallUpdateReady);
+            await SendToUsersAsync(startedBy is { } by ? [.. admins.Union([by])] : admins, payload, NotificationType.WallUpdateReady);
+        });
+
+    public Task NotifyFirstScanLiveAsync(Guid wallId, Guid startedBy) =>
+        SendFirstScanAsync(nameof(NotifyFirstScanLiveAsync), wallId, startedBy, async (db, name) =>
+        {
+            var holds = await (await LiveWallHolds.QueryAsync(db, wallId)).CountAsync();
+            return holds == 1
+                ? $"{name} is ready: 1 hold found, nobody has checked it yet. Delete it if it is not a hold."
+                : $"{name} is ready: {holds} holds found, nobody has checked them yet. Delete what is not a hold.";
+        });
+
+    public Task NotifyFirstScanFailedAsync(Guid wallId, Guid startedBy) =>
+        SendFirstScanAsync(nameof(NotifyFirstScanFailedAsync), wallId, startedBy, (_, name) =>
+            Task.FromResult($"The 3D scan of {name} could not be put on the wall. Open the wall to see why."));
+
+    private Task SendFirstScanAsync(string what, Guid wallId, Guid startedBy, Func<BlocwerkDbContext, string, Task<string>> body) =>
+        GuardAsync(what, async db =>
+        {
+            var name = await WallNameAsync(db, wallId);
+            var admins = await WallAdminIdsAsync(db, wallId);
+            await SendToUsersAsync(
+                [.. admins.Union([startedBy])],
+                new PushPayload(name, await body(db, name), $"/walls/{wallId}", $"wall-ready-{wallId}"),
+                NotificationType.WallUpdateReady);
         });
 
     public Task NotifyWallModelProposedAsync(Guid wallId) =>

@@ -80,7 +80,7 @@ Stored on the scan's capture (`WallCaptureStatus`), with a line of text in its `
 | 12 | Processing queued | A job waits for a runner (or for a result uploaded by hand) |
 | 13 | Processing | A runner holds the job; `Stage` says the pipeline stage |
 | 14 | Importing | A result was accepted; the update is being prepared |
-| 15 | Imported | The update review is open on the wall (`/walls/{wallId}/update`) |
+| 15 | Imported | The update review is open on the wall (`/walls/{wallId}/update`); a new wall's first scan goes live without it |
 | 16 | Processing failed | `Stage` says why; the scan (and a result that passed the check) is kept; Retry starts again |
 | 17 | Model proposed | A create job's model waits as the wall's proposed model; confirm or discard it |
 
@@ -286,7 +286,8 @@ is information only: nothing applies it to the stored model yet.
    a model meanwhile ("process the scan again to update it"), or another update of
    the wall is open ("finish or discard it, then retry"; the result is kept, and Retry imports it again without a new
    run).
-3. On success the scan is Imported and the wall's update review is open. Delivering the same result again changes nothing.
+3. On success the scan is Imported and the wall's update review is open (a new wall's first scan goes live by itself, see
+   below). Delivering the same result again changes nothing.
 
 ### A wall's first model from a scan
 
@@ -310,6 +311,14 @@ A person who may process the wall's scans then reads the proposal and either:
   meanwhile or another update is open; the proposal then stays;
 - or **discards** it ("scan again"): the proposed model is deleted, the wall stays without one, and the scan is
   Processing failed with its result kept, so Retry proposes it again.
+
+The update of such a first scan is applied by itself: there is no old hold to lose, and whatever its review offers can be done on
+the wall afterwards. That happens only while the wall has no photo, hold or boulder (checked again under the lock every photo
+and hold is saved under) and nobody has changed a choice in the review. It is tried once. Whatever stops it leaves the update
+in the review, for a person to apply. The wall's page then says how many holds were found and that nobody has checked them,
+until an admin or moderator says they are checked (this is the wall's look-over, also when no question is open). Who started the
+processing and the wall's admins get one notice: the wall is ready, or it waits in the review, or the scan could not be put on
+the wall. A photo upload that began on the empty wall and is still looking for holds when the scan goes live is refused.
 
 While that first scan is all the wall has and nobody has set a boulder on it (a draft or an archived one counts), an admin can
 start the wall again in the wall's settings ("Start this wall again"). That takes the photos, panels, holds and segments the scan

@@ -30,6 +30,9 @@ public sealed partial class ScanResultImporter(
     public const string ImportingStage = "Preparing the update";
     public const string ImportedStage = "Update ready for review";
 
+    /// <summary>The stage of a new wall's first scan: its photos and holds go onto the wall without a review.</summary>
+    public const string FirstImportedStage = "Used to set up this wall";
+
     /// <summary>The scan's stage while the 3D model it made waits for a person to confirm it.</summary>
     public const string ProposedStage = "3D model ready to confirm";
 
@@ -96,7 +99,7 @@ public sealed partial class ScanResultImporter(
             }
 
             capture.Status = WallCaptureStatus.Imported;
-            capture.Stage = ImportedStage;
+            capture.Stage = await WallFirstSetup.IsFirstSetupAsync(db, job.WallId) ? FirstImportedStage : ImportedStage;
             job.InstalledAt = DateTimeOffset.UtcNow;
             job.Error = null;
             await db.SaveChangesAsync(CancellationToken.None);
@@ -109,6 +112,11 @@ public sealed partial class ScanResultImporter(
             // Anything (a malformed file the importer trips over included) fails the scan with its reason: it never stays
             // Importing, which would block the wall's other scans. A cancelled import is reset by the sweep.
             await FailAsync(db, capture, job, stored, ex);
+            if (push is not null && await WallFirstSetup.IsFirstSetupAsync(db, job.WallId))
+            {
+                await push.NotifyFirstScanFailedAsync(job.WallId, jobFiles.Read(job).RequestedBy);
+            }
+
             return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
         }
         finally

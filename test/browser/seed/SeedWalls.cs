@@ -33,6 +33,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>scanRuns</b>, <b>scanModel</b>, <b>scanFailed</b>, <b>scanUpdateFailed</b> and <b>scanNotChecked</b>: Sina's new walls whose first 3D scan is on its way (<see cref="SeedScanLine"/>).</item>
 /// <item><b>scanOnly-chromium</b> and <b>scanOnly-webkit</b>: Sina's walls that have only their first scan, one per browser (<see cref="SeedScanLine.AddOnlyScan"/>).</item>
 /// <item><b>scanOwnHold</b>: the same with a hold added by hand (<see cref="SeedScanLine.AddScanWithOwnHold"/>).</item>
+/// <item><b>scanLive-chromium</b> and <b>scanLive-webkit</b>: the same, live by itself with holds nobody has checked (<see cref="SeedScanLine.AddUncheckedScan"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
@@ -166,6 +167,12 @@ internal sealed class SeedWalls
         var scanOwnHold = AddWall("Scan and an own hold", sina, panels: 1, seed: 170);
         SeedScanLine.AddScanWithOwnHold(db, scanOwnHold.Wall, sina.Id);
 
+        var scanLive = new[] { "chromium", "webkit" }.ToDictionary(b => b, b => AddWall($"Scan live {b}", sina, panels: 1, seed: 170));
+        foreach (var live in scanLive.Values)
+        {
+            SeedScanLine.AddUncheckedScan(db, live.Wall, sina.Id, timo.Id);
+        }
+
         var hugo = AddUser("hugo@browser.test", "Hugo");
         var finn = AddUser("finn@browser.test", "Finn");
         var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id, AddUser("nele@browser.test", "Nele"));
@@ -236,6 +243,8 @@ internal sealed class SeedWalls
                 ["scanOnly-chromium"] = new(scanOnly["chromium"].Wall.Id, scanOnly["chromium"].Shas, null, null, null, null),
                 ["scanOnly-webkit"] = new(scanOnly["webkit"].Wall.Id, scanOnly["webkit"].Shas, null, null, null, null),
                 ["scanOwnHold"] = new(scanOwnHold.Wall.Id, scanOwnHold.Shas, null, null, null, null),
+                ["scanLive-chromium"] = new(scanLive["chromium"].Wall.Id, scanLive["chromium"].Shas, null, null, null, null),
+                ["scanLive-webkit"] = new(scanLive["webkit"].Wall.Id, scanLive["webkit"].Shas, null, null, null, null),
                 ["scanNotChecked"] = new(scanNotChecked.Wall.Id, scanNotChecked.Shas, null, null, null, null),
             },
             kioskToken,

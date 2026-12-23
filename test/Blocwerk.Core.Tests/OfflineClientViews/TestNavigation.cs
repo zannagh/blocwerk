@@ -8,9 +8,9 @@ namespace Blocwerk.Core.Tests.OfflineClientViews;
 /// <summary>The client's navigation at a fixed /v/ path.</summary>
 internal sealed class TestNavigation : NavigationManager
 {
-    public TestNavigation(string relative)
+    public TestNavigation(string relative, string root = "http://localhost/v/")
     {
-        Initialize("http://localhost/v/", "http://localhost/v/" + relative);
+        Initialize(root, root + relative);
     }
 
     protected override void NavigateToCore(string uri, bool forceLoad)

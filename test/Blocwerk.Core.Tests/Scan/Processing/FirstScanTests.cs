@@ -15,7 +15,7 @@ namespace Blocwerk.Core.Tests.Scan.Processing;
 public sealed class FirstScanTests
 {
     [Fact]
-    public async Task AWallWithoutAPhoto_GetsItsPhotosAndHolds_FromTheKeptResultToApply()
+    public async Task AWallWithoutAPhoto_GetsItsPhotosAndHolds_FromTheKeptResult_WithoutAnApply()
     {
         using var h = new WallTestHarness();
         using var s = await FirstScanScenario.CreateAsync(h);
@@ -34,13 +34,10 @@ public sealed class FirstScanTests
         var run = await s.RunAsync();
         await s.Processor.ProcessAsync(run.Id, CancellationToken.None);
         run = await s.RunAsync();
-        Assert.True(run.Status == WallRefreshStatus.ReadyToApply, run.Error);
-        Assert.True(await s.Runs.IsFirstSetupAsync(s.WallId));
-        var summary = (await s.Runs.PeekCurrentAsync(s.WallId))!.Summary!;
+        Assert.True(run.Status == WallRefreshStatus.Done, run.Error);
+        var summary = RefreshTimeline.Summary(run)!;
         Assert.Null(summary.FullRevision);
         Assert.Equal((11, 11, 0, 0, 0), (summary.NewHolds, summary.OverlapLinks, summary.Refound, summary.KeptInPlace, summary.ChecksOpen));
-
-        await s.ApplyAsync(run.Id);
 
         var wall = await s.WallAsync();
         Assert.Equal((1, true), (wall.CurrentGeneration, wall.Photo is { Length: > 0 }));
@@ -62,8 +59,6 @@ public sealed class FirstScanTests
         var run = await s.RunAsync();
         await s.Processor.ProcessAsync(run.Id, CancellationToken.None);
 
-        await s.ApplyAsync(run.Id);
-
         Assert.Equal(22, (await s.LiveHoldsAsync()).Count);
         await using var db = h.CreateContext();
         Assert.Equal(11, await db.HoldLinks.CountAsync(l => l.WallId == s.WallId));
@@ -80,7 +75,6 @@ public sealed class FirstScanTests
         await s.ConfirmAsync();
         var run = await s.RunAsync();
         await s.Processor.ProcessAsync(run.Id, CancellationToken.None);
-        await s.ApplyAsync(run.Id);
 
         var undo = new WallUndoService(h.DbContextFactory, h.CurrentUser, NullLogger<WallUndoService>.Instance);
         Assert.Null(await undo.PreviewAsync(s.WallId));

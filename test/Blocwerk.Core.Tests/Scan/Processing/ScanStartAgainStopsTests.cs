@@ -8,6 +8,7 @@ using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Refresh;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -74,10 +75,7 @@ public sealed class ScanStartAgainStopsTests
     {
         using var h = new WallTestHarness();
         using var s = await FirstScanScenario.CreateAsync(h, new OneUnsurePairMatcher());
-        await s.ProposeAsync();
-        await s.ConfirmAsync();
-        var run = await s.RunAsync();
-        await s.Processor.ProcessAsync(run.Id, CancellationToken.None);
+        var run = await WaitingForAPersonAsync(s);
         var panels = WallUpdateSessionFixture.Panels(h);
         var session = (await WallUpdateSessionFixture.Sessions(h).GetOpenSessionAsync(s.WallId))!.Id;
         var (centre, detected) = await StagedAsync(h, s.WallId);
@@ -177,6 +175,22 @@ public sealed class ScanStartAgainStopsTests
                 nameof(WallUpdateNeighbourDecision), nameof(WallUpdateRelocationProposal), nameof(WallUpdateReviewAnswer), nameof(WallUpdateShapeProposal),
             ],
             going);
+    }
+
+    /// <summary>A first scan goes live by itself; when that fails on the way, its update waits in the review.</summary>
+    private static async Task<WallRefresh> WaitingForAPersonAsync(FirstScanScenario s)
+    {
+        var id = await s.ImportAsync();
+        var actors = s.Scan.Actors.Actors;
+        var resumes = 0;
+        s.Scan.Actors.Actors = actors with
+        {
+            BigUpdate = new HookedBigUpdate(actors.BigUpdate, () => ++resumes == 2 ? throw new InvalidOperationException("no matcher") : Task.CompletedTask),
+        };
+        var run = await s.WorkAsync(id);
+        s.Scan.Actors.Actors = actors;
+        Assert.Equal(WallRefreshStatus.ReadyToApply, run.Status);
+        return run;
     }
 
     /// <summary>The update's centre photo and one detected hold on it.</summary>

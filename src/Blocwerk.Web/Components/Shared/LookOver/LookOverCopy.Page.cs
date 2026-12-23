@@ -24,6 +24,18 @@ internal static partial class LookOverCopy
         _ => $"This wall was updated. {open} findings are waiting for a look-over.",
     };
 
+    /// <summary>The headline while nobody has checked the holds a new wall's first scan put on it.</summary>
+    public static string UncheckedHeadline(int holds) =>
+        holds == 1 ? "1 hold found, nobody has checked it yet." : $"{holds} holds found, nobody has checked them yet.";
+
+    /// <summary>The line under <see cref="UncheckedHeadline"/> for whoever may edit the holds.</summary>
+    public static string UncheckedHint(int open) => "Delete what is not a hold and add what is missing." + open switch
+    {
+        0 => string.Empty,
+        1 => " For 1 more question, look over the wall.",
+        _ => $" For {open} more questions, look over the wall.",
+    };
+
     /// <summary>The line under <see cref="BannerHeadline"/>: the boulders it concerns, as counted, not as assumed.</summary>
     public static string BannerHint(WallLookOverState state)
     {

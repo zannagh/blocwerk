@@ -102,7 +102,19 @@ public interface IPushNotificationService
     /// Tells the wall's owner and admins that a wall update (new panel photos, or a processed scan) is ready to review.
     /// Nobody is left out as the actor: a background job finished it. Opt-out <see cref="NotificationType.WallUpdateReady"/>.
     /// </summary>
-    Task NotifyWallUpdateReadyAsync(Guid wallId) => Task.CompletedTask;
+    /// <param name="wallId">The wall.</param>
+    /// <param name="startedBy">Told as well when not among them: who started it, a site admin for example.</param>
+    /// <returns>A task.</returns>
+    Task NotifyWallUpdateReadyAsync(Guid wallId, Guid? startedBy = null) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells the same people that a new wall's first scan is live, and how many holds it found that nobody has checked yet.
+    /// Opt-out <see cref="NotificationType.WallUpdateReady"/>.
+    /// </summary>
+    Task NotifyFirstScanLiveAsync(Guid wallId, Guid startedBy) => Task.CompletedTask;
+
+    /// <summary>Tells the same people that a new wall's first scan could not be put on the wall; the wall's page says why.</summary>
+    Task NotifyFirstScanFailedAsync(Guid wallId, Guid startedBy) => Task.CompletedTask;
 
     Task NotifyInitialPhotoReadyAsync(Guid wallId) => Task.CompletedTask;
 

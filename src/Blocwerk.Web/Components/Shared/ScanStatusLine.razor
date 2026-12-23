@@ -40,6 +40,9 @@
     [Parameter] public Guid WallId { get; set; }
     [Parameter] public bool Admin { get; set; }
 
+    /// <summary>The wall's generation as the page loaded it; 0 is a wall without anything.</summary>
+    [Parameter] public int Generation { get; set; }
+
     /// <summary>The scan's update is ready or applied: the page has something new to show.</summary>
     [Parameter] public EventCallback OnFinished { get; set; }
 
@@ -59,6 +62,27 @@
         if (await ReadAsync(ct))
         {
             _ = ObserveAsync(ct);
+        }
+        else if (Generation == 0 && await WentLiveMeanwhileAsync(ct))
+        {
+            await OnFinished.InvokeAsync();
+        }
+    }
+
+    /// <summary>
+    /// A first scan goes live by itself at any moment, also between the page's reading of the empty wall and the line's
+    /// first look, which then finds no scan on its way any more.
+    /// </summary>
+    private async Task<bool> WentLiveMeanwhileAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await Scans.GenerationAsync(WallId, ct) > 0;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read whether wall {WallId} has its first content", WallId);
+            return false;
         }
     }
 

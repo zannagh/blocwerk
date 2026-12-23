@@ -69,6 +69,15 @@ public sealed class ScanProgressService(
             scan.Id, at, first, at == ScanProgressStep.Processing ? await SecondsLeftAsync(wallId, scan.Id, ct) : null, admin ? reason : null, canStart);
     }
 
+    /// <inheritdoc/>
+    public async Task<int> GenerationAsync(Guid wallId, CancellationToken ct)
+    {
+        var user = await currentUserService.GetCurrentUserAsync();
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+        return await db.Walls.Where(w => w.Id == wallId).Select(w => w.CurrentGeneration).FirstOrDefaultAsync(ct);
+    }
+
     private async Task<(ScanProgressStep? Step, string? Reason)> StepAsync(
         BlocwerkDbContext db, Guid scanId, WallCaptureStatus status, string? error, CancellationToken ct) => status switch
     {

@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Capture.Scan.Progress;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Public;
@@ -65,7 +66,8 @@ public sealed class InBetweenGradesCardTests
     private static WallUpdateSessionInfo OpenSession(Guid wallId) => new(
         Guid.NewGuid(), wallId, StagedGeneration: 1, default, NeighbourIndex: 0, DateTimeOffset.UtcNow, null, null, DateTimeOffset.UtcNow, null, null);
 
-    private static async Task<string> RenderWallAsync(CircuitCacheFixture f, IWallUpdateSessionService? sessions = null, string query = "")
+    internal static async Task<string> RenderWallAsync(
+        CircuitCacheFixture f, IWallUpdateSessionService? sessions = null, string query = "", IScanProgressService? scans = null)
     {
         var h = f.Harness;
         var budget = Substitute.For<IGuestReadBudget>();
@@ -75,13 +77,14 @@ public sealed class InBetweenGradesCardTests
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton<ICurrentUserService>(h.CurrentUser).AddSingleton(budget).AddSingleton(f.Cache)
             .AddSingleton<IWallService>(h.WallService).AddSingleton<IBoulderService>(h.BoulderService)
-            .AddSingleton(sessions ?? Substitute.For<IWallUpdateSessionService>())
+            .AddSingleton(sessions ?? Substitute.For<IWallUpdateSessionService>()).AddSingleton(scans ?? Substitute.For<IScanProgressService>())
             .AddSingleton(h.FeedbackService).AddSingleton(h.KioskService).AddSingleton(h.WallHoldTypes).AddSingleton(activity)
             .AddSingleton<IWallStyleService>(new WallStyleService(
                 h.DbContextFactory, h.CurrentUser, Substitute.For<IKioskContext>(), NullLogger<WallStyleService>.Instance))
             .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On))
             .AddSingleton(h.RootContextFactory).AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
-            .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}{query}")).AddSupplyValueFromQueryProvider()
+            // The page draws itself again only at its own address.
+            .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}{query}", "http://localhost/")).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
             .BuildServiceProvider();
         await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given), interactive: true);

@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Refresh;
 using Blocwerk.Core.WallUndo;
 
 namespace Blocwerk.Browser.Seed;
@@ -52,6 +53,22 @@ internal static class SeedScanLine
         AddOnlyScan(db, wall, ownerId);
         var panel = db.WallPanels.Local.Single(p => p.WallId == wall.Id);
         db.Holds.Add(new Hold { WallId = wall.Id, WallPanelId = panel.Id, Generation = 1, X = 0.5, Y = 0.2, Radius = 0.04 });
+    }
+
+    /// <summary>The same wall when its scan went live by itself: nobody has checked its holds yet, and a plain member sees it too.</summary>
+    public static void AddUncheckedScan(BlocwerkDbContext db, Wall wall, Guid ownerId, Guid memberId)
+    {
+        AddOnlyScan(db, wall, ownerId);
+        (wall.LookOverPendingSince, wall.LookOverGeneration) = (DateTimeOffset.UtcNow, 1);
+        var session = db.WallUpdateSessions.Local.Single(s => s.WallId == wall.Id);
+        var summary = new RefreshSummary(0, 0, 0, 4, 0, 0, 0, 0, 0, ["Centre panel"], AppliedByItself: true);
+        db.AddRange(
+            new WallMember { WallId = wall.Id, UserId = memberId, Role = WallRole.Member },
+            new WallRefresh
+            {
+                WallId = wall.Id, CreatedByUserId = ownerId, Status = WallRefreshStatus.Done, UpdateSessionId = session.Id,
+                SummaryJson = RefreshTimeline.Write(summary), CompletedAt = DateTimeOffset.UtcNow,
+            });
     }
 
     public static void Add(BlocwerkDbContext db, Guid ownerId, Guid memberId, Guid runs, Guid model, Guid failed, Guid updateFailed, Guid notChecked)

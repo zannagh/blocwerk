@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
@@ -33,6 +34,34 @@ public class UploadPromoteRaceTests
         Assert.Equal(newer, detected.WallPanelId);
         var current = await f.Harness.WallService.GetHoldsForGenerationAsync(f.Harness.WallId, 1);
         Assert.Contains(current, h => h.Id == detected.Id);
+    }
+
+    [Fact]
+    public async Task AnEmptyWallWhoseFirstScanWentLiveDuringDetection_KeepsTheScansPhoto()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        await using (var db = f.Harness.CreateContext())
+        {
+            (await db.Walls.SingleAsync(w => w.Id == f.Harness.WallId)).Photo = null;
+            await db.SaveChangesAsync();
+        }
+
+        f.Harness.HoldDetection.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>())
+            .Returns(async _ =>
+            {
+                await PromoteToGenerationOneAsync(f);
+                return new List<DetectedHold> { new(0.6, 0.6, 0.02, null, 0.9) };
+            });
+
+        var refused = await Assert.ThrowsAsync<UserFacingException>(
+            () => f.Harness.WallService.UploadPhotoAsync(f.Harness.WallId, PanelCropFixture.Jpeg(200, 150), "image/jpeg"));
+
+        Assert.Equal(WallService.ScanCameFirst, refused.Message);
+        await using var after = f.Harness.CreateContext();
+        Assert.False(await after.Holds.AnyAsync(h => h.WallId == f.Harness.WallId && h.X == 0.6));
+        var panel = await after.WallPanels.AsNoTracking().SingleAsync(p => p.WallId == f.Harness.WallId && p.Generation == 1);
+        Assert.Equal(PanelCropFixture.Jpeg(40, 30), panel.Photo);
     }
 
     private static async Task<Guid> PromoteToGenerationOneAsync(PanelCropFixture f)

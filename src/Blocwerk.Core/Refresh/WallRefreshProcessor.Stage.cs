@@ -49,6 +49,12 @@ public sealed partial class WallRefreshProcessor
             logger.LogInformation("Wall refresh {RefreshId}: the update session was changed by a person; their choices are kept", refresh.Id);
         }
 
+        if (await FirstScanSummaryAsync(refresh, actors, summary, ct) is { } first)
+        {
+            await ApplyFirstScanAsync(refresh, actors, first, ct);
+            return;
+        }
+
         await SaveAsync(
             refresh,
             r =>
