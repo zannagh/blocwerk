@@ -1,0 +1,37 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+
+namespace Blocwerk.Web.Components.Shared;
+
+/// <summary>What one save of the wall editor hands to its page.</summary>
+public partial class WallPhotoEditor
+{
+    /// <summary>
+    /// One save's worth of editor state. <paramref name="MarkedChanged"/> is the deliberate
+    /// "this physical hold was swapped / turned / re-set" verdict, kept apart from
+    /// <paramref name="Updated"/> on purpose: moving or resizing a circle only corrects where we
+    /// think a hold IS, and must not retire the boulders that use it.
+    /// </summary>
+    public record BatchChanges(List<Hold> Added, List<Hold> Updated, List<Guid> Deleted, List<Guid> MarkedChanged)
+    {
+        /// <summary>
+        /// The <see cref="Updated"/> holds whose outline was reset to a plain circle. Their null
+        /// <c>ShapePoints</c> means "erase the outline", not "leave it alone".
+        /// </summary>
+        public IReadOnlySet<Guid> ResetToCircle { get; init; } = new HashSet<Guid>();
+
+        /// <summary>
+        /// The <see cref="Updated"/> holds that were put on another hold or taken off one here: only for those
+        /// <c>StackedOnHoldId</c> is to be written (its base may be an <see cref="Added"/> hold).
+        /// </summary>
+        public IReadOnlySet<Guid> Restacked { get; init; } = new HashSet<Guid>();
+
+        /// <summary>
+        /// Set by a host that did not save the batch (Wall Training: saved meanwhile elsewhere, or refused). The editor
+        /// then keeps every change pending, and the pre-deploy flush reports it as not saved. Wall hosts never set it.
+        /// </summary>
+        public bool Rejected { get; set; }
+    }
+}
