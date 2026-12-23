@@ -199,6 +199,9 @@
     /// <summary>Whether the section starts expanded. Collapsed by default: beta is a spoiler.</summary>
     [Parameter] public bool StartExpanded { get; set; }
 
+    /// <summary>The clips as the page read them, shown until this strip has read for itself.</summary>
+    [Parameter] public BetaVideosRead? First { get; set; }
+
     /// <summary>Raised after a successful upload so the page can refresh its activity feed.</summary>
     [Parameter] public EventCallback Uploaded { get; set; }
 
@@ -305,29 +308,10 @@
 
     private async Task LoadAsync()
     {
-        // An anonymous viewer with no share token has no read path here at all. That is the resting
-        // state of a kiosk tablet — registered to a wall, nobody picked — and attempting the load
-        // anyway only paints "Beta videos could not be loaded: … unauthorized …" onto a screen
-        // bolted to a gym wall, on every boulder. Show the empty state instead; picking a user on
-        // the tablet reloads the page with a real identity and the clips come back.
-        if (IsAnonymous && string.IsNullOrEmpty(ShareToken))
-        {
-            _videos = [];
-            _error = null;
-            return;
-        }
-
         try
         {
-            // The share-token query (restricted to the wall's share token, drafts excluded) is
-            // ONLY for genuinely anonymous viewers. An authenticated user must always use the
-            // normal query — otherwise a stray/stale ShareToken in the URL (enhanced-nav retains
-            // route params, and the last-page cookie can restore a /shared/ link) silently routes
-            // the owner through the anonymous filter and returns an empty list.
             await ReadTaggedAsync(
-                () => IsAnonymous && !string.IsNullOrEmpty(ShareToken)
-                    ? VideoService.GetVideosByShareTokenAsync(BoulderId, ShareToken)
-                    : LoadForSignedInViewerAsync(),
+                () => BetaVideosRead.ForViewerAsync(VideoService, BoulderId, ShareToken, IsAnonymous),
                 videos => (_videos, _error) = (videos, null)); // in the commit: a nested reload may land first
         }
         catch (Exception ex)
@@ -538,24 +522,6 @@
         {
             _error = ActionErrorText.Describe(ex, Logger, "That beta video could not be deleted", WallId);
         }
-    }
-
-    /// <summary>
-    /// The normal list is gated on membership of the boulder's wall. A SIGNED-IN viewer who is not
-    /// a member is still a legitimate share-link visitor (they count as non-anonymous the moment
-    /// they have an account), and for them that list is empty — so fall back to the share list,
-    /// which is what the byte URLs below already do unconditionally when a token is present. The
-    /// member path stays first so a stale token in the URL never costs a member their own list.
-    /// </summary>
-    private async Task<List<BetaVideoInfo>> LoadForSignedInViewerAsync()
-    {
-        var videos = await VideoService.GetVideosAsync(BoulderId);
-        if (videos.Count > 0 || string.IsNullOrEmpty(ShareToken))
-        {
-            return videos;
-        }
-
-        return await VideoService.GetVideosByShareTokenAsync(BoulderId, ShareToken);
     }
 
     private string VideoUrl(BetaVideoInfo video) => WithToken($"/api/beta-videos/{video.Id}");

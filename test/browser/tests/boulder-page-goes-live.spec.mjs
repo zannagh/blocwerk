@@ -14,6 +14,8 @@ const watch = page => page.addInitScript(() => {
             loading: document.querySelector('p.loading') !== null,
             card: document.querySelector('.vote-ask, .vote-said') !== null,
             comments: document.querySelectorAll('.comments-section .comment-row').length,
+            clips: document.querySelectorAll('.beta-section[open] .beta-tile-wrap').length,
+            variants: document.querySelectorAll('.variants-card .variants-row').length,
             name: shown?.querySelector('h1')?.textContent.trim() ?? null
         };
         if (first && JSON.stringify(state) !== last) {
@@ -45,6 +47,24 @@ test('the finished page stays until the live one is complete, votes and comments
     const all = seen.at(-1).comments;
     expect(all).toBeGreaterThan(0);
     expect(seen.slice(seen.findIndex(s => s.comments === all)).filter(s => s.comments !== all)).toEqual([]);
+});
+
+test('the clips and the variants stay when the page goes live', async ({ page, world }) => {
+    const wall = world.walls.variants.id;
+    await signIn(page, world.users.vera, `/walls/${wall}?view=boulders&style=all`);
+    await page.locator('.boulder-card', { hasText: 'Family parent' }).first().click();
+    await expect(page).toHaveURL(/\/boulders\//);
+    const boulder = page.url();
+    await watch(page);
+    await page.goto(boulder);
+
+    await expect.poll(async () => (await states(page)).some(s => s.live && s.clips > 0 && s.variants > 0)).toBe(true);
+    const seen = await states(page);
+    for (const part of ['clips', 'variants']) {
+        const all = seen.at(-1)[part];
+        expect(all).toBeGreaterThan(0);
+        expect(seen.slice(seen.findIndex(s => s[part] === all)).filter(s => s[part] !== all), part).toEqual([]);
+    }
 });
 
 test('on the way to the next boulder the old one goes at once', async ({ page, world }) => {
@@ -204,12 +224,14 @@ for (const width of [390, 1280]) {
 // A notice at the bottom takes its room from the photo. A move to another page keeps that room from the first picture on:
 // without it the photo shrinks a moment later, and what stands below it moves away under the finger.
 // The second boulder has no holds: its viewer asks for them first, and keeps the photo's place meanwhile.
-// On a phone the styles stand below the comments, so they also tell whether the comments stay.
+// On a phone the styles stand below the comments, the clips and the variants, so they also tell whether those stay.
 for (const [wall, user, name, width, height] of [
     ['shapes', 'hana', null, 1280, 720],
     ['styled', 'stella', 'Styled boulder 7', 1280, 720],
     ['styled', 'stella', 'Styled boulder 7', 390, 844],
-    ['styled', 'stella', 'Styled boulder 7', 844, 390]
+    ['styled', 'stella', 'Styled boulder 7', 844, 390],
+    ['variants', 'vera', 'Family parent', 1280, 720],
+    ['variants', 'vera', 'Family parent', 390, 844]
 ]) {
     test(`with the cookie notice showing, nothing on a boulder moves after the step from the list (${wall}, ${width} x ${height})`, async ({ page, world }) => {
         const list = `/walls/${world.walls[wall].id}?view=boulders&style=all`;

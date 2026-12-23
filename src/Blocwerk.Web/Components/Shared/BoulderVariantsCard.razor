@@ -46,6 +46,9 @@
     /// <summary>The wall's share token on the share path.</summary>
     [Parameter] public string? ShareToken { get; set; }
 
+    /// <summary>The family as the page read it. Then the card does not read.</summary>
+    [Parameter] public BoulderVariantsRead? First { get; set; }
+
     /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
@@ -56,6 +59,12 @@
         }
 
         loaded = (BoulderId, ShareToken);
+        if (First is { } first && first.BoulderId == BoulderId)
+        {
+            family = first.Family;
+            return;
+        }
+
         family = [];
         try
         {
