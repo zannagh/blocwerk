@@ -10,7 +10,8 @@
  *            or a 401 `expired` on the manifest, the docs index or the marks of a running `u-` page (refused()).
  *   kept     across `anon` pages that say `expired` (the login page, a share link, rule 6 on a tokenless page): their
  *            wipes and the every-start sweep keep { active, locked } (asset-wipe.js keep sets).
- *   unlock   the same `u-` label returns (it is an HMAC of the user id): the lock clears, the label is active again.
+ *   unlock   the same `u-` label returns (it is an HMAC of the user id): the lock clears, the label is active again. On a
+ *            page without storage the lock on the disk stands, until the same person's next page with storage.
  *   wipe     another `u-` or `k-` label, `none`, an `anon` page with any other reason (`forced`, `gone`, `signed-out`,
  *            none at all),
  *            an `unknown` page whose acting user changed, logout and the signed-out page, "Clear offline data", a 401
@@ -90,6 +91,16 @@ window.bwAssetLock = (function (win) {
         }
     }
 
+    // Whether the worker's copy names `lock`; true when it cannot be asked.
+    async function marked(lock) {
+        try {
+            const found = await (await win.caches.open(STATE_CACHE)).match(MARKER_KEY);
+            return !!found && (await found.text()) === lock.label;
+        } catch (e) {
+            return true;
+        }
+    }
+
     // Have the worker read the cookie's label and the marker again (sw-refresh-partition), without waiting for it.
     function tellWorker() {
         try {
@@ -128,7 +139,10 @@ window.bwAssetLock = (function (win) {
         }
     }
 
-    /** Writes a changed lock to the worker's marker and tells the worker; the banner follows. */
+    /**
+     * Writes a changed lock to the worker's marker and tells the worker; the banner follows. A lock that stands gets its
+     * marker back when it is gone: a page without storage, where the locked person signed in, deleted it.
+     */
     async function sync(lock, changed) {
         if (changed) {
             await mark(lock);
@@ -137,6 +151,13 @@ window.bwAssetLock = (function (win) {
                 tellTabs(lock.label);
                 forgetMeCursor();
             }
+        } else if (lock && !(await marked(lock))) {
+            await mark(lock);
+            // The same person can have unlocked it in another tab meanwhile: nothing would take this marker away again.
+            if (!(await current())) {
+                await mark(null);
+            }
+            tellWorker();
         }
         render(lock);
     }
@@ -242,8 +263,14 @@ window.bwAssetLock = (function (win) {
             tellWorker();
             return;
         }
+        const Mirror = win.bwAssetMirror;
+        const going = [label].concat(Mirror.labelsOf(Mirror.read(win)));
+        Mirror.owe(win, going);
         await env.ledger.setMeta({ activePartition: null });
         await Wipe().wipe(env, []);
+        if (!env.ledger.degraded) {
+            Mirror.settle(win, going);
+        }
         await forget(env.ledger);
         Wipe().announceIdentityChange(win);
     }

@@ -28,8 +28,8 @@ test('/v/ boots the client from its shell, with no circuit and no edit presence'
     expect(requests.filter(p => p.startsWith('/v/_content/'))).toEqual([]);
     // Every file the shell names is fingerprinted, the runtime's modules through the import map.
     const named = await page.evaluate(() => [...document.querySelectorAll('script[src], link[rel="stylesheet"]')].map(e => e.getAttribute('src') || e.getAttribute('href')));
-    // 23 for the views, the sync, the hand-back and the safe-area re-apply, 4 for the 3D view and the gallery (PR 3.13: client-wall3d.css, client-3d.css, client-3d.js, client-3d-stage.js).
-    expect(named.length).toBe(27);
+    // 24 for the cache modules, the views, the sync, the hand-back and the safe-area re-apply, 4 for the 3D view and the gallery (PR 3.13: client-wall3d.css, client-3d.css, client-3d.js, client-3d-stage.js).
+    expect(named.length).toBe(28);
     expect(named.filter(u => !/^\/[^?#]+\.[a-z0-9]{10}\.(js|css)$/.test(u))).toEqual([]);
     const imports = await page.evaluate(() => JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports);
     expect(imports['/v/_framework/dotnet.js']).toMatch(/^\/v\/_framework\/dotnet\.[a-z0-9]{10}\.js$/);
@@ -38,7 +38,7 @@ test('/v/ boots the client from its shell, with no circuit and no edit presence'
     expect(imports['/lib/spark/spark.module.min.js']).toMatch(/^\/lib\/spark\/spark\.module\.min\.[a-z0-9]{10}\.js$/);
     expect(requests.filter(p => /\/js\/wall3d|\/lib\//.test(p))).toEqual([]);
     expect(requests.filter(p => /^\/v\/_framework\/(dotnet|blazor\.webassembly)\.js$/.test(p))).toEqual([]);
-    const globals = await page.evaluate(() => ['bwAssetLedgerIdb', 'bwAssetLedger', 'bwAssetWipe', 'bwAssetLock', 'bwAssetSession', 'bwAssetClear', 'bwClientStoreRows', 'bwClientStore', 'bwClientView', 'bwAssetManifest', 'bwAssetData', 'bwAssetMine', 'bwClientSync']
+    const globals = await page.evaluate(() => ['bwAssetMirror', 'bwAssetLedgerIdb', 'bwAssetLedger', 'bwAssetWipe', 'bwAssetLock', 'bwAssetSession', 'bwAssetClear', 'bwClientStoreRows', 'bwClientStore', 'bwClientView', 'bwAssetManifest', 'bwAssetData', 'bwAssetMine', 'bwClientSync']
         .filter(name => typeof window[name] !== 'object'));
     expect(globals).toEqual([]);
 });

@@ -149,7 +149,12 @@ test('without BroadcastChannel the clear goes over localStorage, and a storage e
     await sender.boot();
     const writes = [];
     const setItem = sender.win.localStorage.setItem;
-    sender.win.localStorage.setItem = (k, v) => { writes.push([k, v]); setItem(k, v); };
+    sender.win.localStorage.setItem = (k, v) => {
+        if (k !== 'blocwerk-asset-identity') { // the mirror's note of what the clear still has to delete
+            writes.push([k, v]);
+        }
+        setItem(k, v);
+    };
     sender.win.bwAssetClear.listen();
     await sender.win.bwAssetReport.clear();
     assert.deepEqual(writes.map(([k, v]) => [k, JSON.parse(v).type]), [['bw-asset-clear', 'clearing'], ['bw-asset-clear', 'cleared']]);

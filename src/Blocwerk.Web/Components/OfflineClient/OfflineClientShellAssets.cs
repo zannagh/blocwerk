@@ -47,6 +47,7 @@ public static class OfflineClientShellAssets
     /// </summary>
     public static readonly string[] CacheModules =
     [
+        "_content/Blocwerk.Shared.Ui/js/asset-mirror.js",
         "_content/Blocwerk.Shared.Ui/js/asset-ledger-idb.js",
         "_content/Blocwerk.Shared.Ui/js/asset-ledger.js",
         "_content/Blocwerk.Shared.Ui/js/asset-wipe.js",

@@ -22,11 +22,12 @@ internal static class SignedOutMarkup
     /// <summary>
     /// The scripts the page loads, by their static-asset labels (the paths under wwwroot; the cache modules are
     /// Blocwerk.Shared.Ui's, under <c>_content/</c>, since PR 3.7). Same order as BlocwerkApp: the ledger's IndexedDB
-    /// half before the ledger, the lock after the wipe.
+    /// half before the ledger, the lock after the wipe; the identity mirror, which both write, first.
     /// </summary>
     public static readonly string[] Scripts =
     [
         "js/deploy-drafts.js",
+        $"{SharedUi}js/asset-mirror.js",
         $"{SharedUi}js/asset-ledger-idb.js",
         $"{SharedUi}js/asset-ledger.js",
         $"{SharedUi}js/asset-wipe.js",
