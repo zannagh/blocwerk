@@ -48,7 +48,10 @@ public sealed class HealthOffWithoutPhoneTests
     public async Task ATablet_IsNotToldTheEffort_InTheListOrOnTheActivity()
     {
         using var w = await SessionHistoryWorld.CreateAsync();
-        w.Clock.Advance(DateTimeOffset.UtcNow.AddDays(-1) - w.Clock.GetUtcNow()); // The list ends at the real day.
+
+        // The list ends at the real day; at noon, as a climb over midnight is two activities.
+        var yesterdayNoon = new DateTimeOffset(DateTime.UtcNow.Date.AddHours(-12), TimeSpan.Zero);
+        w.Clock.Advance(yesterdayNoon - w.Clock.GetUtcNow());
         var id = await w.ClimbAsync();
         await w.Progression.UpdateActivityEffortAsync(id, 7);
         await w.Progression.UpdateActivityRatingAsync(id, 4);
