@@ -24,6 +24,7 @@ public interface IHealthTimeService
     /// back too.
     /// </summary>
     /// <returns>False when the caller has not opted in, so there is nothing to allow.</returns>
+    /// <exception cref="ApiKeySessionRestrictedException">A yes in a session signed in with an API key.</exception>
     Task<bool> SetRatingsCountAsync(bool enabled, CancellationToken ct = default);
 
     /// <summary>Stores a workout's times on one of the caller's activities. Sending the same again changes nothing.</summary>

@@ -1,11 +1,16 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.Activities;
+using Blocwerk.Core.Services.Health;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
@@ -83,6 +88,44 @@ public sealed class EffortStatisticsTests
         await w.Health().SetOptInAsync(true);
 
         Assert.Null((await w.Health().GetUseAsync())!.RatingsCountSince);
+    }
+
+    [Fact]
+    public async Task ASessionSignedInWithAnApiKey_CannotSayYes_ButCanTakeItBack()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var key = Substitute.For<IApiKeySessionContext>();
+        key.IsApiKeySession.Returns(true);
+        var program = new HealthTimeService(
+            w.Harness.DbContextFactory, MeProfileControllerTests.RealCurrentUser(w.Harness, w.Harness.Owner), w.Clock, apiKeySession: key);
+        await w.Health().SetOptInAsync(true);
+
+        await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => program.SetRatingsCountAsync(true));
+        Assert.Null((await w.Health().GetUseAsync())!.RatingsCountSince);
+
+        await w.Health().SetRatingsCountAsync(true);
+        Assert.True(await program.SetRatingsCountAsync(false));
+        Assert.Null((await w.Health().GetUseAsync())!.RatingsCountSince);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AfterAMerge_TheYesOfTheAccountThatStaysDecides(bool itsYes)
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var stays = await MeProfileControllerTests.AddUserAsync(w.Harness, "stays@test");
+        await w.Health().SetOptInAsync(true);
+        await w.Health().SetRatingsCountAsync(!itsYes);
+        await w.Health(stays).SetOptInAsync(true);
+        await w.Health(stays).SetRatingsCountAsync(itsYes);
+        await AddAsync(w, daysAgo: 1, minutes: 60, effort: 8, ActivityEffortSource.Health);
+
+        await new AccountMergeService(w.Harness.DbContextFactory, NullLogger<AccountMergeService>.Instance)
+            .MergeUsersAsync(w.Harness.Owner.Id, stays.Id);
+
+        var found = await Statistics(w, stays).GetAsync();
+        Assert.Equal((itsYes ? 1 : 0, 1, itsYes ? 0 : 1), (found.Rated, found.Activities, found.HealthRatingsLeftOut));
     }
 
     [Fact]

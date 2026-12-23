@@ -18,3 +18,7 @@
 .effort-statistics-question p {
     margin: 0 0 12px;
 }
+
+.effort-statistics-question a {
+    color: var(--accent);
+}

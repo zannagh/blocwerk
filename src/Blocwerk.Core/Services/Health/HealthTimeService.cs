@@ -18,14 +18,17 @@ public sealed partial class HealthTimeService : IHealthTimeService
     private readonly ICurrentUserService currentUser;
     private readonly TimeProvider clock;
     private readonly IKioskContext? kiosk;
+    private readonly IApiKeySessionContext? apiKeySession;
 
     public HealthTimeService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUser,
         TimeProvider? clock = null,
-        IKioskContext? kiosk = null)
+        IKioskContext? kiosk = null,
+        IApiKeySessionContext? apiKeySession = null)
     {
         this.kiosk = kiosk;
+        this.apiKeySession = apiKeySession;
         this.dbContextFactory = dbContextFactory;
         this.currentUser = currentUser;
         this.clock = clock ?? TimeProvider.System;
@@ -69,6 +72,12 @@ public sealed partial class HealthTimeService : IHealthTimeService
 
     public async Task<bool> SetRatingsCountAsync(bool enabled, CancellationToken ct = default)
     {
+        // The yes is the person's own, not a program's. Taking it back always works.
+        if (enabled)
+        {
+            ApiKeySessionGuard.EnsureNotApiKeySession(apiKeySession);
+        }
+
         var (db, userId) = await OpenAsync();
         await using (db)
         {

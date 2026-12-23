@@ -8,6 +8,7 @@
 @using Blocwerk.Core.Services.Health
 @inject IEffortStatisticsService Statistics
 @inject IHealthTimeService Health
+@inject IApiKeySessionContext ApiKeySession
 @inject ILogger<EffortStatisticsPane> Logger
 
 @if (failed)
@@ -26,9 +27,17 @@ else if (found is { Activities: > 0 } s && s.Rated + s.HealthRatingsLeftOut > 0)
                 <p>
                     @(s.HealthRatingsLeftOut == 1 ? "1 rating is" : $"{s.HealthRatingsLeftOut} ratings are") from Apple Health
                     and not counted. Count ratings from Apple Health here, future ones too? You can take that back under
-                    <a href="/profile?tab=account#apple-health">Profile &gt; Account</a>.
+                    <a href="/profile?tab=account#apple-health">Profile &gt; Account</a>. Lengths from workouts count in the
+                    load already.
                 </p>
-                <button type="button" class="btn-secondary" disabled="@saving" @onclick="CountAsync">Yes, count them</button>
+                @if (ApiKeySession.IsApiKeySession)
+                {
+                    <p>You are signed in with an API key. Please answer this in a browser where you signed in yourself.</p>
+                }
+                else
+                {
+                    <button type="button" class="btn-secondary" disabled="@saving" @onclick="CountAsync">Yes, count them</button>
+                }
                 @if (saveFailed)
                 {
                     <p class="field-error" role="alert">That was not saved. Please try again.</p>
