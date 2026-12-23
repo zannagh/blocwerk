@@ -46,8 +46,12 @@ window.bwViewport = (function () {
         // The new wall editor sizes its marks and handles in css from --mark-zoom, so its server has nothing to do after
         // a zoom. Written once the gesture rests, not per frame: with 800 holds that doubled the time of every frame.
         // The attribute is asked for each time: the same element shows the wall before and after editing.
+        const inBrowser = function () { return viewport.hasAttribute('data-zoom-in-browser'); };
+        // The zoom each side heard last: whoever takes over when the wall is opened for editing, or closed, may be behind.
+        const told = { css: 1, server: 1 };
         const notify = function () {
-            if (!viewport.hasAttribute('data-zoom-in-browser')) {
+            told[inBrowser() ? 'css' : 'server'] = zoom;
+            if (!inBrowser()) {
                 send();
                 return;
             }
@@ -118,6 +122,12 @@ window.bwViewport = (function () {
 
         return {
             getZoom: function () { return zoom; },
+            // After a render: tells the side now in charge of the marks the zoom, if the other one was told last.
+            catchUp: function () {
+                if (told[inBrowser() ? 'css' : 'server'] !== zoom) {
+                    notify();
+                }
+            },
             // Drop straight back to fit and re-assert touch-action. Used by the orientation
             // coordinator: a viewport left zoomed carries `touch-action: none`, and nothing
             // re-ran refreshTouchAction on a rotation — so after turning the phone the photo
@@ -221,7 +231,12 @@ window.bwViewport = (function () {
             // reports as an *unhandled circuit error* and tears the whole circuit down, which the
             // user sees as "something went wrong — Reload". If it is not a live element there is
             // nothing to attach to, so bail quietly.
-            if (!viewport || !viewport.style || viewport._bwModel) {
+            if (!viewport || !viewport.style) {
+                return;
+            }
+
+            if (viewport._bwModel) {
+                viewport._bwModel.catchUp();
                 return;
             }
 

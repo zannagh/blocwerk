@@ -122,8 +122,16 @@ test('the outline being edited and its handles stay thin', async ({ page, world 
 test('a dragged hold takes its marks along the whole way when zoomed in', async ({ page, world }) => {
     await openEditor(page, world);
     await pick(page, 'Select / Move (M)');
-    const id = await page.locator('.editing svg.hold-overlay').evaluate(s => [...s.querySelectorAll('.hold-missing-mark')]
-        .find(e => { const b = e.getBBox(); return b.x > 35 && b.x < 65 && b.y > 35 && b.y < 65; }).dataset.hold);
+    const id = await page.locator('.editing svg.hold-overlay').evaluate(s => [...s.querySelectorAll('.hold-missing-mark')].find(e => {
+        const b = e.getBBox();
+        if (b.x < 35 || b.x > 65 || b.y < 35 || b.y > 65) {
+            return false;
+        }
+
+        // Its middle is free: a press there meets this hold and not a neighbour lying over it.
+        const r = s.querySelector(`[data-hold="${e.dataset.hold}"]`).getBoundingClientRect();
+        return document.elementFromPoint(r.x + (r.width / 2), r.y + (r.height / 2))?.dataset.hold === e.dataset.hold;
+    }).dataset.hold);
     const shape = `[data-hold="${id}"]`, mark = `.hold-missing-mark${shape}`;
     await zoomOn(page, shape, 6);
     await page.locator(`.editing ${shape}`).first().click({ force: true });     // selected first, so the press moves nothing else
@@ -148,4 +156,31 @@ test('a dragged hold takes its marks along the whole way when zoomed in', async 
         return g.ownerSVGElement.getScreenCTM().a;
     });
     near((await look(page, badge)).x - before.x, way, 1);
+});
+
+test('a zoom made while viewing is known when the same photo is opened for editing, and back', async ({ page, world }) => {
+    // Without panels the wall page shows one element for both and only turns the editing on. That is done by hand here:
+    // the attribute goes and comes back, and setupScroll runs as after every render.
+    const sent = await openEditor(page, world);
+    await zoomOn(page, '.hold-missing-mark', 1);
+    const fit = await look(page, '.hold-missing-mark');
+    const viewport = page.locator('.editing .photo-viewport');
+    const flip = editing => viewport.evaluate((v, on) => {
+        v.toggleAttribute('data-zoom-in-browser', on);
+        window.bwViewport.setupScroll(v, null);
+    }, editing);
+    sent.length = 0;
+
+    await flip(false);
+    await zoomOn(page, '.hold-missing-mark', 6);
+    expect(sent.join()).toContain('SetZoomFromJs');
+    near((await look(page, '.hold-missing-mark')).w, fit.w * 6, 3);       // nobody has told the css yet
+    await flip(true);
+    await expect(async () => near((await look(page, '.hold-missing-mark')).w, fit.w, 0.8)).toPass({ timeout: 3000 });
+
+    await zoomOn(page, '.hold-missing-mark', 3);
+    sent.length = 0;
+    await flip(false);
+    await expect.poll(() => sent.join()).toContain('SetZoomFromJs');
+    await flip(true);
 });

@@ -149,7 +149,13 @@ window.bwWallDark = (function () {
 
         const layer = { canvas: canvas, photo: photo, viewport: photo.parentElement, svg: photo.querySelector('svg.hold-overlay'), lit: null, frame: 0, stale: false };
         layers.set(canvas, layer);
-        layer.onView = function () { draw(layer); };
+        layer.onView = function () {
+            if (canvas.isConnected) {
+                draw(layer);
+            } else {
+                detach(layer);
+            }
+        };
         layer.viewport.addEventListener('scroll', layer.onView, { passive: true });
         layer.sizes = new ResizeObserver(layer.onView);
         layer.sizes.observe(photo);

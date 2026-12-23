@@ -17,7 +17,7 @@ public sealed class NewWallEditorWalls
     /// <summary>The environment variable.</summary>
     public const string EnvironmentVariable = "BLOCWERK__NEWEDITORWALLS";
 
-    /// <summary>The entry that stands for every wall, and for the editors that belong to no wall.</summary>
+    /// <summary>The entry that stands for every wall, and for the editor of training labels, which belongs to no wall.</summary>
     public const string All = "all";
 
     private readonly bool all;
@@ -67,7 +67,7 @@ public sealed class NewWallEditorWalls
     }
 
     /// <summary>Whether this wall's editor has the new face.</summary>
-    /// <param name="wallId">The wall; null for an editor that belongs to no wall (training labels), which follows <c>all</c> only.</param>
+    /// <param name="wallId">The id the editor works under: a wall's, or a training project's, which only <c>all</c> covers. Null like the latter.</param>
     /// <returns>True for the new face.</returns>
     public bool Has(Guid? wallId) => all || (wallId is { } id && walls.Contains(id));
 }
