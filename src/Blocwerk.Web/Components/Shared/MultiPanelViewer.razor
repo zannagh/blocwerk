@@ -25,7 +25,7 @@ else
 {
     <div class="panel-viewer @(_heatOn && _showCounts ? "heat-counts" : null)">
         @* Zoom geometry is owned by JS via `--zoom` (wwwroot/js/viewport.js). *@
-        <div class="photo-viewport photo-section" @ref="_viewportRef" data-bw-panel="@($"{_panel.Col},{_panel.Row}")">
+        <div class="photo-viewport photo-section" @ref="_viewportRef" data-bw-panel-place="@($"{_panel.Col},{_panel.Row}")">
             @* data-lens-overlay (boulder detail only) makes the long-press magnifier bake the
                marked-hold overlay into the lens; omitted in the wall view. *@
             <div class="photo-editor" data-lens-overlay="@(LensOverlay ? "true" : null)">
