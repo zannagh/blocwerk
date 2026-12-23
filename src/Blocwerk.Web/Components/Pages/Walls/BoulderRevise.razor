@@ -31,11 +31,11 @@
         <p class="error-msg">This boulder no longer exists.</p>
         <a href="/walls/@WallId" class="back-link back-link-keep">&larr; Back to wall</a>
     }
-    else if (_boulder == null || _wall == null)
+    else if (_boulder == null || _wall == null || !(FormFilled || _notAllowed))
     {
         <p class="loading">Loading...</p>
     }
-    else if (!_isCreator && !_isAdmin && !_isSetter)
+    else if (_notAllowed)
     {
         <p class="error-msg">Only the creator, a setter, or a wall admin can edit this boulder.</p>
     }
@@ -279,6 +279,9 @@
     private bool _isAdmin;
     private bool _isSetter;
     private bool _notFound;
+
+    // Neither the creator, nor a setter, nor an admin: known only once all three are read.
+    private bool _notAllowed;
     private bool _isDraft;
     private int? _referenceGeneration;
 
@@ -399,7 +402,7 @@
         DisarmDeployFlush();
         _wall = null;
         _boulder = null;
-        _notFound = false;
+        _notFound = _notAllowed = false;
         _isCreator = _isAdmin = _isSetter = false;
         _displayHolds = [];
         _pickerHolds = [];
@@ -455,7 +458,8 @@
         _isAdmin = (await Standings.OfAsync(_wall, user.Id)).IsAdmin;
         // A setter (or co-setter) of this boulder may revise it too — same rule the server enforces.
         _isSetter = _boulder.Setters.Any(s => s.UserId == user.Id);
-        if (!_isCreator && !_isAdmin && !_isSetter)
+        _notAllowed = !_isCreator && !_isAdmin && !_isSetter;
+        if (_notAllowed)
         {
             return;
         }
