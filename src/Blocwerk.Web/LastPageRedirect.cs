@@ -15,7 +15,10 @@ namespace Blocwerk.Web;
 /// </remarks>
 public static partial class LastPageRedirect
 {
-    private const string Id = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+    // An id (8-4-4-4-12), put together without counts in braces: a constant with braces reads as a route with parameters.
+    private const string Hex = "[0-9a-fA-F]";
+    private const string Hex4 = Hex + Hex + Hex + Hex;
+    private const string Id = Hex4 + Hex4 + "-" + Hex4 + "-" + Hex4 + "-" + Hex4 + "-" + Hex4 + Hex4 + Hex4;
 
     private static readonly HashSet<string> QueryKeys = new(StringComparer.OrdinalIgnoreCase)
     {
