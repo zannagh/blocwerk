@@ -19,9 +19,11 @@
     </p>
 
     <div class="apikey-docs-toggle">
-        <button type="button" class="apikey-btn" @onclick="() => showDocs = !showDocs">
-            @(showDocs ? "Hide documentation" : "Documentation")
-        </button>
+        <UntilLive>
+            <button type="button" class="apikey-btn" @onclick="() => showDocs = !showDocs">
+                @(showDocs ? "Hide documentation" : "Documentation")
+            </button>
+        </UntilLive>
     </div>
 
     @if (showDocs)
@@ -52,7 +54,8 @@
         <div class="error-msg">@error</div>
     }
 
-    <section class="apikey-create">
+    @* data-bw-carry: what is entered before the page is live is kept (early-fields.js), over the defaults that come with the keys. *@
+    <section class="apikey-create" data-bw-carry="new-key" data-bw-carry-ready="@(RendererInfo.IsInteractive && keys is not null)">
         <h2>Create a key</h2>
         <div class="form-group">
             <label for="apikey-name">Name</label>
@@ -98,10 +101,12 @@
         }
         else
         {
-            @foreach (var key in keys)
-            {
-                <ApiKeyRow @key="key.Id" Key="key" Busy="busy" OnRevoke="Revoke" ShowLogging="true" OnLoggingChanged="SetLogging" />
-            }
+            <UntilLive>
+                @foreach (var key in keys)
+                {
+                    <ApiKeyRow @key="key.Id" Key="key" Busy="busy" OnRevoke="Revoke" ShowLogging="true" OnLoggingChanged="SetLogging" />
+                }
+            </UntilLive>
         }
     </section>
 </div>

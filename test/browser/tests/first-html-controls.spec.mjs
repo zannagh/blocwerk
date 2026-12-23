@@ -11,6 +11,7 @@ const ANSWERED = [
     '.attempt-section select', // the laps, read by the logging buttons and carried over
     '.comment-input', // carried over, read by its button
     '.boulder-focus-tool', // boulder-focus.js alone
+    '[data-bw-carry] input', // carried over: early-fields.js, early-forms.spec.mjs
 ].join(', ');
 
 const unanswered = page => page.locator('.content').evaluate((content, answered) => {
@@ -24,7 +25,7 @@ const unanswered = page => page.locator('.content').evaluate((content, answered)
 const boulder = (wall, id) => `/walls/${wall}/boulders/${id}`;
 const inGym = (world, rest) => `/gyms/${world.gym.id}/${rest}`;
 const pages = {
-    alice: ({ walls }) => [boulder(walls.alpha.id, walls.alpha.boulder)],
+    alice: ({ walls }) => ['/walls', '/gyms', '/settings/api-keys', boulder(walls.alpha.id, walls.alpha.boulder)],
     erin: ({ social }) => [boulder(social.wallId, social.live), boulder(social.wallId, social.draft), boulder(social.wallId, social.archived)],
     carol: ({ walls }) => ['/activity', boulder(walls.alpha.id, walls.alpha.boulder)],
     noor: ({ walls }) => [boulder(walls.compare.id, '0b1d0000-0000-4000-8000-00000000f402')],
@@ -105,5 +106,13 @@ for (const colorScheme of ['light', 'dark']) {
             }
         }
         await expectLook(page, '/session/past');
+    });
+
+    test(`the pages before the sign-in look as ever for half a second too, then dim (${colorScheme})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        for (const url of ['/signup', '/forgot-password', '/reset-password']) {
+            await expectLook(page, url);
+            await expect(page.locator('.until-live button'), url).toHaveCount(1);
+        }
     });
 }

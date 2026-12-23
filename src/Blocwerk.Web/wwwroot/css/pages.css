@@ -2527,7 +2527,7 @@ html.bw-compact {
     cursor: pointer;
 }
 
-.apikey-btn:disabled { opacity: 0.5; cursor: default; }
+.apikey-btn[disabled] { opacity: 0.5; cursor: default; }
 .apikey-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .apikey-btn.danger { background: var(--danger, #c62828); border-color: var(--danger, #c62828); color: #fff; }
 .apikey-empty { font-size: 0.85rem; color: var(--text-secondary); }

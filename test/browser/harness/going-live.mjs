@@ -27,7 +27,8 @@ export async function openFirstHtml(page, url) {
             window.__sent.push({ kind, ...payload });
             return enqueue.apply(this, arguments);
         };
-        window.__first = document.querySelector('.content button');
+        window.__control = () => document.querySelector('.content button') ?? document.querySelector('.content input, .oauth-container button');
+        window.__first = window.__control();
         window.__clicked = [];
         document.addEventListener('click', event => window.__clicked.push(event.target.tagName), true);
     });
@@ -36,7 +37,7 @@ export async function openFirstHtml(page, url) {
 export const sent = page => page.evaluate(() => window.__sent);
 export const goLive = async page => {
     await page.evaluate(() => window.__open());
-    await page.waitForFunction(() => !window.__first.isConnected && document.querySelector('.content button') !== null);
+    await page.waitForFunction(() => !window.__first.isConnected && window.__control() !== null);
 };
 
 // Every running animation of what waits for the live page (off-dims, off-hides, off-shows), held at `ms` after it began.
