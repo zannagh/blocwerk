@@ -13,16 +13,14 @@ public partial class WallPhotoEditor
 {
     /// <summary>
     /// Saves the pending batch through the same latch as "Save Changes" / Ctrl+S, in the scope
-    /// <see cref="EditorFlushPolicy.WallFlush"/> sets. A manual alignment in progress is NOT confirmed on the user's
-    /// behalf: "Confirm &amp; Update Wall" re-projects the whole wall, so it is reported as not saved.
+    /// <see cref="EditorFlushPolicy.WallFlush"/> sets.
     /// </summary>
     public async Task<WallFlushResult> FlushForDeployAsync()
     {
-        var action = EditorFlushPolicy.WallEditor(
-            ManualAlignment, _hasPendingAlignmentWork, CanEdit, _pendingChanges > 0 || _alignmentChangedIds.Count > 0, _isSavingBatch);
+        var action = EditorFlushPolicy.WallEditor(CanEdit, _pendingChanges > 0, _isSavingBatch);
         if (action != EditFlushAction.SaveOnServer)
         {
-            return WallFlushResult.Plain(action == EditFlushAction.CannotKeep ? EditFlushOutcome.NotSaved : EditFlushOutcome.NothingToSave);
+            return WallFlushResult.Plain(EditFlushOutcome.NothingToSave);
         }
 
         var everything = EditorFlushPolicy.WallFlush == WallFlushScope.Everything;
@@ -45,7 +43,7 @@ public partial class WallPhotoEditor
     /// <summary>What the flush reports once its save returned, from what is still pending in <paramref name="scope"/>.</summary>
     private EditFlushOutcome OutcomeAfterFlushSave(WallFlushScope scope) =>
         EditorFlushPolicy.WallEditorAfterSave(
-            _addedHolds.Count, _updatedHoldIds.Count, _alignmentChangedIds.Count, _deletedHoldIds.Count, _markChangedHoldIds.Count, scope);
+            _addedHolds.Count, _updatedHoldIds.Count, _deletedHoldIds.Count, _markChangedHoldIds.Count, scope);
 
     /// <summary>
     /// Re-drafts deletions and "Mark as changed" decisions kept on the device by an adds-and-moves-only flush, for the

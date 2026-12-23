@@ -41,9 +41,9 @@ public readonly record struct WallViewPreference(
     /// about reopening an editor says "I meant to keep deleting".
     /// </para>
     /// <para>
-    /// Contextual ones (<see cref="HoldTouchupTool.Merge"/>, <see cref="HoldTouchupTool.MakeActual"/>,
-    /// <see cref="HoldTouchupTool.JoinVirtual"/>): they only mean anything mid staged-update, so on an
-    /// ordinary wall they would restore a tool whose option row has nothing to say.
+    /// Contextual ones (<see cref="HoldTouchupTool.MakeActual"/>, <see cref="HoldTouchupTool.JoinVirtual"/>):
+    /// they only mean anything on a wall with virtual holds, so on an ordinary wall they would restore a
+    /// tool whose option row has nothing to say.
     /// </para>
     /// Anything outside this set simply falls back to the editor's own default.
     /// </summary>

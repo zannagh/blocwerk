@@ -41,7 +41,7 @@ public partial class WallPhotoEditor
     [Inject]
     private ILogger<WallPhotoEditor> MergeSplitLogger { get; set; } = default!;
 
-    private bool MergeSplitAvailable => HoldToolsAvailable && !IsStaging && !ManualAlignment && OnHoldsRestructured.HasDelegate;
+    private bool MergeSplitAvailable => HoldToolsAvailable && OnHoldsRestructured.HasDelegate;
 
     private ToolbarItem MergeHoldsItem => new()
     {

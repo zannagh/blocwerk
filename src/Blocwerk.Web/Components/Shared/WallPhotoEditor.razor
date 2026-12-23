@@ -5,12 +5,6 @@
 @implements IDisposable
 @implements IAsyncDisposable
 @using Blocwerk.Core.Detection.Outlines
-@using Microsoft.AspNetCore.Components.Routing
-
-@* Warn before navigating away with unsaved manual-alignment drag work: all of it lives in
-   client state until "Confirm & Update Wall", so an internal nav or a full page leave would
-   silently discard it. *@
-<NavigationLock ConfirmExternalNavigation="_hasPendingAlignmentWork" OnBeforeInternalNavigation="OnBeforeNavigateAway" />
 
 @* The toolbar and its contextual row are one component now (UnifiedToolbar). The row used to be
    fifteen .option-bar blocks in .editor-bottom whose height changed per tool, so the image resized
@@ -40,7 +34,7 @@
     @* Moving a HOLD never comes through here: wall-hold-drag.js runs that drag in the browser and
        calls CommitHoldMove once on release, and the Shape tool's points, eraser and brush run in
        wall-shape-drag.js the same way (CommitShapeEdit). The pointer events below serve the handle drags (border,
-       alignment, tilt), which are few elements and stay on the server. The move listener
+       tilt), which are few elements and stay on the server. The move listener
        exists only while one of those is running, so a pointer merely crossing the overlay sends
        nothing; each event used to cost a round-trip and a re-render of every hold. *@
     <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none"
@@ -92,21 +86,6 @@
             var isFoot = hold.Category == HoldCategory.Foot;
             var fillColor = GetHoldFillColor(hold, isSelected || isShapeEditing || isNaming);
             var strokeColor = (isSelected || isShapeEditing || isNaming) ? "#ffffff" : GetHoldStrokeColor(hold);
-            if (ManualAlignment && !(isSelected || isShapeEditing || isNaming))
-            {
-                strokeColor = ManualStroke(hold);
-            }
-            else if (IsStaging && !(isSelected || isShapeEditing || isNaming))
-            {
-                strokeColor = IsStagedHold(hold) ? "#33dd66" : "#ff9933";
-            }
-            var isPendingMergeHold = _pendingMerge is { } pending
-                && (pending.stagedId == hold.Id || pending.liveId == hold.Id);
-            var isMergePick = _mode == HoldTouchupTool.Merge && (_mergeFirstPickId == hold.Id || isPendingMergeHold);
-            if (isMergePick)
-            {
-                strokeColor = "#ffd700";
-            }
             var isMakeActualPick = _mode == HoldTouchupTool.MakeActual &&
                 (_makeActualVirtualId == hold.Id || _makeActualTargetId == hold.Id);
             if (isMakeActualPick)
@@ -134,21 +113,13 @@
             {
                 strokeColor = "#ff8a3d";
             }
-            var sw = (isSelected || isShapeEditing || isNaming) ? "0.4" : (IsStaging ? "0.45" : "0.25");
+            var sw = (isSelected || isShapeEditing || isNaming) ? "0.4" : "0.25";
             if (isShapeEditing)
             {
                 // Thin with the zoom like the handles: at 12x a fixed 0.4 is a band ~30px wide that hides the edge being edited.
                 sw = F(Math.Max(0.4 * HandleScale, 0.04));
             }
             var dash = "";
-            if (ManualAlignment && !(isSelected || isShapeEditing || isNaming))
-            {
-                dash = _alignedHoldIds.Contains(hold.Id) ? "" : "0.5 0.35";
-            }
-            else if (IsStaging && !(isSelected || isShapeEditing || isNaming))
-            {
-                dash = IsStagedHold(hold) ? "0.6 0.3" : "0.3 0.3";
-            }
             if (hold.IsVirtual && !(isSelected || isShapeEditing || isNaming) && !isMakeActualPick && !isMarkUnchangedPick
                 && !isMarkChangedPick && !isJoinSurvivor && !isJoinDuplicate)
             {
@@ -201,15 +172,14 @@
             }
 
             @* Changed-holds overlay: a distinct badge ring on holds the reviewer has marked as changed
-               (the same set that flags boulders for review on confirm). Geometry drift is deliberately
+               (the same set that flags boulders for review on save). Geometry drift is deliberately
                NOT used — on a large wall re-shot from a slightly different spot, drift is mostly parallax
-               and would flag almost everything. Layered over the manual stroke, pointer-events off, and
+               and would flag almost everything. Layered over the hold's own stroke, pointer-events off, and
                only while "Show changes" is on. A hold that first appeared in the CURRENT generation is
                excluded: it has no previous state on the wall, so there is nothing to compare it against
                and nothing for the reviewer to decide — "changed" is only a question for a hold that was
                already there. *@
-            @if (_showChanges && !IsNewThisGeneration(hold)
-                 && (ManualAlignment ? _changedHoldIds.Contains(hold.Id) : (ChangeReview && hold.NeedsReview)))
+            @if (_showChanges && !IsNewThisGeneration(hold) && ChangeReview && hold.NeedsReview)
             {
                 <g pointer-events="none" data-hold="@hold.Id">
                     <circle cx="@F(hold.X * 100)" cy="@F(hold.Y * 100)" r="@F(r + 1.3)"
@@ -282,39 +252,6 @@
                               RadiusPx="shapeStrokeRadiusPx" Subtract="shapeBrushSubtract" />
         }
 
-        @if (CanEdit && IsStaging && !ManualAlignment && Holds.Any(IsLiveHold))
-        {
-            var (cx, cy) = LiveCentroid();
-            var arm = 0.12;
-            var hxR = cx + arm;
-            var hyT = cy - arm;
-            <circle cx="@F(cx * 100)" cy="@F(cy * 100)" r="3.0" fill="none" stroke="#4aa8ff" stroke-width="@F(0.3 * HandleScale)" stroke-dasharray="0.8 0.4" style="pointer-events: none" opacity="0.7" />
-            <line x1="@F(cx * 100)" y1="@F(cy * 100)" x2="@F(hxR * 100)" y2="@F(cy * 100)" stroke="#ff4d4d" stroke-width="@F(0.35 * HandleScale)" style="pointer-events: none" opacity="0.8" />
-            <line x1="@F(cx * 100)" y1="@F(cy * 100)" x2="@F(cx * 100)" y2="@F(hyT * 100)" stroke="#3ddc84" stroke-width="@F(0.35 * HandleScale)" style="pointer-events: none" opacity="0.8" />
-            <circle cx="@F(hxR * 100)" cy="@F(cy * 100)" r="@F(1.6 * HandleScale)" fill="#ff4d4d" stroke="#fff" stroke-width="@F(0.3 * HandleScale)"
-                    style="cursor: ns-resize"
-                    @onmousedown="(e) => StartAlignDrag(e, AlignHandle.TiltX)" @onmousedown:stopPropagation="true" @onclick:stopPropagation="true" />
-            <circle cx="@F(cx * 100)" cy="@F(hyT * 100)" r="@F(1.6 * HandleScale)" fill="#3ddc84" stroke="#fff" stroke-width="@F(0.3 * HandleScale)"
-                    style="cursor: ew-resize"
-                    @onmousedown="(e) => StartAlignDrag(e, AlignHandle.TiltY)" @onmousedown:stopPropagation="true" @onclick:stopPropagation="true" />
-            var zr = 3.0 / 100.0;
-            var zhx = cx + zr * 0.7071;
-            var zhy = cy - zr * 0.7071;
-            <circle cx="@F(zhx * 100)" cy="@F(zhy * 100)" r="@F(1.3 * HandleScale)" fill="#4aa8ff" stroke="#fff" stroke-width="@F(0.3 * HandleScale)"
-                    style="cursor: grab"
-                    @onmousedown="(e) => StartAlignDrag(e, AlignHandle.RotateZ)" @onmousedown:stopPropagation="true" @onclick:stopPropagation="true" />
-            var shx = cx + zr * 0.7071;
-            var shy = cy + zr * 0.7071;
-            var sHalf = 0.012 * HandleScale;
-            <rect x="@F((shx - sHalf) * 100)" y="@F((shy - sHalf) * 100)" width="@F(2.4 * HandleScale)" height="@F(2.4 * HandleScale)"
-                  fill="#f5a623" stroke="#fff" stroke-width="@F(0.3 * HandleScale)"
-                  style="cursor: nwse-resize"
-                  @onmousedown="(e) => StartAlignDrag(e, AlignHandle.Scale)" @onmousedown:stopPropagation="true" @onclick:stopPropagation="true" />
-            <circle cx="@F(cx * 100)" cy="@F(cy * 100)" r="@F(2.2 * HandleScale)" fill="rgba(255,215,0,0.85)" stroke="#000" stroke-width="@F(0.3 * HandleScale)"
-                    style="cursor: move"
-                    @onmousedown="(e) => StartAlignDrag(e, AlignHandle.Translate)" @onmousedown:stopPropagation="true" @onclick:stopPropagation="true" />
-        }
-
         @if (CanEdit && _mode == HoldTouchupTool.ShapeTilt && _shapeTiltHoldId.HasValue)
         {
             var th = Holds.FirstOrDefault(h => h.Id == _shapeTiltHoldId);
@@ -342,49 +279,15 @@
 
 @* Mode-specific contextual controls — kept BELOW the viewport so the image
    never shifts under the cursor when a tool's options appear or change. *@
-@* What is left down here is WALL-LIFECYCLE state, not tool state: these bars appear and disappear
-   with staging / manual alignment / change review, never when you switch tool, so they cannot make
-   the image jump under the cursor. Everything that DID depend on the tool now lives in the
-   toolbar's fixed-height row. *@
+@* What is left down here is the save bar, not tool state: it appears with the first pending change and
+   never when you switch tool, so it cannot make the image jump under the cursor. Everything that DID
+   depend on the tool now lives in the toolbar's fixed-height row. *@
 <div class="editor-bottom">
-    @if (CanEdit && IsStaging && !string.IsNullOrEmpty(_autoAlignMsg))
-    {
-        <div class="option-bar">
-            <span class="option-hint">@_autoAlignMsg</span>
-        </div>
-    }
-    @if (CanEdit && ManualAlignment)
-    {
-        <div class="option-bar">
-            <span class="option-hint">Drag each hold onto its new position, then <strong>Confirm hold</strong>. @_alignedHoldIds.Count/@Holds.Count confirmed.</span>
-            <span class="option-hint legend-dot"><span class="legend-swatch" style="background:var(--status-review);"></span> moved vs last photo</span>
-        </div>
-    }
-    @if (CanEdit && IsStaging && !ManualAlignment && Holds.Any(IsLiveHold))
-    {
-        <div class="option-bar">
-            <span class="option-hint">Align the <strong>old</strong> overlay: <strong style="color:#ffd700">yellow</strong> = move, <strong style="color:#ff4d4d">red</strong> = X tilt, <strong style="color:#3ddc84">green</strong> = Y tilt, <strong style="color:#4aa8ff">blue</strong> = spin (Z), <strong style="color:#f5a623">orange</strong> = scale.</span>
-        </div>
-    }
-    @if (CanEdit && ManualAlignment)
-    {
-        <div class="batch-bar">
-            <button class="batch-save" @onclick="ConfirmManualAlignment">Confirm &amp; Update Wall</button>
-            <button class="batch-discard" @onclick="DiscardManualAlignment">Discard</button>
-        </div>
-    }
-    else if (CanEdit && (_pendingChanges > 0 || _alignmentChangedIds.Count > 0))
+    @if (CanEdit && _pendingChanges > 0)
     {
         <div class="batch-bar">
             <button class="batch-save" @onclick="SaveChanges" disabled="@_isSavingBatch">
-                @if (_pendingChanges > 0)
-                {
-                    @($"Save Changes ({_pendingChanges})")
-                }
-                else
-                {
-                    @("Save Alignment")
-                }
+                @($"Save Changes ({_pendingChanges})")
             </button>
             <button class="batch-discard" @onclick="DiscardChanges">Discard</button>
         </div>
@@ -464,7 +367,7 @@
                     new ToolbarItem
                     {
                         Id = "show-changes", Kind = ToolbarItemKind.Toggle, Label = "Highlight holds marked changed",
-                        Icon = IconChanges, Visible = () => CanEdit && (ManualAlignment || ChangeReview),
+                        Icon = IconChanges, Visible = () => CanEdit && ChangeReview,
                         IsOn = () => _showChanges, Badge = () => ChangedBadge,
                         OnInvoke = EventCallback.Factory.Create(this, ToggleShowChanges),
                     },
@@ -506,11 +409,10 @@
                 Id = "lifecycle",
                 Items =
                 [
-                    new ToolbarItem { Id = "merge", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.Merge, Label = "Merge a new hold into the matching old one", ShortcutKey = "G", Icon = IconMerge, Visible = () => HoldToolsAvailable && IsStaging && !ManualAlignment, Row = RowMerge },
-                    new ToolbarItem { Id = "make-actual", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MakeActual, Label = "Make a virtual hold actual", ShortcutKey = "K", Icon = IconMakeActual, Visible = () => WallHoldToolsAvailable && !IsStaging, Row = RowMakeActual },
-                    new ToolbarItem { Id = "join-virtual", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.JoinVirtual, Label = "Join duplicate virtual holds", ShortcutKey = "J", Icon = IconJoinVirtual, Visible = () => WallHoldToolsAvailable && !IsStaging, Row = RowJoinVirtual },
+                    new ToolbarItem { Id = "make-actual", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MakeActual, Label = "Make a virtual hold actual", ShortcutKey = "K", Icon = IconMakeActual, Visible = () => WallHoldToolsAvailable, Row = RowMakeActual },
+                    new ToolbarItem { Id = "join-virtual", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.JoinVirtual, Label = "Join duplicate virtual holds", ShortcutKey = "J", Icon = IconJoinVirtual, Visible = () => WallHoldToolsAvailable, Row = RowJoinVirtual },
                     new ToolbarItem { Id = "mark-unchanged", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MarkUnchanged, Label = "Mark a hold unchanged", ShortcutKey = "C", Icon = IconMarkUnchanged, Visible = () => WallHoldToolsAvailable, Row = RowMarkUnchanged },
-                    new ToolbarItem { Id = "mark-changed", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MarkChanged, Label = "Mark a hold changed", ShortcutKey = "X", Icon = IconMarkChanged, Visible = () => WallHoldToolsAvailable && !IsStaging, Row = RowMarkChanged },
+                    new ToolbarItem { Id = "mark-changed", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MarkChanged, Label = "Mark a hold changed", ShortcutKey = "X", Icon = IconMarkChanged, Visible = () => WallHoldToolsAvailable, Row = RowMarkChanged },
                     MergeHoldsItem,
                     SplitHoldItem,
                 ],
@@ -530,31 +432,10 @@
                     },
                     new ToolbarItem
                     {
-                        Id = "auto-align", Kind = ToolbarItemKind.Command, Label = "Auto-align the overlay holds to the new photo",
-                        Icon = IconAutoAlign, Visible = () => HoldToolsAvailable && IsStaging,
-                        Enabled = () => !_autoAligning,
-                        OnInvoke = EventCallback.Factory.Create(this, OnAutoAlignClick),
-                    },
-                    new ToolbarItem
-                    {
                         Id = "link-panels", Kind = ToolbarItemKind.Command, Label = "Link the same hold across panels",
                         Icon = IconLinkPanels,
                         Visible = () => HoldToolsAvailable && HasMultiplePanels && OnLinkPanels.HasDelegate,
                         OnInvoke = EventCallback.Factory.Create(this, () => OnLinkPanels.InvokeAsync()),
-                    },
-                    // Bulk verdicts. They existed only inside the manual-alignment option bar, so they
-                    // were reachable only once a hold was selected; as commands they are always at hand.
-                    new ToolbarItem
-                    {
-                        Id = "mark-all-changed", Kind = ToolbarItemKind.Command, Label = "Wall completely reset — mark every hold changed",
-                        Icon = IconAllChanged, Danger = true, Visible = () => CanEdit && ManualAlignment,
-                        OnInvoke = EventCallback.Factory.Create(this, MarkAllChanged),
-                    },
-                    new ToolbarItem
-                    {
-                        Id = "mark-all-unchanged", Kind = ToolbarItemKind.Command, Label = "Mark every hold unchanged",
-                        Icon = IconAllUnchanged, Visible = () => CanEdit && ManualAlignment,
-                        OnInvoke = EventCallback.Factory.Create(this, MarkAllUnchanged),
                     },
                 ],
             },
@@ -573,7 +454,7 @@
     {
         get
         {
-            var count = ManualAlignment ? ChangedCount : ReviewChangedCount;
+            var count = ReviewChangedCount;
             return count > 0 ? count.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
         }
     }
@@ -590,7 +471,7 @@
     </text>;
 
     private RenderFragment RowIdle => @<div class="option-bar">
-        @if (CanEdit && ChangeReview && !ManualAlignment)
+        @if (CanEdit && ChangeReview)
         {
             @ChangeReviewHint
         }
@@ -784,8 +665,8 @@
 
     /// <summary>
     /// "Reset shape to circle" for a hold drawn from an outline, in the options of the tools that select
-    /// one hold (Move and Shape). Not offered where a save cannot erase an outline: the staged editors and
-    /// the shape review's adjust overlay, which hands an outline back.
+    /// one hold (Move and Shape). Not offered where a save cannot erase an outline: the shape review's
+    /// adjust overlay, which hands an outline back.
     /// </summary>
     private RenderFragment ResetToCircleButton(Hold hold) => @<text>
         @if (CanResetToCircle && HoldGeometryEdits.HasOutline(hold))
@@ -863,14 +744,7 @@
             @ResetToCircleButton(sel)
             @StackControls(sel)
             <button class="opt-btn danger" @onclick="DeleteSelected">Del</button>
-            @if (ManualAlignment)
-            {
-                <label class="cb-label" title="Leave checked if this physical hold did not change. Uncheck if it moved/changed so boulders using it get flagged for review.">
-                    <input type="checkbox" checked="@(!_changedHoldIds.Contains(sel.Id))" @onchange="() => ToggleHoldChanged(sel.Id)" /> Hold did not change
-                </label>
-                <button class="opt-btn active" @onclick="() => ConfirmHoldAligned(sel.Id)">@(_alignedHoldIds.Contains(sel.Id) ? "Confirmed ✓" : "Confirm hold")</button>
-            }
-            else if (ChangeReview)
+            @if (ChangeReview)
             {
                 @if (_pendingChanges > 0)
                 {
@@ -887,7 +761,7 @@
                             @onclick="() => MarkSelectedModified(sel.Id)">Mark changed</button>
                 }
             }
-            else if (!IsStaging)
+            else
             {
                 @* Moving or resizing no longer implies the physical hold changed, so this is the
                    only thing that says so — and it has to be reachable in the same breath as the
@@ -956,26 +830,6 @@
         }
     </div>;
 
-    private RenderFragment RowMerge => @<div class="option-bar">
-        @if (_pendingMerge.HasValue)
-        {
-            var staged = Holds.FirstOrDefault(h => h.Id == _pendingMerge.Value.stagedId);
-            var live = Holds.FirstOrDefault(h => h.Id == _pendingMerge.Value.liveId);
-            <span class="option-hint">Merge new <strong>@(staged?.Name ?? "hold")</strong> into old <strong>@(live?.Name ?? "hold")</strong>? Boulders using the old hold will be flagged for review.</span>
-            <button class="opt-btn active" @onclick="ConfirmMerge">Confirm merge</button>
-            <button class="opt-btn" @onclick="CancelMerge">Cancel</button>
-        }
-        else if (_mergeFirstPickId.HasValue)
-        {
-            <span class="option-hint">Now click the matching hold of the other generation.</span>
-            <button class="opt-btn" @onclick="CancelMerge">Cancel</button>
-        }
-        else
-        {
-            <span class="option-hint">Click a hold. If a hold of the other generation lies underneath, merge will be offered immediately; otherwise click a second hold to pair them.</span>
-        }
-    </div>;
-
     private RenderFragment RowMakeActual => @<div class="option-bar">
         <HoldActionPrompt Compact="true" What="@($"Tap a virtual (dotted) hold. {HoldActionOutcomes.MakeActualWhat}")"
                           Outcome="MakeActualOutcome"
@@ -1004,15 +858,8 @@
     private RenderFragment RowMarkUnchanged => @<div class="option-bar">
         <HoldActionPrompt Compact="true" What="@($"Tap a hold. {HoldActionOutcomes.MarkUnchangedWhat}")"
                           Outcome="MarkUnchangedOutcome" ConfirmLabel="Restore its boulders"
-                          OnConfirm="@(() => RestoreUnchangedBoulders(_markUnchangedHoldId!.Value))" OnCancel="() => _markUnchangedHoldId = null">
-            @if (ManualAlignment && _markUnchangedHoldId is { } uid && _manualBaseline.ContainsKey(uid))
-            {
-                <button class="opt-btn active"
-                        title="Snap this staged hold back to its previous-generation position and clear its changed flag, so confirming won't flag its boulders."
-                        @onclick="() => ResetHoldToUnchanged(uid)">Reset — didn't move</button>
-            }
-        </HoldActionPrompt>
-        @if (_markUnchangedHoldId is null && ChangeReview && !ManualAlignment)
+                          OnConfirm="@(() => RestoreUnchangedBoulders(_markUnchangedHoldId!.Value))" OnCancel="() => _markUnchangedHoldId = null" />
+        @if (_markUnchangedHoldId is null && ChangeReview)
         {
             <span class="option-hint legend-dot"><span class="legend-swatch" style="background:var(--status-review);"></span> needs review</span>
         }
@@ -1031,7 +878,7 @@
                               ConfirmLabel="@(HoldById(_markChangedHoldId)?.NeedsReview == true ? "Flag again" : "Mark changed")"
                               OnConfirm="@(() => ConfirmMarkChanged(_markChangedHoldId!.Value))" OnCancel="() => _markChangedHoldId = null" />
         }
-        @if (_markChangedHoldId is null && ChangeReview && !ManualAlignment)
+        @if (_markChangedHoldId is null && ChangeReview)
         {
             <span class="option-hint legend-dot"><span class="legend-swatch" style="background:var(--status-review);"></span> needs review</span>
         }
@@ -1068,10 +915,6 @@
 
     private RenderFragment IconRedetect => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M23 4v6h-6M1 20v-6h6" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>;
 
-    private RenderFragment IconAutoAlign => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M3 12h4M17 12h4M12 3v4M12 17v4" /><circle cx="12" cy="12" r="3" /></svg>;
-
-    private RenderFragment IconMerge => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="7" cy="12" r="4" /><circle cx="17" cy="12" r="4" /><line x1="11" y1="12" x2="13" y2="12" /></svg>;
-
     private RenderFragment IconMakeActual => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="9" stroke-dasharray="2.2 1.6" /><polyline points="8.5 12 11 14.5 15.5 9.5" /></svg>;
 
     private RenderFragment IconJoinVirtual => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="8" cy="12" r="4.5" stroke-dasharray="2.2 1.6" /><circle cx="16" cy="12" r="4.5" stroke-dasharray="2.2 1.6" /><path d="M10.5 9.5 13.5 14.5M13.5 9.5 10.5 14.5" /></svg>;
@@ -1081,10 +924,6 @@
     private RenderFragment IconMarkChanged => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8" /><polyline points="21 3 21 8 16 8" /><path d="M10.5 10.5 13.5 13.5M13.5 10.5 10.5 13.5" /></svg>;
 
     private RenderFragment IconLinkPanels => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M9 12h6" /><path d="M10.5 8H7a4 4 0 0 0 0 8h3.5" /><path d="M13.5 8H17a4 4 0 0 1 0 8h-3.5" /></svg>;
-
-    private RenderFragment IconAllChanged => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8.5 8.5 15.5 15.5M15.5 8.5 8.5 15.5" /></svg>;
-
-    private RenderFragment IconAllUnchanged => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="3" /><polyline points="7.5 12 10.5 15 16.5 9" /></svg>;
 
     // ================= end unified toolbar =================
     [Parameter] public Guid WallId { get; set; }
@@ -1130,16 +969,15 @@
     [Parameter] public EventCallback<List<ShapePoint>> OnBorderChanged { get; set; }
     [Parameter] public EventCallback<BatchChanges> OnBatchSave { get; set; }
     [Parameter] public EventCallback<Guid> OnMarkHoldModified { get; set; }
-    [Parameter] public EventCallback<(Guid stagedHoldId, Guid liveHoldId)> OnMergeHolds { get; set; }
 
     /// <summary>
-    /// Promotes a virtual hold to actual in place (non-staging "make actual" tool).
+    /// Promotes a virtual hold to actual in place ("make actual" tool).
     /// Passes the virtual hold's id.
     /// </summary>
     [Parameter] public EventCallback<Guid> OnMakeHoldActual { get; set; }
 
     /// <summary>
-    /// Merges a virtual hold into an existing detected hold (non-staging "make actual" tool).
+    /// Merges a virtual hold into an existing detected hold ("make actual" tool).
     /// Passes the virtual hold id and the target actual hold id.
     /// </summary>
     [Parameter] public EventCallback<(Guid virtualHoldId, Guid actualHoldId)> OnMergeVirtualHold { get; set; }
@@ -1165,12 +1003,9 @@
     /// <summary>True when the wall has two or more panels, so cross-panel hold linking is meaningful.</summary>
     [Parameter] public bool HasMultiplePanels { get; set; }
 
-    [Parameter] public bool IsStaging { get; set; }
-    [Parameter] public int LiveGeneration { get; set; }
     [Parameter] public bool BottomToolbar { get; set; }
-    [Parameter] public bool ManualAlignment { get; set; }
 
-    // Enables the per-panel change-review overlay + "Marked changed" toggle in the live (non-alignment)
+    // Enables the per-panel change-review overlay + "Marked changed" toggle in the live
     // editor: highlights holds flagged NeedsReview and lets the reviewer mark holds changed/unchanged.
     [Parameter] public bool ChangeReview { get; set; }
 
@@ -1179,9 +1014,6 @@
     // because nothing on a Hold entity records it. Empty by default so every call site that does not
     // supply it keeps its previous behaviour.
     [Parameter] public IReadOnlySet<Guid> CarriedHoldIds { get; set; } = new HashSet<Guid>();
-    [Parameter] public EventCallback<ManualAlignmentResult> OnConfirmManualAlignment { get; set; }
-    [Parameter] public EventCallback OnDiscardManualAlignment { get; set; }
-    [Parameter] public Func<Task<Homography?>>? OnRequestAutoAlign { get; set; }
 
     /// <summary>
     /// Changes whenever the parent re-scopes this editor to a different subject (e.g. a big wall
@@ -1206,108 +1038,14 @@
     /// </summary>
     public bool HasUnsavedChanges => _pendingChanges > 0;
 
-    // Any unsaved manual-alignment work: holds dragged (tracked in _pendingChanges via _updatedHoldIds),
-    // confirmed-aligned, or moved by the auto-align gizmo. All of it lives only in the circuit until
-    // "Confirm & Update Wall", so navigating away (internal or external) would discard it silently.
-    private bool _hasPendingAlignmentWork => ManualAlignment
-        && (_pendingChanges > 0 || _alignedHoldIds.Count > 0 || _alignmentChangedIds.Count > 0);
-
-    private async Task OnBeforeNavigateAway(LocationChangingContext ctx)
-    {
-        if (!_hasPendingAlignmentWork)
-        {
-            return;
-        }
-
-        var proceed = await JS.InvokeAsync<bool>("confirm", "You have unsaved alignment changes. Leave and discard them?");
-        if (!proceed)
-        {
-            ctx.PreventNavigation();
-        }
-    }
-
     /// <summary>
     /// Supplies the hold-to-boulders map for the usage tool. The tool button is hidden
     /// when this is not wired up.
     /// </summary>
     [Parameter] public Func<Task<Dictionary<Guid, List<HoldUsageRef>>>>? OnRequestHoldUsage { get; set; }
 
-    private bool _autoAligning;
-    private string? _autoAlignMsg;
-
-    private async Task OnAutoAlignClick()
-    {
-        if (_autoAligning || OnRequestAutoAlign == null)
-        {
-            return;
-        }
-
-        _autoAligning = true;
-        _autoAlignMsg = null;
-        StateHasChanged();
-        try
-        {
-            var h = await OnRequestAutoAlign();
-            if (h == null)
-            {
-                _autoAlignMsg = "No reliable match found — align by hand.";
-            }
-            else
-            {
-                ApplyAutoAlign(h);
-                _autoAlignMsg = $"Auto-aligned (confidence {h.Confidence:0.00}) — fine-tune, then Save.";
-            }
-        }
-        catch (Exception ex)
-        {
-            _autoAlignMsg = ActionErrorText.Describe(ex, Logger, "Auto-align failed", WallId, "Align by hand.");
-        }
-        finally
-        {
-            _autoAligning = false;
-            StateHasChanged();
-        }
-    }
-
-    /// <summary>
-    /// Applies the estimated old->new homography to the overlay holds in-memory,
-    /// hooking into the editor's change tracking so the user reviews then Saves
-    /// (auto-detect mode) or Confirms (manual mode), and can Discard to revert.
-    /// </summary>
-    private void ApplyAutoAlign(Homography h)
-    {
-        TakeSnapshot();
-        var targets = (ManualAlignment ? Holds.Where(IsStagedHold) : Holds.Where(IsLiveHold)).ToList();
-        foreach (var hold in targets)
-        {
-            HoldAlignment.Apply(hold, h);
-            if (ManualAlignment)
-            {
-                _alignedHoldIds.Add(hold.Id);
-            }
-            else
-            {
-                _alignmentChangedIds.Add(hold.Id);
-            }
-        }
-    }
-
-    public record ManualAlignmentResult(
-        List<Hold> Holds,
-        HashSet<Guid> ChangedHoldIds,
-        HashSet<Guid> AddedHoldIds,
-        List<Guid> DeletedHoldIds);
-
-    private readonly HashSet<Guid> _alignedHoldIds = [];
-    private readonly HashSet<Guid> _changedHoldIds = [];
-    private bool _lastManualAlignment;
     private Guid? _lastResetToken;
 
-    // ---- MarkUnchanged tool -------------------------------------------------------------------
-    // Geometry each staged clone had when manual alignment began (== its previous-generation
-    // source, since a clone starts at its source's position). The MarkUnchanged reset restores a
-    // hold back to it; "changed" is now a manual reviewer decision (_changedHoldIds), not geometry.
-    private readonly Dictionary<Guid, (double X, double Y, double Radius, List<ShapePoint>? Shape, List<List<ShapePoint>>? Holes)> _manualBaseline = new();
     private bool _showChanges = true;
     private bool _showSuggested = true;
     private Guid? _markUnchangedHoldId;
@@ -1315,7 +1053,7 @@
     // ---- MarkChanged tool ---------------------------------------------------------------------
     // The inverse of MarkUnchanged: a deliberate "this hold was swapped/turned/re-set" verdict that
     // flags the hold and the boulders using it for review. Server-side and immediate, so it is only
-    // offered outside a staged update and with nothing pending to save.
+    // offered with nothing pending to save.
     private Guid? _markChangedHoldId;
 
     private ElementReference _containerRef;
@@ -1384,16 +1122,11 @@
     private List<Hold>? _snapshotHolds;
     private int _pendingChanges => _addedHolds.Count + _updatedHoldIds.Count + _deletedHoldIds.Count + _markChangedHoldIds.Count;
 
-    private string PhotoUrl => IsStaging
-        ? $"/api/walls/{WallId}/staged-photo"
-        : !string.IsNullOrEmpty(ShareToken)
-            ? $"/api/walls/{WallId}/photo?token={ShareToken}"
-            : $"/api/walls/{WallId}/photo";
+    private string PhotoUrl => !string.IsNullOrEmpty(ShareToken)
+        ? $"/api/walls/{WallId}/photo?token={ShareToken}"
+        : $"/api/walls/{WallId}/photo";
 
     private string EffectivePhotoUrl => PhotoUrlOverride ?? PhotoUrl;
-
-    private bool IsStagedHold(Hold h) => IsStaging && h.Generation > LiveGeneration;
-    private bool IsLiveHold(Hold h) => IsStaging && h.Generation <= LiveGeneration;
 
     /// <summary>
     /// True for a hold that first appeared in the current generation and was never on the wall
@@ -1522,7 +1255,7 @@
         // Straight to the tool state rather than through SetMode: SetMode also clears the previous
         // tool's transient state and writes the preference back, neither of which means anything
         // while we are still restoring it. WallViewPreference only ever hands back a tool it
-        // considers safe to reopen in — a destructive or staged-update-only tool falls through and
+        // considers safe to reopen in — a destructive or contextual tool falls through and
         // leaves the editor in its own default.
         if (WallViewPreference.IsRestorable(preference.Tool))
         {
@@ -1726,51 +1459,20 @@
 
         ApplyInitialShapeEdit();
 
-        // Reset all editing state whenever we enter or leave manual alignment so
-        // stale hold ids from a prior staging session never bleed into the next one.
-        if (ManualAlignment != _lastManualAlignment)
+        // Reset the per-panel edit tracking whenever the parent re-scopes this editor to a
+        // different subject (a new ResetToken), so a previous panel's unsaved adds/updates/deletes
+        // never carry over onto the next panel.
+        if (ResetToken != _lastResetToken)
         {
-            _alignedHoldIds.Clear();
-            _changedHoldIds.Clear();
+            _lastResetToken = ResetToken;
             _addedHolds.Clear();
             _updatedHoldIds.Clear();
             circleResetIds.Clear();
             restackedIds.Clear();
             _deletedHoldIds.Clear();
             _markChangedHoldIds.Clear();
-            _alignmentChangedIds.Clear();
             _snapshotHolds = null;
             _selectedHoldId = null;
-            _markUnchangedHoldId = null;
-            _manualBaseline.Clear();
-            if (ManualAlignment)
-            {
-                SetMode(HoldTouchupTool.Move);
-                CaptureManualBaseline();
-            }
-
-            _lastManualAlignment = ManualAlignment;
-        }
-
-        // Reset the per-panel edit tracking whenever the parent re-scopes this editor to a
-        // different subject (a new ResetToken), so a previous panel's unsaved adds/updates/deletes
-        // never carry over onto the next panel. Only outside manual alignment: the alignment sets
-        // (_alignedHoldIds/_changedHoldIds/_alignmentChangedIds/_manualBaseline) are owned by the
-        // ManualAlignment toggle above and must survive.
-        if (ResetToken != _lastResetToken)
-        {
-            _lastResetToken = ResetToken;
-            if (!ManualAlignment)
-            {
-                _addedHolds.Clear();
-                _updatedHoldIds.Clear();
-                circleResetIds.Clear();
-                restackedIds.Clear();
-                _deletedHoldIds.Clear();
-                _markChangedHoldIds.Clear();
-                _snapshotHolds = null;
-                _selectedHoldId = null;
-            }
         }
     }
 
@@ -1784,7 +1486,6 @@
         HoldTouchupTool.Name => "bw-cursor-help",
         HoldTouchupTool.ShapeTilt => "bw-cursor-pointer",
         HoldTouchupTool.Pull => "bw-cursor-crosshair",
-        HoldTouchupTool.Merge => "bw-cursor-pointer",
         HoldTouchupTool.MakeActual => "bw-cursor-pointer",
         HoldTouchupTool.JoinVirtual => "bw-cursor-pointer",
         HoldTouchupTool.MarkUnchanged => "bw-cursor-pointer",
@@ -1983,9 +1684,6 @@
                 _selectedHoldId = hold.Id;
                 _selectedRadius = hold.Radius;
                 return;
-            case HoldTouchupTool.Merge:
-                HandleMergeClick(hold);
-                return;
             case HoldTouchupTool.MakeActual:
                 HandleMakeActualClick(hold);
                 return;
@@ -2010,78 +1708,7 @@
         }
     }
 
-    private (Guid stagedId, Guid liveId)? _pendingMerge;
-    private Guid? _mergeFirstPickId;
-
-    private void HandleMergeClick(Hold hold)
-    {
-        if (!IsStaging) return;
-
-        var isStaged = IsStagedHold(hold);
-        var isLive = IsLiveHold(hold);
-        if (!isStaged && !isLive) return;
-
-        if (_mergeFirstPickId == null)
-        {
-            // Auto-detect: is there an opposite-gen hold under this one?
-            var match = FindUnderlyingOpposite(hold);
-            if (match != null)
-            {
-                _pendingMerge = isStaged ? (hold.Id, match.Id) : (match.Id, hold.Id);
-                return;
-            }
-            _mergeFirstPickId = hold.Id;
-            return;
-        }
-
-        var first = Holds.FirstOrDefault(h => h.Id == _mergeFirstPickId);
-        if (first == null) { _mergeFirstPickId = null; return; }
-        if (first.Id == hold.Id) { _mergeFirstPickId = null; return; }
-
-        var firstIsStaged = IsStagedHold(first);
-        if (firstIsStaged == isStaged) { _mergeFirstPickId = hold.Id; return; }
-
-        _pendingMerge = firstIsStaged ? (first.Id, hold.Id) : (hold.Id, first.Id);
-        _mergeFirstPickId = null;
-    }
-
-    private Hold? FindUnderlyingOpposite(Hold hold)
-    {
-        var threshold = Math.Max(hold.Radius, 0.01) * 0.75;
-        var thresholdSq = threshold * threshold;
-        Hold? best = null;
-        var bestDistSq = double.MaxValue;
-        foreach (var other in Holds)
-        {
-            if (other.Id == hold.Id) continue;
-            if (IsStagedHold(other) == IsStagedHold(hold)) continue;
-            var dx = other.X - hold.X;
-            var dy = other.Y - hold.Y;
-            var d2 = dx * dx + dy * dy;
-            if (d2 < thresholdSq && d2 < bestDistSq)
-            {
-                best = other;
-                bestDistSq = d2;
-            }
-        }
-        return best;
-    }
-
-    private async Task ConfirmMerge()
-    {
-        if (_pendingMerge == null) return;
-        var pair = _pendingMerge.Value;
-        _pendingMerge = null;
-        await OnMergeHolds.InvokeAsync((pair.stagedId, pair.liveId));
-    }
-
-    private void CancelMerge()
-    {
-        _pendingMerge = null;
-        _mergeFirstPickId = null;
-    }
-
-    // ---- Make-actual tool (non-staging): promote a virtual hold, or merge it into a detected one ----
+    // ---- Make-actual tool: promote a virtual hold, or merge it into a detected one ----
     private Guid? _makeActualVirtualId;
     private Guid? _makeActualTargetId;
 
@@ -2135,7 +1762,7 @@
         _makeActualTargetId = null;
     }
 
-    // ---- Join tool (non-staging): absorb a duplicate VIRTUAL hold into another virtual hold ----
+    // ---- Join tool: absorb a duplicate VIRTUAL hold into another virtual hold ----
     private Guid? _joinSurvivorId;
     private Guid? _joinDuplicateId;
 
@@ -2178,150 +1805,10 @@
         _joinDuplicateId = null;
     }
 
-    private (double X, double Y) LiveCentroid()
-    {
-        if (_alignSnapshot != null) return _alignSnapshotPivot;
-        var live = Holds.Where(IsLiveHold).ToList();
-        if (live.Count == 0) return (0.5, 0.5);
-        return (live.Average(h => h.X), live.Average(h => h.Y));
-    }
-
     private async Task OnSvgMouseDown(MouseEventArgs e)
     {
         if (!CanEdit) return;
         await Task.CompletedTask;
-    }
-
-    // ---- Whole-overlay alignment gizmo (staging) ---------------------------
-    private enum AlignHandle { Translate, TiltX, TiltY, RotateZ, Scale }
-    private AlignHandle? _alignDragHandle;
-    private double _alignDragStartX, _alignDragStartY;
-    private double _alignDragStartAngleZ;
-    private double _alignDragStartRadius;
-    private const double AlignTiltGain = 8.0;
-    private const double AlignPerspective = 0.9;
-
-    private record LiveSnapshotEntry(Guid Id, double X, double Y, double Radius, List<ShapePoint>? Shape);
-    private List<LiveSnapshotEntry>? _alignSnapshot;
-    private (double X, double Y) _alignSnapshotPivot;
-
-    /// <summary>
-    /// IDs touched by a whole-overlay alignment drag. Saved with manual edits but not
-    /// counted in <see cref="_pendingChanges"/>, so realigning the overlay doesn't
-    /// look like the user manually moved every hold.
-    /// </summary>
-    private readonly HashSet<Guid> _alignmentChangedIds = [];
-
-    private void CaptureAlignSnapshot()
-    {
-        var live = Holds.Where(IsLiveHold).ToList();
-        if (live.Count == 0) { _alignSnapshot = null; return; }
-        _alignSnapshotPivot = (live.Average(h => h.X), live.Average(h => h.Y));
-        _alignSnapshot = live.Select(h => new LiveSnapshotEntry(
-            h.Id, h.X, h.Y, h.Radius,
-            h.ShapePoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList()
-        )).ToList();
-    }
-
-    private async Task StartAlignDrag(MouseEventArgs e, AlignHandle handle)
-    {
-        if (!CanEdit || !IsStaging) return;
-        CaptureAlignSnapshot();
-        if (_alignSnapshot == null) return;
-        var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
-        _alignDragHandle = handle;
-        _alignDragStartX = pos.X;
-        _alignDragStartY = pos.Y;
-        if (handle == AlignHandle.RotateZ)
-        {
-            var (cx, cy) = _alignSnapshotPivot;
-            _alignDragStartAngleZ = Math.Atan2(pos.Y - cy, pos.X - cx);
-        }
-        else if (handle == AlignHandle.Scale)
-        {
-            var (cx, cy) = _alignSnapshotPivot;
-            var sdx = pos.X - cx;
-            var sdy = pos.Y - cy;
-            _alignDragStartRadius = Math.Max(0.01, Math.Sqrt(sdx * sdx + sdy * sdy));
-        }
-        TakeSnapshot();
-    }
-
-    private void ApplyAlignDrag(double posX, double posY)
-    {
-        if (_alignSnapshot == null || _alignDragHandle == null) return;
-        var (px, py) = _alignSnapshotPivot;
-        double dxOff = 0, dyOff = 0, angleX = 0, angleY = 0, angleZ = 0, scale = 1.0;
-        switch (_alignDragHandle.Value)
-        {
-            case AlignHandle.Translate:
-                dxOff = posX - _alignDragStartX;
-                dyOff = posY - _alignDragStartY;
-                break;
-            case AlignHandle.TiltX:
-                angleX = -(posY - _alignDragStartY) * AlignTiltGain;
-                break;
-            case AlignHandle.TiltY:
-                angleY = (posX - _alignDragStartX) * AlignTiltGain;
-                break;
-            case AlignHandle.RotateZ:
-                angleZ = Math.Atan2(posY - py, posX - px) - _alignDragStartAngleZ;
-                break;
-            case AlignHandle.Scale:
-                var sdx = posX - px;
-                var sdy = posY - py;
-                var r = Math.Sqrt(sdx * sdx + sdy * sdy);
-                scale = Math.Clamp(r / _alignDragStartRadius, 0.2, 5.0);
-                break;
-        }
-
-        var cax = Math.Cos(angleX); var sax = Math.Sin(angleX);
-        var cay = Math.Cos(angleY); var say = Math.Sin(angleY);
-        var caz = Math.Cos(angleZ); var saz = Math.Sin(angleZ);
-
-        foreach (var snap in _alignSnapshot)
-        {
-            var hold = Holds.FirstOrDefault(h => h.Id == snap.Id);
-            if (hold == null) continue;
-            var sx = px + (snap.X - px) * scale;
-            var sy = py + (snap.Y - py) * scale;
-            var (nx, ny, projScale) = ApplyXyz(sx, sy, px, py, cax, sax, cay, say, caz, saz);
-            hold.X = Math.Clamp(nx + dxOff, 0, 1);
-            hold.Y = Math.Clamp(ny + dyOff, 0, 1);
-            hold.Radius = Math.Clamp(snap.Radius * scale * projScale, 0.003, 0.2);
-            if (snap.Shape != null && hold.ShapePoints != null && hold.ShapePoints.Count == snap.Shape.Count)
-            {
-                for (var i = 0; i < snap.Shape.Count; i++)
-                {
-                    var sp = snap.Shape[i];
-                    var sspx = px + (snap.X + sp.Dx - px) * scale;
-                    var sspy = py + (snap.Y + sp.Dy - py) * scale;
-                    var (spx, spy, _) = ApplyXyz(sspx, sspy, px, py, cax, sax, cay, say, caz, saz);
-                    hold.ShapePoints[i].Dx = (spx + dxOff) - hold.X;
-                    hold.ShapePoints[i].Dy = (spy + dyOff) - hold.Y;
-                }
-
-                DropPocketHoles(hold);
-            }
-            _alignmentChangedIds.Add(snap.Id);
-        }
-    }
-
-    private static (double X, double Y, double Scale) ApplyXyz(
-        double x, double y, double px, double py,
-        double cax, double sax, double cay, double say, double caz, double saz)
-    {
-        var dx = x - px;
-        var dy = y - py;
-        var dz = 0.0;
-        var y1 = dy * cax - dz * sax;
-        var z1 = dy * sax + dz * cax;
-        var x2 = dx * cay + z1 * say;
-        var z2 = -dx * say + z1 * cay;
-        var x3 = x2 * caz - y1 * saz;
-        var y3 = x2 * saz + y1 * caz;
-        var scale = 1.0 / (1.0 + z2 * AlignPerspective);
-        return (px + x3 * scale, py + y3 * scale, scale);
     }
 
     // ---- per-hold ShapeTilt -----------------------------------------------
@@ -2463,7 +1950,7 @@
         return true;
     }
 
-    private bool CanResetToCircle => CanEdit && !IsStaging && !ManualAlignment && !InitialShapeEditHoldId.HasValue
+    private bool CanResetToCircle => CanEdit && !InitialShapeEditHoldId.HasValue
         && OnBatchSave.HasDelegate;
 
     private void ResetShapeToCircle(Hold hold)
@@ -2479,8 +1966,7 @@
     }
 
     // A handle drag the server follows move by move. Hold moves are not among them.
-    private bool HandleDragActive => _alignDragHandle.HasValue
-        || _shapeTiltDragging
+    private bool HandleDragActive => _shapeTiltDragging
         || _draggingBorderIdx.HasValue;
 
     private EventCallback<PointerEventArgs> handleDragMove;
@@ -2536,11 +2022,6 @@
 
         var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
 
-        if (_alignDragHandle.HasValue)
-        {
-            ApplyAlignDrag(pos.X, pos.Y);
-            StateHasChanged(); return;
-        }
         if (_shapeTiltDragging && _shapeTiltSnapshot != null)
         {
             _shapeTiltAngleY = (pos.X - _shapeTiltDragStartX) * ShapeTiltGain;
@@ -2559,7 +2040,6 @@
     private async Task OnSvgMouseUp(EventArgs e)
     {
         if (squeezePress is not null && e is MouseEventArgs up) { await FinishSqueezeAsync(up); return; }
-        if (_alignDragHandle.HasValue) { _alignDragHandle = null; _alignSnapshot = null; return; }
         if (_shapeTiltDragging) { _shapeTiltDragging = false; return; }
         if (_draggingBorderIdx.HasValue) { _draggingBorderIdx = null; await OnBorderChanged.InvokeAsync(BorderPoints); }
     }
@@ -2589,67 +2069,11 @@
         await OnRestoreUnchangedHold.InvokeAsync(holdId);
     }
 
-    // ---- Manual alignment --------------------------------------------------
-    private string ManualStroke(Hold hold)
-    {
-        if (!_alignedHoldIds.Contains(hold.Id))
-        {
-            return "#ff9933"; // not yet aligned
-        }
-
-        return _changedHoldIds.Contains(hold.Id) ? "#ff5555" : "#33dd66"; // changed vs unchanged
-    }
-
-    private void ToggleHoldChanged(Guid holdId)
-    {
-        if (!_changedHoldIds.Remove(holdId))
-        {
-            _changedHoldIds.Add(holdId);
-        }
-    }
-
-    private void ConfirmHoldAligned(Guid holdId)
-    {
-        _alignedHoldIds.Add(holdId);
-    }
-
-    private void MarkAllChanged()
-    {
-        foreach (var h in Holds)
-        {
-            _changedHoldIds.Add(h.Id);
-        }
-    }
-
-    private void MarkAllUnchanged()
-    {
-        _changedHoldIds.Clear();
-    }
-
-    // ---- Changed overlay + MarkUnchanged tool ------------------------------
-    private void CaptureManualBaseline()
-    {
-        _manualBaseline.Clear();
-        foreach (var h in Holds)
-        {
-            _manualBaseline[h.Id] = (h.X, h.Y, h.Radius,
-                h.ShapePoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
-                ShapePoint.CloneRings(h.ShapeHoles));
-        }
-    }
-
-    /// <summary>
-    /// True when a staged hold's geometry drifted from its previous-generation baseline beyond a
-    /// small threshold (position, radius, or shape). Derived/visual only — no persistence.
-    /// </summary>
-    // Both counts skip holds that are new this generation, for the same reason the overlay does:
-    // a hold with no previous state on the wall is nothing for the reviewer to compare, so counting
-    // it here would make the badge promise work that the overlay does not show.
-    private int ChangedCount => ManualAlignment
-        ? Holds.Count(h => _changedHoldIds.Contains(h.Id) && !IsNewThisGeneration(h))
-        : 0;
-
-    // Holds flagged for review on this panel (the change-review overlay's count).
+    // ---- Changed overlay ---------------------------------------------------
+    // Holds flagged for review on this panel (the change-review overlay's count). Holds that are new this
+    // generation are skipped, for the same reason the overlay skips them: with no previous state on the
+    // wall there is nothing for the reviewer to compare, so counting them here would make the badge
+    // promise work that the overlay does not show.
     private int ReviewChangedCount => Holds.Count(h => h.NeedsReview && !IsNewThisGeneration(h));
 
     // Holds still missing information the owner has to supply (the "?" overlay's count). Counted
@@ -2678,29 +2102,6 @@
     }
 
     /// <summary>
-    /// Pre-promote fix: snap a falsely-flagged staged clone back to its previous-generation
-    /// geometry and clear its changed flag, so confirming the alignment records DidChange=false
-    /// and no boulder is flagged for review. Client-only until the alignment is confirmed.
-    /// </summary>
-    private void ResetHoldToUnchanged(Guid holdId)
-    {
-        var hold = Holds.FirstOrDefault(h => h.Id == holdId);
-        if (hold == null || !_manualBaseline.TryGetValue(holdId, out var b))
-        {
-            return;
-        }
-
-        TakeSnapshot();
-        hold.X = b.X;
-        hold.Y = b.Y;
-        hold.Radius = b.Radius;
-        hold.ShapePoints = b.Shape?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList();
-        hold.ShapeHoles = ShapePoint.CloneRings(b.Holes);
-        _changedHoldIds.Remove(holdId);
-        _alignedHoldIds.Add(holdId);
-    }
-
-    /// <summary>
     /// The MarkChanged tool's confirm: flag the hold, and with it every non-archived boulder using
     /// it, for review. Server-side and immediate, so the pick is dropped first.
     /// </summary>
@@ -2714,22 +2115,6 @@
     {
         _markUnchangedHoldId = null;
         await OnRestoreUnchangedHold.InvokeAsync(holdId);
-    }
-
-    private async Task ConfirmManualAlignment()
-    {
-        var addedIds = _addedHolds.Select(h => h.Id).ToHashSet();
-        var result = new ManualAlignmentResult(
-            Holds.ToList(),
-            new HashSet<Guid>(_changedHoldIds),
-            addedIds,
-            _deletedHoldIds.ToList());
-        await OnConfirmManualAlignment.InvokeAsync(result);
-    }
-
-    private async Task DiscardManualAlignment()
-    {
-        await OnDiscardManualAlignment.InvokeAsync();
     }
 
     private void OnRadiusChange(ChangeEventArgs e)
@@ -2884,7 +2269,6 @@
         restackedIds.Clear();
         _deletedHoldIds.Clear();
         _markChangedHoldIds.Clear();
-        _alignmentChangedIds.Clear();
         _snapshotHolds = null;
         _selectedHoldId = null;
     }
@@ -2976,7 +2360,7 @@
     // below, mirroring each button's own gate.
     private static readonly string[] AlwaysShortcutKeys =
     [
-        "a", "m", "s", "p", "e", "n", "d", "b", "t", "u", "g", "k", "j", "c", "x",
+        "a", "m", "s", "p", "e", "n", "d", "b", "t", "u", "k", "j", "c", "x",
         "l", "o", "r", "i",
         "f", "v",
         "1", "2", "3", "4", "5", "6", "7", "8", "9", "[", "]",
@@ -2986,7 +2370,7 @@
     /// <summary>
     /// The keys live right now. Ctrl/Cmd+S and Escape are conditional because declaring them is
     /// what suppresses the browser's own behaviour: an always-declared Ctrl+S would block the
-    /// browser's Save even with nothing staged and during ManualAlignment, and an always-declared
+    /// browser's Save even with nothing pending, and an always-declared
     /// Escape would swallow the reflex that dismisses prompts elsewhere on the page.
     /// </summary>
     private string[] CurrentShortcutKeys()
@@ -2996,7 +2380,7 @@
 
         // Exactly the gate the save button uses, so the key is claimed only while that button
         // is on screen and would act.
-        if (!ManualAlignment && (_pendingChanges > 0 || _alignmentChangedIds.Count > 0))
+        if (_pendingChanges > 0)
         {
             keys.Add("ctrl+s");
         }
@@ -3045,10 +2429,9 @@
             case "t" when tools: SetMode(HoldTouchupTool.ShapeTilt); return true;
             case "w" when tools && !HoldsOnly: SetMode(HoldTouchupTool.Pull); return true;
             case "c" when tools && !HoldsOnly: SetMode(HoldTouchupTool.MarkUnchanged); return true;
-            case "x" when tools && !IsStaging && !HoldsOnly: SetMode(HoldTouchupTool.MarkChanged); return true;
-            case "g" when tools && IsStaging && !ManualAlignment: SetMode(HoldTouchupTool.Merge); return true;
-            case "k" when tools && !IsStaging && !HoldsOnly: SetMode(HoldTouchupTool.MakeActual); return true;
-            case "j" when tools && !IsStaging && !HoldsOnly: SetMode(HoldTouchupTool.JoinVirtual); return true;
+            case "x" when tools && !HoldsOnly: SetMode(HoldTouchupTool.MarkChanged); return true;
+            case "k" when tools && !HoldsOnly: SetMode(HoldTouchupTool.MakeActual); return true;
+            case "j" when tools && !HoldsOnly: SetMode(HoldTouchupTool.JoinVirtual); return true;
             case "b" when CanEdit && CanEditShape: SetMode(HoldTouchupTool.Border); return true;
             case "f" when tools && MergeSplitAvailable: SetMode(HoldTouchupTool.MergeHolds); return true;
             case "v" when tools && MergeSplitAvailable: SetMode(HoldTouchupTool.SplitHold); return true;
@@ -3109,8 +2492,6 @@
     private bool HasCancellableSubMode()
         => CanEdit
            && (_namingHoldId.HasValue
-               || _pendingMerge != null
-               || _mergeFirstPickId.HasValue
                || _makeActualVirtualId != null
                || _makeActualTargetId != null
                || _joinSurvivorId != null
@@ -3154,12 +2535,6 @@
         if (_namingHoldId.HasValue)
         {
             _namingHoldId = null;
-            return;
-        }
-
-        if (_pendingMerge != null || _mergeFirstPickId.HasValue)
-        {
-            CancelMerge();
             return;
         }
 
@@ -3223,7 +2598,7 @@
             case "r" when CanEdit && !BorderOnly && OnRedetectRequested.HasDelegate && !_isDetecting:
                 await OnRedetect();
                 break;
-            case "ctrl+s" when CanEdit && !ManualAlignment && (_pendingChanges > 0 || _alignmentChangedIds.Count > 0):
+            case "ctrl+s" when CanEdit && _pendingChanges > 0:
                 await SaveChanges();
                 break;
             case "+":

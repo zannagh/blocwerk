@@ -79,20 +79,17 @@ public static class EditorFlushPolicy
     /// the save-everything scope that includes deletions and "Mark as changed" (a host may refuse a batch that only
     /// deletes); in the adds-and-moves scope those stay pending on purpose and go back to be kept on the device.
     /// </summary>
-    public static EditFlushOutcome WallEditorAfterSave(int added, int updated, int aligned, int deleted, int marked, WallFlushScope scope) =>
-        added + updated + aligned + (scope == WallFlushScope.Everything ? deleted + marked : 0) == 0
+    public static EditFlushOutcome WallEditorAfterSave(int added, int updated, int deleted, int marked, WallFlushScope scope) =>
+        added + updated + (scope == WallFlushScope.Everything ? deleted + marked : 0) == 0
             ? EditFlushOutcome.SavedOnServer
             : EditFlushOutcome.NotSaved;
 
     /// <summary>
     /// Wall edit mode: the pending hold batch is saved as "Save Changes" would (in the scope of <see cref="WallFlush"/>),
-    /// unless the user's own save is already in flight (<paramref name="submitting"/>), which carries it. A manual
-    /// alignment in progress is not confirmed for the user ("Confirm &amp; Update Wall" re-projects the whole wall).
+    /// unless the user's own save is already in flight (<paramref name="submitting"/>), which carries it.
     /// </summary>
-    public static EditFlushAction WallEditor(bool manualAlignment, bool alignmentWork, bool canEdit, bool pending, bool submitting) =>
-        manualAlignment ? (alignmentWork ? EditFlushAction.CannotKeep : EditFlushAction.Nothing)
-        : canEdit && pending && !submitting ? EditFlushAction.SaveOnServer
-        : EditFlushAction.Nothing;
+    public static EditFlushAction WallEditor(bool canEdit, bool pending, bool submitting) =>
+        canEdit && pending && !submitting ? EditFlushAction.SaveOnServer : EditFlushAction.Nothing;
 
     private static List<AffectedBoulder> Live(IEnumerable<Guid> holdIds, Func<Guid, List<HoldUsageRef>> usage) =>
         holdIds.SelectMany(usage)

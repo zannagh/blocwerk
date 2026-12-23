@@ -73,10 +73,9 @@ public class WallViewPreferenceTests
     [InlineData(HoldTouchupTool.Delete)]
     [InlineData(HoldTouchupTool.MarkChanged)]
     [InlineData(HoldTouchupTool.MarkUnchanged)]
-    [InlineData(HoldTouchupTool.Merge)]
     [InlineData(HoldTouchupTool.MakeActual)]
     [InlineData(HoldTouchupTool.JoinVirtual)]
-    public void NeverRestoresADestructiveOrStagedOnlyTool(HoldTouchupTool tool)
+    public void NeverRestoresADestructiveOrContextualTool(HoldTouchupTool tool)
     {
         Assert.False(WallViewPreference.IsRestorable(tool));
 

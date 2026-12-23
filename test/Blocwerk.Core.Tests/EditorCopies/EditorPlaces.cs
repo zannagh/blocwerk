@@ -57,7 +57,6 @@ internal static class EditorPlaces
             [nameof(WallPhotoEditor.CanEditShape)] = admin,
             [nameof(WallPhotoEditor.ShareToken)] = shareToken,
             [nameof(WallPhotoEditor.BottomToolbar)] = editing,
-            [nameof(WallPhotoEditor.LiveGeneration)] = 2,
             [nameof(WallPhotoEditor.OnBorderChanged)] = Border(copy),
         }.With(WallCallbacks(copy, usage: shareToken is null)),
         WithMergeSplit);

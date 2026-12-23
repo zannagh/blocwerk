@@ -15,7 +15,4 @@ public enum EditFlushAction
 
     /// <summary>Keep it in the browser and restore it after the reload.</summary>
     KeepOnDevice,
-
-    /// <summary>It can be neither saved safely nor kept; tell the user.</summary>
-    CannotKeep,
 }
