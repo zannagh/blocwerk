@@ -10,7 +10,7 @@
  * worker `sw-info`. Every worker since blocwerk-shell-v4 answers it. Only when two asks in a row go unanswered
  * (PING_MS each: a cold worker start can be slow) is the worker taken as lost, and then:
  *   - reload, when the server answers /alive (so the reload lands on a real page), no editor holds unsaved work
- *     (bwEditGuard), no focused field holds typed text, and this tab has not reloaded for this within RELOAD_EVERY_MS
+ *     (bwEditGuard), nobody is signed in on a wall tablet, no focused field holds typed text, and this tab has not reloaded for this within RELOAD_EVERY_MS
  *     (sessionStorage);
  *   - otherwise fall back: `data-bw-worker="lost"` on <html> and a `bw-worker-lost` event, for the page to show.
  * A page with no controller has nothing to lose and is left alone. Nothing here throws into the page.
@@ -111,7 +111,10 @@ window.bwSwGuard = (function (win) {
 
     function mayReload() {
         const editing = !!(win.bwEditGuard && typeof win.bwEditGuard.isEditing === 'function' && win.bwEditGuard.isEditing());
-        return !editing && !typing() && Date.now() - lastReload() >= RELOAD_EVERY_MS && (!state.allowed || state.allowed());
+        // A reload would start the 30 minutes of whoever is signed in on a wall tablet again. None is needed either:
+        // kiosk-idle.js sends this form, and the page after it has a living worker.
+        const signedIn = !!win.document.getElementById('bw-kiosk-release');
+        return !editing && !signedIn && !typing() && Date.now() - lastReload() >= RELOAD_EVERY_MS && (!state.allowed || state.allowed());
     }
 
     async function lost() {
@@ -153,7 +156,7 @@ window.bwSwGuard = (function (win) {
             state.allowed = allowed || null;
         }
         if (!state.checking) {
-            state.checking = examine().catch(() => 'alive').then(result => {
+            state.checking = examine().catch(() => 'lost').then(result => {
                 state.checking = null;
                 return result;
             });

@@ -35,7 +35,8 @@
                        class="form-input" disabled="@busy" />
             @if (uploadStatus is not null)
             {
-                <p class="loading-small" role="status">@uploadStatus</p>
+                @* data-bw-sending: the page does not reload itself meanwhile (worker-watch.js). *@
+                <p class="loading-small" role="status" data-bw-sending>@uploadStatus</p>
             }
         </div>
 

@@ -58,7 +58,7 @@ export function manifest(wallId, assets, extra = {}) {
 
 /**
  * opts: { label (meta content, null = no meta), path, search, caches, routes: { path → fn(init, url) }, partitionOfWorker,
- *         swSilentFor (the worker leaves this many of the first sw-info unanswered, then answers; `worker.silentFor` changes it later),
+ *         swSilentFor (the worker leaves this many of the first sw-info unanswered, then answers; `worker.silentFor` changes it later, `worker.slowMs` delays every answer),
  *         watch (loads the worker-loss guard and worker-watch.js too; `reloads` counts what they do, `session` is sessionStorage),
  *         swReply ('v4' | 'none' | 'v3' | null = no controller), maxTouchPoints, coarse (a coarse pointer), refuse (worker posts asset-refused), silent (worker
  *         neither stores nor answers: a slow write), prefs3d (or realPrefs: prefs.js itself, with `cookie`), ua, quota, ledger, user, connection, persisted (persisted()'s answer),
@@ -177,6 +177,10 @@ export function loadPage(opts = {}) {
             const reply = { proto: 1, type: 'sw-info', shell: swReply === 'v3' ? 'blocwerk-shell-v3' : 'blocwerk-shell-v4' };
             if (opts.swPartition !== undefined) {
                 reply.partition = opts.swPartition;
+            }
+            if (worker.slowMs) {
+                timer(() => ports[0].postMessage(reply), worker.slowMs);
+                return;
             }
             ports[0].postMessage(reply);
         },

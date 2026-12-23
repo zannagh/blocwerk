@@ -121,7 +121,6 @@ window.bwAssetCache = (function (win) {
     async function fillOnce() {
         // A worker serving another identity's label would store nothing for this page: wait, backing off.
         const info = await Store().askWorker(win);
-        state.unanswered = !info;
         if (!info) {
             return 'unsure'; // nobody would store what this run downloads
         }
@@ -172,7 +171,7 @@ window.bwAssetCache = (function (win) {
             state.filling = null;
             Fill().resumeAfter(win, result, scheduleFill, state);
             if (result === 'unsure') {
-                suspect('fill', state.unanswered);
+                suspect('fill');
             }
         })();
         return state.filling;
@@ -294,9 +293,14 @@ window.bwAssetCache = (function (win) {
         return state.started;
     }
 
-    // A worker that had been silent answers (worker-watch.js, which checked the lock). Never touches the label or the ledger.
-    function workerAnswers(info) {
+    // The worker answers (worker-watch.js, which checked the lock). `again`: it had been lost, so what the page gave up
+    // starts afresh; otherwise the count and the backoff stay. Never touches the label or the ledger.
+    function workerAnswers(info, again) {
+        const before = state.capable;
         state.capable = Store().routes(info);
+        if (!again) {
+            return before ? Promise.resolve() : scheduleFill();
+        }
         state.gaveUp = false;
         state.unsureRuns = 0;
         win.clearTimeout(state.retry);

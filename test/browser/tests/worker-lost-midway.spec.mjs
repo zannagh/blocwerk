@@ -48,7 +48,7 @@ async function crashAndHeal(page, world, before, { minutes, reloads }) {
         await expect.poll(() => loads, { timeout: 60000 }).toBeGreaterThan(0);
         await expect.poll(() => answers(page).catch(() => false), { timeout: 30000 }).toBe(true);
     } else {
-        await page.waitForFunction(() => window.bwWorkerWatch.state().silent, null, { timeout: 60000 });
+        await page.waitForFunction(() => window.bwWorkerWatch.state().lost, null, { timeout: 60000 });
         expect(await answers(page)).toBe(false);
         expect(loads).toBe(0);
     }

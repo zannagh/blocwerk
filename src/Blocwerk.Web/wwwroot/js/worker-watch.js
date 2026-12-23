@@ -8,8 +8,10 @@
  * NO TIMER RUNS WITHOUT A SIGN. A page calls suspect(reason) on one: the start's question or the precache's stayed
  * unanswered (asset-cache.js, client-precache.js), a fill ended 'unsure', the storage failed (asset-retry.js), or the live
  * connection came back after a loss (here: the crash always cuts it, and so does every deploy). Then the guard asks, and
- *   - the worker answers: the page takes "do you cache?" from that answer if it had been silent before, fills, and the
- *     precache runs once more (`bw:worker-answers`). The asking ends until the next sign;
+ *   - the worker answers: the page takes "do you cache?" from that answer. Where the guard itself had met silence before, or
+ *     once per page for the start's and the precache's own question, it also fills at once and the precache runs once more
+ *     (`bw:worker-answers`). Not otherwise: the guard waits 4 s and the asset cache 1.5 s, so a worker that needs 2 s is
+ *     silent for the one and there for the other, and would be asked without end. The asking ends until the next sign;
  *   - it does not: ask again after PAUSES_MS, and at once when the page is visible or the device online again. The guard
  *     reloads under its own rules, and here only while nobody uses the page (unused(), below).
  * A page with no label of its own (locked, signed out) neither asks nor reloads for this, and an answer that comes after
@@ -17,12 +19,12 @@
  *
  * NOBODY USES THE PAGE when all of this holds:
  *   - not touched, typed in, scrolled or brought back into view for QUIET_MS; for KIOSK_QUIET_MS on a wall tablet, which is
- *     read from the wall; for REST_QUIET_MS on a tablet that rests (nobody signed in, its start page: the wall itself);
+ *     read from the wall, except when it rests (nobody signed in, its start page: the wall itself);
  *   - no file picked and nothing typed within KEEP_MS that may still be on its way or unsent. A picture sent through
- *     InputFile travels over the circuit, and nothing tells the page when it has arrived (edit-guard.js), hence a time;
- *   - nobody is signed in on a tablet (#bw-kiosk-release): a reload would start their 30 minutes again. None is needed
- *     either: kiosk-idle.js sends that form, and the page after it has a living worker;
- *   - no video plays and no full-screen view is open: it would not come back without a tap;
+ *     InputFile travels over the circuit, and nothing tells the page when it has arrived (edit-guard.js), hence a time.
+ *     Many from one pick can take longer: the server marks the page while it takes them ([data-bw-sending],
+ *     WallCapturePanel). The mark goes when the loop ends, and a page whose circuit is dead reloads anyway;
+ *   - no video plays, and no sheet ([aria-modal=true]) or full-screen view is open: it would not come back without a tap;
  *   - fewer than RELOADS_LIMIT reloads in a row brought no answer, so a worker broken for good causes no endless reloading.
  */
 window.bwWorkerWatch = (function (win) {
@@ -32,7 +34,6 @@ window.bwWorkerWatch = (function (win) {
     const PAUSES_MS = [MINUTE / 2, MINUTE, 2 * MINUTE, 4 * MINUTE, 8 * MINUTE, 15 * MINUTE];
     const QUIET_MS = 2 * MINUTE;
     const KIOSK_QUIET_MS = 10 * MINUTE;
-    const REST_QUIET_MS = MINUTE / 2;
     const KEEP_MS = 30 * MINUTE;
     const RELOADS_LIMIT = 3;
     const REAL_LABEL = /^(anon|[uk]-[a-z2-7]{20})$/;
@@ -40,7 +41,7 @@ window.bwWorkerWatch = (function (win) {
     const USE_EVENTS = ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'keydown', 'scroll'];
     const NOT_TYPED = /^(checkbox|radio|range|button|submit|reset|hidden|color)$/;
 
-    const state = { suspected: false, asking: false, silent: false, timer: null, round: 0, usedAt: Date.now(), keepUntil: 0, wasDown: false };
+    const state = { suspected: false, asking: false, lost: false, own: false, seen: new Set(), timer: null, round: 0, usedAt: Date.now(), keepUntil: 0, wasDown: false };
 
     const used = () => { state.usedAt = Date.now(); };
     const cacheState = () => (win.bwAssetCache ? win.bwAssetCache.state() : null);
@@ -61,19 +62,19 @@ window.bwWorkerWatch = (function (win) {
         if (!data.bwKiosk && !label.startsWith('k-')) {
             return QUIET_MS;
         }
-        return !data.bwUser && START_PAGE.test(win.location.pathname) ? REST_QUIET_MS : KIOSK_QUIET_MS;
+        return !data.bwUser && START_PAGE.test(win.location.pathname) ? QUIET_MS : KIOSK_QUIET_MS;
     }
 
     function watching() {
         const doc = win.document;
-        return !!(win.bwStage && win.bwStage.isOpen()) || !!doc.fullscreenElement
+        return !!(win.bwStage && win.bwStage.isOpen()) || !!doc.fullscreenElement || !!doc.querySelector('[aria-modal="true"], [data-bw-sending]')
             || [...doc.querySelectorAll('video, audio')].some(media => !media.paused && !media.ended);
     }
 
     function unused(before) {
         const now = Date.now();
         return same(before) && now - state.usedAt >= quietMs(before.label) && now >= state.keepUntil
-            && !win.document.getElementById('bw-kiosk-release') && !watching() && win.bwSwGuard.reloads() < RELOADS_LIMIT;
+            && !watching() && win.bwSwGuard.reloads() < RELOADS_LIMIT;
     }
 
     function end() {
@@ -83,9 +84,14 @@ window.bwWorkerWatch = (function (win) {
 
     function answered(before) {
         end();
-        if (state.silent && same(before)) {
-            state.silent = false;
-            win.bwAssetCache.workerAnswers(win.bwSwGuard.answer);
+        const again = state.lost || state.own;
+        if (!same(before)) {
+            return;
+        }
+        state.lost = false;
+        state.own = false;
+        win.bwAssetCache.workerAnswers(win.bwSwGuard.answer, again);
+        if (again) {
             win.dispatchEvent(new win.CustomEvent('bw:worker-answers'));
         }
     }
@@ -112,7 +118,7 @@ window.bwWorkerWatch = (function (win) {
         if (result === 'alive') {
             answered(before);
         } else if (result === 'lost') {
-            state.silent = true;
+            state.lost = true;
             askLater();
         } else {
             end(); // reloading, or no controller: nothing to lose
@@ -128,13 +134,16 @@ window.bwWorkerWatch = (function (win) {
         }
     }
 
-    // `silent`: the caller's own question stayed unanswered.
-    function suspect(reason, silent) {
+    // `question`: the caller asked something by itself that nobody answered. It counts once per page.
+    function suspect(reason, question) {
         const sw = win.navigator.serviceWorker;
         if (!sw || !sw.controller || !identity()) {
             return;
         }
-        state.silent = state.silent || !!silent;
+        if (question && !state.seen.has(reason)) {
+            state.seen.add(reason);
+            state.own = true;
+        }
         state.suspected = true;
         state.reason = reason;
         askNow();
@@ -174,7 +183,7 @@ window.bwWorkerWatch = (function (win) {
         }
     }
 
-    return { boot, suspect, state: () => state, PAUSES_MS, QUIET_MS, KIOSK_QUIET_MS, REST_QUIET_MS, KEEP_MS, RELOADS_LIMIT };
+    return { boot, suspect, state: () => state, PAUSES_MS, QUIET_MS, KIOSK_QUIET_MS, KEEP_MS, RELOADS_LIMIT };
 })(window);
 
 if (!window.__bwSwGuardManual) {

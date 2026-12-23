@@ -14,6 +14,7 @@ const pauses = page => page.timers.filter(t => !t.done && watch(page).PAUSES_MS.
 
 async function open(more = {}) {
     const page = memberPage({ user: 'alice', watch: true, ...more });
+    page.worker.slowMs = more.slowMs;
     page.win.routes['/alive'] = () => new Response('{}', { status: more.serverDown ? 503 : 200 });
     const connection = { say: () => undefined };
     page.win.blocwerkConnection = { subscribe: fn => { connection.say = fn; fn('connected'); } };
@@ -93,10 +94,12 @@ test('at most 3 reloads in a row without an answer, and an answer sets the count
     assert.equal(second.session.get('bw-sw-guard-reloads'), '3');
 });
 
-test('no reload during an upload, a video, a full-screen view, or after a picked file or typed text; it comes after', async () => {
+test('no reload during an upload, a video, an open sheet, a full-screen view, or after a picked file or typed text; it comes after', async () => {
     const cases = {
         upload: [p => { p.win.bwEditGuard = { isEditing: () => true }; }, p => { p.win.bwEditGuard = { isEditing: () => false }; }],
         video: [p => { p.win.document.querySelectorAll = () => [{ paused: false, ended: false }]; }, p => { p.win.document.querySelectorAll = () => [{ paused: true, ended: false }]; }],
+        'an open sheet': [p => { p.win.document.querySelector = s => (s.includes('[aria-modal="true"]') ? {} : null); }, p => { p.win.document.querySelector = () => null; }],
+        'photos on their way': [p => { p.win.document.querySelector = s => (s.includes('[data-bw-sending]') ? {} : null); }, p => { p.win.document.querySelector = () => null; }],
         'full screen': [p => { p.win.bwStage = { isOpen: () => true }; }, p => { p.win.bwStage = { isOpen: () => false }; }],
         'a picked file': [p => { p.docEvent('change', { target: { type: 'file', value: 'C:\\fakepath\\wall.jpg' } }); unusedFor(p, 5 * MINUTE); }, p => { watch(p).state().keepUntil = Date.now() - 1; }],
         'typed text': [p => { p.docEvent('input', { target: { type: 'text', value: 'a comment' } }); unusedFor(p, 5 * MINUTE); }, p => { watch(p).state().keepUntil = Date.now() - 1; }],
@@ -119,10 +122,10 @@ test('somebody who touches the page while the server is asked keeps it', async (
     assert.equal(page.reloads.length, 0);
 });
 
-test('a wall tablet: 10 minutes, half a minute when it rests, never while somebody is signed in', async () => {
+test('a wall tablet: 10 minutes, 2 when it rests, never while somebody is signed in', async () => {
     const tablet = (more, quiet) => lost({ label: KIOSK, user: '', kioskKey: 'key-1', path: `/walls/${W2}`, ...more }, quiet);
-    assert.equal((await tablet({}, MINUTE)).reloads.length, 1, 'it rests');
-    assert.equal((await tablet({}, 10 * 1000)).reloads.length, 0, 'somebody just touched it');
+    assert.equal((await tablet({}, 3 * MINUTE)).reloads.length, 1, 'it rests');
+    assert.equal((await tablet({}, MINUTE)).reloads.length, 0, 'the list on it is read');
     const boulder = { path: `/walls/${W2}/boulders/${W1}` };
     assert.equal((await tablet(boulder, 5 * MINUTE)).reloads.length, 0, 'a boulder is read from the wall');
     assert.equal((await tablet(boulder, 11 * MINUTE)).reloads.length, 1);
@@ -172,6 +175,34 @@ test('a worker that answers but never confirms does not get the page to download
     watch(page).suspect('fill');
     await page.settle(); await page.settle();
     assert.equal(page.cache.state().gaveUp, true);
+});
+
+test('a worker that always needs 2 s: 5 unsure runs, then the page gives up, and nobody asks any more', async () => {
+    const page = await open();
+    page.worker.slowMs = 2000;
+    page.cache.state().env.ledger.assetsOf = async () => [];
+    page.cache.manifestChanged(W1);
+    for (let run = 1; run <= 5; run++) {
+        for (let i = 0; i < 4; i++) { await page.settle(); }
+        assert.equal(page.cache.state().unsureRuns, run);
+        const retry = page.cache.state().retry;
+        if (run < 5) { retry.done = true; retry.fn(); }
+    }
+    assert.equal(page.cache.state().gaveUp, true);
+    assert.ok(!page.events.includes('bw:worker-answers'));
+    const before = asks(page);
+    for (let i = 0; i < 8; i++) { await page.settle(); }
+    assert.equal(asks(page), before);
+});
+
+test('the same from the start of the page: its own question counts once', async () => {
+    const page = await open();
+    page.worker.slowMs = 2000;
+    for (let i = 0; i < 3; i++) {
+        watch(page).suspect('start', true);
+        for (let j = 0; j < 4; j++) { await page.settle(); }
+    }
+    assert.equal(page.events.filter(e => e === 'bw:worker-answers').length, 1);
 });
 
 test('locked while the question is on its way: the answer is dropped, and no reload', async () => {

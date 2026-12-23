@@ -229,7 +229,7 @@ test('a desktop top-up whose 3D code failed is asked again only after 10 minutes
 });
 
 // sw-guard.js: `answers` is how the controller answers each sw-info in turn (true answers, false stays silent).
-function guardPage({ controller = true, answers = [true], alive = true, editing = false, lastReload = null, active = null } = {}) {
+function guardPage({ controller = true, answers = [true], alive = true, editing = false, lastReload = null, active = null, signedInTablet = false } = {}) {
     const timers = [];
     const session = new Map(lastReload === null ? [] : [['bw-sw-guard-reload', String(lastReload)]]);
     const page = { reloads: 0, events: [], attr: null, pings: 0 };
@@ -256,7 +256,7 @@ function guardPage({ controller = true, answers = [true], alive = true, editing 
         fetch: async url => { page.fetched = url; if (!alive) { throw new TypeError('down'); } return { ok: true }; },
         sessionStorage: { getItem: k => session.get(k) ?? null, setItem: (k, v) => session.set(k, v) },
         location: { reload: () => { page.reloads++; } },
-        document: { visibilityState: 'visible', activeElement: active, addEventListener: () => undefined, documentElement: { setAttribute: (k, v) => { page.attr = v; } } },
+        document: { visibilityState: 'visible', activeElement: active, getElementById: id => (signedInTablet && id === 'bw-kiosk-release' ? {} : null), addEventListener: () => undefined, documentElement: { setAttribute: (k, v) => { page.attr = v; } } },
         dispatchEvent: e => page.events.push(e.type),
         CustomEvent: class { constructor(type) { this.type = type; } },
         bwEditGuard: { isEditing: () => editing },
@@ -283,7 +283,7 @@ test('a controller that answers nothing twice reloads the page once the server i
 
 test('a lost worker falls back instead of reloading: server down, an editor open, or a reload within 5 minutes', async () => {
     const cases = {
-        'server down': { alive: false }, editing: { editing: true }, 'reloaded just now': { lastReload: Date.now() - 1000 },
+        'server down': { alive: false }, editing: { editing: true }, 'somebody signed in on the tablet': { signedInTablet: true }, 'reloaded just now': { lastReload: Date.now() - 1000 },
         'text typed in an input': { active: { tagName: 'INPUT', value: 'a comment' } },
         'text typed in a textarea': { active: { tagName: 'TEXTAREA', value: 'beta notes' } },
         'text in a contenteditable': { active: { tagName: 'DIV', isContentEditable: true, textContent: ' draft ' } },
