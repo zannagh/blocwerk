@@ -22,8 +22,10 @@
                 app. <a href="/privacy#apple-health">More about Apple Health</a>
             </p>
             <div class="profile-links">
-                <ConfirmAction Label="Switch off and delete" TriggerClass="btn-secondary" Disabled="busy" OnConfirm="SwitchOffAsync"
-                               Question="Switch off Apple Health and delete what came from it?" ConfirmLabel="Switch off and delete" />
+                <UntilLive>
+                    <ConfirmAction Label="Switch off and delete" TriggerClass="btn-secondary" Disabled="busy" OnConfirm="SwitchOffAsync"
+                                   Question="Switch off Apple Health and delete what came from it?" ConfirmLabel="Switch off and delete" />
+                </UntilLive>
             </div>
         }
         else if (done)
