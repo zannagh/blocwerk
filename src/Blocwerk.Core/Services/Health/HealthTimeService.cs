@@ -18,14 +18,17 @@ public sealed partial class HealthTimeService : IHealthTimeService
     private readonly ICurrentUserService currentUser;
     private readonly TimeProvider clock;
     private readonly IKioskContext? kiosk;
+    private readonly IApiKeySessionContext? apiKeySession;
 
     public HealthTimeService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUser,
         TimeProvider? clock = null,
-        IKioskContext? kiosk = null)
+        IKioskContext? kiosk = null,
+        IApiKeySessionContext? apiKeySession = null)
     {
         this.kiosk = kiosk;
+        this.apiKeySession = apiKeySession;
         this.dbContextFactory = dbContextFactory;
         this.currentUser = currentUser;
         this.clock = clock ?? TimeProvider.System;
@@ -54,13 +57,35 @@ public sealed partial class HealthTimeService : IHealthTimeService
             }
             else
             {
-                await user.ExecuteUpdateAsync(s => s.SetProperty(u => u.HealthSyncSince, (DateTimeOffset?)null), ct);
+                await user.ExecuteUpdateAsync(
+                    s => s.SetProperty(u => u.HealthSyncSince, (DateTimeOffset?)null)
+                        .SetProperty(u => u.HealthRatingsCountSince, (DateTimeOffset?)null),
+                    ct);
                 await HealthDataRemoval.RemoveAllAsync(db, userId, ct);
             }
 
             var since = await ReadOptInAsync(db, userId, ct);
             await transaction.CommitAsync(ct);
             return since;
+        }
+    }
+
+    public async Task<bool> SetRatingsCountAsync(bool enabled, CancellationToken ct = default)
+    {
+        // The yes is the person's own, not a program's. Taking it back always works.
+        if (enabled)
+        {
+            ApiKeySessionGuard.EnsureNotApiKeySession(apiKeySession);
+        }
+
+        var (db, userId) = await OpenAsync();
+        await using (db)
+        {
+            // One statement: an opt-out beside it either comes first, and nothing is allowed, or clears it again.
+            DateTimeOffset? now = clock.GetUtcNow();
+            return await db.Users.Where(u => u.Id == userId && u.HealthSyncSince != null)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(u => u.HealthRatingsCountSince, u => enabled ? u.HealthRatingsCountSince ?? now : null), ct) > 0;
         }
     }
 

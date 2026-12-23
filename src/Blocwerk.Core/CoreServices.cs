@@ -202,7 +202,9 @@ public static class CoreServices
         builder.Services.AddSingleton<BetaVideoNormalizer>();
         builder.Services.AddHostedService<BetaVideoNormalizationService>();
         builder.Services.AddSingleton<IWallImageStorage, FileSystemWallImageStorage>();
-        builder.Services.AddSingleton<IImageVariantCache, FileSystemImageVariantCache>();
+        builder.Services.AddSingleton<FileSystemImageVariantCache>();
+        builder.Services.AddSingleton<IImageVariantCache>(sp => sp.GetRequiredService<FileSystemImageVariantCache>());
+        builder.Services.AddSingleton<IImageVariantEraser>(sp => sp.GetRequiredService<FileSystemImageVariantCache>());
 
         // The hashed asset routes (/api/walls/{w}/a/{sha}): sha to row, under the wall's own gate.
         builder.Services.AddSingleton(new FileHashMemo());
@@ -272,6 +274,9 @@ public static class CoreServices
         builder.Services.AddSingleton<IHoldRefinementQueue>(sp => sp.GetRequiredService<HoldRefinementQueue>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HoldRefinementQueue>());
         builder.Services.AddScoped<IWallPhotoPrivacyService, WallPhotoPrivacyService>();
+        builder.Services.AddSingleton<EarlierPhotos.RemovedPhotoFiles>();
+        builder.Services.AddSingleton<EarlierPhotos.GalleryCopies>();
+        builder.Services.AddScoped<EarlierPhotos.IEarlierPhotoService, EarlierPhotos.EarlierPhotoService>();
 
         // In-app glyph capture: photos in, 3D model out, computed by the GEOMETRYSERVICE__URL worker.
         builder.Services.AddWallCapture();
@@ -290,6 +295,7 @@ public static class CoreServices
         builder.Services.AddScoped<ISessionService, SessionService>();
         builder.Services.AddScoped<Blocwerk.Core.Services.Sessions.SessionAutoStart>();
         builder.Services.AddScoped<Services.Health.IHealthTimeService, Services.Health.HealthTimeService>();
+        builder.Services.AddScoped<Services.Activities.IEffortStatisticsService, Services.Activities.EffortStatisticsService>();
         builder.Services.AddScoped<IAccountMergeService, AccountMergeService>();
         builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();

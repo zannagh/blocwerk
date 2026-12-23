@@ -14,6 +14,9 @@ internal static class WallUndoPlanner
     public const string NewPanelMessage =
         "This update added a panel that had no photo before, so there is no earlier version to go back to.";
 
+    public const string RemovedPhotoMessage =
+        "A photo from before this update was removed for good, so the update cannot be undone any more.";
+
     public static async Task<WallUndoPlan> PlanAsync(BlocwerkDbContext db, WallUpdateRecord record, CancellationToken ct)
     {
         var before = WallState.FromJson(record.BeforeJson);
@@ -38,7 +41,7 @@ internal static class WallUndoPlanner
         var live = (await LiveWallHolds.LoadPanelIdsAsync(db, record.WallId, ct)).Where(after.Panels.Contains).ToList();
         var panels = await db.WallPanels.AsNoTracking()
             .Where(p => p.WallId == record.WallId && p.Photo != null)
-            .Select(p => new { p.Id, p.Col, p.Row, p.Generation }).ToListAsync(ct);
+            .Select(p => new { p.Id, p.Col, p.Row, p.Generation, p.PhotoRemovedAt }).ToListAsync(ct);
         var cells = new List<UndoCell>();
         foreach (var panel in panels.Where(p => live.Contains(p.Id)).OrderBy(p => p.Row).ThenBy(p => p.Col))
         {
@@ -46,6 +49,11 @@ internal static class WallUndoPlanner
                 .Where(p => p.Col == panel.Col && p.Row == panel.Row && p.Generation <= record.FromGeneration)
                 .OrderByDescending(p => p.Generation).ThenBy(p => p.Id)
                 .FirstOrDefault() ?? throw new UserFacingException(NewPanelMessage);
+            if (old.PhotoRemovedAt is not null)
+            {
+                throw new UserFacingException(RemovedPhotoMessage);
+            }
+
             cells.Add(new UndoCell(panel.Id, old.Id, panel.Col, panel.Row));
         }
 

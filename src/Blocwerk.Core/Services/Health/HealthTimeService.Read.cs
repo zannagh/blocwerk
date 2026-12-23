@@ -23,7 +23,8 @@ public sealed partial class HealthTimeService
 
             var used = await db.Activities.CountAsync(
                 a => a.UserId == userId && (a.HealthStart != null || (a.Effort != null && a.EffortSource == ActivityEffortSource.Health)), ct);
-            return new HealthUse(since, used);
+            var ratings = await db.Users.Where(u => u.Id == userId).Select(u => u.HealthRatingsCountSince).SingleAsync(ct);
+            return new HealthUse(since, used, ratings);
         }
     }
 

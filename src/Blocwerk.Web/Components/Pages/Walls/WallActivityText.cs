@@ -20,7 +20,7 @@ public static class WallActivityText
         ActivityType.BoulderCreated => "New",
         ActivityType.BoulderRevised => "Revised",
         ActivityType.WallPhotoUploaded or ActivityType.WallPhotoStaged
-            or ActivityType.WallPhotoConfirmed or ActivityType.WallPhotoDiscarded => "Photo",
+            or ActivityType.WallPhotoConfirmed or ActivityType.WallPhotoDiscarded or ActivityType.WallPhotoRemoved => "Photo",
         ActivityType.WallRecreated or ActivityType.WallReset
             or ActivityType.WallMadePublic or ActivityType.WallMadePrivate
             or ActivityType.VisitorLeaderboardShown or ActivityType.VisitorLeaderboardHidden => "Wall",
@@ -63,6 +63,7 @@ public static class WallActivityText
         ActivityType.WallPhotoStaged => "staged a new photo",
         ActivityType.WallPhotoConfirmed => "confirmed the new photo",
         ActivityType.WallPhotoDiscarded => "discarded the staged photo",
+        ActivityType.WallPhotoRemoved => "removed an earlier photo",
         ActivityType.WallRecreated => "recreated the wall",
         ActivityType.HoldMarkedModified => "marked a hold as modified",
         ActivityType.HoldMerged => "merged holds across photos",

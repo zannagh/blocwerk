@@ -3,5 +3,8 @@
 
 namespace Blocwerk.Web.Controllers;
 
-/// <summary>Whether the caller opted in to Apple Health data, and since when.</summary>
-public sealed record HealthOptInResponse(bool Enabled, DateTimeOffset? Since);
+/// <summary>
+/// Whether the caller opted in to Apple Health data, and since when; <c>ratingsCountSince</c> is when they let its ratings
+/// count in their effort statistics, or null.
+/// </summary>
+public sealed record HealthOptInResponse(bool Enabled, DateTimeOffset? Since, DateTimeOffset? RatingsCountSince = null);

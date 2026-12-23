@@ -1,0 +1,156 @@
+@* Copyright (c) 2026, zannagh. All rights reserved.
+   See License in the project root for license information.
+
+   Average effort and load under Activity, for the climber alone and never on a wall's tablet (the service refuses it
+   too). Numbers only, no advice. Ratings from Apple Health wait for a yes, asked here. *@
+@using System.Globalization
+@using Blocwerk.Core.Services.Activities
+@using Blocwerk.Core.Services.Health
+@inject IEffortStatisticsService Statistics
+@inject IHealthTimeService Health
+@inject IApiKeySessionContext ApiKeySession
+@inject ILogger<EffortStatisticsPane> Logger
+
+@if (failed)
+{
+    <p class="empty-day" role="alert">Your effort could not be read. Please reload the page.</p>
+}
+else if (found is { Activities: > 0 } s && s.Rated + s.HealthRatingsLeftOut > 0)
+{
+    <div class="effort-statistics">
+        <h3 class="effort-statistics-title">Effort</h3>
+        <p class="list-hint">@s.Rated of @s.Activities rated. @(s.Rated < s.Activities ? "The others are left out. " : "")Only you see this.</p>
+
+        @if (s.HealthRatingsLeftOut > 0)
+        {
+            <div class="effort-statistics-question">
+                <p>
+                    @(s.HealthRatingsLeftOut == 1 ? "1 rating is" : $"{s.HealthRatingsLeftOut} ratings are") from Apple Health
+                    and not counted. Count ratings from Apple Health here, future ones too? You can take that back under
+                    <a href="/profile?tab=account#apple-health">Profile &gt; Account</a>. Lengths from workouts count in the
+                    load already.
+                </p>
+                @if (ApiKeySession.IsApiKeySession)
+                {
+                    <p>You are signed in with an API key. Please answer this in a browser where you signed in yourself.</p>
+                }
+                else
+                {
+                    <UntilLive>
+                        <button type="button" class="btn-secondary" disabled="@saving" @onclick="CountAsync">Yes, count them</button>
+                    </UntilLive>
+                }
+                @if (saveFailed)
+                {
+                    <p class="field-error" role="alert">That was not saved. Please try again.</p>
+                }
+            </div>
+        }
+
+        @if (s.Rated > 0)
+        {
+            <div class="score-cards">
+                <div class="score-card">
+                    <span class="score-label">Average effort</span>
+                    <span class="score-value">@Average(s.AverageEffort!.Value)</span>
+                    <span class="score-grade">of 10</span>
+                </div>
+                <div class="score-card">
+                    <span class="score-label">Load</span>
+                    <span class="score-value">@s.Load</span>
+                    <span class="score-grade">effort × minutes</span>
+                </div>
+            </div>
+
+            <ProgressionChart Title="Average effort" Caption="1 to 10" Stroke="var(--accent)" Points="AveragePoints(s)"
+                              YTicks="AverageTicks" YMin="0" YMax="10" />
+            <ProgressionChart Title="Load" Caption="effort × minutes" Stroke="#2e9e6b" Points="LoadPoints(s)" YTicks="LoadTicks(s)" />
+        }
+    </div>
+}
+
+@code {
+    private static readonly IReadOnlyList<(double Value, string Label)> AverageTicks = [(0, "0"), (5, "5"), (10, "10")];
+
+    private EffortStatistics? found;
+    private object? readFor;
+    private bool failed;
+    private bool saving;
+    private bool saveFailed;
+
+    /// <summary>Read again whenever this is another object: the page's own progression, read anew after each change.</summary>
+    [Parameter, EditorRequired] public object For { get; set; } = null!;
+
+    /// <inheritdoc/>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(readFor, For))
+        {
+            readFor = For;
+            await ReadAsync();
+        }
+    }
+
+    private static string Average(double value) => value.ToString("0.0", CultureInfo.InvariantCulture);
+
+    private static string Rated(EffortPeriod p) => $"{p.Rated} of {p.Activities} rated";
+
+    private static List<ChartSeriesPoint> AveragePoints(EffortStatistics s) => s.Periods.Select(p => new ChartSeriesPoint(
+        p.AverageEffort,
+        p.AverageEffort is { } average ? $"{Span(s, p)} — {Average(average)} ({Rated(p)})" : $"{Span(s, p)} — {Rated(p)}",
+        p.Label)).ToList();
+
+    private static List<ChartSeriesPoint> LoadPoints(EffortStatistics s) => s.Periods.Select(p => new ChartSeriesPoint(
+        p.Load,
+        p.Load is { } load ? $"{Span(s, p)} — {load} ({Rated(p)})" : $"{Span(s, p)} — {Rated(p)}",
+        p.Label)).ToList();
+
+    private static List<(double Value, string Label)> LoadTicks(EffortStatistics s)
+    {
+        var most = Math.Max(1, s.Periods.Max(p => p.Load) ?? 0);
+        return [(0, "0"), (most / 2.0, (most / 2.0).ToString("F0", CultureInfo.InvariantCulture)), (most, most.ToString(CultureInfo.InvariantCulture))];
+    }
+
+    private static string Span(EffortStatistics s, EffortPeriod p) => s.GroupBy switch
+    {
+        ProgressionGroupBy.Day => p.Start.ToString("dd.MM.yyyy"),
+        ProgressionGroupBy.Month => p.Start.ToString("MMM yyyy"),
+        _ => $"{p.Start:dd.MM}–{p.End:dd.MM.yyyy}",
+    };
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            found = await Statistics.GetAsync();
+            failed = false;
+        }
+        catch (Exception ex)
+        {
+            // The rest of the page still works.
+            Logger.LogWarning(ex, "The effort statistics could not be read");
+            failed = true;
+        }
+    }
+
+    private async Task CountAsync()
+    {
+        saving = true;
+        saveFailed = false;
+        try
+        {
+            // False: switched off elsewhere meanwhile, so the ratings are gone and the reread shows that.
+            await Health.SetRatingsCountAsync(true);
+            await ReadAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The yes to ratings from Apple Health was not saved");
+            saveFailed = true;
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

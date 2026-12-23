@@ -53,6 +53,19 @@ internal static class ImageVariantFiles
         return null;
     }
 
+    /// <summary>Deletes the files of a folder that match; a missing folder has none.</summary>
+    public static int DeleteAll(string directory, string pattern)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return 0;
+        }
+
+        var files = Directory.GetFiles(directory, pattern);
+        Array.ForEach(files, TryDelete);
+        return files.Count(f => !File.Exists(f));
+    }
+
     public static void TryDelete(string path)
     {
         try

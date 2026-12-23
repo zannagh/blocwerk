@@ -3392,6 +3392,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("FailedAuthCount")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("HealthRatingsCountSince")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("HealthSyncSince")
                         .HasColumnType("timestamp with time zone");
 
@@ -4696,6 +4699,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateTimeOffset?>("PhotoRemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("PhotoRevision")
                         .HasColumnType("integer");
 
@@ -4840,6 +4846,33 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallRefreshes");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallRemovedPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("PhotoSha256")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset>("RemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RemovedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId", "PhotoSha256")
+                        .IsUnique();
+
+                    b.ToTable("WallRemovedPhotos");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.WallReset", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4848,6 +4881,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<int>("Generation")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("PhotoRemovedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<byte[]>("PreviousPhoto")
                         .HasColumnType("bytea");
@@ -7033,6 +7069,15 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallRemovedPhoto", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", null)
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallReset", b =>

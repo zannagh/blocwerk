@@ -76,6 +76,7 @@ SET "Email"           = CASE WHEN "Email" IS NULL THEN NULL ELSE 'user-' || "Id"
     "FailedAuthCount"     = 0,
     "LockoutUntil"        = NULL,
     "HealthSyncSince"     = NULL,
+    "HealthRatingsCountSince" = NULL,
     "TimeZoneId"          = NULL
 WHERE "Identifier" NOT LIKE 'system:%';
 
@@ -162,7 +163,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'TrainingExports', count(*) FROM "TrainingExports"
     UNION ALL SELECT 'TrainingSplits', count(*) FROM "TrainingSplits"
     UNION ALL SELECT 'Activities with Health data', count(*) FROM "Activities" WHERE "HealthStart" IS NOT NULL OR "HealthEnd" IS NOT NULL OR "EffortSource" = 1
-    UNION ALL SELECT 'Users with Health sync', count(*) FROM "Users" WHERE "HealthSyncSince" IS NOT NULL
+    UNION ALL SELECT 'Users with Health sync', count(*) FROM "Users" WHERE "HealthSyncSince" IS NOT NULL OR "HealthRatingsCountSince" IS NOT NULL
     UNION ALL SELECT 'AppleLinks with a device name', count(*) FROM "AppleLinks" WHERE "LinkedFrom" IS NOT NULL
     UNION ALL SELECT 'GpuJobs with a claim token', count(*) FROM "GpuJobs" WHERE "ClaimToken" IS NOT NULL
     UNION ALL SELECT 'RecognitionJobs with a claim token', count(*) FROM "RecognitionJobs" WHERE "ClaimToken" IS NOT NULL

@@ -129,15 +129,16 @@ public partial class TrainingService
         }
     }
 
-    private static async Task<TSession?> ExtendAsync<TSession>(
+    // Known: whether there was a session under the key when this looked.
+    private static async Task<(TSession? Session, bool Known)> ExtendAsync<TSession>(
         BlocwerkDbContext db, Guid userId, Guid key, TrainingSet<TSession> set, int setsBefore, long amountBefore)
         where TSession : class, ITrainingSession, new()
     {
-        var activityId = await db.Set<TSession>()
-            .Where(h => h.UserId == userId && h.ClientRequestId == key).Select(h => h.ActivityId).FirstOrDefaultAsync();
-        if (activityId is null || await ActivityLock.OwnAsync(db, activityId.Value, userId) is not { } activity)
+        var found = await db.Set<TSession>()
+            .Where(h => h.UserId == userId && h.ClientRequestId == key).Select(h => new { h.ActivityId }).FirstOrDefaultAsync();
+        if (found?.ActivityId is not { } activityId || await ActivityLock.OwnAsync(db, activityId, userId) is not { } activity)
         {
-            return null;
+            return (null, found is not null);
         }
 
         // Read only now, under the lock: two pages that save at once would otherwise both add to the same count.
@@ -145,12 +146,12 @@ public partial class TrainingService
             .FirstOrDefaultAsync(h => h.UserId == userId && h.ClientRequestId == key && h.ActivityId == activityId);
         if (session is null || set.IsIn(session, setsBefore, amountBefore))
         {
-            return session; // Gone, or this very set is in already and only the answer was lost.
+            return (session, true); // Gone, or this very set is in already and only the answer was lost.
         }
 
         if (!ActivityGrouping.Continues(activity, set.At, await PersonDay.ZoneOfAsync(db, userId)))
         {
-            return null;
+            return (null, true);
         }
 
         set.AddTo(session);
@@ -159,20 +160,18 @@ public partial class TrainingService
             activity.LastEventAt = set.At;
         }
 
-        return session;
+        return (session, true);
     }
 
-    private static async Task<TSession> StartAsync<TSession>(BlocwerkDbContext db, Guid userId, TrainingSet<TSession> set)
+    private static async Task<TSession> StartAsync<TSession>(BlocwerkDbContext db, Guid userId, TrainingSet<TSession> set, Guid key)
         where TSession : class, ITrainingSession, new()
     {
-        var first = set.SetsBefore == 0
-            && !await db.Set<TSession>().AnyAsync(h => h.UserId == userId && h.ClientRequestId == set.Key);
         var session = new TSession
         {
             UserId = userId,
             Sets = 0,
             Timestamp = set.At,
-            ClientRequestId = first ? set.Key : set.FreshKey,
+            ClientRequestId = key,
         };
         set.AddTo(session);
         session.ActivityId = await ActivityGrouping.ResolveActivityIdAsync(db, userId, set.At, null);
@@ -185,9 +184,12 @@ public partial class TrainingService
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync();
-        var session = await ExtendAsync(db, userId, set.Key, set, set.SetsBefore, set.AmountBefore)
-            ?? await ExtendAsync(db, userId, set.FreshKey, set, 0, 0)
-            ?? await StartAsync(db, userId, set);
+        var (session, known) = await ExtendAsync(db, userId, set.Key, set, set.SetsBefore, set.AmountBefore);
+        session ??= (await ExtendAsync(db, userId, set.FreshKey, set, 0, 0)).Session;
+
+        // Not asked again whether the key is taken: a session that came under it since is this very set, sent twice at once, and
+        // not an older one. The unique index refuses the second, and the next try finds the first.
+        session ??= await StartAsync(db, userId, set, set.SetsBefore == 0 && !known ? set.Key : set.FreshKey);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         _logger.LogInformation("{Kind} {SessionId} of {UserId} has {Sets} sets", typeof(TSession).Name, session.Id, userId, session.Sets);

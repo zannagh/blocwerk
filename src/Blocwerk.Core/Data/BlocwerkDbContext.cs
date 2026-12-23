@@ -242,6 +242,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureHoldLinkSuggestions(modelBuilder);
         ConfigureReplayKeys(modelBuilder);
         ConfigurePanelCrops(modelBuilder);
+        ConfigureRemovedPhotos(modelBuilder);
         ConfigureLookOver(modelBuilder);
         ConfigureDemoLookOver(modelBuilder);
         ConfigureCaptureDetections(modelBuilder);

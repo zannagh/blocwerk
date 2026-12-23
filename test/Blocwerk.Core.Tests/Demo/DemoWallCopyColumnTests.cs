@@ -55,7 +55,7 @@ public sealed class DemoWallCopyColumnTests
     [
         "Wall.CreatedAt", "Wall.StagedAt", "Wall.LastResetAt", "Wall.LookOverPendingSince", "Wall.LookOverCompletedAt",
         "Wall.DeploymentRunnerNoticeAt",
-        "WallStyle.CreatedAt", "WallHoldType.CreatedAt", "WallPanel.StagedAt", "WallPanel.CreatedAt",
+        "WallStyle.CreatedAt", "WallHoldType.CreatedAt", "WallPanel.StagedAt", "WallPanel.CreatedAt", "WallPanel.PhotoRemovedAt",
         "Boulder.ArchivedAt", "Boulder.SetOn", "BoulderSetter.CreatedAt", "WallGeometryModel.CreatedAt", "WallGeometryModel.RetiredAt",
         "WallGeometryModel.FilesRemovedAt", "WallGeometryTexture.CreatedAt", "WallGeometrySplat.CreatedAt",
         "WallScanMesh.CreatedAt", "WallScanZoom.CreatedAt",

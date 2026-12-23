@@ -27,6 +27,9 @@ public class WallReset
     /// <summary>SHA-256 of <see cref="PreviousPhoto"/>, kept by <c>ContentHashStamp</c> on every save; null without bytes or before the backfill.</summary>
     public byte[]? PreviousPhotoSha256 { get; set; }
 
+    /// <summary>When an admin had the photo removed; <see cref="PreviousPhoto"/> is a plain grey picture since then.</summary>
+    public DateTimeOffset? PhotoRemovedAt { get; set; }
+
     public DateTimeOffset ResetAt { get; set; } = DateTimeOffset.UtcNow;
 
     public Guid ResetByUserId { get; set; }

@@ -14,6 +14,8 @@
  *                every other kind once its successor is cached, so the device never holds neither: until then the
  *                cached predecessor stays in `dataPrev` { kind → sha } (listed, so no orphan), and settle() (run
  *                by each eviction pass) lets it go.
+ *              The body's `removedPhotos` (wall photos removed for good) go from the device at once, in every size, not
+ *              after the orphan grace, unless another wall lists the same picture.
  *   304      → unchanged.
  *   403/404  → the wall is dropped (wipe rule 4), as for the manifest.
  *   401/410  → the session ended, as for the manifest (bwAssetManifest.signedOut): a `u-` partition locks on a 401
@@ -52,6 +54,9 @@ window.bwAssetData = (function (win) {
         return data;
     }
 
+    /** The shas of the photos the index says were removed for good. */
+    const removedOf = body => (body && Array.isArray(body.removedPhotos) ? body.removedPhotos : []).filter(sha => SHA.test(sha || ''));
+
     // Every sha a row held on to through its documents: `data` and `dataPrev`.
     const heldOf = row => new Set(Object.values((row && row.data) || {}).map(doc => doc.sha).concat(Object.values((row && row.dataPrev) || {})));
 
@@ -80,13 +85,13 @@ window.bwAssetData = (function (win) {
         return kept;
     }
 
-    // Deletes `candidates` from the device, except those a wall of the partition still lists.
-    async function dropUnlisted(env, partition, candidates) {
+    // Deletes `candidates` from the device, except those a wall of the partition still lists (`except`: a wall not asked).
+    async function dropUnlisted(env, partition, candidates, except) {
         if (candidates.length === 0) {
             return;
         }
         const listed = new Set();
-        (await env.ledger.wallsOf(partition)).forEach(w => win.bwAssetLedger.listed(w).forEach(e => listed.add(e.sha)));
+        (await env.ledger.wallsOf(partition)).filter(w => w.wallId !== except).forEach(w => win.bwAssetLedger.listed(w).forEach(e => listed.add(e.sha)));
         const keys = (await env.ledger.assetsOf(partition)).filter(a => candidates.includes(a.sha) && !listed.has(a.sha)).map(a => a.key);
         await win.bwAssetWipe.deleteKeys(env, partition, keys);
     }
@@ -139,15 +144,19 @@ window.bwAssetData = (function (win) {
         if (response.status === 304) {
             return 'unchanged';
         }
-        let data;
+        let body;
         try {
-            data = response.ok ? compact(await response.json()) : null;
+            body = response.ok ? await response.json() : null;
         } catch (e) {
-            data = null;
+            body = null;
         }
-        if (!data) {
+        if (!body) {
             return 'offline';
         }
+        const data = compact(body);
+        // Before the ETag is stored, so a page closed here asks again. This wall's own entries are not asked: the offline
+        // client never refreshes them, and the server names no photo the wall still has.
+        await dropUnlisted(env, partition, removedOf(body), wallId);
         const dataPrev = keptOf(row, data, await cachedShas(env, partition));
         await write(env, partition, wallId, { data, dataEtag: response.headers.get('etag'), dataPrev });
         await dropUnlisted(env, partition, [...heldOf(row)]);

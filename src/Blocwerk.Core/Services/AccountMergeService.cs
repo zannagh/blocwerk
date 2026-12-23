@@ -273,5 +273,7 @@ public partial class AccountMergeService : IAccountMergeService
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UploadedByUserId, targetUserId));
         await db.WallResets.Where(x => x.ResetByUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.ResetByUserId, targetUserId));
+        await db.WallRemovedPhotos.IgnoreQueryFilters().Where(x => x.RemovedByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RemovedByUserId, targetUserId));
     }
 }

@@ -54,6 +54,9 @@ internal static class FeedBulkSites
         Rows("Services/BetaVideoNormalizationService.cs", typeof(BetaVideo), 1, "startup reset of stale Processing clips to Pending: video.status"),
         Rows("Services/WallPhotoPrivacyService.Slots.cs", typeof(WallImage), 2, "gallery rewrite and size/hash repair: gallery.changed in the rewrite's transaction"),
         Rows("Services/WallPhotoPrivacyService.Slots.cs", null, 1, "photo columns (wall, panel, reset; live and staged): wall.manifest per rewrite, Setters for staged"),
+        Rows("EarlierPhotos/WallPhotoEraser.cs", typeof(WallPanel), 1, "an earlier photo removed for good: wall.manifest and wall.updated in the removal's transaction"),
+        Rows("EarlierPhotos/WallPhotoEraser.cs", typeof(WallReset), 1, "an earlier photo removed for good: wall.manifest and wall.updated in the removal's transaction"),
+        Rows("EarlierPhotos/WallPhotoEraser.cs", typeof(Wall), 1, "an earlier photo removed for good: wall.manifest and wall.updated in the removal's transaction"),
         Rows("Capture/Retention/SupersededModelRetention.cs", typeof(WallGeometryModel), 1, "retired models stripped: view3d.changed in the strip's transaction"),
         Rows("LookOver/WallLookOverService.Missing.cs", typeof(Hold), 1, "Hold.NeedsReview after a tap-move: hold.changed, in one transaction with the settle"),
         Rows("Services/HoldProducts/HoldProductFeed.cs", typeof(Hold), 1, "a merge repoints the holds of a product: wall.resync for every wall showing either product, in the merge's transaction"),
@@ -138,6 +141,7 @@ internal static class FeedBulkSites
         Resync(Merge, typeof(Wall), 2, "owner and staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallPanel), 1, "staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallReset), 1, MergedWalls),
+        Excluded(Merge, typeof(WallRemovedPhoto), 1, "who removed a photo; only the admins' list names them, read on demand (FeedCoverage: excluded)"),
         Resync(Core + "Services/AccountMergeService.Imports.cs", typeof(ExternalAscent), 1, "imported climbs moved; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Resync(MergeRest, typeof(Wall), 1, "update mode follows its holder; " + MergedWalls),
         Excluded(MergeRest, typeof(ContentReport), 5, "moderation queue, read on demand (FeedCoverage: excluded)"),
@@ -172,7 +176,7 @@ internal static class FeedBulkSites
     [
         Excluded("Services/Health/HealthDataRemoval.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
         Excluded("Services/Health/HealthTimeService.Write.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
-        Excluded("Services/Health/HealthTimeService.cs", typeof(User), 3, "User.HealthSyncSince only (opt-in, opt-out and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),
+        Excluded("Services/Health/HealthTimeService.cs", typeof(User), 4, "User.HealthSyncSince and HealthRatingsCountSince only (opt-in, opt-out, the yes to its ratings and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),
     ];
 
     private static IEnumerable<FeedBulkSite> Workflow() =>
