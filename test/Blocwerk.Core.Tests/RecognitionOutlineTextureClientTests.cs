@@ -122,7 +122,7 @@ public sealed class RecognitionOutlineTextureClientTests
         using var session = new QueuedPhotoTextureMatcher(inApp, FakeRecognitionClaimant.Caller(f)).OpenQueued(Photo);
 
         var call = session.MatchAsync(CaptureScenario.TinyJpeg(1), null, 2.0, null, null, CancellationToken.None);
-        await FakeRecognitionClaimant.QueuedAsync(f);
+        await FakeRecognitionClaimant.QueuedAsync(f, call: call);
         f.Clock.Advance(f.Options.InteractiveClaimWait + TimeSpan.FromSeconds(1));
 
         Assert.Same(inAppMatch, await call);
