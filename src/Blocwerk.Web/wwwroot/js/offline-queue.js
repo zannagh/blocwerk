@@ -316,7 +316,16 @@
         }
         if (state.paused) {
             return dropExpired()
-                .then(expired => (expired.length > 0 ? refreshCount() : undefined))
+                .then(expired => (expired.length > 0 ? db.all().then(left => {
+                    if (left.length === 0) {
+                        // Nothing waits for a sign-in any more; the next action finds out for itself.
+                        state.paused = false;
+                        state.lastError = null;
+                    }
+                    tally(left);
+                    notify();
+                }) : undefined))
+                .catch(() => undefined)
                 .then(() => ({ sent: 0, dropped: 0, held: state.held, remaining: state.count }));
         }
 

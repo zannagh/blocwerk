@@ -138,6 +138,18 @@ test('a queue that waits for a new sign-in drops what is too old as well', async
     assert.deepEqual([queue.state().count, queue.state().held], [1, 0]);
 });
 
+test('when the last action of a waiting queue goes, nobody is asked to sign in for it any more', async () => {
+    const { queue, rows } = load({ ok: false }, 'pause');
+    await queue.enqueue('comment', { boulderId: 'b', text: 'mine' });
+    await settle();
+    [...rows.values()][0].createdAt -= 8 * DAY;
+
+    await queue.flush();
+
+    const { count, paused, lastError } = queue.state();
+    assert.deepEqual([count, paused, lastError], [0, false, null]);
+});
+
 test('an action that is not due yet goes after 7 days, too', async () => {
     const { queue, db, rows } = load();
     await settle();
