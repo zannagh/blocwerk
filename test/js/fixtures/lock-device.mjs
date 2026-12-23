@@ -44,17 +44,21 @@ export function browser() {
     };
     const quiet = { warn: () => undefined, log: () => undefined, error: () => undefined };
     const shared = { degraded: true, indexedDB, console: quiet, caches: it.caches, storage: it.storage };
-    const boot = async (page, refuse) => {
+    // `before(page)`: runs before the page starts.
+    const boot = async (page, refuse, before) => {
         it.refuse = !!refuse;
+        if (before) {
+            before(page);
+        }
         await page.boot();
         return page;
     };
-    const person = (label, user) => ({ refuse } = {}) => boot(loadPage(Object.assign({
+    const person = (label, user) => ({ refuse, before } = {}) => boot(loadPage(Object.assign({
         swReply: 'none', label, user, path: '/', summary: { wallsWith3d: 0, walls: [W1, W2] }, routes: unreachable
-    }, shared)), refuse);
+    }, shared)), refuse, before);
     it.alice = person(USER_A, 'alice');
     it.bob = person(USER_B, 'bob');
-    it.signedOut = ({ refuse, reason = 'expired' } = {}) => boot(loadPage(Object.assign({ swReply: 'none', label: 'anon', path: '/oauth-select', signOut: reason }, shared)), refuse);
+    it.signedOut = ({ refuse, before, reason = 'expired' } = {}) => boot(loadPage(Object.assign({ swReply: 'none', label: 'anon', path: '/oauth-select', signOut: reason }, shared)), refuse, before);
     it.fill = () => boot(memberPage(Object.assign({ user: 'alice' }, shared)));
     it.held = label => ({
         walls: idb.rows(DB, 'walls').filter(w => w.partition === label).length,
