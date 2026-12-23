@@ -86,14 +86,18 @@ async function enterRecoveryCode(page, code) {
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-// On screen and not behind the sticky bar, which toBeInViewport would not notice.
+// At rest on screen and not behind the sticky bar, which toBeInViewport would not notice. The live page shows "Loading..."
+// for a frame, which throws the page back to its top, and then scrolls to the card again: only that place counts.
 async function belowTheTopBar(page, heading) {
-    await expect(page.locator(heading)).toBeInViewport();
+    await expect(page.locator('#totp-password')).toBeEnabled();
+    let last;
     await expect.poll(async () => {
         const bar = await page.locator('.bw-topbar').boundingBox();
         const box = await page.locator(heading).boundingBox();
-        return box.y - (bar.y + bar.height);
-    }).toBeGreaterThanOrEqual(0);
+        const before = last;
+        last = box?.y;
+        return !!bar && !!box && box.y === before && box.y >= bar.y + bar.height && box.y + box.height <= page.viewportSize().height;
+    }, { message: `${heading} rests on screen, below the top bar` }).toBe(true);
 }
 
 test('a password signs in, a wrong code gets another try, and a new password starts a waiting sign-in again', async ({ page, browser, baseURL }, info) => {
