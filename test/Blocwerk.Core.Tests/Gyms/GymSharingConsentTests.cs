@@ -115,12 +115,27 @@ public sealed class GymSharingConsentTests
         var allowed = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["src/Blocwerk.Core/Entities/User.cs"] = ["public bool SharesInfoInGyms { get; set; }"],
-            ["src/Blocwerk.Core/Gyms/GymSharingConsent.cs"] = ["PublicSharingConsent.Showable(db, users).Where(u => u.SharesInfoInGyms);"],
+            ["src/Blocwerk.Core/Gyms/GymSharingConsent.cs"] = ["PublicSharingConsent.Showable(db, users).Where(u => u.SharesInfoInGyms && !u.HiddenInGyms);"],
             ["src/Blocwerk.Core/Abstractions/ICurrentUserService.cs"] = ["Task SetSharesInfoInGymsAsync(bool shares);"],
             ["src/Blocwerk.Authentication/Services/CurrentUserService.GymSharing.cs"] =
             [
                 "public async Task SetSharesInfoInGymsAsync(bool shares)",
                 "dbUser.SharedInfoInGymsBefore |= shares || dbUser.SharesInfoInGyms;", "dbUser.SharesInfoInGyms = shares;",
+            ],
+            ["src/Blocwerk.Authentication/Services/CurrentUserService.ShownAs.cs"] =
+            [
+                "dbUser.SharedInfoInGymsBefore |= answer == ShownAs.Name || dbUser.SharesInfoInGyms;",
+                "dbUser.SharesInfoInGyms = answer == ShownAs.Name;",
+            ],
+            ["src/Blocwerk.Core/Public/OwnSharingAnswer.cs"] =
+            [
+                "public static ShownAs InGyms(User user) => Of(user.SharesInfoInGyms, user.HiddenInGyms, UnnamedInGyms(user));",
+                "public static bool AllowsMadeUpInGyms(User user) => !user.SharedInfoInGymsBefore && !user.SharesInfoInGyms;",
+            ],
+            ["src/Blocwerk.Core/Services/AccountMergeService.Hidden.cs"] =
+            [
+                ".SetProperty(u => u.SharedInfoInGymsBefore, u => u.SharedInfoInGymsBefore || u.SharesInfoInGyms)",
+                ".SetProperty(u => u.SharesInfoInGyms, false));",
             ],
             ["src/Blocwerk.Core/Capture/CaptureActingUser.cs"] = [refused],
             ["src/Blocwerk.Web/State/RedetectActingUser.cs"] = [refused],
@@ -135,11 +150,7 @@ public sealed class GymSharingConsentTests
                 "bool? SharesInfoInGyms,", "\"sharesInfoInGyms\" => ReadSharesInfoInGyms(patch, property.Value),",
                 "private static (ProfilePatch? Patch, string? Error) ReadSharesInfoInGyms(ProfilePatch patch, JsonElement value) =>",
                 "? (patch with { SharesInfoInGyms = value.GetBoolean() }, null)",
-            ],
-            ["src/Blocwerk.Web/Components/Shared/ProfilePanes/ProfileGymSharing.razor"] =
-            [
-                "<input type=\"checkbox\" checked=\"@User.SharesInfoInGyms\" @onchange=\"OnToggleAsync\" @key=\"revision\" />",
-                "await CurrentUserService.SetSharesInfoInGymsAsync(shares);", "User.SharesInfoInGyms = shares;",
+                "or { SharesInfoInGyms: not null, ShownInGyms: not null };",
             ],
         };
 

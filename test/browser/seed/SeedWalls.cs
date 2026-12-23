@@ -144,6 +144,7 @@ internal sealed class SeedWalls
         var undo = AddWall("Undo", uma, panels: 1, seed: 130);
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
         var lou = AddUser("lou@browser.test", "Lou");
+        var (nils, nora) = (AddUser("nils@browser.test", "Nils"), AddUser("nora@browser.test", "Nora"));
         var look = AddWall("Look", lou, panels: 1, seed: 140);
         SeedLookOver.Add(db, look.Wall, db.WallPanels.Local.Single(p => p.WallId == look.Wall.Id), lou.Id);
         var pam = AddUser("pam@browser.test", "Pam");
@@ -225,6 +226,8 @@ internal sealed class SeedWalls
                 ["theo"] = new(theo.Id, theo.DisplayName),
                 ["uma"] = new(uma.Id, uma.DisplayName),
                 ["lou"] = new(lou.Id, lou.DisplayName),
+                ["nils"] = new(nils.Id, nils.DisplayName),
+                ["nora"] = new(nora.Id, nora.DisplayName),
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
                 ["sina"] = new(sina.Id, sina.DisplayName),

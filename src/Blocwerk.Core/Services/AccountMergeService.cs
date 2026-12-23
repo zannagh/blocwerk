@@ -124,7 +124,7 @@ public partial class AccountMergeService : IAccountMergeService
             await db.SaveChangesAsync();
         }
 
-        // The same in gyms. Whether they share there stays the target's own answer.
+        // The same in gyms. Whether they share there stays the target's own answer, unless one of them picked "nothing".
         target.SharedInfoInGymsBefore |= source.SharedInfoInGymsBefore;
 
         // Neither account's comments become readable by the join: the later first look counts, and none if one never had it.
@@ -135,6 +135,7 @@ public partial class AccountMergeService : IAccountMergeService
         await db.SaveChangesAsync();
 
         await KeepLaterSessionEndAsync(db, sourceUserId, targetUserId);
+        await KeepHiddenAsync(db, sourceUserId, targetUserId);
         db.Users.Remove(source);
         await db.SaveChangesAsync();
         await FeedAccountRows.MergeAsync(db, sourceUserId, targetUserId, feedWalls, logger);

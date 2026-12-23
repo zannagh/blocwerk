@@ -126,6 +126,7 @@ public partial class CurrentUserService : ICurrentUserService
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
         dbUser.SharedInfoBefore |= shares || dbUser.SharesInfoOnPublicWalls;
         dbUser.SharesInfoOnPublicWalls = shares;
+        dbUser.HiddenOnPublicWalls &= !shares;
         await dbContext.SaveChangesAsync();
 
         InvalidateCache();

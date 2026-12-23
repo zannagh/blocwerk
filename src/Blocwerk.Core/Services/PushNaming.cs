@@ -12,6 +12,6 @@ internal enum PushNaming
     /// <summary>As "Someone", past blocks. No made-up name, which holds for one reader's visit alone.</summary>
     Unnamed,
 
-    /// <summary>No push: a section shows nothing of who stopped sharing, and no clip of who does not share.</summary>
+    /// <summary>No push: a section shows nothing of who stopped sharing or picked "nothing", and no clip of who does not share.</summary>
     Silent,
 }

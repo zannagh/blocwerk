@@ -330,8 +330,10 @@ public partial class AccountDeletionService
         // The consent goes with the person: a tombstone agrees to nothing.
         user.SharesInfoOnPublicWalls = false;
         user.SharedInfoBefore = false;
+        user.HiddenOnPublicWalls = false;
         user.SharesInfoInGyms = false;
         user.SharedInfoInGymsBefore = false;
+        user.HiddenInGyms = false;
         user.PublicWallNoticeSeenAt = null;
         user.PublicWallNoticeFirstSeenAt = null;
         user.DeletedAt = DateTimeOffset.UtcNow;

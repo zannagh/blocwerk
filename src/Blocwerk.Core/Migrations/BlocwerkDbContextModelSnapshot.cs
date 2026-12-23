@@ -3398,6 +3398,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("HealthSyncSince")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("HiddenInGyms")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HiddenOnPublicWalls")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("HomeWallId")
                         .HasColumnType("uuid");
 
@@ -3500,6 +3506,8 @@ namespace Blocwerk.Core.Migrations
                             DisplayName = "Ghost",
                             EmailVerified = false,
                             FailedAuthCount = 0,
+                            HiddenInGyms = false,
+                            HiddenOnPublicWalls = false,
                             Identifier = "system:ghost",
                             PreferFontGrades = true,
                             ProgressionGroupBy = 1,

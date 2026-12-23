@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Linq.Expressions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
@@ -18,13 +19,19 @@ namespace Blocwerk.Core.Public;
 /// </summary>
 public static class PublicSharingConsent
 {
+    /// <summary>
+    /// Whether who does not share may stand under a made-up name. Not who picked "nothing", and not who shared before: visitors
+    /// knew the same rows by the real name. They are left out altogether.
+    /// </summary>
+    internal static readonly Expression<Func<User, bool>> MayBeUnnamed = u => !u.HiddenOnPublicWalls && !u.SharedInfoBefore;
+
     /// <summary>The users among <paramref name="users"/> who may be shown to visitors of a public wall, as a query.</summary>
     /// <param name="db">The context the users are read on; its hidden list applies.</param>
     /// <param name="users">The users to narrow.</param>
     /// <returns>Those who agreed and are not hidden, suspended, erased or the Ghost.</returns>
     /// <exception cref="InvalidOperationException"><paramref name="db"/> is a public-only context.</exception>
     public static IQueryable<User> Sharing(BlocwerkDbContext db, IQueryable<User> users) =>
-        Showable(db, users).Where(u => u.SharesInfoOnPublicWalls);
+        Showable(db, users).Where(u => u.SharesInfoOnPublicWalls && !u.HiddenOnPublicWalls);
 
     /// <summary>Without whoever is never shown, whatever they agreed to: hidden, suspended and erased accounts and the Ghost.</summary>
     /// <param name="db">The context the users are read on; its hidden list applies.</param>

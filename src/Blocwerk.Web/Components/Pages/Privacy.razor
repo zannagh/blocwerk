@@ -339,7 +339,12 @@
         When someone shares a link to a public wall or boulder in a chat or on social media, that app may keep a preview
         with the wall's name, description and photo, also after the wall goes private.
     </p>
-    <p><strong>If you never shared your info</strong> (the default), a visitor who is not a member sees on this website:</p>
+    <p>
+        What they see of you is your own answer, under Profile &rarr; Account, "Public walls": "Nothing", "My activity under a
+        made-up name" or "My name". You can change it at any time. Where this page says that somebody shares their info, their
+        answer is "My name".
+    </p>
+    <p><strong>With the answer "My activity under a made-up name"</strong> (the default), a visitor who is not a member sees on this website:</p>
     <ul>
         <li>a made-up name instead of yours. It is new on every visit, and the same only within one visit;</li>
         <li>
@@ -369,14 +374,21 @@
         made-up name.
     </p>
     <p>
-        <strong>If you share your info</strong>, they see your name, your profile picture (without its metadata),
+        <strong>With the answer "My name"</strong>, they see your name, your profile picture (without its metadata),
         the videos you uploaded, your comments (also old ones, and those you wrote before the wall was public),
         what you did on the wall's boulders and the climbs you logged since this rule came, your name on boulders you set while you are a member and, where the wall shows a leaderboard, your place on it.
     </p>
     <p>
-        <strong>If you shared your info and stop</strong>, visitors already know which comments and climbs are yours, so you do
-        not get a made-up name again. They see none of your comments and videos, nothing you did and no scores of yours, and
-        "a setter" on your boulders. If you share again, they see everything as before.
+        <strong>With the answer "Nothing"</strong>, they see none of your comments and videos, nothing you did and no scores of
+        yours, and "a setter" on your boulders. Your comments leave no placeholder behind either. What somebody has already read or
+        copied cannot be taken back. A boulder's name and its rules stay as they were written, and photos of the wall stay public,
+        also with you in them.
+    </p>
+    <p>
+        <strong>Changing the answer.</strong> Once your answer was "My name", visitors already know which comments and climbs are
+        yours, so you do not get a made-up name again: "Nothing" is left, or "My name" again, and then they see everything as before.
+        If it never was, you can go from "Nothing" back to the made-up name. Visitors then see your boulders, climbs and scores again,
+        and of your comments the text of those you write from then on.
     </p>
     <p>
         A share link to a public wall leads anyone who is not a member to the page described here. Somebody a member let in
@@ -410,8 +422,10 @@
         even under a made-up name, and neither are their comments. Their boulders stay on the wall, credited to "a setter".
     </p>
     <p>
-        The setting is called <strong>Allow sharing my info on public walls</strong>. It is off until you turn it on.
-        You find it under Profile &rarr; Account on the web and under Profile &rarr; App in the iPhone and iPad app.
+        We store your answer, and whether it ever was "My name". The iPhone and iPad app has a switch for it under Profile &rarr;
+        App, <strong>Allow sharing my info on public walls</strong>. It is off until you turn it on. On is "My name"; off is the
+        made-up name, or "Nothing" if you chose that here or your name was shown before. If two accounts are joined, "Nothing" on
+        either of them counts for the joined one, here and in gyms.
         Members of your walls see you as before either way.
     </p>
     <p>
@@ -461,18 +475,19 @@
         them, but that is everybody who is signed in, not only people you share a wall with.
     </p>
     <p>
-        Gyms have a setting of their own, <strong>Allow sharing my info in gyms</strong>. It is off until you turn it on, also if you
-        share your info on public walls. You find it under Profile &rarr; Account on the web. We store what you chose, and whether
-        it was ever on.
+        What they see of you there is an answer of its own, with the same three choices: under Profile &rarr; Account on the web,
+        <strong>"Gyms"</strong>. It is the made-up name until you pick another, whatever you answered for public walls. We store what you
+        chose, and whether it ever was "My name".
     </p>
     <ul>
         <li>
-            <strong>If you never shared your info in gyms</strong> (the default), @GymSharingText.NeverShared
+            <strong>with the answer "My activity under a made-up name"</strong> (the default), @GymSharingText.NeverShared
         </li>
-        <li><strong>if you share your info in gyms</strong>, your name stands with your comments and videos there, and with boulders you add;</li>
+        <li><strong>with the answer "My name"</strong>, your name stands with your comments and videos there, and with boulders you add;</li>
         <li>
-            <strong>if you shared it and stop</strong>, others see none of your comments and videos there, because they
-            already know which are yours;
+            <strong>with the answer "Nothing"</strong>, others see none of your comments and videos there. Once your answer was
+            "My name" you do not get a made-up name again, because they already know which are yours. If it never was, you can go
+            back to one, and others read your comments again, also those you wrote in between;
         </li>
         <li>a boulder you add does not say whose it is unless you share your info in gyms. It stays when you delete your account;</li>
         <li>your profile picture is not shown there, and there is no way from a comment or a video to your account;</li>

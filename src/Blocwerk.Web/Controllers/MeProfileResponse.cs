@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Public;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -19,6 +20,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="AppleLinked">True when an Apple ID is linked, so the app can sign in with Apple on this instance.</param>
 /// <param name="SharesInfoOnPublicWalls">The account's "allow sharing my info on public walls" switch; off unless the person turned it on.</param>
 /// <param name="SharesInfoInGyms">The account's "allow sharing my info in gyms" switch; off unless the person turned it on.</param>
+/// <param name="ShownOnPublicWalls">What visitors of public walls see of the person: <c>nothing</c>, <c>madeUp</c> or <c>name</c>.</param>
+/// <param name="ShownInGyms">The same for the sections of gyms.</param>
 /// <param name="TimeZone">The zone the person's days are counted in, or null when no device reported one (UTC then).</param>
 public sealed record MeProfileResponse(
     Guid Id,
@@ -34,6 +37,8 @@ public sealed record MeProfileResponse(
     bool AppleLinked,
     bool SharesInfoOnPublicWalls,
     bool SharesInfoInGyms,
+    string ShownOnPublicWalls,
+    string ShownInGyms,
     string? TimeZone)
 {
     /// <summary>The anonymous avatar route the web uses too.</summary>
@@ -54,5 +59,7 @@ public sealed record MeProfileResponse(
         appleLinked,
         user.SharesInfoOnPublicWalls,
         user.SharesInfoInGyms,
+        ProfileShownAs.Name(OwnSharingAnswer.OnPublicWalls(user)),
+        ProfileShownAs.Name(OwnSharingAnswer.InGyms(user)),
         user.TimeZoneId);
 }

@@ -142,8 +142,9 @@ public class User : IEquatable<User>
     public DateTimeOffset? PublicWallNoticeSeenAt { get; set; }
 
     /// <summary>
-    /// When this person first closed the notice, by the server's clock. Stored once and never moved: visitors of a public
-    /// wall read only comments written after it, unless the person shares their info. Null shows none.
+    /// When this person first closed the notice, by the server's clock: visitors of a public wall read only comments written
+    /// after it, unless the person shares their info. Null shows none. Closing the notice again never moves it; only going
+    /// back from <see cref="HiddenOnPublicWalls"/> to a made-up name does, to that moment.
     /// </summary>
     public DateTimeOffset? PublicWallNoticeFirstSeenAt { get; set; }
 
@@ -188,6 +189,13 @@ public class User : IEquatable<User>
     public bool SharedInfoBefore { get; set; }
 
     /// <summary>
+    /// The person's own answer that visitors of public walls see nothing of them, not even under a made-up name. Off until they
+    /// pick it. Never on together with <see cref="SharesInfoOnPublicWalls"/>, and stronger should both be on. Read through
+    /// <see cref="Blocwerk.Core.Public.PublicSharingConsent"/>.
+    /// </summary>
+    public bool HiddenOnPublicWalls { get; set; }
+
+    /// <summary>
     /// The account's own switch "allow sharing my info in gyms", off until the person turns it on: whether everybody who is signed
     /// in reads the name with the person's comments and clips in a gym's sections. Apart from
     /// <see cref="SharesInfoOnPublicWalls"/>, so that a yes to public walls is never taken for one to gyms. Read through
@@ -200,6 +208,12 @@ public class User : IEquatable<User>
     /// account when it is erased.
     /// </summary>
     public bool SharedInfoInGymsBefore { get; set; }
+
+    /// <summary>
+    /// What <see cref="HiddenOnPublicWalls"/> is for public walls: the person's answer that a gym's sections show nothing of
+    /// them. Read through <see cref="Blocwerk.Core.Gyms.GymSharingConsent"/>.
+    /// </summary>
+    public bool HiddenInGyms { get; set; }
 
     /// <summary>
     /// The notification types this user has opted OUT of, stored as a <see cref="NotificationType"/>

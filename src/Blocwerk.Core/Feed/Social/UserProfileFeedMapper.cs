@@ -29,6 +29,8 @@ internal sealed class UserProfileFeedMapper : IFeedMapper
         nameof(User.PreferFontGrades), nameof(User.HomeWallId), nameof(User.DisabledNotifications),
         nameof(User.SharesInfoOnPublicWalls),
         nameof(User.SharesInfoInGyms),
+        nameof(User.HiddenOnPublicWalls),
+        nameof(User.HiddenInGyms),
         nameof(User.TimeZoneId),
     };
 

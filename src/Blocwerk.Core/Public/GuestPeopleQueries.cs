@@ -71,10 +71,11 @@ public static partial class GuestPeopleQueries
         BlocwerkDbContext db, IQueryable<Guid> around, IQueryable<Guid> members, Guid? viewerId, bool inSection, CancellationToken ct)
     {
         var ghost = GhostUser.Id;
+        var unnamed = db.Users.Where(inSection ? GymSharingConsent.MayBeUnnamed : PublicSharingConsent.MayBeUnnamed).Select(u => u.Id);
         var rows = await db.Users.AsNoTracking()
             .Where(u => u.Id != ghost && around.Contains(u.Id))
             .OrderBy(u => u.Id)
-            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier, SharedBefore = inSection ? u.SharedInfoInGymsBefore : u.SharedInfoBefore, u.PublicWallNoticeFirstSeenAt, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
+            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier, MayBeUnnamed = unnamed.Contains(u.Id), u.PublicWallNoticeFirstSeenAt, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
             .ToListAsync(ct);
         var shown = db.Users.AsNoTracking().Where(u => members.Contains(u.Id));
         var sharing = (await (inSection ? GymSharingConsent.Sharing(db, shown) : PublicSharingConsent.Sharing(db, shown)).Select(u => u.Id).ToListAsync(ct)).ToHashSet();
@@ -87,7 +88,7 @@ public static partial class GuestPeopleQueries
             Shown(u.DisplayName, u.CustomDisplayName),
             new[] { u.DisplayName, u.CustomDisplayName, u.LoginUsername, Handle(u.Identifier) }.OfType<string>().Where(IsAName).ToList(),
             !u.Member || u.Gone || db.IsListedAsHidden(u.Id) ? GuestShowing.LeftOut
-                : !sharing.Contains(u.Id) ? (u.SharedBefore ? GuestShowing.LeftOut : GuestShowing.MadeUp)
+                : !sharing.Contains(u.Id) ? (u.MayBeUnnamed ? GuestShowing.MadeUp : GuestShowing.LeftOut)
                 : blocked.Contains(u.Id) ? GuestShowing.LeftOut : GuestShowing.AsThemselves,
             u.PublicWallNoticeFirstSeenAt)).ToList();
     }

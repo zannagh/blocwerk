@@ -1,0 +1,76 @@
+// Profile → Account → "Public walls" and "Gyms": what others see of the person, one question with three answers. An answer
+// counts when it is saved and not when it is picked, since the own name cannot be taken back.
+import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { pictures } from '../harness/pictures.mjs';
+
+const LABELS = { nothing: /^Nothing/, madeUp: /^My activity under a made-up name/, name: /^My name/ };
+const answer = (card, which) => card.getByRole('radio', { name: LABELS[which] });
+
+async function open(page, user, id) {
+    await signIn(page, user, '/profile?tab=account');
+    const card = page.locator(id);
+    await expect(answer(card, 'nothing')).toBeEnabled();
+    return card;
+}
+
+async function save(card, which) {
+    await answer(card, which).check();
+    await card.getByRole('button', { name: 'Save' }).click();
+    await expect(card.getByRole('status')).toHaveText('Saved.');
+}
+
+for (const width of [390, 1280]) {
+    test(`"Nothing" counts only when it is saved, and leads back to a made-up name, at ${width}`, async ({ page, world }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const card = await open(page, world.users.nils, '#public-sharing-section');
+        const picture = pictures(page, width);
+
+        // A run before this one may have stopped halfway.
+        if (await answer(card, 'nothing').isChecked()) {
+            await save(card, 'madeUp');
+        }
+
+        await answer(card, 'nothing').check();
+        await expect(card.getByRole('status')).toContainText('Visitors stop seeing you');
+        await picture('shown-as-nothing-picked');
+        await card.getByRole('button', { name: 'Cancel' }).click();
+        await expect(answer(card, 'madeUp')).toBeChecked();
+        await expect(answer(card, 'madeUp')).toBeFocused();
+        await expect(card.getByRole('button', { name: 'Save' })).toHaveCount(0);
+
+        await save(card, 'nothing');
+        await expect(answer(card, 'nothing')).toBeFocused();
+        await picture('shown-as-nothing-saved');
+        await page.reload();
+        await expect(answer(card, 'nothing')).toBeEnabled();
+        await expect(answer(card, 'nothing')).toBeChecked();
+        await expect(answer(page.locator('#gym-sharing-section'), 'madeUp')).toBeChecked();
+
+        await answer(card, 'madeUp').check();
+        await expect(card.getByRole('status')).toContainText('only those you write from now on');
+        await card.getByRole('button', { name: 'Save' }).click();
+        await expect(card.getByRole('status')).toHaveText('Saved.');
+        await expect(answer(card, 'madeUp')).toBeChecked();
+    });
+}
+
+test('after the own name there is no made-up one, by keyboard', async ({ page, world }, info) => {
+    // Nobody goes back from the name, so a second try needs somebody else.
+    const card = await open(page, info.retry ? world.users.nils : world.users.nora, '#gym-sharing-section');
+    await answer(card, 'madeUp').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(answer(card, 'name')).toBeChecked();
+    await expect(card.getByRole('status')).toContainText('You can’t go back to a made-up name after that');
+    await page.keyboard.press('Tab');
+    await expect(card.getByRole('button', { name: 'Save' })).toBeFocused();
+    await pictures(page, page.viewportSize().width)('shown-as-name-picked');
+    await page.keyboard.press('Enter');
+    await expect(card.getByRole('status')).toHaveText('Saved.');
+
+    await expect(answer(card, 'madeUp')).toBeDisabled();
+    await expect(card).toContainText('Not possible any more: others have seen your name with your comments.');
+    await page.reload();
+    await expect(answer(card, 'nothing')).toBeEnabled();
+    await expect(answer(card, 'name')).toBeChecked();
+    await expect(answer(card, 'madeUp')).toBeDisabled();
+});

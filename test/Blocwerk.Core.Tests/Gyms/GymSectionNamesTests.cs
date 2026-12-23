@@ -78,6 +78,7 @@ public sealed class GymSectionNamesTests
     [Theory]
     [InlineData("suspended")]
     [InlineData("shared before")]
+    [InlineData("nothing")]
     public async Task WhoIsNotShownAtAll_IsNotCountedEither(string state)
     {
         using var h = new WallTestHarness();
@@ -87,12 +88,14 @@ public sealed class GymSectionNamesTests
         await using var db = h.CreateContext();
         await db.Users.Where(u => u.Id == anna.Id).ExecuteUpdateAsync(s => s
             .SetProperty(u => u.SuspendedAt, state == "suspended" ? DateTimeOffset.UtcNow : null)
-            .SetProperty(u => u.SharedInfoInGymsBefore, state == "shared before"));
+            .SetProperty(u => u.SharedInfoInGymsBefore, state == "shared before")
+            .SetProperty(u => u.HiddenInGyms, state == "nothing"));
 
         var kit = new ClimberKit(h, reader);
         var (items, total) = await kit.Comments.GetCommentsAsync(w.BoulderId);
 
         Assert.Equal((0, 0), (items.Count, total));
+        Assert.Equal(SectionNaming.LeftOut, await GymSharingConsent.NamingAsync(db, anna.Id));
         Assert.Empty(await kit.Videos.GetVideosAsync(w.BoulderId));
     }
 

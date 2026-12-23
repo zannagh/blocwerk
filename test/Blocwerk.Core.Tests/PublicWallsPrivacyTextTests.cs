@@ -1,67 +1,67 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Components.Pages.Walls;
 using Blocwerk.Web.Components.Shared;
+using Blocwerk.Web.Components.Shared.ProfilePanes;
 
 namespace Blocwerk.Core.Tests;
 
-/// <summary>The sharing setting's explanation is one text (the account page, the app and the privacy page say the same), and the privacy page has its public-walls section.</summary>
+/// <summary>What others see of a person: the account page's cards and the privacy page say the same, and the privacy page has its public-walls section.</summary>
 public class PublicWallsPrivacyTextTests
 {
     private const string ScanNotice =
         "Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.";
 
-    private const string Explanation =
-        "Off: visitors of a public wall who are not members see what you set and climbed, and can read the comments you "
-        + "write after you have closed our notice that a wall of yours is public, but under a made-up name that changes "
-        + "with every visit. Links and names are taken out of your comments where we "
-        + "recognise them. Your picture and your videos are not shown, and in the iPhone and iPad app not the text of "
-        + "your comments either. Where a wall shows its leaderboard, your scores on it stay visible "
-        + "under the made-up name. "
-        + "On: they see your name, your profile picture, the videos you uploaded, your comments (also old ones, and those "
-        + "you wrote before the wall was public), what you set and climbed "
-        + "and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
-        + "either way. "
-        + "Before you switch it on: visitors then know which comments and climbs are yours. If you switch it off again, "
-        + "you do not get a made-up name back. Visitors then see none of your comments, nothing you did and no scores of "
-        + "yours, and \"a setter\" on your boulders.";
-
+    /// <summary>The cards and the privacy page call the three answers by the same names.</summary>
     [Fact]
-    public void TheAccountPage_SaysTheAgreedText()
+    public void ThePrivacyPage_NamesTheThreeAnswers_ForBothPlaces()
     {
-        var page = Normalised(Read("Shared", "ProfilePanes", "ProfilePublicSharing.razor"));
+        var privacy = Normalised(Read("Pages", "Privacy.razor"));
 
-        Assert.Contains(Explanation, page, StringComparison.Ordinal);
+        foreach (var answer in Enum.GetValues<ShownAs>())
+        {
+            Assert.Equal(2, Regex.Count(privacy, $"<strong>with the answer \"{ShownAsText.Label(answer)}\"</strong>", RegexOptions.IgnoreCase));
+        }
+
+        Assert.Contains($"under Profile &rarr; Account, \"{ShownAsText.PublicWalls.Title}\"", privacy, StringComparison.Ordinal);
+        Assert.Contains($"<strong>\"{ShownAsText.Gyms.Title}\"</strong>", privacy, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void TheSetting_AndThePrivacyPage_SayWhatItMeansInAGymsSections()
+    public void TheCards_SayWhatEachAnswerMeans_AndWhatCannotBeTakenBack()
     {
-        const string setting = "Allow sharing my info in gyms";
-        var account = Normalised(Read("Shared", "ProfilePanes", "ProfileGymSharing.razor"));
+        foreach (var text in new[] { ShownAsText.PublicWalls, ShownAsText.Gyms })
+        {
+            Assert.Contains("can’t be taken back", text.Consequence(ShownAs.Nothing), StringComparison.Ordinal);
+            Assert.Contains("You can’t go back to a made-up name after that", text.Consequence(ShownAs.Name), StringComparison.Ordinal);
+            Assert.Contains("again", text.Consequence(ShownAs.MadeUp), StringComparison.Ordinal);
+            Assert.Contains("also old ones", text.Meaning(ShownAs.Name), StringComparison.Ordinal);
+        }
+
+        Assert.Contains("comments you write after you have closed our notice", ShownAsText.PublicWalls.MadeUp, StringComparison.Ordinal);
+        Assert.Contains("“a setter”", ShownAsText.PublicWalls.Nothing, StringComparison.Ordinal);
+
+        // The rule and what is said of it are one switch.
+        Assert.False(SectionNames.ShowsClipsOfWhoDoesNotShare);
+        Assert.EndsWith("Your videos are shown to you alone.", ShownAsText.Gyms.MadeUp, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThePrivacyPage_SaysWhatTheAnswerMeansInAGymsSections()
+    {
         var privacy = Normalised(Read("Pages", "Privacy.razor"));
 
-        Assert.Contains($"{setting} </label>", account, StringComparison.Ordinal);
-        Assert.Contains(
-            "The sections of a gym are open to everybody who is signed in. The setting for public walls does not count there. "
-            + "@GymSharingText.Off "
-            + "On: they see your name with your comments and videos, also with old ones: videos you uploaded before are then "
-            + "shown too. Your profile picture is not shown there either way. The gym's admins and moderators see the same as everybody else. "
-            + "Before you switch it on: others then know which comments are yours, and can watch your videos. "
-            + "If you switch it off again, you do not get a made-up name back. They then see none of your comments and videos there.",
-            account,
-            StringComparison.Ordinal);
-
-        Assert.Contains($"<strong>{setting}</strong>", privacy, StringComparison.Ordinal);
         foreach (var claim in new[]
         {
-            "It is off until you turn it on, also if you share your info on public walls",
-            "We store what you chose, and whether it was ever on",
+            "It is the made-up name until you pick another, whatever you answered for public walls",
+            "We store what you chose, and whether it ever was \"My name\"",
             "that is everybody who is signed in, not only people you share a wall with",
             "(the default), @GymSharingText.NeverShared",
             "your name stands with your comments and videos there, and with boulders you add",
             "others see none of your comments and videos there",
+            "others read your comments again, also those you wrote in between",
             "a boulder you add does not say whose it is unless you share your info in gyms",
             "only you see the climbs you log there one by one. They count in your progression, which everybody who shares a wall with you can open",
             "The gym's admins and moderators see the same names as everybody else",
@@ -72,13 +72,8 @@ public class PublicWallsPrivacyTextTests
             Assert.Contains(claim, privacy, StringComparison.Ordinal);
         }
 
-        // Said once, and no longer as something that is still to come.
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(privacy, $"<strong>{setting}</strong>"));
+        // No longer as something that is still to come.
         Assert.DoesNotContain("which no gym here has yet", privacy, StringComparison.Ordinal);
-
-        // The rule and what is said of it are one switch.
-        Assert.False(SectionNames.ShowsClipsOfWhoDoesNotShare);
-        Assert.Equal("Off: they read your comments there under a made-up name, and your videos are not shown.", GymSharingText.Off);
         Assert.Contains("It is another one on every boulder and on every visit", GymSharingText.NeverShared, StringComparison.Ordinal);
         Assert.EndsWith("The beta videos you uploaded there are shown to you alone;", GymSharingText.NeverShared, StringComparison.Ordinal);
     }
@@ -94,7 +89,8 @@ public class PublicWallsPrivacyTextTests
             ScanNotice,
             "a made-up name instead of yours",
             "none of your beta videos and not your profile picture",
-            "<strong>If you shared your info and stop</strong>", "you do not get a made-up name again",
+            "Your comments leave no placeholder behind either", "you do not get a made-up name again",
+            "If two accounts are joined, \"Nothing\" on either of them counts for the joined one, here and in gyms",
             "A share link to a public wall leads anyone who is not a member to the page described here",
             "The tablet itself names the setters of all boulders",
             "the climbs you logged since this rule came",

@@ -33,6 +33,10 @@ internal sealed class CaptureActingUser(User user) : ICurrentUserService
 
     public Task SetSharesInfoInGymsAsync(bool shares) => throw NotSupported();
 
+    public Task SetShownOnPublicWallsAsync(ShownAs answer) => throw NotSupported();
+
+    public Task SetShownInGymsAsync(ShownAs answer) => throw NotSupported();
+
     public Task SetNotificationDisabledAsync(NotificationType type, bool disabled) => throw NotSupported();
 
     public Task SetDisplayNameAsync(string? name) => throw NotSupported();
