@@ -1,7 +1,5 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
-using Blocwerk.Core.Assets;
-using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Detection.Outlines;
 using Blocwerk.Core.Entities;
@@ -29,19 +27,33 @@ public partial class WallService : IWallService
     public const string SelfRoleMessage = "You can't take your own admin role away. Ask another admin.";
 
     private readonly Access.PublicWallsSwitch publicWalls;
+
     private readonly HoldSearchJobs? jobs;
+
     private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopes;
+
     private readonly WallCreationOptions creationOptions;
+
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
+
     private readonly ICurrentUserService _currentUserService;
+
     private readonly IHoldDetectionService _holdDetectionService;
+
     private readonly IActivityLogService _activityLogService;
+
     private readonly ILogger<WallService> _logger;
+
     private readonly IKioskContext? _kioskContext;
+
     private readonly IPushNotificationService? _pushNotificationService;
+
     private readonly IChangeJournal? _changeJournal;
+
     private readonly IHoldEnrichmentService? holdEnrichment;
+
     private readonly IHoldRefinementQueue? refinementQueue;
+
     private readonly IBetaVideoStorage? clipStorage;
 
     /// <summary>Creates the service.</summary>
@@ -82,87 +94,6 @@ public partial class WallService : IWallService
         _pushNotificationService = pushNotificationService;
         _changeJournal = changeJournal;
         this.holdEnrichment = holdEnrichment;
-    }
-
-    public Task<Wall> CreateWallAsync(string name, string? description, int angle = 0) =>
-        CreateCoreAsync(name, description, angle, null, null, CancellationToken.None);
-
-    private async Task<Wall> CreateCoreAsync(
-        string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false,
-        Gyms.GymWallPlacement? gym = null)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.Create");
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync().WaitAsync(ct);
-            await using var db = await _dbContextFactory.CreateDbContextAsync(ct);
-            db.CurrentUserId = Guid.Empty;
-
-            // A tablet is registered to exactly one wall and can never be registered to a wall
-            // created after the fact. Creating one from the kiosk only ever produces a wall the
-            // acting user owns and cannot see from here — and it is a write outside the kiosk's wall.
-            KioskGuard.EnsureNotKiosk(_kioskContext, db, "Creating a wall");
-
-            var cap = creationOptions.MaxOwnedPerUser;
-            await using var held = cap > 0 ? await LimitLock.HoldPersonAsync(db, user.Id, ct) : null;
-            if (cap > 0 && await db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
-            {
-                throw new UserFacingException(WallLimitMessage);
-            }
-
-            ProhibitedWordList.EnsureAllowed(name, description);
-            var wall = new Wall
-            {
-                Id = key ?? Guid.NewGuid(),
-                Name = name,
-                Description = description,
-                OwnerId = user.Id,
-                Angle = angle,
-                Photo = photo,
-                PhotoContentType = contentType,
-            };
-
-            if (gym is not null)
-            {
-                await gym.ApplyAsync(db, wall, publicWalls, ct);
-            }
-
-            db.Walls.Add(wall);
-
-            db.WallMembers.Add(new WallMember
-            {
-                UserId = user.Id,
-                WallId = wall.Id,
-                Role = WallRole.Admin,
-            });
-
-            WallCenterPanelConvergence.EnsureCenterPanel(db, wall, [], []);
-            if (detect && photo != null)
-            {
-                var panel = db.WallPanels.Local.Single(p => p.WallId == wall.Id);
-                panel.PendingDetectionRevision = panel.PhotoRevision;
-            }
-
-            if (photo != null)
-            {
-                db.ActivityLog.Add(new ActivityLogEntry { WallId = wall.Id, UserId = user.Id, Type = ActivityType.WallPhotoUploaded });
-            }
-
-            await db.SaveChangesAsync(ct);
-            if (held is not null)
-            {
-                await held.CommitAsync(ct);
-            }
-
-            BlocwerkMetrics.RecordWallCreated(wall.Id);
-            _logger.LogInformation("Wall {WallId} created by {UserId}", wall.Id, user.Id);
-            return wall;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
     }
 
     /// <summary>
@@ -274,83 +205,6 @@ public partial class WallService : IWallService
         }
     }
 
-    public async Task<Wall?> GetWallByShareTokenAsync(string shareToken)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetByShareToken");
-        try
-        {
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = Guid.Empty;
-
-            // Slim row (no photo blobs), attached so the explicit loads fix up the graph like Include did.
-            var wall = await db.Walls
-                .SharedWith(shareToken)
-                .WithoutPhotos()
-                .FirstOrDefaultAsync();
-
-            if (wall != null)
-            {
-                // A share viewer looks; they do not get the invite, which is its own token.
-                wall.JoinToken = null;
-                db.Attach(wall);
-                await db.WithoutHidden(db.WallMembers.Where(m => m.WallId == wall.Id)).ToListAsync();
-                await db.Holds.Where(h => h.WallId == wall.Id).ToListAsync();
-                await LoadActiveBouldersAsync(db, wall.Id, includeDrafts: false);
-
-                // Live holds only for a share viewer — no in-flight staged rows. As in GetWallAsync the
-                // live set spans generations after a subset promote, so filter by the latest live panel
-                // per position (plus legacy null-panel holds at the current generation) rather than a
-                // bare "== CurrentGeneration", which would drop an un-updated panel's holds.
-                var livePanelIds = await LoadLivePanelIdsAsync(db, wall.Id);
-                wall.Holds = wall.Holds
-                    .Where(h => (h.WallPanelId is { } pid && livePanelIds.Contains(pid))
-                        || (h.WallPanelId is null && h.Generation == wall.CurrentGeneration))
-                    .ToList();
-                await MaskSettersAsync(db, wall, shareLink: true);
-            }
-
-            return wall;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<Dictionary<Guid, List<string>>> GetBoulderSetterNamesAsync(Guid wallId, string? shareToken = null)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetBoulderSetterNames", wallId);
-        try
-        {
-            // Same gate as the wall read the page made: the share token for its own wall, else the membership filter
-            // (or the anonymous kiosk on its wall, Guid.Empty). Drafts' setters only for a member, as drafts are.
-            var isShare = !string.IsNullOrEmpty(shareToken);
-            var viewerId = isShare ? Guid.Empty : await ResolveViewerIdAsync(wallId);
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = viewerId;
-            var visible = isShare
-                ? (await WallReadGrants.ForShareTokenAsync(db.Walls, wallId, shareToken)).IsGranted
-                : await db.Walls.AnyAsync(w => w.Id == wallId);
-            if (!visible)
-            {
-                return [];
-            }
-
-            if (viewerId == Guid.Empty && await PublicWallSetters.ApplyAsync(db, wallId, _kioskContext, isShare, _currentUserService))
-            {
-                return (await PublicSetterCredits.LoadAsync(db, wallId, default)).Bylines.ToDictionary(b => b.Key, b => new List<string> { b.Value });
-            }
-
-            return await BoulderSetterNames.LoadForWallAsync(db, wallId, includeDrafts: viewerId != Guid.Empty);
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
     public async Task<List<Wall>> GetMyWallsAsync()
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.GetMyWalls");
@@ -446,53 +300,6 @@ public partial class WallService : IWallService
             db.Walls.Remove(wall);
             await ClipsOfDeletedBoulders.SaveAsync(db, clipStorage, _logger);
             _logger.LogInformation("Wall {WallId} deleted by {UserId}", wallId, user.Id);
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<Wall> UploadPhotoAsync(Guid wallId, byte[] photo, string contentType, bool autoDetect = true)
-    {
-        // The upload is stored at full resolution with its pixels untouched: hold detection below, and
-        // every later alignment or re-detection pass, must see the camera's original. Only location and
-        // other metadata are removed (the EXIF orientation stays). Browsers are served downscaled
-        // variants derived from this original instead (see IImageVariantCache).
-        using var op = BlocwerkMetrics.TimeOperation("Wall.UploadPhoto", wallId);
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-            await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);
-            photo = StoredPhotoSanitizer.Sanitize(photo);
-
-            var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
-            if (wall == null)
-            {
-                _logger.LogWarning("Wall {WallId} not found for photo upload by {UserId}", wallId, user.Id);
-                throw new InvalidOperationException("Wall not found");
-            }
-
-            wall.Photo = photo;
-            wall.PhotoContentType = contentType;
-
-            if (!autoDetect)
-            {
-                await SaveUploadedPhotoAsync(db, wall, []);
-                await _activityLogService.LogAsync(wallId, null, ActivityType.WallPhotoUploaded);
-                _logger.LogInformation("Photo uploaded to wall {WallId} by {UserId} without auto-detection", wallId, user.Id);
-                return wall;
-            }
-
-            var (newHolds, kept) = await DetectPhotoAsync(db, wall, photo, CancellationToken.None);
-            // Detection ran outside the lock; the save takes it.
-            await SaveUploadedPhotoAsync(db, wall, newHolds);
-            await _activityLogService.LogAsync(wallId, null, ActivityType.WallPhotoUploaded, $"{kept} holds detected");
-            _logger.LogInformation("Photo uploaded to wall {WallId} by {UserId} with {DetectedHoldCount} holds detected", wallId, user.Id, kept);
-            return wall;
         }
         catch (Exception ex)
         {
@@ -994,254 +801,6 @@ public partial class WallService : IWallService
         }
     }
 
-    public async Task<string> RotateJoinTokenAsync(Guid wallId)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.RotateJoinToken", wallId);
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-
-            // A share link is the one thing a wall admin can mint that OUTLIVES the kiosk session:
-            // it is redeemed later, from any browser, by anyone who read it off the tablet, and it
-            // inserts a permanent WallMember that survives the 30-minute window, the PIN and
-            // revoking the kiosk key. So it is refused for every kiosk session — including one
-            // acting as a genuine admin of this very wall, which is why the wall guard below is not
-            // enough on its own.
-            KioskGuard.EnsureNotKiosk(_kioskContext, db, "Generating a share link");
-
-            // Owner-aware admin check: a bare-owner (no explicit Admin member row) counts as admin,
-            // matching the client _isAdmin gate. Everyone else is rejected exactly as before.
-            await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);
-            await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
-
-            var wall = await db.Walls
-                           .Include(w => w.Members)
-                           .FirstOrDefaultAsync(w => w.Id == wallId);
-            if (wall == null)
-            {
-                _logger.LogWarning("Wall {WallId} not found for share token generation by {UserId}", wallId, user.Id);
-                throw new InvalidOperationException("Wall not found");
-            }
-
-            // Only the invite: the public share link (ShareToken) stays, so pages already handed around keep working.
-            wall.JoinToken = WallTokens.Create();
-            wall.ShareToken ??= WallTokens.Create();
-            await db.SaveChangesAsync();
-            _logger.LogInformation("Invite token replaced for wall {WallId} by {UserId}", wallId, user.Id);
-            return wall.JoinToken;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<string> GetOrCreateJoinTokenAsync(Guid wallId)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetOrCreateJoinToken", wallId);
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-
-            // A share link outlives any session, so kiosks never mint one — same reasoning as
-            // GenerateShareTokenAsync. Below this, the member gate is enough: unlike regeneration,
-            // handing out the existing link is something any member of the wall may do.
-            KioskGuard.EnsureNotKiosk(_kioskContext, db, "Sharing an invite link");
-
-            // IgnoreQueryFilters so a bare-owner (no member row) can still be found: the Wall filter
-            // gates on membership only, not ownership, so a filtered read would hide a legacy owner's
-            // own wall. Authorization is enforced explicitly just below, matching the owner branches of
-            // WallAdminGuard.
-            var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == wallId);
-            if (wall == null)
-            {
-                _logger.LogWarning("Wall {WallId} not found for share token lookup by {UserId}", wallId, user.Id);
-                throw new InvalidOperationException("Wall not found");
-            }
-
-            SectionGuard.EnsureNotSection(wall);
-
-            // Member gate with an owner fallback: any WallMember may share the link, but so may the
-            // wall owner even on a legacy wall where they have no explicit member row (mirrors the
-            // owner-aware admin check in GenerateShareTokenAsync — an owner is never denied their own
-            // wall's existing link). A maintainer of the wall's gym runs the wall without a member row.
-            var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == user.Id)
-                || await Access.GymWallAccess.RoleAsync(db, wallId, user.Id) is not null;
-            if (!isMember && wall.OwnerId != user.Id)
-            {
-                throw new UnauthorizedAccessException($"User {user.Id} is not a member of wall {wallId}.");
-            }
-
-            // A guest must not hand the invite on: whoever opens it joins as a full member.
-            await Access.GuestAccess.EnsureNotGuestAsync(db, wallId, user.Id);
-            await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
-
-            // Non-destructive: reuse an existing link so members do not silently invalidate one
-            // another's invites. Only mint (and save) when the wall has never had a token. The public share token is
-            // minted alongside, because an invite opened while signed out shows the wall through it (Join page).
-            if (!string.IsNullOrEmpty(wall.JoinToken) && !string.IsNullOrEmpty(wall.ShareToken))
-            {
-                return wall.JoinToken;
-            }
-
-            wall.JoinToken ??= WallTokens.Create();
-            wall.ShareToken ??= WallTokens.Create();
-            await db.SaveChangesAsync();
-            _logger.LogInformation("Invite token minted for wall {WallId} by member {UserId}", wallId, user.Id);
-            return wall.JoinToken;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<Wall?> GetWallByJoinTokenAsync(string joinToken)
-    {
-        await using var db = await _dbContextFactory.CreateDbContextAsync();
-        db.CurrentUserId = Guid.Empty;
-
-        // The token is the authority, as in JoinWallAsync; only the slim row, for the signed-out Join page.
-        return await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => w.JoinToken != null && w.JoinToken == joinToken && !w.IsDemo)
-            .WithoutPhotos()
-            .FirstOrDefaultAsync();
-    }
-
-    public async Task<Wall> JoinWallAsync(string joinToken)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.Join");
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = Guid.Empty;
-
-            // The redeeming half of the same escalation: joining writes a permanent WallMember for
-            // the acting user, and this query deliberately runs with the membership gate disabled so
-            // a token alone is enough. From a public tablet that is somebody else's account being
-            // enrolled into a wall they never chose.
-            KioskGuard.EnsureNotKiosk(_kioskContext, db, "Joining a wall from a share link");
-
-            // The demo wall has no members by design (DemoWallGuard): its token, if one was ever made, joins nobody.
-            var wall = await db.Walls.FirstOrDefaultAsync(w => w.JoinToken != null && w.JoinToken == joinToken && !w.IsDemo);
-            if (wall == null)
-            {
-                _logger.LogWarning("Invalid invite token used to join by {UserId}", user.Id);
-                throw new UserFacingException("This invite link is not valid any more.");
-            }
-
-            if (await NewMembers.AddAsync(db, wall.Id, user.Id) is not null)
-            {
-                await db.SaveChangesAsync();
-                BlocwerkMetrics.RecordMemberJoined(wall.Id);
-                await _activityLogService.LogAsync(wall.Id, null, ActivityType.MemberJoined);
-                _logger.LogInformation("User {UserId} joined wall {WallId}", user.Id, wall.Id);
-
-                // Only on the path that actually inserted a new membership (the already-a-member case
-                // skips this block). Guarded internally, so it never breaks or blocks the join.
-                if (_pushNotificationService is not null)
-                {
-                    await _pushNotificationService.NotifyMemberJoinedAsync(wall.Id, user.Id);
-                }
-            }
-
-            return wall;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<byte[]?> GetPhotoAsync(Guid wallId)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetPhoto", wallId);
-        try
-        {
-            // The photo IS the wall page. Without the same anonymous-kiosk allowance the page below
-            // renders and every <img> 500s, which on a tablet looks exactly like the wall being
-            // broken. This is a separate HTTP request, so the kiosk context is primed by the kiosk
-            // middleware from the device cookie, not from a circuit.
-            var viewerId = await ResolveViewerIdAsync(wallId);
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = viewerId;
-
-            var wall = await db.Walls
-                .AsNoTracking()
-                .Where(w => w.Id == wallId)
-                .Select(w => new { w.Photo })
-                .FirstOrDefaultAsync();
-
-            return wall?.Photo;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<byte[]?> GetPhotoByShareTokenAsync(Guid wallId, string shareToken)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetPhotoByShareToken", wallId);
-        try
-        {
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = Guid.Empty;
-
-            var wall = await db.Walls
-                .AsNoTracking()
-                .SharedWith(wallId, shareToken)
-                .Select(w => new { w.Photo })
-                .FirstOrDefaultAsync();
-
-            return wall?.Photo;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<WallPhotoTag?> GetPhotoTagAsync(Guid wallId, string? shareToken)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetPhotoTag", wallId);
-        try
-        {
-            // Same two gates as GetPhotoAsync/GetPhotoByShareTokenAsync, in the same order: a share
-            // token reads anonymously, otherwise the membership filter (with the anonymous-kiosk
-            // allowance) decides. Only the projection differs — metadata instead of the bytes.
-            var viewerId = string.IsNullOrEmpty(shareToken) ? await ResolveViewerIdAsync(wallId) : Guid.Empty;
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = viewerId;
-
-            var wall = await AccessibleWall(db, wallId, shareToken)
-                .AsNoTracking()
-                .Where(w => w.Photo != null)
-                .Select(w => new { Length = w.Photo!.Length, w.PhotoContentType, w.CurrentGeneration, w.PhotoSha256 })
-                .FirstOrDefaultAsync();
-
-            return wall is null
-                ? null
-                : new WallPhotoTag(
-                    wall.Length, wall.PhotoContentType, wall.CurrentGeneration, IsArchived: false, ContentHash.ToHex(wall.PhotoSha256));
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
     public async Task<List<Hold>> GetHoldsForGenerationAsync(Guid wallId, int generation)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.GetHoldsForGeneration", wallId);
@@ -1266,108 +825,6 @@ public partial class WallService : IWallService
                 .AsNoTracking()
                 .Where(h => h.WallId == wallId && h.Generation == generation)
                 .ToListAsync();
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<WallPhoto?> GetPhotoForGenerationAsync(Guid wallId, int generation)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetPhotoForGeneration", wallId);
-        try
-        {
-            // As GetPhotoAsync: a historic boulder opened on the tablet renders against the photo of
-            // the generation it was set on.
-            var viewerId = await ResolveViewerIdAsync(wallId);
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = viewerId;
-
-            return await ResolveGenerationPhotoAsync(db, db.Walls.Where(w => w.Id == wallId), wallId, generation);
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<WallPhoto?> GetPhotoForGenerationByShareTokenAsync(Guid wallId, string shareToken, int generation)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetPhotoForGenerationByShareToken", wallId);
-        try
-        {
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = Guid.Empty;
-
-            return await ResolveGenerationPhotoAsync(
-                db,
-                db.Walls.SharedWith(wallId, shareToken),
-                wallId,
-                generation);
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<WallPhotoTag?> GetPhotoTagForGenerationAsync(Guid wallId, string? shareToken, int generation)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Wall.GetPhotoTagForGeneration", wallId);
-        try
-        {
-            var viewerId = string.IsNullOrEmpty(shareToken) ? await ResolveViewerIdAsync(wallId) : Guid.Empty;
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = viewerId;
-
-            // Mirrors ResolveGenerationPhotoAsync's fallback exactly (current-or-newer generation
-            // resolves to the live photo, older to the archived reset row) so the tag always
-            // describes the bytes the byte route would return.
-            var wall = await AccessibleWall(db, wallId, shareToken)
-                .AsNoTracking()
-                .Select(w => new
-                {
-                    Length = w.Photo == null ? 0 : w.Photo.Length,
-                    w.PhotoContentType,
-                    w.CurrentGeneration,
-                    w.PhotoSha256,
-                })
-                .FirstOrDefaultAsync();
-
-            if (wall is null)
-            {
-                return null;
-            }
-
-            if (generation >= wall.CurrentGeneration)
-            {
-                if (await CurrentWallPhoto.TagAsync(db, wallId) is { } current)
-                {
-                    return current;
-                }
-
-                return wall.Length == 0
-                    ? null
-                    : new WallPhotoTag(
-                        wall.Length, wall.PhotoContentType, wall.CurrentGeneration, IsArchived: false, ContentHash.ToHex(wall.PhotoSha256));
-            }
-
-            var reset = await db.WallResets
-                .AsNoTracking()
-                .Where(r => r.WallId == wallId && r.Generation == generation && r.PreviousPhoto != null)
-                .Select(r => new { Length = r.PreviousPhoto!.Length, r.PreviousPhotoContentType, r.PreviousPhotoSha256 })
-                .FirstOrDefaultAsync();
-
-            // A retired generation is content-addressed by its number and is never rewritten, so the
-            // browser may hold it without revalidating.
-            return reset is null
-                ? null
-                : new WallPhotoTag(
-                    reset.Length, reset.PreviousPhotoContentType, generation, IsArchived: true, ContentHash.ToHex(reset.PreviousPhotoSha256));
         }
         catch (Exception ex)
         {
@@ -2327,163 +1784,4 @@ public partial class WallService : IWallService
     /// </summary>
     private static Task<List<Guid>> LoadLivePanelIdsAsync(BlocwerkDbContext db, Guid wallId) =>
         LiveWallHolds.LoadPanelIdsAsync(db, wallId);
-
-    /// <summary>
-    /// Every wall is a big wall: keeps the (0,0) center panel in step with a freshly-uploaded photo and
-    /// flags the wall multi-image, re-parenting the wall's current-generation unassigned holds (both the
-    /// just-detected, still-tracked ones and any already persisted) onto it. When no live center panel
-    /// exists yet it seeds one (shared with the startup converge, <see cref="WallCenterPanelConvergence"/>);
-    /// when one already exists it REFRESHES that panel's bytes so a re-upload serves the new image and
-    /// parents the new holds instead of orphaning them. Replaces the removed <c>EnableMultiImageAsync</c>
-    /// toggle for the upload path. The caller commits.
-    /// </summary>
-    private static async Task EnsureCenterPanelAsync(BlocwerkDbContext db, Wall wall)
-    {
-        var panels = await db.WallPanels.Where(p => p.WallId == wall.Id).ToListAsync();
-
-        var unassigned = db.Holds.Local
-            .Where(h => h.WallId == wall.Id
-                && h.Generation == wall.CurrentGeneration
-                && h.WallPanelId == null)
-            .ToList();
-        var persisted = await db.Holds
-            .Where(h => h.WallId == wall.Id
-                && h.Generation == wall.CurrentGeneration
-                && h.WallPanelId == null)
-            .ToListAsync();
-        foreach (var hold in persisted)
-        {
-            if (!unassigned.Contains(hold))
-            {
-                unassigned.Add(hold);
-            }
-        }
-
-        var liveCenter = panels
-            .Where(p => p.Col == 0 && p.Row == 0 && p.Photo != null)
-            .OrderByDescending(p => p.Generation)
-            .ThenBy(p => p.Id)
-            .FirstOrDefault();
-        if (liveCenter is not null)
-        {
-            // Re-upload onto an existing big wall: refresh the live center panel's bytes and adopt the
-            // freshly-detected (still null-panel) holds so /photo and the panel hold reads stay in step.
-            // Full re-capture/generation semantics are a later phase; here we only keep it consistent.
-            //
-            // The prior detection set already parented to this panel would otherwise survive alongside the
-            // fresh set and double up. Drop the panel's current-generation auto-detected holds that no
-            // boulder references before adopting the new ones — boulder-safe: manual holds and any hold a
-            // BoulderHold points at stay put (mirrors the re-detect contract of PanelRedetectService). On a
-            // first upload no live center panel exists yet, so this path never runs and nothing is removed.
-            await RemoveReplacedCenterPanelAutoHoldsAsync(db, wall, liveCenter.Id);
-
-            liveCenter.Photo = wall.Photo is null ? null : (byte[])wall.Photo.Clone();
-            liveCenter.PhotoContentType = wall.PhotoContentType;
-            liveCenter.PhotoRevision++;
-
-            // A crop of the replaced photo no longer applies: its kept original would bring the old photo back.
-            var crop = await db.WallPanelCrops.FirstOrDefaultAsync(c => c.WallPanelId == liveCenter.Id);
-            if (crop is not null)
-            {
-                db.WallPanelCrops.Remove(crop);
-            }
-
-            foreach (var hold in unassigned)
-            {
-                hold.WallPanelId = liveCenter.Id;
-            }
-
-            return;
-        }
-
-        WallCenterPanelConvergence.EnsureCenterPanel(db, wall, panels, unassigned);
-    }
-
-    /// <summary>
-    /// Removes the center panel's current-generation auto-detected holds that no boulder references, so a
-    /// re-upload's fresh detection set replaces the previous one instead of layering on top of it. Manual
-    /// holds and any hold a <see cref="BoulderHold"/> points at are always kept, so no boulder is orphaned
-    /// (same boulder-safe contract as the panel re-detect). The caller commits.
-    /// </summary>
-    private static async Task RemoveReplacedCenterPanelAutoHoldsAsync(BlocwerkDbContext db, Wall wall, Guid centerPanelId)
-    {
-        var autoHolds = await db.Holds
-            .Where(h => h.WallPanelId == centerPanelId
-                && h.WallId == wall.Id
-                && h.IsAutoDetected
-                && h.Generation == wall.CurrentGeneration)
-            .ToListAsync();
-        if (autoHolds.Count == 0)
-        {
-            return;
-        }
-
-        var autoIds = autoHolds.Select(h => h.Id).ToList();
-        var referenced = (await db.BoulderHolds
-                .Where(bh => autoIds.Contains(bh.HoldId))
-                .Select(bh => bh.HoldId)
-                .Distinct()
-                .ToListAsync())
-            .ToHashSet();
-
-        var removable = autoHolds.Where(h => !referenced.Contains(h.Id)).ToList();
-        if (removable.Count > 0)
-        {
-            // Boulder-free by construction (referenced ones were just filtered out), so memberships
-            // are left alone; lineage and panel links still have to be cleared.
-            await HoldDeletion.PrepareHoldsForDeleteAsync(
-                db, removable.Select(h => h.Id).ToList(), HoldDeleteBoulderPolicy.LeaveUntouched);
-            db.Holds.RemoveRange(removable);
-        }
-    }
-
-    /// <summary>
-    /// Resolves a generation to a photo: the live photo for the current generation and
-    /// beyond, otherwise the archived photo of the reset that retired it.
-    /// </summary>
-    /// <summary>
-    /// The wall as this caller may see it: filtered by the share token when one was supplied,
-    /// otherwise left to the context's membership query filter.
-    /// </summary>
-    private static IQueryable<Wall> AccessibleWall(BlocwerkDbContext db, Guid wallId, string? shareToken) =>
-        string.IsNullOrEmpty(shareToken)
-            ? db.Walls.Where(w => w.Id == wallId)
-            : db.Walls.SharedWith(wallId, shareToken);
-
-    private static async Task<WallPhoto?> ResolveGenerationPhotoAsync(
-        BlocwerkDbContext db,
-        IQueryable<Wall> accessibleWall,
-        Guid wallId,
-        int generation)
-    {
-        var wall = await accessibleWall
-            .AsNoTracking()
-            .Select(w => new { w.Photo, w.PhotoContentType, w.CurrentGeneration })
-            .FirstOrDefaultAsync();
-
-        if (wall == null)
-        {
-            return null;
-        }
-
-        if (generation >= wall.CurrentGeneration)
-        {
-            if (await CurrentWallPhoto.ReadAsync(db, wallId) is { } current)
-            {
-                return current;
-            }
-
-            return wall.Photo == null ? null : new WallPhoto(wall.Photo, wall.PhotoContentType);
-        }
-
-        var reset = await db.WallResets
-            .AsNoTracking()
-            .Where(r => r.WallId == wallId && r.Generation == generation)
-            .Select(r => new { r.PreviousPhoto, r.PreviousPhotoContentType })
-            .FirstOrDefaultAsync();
-
-        return reset?.PreviousPhoto == null
-            ? null
-            : new WallPhoto(reset.PreviousPhoto, reset.PreviousPhotoContentType);
-    }
 }
