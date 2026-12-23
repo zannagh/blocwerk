@@ -38,7 +38,7 @@ test('/v/ boots the client from its shell, with no circuit and no edit presence'
     expect(imports['/lib/spark/spark.module.min.js']).toMatch(/^\/lib\/spark\/spark\.module\.min\.[a-z0-9]{10}\.js$/);
     expect(requests.filter(p => /\/js\/wall3d|\/lib\//.test(p))).toEqual([]);
     expect(requests.filter(p => /^\/v\/_framework\/(dotnet|blazor\.webassembly)\.js$/.test(p))).toEqual([]);
-    const globals = await page.evaluate(() => ['bwAssetLedgerIdb', 'bwAssetLedger', 'bwAssetWipe', 'bwAssetLock', 'bwAssetSession', 'bwAssetClear', 'bwClientStoreRows', 'bwClientStore', 'bwClientView', 'bwAssetManifest', 'bwAssetData', 'bwAssetMine', 'bwClientSync']
+    const globals = await page.evaluate(() => ['bwAssetMirror', 'bwAssetLedgerIdb', 'bwAssetLedger', 'bwAssetWipe', 'bwAssetLock', 'bwAssetSession', 'bwAssetClear', 'bwClientStoreRows', 'bwClientStore', 'bwClientView', 'bwAssetManifest', 'bwAssetData', 'bwAssetMine', 'bwClientSync']
         .filter(name => typeof window[name] !== 'object'));
     expect(globals).toEqual([]);
 });

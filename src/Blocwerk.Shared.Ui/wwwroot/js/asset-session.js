@@ -7,7 +7,7 @@
  * it applies. Under a real label it also deletes every bw-a1-* cache and ledger row of any other partition, every
  * start, so nothing a stale tab or worker wrote under an older identity survives.
  *
- * IDENTITY MIRROR. The label and user tag are also kept in localStorage (MIRROR_KEY). A degraded ledger (a pending
+ * IDENTITY MIRROR. The label and user tag are also kept in localStorage (asset-mirror.js). A degraded ledger (a pending
  * upgrade, refused storage) starts empty, so it reads the previous identity from there: a sign-out or another user
  * is still announced (bw:identity-changed, the deploy drafts cleared). When localStorage cannot be read either, the
  * previous user counts as unknown and changed, so it fails towards announcing (the drafts go), never towards keeping.
@@ -22,9 +22,11 @@
  * keep nothing (`none`: every answer `no-store`) from a device with nothing saved: the tablet shows "Not available
  * offline". It is a display hint only: it grants no read, and a `none` label holds nothing to read.
  *
- * A DEGRADED CLEAR (the offline client's Clear on a memory ledger) deletes the caches but cannot reach the durable rows:
- * it leaves `cleared: label` in the mirror, kept by every degraded start, and the next durable start drops that
- * partition's rows before anything reads them (the client's start honours it too, through clearedOf()).
+ * WHAT A PAGE WITHOUT STORAGE DID. It deletes the caches but cannot reach the durable rows, nor the lock in the ledger's
+ * meta. Every partition it had to delete (a Clear, a sign-out, another person, a dropped lock) stays in the mirror's
+ * `cleared`, through every degraded start, and the next durable start drops those partitions before anything reads them
+ * (the client's start does it too). An unlock by the same person is noted as `unlocked`: only then does the next durable
+ * start take the stored lock as unlocked and keep its data; a lock that is gone for any other reason is deleted.
  *
  * guard(): a ledger whose writes (putAsset, updateWall, putMine) go through only while the ledger's `activePartition` is the
  * row's partition. A tab still showing an old identity (another tab signed out or in since) can then never rewrite
@@ -36,7 +38,7 @@ window.bwAssetSession = (function () {
     const PROTO = 1;
     const REAL_LABEL = /^(anon|[uk]-[a-z2-7]{20})$/;
     const USER_LABEL = /^u-[a-z2-7]{20}$/;
-    const MIRROR_KEY = 'blocwerk-asset-identity';
+    const OWNED_LABEL = /^[uk]-[a-z2-7]{20}$/;
     const ME_CURSOR_KEY = 'bw-me-cursor';
     // Equal to no user tag, so an unreadable mirror counts as a changed user.
     const UNKNOWN_TAG = '\u0000unknown';
@@ -45,70 +47,58 @@ window.bwAssetSession = (function () {
     const SETTLE_LOOKS = 5;
     let wrote = null;
 
-    // { activePartition, userTag, locked } of the last start, or null when localStorage cannot be read.
-    function readMirror(win) {
-        try {
-            const value = win.localStorage.getItem(MIRROR_KEY);
-            const parsed = value ? JSON.parse(value) : {};
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch (e) {
-            return null;
-        }
-    }
-
-    // True when it is stored.
-    function writeMirror(win, value) {
-        try {
-            win.localStorage.setItem(MIRROR_KEY, JSON.stringify(value));
-            return true;
-        } catch (e) {
-            // A full storage: no mirror (a degraded start then announces, which is the safe side) rather than an outdated one.
-            try {
-                win.localStorage.removeItem(MIRROR_KEY);
-            } catch (e2) {
-                /* no storage at all */
-            }
-            return false;
-        }
-    }
+    const Mirror = () => window.bwAssetMirror;
 
     /** The identity mirror; with `patch`, merged into it (asset-lock.js keeps its `locked` current). */
-    function mirror(win, patch) {
-        const current = readMirror(win);
-        if (patch && current) {
-            writeMirror(win, Object.assign(current, patch));
-        }
-        return current;
-    }
+    const mirror = (win, patch) => (patch ? Mirror().patch(win, patch) : Mirror().read(win));
 
     // What the last start recorded: the ledger's meta, or on a degraded ledger the mirror. A durable ledger that holds no
     // lock takes the mirror's for the same label (a degraded page locked it), so its 7 days run from the first lock.
     function previousOf(win, ledger, stored) {
-        const saved = readMirror(win);
+        const saved = mirror(win);
+        const cleared = Mirror().clearedOf(saved);
         if (!ledger.degraded) {
-            // A mirror that says `locked: null` beside a stored lock: a degraded page dropped it (Clear, logout, another
-            // identity), which its memory ledger could not record. The mirror wins, and the stored lock is wiped.
-            if (stored.locked && saved && 'locked' in saved && saved.locked === null) {
-                return Object.assign({}, stored, { locked: null, dropLocked: stored.locked.label });
+            // A degraded page dropped or unlocked the stored lock, which its memory ledger could not record: the mirror wins.
+            const fate = stored.locked ? Mirror().fateOf(saved, stored.locked.label) : null;
+            if (fate === 'dropped') {
+                return Object.assign({}, stored, { locked: null, dropLocked: stored.locked.label, cleared });
+            }
+            if (fate === 'unlocked') {
+                // As if that page had written it here: this start then decides about an active label, as after any sign-in.
+                return Object.assign({}, stored, { activePartition: saved.unlocked, userTag: saved.userTag, locked: null, unlocked: saved.unlocked, cleared });
             }
             const locked = stored.locked || (saved && saved.locked && saved.locked.label === stored.activePartition ? saved.locked : null);
-            return Object.assign({}, stored, { locked, dropCleared: clearedOf(saved) });
+            return Object.assign({}, stored, { locked, cleared });
         }
         if (!saved) {
-            return { activePartition: stored.activePartition, userTag: UNKNOWN_TAG, locked: null, cleared: null };
+            return { activePartition: stored.activePartition, userTag: UNKNOWN_TAG, locked: null, cleared };
         }
-        return { activePartition: saved.activePartition ?? null, userTag: saved.userTag, locked: saved.locked || null, cleared: clearedOf(saved) };
+        return { activePartition: saved.activePartition ?? null, userTag: saved.userTag, locked: saved.locked || null, unlocked: saved.unlocked, cleared };
     }
 
-    /** The label a degraded Clear left for the next durable start to drop (the mirror's `cleared`), or null. */
-    function clearedOf(saved) {
-        return saved && REAL_LABEL.test(String(saved.cleared)) ? saved.cleared : null;
+    /**
+     * What a start leaves in the mirror about deletes and unlocks the disk does not know. Asked at the END of the start:
+     * the storage can fail in the middle of it. With storage: nothing but what another page came to owe meanwhile.
+     */
+    function unrecorded(win, ledger, meta, { decision, lockPlan, userChanged }) {
+        const owed = Mirror().clearedOf(mirror(win));
+        if (!ledger.degraded) {
+            return { cleared: Mirror().pack(owed.filter(label => !meta.cleared.includes(label))), unlocked: null };
+        }
+        const active = decision.active;
+        const before = meta.activePartition;
+        if (decision.wipe && OWNED_LABEL.test(String(before)) && before !== active && !(lockPlan.lock && lockPlan.lock.label === before)) {
+            owed.push(before);
+        }
+        const unlocked = USER_LABEL.test(String(active)) && !owed.includes(active)
+            && (lockPlan.unlocked || (meta.unlocked === active && !userChanged));
+        return { cleared: Mirror().pack(owed), unlocked: unlocked ? active : null };
     }
 
     // The page is a kiosk tablet's: offline.html (which knows nobody) keeps the last page's mark.
     function kioskOf(win, label, offline) {
         if (offline) {
-            const saved = readMirror(win);
+            const saved = mirror(win);
             return !!(saved && saved.kiosk === true);
         }
         const body = win.document.body;
@@ -153,10 +143,10 @@ window.bwAssetSession = (function () {
         const userTag = offline ? meta.userTag : Wipe.userTagOf(win.document);
         const userChanged = !offline && typeof meta.userTag === 'string' && meta.userTag !== userTag;
         const decision = Wipe.decide(meta.activePartition, label, !!Wipe.tokenOf(win.location), userChanged);
-        const told = (again && readMirror(win)) || meta;
+        const told = (again && mirror(win)) || meta;
         const toldUserChanged = !offline && typeof told.userTag === 'string' && told.userTag !== userTag;
         const lockPlan = Lock.plan(meta.activePartition, meta.locked, { label, reason: Lock.signOutOf(win.document), userChanged }, Date.now());
-        await applyWipes(Wipe, env, decision, lockPlan, [meta.dropLocked, meta.dropCleared]);
+        await applyWipes(Wipe, env, decision, lockPlan, [meta.dropLocked].concat(meta.cleared));
         const locked = lockPlan.lock;
         if (decision.active !== stored.activePartition || userTag !== stored.userTag || JSON.stringify(locked) !== JSON.stringify(Lock.valid(stored.locked))) {
             await ledger.setMeta({ activePartition: decision.active, userTag, proto: PROTO, locked });
@@ -167,10 +157,10 @@ window.bwAssetSession = (function () {
         if (USER_LABEL.test(String(decision.active)) && decision.active !== stored.activePartition) {
             await ledger.setMeta({ activatedAt: Date.now() });
         }
-        // A durable start has dropped a degraded Clear's label; a degraded one passes it on.
-        const identity = { activePartition: decision.active, userTag, locked, cleared: ledger.degraded ? meta.cleared : null, kiosk: kioskOf(win, label, offline) };
-        wrote = writeMirror(win, identity) ? identity : {};
-        await Lock.sync(locked, JSON.stringify(locked) !== JSON.stringify(Lock.valid(meta.locked)) || !!lockPlan.drop || !!meta.dropLocked);
+        const identity = Object.assign({ activePartition: decision.active, userTag, locked, kiosk: kioskOf(win, label, offline) },
+            unrecorded(win, ledger, meta, { decision, lockPlan, userChanged }));
+        wrote = Mirror().write(win, identity) ? identity : {};
+        await Lock.sync(locked, JSON.stringify(locked) !== JSON.stringify(Lock.valid(meta.locked)) || !!lockPlan.drop || !!meta.dropLocked || !!meta.unlocked);
         // Unlocking is the same user coming back (the label is an HMAC of the id): only a changed acting user announces.
         if (lockPlan.unlocked ? toldUserChanged : Wipe.decide(told.activePartition, label, !!Wipe.tokenOf(win.location), toldUserChanged).identityChanged) {
             Wipe.announceIdentityChange(win);
@@ -180,7 +170,7 @@ window.bwAssetSession = (function () {
 
     // Where the ledger's label and the mirror's disagree: { active, owner, kept } (`kept`: the lock only the mirror knows), else null.
     async function disagreement(win, ledger) {
-        const saved = readMirror(win);
+        const saved = mirror(win);
         const active = (await ledger.getMeta()).activePartition ?? null;
         if (!saved || !('activePartition' in saved) || saved.activePartition === active || !REAL_LABEL.test(String(active))) {
             return null;
@@ -244,5 +234,5 @@ window.bwAssetSession = (function () {
     /** What this page's own start wrote into the mirror, whatever another tab has written since; {} when it could not. */
     const own = () => wrote;
 
-    return { begin, own, checkOwner, guard, pageLabel, mirror, clearedOf, forgetMeCursor };
+    return { begin, own, checkOwner, guard, pageLabel, mirror, forgetMeCursor };
 })();

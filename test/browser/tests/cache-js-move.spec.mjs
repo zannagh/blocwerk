@@ -8,8 +8,8 @@ import { test, expect, signIn, installWorker, controlled, cacheNames, hasPageMod
 
 const released = name => fs.readFileSync(new URL(`../released/${name}`, import.meta.url), 'utf8');
 const LIBRARY = '/_content/Blocwerk.Shared.Ui/js/';
-const MOVED = ['asset-ledger-idb', 'asset-ledger', 'asset-wipe', 'asset-lock', 'asset-session', 'asset-clear'];
-const GLOBALS = ['bwAssetLedgerIdb', 'bwAssetLedger', 'bwAssetWipe', 'bwAssetLock', 'bwAssetSession', 'bwAssetClear'];
+const MOVED = ['asset-mirror', 'asset-ledger-idb', 'asset-ledger', 'asset-wipe', 'asset-lock', 'asset-session', 'asset-clear'];
+const GLOBALS = ['bwAssetMirror', 'bwAssetLedgerIdb', 'bwAssetLedger', 'bwAssetWipe', 'bwAssetLock', 'bwAssetSession', 'bwAssetClear'];
 const OLD_PATH = new RegExp(`^/js/(${MOVED.join('|')})(\\.[a-z0-9]+)?\\.js$`);
 
 // The released worker and the file it imports, served in place of this build's.

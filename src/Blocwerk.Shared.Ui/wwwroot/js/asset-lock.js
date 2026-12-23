@@ -10,7 +10,8 @@
  *            or a 401 `expired` on the manifest, the docs index or the marks of a running `u-` page (refused()).
  *   kept     across `anon` pages that say `expired` (the login page, a share link, rule 6 on a tokenless page): their
  *            wipes and the every-start sweep keep { active, locked } (asset-wipe.js keep sets).
- *   unlock   the same `u-` label returns (it is an HMAC of the user id): the lock clears, the label is active again.
+ *   unlock   the same `u-` label returns (it is an HMAC of the user id): the lock clears, the label is active again. On a
+ *            page without storage only the mirror learns it (`unlocked`), and the next start with storage catches up.
  *   wipe     another `u-` or `k-` label, `none`, an `anon` page with any other reason (`forced`, `gone`, `signed-out`,
  *            none at all),
  *            an `unknown` page whose acting user changed, logout and the signed-out page, "Clear offline data", a 401
@@ -178,8 +179,8 @@ window.bwAssetLock = (function (win) {
         }
         const session = win.bwAssetSession;
         const saved = session && typeof session.mirror === 'function' ? session.mirror(win) : null;
-        if (saved && valid(saved.locked)) {
-            session.mirror(win, { locked: null });
+        if (saved && (valid(saved.locked) || saved.unlocked)) {
+            session.mirror(win, { locked: null, unlocked: null });
         }
         // The marker always goes: a caller may have cleared the meta's lock already (logout).
         await sync(null, true);
@@ -231,7 +232,7 @@ window.bwAssetLock = (function (win) {
             const lock = { label, since: Date.now() };
             await env.ledger.setMeta({ activePartition: 'anon', locked: lock });
             if (win.bwAssetSession && typeof win.bwAssetSession.mirror === 'function') {
-                win.bwAssetSession.mirror(win, { activePartition: 'anon', locked: lock });
+                win.bwAssetSession.mirror(win, { activePartition: 'anon', locked: lock, unlocked: null });
             }
             await sync(lock, true);
             return;
@@ -244,6 +245,10 @@ window.bwAssetLock = (function (win) {
         }
         await env.ledger.setMeta({ activePartition: null });
         await Wipe().wipe(env, []);
+        if (env.ledger.degraded) {
+            const Mirror = win.bwAssetMirror;
+            Mirror.owe(win, [label].concat(Mirror.labelsOf(Mirror.read(win))));
+        }
         await forget(env.ledger);
         Wipe().announceIdentityChange(win);
     }

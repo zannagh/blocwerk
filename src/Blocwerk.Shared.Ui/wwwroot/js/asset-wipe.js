@@ -23,6 +23,8 @@
  *      announces only when the device was not anonymous before.
  * KEEP SETS (PR 3.5). A wipe spares the active label plus a `u-` partition locked after its session expired: it survives
  * `anon` wipes for up to 7 days and goes with the lock (dropPartition). The client's own-rows cursor goes with its label.
+ * WITHOUT STORAGE (a degraded ledger) the rows are out of reach: dropPartition and a sign-out leave their labels in the
+ * mirror's `cleared` (asset-mirror.js), and the next start with storage deletes them.
  */
 window.bwAssetWipe = (function () {
     'use strict';
@@ -32,7 +34,6 @@ window.bwAssetWipe = (function () {
     const LOGOUT_PATH = '/account/logout';
     const LOGOUT_WAIT_MS = 1500;
     const REAL_LABEL = /^(anon|[uk]-[a-z2-7]{20})$/;
-    const MIRROR_KEY = 'blocwerk-asset-identity';
 
     /** The share token in a page URL: `/…/shared/{token}[/…]` or `?token=`. */
     function tokenOf(location) {
@@ -132,6 +133,10 @@ window.bwAssetWipe = (function () {
             await env.ledger.deleteMine(partition, mine.wallId);
         }
         window.bwAssetSession && window.bwAssetSession.forgetMeCursor && window.bwAssetSession.forgetMeCursor(window, p => p !== partition);
+        // Asked after the deletes: the storage can fail in the middle of them.
+        if (env.ledger.degraded && window.bwAssetMirror) {
+            window.bwAssetMirror.owe(window, [partition]);
+        }
     }
 
     /** Deletes `keys` (`{sha}[/{width}]`) from a partition's caches and its ledger. */
@@ -215,21 +220,15 @@ window.bwAssetWipe = (function () {
         }
     }
 
-    // The identity mirror (asset-session.js) says nothing is active and nothing locked, so a degraded next start agrees.
-    function forgetMirror(win) {
-        try {
-            const value = JSON.parse(win.localStorage.getItem(MIRROR_KEY) || '{}') || {};
-            win.localStorage.setItem(MIRROR_KEY, JSON.stringify(Object.assign(value, { activePartition: null, locked: null })));
-        } catch (e) {
-            /* no mirror to correct */
-        }
-    }
-
     // Logout and the signed-out page: everything goes, a locked partition and its lock included.
     async function wipeAll(win, ledger) {
+        const Mirror = win.bwAssetMirror;
+        const owed = Mirror ? Mirror.signOut(win, await ledger.getMeta()) : [];
         await ledger.setMeta({ activePartition: null, locked: null });
-        forgetMirror(win);
         await wipe({ caches: win.caches, ledger, origin: win.location.origin }, null);
+        if (Mirror && !ledger.degraded) {
+            Mirror.settle(win, owed);
+        }
         if (win.bwAssetLock && typeof win.bwAssetLock.forget === 'function') {
             await win.bwAssetLock.forget(ledger);
         }

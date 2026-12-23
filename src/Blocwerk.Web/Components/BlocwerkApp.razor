@@ -265,9 +265,11 @@
        readability; it works with any worker, or none. asset-notice.js feeds StorageNotice.razor; asset-3d.js the 3D
        view's mobile-data notice and "Save 3D offline" (Wall3DStage); asset-report.js (with asset-clear.js)
        OfflineStorageCard.razor and the "Offline mode available" bubble. asset-lock.js is the 401 lock (PR 3.5) and drives
-       #bw-offline-lock below; asset-ledger-idb.js is the ledger's IndexedDB half. The ledger, wipe, lock, session
+       #bw-offline-lock below; asset-ledger-idb.js is the ledger's IndexedDB half,
+       asset-mirror.js what localStorage keeps for a page whose storage fails. The mirror, ledger, wipe, lock, session
        and clear modules live in Blocwerk.Shared.Ui (PR 3.7), so the offline client loads the same files; the order
        is unchanged. *@
+    <script src="@Assets["_content/Blocwerk.Shared.Ui/js/asset-mirror.js"]"></script>
     <script src="@Assets["_content/Blocwerk.Shared.Ui/js/asset-ledger-idb.js"]"></script>
     <script src="@Assets["_content/Blocwerk.Shared.Ui/js/asset-ledger.js"]"></script>
     <script src="@Assets["js/asset-budget.js"]"></script>

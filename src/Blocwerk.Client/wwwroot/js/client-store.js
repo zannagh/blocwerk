@@ -19,7 +19,7 @@
  * `anon` is a share link's class: only the wall whose stored token hash the /v/ path's token matches is read
  * (client-store-rows.js); a tokenless /v/ wipes `anon`.
  * THE START (once per page): a lock past 7 days goes with its partition, rule 6 above, and on a durable ledger a
- * degraded Clear's leftovers (the mirror's `cleared` label, and a lock the mirror dropped) and the every-start sweep of
+ * degraded page's leftovers (the mirror's `cleared` labels, a lock it dropped or unlocked) and the every-start sweep of
  * every other partition (the locked one kept).
  * WEB-ONLY GLOBALS (bwAssetStore, bwAssetCache, bwAssetReport, bwDeployDrafts) are not loaded here. asset-lock.js
  * posts to the worker itself without bwAssetStore; asset-clear.js's clear() is a silent no-op without bwAssetCache, so
@@ -31,15 +31,15 @@ window.bwClientStore = (function (win) {
 
     const REAL_LABEL = /^(anon|[uk]-[a-z2-7]{20})$/;
     const USER_LABEL = /^u-[a-z2-7]{20}$/;
-    const MIRROR_KEY = 'blocwerk-asset-identity';
 
     const Ledger = () => win.bwAssetLedger;
     const Wipe = () => win.bwAssetWipe;
     const Lock = () => win.bwAssetLock;
     const Session = () => win.bwAssetSession;
     const Clear = () => win.bwAssetClear;
+    const Mirror = () => win.bwAssetMirror;
     const Rows = () => win.bwClientStoreRows;
-    const modules = () => !!(Ledger() && Wipe() && Lock() && Session() && Clear() && Rows());
+    const modules = () => !!(Ledger() && Wipe() && Lock() && Session() && Clear() && Mirror() && Rows());
     const envOf = ledger => ({ caches: win.caches, ledger, origin: win.location.origin });
     let started = null;
     let owed = []; // the labels a clear could not remove: the lock that named one may be gone already
@@ -53,17 +53,24 @@ window.bwClientStore = (function (win) {
         return saved ? saved.activePartition ?? null : null;
     }
 
-    // What a degraded Clear could not reach (asset-session.js): its `cleared` label, and a lock the mirror dropped.
+    // What pages without storage could not write here (asset-mirror.js): the labels they had to delete, and a lock they
+    // dropped or unlocked.
     async function leftovers(env, ledger) {
-        const saved = Session().mirror(win);
-        const cleared = Session().clearedOf(saved);
-        if (cleared) {
-            await Wipe().dropPartition(env, cleared);
-            Session().mirror(win, { cleared: null });
-        }
+        const saved = Mirror().read(win);
+        const cleared = Mirror().clearedOf(saved);
         const stored = Lock().valid((await ledger.getMeta()).locked);
-        if (stored && saved && 'locked' in saved && saved.locked === null) {
-            await Wipe().dropPartition(env, stored.label);
+        const fate = stored ? Mirror().fateOf(saved, stored.label) : null;
+        for (const label of new Set(cleared.concat(fate === 'dropped' ? [stored.label] : []))) {
+            await Wipe().dropPartition(env, label);
+        }
+        if (fate === 'unlocked') {
+            await ledger.setMeta({ activePartition: stored.label, userTag: saved.userTag, locked: null });
+        }
+        if (ledger.degraded) {
+            return; // it failed just now: the mirror keeps all of it for the next start
+        }
+        Mirror().settle(win, cleared);
+        if (fate) {
             await Lock().forget(ledger);
         }
     }
@@ -187,8 +194,8 @@ window.bwClientStore = (function (win) {
      * Answers what the device holds afterwards, not that the steps ran: 'cleared', 'failed' (something is left; the next
      * call tries the same labels again) or 'reopen' (a degraded ledger). On a degraded ledger (refused storage, a pending
      * upgrade, a delete that failed) the caches go by the mirror's label, but the durable rows are out of reach: the
-     * mirror's `cleared` names the label, and the next durable start (a Server page's or this file's) drops its rows
-     * before anything reads them. The Server tabs of the partition hear `clearing` / `cleared` (asset-clear.js), so they
+     * mirror's `cleared` names the label (asset-wipe.js dropPartition), and the next durable start (a Server page's or
+     * this file's) drops its rows before anything reads them. The Server tabs of the partition hear `clearing` / `cleared` (asset-clear.js), so they
      * stop and refill; the device is asked before `cleared`, or their refill would look like something left.
      */
     async function clear() {
@@ -211,9 +218,6 @@ window.bwClientStore = (function (win) {
             try {
                 for (const label of labels) {
                     await Wipe().dropPartition(env, label);
-                }
-                if (real && ledger.degraded) {
-                    Session().mirror(win, { cleared: active });
                 }
                 await Lock().clear();
                 const left = await remains(env, ledger, labels);
@@ -270,7 +274,7 @@ window.bwClientStore = (function (win) {
         if (Clear()) {
             Clear().subscribe(fire);
         }
-        win.addEventListener('storage', event => { if (event.key === MIRROR_KEY) { fire(); } });
+        win.addEventListener('storage', event => { if (Mirror() && event.key === Mirror().KEY) { fire(); } });
         win.document.addEventListener('visibilitychange', () => { if (win.document.visibilityState === 'visible') { fire(); } });
     }
 
