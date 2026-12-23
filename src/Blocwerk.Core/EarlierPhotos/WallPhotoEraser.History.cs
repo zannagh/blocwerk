@@ -37,6 +37,11 @@ internal sealed partial class WallPhotoEraser
     private async Task ReplaceHistoryCopyAsync(string key, byte[] grey)
     {
         var greyKey = ContentHash.ToHex(ContentHash.Of(grey))!;
+        if (key == greyKey)
+        {
+            return; // Grey already, from an earlier removal.
+        }
+
         var entries = await db.ChangeJournalEntries
             .Where(e => (e.BeforeJson != null && e.BeforeJson.Contains(key)) || (e.AfterJson != null && e.AfterJson.Contains(key)))
             .ExecuteUpdateAsync(
