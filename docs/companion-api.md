@@ -428,6 +428,8 @@ The native wall settings pages call the web settings card's own service calls. *
 | `POST /api/v1/walls/{w}/access-requests/{id}/decision` | admins | `{ action: "approve"\|"approveAsGuest"\|"decline"\|"declineAndBlock" }` | `{}`; 409 when the request was decided already. An approval makes the requester a member (or a guest) as an invite link does. A decline tells the requester only `notAccepted`. |
 | `PUT /api/v1/walls/{w}/photo?clientRequestId=&autoDetect=true` | admins | the raw photo: `image/jpeg`, `image/png` or `image/heic` | `{ photoSha }` |
 | `PUT /api/v1/walls/{w}/members/{userId}/role` | admins | `{ role: "Member"\|"Moderator"\|"Admin"\|"Guest" }` | `{ userId, role }`; 403 for the owner's role and for taking your own admin role away. See [Guests](#guests) |
+| `GET /api/v1/walls/{w}/update-undo` | admins | none | `{ offer, blocked }`, both `null` when there is nothing to undo. `blocked` is a sentence why the last update cannot be undone (now). `offer` is `{ recordId, version, appliedAt, until, panels, bouldersKept, bouldersEdited, holdsLeft, holdsBack, linksLost, model }`; the four lists are names, `model` is `unchanged`, `earlier` or `hidden` |
+| `POST /api/v1/walls/{w}/update-undo` | admins | `{ recordId, version }`, the offer's | 204. 409 with the reason when the wall changed since or the undo is not possible any more: read the offer again and ask again |
 
 - **PATCH.** It is a merge patch: a field that is absent (or `null`) stays as it is, and `description: ""` clears the description.
   - Each change runs through the web's own call: name, description and angle through `UpdateWallAsync`; update mode through `SetMaintenanceAsync`; the kiosk switches through `SetAnonymousKioskSettingAsync` and `SetKioskKeyboardShortcutsAsync`.
