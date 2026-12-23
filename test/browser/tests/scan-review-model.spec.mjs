@@ -70,8 +70,8 @@ test('the review of a new wall says that nobody has checked its 3D model', async
             }
 
             expect(await more.evaluate(e => e.open)).toBe(open);
-            await expect(page.locator('.review-answers > button')).toHaveCount(2);
-            for (const [part, least] of [['.deck-pictures img', 120], ['.review-answers > button', 40], ['.review-apply > button', 40], ['.deck-skip', 30]]) {
+            for (const [part, least, count] of [['.deck-pictures img', 120, 1], ['.review-answers > button', 40, 2], ['.review-apply > button', 40, 1], ['.deck-skip', 30, 1]]) {
+                await expect(page.locator(part)).toHaveCount(count);
                 for (const each of await page.locator(part).all()) {
                     const box = await each.boundingBox();
                     expect(box.height, part).toBeGreaterThan(least);
@@ -79,11 +79,29 @@ test('the review of a new wall says that nobody has checked its 3D model', async
                 }
             }
 
+            // The card must not cut the picture off.
+            const card = await page.locator('.card-deck').boundingBox();
+            const picture = await page.locator('.deck-pictures img').boundingBox();
+            expect(picture.y).toBeGreaterThanOrEqual(card.y);
+            expect(picture.y + picture.height).toBeLessThanOrEqual(card.y + card.height);
             expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
             await page.screenshot({ path: `.out/shots/review-model-sideways-${open ? 'unfolded' : 'folded'}-${width}-${test.info().project.name}.png` });
         }
 
         await more.locator('summary').click();
+        for (const [name, opener] of [['apply', page.locator('.review-apply > button')], ['all', page.locator('.review-bulk button')]]) {
+            await opener.click();
+            const question = page.locator('.confirm-action');
+            await expect(question).toHaveCount(1);
+            await expect(question.locator('button')).toHaveCount(2);
+            const box = await question.boundingBox();
+            expect(box.y).toBeGreaterThanOrEqual((await page.locator('.review-main').boundingBox()).y);
+            expect(box.y + box.height).toBeLessThanOrEqual(bar);
+            expect(await question.locator('button').evaluateAll(all => all.every(b => b.scrollWidth <= b.clientWidth))).toBe(true);
+            await page.screenshot({ path: `.out/shots/review-model-sideways-ask-${name}-${width}-${test.info().project.name}.png` });
+            await question.getByRole('button', { name: 'Cancel' }).click();
+            await expect(question).toHaveCount(0);
+        }
     }
 
     // Safari's bars leave a small iPhone less than the whole screen: only a picture, to look at.
