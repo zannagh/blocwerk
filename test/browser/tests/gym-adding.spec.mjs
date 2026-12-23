@@ -1,18 +1,20 @@
 // A gym's sections from the first one on: who runs the gym adds a section and many boulders in a row, lets climbers do the
-// same, a climber adds one and marks others as gone, and the gym brings them back. At the end the section is closed and the
-// switch is off, so the next run finds an empty gym again. BW_PICTURES names a folder that gets a picture of each step.
+// same, a climber adds one and marks others as gone, and the gym brings them back. At the end the section is closed. Each try
+// has an empty gym of its own (seed/SeedGym.cs). BW_PICTURES names a folder that gets a picture of each step.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { pictures } from '../harness/pictures.mjs';
 
 const soon = { timeout: 1000 };
 
 for (const width of [390, 1280]) {
-    test(`a gym's sections are filled, by its team and by climbers, at ${width}`, async ({ page, world }) => {
+    test(`a gym's sections are filled, by its team and by climbers, at ${width}`, async ({ page, world }, testInfo) => {
         test.setTimeout(process.env.BW_PICTURES ? 300000 : 120000);
-        const { emptyGym, users } = world;
-        const at = `/gyms/${emptyGym}`;
-        // A name of its own: a run that was cut short leaves its section open, and two of one name are refused.
-        const slab = process.env.BW_PICTURES ? 'Slab' : `Slab ${width} ${Date.now()}`;
+        const { emptyGyms, users } = world;
+        const own = `${testInfo.project.name}-${width}-${testInfo.retry}`;
+        expect(emptyGyms, 'the seed has a gym for this try').toHaveProperty(own);
+        expect(testInfo.repeatEachIndex, 'the seed has no gyms for --repeat-each').toBe(0);
+        const at = `/gyms/${emptyGyms[own]}`;
+        const slab = 'Slab';
         const button = (name, within = page) => within.getByRole('button', { name, exact: true });
         const rows = page.locator('.section-boulder');
         const shot = pictures(page, width);
@@ -29,14 +31,12 @@ for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
 
         // The first section.
-        await setSwitch(page, users.hugo, at, false);
-        await page.goto(at);
+        await signIn(page, users.hugo, at);
         const cookies = button('OK');
         await expect(cookies).toBeVisible();
         await clickUntil(cookies, () => expect(cookies).toHaveCount(0, soon));
         await shot('01-empty-gym');
-        // "Your first" once only: the runs after find the closed section of this one.
-        const addSection = page.getByRole('button', { name: /^Add (your first|a) section$/ });
+        const addSection = button('Add your first section');
         const name = page.getByLabel('Name of the section');
         await clickUntil(addSection, () => expect(name).toBeVisible(soon));
         await name.fill(slab);
@@ -86,7 +86,7 @@ for (const width of [390, 1280]) {
         await expect(button('Send')).toBeVisible();
         await expect(button("It's gone from the wall")).toHaveCount(0);
 
-        await setSwitch(page, users.hugo, at, true);
+        await letClimbersAdd(page, users.hugo, at);
         await shot('10-switch');
 
         // On: the climber adds one, changes it, and marks two of the gym's as gone.
@@ -160,25 +160,24 @@ for (const width of [390, 1280]) {
         await button('Close it').click();
         await expect(page.getByText('This section is closed.')).toBeVisible();
         await shot('22-closed');
-        await setSwitch(page, users.hugo, at, false);
         await page.goto(at);
         await expect(button('Add a section')).toBeVisible();
-        await clickUntil(page.getByText(/^Closed sections/), () => expect(page.getByRole('link', { name: slab }).first()).toBeVisible(soon));
+        await clickUntil(page.getByText(/^Closed sections/), () => expect(page.getByRole('link', { name: slab })).toBeVisible(soon));
         await shot('23-closed-sections');
     });
 }
 
 // What the gym leaves to its climbers, read again from the server: a tap alone moves the box in the browser.
-async function setSwitch(page, admin, gym, on) {
+async function letClimbersAdd(page, admin, gym) {
     await signIn(page, admin, `${gym}/settings`);
     const box = page.getByLabel('Climbers can add boulders and mark them as gone');
     await expect(async () => {
-        if (await box.isChecked() !== on) {
+        if (!await box.isChecked()) {
             await box.click();
             await page.waitForTimeout(500);
         }
 
         await page.reload();
-        expect(await box.isChecked()).toBe(on);
+        expect(await box.isChecked()).toBe(true);
     }).toPass({ timeout: 30000 });
 }

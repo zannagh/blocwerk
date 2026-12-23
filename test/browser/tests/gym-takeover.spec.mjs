@@ -53,10 +53,10 @@ for (const width of [390, 1280]) {
         await expect(question).toContainText('Whoever runs it now stays one of its admins.');
         await shot('t2-question');
         await alone.check();
-        await expect(question).toContainText('Everybody else who runs it or helps loses their role and is told');
+        await expect(question).toContainText('Everybody else who runs it or helps loses their role, and open invitations stop working.');
         await shot('t3-nobody-else');
         await button('Hand over', question).click();
-        await expect(page.getByRole('status').filter({ hasText: `Theo runs ${name} now. 1 other person lost their role and is told.` })).toBeVisible();
+        await expect(page.getByRole('status').filter({ hasText: `Theo runs ${name} now. 1 other person lost their role.` })).toBeVisible();
         await clickUntil(button('Hand over', row), () => expect(page.locator('.gym-log-list li')).toHaveCount(2, soon));
         await expect(page.locator('.gym-log-list')).toContainText('Tara gave up their role: admin.');
         await shot('t4-log');
