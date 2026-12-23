@@ -65,7 +65,7 @@ public sealed partial class SectionBoulderService
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (!await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct))
         {
-            await SectionLimits.LockPersonAsync(db, user.Id, ct);
+            await LimitLock.LockPersonAsync(db, user.Id, ct);
         }
 
         await SectionLimits.EnsureRoomAsync(db, user.Id, ActivityType.BoulderCreated, ct);
@@ -118,7 +118,7 @@ public sealed partial class SectionBoulderService
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (!runs)
         {
-            await SectionLimits.LockPersonAsync(db, db.CurrentUserId, ct);
+            await LimitLock.LockPersonAsync(db, db.CurrentUserId, ct);
         }
 
         await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);

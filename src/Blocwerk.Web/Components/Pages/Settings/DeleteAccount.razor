@@ -5,6 +5,7 @@
 @inject IAccountDeletionService AccountDeletion
 @inject IAccountReauthService Reauth
 @inject NavigationManager Navigation
+@inject ILogger<DeleteAccount> Logger
 @inject Blocwerk.Authentication.Services.LogoutTicket LogoutTicket
 @inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationState
 @using Blocwerk.Authentication.Services
@@ -288,8 +289,10 @@
         {
             restricted = ex.Message;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read what deleting an account needs");
+
             // A transient failure (the database, the preview query) is a different message: the page
             // exists, it just could not be assembled this time.
             loadFailed = true;
@@ -330,8 +333,9 @@
         {
             providerReauthDone = await Reauth.RedeemProviderReauthAsync(ticket);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not redeem a provider's confirmation");
             providerReauthDone = false;
         }
 
@@ -381,8 +385,10 @@
             error = ex.Message;
             return;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not delete the account of user {UserId}", user.Id);
+
             // Reachable only BEFORE the deletion's transaction commits: the service treats the commit
             // as the point of no return and swallows (logging) anything that fails after it, so a
             // failure here really does mean nothing was deleted.

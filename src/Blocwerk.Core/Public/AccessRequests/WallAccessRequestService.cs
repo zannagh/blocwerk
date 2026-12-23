@@ -46,6 +46,7 @@ public sealed partial class WallAccessRequestService(
         var wall = await PublicWallAsync(db, wallId, ct);
         var (cleanNote, cleanName) = AccessRequestRules.Clean(note, shownName);
 
+        await using var held = await Access.LimitLock.HoldPersonAsync(db, user.Id, ct);
         var standing = await StandingAsync(db, wallId, user.Id, ct);
         if (standing != AccessRequestPhase.CanRequest)
         {
@@ -64,6 +65,7 @@ public sealed partial class WallAccessRequestService(
         try
         {
             await db.SaveChangesAsync(ct);
+            await held.CommitAsync(ct);
         }
         catch (DbUpdateException)
         {
