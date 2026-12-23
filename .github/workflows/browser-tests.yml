@@ -81,6 +81,7 @@ jobs:
         tests/gym-takeover
         tests/hangboard-
         tests/harness-
+        tests/health-card
         tests/hold-tap
         tests/kiosk-
         tests/laps

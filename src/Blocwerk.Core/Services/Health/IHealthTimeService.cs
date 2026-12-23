@@ -6,11 +6,15 @@ namespace Blocwerk.Core.Services.Health;
 /// <summary>
 /// The caller's opt-in to keeping Apple Health data on this server, and what is kept then: a workout's start, end and
 /// effort rating on one of their activities. Matching happens on the phone; the workouts themselves never arrive.
+/// Every method refuses on a wall's tablet with an <see cref="InvalidOperationException"/>.
 /// </summary>
 public interface IHealthTimeService
 {
     /// <summary>When the caller opted in, or null.</summary>
     Task<DateTimeOffset?> GetOptInAsync(CancellationToken ct = default);
+
+    /// <summary>What the caller's profile says about it, or null when they have not opted in.</summary>
+    Task<HealthUse?> GetUseAsync(CancellationToken ct = default);
 
     /// <summary>Opts in or out. Opting out deletes every stored Health time and Health rating of the caller.</summary>
     Task<DateTimeOffset?> SetOptInAsync(bool enabled, CancellationToken ct = default);

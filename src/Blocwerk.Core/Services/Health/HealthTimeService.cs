@@ -17,9 +17,15 @@ public sealed partial class HealthTimeService : IHealthTimeService
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly ICurrentUserService currentUser;
     private readonly TimeProvider clock;
+    private readonly IKioskContext? kiosk;
 
-    public HealthTimeService(IDbContextFactory<BlocwerkDbContext> dbContextFactory, ICurrentUserService currentUser, TimeProvider? clock = null)
+    public HealthTimeService(
+        IDbContextFactory<BlocwerkDbContext> dbContextFactory,
+        ICurrentUserService currentUser,
+        TimeProvider? clock = null,
+        IKioskContext? kiosk = null)
     {
+        this.kiosk = kiosk;
         this.dbContextFactory = dbContextFactory;
         this.currentUser = currentUser;
         this.clock = clock ?? TimeProvider.System;
@@ -68,6 +74,11 @@ public sealed partial class HealthTimeService : IHealthTimeService
 
     private async Task<(BlocwerkDbContext Db, Guid UserId)> OpenAsync()
     {
+        if (kiosk is { IsKiosk: true })
+        {
+            throw new InvalidOperationException("Apple Health data is managed from your own device, not from a wall tablet.");
+        }
+
         var user = await currentUser.GetCurrentUserAsync();
         var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;

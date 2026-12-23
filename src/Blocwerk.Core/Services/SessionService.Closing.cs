@@ -26,7 +26,7 @@ public partial class SessionService
                 var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && s.GymId == gymId);
                 if (session is { EndedAt: null })
                 {
-                    await SessionClosing.CloseAsync(db, session, _clock.GetUtcNow());
+                    await SessionClosing.CloseAsync(db, session, _clock.GetUtcNow(), _side?.Side);
                     await db.SaveChangesAsync();
                     _logger.LogInformation("Session {SessionId} finished by {UserId}", session.Id, user.Id);
                 }
@@ -56,7 +56,7 @@ public partial class SessionService
 
         foreach (var session in open)
         {
-            await SessionClosing.CloseAsync(db, session, _clock.GetUtcNow());
+            await SessionClosing.CloseAsync(db, session, _clock.GetUtcNow(), _side?.Side);
         }
     }
 
