@@ -4,6 +4,7 @@
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Feed;
 using Blocwerk.Web.State;
+using Blocwerk.Web.State.Feed;
 using Blocwerk.Web.State.Live;
 
 namespace Blocwerk.Core.Tests;
@@ -70,6 +71,68 @@ public sealed class AwayHoldTests
         hold.Keep(new FeedDelivery(Wall, [], Cursor(3), Resync: true));
 
         Assert.Equal([false, true], Back().Deliveries.Select(d => d.Resync));
+    }
+
+    [Fact]
+    public void EventsAfterAResync_AreToldToo_BeforeTheResyncThatCoversThem()
+    {
+        hold.Leave();
+        hold.Keep(Delivery(1));
+        hold.Keep(new FeedDelivery(Wall, [], Cursor(2), Resync: true));
+        hold.Keep(Delivery(3));
+
+        var deliveries = Back().Deliveries;
+        Assert.Equal([false, true], deliveries.Select(d => d.Resync));
+        Assert.Equal(2, deliveries[0].Events.Count);
+    }
+
+    [Fact]
+    public void MoreThanTheLimit_IsOneFullReload_WithTheLastEventOfEachKind()
+    {
+        hold.Leave();
+        hold.Keep(Delivery(1, FeedKinds.TickMine));
+        hold.Keep(Delivery(2, FeedKinds.TickMine));
+        for (var seq = 3; seq <= 3 * KeptFeed.Limit; seq++)
+        {
+            hold.Keep(Delivery(seq));
+        }
+
+        var delivery = Assert.Single(Back().Deliveries);
+        Assert.Equal([FeedKinds.CommentAdded, FeedKinds.TickMine, FeedKinds.WallResync], delivery.Events.Select(e => e.Kind).Order());
+        Assert.Contains(delivery.Events, e => e.Kind == FeedKinds.TickMine && e.Cursor == Cursor(2).ToString());
+        Assert.True(Wall3DViewIdentity.Scope(Wall).Select(delivery, Cursor(5))!.Structural);
+        Assert.Equal(AssetCacheSignal.Manifest, AssetCacheSignals.Of(delivery));
+        Assert.True(AssetCacheSignals.ChangesMine(delivery));
+    }
+
+    [Fact]
+    public void UpToTheLimit_EveryEventStays()
+    {
+        hold.Leave();
+        for (var seq = 1; seq <= KeptFeed.Limit; seq++)
+        {
+            hold.Keep(Delivery(seq));
+        }
+
+        Assert.Equal(KeptFeed.Limit, Assert.Single(Back().Deliveries).Events.Count);
+    }
+
+    [Fact]
+    public void AForgottenWall_IsNotTold_TheOthersAre()
+    {
+        var other = Guid.NewGuid();
+        hold.Leave();
+        hold.Keep(WallCacheChange.OfWall(Wall));
+        hold.Keep(WallCacheChange.OfWall(other));
+        hold.Keep(WallCacheChange.WallList);
+        hold.KeepViewer(Wall);
+        hold.Keep(Delivery(1));
+        hold.Forget(Wall);
+
+        var news = Back();
+        Assert.Equal([WallCacheChange.OfWall(other), WallCacheChange.WallList], news.Changes);
+        Assert.Empty(news.Viewers);
+        Assert.Empty(news.Deliveries);
     }
 
     [Fact]

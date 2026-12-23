@@ -51,21 +51,45 @@ public sealed class WallCacheAwayTests : IAsyncLifetime
     {
         await connection.OnConnectionDownAsync(null!, default);
         await connection.OnConnectionUpAsync(null!, default);
-        await CircuitCacheFixture.WaitUntilAsync(() => !f.Presence.IsAway);
+        await CircuitCacheFixture.WaitUntilAsync(() => !f.Cache.KeepsNews);
 
         await f.DeliverAsync(f.Row(FeedKinds.BoulderChanged, boulder.Id, new BoulderPayload(0, false)));
         Assert.NotEmpty(f.Changes);
+        Assert.False(f.Cache.KeepsNews);
+    }
+
+    [Fact]
+    public async Task OnReturn_AHandlerThatThrows_CostsOnlyItself_AndNothingIsKeptAfterIt()
+    {
+        var after = 0;
+        f.Cache.FeedDelivered += _ => throw new InvalidOperationException("a page that is gone");
+        f.Cache.FeedDelivered += _ => Interlocked.Increment(ref after);
+        await connection.OnConnectionDownAsync(null!, default);
+        await ChangeBoulderAsync();
+        await Task.Delay(300); // the delivery follows the eviction
+
+        await connection.OnConnectionUpAsync(null!, default);
+        await CircuitCacheFixture.WaitUntilAsync(() => !f.Cache.KeepsNews);
+        Assert.Equal(1, Volatile.Read(ref after));
     }
 
     [Fact]
     public async Task LosingTheWallWhileAway_IsToldAtOnce()
     {
         await connection.OnConnectionDownAsync(null!, default);
+        await ChangeBoulderAsync();
         f.Fake.Viewer = null; // the membership is gone
         await f.CommitAsync(true, f.Row(FeedKinds.AccessRevoked, f.WallId, null, FeedAudience.User, f.Harness.Owner.Id));
 
         await CircuitCacheFixture.WaitUntilAsync(() => f.Lost.Count == 1);
         Assert.Contains(f.Changes, c => c.Scope == WallCacheChangeScope.WallList);
+
+        // What was kept of it before is not told any more.
+        var told = f.Changes.Count;
+        await connection.OnConnectionUpAsync(null!, default);
+        await CircuitCacheFixture.WaitUntilAsync(() => !f.Cache.KeepsNews);
+        Assert.DoesNotContain(f.Changes.Skip(told), c => c.WallId == f.WallId);
+        Assert.Empty(f.Deliveries);
     }
 
     private async Task ChangeBoulderAsync()

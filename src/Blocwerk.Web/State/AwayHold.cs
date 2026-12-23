@@ -15,9 +15,21 @@ public sealed class AwayHold
     private readonly Lock gate = new();
     private readonly List<WallCacheChange> changes = [];
     private readonly List<Guid> viewers = [];
-    private readonly List<FeedDelivery> deliveries = [];
+    private readonly List<KeptFeed> feeds = [];
     private bool away;
     private bool handingOut;
+
+    /// <summary>True while news is kept: the browser is away, or what was kept is still being handed out.</summary>
+    public bool IsKeeping
+    {
+        get
+        {
+            lock (gate)
+            {
+                return away || handingOut;
+            }
+        }
+    }
 
     /// <summary>True when the change was kept; false when it is to be raised now.</summary>
     public bool Keep(WallCacheChange change) => Keep(() => Add(change));
@@ -33,6 +45,17 @@ public sealed class AwayHold
 
     /// <inheritdoc cref="Keep(WallCacheChange)"/>
     public bool Keep(FeedDelivery delivery) => Keep(() => Add(delivery));
+
+    /// <summary>Drops what was kept of a wall the circuit may no longer see.</summary>
+    public void Forget(Guid wallId)
+    {
+        lock (gate)
+        {
+            changes.RemoveAll(c => c.Scope != WallCacheChangeScope.WallList && c.WallId == wallId);
+            viewers.Remove(wallId);
+            feeds.RemoveAll(f => f.WallId == wallId);
+        }
+    }
 
     public void Leave()
     {
@@ -81,16 +104,16 @@ public sealed class AwayHold
     {
         lock (gate)
         {
-            if (away || (changes.Count == 0 && viewers.Count == 0 && deliveries.Count == 0))
+            if (away || (changes.Count == 0 && viewers.Count == 0 && feeds.Count == 0))
             {
                 handingOut = false;
                 return null;
             }
 
-            var news = new AwayNews([.. changes], [.. viewers], [.. deliveries]);
+            var news = new AwayNews([.. changes], [.. viewers], [.. feeds.SelectMany(f => f.Deliveries())]);
             changes.Clear();
             viewers.Clear();
-            deliveries.Clear();
+            feeds.Clear();
             return news;
         }
     }
@@ -113,17 +136,14 @@ public sealed class AwayHold
         changes.Add(change);
     }
 
-    // The events stay as they are: a list or a 3D view decides by them whether it patches or really re-reads. A resync
-    // carries none, so it is never joined with events.
     private void Add(FeedDelivery delivery)
     {
-        var last = deliveries.FindLastIndex(d => d.WallId == delivery.WallId);
-        if (last < 0 || deliveries[last].Resync != delivery.Resync)
+        var feed = feeds.Find(f => f.WallId == delivery.WallId);
+        if (feed is null)
         {
-            deliveries.Add(delivery);
-            return;
+            feeds.Add(feed = new KeptFeed(delivery.WallId));
         }
 
-        deliveries[last] = delivery with { Events = [.. deliveries[last].Events, .. delivery.Events] };
+        feed.Add(delivery);
     }
 }

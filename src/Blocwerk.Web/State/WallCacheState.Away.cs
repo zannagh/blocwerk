@@ -25,26 +25,19 @@ public sealed partial class WallCacheState
 
     private void TellKept(AwayNews news)
     {
-        try
+        foreach (var change in news.Changes)
         {
-            foreach (var change in news.Changes)
-            {
-                Tell(change);
-            }
-
-            foreach (var wallId in news.Viewers)
-            {
-                ViewerChanged?.Invoke(wallId);
-            }
-
-            foreach (var delivery in news.Deliveries)
-            {
-                FeedDelivered?.Invoke(delivery);
-            }
+            Tell(change);
         }
-        catch (Exception ex)
+
+        foreach (var wallId in news.Viewers)
         {
-            logger.LogWarning(ex, "A returning circuit could not be told everything that changed while it was away");
+            TellEach(ViewerChanged, wallId);
+        }
+
+        foreach (var delivery in news.Deliveries)
+        {
+            TellEach(FeedDelivered, delivery);
         }
     }
 
@@ -56,23 +49,20 @@ public sealed partial class WallCacheState
         }
     }
 
-    // One handler at a time, so a component that throws (a disposed page, a bug) costs only its own reload.
-    private void Tell(WallCacheChange change)
-    {
-        if (Changed is not { } handlers)
-        {
-            return;
-        }
+    private void Tell(WallCacheChange change) => TellEach(Changed, change);
 
-        foreach (var handler in handlers.GetInvocationList())
+    // One handler at a time, so a component that throws (a disposed page, a bug) costs only its own reload.
+    private void TellEach<T>(Action<T>? handlers, T news)
+    {
+        foreach (var handler in handlers?.GetInvocationList() ?? [])
         {
             try
             {
-                ((Action<WallCacheChange>)handler)(change);
+                ((Action<T>)handler)(news);
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "A wall cache Changed handler threw on {Change}", change);
+                logger.LogWarning(ex, "A wall cache handler threw on {News}", news);
             }
         }
     }

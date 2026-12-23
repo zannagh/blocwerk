@@ -18,8 +18,9 @@ public partial class WallDetail
     [Inject]
     private WallPageMemory PageMemory { get; set; } = default!;
 
-    // A restored page whose refresh has not landed yet, and an edit tap that arrived meanwhile.
-    private bool _refreshing;
+    // Reloads of the page on screen that have not landed yet (after a restore, after somebody else's change), and an edit
+    // tap that arrived meanwhile.
+    private int _refreshing;
     private bool _editAfterRefresh;
 
     // The wall is gone (deleted from here): nothing of it may be remembered on the way out.
@@ -28,11 +29,11 @@ public partial class WallDetail
     // Set first thing in Dispose: nothing that finishes after it may take a lease or enter edit mode.
     private bool _disposed;
 
-    // Runs the load that follows a restore. Until it lands, entering edit mode is deferred: LoadWall replaces _holds
-    // (and the wall) the editor would be dragging. A tap in that window is honoured once the fresh holds are in.
-    private async Task RefreshRestoredPageAsync(bool restored, Func<Task> load)
+    // Runs a load of a page that is on screen already. Until it lands, entering edit mode is deferred: LoadWall replaces
+    // _holds (and the wall) the editor would be dragging. A tap in that window is honoured once the fresh holds are in.
+    private async Task RefreshPageAsync(bool onScreen, Func<Task> load)
     {
-        _refreshing = restored;
+        _refreshing += onScreen ? 1 : 0;
         bool wanted;
         try
         {
@@ -41,9 +42,9 @@ public partial class WallDetail
         finally
         {
             // Consumed whatever happened: a failed refresh must not leave a tap to be replayed later.
-            _refreshing = false;
-            wanted = _editAfterRefresh;
-            _editAfterRefresh = false;
+            _refreshing -= onScreen ? 1 : 0;
+            wanted = _editAfterRefresh && _refreshing == 0;
+            _editAfterRefresh &= !wanted;
         }
 
         if (wanted && MayEnterEditNow())
@@ -59,7 +60,7 @@ public partial class WallDetail
 
     private bool DeferEditUntilRefreshed()
     {
-        if (!_refreshing)
+        if (_refreshing == 0)
         {
             return false;
         }

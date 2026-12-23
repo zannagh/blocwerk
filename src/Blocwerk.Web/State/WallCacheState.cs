@@ -83,6 +83,9 @@ public sealed partial class WallCacheState : IDisposable
 
     internal WallCacheStore Store => store;
 
+    /// <summary>Gets a value indicating whether the components are not told at once: the browser is away, or only just back.</summary>
+    internal bool KeepsNews => hold.IsKeeping;
+
     public async Task<Wall?> GetWallAsync(Guid wallId) =>
         (await store.Walls.GetOrLoad(wallId, () => LoadOnWallAsync(wallId, () => walls.GetWallAsync(wallId)))).Value;
 
@@ -282,6 +285,7 @@ public sealed partial class WallCacheState : IDisposable
             return;
         }
 
+        hold.Forget(wallId);
         store.EvictWall(wallId);
         wallList.Forget();
         Tell(WallCacheChange.WallList);

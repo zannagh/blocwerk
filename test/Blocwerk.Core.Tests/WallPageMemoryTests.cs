@@ -79,17 +79,22 @@ public class WallPageMemoryTests
         Assert.True(toggle > 0 && defer > toggle && defer < markup.IndexOf("_isEditing = !_isEditing;", toggle, StringComparison.Ordinal));
         // A public guest has no page memory; everybody else restores as before.
         Assert.Contains("var restored = !IsPublicGuest && RestoreFromPageMemory();", markup);
-        Assert.Contains("await RefreshRestoredPageAsync(restored, () => LoadWallAndListFiltersAsync(restored));", markup);
-        Assert.Contains("_refreshing = restored;", memory);
+        Assert.Contains("await RefreshPageAsync(restored, () => LoadWallAndListFiltersAsync(restored));", markup);
+        Assert.Contains("_refreshing += onScreen ? 1 : 0;", memory);
+
+        // Somebody else's change reloads the page the same way, and never under an open editor.
+        var changed = markup.IndexOf("private void OnCacheChanged(", StringComparison.Ordinal);
+        var again = markup.IndexOf("if (_isEditing || _disposed)", changed, StringComparison.Ordinal);
+        Assert.True(changed > 0 && again > changed && again < markup.IndexOf("await RefreshPageAsync(onScreen: true, () => LoadWall());", changed, StringComparison.Ordinal));
 
         // The deferred tap: always consumed, replayed only on a live page that shows this user the edit button.
         Assert.Contains("private bool MayEnterEditNow() => !_disposed && _wall is not null && _canEditHolds && !_isEditing && !_show3D;", memory);
         Assert.Contains("if (wanted && MayEnterEditNow())", memory);
-        var replay = memory.IndexOf("private async Task RefreshRestoredPageAsync", StringComparison.Ordinal);
-        var consumed = memory.IndexOf("_editAfterRefresh = false;", replay, StringComparison.Ordinal);
+        var replay = memory.IndexOf("private async Task RefreshPageAsync", StringComparison.Ordinal);
+        var consumed = memory.IndexOf("_editAfterRefresh &= !wanted;", replay, StringComparison.Ordinal);
         Assert.True(consumed > memory.IndexOf("finally", replay, StringComparison.Ordinal) && consumed < memory.IndexOf("if (wanted", replay, StringComparison.Ordinal));
         Assert.Contains("if (_isEditing && !_disposed)", markup);
-        Assert.Contains("finally\n        {\n            // Consumed whatever happened: a failed refresh must not leave a tap to be replayed later.\n            _refreshing = false;", memory.Replace("\r\n", "\n"));
+        Assert.Contains("finally\n        {\n            // Consumed whatever happened: a failed refresh must not leave a tap to be replayed later.\n            _refreshing -= onScreen ? 1 : 0;", memory.Replace("\r\n", "\n"));
 
         var delete = markup.IndexOf("private async Task DeleteWall()", StringComparison.Ordinal);
         var forget = markup.IndexOf("ForgetPage();", delete, StringComparison.Ordinal);
