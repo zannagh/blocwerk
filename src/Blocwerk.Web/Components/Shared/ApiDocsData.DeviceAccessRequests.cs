@@ -10,6 +10,11 @@ internal static partial class ApiDocsData
         "Device key only. 404 while the server has public walls switched off, and for a wall that is not public now or is the demo. "
         + "The GET routes: 20 calls a minute per address, then 429. The POST routes take the key's write limit.";
 
+    private const string AccessRequestAdminNotes =
+        "Device key only; admins of the wall (the owner included): 403 for a member without the role, 404 for anybody else, for the demo and "
+        + "while the server has public walls switched off. It also answers for a wall that is private again. "
+        + "The GET routes: 20 calls a minute per address, then 429. The POST routes take the key's write limit.";
+
     private static ApiEndpointDoc[] DeviceAccessRequestEndpoints =>
     [
         new("GET", "/api/v1/walls/{wallId}/access-requests", "Where you stand with a public wall you are not a member of.",
@@ -29,23 +34,23 @@ internal static partial class ApiDocsData
             [WallParam],
             null,
             "[\n  { \"id\": \"<guid>\", \"name\": \"Sam\", \"nameIsTheirOwnChoice\": true, \"accountAgeDays\": 12, \"note\": \"…\", \"createdAt\": \"…\" }\n]",
-            AccessRequestNotes + " Admins of the wall (the owner included); 403 for a member without the role, 404 for anybody else. name is the "
+            AccessRequestAdminNotes + " name is the "
             + "account's own name only when it shares its info on public walls. Never an e-mail address or a user id."),
         new("POST", "/api/v1/walls/{wallId}/access-requests/{requestId}/decision", "Approve, decline or decline and block a pending request.",
             [WallParam, new("requestId", "path", "The request.")],
             "{\n  \"action\": \"approve\"\n}",
             "{}",
-            AccessRequestNotes + " action is approve (a member), approveAsGuest, decline or declineAndBlock. Admins only. 409 when the request "
+            AccessRequestAdminNotes + " action is approve (a member), approveAsGuest, decline or declineAndBlock. 409 when the request "
             + "was decided already: a request decides once. The requester is told nothing of a decline except \"not accepted\"."),
         new("GET", "/api/v1/walls/{wallId}/access-requests/blocked", "The accounts that may not ask this wall again, last blocked first.",
             [WallParam],
             null,
             "[\n  { \"id\": \"<guid>\", \"name\": \"Sam\", \"accountAgeDays\": 12, \"blockedAt\": \"…\" }\n]",
-            AccessRequestNotes + " Admins of the wall, as for the pending ones. id is the blocked request, never the account."),
+            AccessRequestAdminNotes + " id is the blocked request, never the account."),
         new("POST", "/api/v1/walls/{wallId}/access-requests/{requestId}/unblock", "Take a block back, so the account may ask again at once.",
             [WallParam, new("requestId", "path", "The blocked request.")],
             null,
             "{}",
-            AccessRequestNotes + " Admins only. No error when it is not blocked any more."),
+            AccessRequestAdminNotes + " No error when it is not blocked any more."),
     ];
 }

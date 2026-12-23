@@ -5,7 +5,7 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>The wall's "public" setting as the caller sees it.</summary>
 /// <param name="Available">True when the caller may change the setting: they own the wall and it is not the demo.</param>
-/// <param name="IsPublic">Whether anyone may read the wall without an account; false when the setting is not available.</param>
+/// <param name="IsPublic">Whether the wall is marked public, so that anyone may read it without an account while <paramref name="SwitchedOn"/> is true; false when the setting is not available.</param>
 /// <param name="SwitchedOn">
 /// False while the server has public walls switched off: nobody reads the wall without an account then, and the owner of a
 /// wall still marked public can only make it private.
