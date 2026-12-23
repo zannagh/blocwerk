@@ -34,8 +34,10 @@ public class LookOverReconcilerTests
         Assert.Equal(2, (await service.GetStateAsync(k.Wall.WallId))!.OpenFindings);
     }
 
-    [Fact]
-    public async Task AHoldPlacedByHandOnTheSpotOfAHoldTheUpdateCouldNotFind_BecomesThatFindingsNewHold()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AHoldPlacedByHandOnTheSpotOfAHoldTheUpdateCouldNotFind_BecomesThatFindingsNewHold(bool readByAnInstallationAdmin)
     {
         using var h = new WallTestHarness();
         var k = await KeptHoldFixture.ApplyAsync(h);
@@ -43,6 +45,10 @@ public class LookOverReconcilerTests
         var old = (await HoldAsync(h, k.UnusedId))!;
 
         var added = await KeptHoldFixture.AddByHandAsync(h, k.Wall.WallId, old.WallPanelId!.Value, old.X + 0.005, old.Y);
+        if (readByAnInstallationAdmin)
+        {
+            h.ActingUser = await AddInstallationAdminAsync(h);
+        }
 
         var views = await service.ListAsync(k.Wall.WallId);
         var view = views.Single(v => v.HoldId == k.UnusedId);

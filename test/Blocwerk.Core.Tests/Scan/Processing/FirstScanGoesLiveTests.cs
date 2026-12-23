@@ -276,7 +276,7 @@ public sealed class FirstScanGoesLiveTests
         await s.Scan.Push.DidNotReceiveWithAnyArgs().NotifyWallUpdateReadyAsync(default);
     }
 
-    private static WallLookOverService LookOver(WallTestHarness h) =>
+    internal static WallLookOverService LookOver(WallTestHarness h) =>
         new(
             h.DbContextFactory, h.CurrentUser, Substitute.For<IWallService>(), Substitute.For<IHoldDuplicateService>(), Substitute.For<ICaptureFileStore>(),
             NullLogger<WallLookOverService>.Instance);
