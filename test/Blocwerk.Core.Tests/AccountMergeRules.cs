@@ -92,6 +92,7 @@ internal static class AccountMergeRules
         ["WallPanel.StagedByUserId"] = Moved,
         ["WallPanelCrop.CroppedByUserId"] = "left: a record of who cropped; nothing reads it",
         ["WallRefresh.CreatedByUserId"] = Moved,
+        ["WallRemovedPhoto.RemovedByUserId"] = Moved,
         ["WallReset.ResetByUserId"] = Moved,
         ["WallUpdateException.DecidedByUserId"] = "left: read only for the name shown beside the answer",
         ["WallUpdateHoldDecision.ConfirmedByUserId"] = "left: read for the name, and for whether anybody confirmed, never for who may",

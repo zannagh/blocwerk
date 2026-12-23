@@ -67,6 +67,7 @@ WallMembers:
 WallPanelCrops: OriginalPhoto OriginalPhotoContentType OriginalPhotoSha256
 WallPanels: Photo PhotoContentType PhotoSha256 StagedPhoto StagedPhotoContentType StagedPhotoSha256
 WallRefreshes: ConfirmedDecisionsVersion Error PanelPicksJson StepsJson SummaryJson VideosJson
+WallRemovedPhotos: PhotoSha256
 WallResets: PreviousPhoto PreviousPhotoContentType PreviousPhotoSha256
 WallScanFiles: BoxJson ContentType Sha256 StoredPath
 WallScanMeshes:

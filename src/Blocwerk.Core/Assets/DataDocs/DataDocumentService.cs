@@ -6,6 +6,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Assets.DataDocs;
 
@@ -63,7 +64,20 @@ public sealed class DataDocumentService(
         var oldest = documents.MinBy(d => d.Cursor.Position)!.Cursor;
         return new DataDocumentIndex(
             oldest.ToString(),
-            documents.Select(d => new DataDocumentEntry(d.Kind, d.Sha, d.Brotli.LongLength, d.Cursor.ToString())).ToList());
+            documents.Select(d => new DataDocumentEntry(d.Kind, d.Sha, d.Brotli.LongLength, d.Cursor.ToString())).ToList(),
+            await RemovedPhotosAsync(wallId, ct));
+    }
+
+    /// <summary>The removed photos, without one that was uploaded again since; null when there are none.</summary>
+    private async Task<IReadOnlyList<string>?> RemovedPhotosAsync(Guid wallId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var hashes = await db.WallRemovedPhotos.IgnoreQueryFilters().AsNoTracking()
+            .Where(r => r.WallId == wallId
+                && !db.WallPanels.Any(p => p.WallId == wallId && p.PhotoSha256 == r.PhotoSha256)
+                && !db.WallImages.Any(i => i.WallId == wallId && i.Sha256 == r.PhotoSha256))
+            .Select(r => r.PhotoSha256).ToListAsync(ct);
+        return hashes.Count == 0 ? null : hashes.Select(h => ContentHash.ToHex(h)!).Order(StringComparer.Ordinal).ToList();
     }
 
     /// <summary>The class's document named <paramref name="sha"/>, or null for every refusal alike (the route's 404).</summary>

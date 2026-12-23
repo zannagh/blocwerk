@@ -48,7 +48,7 @@ public static class DemoWallCopyPlan
         typeof(GpuRunnerFailure), typeof(GpuJob),
 
         // History: older generations, resets, updates, their reviews and the change journal.
-        typeof(HoldGenerationLink), typeof(BoulderHoldMove), typeof(WallReset), typeof(WallChange),
+        typeof(HoldGenerationLink), typeof(BoulderHoldMove), typeof(WallReset), typeof(WallRemovedPhoto), typeof(WallChange),
         typeof(WallUpdateSession), typeof(WallUpdateHoldDecision), typeof(WallUpdateNeighbourDecision),
         typeof(WallUpdateRecord), typeof(WallUpdateRelocationProposal), typeof(WallUpdateReviewAnswer),
         typeof(WallUpdateShapeProposal), typeof(WallUpdateException), typeof(WallRefresh),

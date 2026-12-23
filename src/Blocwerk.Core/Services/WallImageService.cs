@@ -279,7 +279,7 @@ public class WallImageService : IWallImageService
         await db.WallResets
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(r => r.WallId == wallId && r.PreviousPhoto != null)
+            .Where(r => r.WallId == wallId && r.PreviousPhoto != null && r.PhotoRemovedAt == null)
             .Select(r => new WallGalleryItem(
                 r.Id,
                 WallGallerySource.ResetPhoto,

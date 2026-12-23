@@ -1,0 +1,16 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.EarlierPhotos;
+
+/// <summary>A wall photo that is not today's.</summary>
+/// <param name="Kind">Which row it is listed by.</param>
+/// <param name="Id">That row's id.</param>
+/// <param name="Position">Where on the wall it is, in words.</param>
+/// <param name="Generation">The wall's version it belongs to.</param>
+/// <param name="At">When the row was made.</param>
+/// <param name="Sha">The photo's hash, in hex.</param>
+/// <param name="RemovedAt">When the photo was removed; null while it is still there.</param>
+/// <param name="IsTodays">Whether the same picture is on the wall today, so that it cannot be removed.</param>
+public sealed record EarlierPhoto(
+    EarlierPhotoKind Kind, Guid Id, string Position, int Generation, DateTimeOffset At, string? Sha, DateTimeOffset? RemovedAt, bool IsTodays);
