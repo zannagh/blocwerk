@@ -1552,6 +1552,9 @@ else
         _unavailable = false;
         _jobsOpen = false;
         _show3D = false;
+
+        // A tap on Edit that still waits was meant for the wall before.
+        _editAfterRefresh = false;
         CloseSearch();
         StateHasChanged();
         await DecideGuestAsync(WallId);

@@ -74,6 +74,18 @@ public sealed class WallCacheAwayTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task WhileTheBrowserIsThere_AHandlerThatThrows_CostsOnlyItselfToo()
+    {
+        var after = 0;
+        f.Cache.FeedDelivered += _ => throw new InvalidOperationException("a page that is gone");
+        f.Cache.FeedDelivered += _ => Interlocked.Increment(ref after);
+
+        await f.CommitAsync(true, f.Row(FeedKinds.BoulderChanged, boulder.Id, new BoulderPayload(0, false)));
+
+        await CircuitCacheFixture.WaitUntilAsync(() => Volatile.Read(ref after) == 1);
+    }
+
+    [Fact]
     public async Task LosingTheWallWhileAway_IsToldAtOnce()
     {
         await connection.OnConnectionDownAsync(null!, default);

@@ -94,6 +94,11 @@ public class WallPageMemoryTests
         var consumed = memory.IndexOf("_editAfterRefresh &= !wanted;", replay, StringComparison.Ordinal);
         Assert.True(consumed > memory.IndexOf("finally", replay, StringComparison.Ordinal) && consumed < memory.IndexOf("if (wanted", replay, StringComparison.Ordinal));
         Assert.Contains("if (_isEditing && !_disposed)", markup);
+
+        // A tap that still waits when the page changes to another wall does not open the editor there.
+        var otherWall = markup.IndexOf("protected override async Task OnParametersSetAsync()", StringComparison.Ordinal);
+        var dropped = markup.IndexOf("_editAfterRefresh = false;", otherWall, StringComparison.Ordinal);
+        Assert.True(otherWall > 0 && dropped > otherWall && dropped < markup.IndexOf("await LoadWallAndListFiltersAsync(restored: false);", otherWall, StringComparison.Ordinal));
         Assert.Contains("finally\n        {\n            // Consumed whatever happened: a failed refresh must not leave a tap to be replayed later.\n            _refreshing -= onScreen ? 1 : 0;", memory.Replace("\r\n", "\n"));
 
         var delete = markup.IndexOf("private async Task DeleteWall()", StringComparison.Ordinal);

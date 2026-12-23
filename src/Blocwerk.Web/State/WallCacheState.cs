@@ -219,7 +219,7 @@ public sealed partial class WallCacheState : IDisposable
         Evict(delivery.WallId, delivery.Events, delivery.Resync);
         if (!hold.Keep(delivery))
         {
-            FeedDelivered?.Invoke(delivery);
+            TellEach(FeedDelivered, delivery);
         }
     }
 
@@ -273,7 +273,7 @@ public sealed partial class WallCacheState : IDisposable
             Raise(WallCacheChange.OfWall(wallId));
             if (!hold.KeepViewer(wallId))
             {
-                ViewerChanged?.Invoke(wallId);
+                TellEach(ViewerChanged, wallId);
             }
         }
     }
