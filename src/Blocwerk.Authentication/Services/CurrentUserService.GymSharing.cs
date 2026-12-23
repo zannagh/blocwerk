@@ -19,6 +19,7 @@ public partial class CurrentUserService
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
         dbUser.SharedInfoInGymsBefore |= shares || dbUser.SharesInfoInGyms;
         dbUser.SharesInfoInGyms = shares;
+        dbUser.HiddenInGyms &= !shares;
         await dbContext.SaveChangesAsync();
 
         InvalidateCache();

@@ -6,18 +6,12 @@ using Blocwerk.Core.Gyms;
 namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
-/// What the account page and the privacy page say about somebody who never shared their
-/// info, in a gym's sections. The words follow <see cref="SectionNames.ShowsClipsOfWhoDoesNotShare"/>, so they cannot promise
+/// What the privacy page says about the made-up name in a gym's sections. The words follow <see cref="SectionNames.ShowsClipsOfWhoDoesNotShare"/>, so they cannot promise
 /// another rule than the one that holds.
 /// </summary>
 public static class GymSharingText
 {
-    /// <summary>Gets the account page's sentence for the setting being off.</summary>
-    public static string Off => SectionNames.ShowsClipsOfWhoDoesNotShare
-        ? "Off: they read your comments and can watch the videos you uploaded there, under a made-up name. A video can still show who you are."
-        : "Off: they read your comments there under a made-up name, and your videos are not shown.";
-
-    /// <summary>Gets what the privacy page says after "If you never shared your info in gyms (the default), ".</summary>
+    /// <summary>Gets what the privacy page says after "with the answer "My activity under a made-up name" (the default), ".</summary>
     public static string NeverShared => SectionNames.ShowsClipsOfWhoDoesNotShare
         ? "others read your comments and can watch the beta videos you uploaded there, under a made-up name. It is another one on every "
             + "boulder and on every visit. Unlike on a public wall, your videos are shown, and a video can show who you are;"

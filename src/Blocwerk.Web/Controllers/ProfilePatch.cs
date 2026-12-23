@@ -18,6 +18,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="PreferFontGrades">True for Fontainebleau, false for the V scale, null when <c>gradeScale</c> was not sent.</param>
 /// <param name="SharesInfoOnPublicWalls">The "allow sharing my info on public walls" switch, null when <c>sharesInfoOnPublicWalls</c> was not sent.</param>
 /// <param name="SharesInfoInGyms">The "allow sharing my info in gyms" switch, null when <c>sharesInfoInGyms</c> was not sent.</param>
+/// <param name="ShownOnPublicWalls">The answer to what visitors of public walls see, null when <c>shownOnPublicWalls</c> was not sent.</param>
+/// <param name="ShownInGyms">The same for gyms, null when <c>shownInGyms</c> was not sent.</param>
 /// <param name="TimeZone">A known zone name ("Europe/Berlin"), or null when <c>timeZone</c> was not sent.</param>
 /// <param name="Notifications">Per notification type: true to receive it, false to opt out.</param>
 public sealed record ProfilePatch(
@@ -28,6 +30,8 @@ public sealed record ProfilePatch(
     bool? PreferFontGrades,
     bool? SharesInfoOnPublicWalls,
     bool? SharesInfoInGyms,
+    ShownAs? ShownOnPublicWalls,
+    ShownAs? ShownInGyms,
     string? TimeZone,
     IReadOnlyDictionary<NotificationType, bool> Notifications)
 {
@@ -48,7 +52,7 @@ public sealed record ProfilePatch(
             return (null, "The body must be a JSON object.");
         }
 
-        var patch = new ProfilePatch(false, null, false, null, null, null, null, null, new Dictionary<NotificationType, bool>());
+        var patch = new ProfilePatch(false, null, false, null, null, null, null, null, null, null, new Dictionary<NotificationType, bool>());
         foreach (var property in body.EnumerateObject())
         {
             var (next, error) = Apply(patch, property);
@@ -60,7 +64,12 @@ public sealed record ProfilePatch(
             patch = next!;
         }
 
-        return (patch, null);
+        // The switch and the answer set the same thing: together they could contradict each other.
+        var both = patch is { SharesInfoOnPublicWalls: not null, ShownOnPublicWalls: not null }
+            or { SharesInfoInGyms: not null, ShownInGyms: not null };
+        return both
+            ? (null, "Send either the sharesInfo switch or the shown answer of a place, not both.")
+            : (patch, null);
     }
 
     private static (ProfilePatch? Patch, string? Error) Apply(ProfilePatch patch, JsonProperty property) =>
@@ -71,6 +80,10 @@ public sealed record ProfilePatch(
             "gradeScale" => ReadGradeScale(patch, property.Value),
             "sharesInfoOnPublicWalls" => ReadSharesInfo(patch, property.Value),
             "sharesInfoInGyms" => ReadSharesInfoInGyms(patch, property.Value),
+            "shownOnPublicWalls" => ProfileShownAs.TryParse(property.Value, out var walls)
+                ? (patch with { ShownOnPublicWalls = walls }, null) : (null, ProfileShownAs.Message(property.Name)),
+            "shownInGyms" => ProfileShownAs.TryParse(property.Value, out var gyms)
+                ? (patch with { ShownInGyms = gyms }, null) : (null, ProfileShownAs.Message(property.Name)),
             "timeZone" => ReadTimeZone(patch, property.Value),
             "notifications" => ReadNotifications(patch, property.Value),
             _ => (null, $"Unknown field '{property.Name}'."),

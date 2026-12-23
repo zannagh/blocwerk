@@ -57,14 +57,16 @@ public sealed class GymSectionPushTests
         Assert.Equal(expected, (await PushedAsync(h, w, clara)).Count);
     }
 
-    [Fact]
-    public async Task WhoStoppedSharing_IsShownNowhere_SoNoPushSpeaksOfThem()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhoStoppedSharingOrAnsweredNothing_IsShownNowhere_SoNoPushSpeaksOfThem(bool stopped)
     {
         using var h = new WallTestHarness();
         var (w, clara) = await WorldAsync(h, shares: false);
         await using (var db = h.CreateContext())
         {
-            await db.Users.Where(u => u.Id == clara.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharedInfoInGymsBefore, true));
+            await db.Users.Where(u => u.Id == clara.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharedInfoInGymsBefore, stopped).SetProperty(u => u.HiddenInGyms, !stopped));
         }
 
         Assert.Contains("Someone voted", Assert.Single(await PushedAsync(h, w, clara)), StringComparison.Ordinal);

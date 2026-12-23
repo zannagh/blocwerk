@@ -1,0 +1,130 @@
+@* One question, "what do others see of you", with three answers; once for public walls and once for gyms. An answer is saved with
+   "Save" and not at the tap: the name cannot be taken back, so what it means is read first. Not shown to a session signed in
+   with an API key, which cannot set it, and not on a kiosk, where the whole Account pane is replaced. *@
+@inject IApiKeySessionContext ApiKeySession
+
+@if (!ApiKeySession.IsApiKeySession)
+{
+    <div class="section profile-section-card shown-as" id="@Id">
+        <h2>@Text.Title</h2>
+        @* Off until the page is live, not carried over: an answer must not look as if it were saved. *@
+        <UntilLive>
+            <fieldset disabled="@busy">
+                <legend>@Text.Question</legend>
+                <div class="radio-group">
+                    @foreach (var answer in Enum.GetValues<ShownAs>())
+                    {
+                        var refused = answer == ShownAs.MadeUp && !AllowsMadeUp;
+                        <label class="radio-label @(refused ? "shown-as-refused" : null)">
+                            <input type="radio" name="@Id" checked="@(answer == Current)" disabled="@refused" @ref="radios[(int)answer]"
+                                   @onchange="() => Pick(answer)" />
+                            <span>
+                                <b>@ShownAsText.Label(answer)</b>
+                                <small>@(refused ? Text.MadeUpRefused : Text.Meaning(answer))</small>
+                            </span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+        </UntilLive>
+        <div class="@(Changed ? $"shown-as-change {(Current == ShownAs.Name ? "warn" : null)}" : null)">
+            <p role="status" class="@(Changed ? null : "shown-as-saved")">@(Changed ? Text.Consequence(Current) : saved ? "Saved." : null)</p>
+            @if (Changed)
+            {
+                <div class="shown-as-buttons">
+                    <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Save</button>
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="Cancel">Cancel</button>
+                </div>
+            }
+        </div>
+        @if (error != null)
+        {
+            <p class="field-error" role="alert">@error</p>
+        }
+        <details>
+            <summary>What stays the same</summary>
+            <ul>
+                @foreach (var line in Text.StaysTheSame)
+                {
+                    <li>@line</li>
+                }
+            </ul>
+        </details>
+    </div>
+}
+
+@code {
+    private readonly ElementReference[] radios = new ElementReference[Enum.GetValues<ShownAs>().Length];
+    private ShownAs? picked;
+    private bool busy;
+    private bool saved;
+    private bool focusAnswer;
+    private string? error;
+
+    /// <summary>The card's id, which links lead to.</summary>
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = default!;
+
+    /// <summary>The words of this place.</summary>
+    [Parameter, EditorRequired]
+    public ShownAsText Text { get; set; } = default!;
+
+    /// <summary>The answer that holds now.</summary>
+    [Parameter, EditorRequired]
+    public ShownAs Answer { get; set; }
+
+    /// <summary>Whether the made-up name can still be picked.</summary>
+    [Parameter, EditorRequired]
+    public bool AllowsMadeUp { get; set; }
+
+    /// <summary>Stores an answer; after it <see cref="Answer"/> is the new one.</summary>
+    [Parameter, EditorRequired]
+    public Func<ShownAs, Task> Save { get; set; } = default!;
+
+    private ShownAs Current => picked ?? Answer;
+
+    private bool Changed => Current != Answer;
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The button that was pressed is gone: the keyboard goes on at the answer.
+        if (!focusAnswer || busy)
+        {
+            return;
+        }
+
+        focusAnswer = false;
+        try
+        {
+            await radios[(int)Current].FocusAsync(preventScroll: true);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            Serilog.Log.Debug(ex, "Could not move the focus back to the answer");
+        }
+    }
+
+    private void Pick(ShownAs answer) => (picked, saved, error) = (answer, false, null);
+
+    private void Cancel() => (picked, error, focusAnswer) = (null, null, true);
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Save(Current);
+            (picked, saved, focusAnswer) = (null, true, true);
+        }
+        catch (Exception)
+        {
+            error = "Couldn't save your answer. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

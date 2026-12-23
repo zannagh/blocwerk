@@ -44,7 +44,8 @@ public interface ICurrentUserService
 
     /// <summary>
     /// Turns the current user's "allow sharing my info on public walls" on or off
-    /// (<see cref="Entities.User.SharesInfoOnPublicWalls"/>). Invalidates the cached user.
+    /// (<see cref="Entities.User.SharesInfoOnPublicWalls"/>). On ends "nothing"
+    /// (<see cref="Entities.User.HiddenOnPublicWalls"/>), off leaves it as it is. Invalidates the cached user.
     /// </summary>
     /// <param name="shares">True to allow it.</param>
     /// <returns>A task that completes when the setting is saved.</returns>
@@ -52,11 +53,25 @@ public interface ICurrentUserService
 
     /// <summary>
     /// Turns the current user's "allow sharing my info in gyms" on or off (<see cref="Entities.User.SharesInfoInGyms"/>).
-    /// Invalidates the cached user.
+    /// On ends "nothing" (<see cref="Entities.User.HiddenInGyms"/>), off leaves it as it is. Invalidates the cached user.
     /// </summary>
     /// <param name="shares">True to allow it.</param>
     /// <returns>A task that completes when the setting is saved.</returns>
     Task SetSharesInfoInGymsAsync(bool shares);
+
+    /// <summary>
+    /// Stores the current user's answer to what visitors of public walls see of them. Invalidates the cached user.
+    /// </summary>
+    /// <param name="answer">Nothing, a made-up name, or their name.</param>
+    /// <returns>A task that completes when the answer is saved.</returns>
+    /// <exception cref="MadeUpNameRefusedException">A made-up name, where their real one was shown before.</exception>
+    Task SetShownOnPublicWallsAsync(ShownAs answer);
+
+    /// <summary>The same for the sections of gyms (<see cref="SetShownOnPublicWallsAsync"/>); neither answer stands for the other.</summary>
+    /// <param name="answer">Nothing, a made-up name, or their name.</param>
+    /// <returns>A task that completes when the answer is saved.</returns>
+    /// <exception cref="MadeUpNameRefusedException">A made-up name, where their real one was shown before.</exception>
+    Task SetShownInGymsAsync(ShownAs answer);
 
     /// <summary>
     /// Stores the time zone the current user's own browser or phone reports (<see cref="Entities.User.TimeZoneId"/>).

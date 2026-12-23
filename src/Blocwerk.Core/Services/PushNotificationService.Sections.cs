@@ -39,7 +39,7 @@ public sealed partial class PushNotificationService
         }
 
         var clipNobodySees = type == NotificationType.BetaOnYourBoulder && !SectionNames.ShowsClipsOfWhoDoesNotShare;
-        return clipNobodySees || await db.Users.AnyAsync(u => u.Id == actorId && u.SharedInfoInGymsBefore) ? PushNaming.Silent : PushNaming.Unnamed;
+        return !clipNobodySees && await db.Users.Where(GymSharingConsent.MayBeUnnamed).AnyAsync(u => u.Id == actorId) ? PushNaming.Unnamed : PushNaming.Silent;
     }
 
     // The page of a boulder: in a gym's section it is the gym's, and the section is no wall one could open.

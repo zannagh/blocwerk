@@ -1,57 +1,22 @@
-@* "Allow sharing my info in gyms" on the Account pane: the person's own switch, off until they turn it on, also for who shares
-   their info on public walls. Read through GymSharingConsent. As the switch above it, it is not shown to a session signed in
-   with an API key, which cannot set it. *@
+@* What everybody signed in sees of the person in a gym's sections: an answer of its own, whatever they answered for public walls.
+   Read through GymSharingConsent. *@
 @inject ICurrentUserService CurrentUserService
-@inject IApiKeySessionContext ApiKeySession
 
-@if (!ApiKeySession.IsApiKeySession)
-{
-    <div class="section profile-section-card" id="gym-sharing-section">
-        <h2>Gyms</h2>
-        @* Off until the page is live, not carried over: a switch must not look as if it were saved. *@
-        <UntilLive>
-            <label class="checkbox-label">
-                @* @key re-syncs the native checkbox after a failed save. *@
-                <input type="checkbox" checked="@User.SharesInfoInGyms" @onchange="OnToggleAsync" @key="revision" />
-                Allow sharing my info in gyms
-            </label>
-        </UntilLive>
-        <p class="member-since">
-            The sections of a gym are open to everybody who is signed in. The setting for public walls does not count there.
-            @GymSharingText.Off
-            On: they see your name with your comments and videos, also with old ones: videos you uploaded before are
-            then shown too. Your profile picture is not shown there either way. The gym's admins and moderators see the same as everybody else.
-            Before you switch it on: others then know which comments are yours, and can watch your videos. If you switch it off again, you do not get a
-            made-up name back. They then see none of your comments and videos there.
-        </p>
-        @if (error != null)
-        {
-            <p class="field-error">@error</p>
-        }
-    </div>
-}
+<ProfileShownAsCard Id="gym-sharing-section" Text="ShownAsText.Gyms" Answer="OwnSharingAnswer.InGyms(User)"
+                    AllowsMadeUp="OwnSharingAnswer.AllowsMadeUpInGyms(User)" Save="SaveAsync" />
 
 @code {
-    private string? error;
-    private int revision;
-
-    /// <summary>The signed-in person, whose switch this is.</summary>
+    /// <summary>The signed-in person, whose answer this is.</summary>
     [Parameter, EditorRequired]
     public User User { get; set; } = default!;
 
-    private async Task OnToggleAsync(ChangeEventArgs e)
+    /// <summary>Raised after a save, so the page reads the person again.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private async Task SaveAsync(ShownAs answer)
     {
-        var shares = e.Value is true;
-        try
-        {
-            await CurrentUserService.SetSharesInfoInGymsAsync(shares);
-            error = null;
-            User.SharesInfoInGyms = shares;
-        }
-        catch (Exception)
-        {
-            error = "Couldn't update the setting. Please try again.";
-            revision++;
-        }
+        await CurrentUserService.SetShownInGymsAsync(answer);
+        await OnSaved.InvokeAsync();
     }
 }

@@ -1986,6 +1986,29 @@ img.avatar { object-fit: cover; }
     padding: 16px;
 }
 
+/* Profile → Account: what others see of you, one question with three answers (ProfileShownAsCard.razor). */
+.shown-as fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.shown-as legend { margin: 4px 0 10px; padding: 0; color: var(--text-secondary); font-size: 0.88rem; }
+.shown-as .radio-label { align-items: flex-start; gap: 10px; min-height: 44px; }
+.shown-as .radio-label input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; }
+.shown-as .radio-label b { display: block; color: var(--text-heading); font-weight: 600; }
+.shown-as .radio-label small { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 0.85rem; }
+.shown-as .shown-as-refused { border-style: dashed; background: transparent; cursor: not-allowed; }
+.shown-as .shown-as-refused b { color: var(--text-secondary); }
+.shown-as p { margin: 0; }
+.shown-as-change {
+    display: grid; gap: 10px; margin-top: 12px; padding: 12px; border-radius: var(--r-md);
+    background: var(--info-bg); color: var(--info-text); font-size: 0.9rem;
+}
+.shown-as-change.warn { background: var(--warning-bg); color: var(--warning-text); }
+.shown-as-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.shown-as-buttons button { width: auto; min-height: 44px; margin: 0; padding: 10px 20px; font-size: 1rem; }
+.shown-as .shown-as-saved:not(:empty) { margin-top: 12px; color: var(--success-text, var(--text-heading)); font-size: 0.9rem; font-weight: 600; }
+.shown-as details { margin-top: 12px; color: var(--text-secondary); font-size: 0.88rem; }
+.shown-as summary { min-height: 32px; padding: 6px 0; color: var(--text); font-weight: 600; cursor: pointer; }
+.shown-as details ul { margin: 0; padding-left: 18px; }
+.shown-as details li + li { margin-top: 4px; }
+
 /* Settings → Offline storage (OfflineStorageCard.razor). */
 .offline-storage-total { margin-top: 8px; color: var(--text-heading); }
 .offline-storage-nudge {

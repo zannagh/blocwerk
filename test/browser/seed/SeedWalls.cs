@@ -152,6 +152,8 @@ internal sealed class SeedWalls
         var foreign = AddWall("Far away", enya, panels: 2, seed: 180);
         SeedEarlierPhotos.Add(db, foreign.Wall, db.WallPanels.Local.Where(p => p.WallId == foreign.Wall.Id).ToList(), enya.Id, seed: 182);
         var lou = AddUser("lou@browser.test", "Lou");
+        var nils = AddUser("nils@browser.test", "Nils");
+        var (nora, neva, nuno, nick) = (AddUser("nora@browser.test", "Nora"), AddUser("neva@browser.test", "Neva"), AddUser("nuno@browser.test", "Nuno"), AddUser("nick@browser.test", "Nick"));
         var look = AddWall("Look", lou, panels: 1, seed: 140);
         SeedLookOver.Add(db, look.Wall, db.WallPanels.Local.Single(p => p.WallId == look.Wall.Id), lou.Id);
         var pam = AddUser("pam@browser.test", "Pam");
@@ -236,6 +238,11 @@ internal sealed class SeedWalls
                 ["uma"] = new(uma.Id, uma.DisplayName),
                 ["enya"] = new(enya.Id, enya.DisplayName),
                 ["lou"] = new(lou.Id, lou.DisplayName),
+                ["nils"] = new(nils.Id, nils.DisplayName),
+                ["nora"] = new(nora.Id, nora.DisplayName),
+                ["neva"] = new(neva.Id, neva.DisplayName),
+                ["nuno"] = new(nuno.Id, nuno.DisplayName),
+                ["nick"] = new(nick.Id, nick.DisplayName),
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
                 ["sina"] = new(sina.Id, sina.DisplayName),

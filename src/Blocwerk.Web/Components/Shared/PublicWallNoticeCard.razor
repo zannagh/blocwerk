@@ -35,13 +35,13 @@
         if (notice.Shares)
         {
             return "Visitors see your name, your comments (also old ones, and those you wrote before the wall was public), your videos, "
-                + "boulders you set and climbs you logged, because you share your info. "
+                + "boulders you set and climbs you logged, because your answer for public walls is \"My name\". "
                 + "On a home wall, the owner can also show them the leaderboard, with your name, hardest send and score.";
         }
 
         if (notice.LeftOut)
         {
-            return "You shared your info before and stopped, so visitors see none of your comments, nothing you did, no scores of yours and \"a setter\" on your boulders.";
+            return "Your answer for public walls is \"Nothing\", so visitors see none of your comments, nothing you did, no scores of yours and \"a setter\" on your boulders.";
         }
 
         var comments = notice.CommentsSince is { } since
