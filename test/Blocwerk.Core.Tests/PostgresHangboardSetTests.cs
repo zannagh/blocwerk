@@ -31,6 +31,23 @@ public sealed class PostgresHangboardSetTests
         Assert.Equal(Noon.AddMinutes(Rounds).AddSeconds(1), Assert.Single(await ActivitiesAsync(h)).LastEventAt);
     }
 
+    /// <summary>The same number of pull-ups in both tabs, as is common.</summary>
+    [PostgresFact]
+    public async Task TwoTabsSavingEqualPullupsAtOnce_LoseNoSet()
+    {
+        using var h = await HarnessAsync();
+        var key = Guid.NewGuid();
+        var row = await Service(h).AddPullupSetAsync(Pull(key, 5, Noon));
+
+        for (var round = 1; round <= Rounds; round++)
+        {
+            var set = Pull(key, 5, Noon.AddMinutes(round), row);
+            await Task.WhenAll(Task.Run(() => Service(h).AddPullupSetAsync(set)), Task.Run(() => Service(h).AddPullupSetAsync(set)));
+            row = Assert.Single(await PullupsAsync(h));
+            Assert.Equal((1 + (2 * round), 5 + (10 * round)), (row.Sets, row.Repetitions));
+        }
+    }
+
     /// <summary>The first set sent again while the first try is still on its way.</summary>
     [PostgresFact]
     public async Task TheSameFirstSetTwiceAtOnce_IsOneRowWithOneSet()

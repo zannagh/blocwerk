@@ -129,7 +129,7 @@ internal static partial class ApiDocsData
             new ApiEndpointDoc(
                 "DELETE",
                 "/api/v1/me/training/pullups/{id}",
-                "Removes one pull-up session.",
+                "Removes one pull-up session, and its activity when nothing else is in it and it was never timed or rated.",
                 new[] { new ApiParamDoc("id", "path", "The pull-up session id.") },
                 null,
                 null,

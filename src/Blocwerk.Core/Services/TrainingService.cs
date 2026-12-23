@@ -45,6 +45,24 @@ public interface ITrainingService
     /// <returns>When it is gone.</returns>
     Task DeleteHangboardSessionAsync(Guid sessionId);
 
+    /// <summary>Adds a finished set of pull-ups, by the rules of <see cref="AddHangboardSetAsync"/>.</summary>
+    /// <param name="set">The set.</param>
+    /// <returns>The session as saved; its <see cref="PullupSession.ClientRequestId"/> is the key to go on with.</returns>
+    Task<PullupSession> AddPullupSetAsync(PullupSet set);
+
+    /// <inheritdoc cref="FindHangboardSessionToContinueAsync"/>
+    Task<PullupSession?> FindPullupSessionToContinueAsync(Guid key, DateTimeOffset at);
+
+    /// <summary>Writes the weight that holds for the whole session.</summary>
+    /// <param name="key">The session's key.</param>
+    /// <param name="additionalWeightKg">The added weight.</param>
+    /// <returns>False when the session is gone.</returns>
+    Task<bool> SetPullupLoadAsync(Guid key, double additionalWeightKg);
+
+    /// <inheritdoc cref="DiscardHangboardSessionsAsync"/>
+    Task DiscardPullupSessionsAsync(IReadOnlyCollection<Guid> keys);
+
+    /// <inheritdoc cref="DeleteHangboardSessionAsync"/>
     Task DeletePullupSessionAsync(Guid sessionId);
 }
 
@@ -160,7 +178,7 @@ public partial class TrainingService : ITrainingService
         try
         {
             var user = await _currentUserService.GetCurrentUserAsync();
-            if (!await RemoveHangboardAsync(user.Id, sessionId))
+            if (!await RemoveSessionAsync<HangboardSession>(user.Id, sessionId))
             {
                 _logger.LogWarning("Hangboard session {SessionId} not found while deleting for {UserId}", sessionId, user.Id);
                 throw new InvalidOperationException("Session not found");
@@ -179,20 +197,11 @@ public partial class TrainingService : ITrainingService
         try
         {
             var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-
-            var session = await db.PullupSessions
-                .FirstOrDefaultAsync(p => p.Id == sessionId && p.UserId == user.Id);
-
-            if (session is null)
+            if (!await RemoveSessionAsync<PullupSession>(user.Id, sessionId))
             {
                 _logger.LogWarning("Pullup session {SessionId} not found while deleting for {UserId}", sessionId, user.Id);
                 throw new InvalidOperationException("Session not found");
             }
-
-            db.PullupSessions.Remove(session);
-            await db.SaveChangesAsync();
-            _logger.LogInformation("Pullup session {SessionId} deleted for {UserId}", sessionId, user.Id);
         }
         catch (Exception ex)
         {

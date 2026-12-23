@@ -3,8 +3,8 @@
 
 namespace Blocwerk.Web.State;
 
-/// <summary>How finishing a hangboard session went.</summary>
-public enum HangboardFinish
+/// <summary>How finishing a training session went.</summary>
+public enum TrainingFinish
 {
     /// <summary>Everything is saved.</summary>
     Done,

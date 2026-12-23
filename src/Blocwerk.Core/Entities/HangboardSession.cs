@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Blocwerk.Core.Entities;
 
-public class HangboardSession
+public class HangboardSession : ITrainingSession
 {
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();

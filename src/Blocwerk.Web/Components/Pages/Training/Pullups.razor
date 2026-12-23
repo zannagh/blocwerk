@@ -1,8 +1,7 @@
 @page "/training/pullups"
 @rendermode InteractiveServer
 @attribute [Authorize]
-@inject ITrainingService TrainingService
-@inject NavigationManager Navigation
+@inherits TrainingSetsPage<Blocwerk.Core.Entities.PullupSession, PullupSet>
 
 <PageTitle>Pull-ups - Blocwerk</PageTitle>
 
@@ -12,21 +11,21 @@
         <h1>Pull-ups</h1>
     </div>
 
-    @if (_finished)
+    @if (Finished)
     {
         <div class="finish-card">
             <h2>Session Complete</h2>
             <div class="finish-stats">
                 <div class="finish-stat">
-                    <span class="finish-value">@_sets.Count</span>
+                    <span class="finish-value">@sets.Count</span>
                     <span class="finish-label">Sets</span>
                 </div>
                 <div class="finish-stat">
-                    <span class="finish-value">@_sets.Sum()</span>
+                    <span class="finish-value">@sets.Total</span>
                     <span class="finish-label">Total Reps</span>
                 </div>
             </div>
-            <p class="finish-detail">@(_weight > 0 ? $"+ {_weight} kg" : "Bodyweight")</p>
+            <p class="finish-detail">@(weight > 0 ? $"+ {weight} kg" : "Bodyweight")</p>
             <a href="/activity" class="btn-done">Back to Activity</a>
         </div>
     }
@@ -37,22 +36,29 @@
                 <div class="form-group">
                     <label>Additional Weight (kg)</label>
                     <div class="stepper">
-                        <button class="step-btn" @onclick="() => _weight = Math.Max(0, _weight - 2.5)">&minus;</button>
-                        <span class="step-value">@_weight.ToString("F1")</span>
-                        <button class="step-btn" @onclick="() => _weight += 2.5">+</button>
+                        <button class="step-btn" @onclick="() => weight = Math.Max(0, weight - 2.5)">&minus;</button>
+                        <span class="step-value">@weight.ToString("F1")</span>
+                        <button class="step-btn" @onclick="() => weight += 2.5">+</button>
                     </div>
                 </div>
             </div>
         </UntilLive>
 
         <div class="reps-section">
-            @if (_sets.Count > 0)
+            @if (sets.Count > 0)
             {
                 <div class="sets-done">
-                    @foreach (var (reps, idx) in _sets.Select((r, i) => (r, i)))
+                    @if (sets.EarlierSets > 0)
                     {
                         <div class="set-card">
-                            <span class="set-number">Set @(idx + 1)</span>
+                            <span class="set-number">@Named(sets.EarlierSets)</span>
+                            <span class="set-reps">@sets.EarlierRepetitions reps</span>
+                        </div>
+                    }
+                    @foreach (var (reps, idx) in sets.Repetitions.Select((r, i) => (r, i)))
+                    {
+                        <div class="set-card">
+                            <span class="set-number">Set @(sets.EarlierSets + idx + 1)</span>
                             <span class="set-reps">@reps reps</span>
                         </div>
                     }
@@ -60,77 +66,32 @@
             }
 
             <div class="current-set">
-                <span class="set-label">@(_sets.Count > 0 ? $"Set {_sets.Count + 1}" : "Set 1")</span>
-                <span class="rep-count">@_currentReps</span>
+                <span class="set-label">@(sets.Count > 0 ? $"Set {sets.Count + 1}" : "Set 1")</span>
+                <span class="rep-count">@currentReps</span>
             </div>
 
             <UntilLive>
-                <button class="btn-add-rep" @onclick="AddRep">
+                <button class="btn-add-rep" @onclick="AddRep" disabled="@Closing">
                     Add Rep
                 </button>
             </UntilLive>
 
-            @if (_currentReps > 0)
+            @if (currentReps > 0)
             {
                 <div class="set-actions">
                     <button class="btn-next-set" @onclick="FinishSet">
-                        Finish Set (@_currentReps rep@(_currentReps != 1 ? "s" : string.Empty))
+                        Finish Set (@currentReps rep@(currentReps != 1 ? "s" : string.Empty))
                     </button>
                     <button class="btn-undo" @onclick="UndoRep">Undo</button>
                 </div>
             }
         </div>
 
-        @if (_sets.Count > 0 && _currentReps == 0)
+        @if (currentReps == 0)
         {
-            <button class="btn-finish" @onclick="FinishSession" disabled="@_isSaving">
-                @(_isSaving ? "Saving..." : $"Finish ({_sets.Count} set{(_sets.Count != 1 ? "s" : string.Empty)}, {_sets.Sum()} reps)")
-            </button>
-            <button class="btn-discard" @onclick="DiscardSession">Discard</button>
+            <TrainingSetsActions Saved="sets.Saved" Unsaved="sets.Unsaved" Saving="sets.Saving" Closing="Closing" Notice="@Notice"
+                                 NextTap="The next Finish Set or Finish" FinishLabel="@($"Finish ({Named(sets.Count)}, {sets.Total} reps)")"
+                                 OnFinish="FinishSession" OnDiscard="DiscardAsync" />
         }
     }
 </div>
-
-@code {
-    private double _weight;
-    private int _currentReps;
-    private readonly List<int> _sets = [];
-    private bool _finished;
-    private bool _isSaving;
-
-    private void AddRep()
-    {
-        _currentReps++;
-    }
-
-    private void UndoRep()
-    {
-        if (_currentReps > 0) _currentReps--;
-    }
-
-    private void FinishSet()
-    {
-        if (_currentReps == 0) return;
-        _sets.Add(_currentReps);
-        _currentReps = 0;
-    }
-
-    private void DiscardSession()
-    {
-        _sets.Clear();
-        _currentReps = 0;
-    }
-
-    private async Task FinishSession()
-    {
-        if (_sets.Count == 0) return;
-        _isSaving = true;
-
-        var totalReps = _sets.Sum();
-        await TrainingService.SavePullupSessionAsync(totalReps, _weight, _sets.Count);
-
-        _finished = true;
-        _isSaving = false;
-    }
-}
-

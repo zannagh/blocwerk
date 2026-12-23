@@ -241,7 +241,7 @@ The first attempt, send or flash of the climber's day starts a session on that w
 
 Added to existing routes (any personal key, as before): `wallName` on `/api/v1/me/sessions` answers, `gymName` (the TopLogger gym) on `/api/v1/me/activities` and `/activities/{id}`, and an optional `clientRequestId` on `POST /api/v1/me/training/hangboard`, `/training/pullups` and `/sessions`. The same key from the same user returns the row already saved; a replayed session start ends nothing; another user's key is their own new row; the empty id is a 400. Ending a session is idempotent already and takes no key.
 
-`DELETE /api/v1/me/training/hangboard/{id}` also removes the activity the session was in when nothing else is in it and it was never timed or rated; reading that activity then answers 404.
+`DELETE /api/v1/me/training/hangboard/{id}` and `/training/pullups/{id}` also remove the activity the session was in when nothing else is in it and it was never timed or rated; reading that activity then answers 404.
 
 ### Removing and leaving
 

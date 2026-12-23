@@ -55,13 +55,13 @@ public sealed class HangboardSetsTests
         fail = true;
         await sets.AddAsync(Ten, 20, 0, Noon.AddMinutes(1));
         Assert.Equal((1, 1, 2), (sets.Saved, sets.Unsaved, sets.Count));
-        Assert.Equal(HangboardFinish.Failed, await sets.FinishAsync(20, 0));
+        Assert.Equal(TrainingFinish.Failed, await sets.FinishAsync(20, 0));
         fail = false;
         await sets.AddAsync(Ten, 20, 0, Noon.AddMinutes(2));
 
         Assert.Equal((3, 0), (sets.Saved, sets.Unsaved));
         Assert.Equal((3, Ten * 3), Stored(Assert.Single(await RowsAsync(h))));
-        Assert.Equal(HangboardFinish.Done, await sets.FinishAsync(15, 5));
+        Assert.Equal(TrainingFinish.Done, await sets.FinishAsync(15, 5));
         Assert.Equal(15, Assert.Single(await RowsAsync(h)).EdgeSizeMm);
     }
 
@@ -114,7 +114,7 @@ public sealed class HangboardSetsTests
         Assert.NotEqual(old, sets.Key);
 
         await Service(h).DiscardHangboardSessionsAsync([sets.Key!.Value]);
-        Assert.Equal(HangboardFinish.Gone, await sets.FinishAsync(20, 0));
+        Assert.Equal(TrainingFinish.Gone, await sets.FinishAsync(20, 0));
         Assert.Equal((0, null), (sets.Count, sets.Key));
     }
 

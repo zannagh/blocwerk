@@ -1,6 +1,7 @@
 @page "/training/hangboard"
 @rendermode InteractiveServer
 @attribute [Authorize]
+@inherits TrainingSetsPage<Blocwerk.Core.Entities.HangboardSession, HangboardSet>
 
 <PageTitle>Hangboard - Blocwerk</PageTitle>
 
@@ -10,7 +11,7 @@
         <h1>Hangboard</h1>
     </div>
 
-    @if (finished)
+    @if (Finished)
     {
         <div class="finish-card">
             <h2>Session Complete</h2>
@@ -90,38 +91,16 @@
             else
             {
                 <UntilLive>
-                    <button class="btn-start" @onclick="StartTimer" disabled="@closing">Start</button>
+                    <button class="btn-start" @onclick="StartTimer" disabled="@Closing">Start</button>
                 </UntilLive>
             }
         </div>
 
         @if (!isRunning)
         {
-            <div class="sets-state" role="status">
-                @if (notice is not null)
-                {
-                    <p>@notice</p>
-                }
-                @if (sets.Unsaved > 0)
-                {
-                    <p class="@(sets.Saving ? null : "sets-unsaved")">@(sets.Saving ? "Saving…" : $"Not saved yet: {Named(sets.Unsaved)}. The next Stop or Finish sends {(sets.Unsaved == 1 ? "it" : "them")} again.")</p>
-                }
-                else if (sets.Saved > 0)
-                {
-                    <p>Saved. Discard removes @(sets.Saved == 1 ? "it" : "them").</p>
-                }
-            </div>
-        }
-
-        @if (sets.Count > 0 && !isRunning)
-        {
-            <UntilLive>
-                <button class="btn-finish" @onclick="FinishSession" disabled="@closing">
-                    @(closing ? "Saving..." : $"Finish ({Named(sets.Count)})")
-                </button>
-                <ConfirmAction Label="Discard" TriggerClass="btn-discard" Question="@DiscardQuestion" ConfirmLabel="Discard"
-                               Disabled="@closing" OnConfirm="DiscardSession" />
-            </UntilLive>
+            <TrainingSetsActions Saved="sets.Saved" Unsaved="sets.Unsaved" Saving="sets.Saving" Closing="Closing" Notice="@Notice"
+                                 NextTap="The next Stop or Finish" FinishLabel="@($"Finish ({Named(sets.Count)})")"
+                                 OnFinish="FinishSession" OnDiscard="DiscardAsync" />
         }
     }
 </div>
