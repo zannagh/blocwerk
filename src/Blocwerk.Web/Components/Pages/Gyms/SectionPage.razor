@@ -35,7 +35,7 @@
         }
         @if (section.IsArchived)
         {
-            <p class="section-note" role="status">This section is closed. Its boulders stay here to look at.</p>
+            <p class="section-note" role="status">This section is closed.@(section.Boulders.Count > 0 ? " Its boulders stay here to look at." : null)</p>
         }
 
         @if (section.MayAdd && !Archive)
@@ -69,7 +69,11 @@
 
         @if (!Archive)
         {
-            <a href="@(Href(GymId, SectionId))?archive=true" class="section-archive">Boulders that stood here before</a>
+            @if (section.HasArchive)
+            {
+                <a href="@(Href(GymId, SectionId))?archive=true" class="section-archive">Boulders that stood here before</a>
+            }
+
             @if (section.MayManage)
             {
                 <SectionManage Section="section" OnChanged="ReadAsync" />

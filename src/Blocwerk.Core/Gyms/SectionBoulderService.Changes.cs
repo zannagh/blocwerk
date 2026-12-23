@@ -164,6 +164,7 @@ public sealed partial class SectionBoulderService
             return 0;
         }
 
+        // One time for all and for the entry: by it they are found again when the reset is undone.
         var now = DateTimeOffset.UtcNow;
         foreach (var boulder in standing)
         {
@@ -172,7 +173,7 @@ public sealed partial class SectionBoulderService
         }
 
         var details = $"{standing.Count} boulders in {section.Name}";
-        db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = user.Id, Type = GymLogType.SectionReset, Details = details });
+        db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = user.Id, Type = GymLogType.SectionReset, Details = details, Timestamp = now });
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Section {SectionId} reset by {UserId}: {Count} boulders archived", sectionId, user.Id, standing.Count);
         return standing.Count;
