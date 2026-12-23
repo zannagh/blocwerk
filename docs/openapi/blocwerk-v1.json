@@ -5960,12 +5960,35 @@
               "null",
               "array"
             ]
+          },
+          "modelId": {
+            "description": "The proposed model the person looked at; another one waiting by now is a 409. Null does not check.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
           "angleDeg",
           "keepUnsure"
         ],
+        "type": "object"
+      },
+      "ScanModelDiscard": {
+        "additionalProperties": false,
+        "description": "Which proposed 3D model a person drops.",
+        "properties": {
+          "modelId": {
+            "description": "The proposed model the person looked at; another one waiting by now is a 409. Null does not check.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
         "type": "object"
       },
       "ScanModelProposal": {
@@ -5989,6 +6012,11 @@
               "null",
               "array"
             ]
+          },
+          "checksModelId": {
+            "default": true,
+            "description": "Confirming and discarding take the model's id and refuse when another model waits; a server without this refuses or ignores the id.",
+            "type": "boolean"
           },
           "confirmBlocked": {
             "description": "Why the reader cannot confirm it, a sentence; null when they can.",
@@ -17285,6 +17313,46 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelDiscard"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelDiscard"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelDiscard"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -17293,7 +17361,7 @@
             "description": "OK"
           }
         },
-        "summary": "Discards the proposal (\"scan again\"): the wall keeps no model, the scan fails with its result kept.",
+        "summary": "Discards the proposal (\"scan again\"): the wall keeps no model, the scan fails with its result kept. The body is optional.",
         "tags": [
           "DeviceScanProposal"
         ]

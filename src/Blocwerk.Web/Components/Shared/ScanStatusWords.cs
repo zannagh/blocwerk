@@ -15,14 +15,14 @@ internal static class ScanStatusWords
     /// <summary>Whether the scan stopped, so that nothing goes on without a person.</summary>
     public static bool IsStopped(ScanProgressStep step) => step >= ScanProgressStep.Failed;
 
-    /// <summary>Whether the scan stopped by itself: an admin who threw it away knows, so that is no alarm.</summary>
-    public static bool IsAlarm(ScanProgressStep step) => IsStopped(step) && step != ScanProgressStep.StartedAgain;
+    /// <summary>Whether the scan stopped by itself: an admin who threw it or its 3D model away knows, so that is no alarm.</summary>
+    public static bool IsAlarm(ScanProgressStep step) => IsStopped(step) && step is not (ScanProgressStep.StartedAgain or ScanProgressStep.ModelDropped);
 
     /// <summary>The button that starts the scan, or starts it again.</summary>
     public static string Button(ScanProgressStep step) => step switch
     {
         ScanProgressStep.Received => "Start processing",
-        ScanProgressStep.Failed => "Retry",
+        ScanProgressStep.Failed or ScanProgressStep.ModelDropped => "Retry",
         _ => "Process again",
     };
 
@@ -47,6 +47,8 @@ internal static class ScanStatusWords
             ScanProgressStep.UpdateDiscarded => $"The holds found by the 3D scan were discarded, so the wall is still empty. {Again(admin)}",
             ScanProgressStep.StartedAgain when admin => "This wall was started again and is empty. Process its 3D scan once more, or upload a new one.",
             ScanProgressStep.StartedAgain => "This wall was started again and is empty. It waits for an admin to put a 3D scan on it.",
+            ScanProgressStep.ModelDropped when admin => "The scan's 3D model was dropped. Retry brings it back, or scan the wall again.",
+            ScanProgressStep.ModelDropped => "The scan's 3D model was dropped. An admin can bring it back.",
             _ => Because($"{what} could not be used yet", scan.Reason),
         };
     }

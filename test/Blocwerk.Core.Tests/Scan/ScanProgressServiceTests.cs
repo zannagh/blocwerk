@@ -71,6 +71,25 @@ public sealed class ScanProgressServiceTests
         Assert.Equal(shown, await s.ReadAsync() is not null);
     }
 
+    [Theory]
+    [InlineData(true, 0, true)]
+    [InlineData(true, 8, true)]
+    [InlineData(false, 0, true)]
+    [InlineData(false, 8, false)]
+    public async Task ADroppedModel_IsNoFailure_AndGoesAfterAWeekWhereTheWallHasContent(bool newWall, int daysAgo, bool shown)
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.Draft, newWall);
+        var scan = await s.AddScanAsync(WallCaptureStatus.ProcessingFailed, "The proposed 3D model was discarded.", DateTimeOffset.UtcNow.AddDays(-daysAgo));
+
+        var admin = await s.ReadAsync();
+        await s.ActAsAsync(WallRole.Member);
+        var member = await s.ReadAsync();
+
+        Assert.Equal(shown ? new ScanProgress(scan, ScanProgressStep.ModelDropped, newWall, CanStart: true) : null, admin);
+        Assert.Equal(newWall ? new ScanProgress(scan, ScanProgressStep.ModelDropped, true) : null, member);
+    }
+
     [Fact]
     public async Task AModelThatWaits_ComesBeforeANewerScan()
     {

@@ -23,6 +23,7 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// <param name="Warnings">Plain lines about doubts in the scan.</param>
 /// <param name="ConfirmBlocked">Why the reader cannot confirm it, a sentence; null when they can.</param>
 /// <param name="AskedBecause">Why it did not go on by itself, names of <see cref="ScanAskReason"/>; empty for one proposed before that was written down.</param>
+/// <param name="ChecksModelId">Confirming and discarding take the model's id and refuse when another model waits; a server without this refuses or ignores the id.</param>
 public sealed record ScanModelProposal(
     Guid ScanId,
     Guid JobId,
@@ -35,7 +36,8 @@ public sealed record ScanModelProposal(
     IReadOnlyList<ScanProposalEdge> Edges,
     IReadOnlyList<string> Warnings,
     string? ConfirmBlocked = null,
-    IReadOnlyList<string>? AskedBecause = null)
+    IReadOnlyList<string>? AskedBecause = null,
+    bool ChecksModelId = true)
 {
     /// <summary>The proposal of model <paramref name="modelId"/> (its stored <paramref name="json"/>).</summary>
     public static ScanModelProposal From(Guid scanId, Guid jobId, Guid modelId, string json)

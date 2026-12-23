@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
 
-/// <summary>Who may confirm the 3D model a scan made: the wall's own admins. An administrator of the installation may see and process the scan, and is told.</summary>
+/// <summary>Who may confirm or drop the 3D model a scan made: the wall's own admins. An administrator of the installation may see and process the scan, and is told.</summary>
 public sealed class ScanConfirmRightsTests
 {
     [Theory]
@@ -64,6 +64,52 @@ public sealed class ScanConfirmRightsTests
         Assert.Equal(WallCaptureStatus.ModelProposed, (await s.Scan.CaptureAsync()).Status);
     }
 
+    [Theory]
+    [InlineData("owner")]
+    [InlineData("admin")]
+    [InlineData("gym admin")]
+    public async Task AnAdminOfTheWall_Drops(string who)
+    {
+        using var h = new WallTestHarness();
+        using var s = await FirstScanScenario.CreateAsync(h);
+        await s.ProposeAsync();
+        await BecomeAsync(h, s.WallId, who);
+
+        await DropAsync(s);
+
+        Assert.Equal((WallCaptureStatus.ProcessingFailed, 0), ((await s.Scan.CaptureAsync()).Status, await ModelsAsync(h, s.WallId)));
+    }
+
+    [Fact]
+    public async Task AnAdministratorOfTheInstallation_MayNotDropItEither_AndIsToldWhy()
+    {
+        using var h = new WallTestHarness();
+        using var s = await FirstScanScenario.CreateAsync(h);
+        await s.ProposeAsync();
+        await BecomeAsync(h, s.WallId, "installation admin");
+
+        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => DropAsync(s));
+
+        Assert.Equal((ScanUploadException.Forbidden, WallScanProcessService.ConfirmNeedsWallAdmin), (refused.StatusCode, refused.Message));
+        Assert.Equal((WallCaptureStatus.ModelProposed, 1), ((await s.Scan.CaptureAsync()).Status, await ModelsAsync(h, s.WallId)));
+    }
+
+    [Theory]
+    [InlineData("moderator")]
+    [InlineData("member")]
+    [InlineData("outsider")]
+    public async Task AnyoneElse_MayNotDropIt(string who)
+    {
+        using var h = new WallTestHarness();
+        using var s = await FirstScanScenario.CreateAsync(h);
+        await s.ProposeAsync();
+        await BecomeAsync(h, s.WallId, who);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => DropAsync(s));
+
+        Assert.Equal((WallCaptureStatus.ModelProposed, 1), ((await s.Scan.CaptureAsync()).Status, await ModelsAsync(h, s.WallId)));
+    }
+
     [Fact]
     public async Task AnAdministratorOfTheInstallation_StillProcessesUploadsAndRetriesAWallsFirstScan()
     {
@@ -73,7 +119,10 @@ public sealed class ScanConfirmRightsTests
 
         await s.ProposeAsync();
         Assert.Equal(WallCaptureStatus.ModelProposed, (await s.Scan.CaptureAsync()).Status);
-        await s.Scan.Service.DiscardProposalAsync(s.WallId, s.Scan.ScanId, CancellationToken.None);
+        var admin = h.ActingUser;
+        h.ActingUser = h.Owner;
+        await s.Scan.Service.DiscardProposalAsync(s.WallId, s.Scan.ScanId, null, CancellationToken.None);
+        h.ActingUser = admin;
         await s.Scan.Service.StartAsync(s.WallId, s.Scan.ScanId, null, CancellationToken.None);
 
         Assert.Equal(WallCaptureStatus.ModelProposed, (await s.Scan.CaptureAsync()).Status);
@@ -109,6 +158,15 @@ public sealed class ScanConfirmRightsTests
         await BecomeAsync(h, s.Wall.WallId, "owner");
         await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, CancellationToken.None);
         Assert.Equal(WallCaptureStatus.Imported, (await s.CaptureAsync()).Status);
+    }
+
+    private static Task DropAsync(FirstScanScenario s) =>
+        s.Scan.Service.DiscardProposalAsync(s.WallId, s.Scan.ScanId, null, CancellationToken.None);
+
+    private static async Task<int> ModelsAsync(WallTestHarness h, Guid wallId)
+    {
+        await using var db = h.CreateContext();
+        return await db.WallGeometryModels.IgnoreQueryFilters().CountAsync(m => m.WallId == wallId);
     }
 
     /// <summary>Acts as somebody with that part from here on.</summary>

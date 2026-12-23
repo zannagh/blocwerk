@@ -50,12 +50,15 @@ public interface IWallScanProcessService
     /// <summary>
     /// Confirms the scan's proposed model with the allowed edits (400 for an angle out of range or an unknown unsure piece):
     /// it becomes the wall's active model and the scan's update is prepared from its kept result. 409 when none waits, the
-    /// wall got another model meanwhile, or another update of the wall is open.
+    /// wall got another model meanwhile, another update of the wall is open, or the model waiting is not the one looked at.
     /// </summary>
     Task<ScanImportOutcome> ConfirmProposalAsync(Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct);
 
-    /// <summary>Discards the scan's proposed model; the wall stays without one and the scan fails with its result kept.</summary>
-    Task DiscardProposalAsync(Guid wallId, Guid scanId, CancellationToken ct);
+    /// <summary>
+    /// Discards the scan's proposed model; the wall stays without one and the scan fails with its result kept. For the same
+    /// people as confirming (403 for an administrator of the installation only). 409 when none waits, or not <paramref name="modelId"/>.
+    /// </summary>
+    Task DiscardProposalAsync(Guid wallId, Guid scanId, Guid? modelId, CancellationToken ct);
 
     /// <summary>
     /// What starting the wall again would take back; null when it is not offered: no first scan made the wall, it was updated since,

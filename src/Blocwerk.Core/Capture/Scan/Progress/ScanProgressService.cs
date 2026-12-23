@@ -22,7 +22,7 @@ public sealed class ScanProgressService(
     IKioskContext? kioskContext = null,
     TimeProvider? clock = null) : IScanProgressService
 {
-    /// <summary>How long a wall that already has content shows its admins a scan that failed.</summary>
+    /// <summary>How long a wall that already has content shows its admins a scan that failed or whose 3D model was dropped.</summary>
     public static readonly TimeSpan FailedShown = TimeSpan.FromDays(7);
 
     /// <inheritdoc/>
@@ -56,7 +56,8 @@ public sealed class ScanProgressService(
             return null;
         }
 
-        var old = at is ScanProgressStep.Failed or ScanProgressStep.UpdateFailed && (clock ?? TimeProvider.System).GetUtcNow() - (scan.UpdatedAt ?? scan.CreatedAt) > FailedShown;
+        var old = at is ScanProgressStep.Failed or ScanProgressStep.UpdateFailed or ScanProgressStep.ModelDropped
+                  && (clock ?? TimeProvider.System).GetUtcNow() - (scan.UpdatedAt ?? scan.CreatedAt) > FailedShown;
         var discarded = at is ScanProgressStep.NotChecked or ScanProgressStep.UpdateDiscarded or ScanProgressStep.StartedAgain;
         if (!first && (old || discarded))
         {
@@ -87,6 +88,7 @@ public sealed class ScanProgressService(
         WallCaptureStatus.ModelProposed => (ScanProgressStep.ModelWaits, null),
         WallCaptureStatus.Importing => (ScanProgressStep.Importing, null),
         WallCaptureStatus.ProcessingFailed when error == WallScanProcessService.StartedAgainReason => (ScanProgressStep.StartedAgain, null),
+        WallCaptureStatus.ProcessingFailed when error == WallScanProcessService.DiscardedReason => (ScanProgressStep.ModelDropped, null),
         WallCaptureStatus.ProcessingFailed => (ScanProgressStep.Failed, error),
         WallCaptureStatus.Imported => await UpdateStepAsync(db, scanId, ct),
         _ => (null, null),

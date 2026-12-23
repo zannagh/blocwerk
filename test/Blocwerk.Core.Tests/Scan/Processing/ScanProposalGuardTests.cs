@@ -100,7 +100,7 @@ public sealed class ScanProposalGuardTests : IDisposable
             Settle(async () => (await s.Service.ConfirmProposalAsync(s.Wall.WallId, s.ScanId, new ScanModelConfirmation(null, null), None)).Status),
             Settle(async () =>
             {
-                await s.Service.DiscardProposalAsync(s.Wall.WallId, s.ScanId, None);
+                await s.Service.DiscardProposalAsync(s.Wall.WallId, s.ScanId, null, None);
                 return WallCaptureStatus.ProcessingFailed;
             }));
 
@@ -126,7 +126,7 @@ public sealed class ScanProposalGuardTests : IDisposable
         {
             await app.Get(s.Wall.WallId, s.ScanId, None),
             await app.Confirm(s.Wall.WallId, s.ScanId, null, None),
-            await app.Discard(s.Wall.WallId, s.ScanId, None),
+            await app.Discard(s.Wall.WallId, s.ScanId, null, None),
         };
 
         Assert.All(answers, a => Assert.Equal(status, (a as ObjectResult)?.StatusCode ?? (a as NotFoundResult)?.StatusCode));

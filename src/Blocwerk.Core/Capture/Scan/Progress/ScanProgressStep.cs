@@ -38,4 +38,7 @@ public enum ScanProgressStep
 
     /// <summary>An admin threw the scan away and started the wall again; the scan can still be used once more.</summary>
     StartedAgain,
+
+    /// <summary>An admin dropped the 3D model it proposed; the scan can propose it again.</summary>
+    ModelDropped,
 }
