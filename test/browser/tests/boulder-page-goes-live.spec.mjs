@@ -162,3 +162,21 @@ for (const width of [390, 1280]) {
         expect(await page.evaluate(() => window.__boxes)).toHaveLength(1);
     });
 }
+
+for (const width of [390, 1280]) {
+    test(`the box takes the shape of the photo somebody steps to, ${width} wide`, async ({ page, world }) => {
+        const { id, boulder } = world.walls.shapes;
+        await page.setViewportSize({ width, height: 800 });
+        await signIn(page, world.users.hana, `/walls/${id}/boulders/${boulder}`);
+        const box = page.locator('.boulder-detail .photo-viewport.photo-section');
+        const shape = () => box.evaluate(b => {
+            const { width: w, height: h } = b.getBoundingClientRect();
+            return Math.round((w / h) * 10) / 10;
+        });
+        await expect.poll(shape).toBe(2);
+        await page.locator('.boulder-detail .panel-arrow.right').click();
+        await expect.poll(shape).toBe(0.8);
+        await page.locator('.boulder-detail .panel-arrow.left').click();
+        await expect.poll(shape).toBe(2);
+    });
+}
