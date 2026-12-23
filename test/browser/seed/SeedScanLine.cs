@@ -18,7 +18,7 @@ internal static class SeedScanLine
         (wall.CurrentGeneration, panel.Generation, wall.Photo, wall.PhotoContentType) = (1, 1, panel.Photo, panel.PhotoContentType);
         for (var i = 0; i < 4; i++)
         {
-            db.Holds.Add(new Hold { WallId = wall.Id, WallPanelId = panel.Id, Generation = 1, X = 0.2 + (0.2 * i), Y = 0.5, Radius = 0.04 });
+            db.Holds.Add(new Hold { WallId = wall.Id, WallPanelId = panel.Id, Generation = 1, X = 0.2 + (0.2 * i), Y = 0.5, Radius = 0.04, IsAutoDetected = true });
         }
 
         var brought = db.Holds.Local.Where(h => h.WallId == wall.Id).ToDictionary(h => h.Id, _ => string.Empty);

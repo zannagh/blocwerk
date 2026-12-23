@@ -23,6 +23,6 @@ public static class StartAgainStops
         : $"Starting again is not possible: {count} photos were added after the scan, and they would be deleted.";
 
     public static string HoldsAdded(int count) => count == 1
-        ? "Starting again is not possible: a hold was added after the scan, and it would be deleted. If nobody needs it, delete it first."
-        : $"Starting again is not possible: {count} holds were added after the scan, and they would be deleted. If nobody needs them, delete them first.";
+        ? "Starting again is not possible: a hold was added by hand, and it would be deleted. If nobody needs it, delete it first."
+        : $"Starting again is not possible: {count} holds were added by hand, and they would be deleted. If nobody needs them, delete them first.";
 }

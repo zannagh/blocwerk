@@ -6,7 +6,9 @@ using Blocwerk.Core.Capture;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -56,14 +58,52 @@ public sealed class ScanStartAgainStopsTests
         await using (var db = h.CreateContext())
         {
             await db.Holds.Where(x => x.Id == added.Id).ExecuteDeleteAsync();
-            var edited = await db.Holds.FirstAsync(x => x.WallId == s.WallId);
-            (edited.Color, edited.X) = ("red", 0.4);
-            await db.SaveChangesAsync();
         }
+
+        var edited = (await s.LiveHoldsAsync())[0].Id;
+        await h.WallService.UpdateHoldAsync(edited, new HoldEdit { X = 0.4, Y = 0.41, Radius = 0.05, Color = FieldUpdate<string?>.Set("red") });
 
         Assert.Null((await s.Scan.Service.GetStartAgainAsync(s.WallId, CancellationToken.None))!.Stopped);
         await s.Scan.Service.StartAgainAsync(s.WallId, s.Scan.ScanId, CancellationToken.None);
         await ScanStartAgainTests.AssertEmptyAsync(h, s);
+    }
+
+    /// <summary>The update's own check has "Add holds the detector missed": those stand in its record beside the scan's.</summary>
+    [Fact]
+    public async Task AHoldAddedInTheUpdatesCheck_StopsIt_AndAMovedOneDoesNot()
+    {
+        using var h = new WallTestHarness();
+        using var s = await FirstScanScenario.CreateAsync(h, new OneUnsurePairMatcher());
+        await s.ProposeAsync();
+        await s.ConfirmAsync();
+        var run = await s.RunAsync();
+        await s.Processor.ProcessAsync(run.Id, CancellationToken.None);
+        var panels = WallUpdateSessionFixture.Panels(h);
+        var session = (await WallUpdateSessionFixture.Sessions(h).GetOpenSessionAsync(s.WallId))!.Id;
+        var (centre, detected) = await StagedAsync(h, s.WallId);
+        var added = await panels.AddStagedHoldInSessionAsync(s.WallId, session, centre, 0.91, 0.92, 0.02);
+        await panels.UpdateStagedHoldInSessionAsync(s.WallId, session, detected, 0.05, 0.06, 0.03);
+
+        // The first Apply comes back with a summary that knows these changes, the second one applies it.
+        await s.Runs.ApplyAsync(run.Id);
+        await s.Processor.ProcessAsync(run.Id, CancellationToken.None);
+        Assert.Equal(WallRefreshProcessor.EditedSinceSummary, (await s.RunAsync()).Error);
+        await s.ApplyAsync(run.Id);
+
+        await using (var db = h.CreateContext())
+        {
+            var record = await db.WallUpdateRecords.SingleAsync(r => r.WallId == s.WallId);
+            Assert.Contains(added, WallState.FromJson(record.AfterJson!)!.Prints.Keys);
+        }
+
+        await AssertStoppedAsync(h, s, StartAgainStops.HoldsAdded(1));
+        var later = await h.WallService.AddHoldAsync(s.WallId, 0.31, 0.32, 0.02, null);
+        await AssertStoppedAsync(h, s, StartAgainStops.HoldsAdded(2));
+
+        await h.WallService.DeleteHoldAsync(added);
+        await h.WallService.DeleteHoldAsync(later.Id);
+        Assert.Contains(await s.LiveHoldsAsync(), x => x.Id == detected);
+        Assert.Null((await s.Scan.Service.GetStartAgainAsync(s.WallId, CancellationToken.None))!.Stopped);
     }
 
     [Theory]
@@ -137,6 +177,14 @@ public sealed class ScanStartAgainStopsTests
                 nameof(WallUpdateNeighbourDecision), nameof(WallUpdateRelocationProposal), nameof(WallUpdateReviewAnswer), nameof(WallUpdateShapeProposal),
             ],
             going);
+    }
+
+    /// <summary>The update's centre photo and one detected hold on it.</summary>
+    private static async Task<(Guid Centre, Guid Detected)> StagedAsync(WallTestHarness h, Guid wallId)
+    {
+        await using var db = h.CreateContext();
+        var centre = await db.WallPanels.Where(p => p.WallId == wallId && p.Col == 0 && p.Row == 0).Select(p => p.Id).SingleAsync();
+        return (centre, await db.Holds.Where(x => x.WallPanelId == centre && x.IsAutoDetected).OrderBy(x => x.X).Select(x => x.Id).FirstAsync());
     }
 
     private static async Task<Guid> PanelAboveAsync(WallTestHarness h, Guid wallId)

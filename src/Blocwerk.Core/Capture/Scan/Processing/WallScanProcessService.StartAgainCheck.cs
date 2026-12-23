@@ -10,8 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
-/// What starting again may delete: only what the first scan brought, by the ids its update recorded. Everything else that
-/// would be lost stops it, so something a later version of the app puts on a wall is never taken for the scan's.
+/// What starting again may delete: only what the first scan brought, by the ids its update recorded, without the holds a
+/// person added. Everything else that would be lost stops it, so something a later version of the app puts on a wall is never taken for the scan's.
 /// </summary>
 public sealed partial class WallScanProcessService
 {
@@ -84,7 +84,9 @@ public sealed partial class WallScanProcessService
             return StartAgainStops.PhotoChanged;
         }
 
-        var holds = await db.Holds.IgnoreQueryFilters().CountAsync(h => h.WallId == wallId && !first.Holds.Contains(h.Id), ct);
+        // The record also has what a person added in the update's own check, before it was applied. Those are not detected,
+        // and no later edit of a detected hold changes that mark.
+        var holds = await db.Holds.IgnoreQueryFilters().CountAsync(h => h.WallId == wallId && (!first.Holds.Contains(h.Id) || !h.IsAutoDetected), ct);
         return holds > 0 ? StartAgainStops.HoldsAdded(holds) : null;
     }
 
