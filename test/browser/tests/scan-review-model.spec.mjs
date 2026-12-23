@@ -58,6 +58,34 @@ test('the review of a new wall says that nobody has checked its 3D model', async
         await more.locator('summary').click();
     }
 
+    // A phone held sideways: the picture with the whole circle, both answers and Apply lie above the tab bar, without scrolling.
+    for (const [width, height] of [[667, 375], [844, 390], [932, 430]]) {
+        await page.setViewportSize({ width, height });
+        const more = note.locator('details:visible');
+        await expect(more.locator('summary')).toHaveText('3D model not checked, 32°');
+        const bar = (await page.locator('.bw-tabbar').boundingBox()).y;
+        for (const open of [false, true]) {
+            if (open) {
+                await more.locator('summary').click();
+            }
+
+            expect(await more.evaluate(e => e.open)).toBe(open);
+            await expect(page.locator('.review-answers > button')).toHaveCount(2);
+            for (const [part, least] of [['.deck-pictures img', 120], ['.review-answers > button', 40], ['.review-apply > button', 40], ['.deck-skip', 30]]) {
+                for (const each of await page.locator(part).all()) {
+                    const box = await each.boundingBox();
+                    expect(box.height, part).toBeGreaterThan(least);
+                    expect(box.y + box.height, part).toBeLessThanOrEqual(bar);
+                }
+            }
+
+            expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+            await page.screenshot({ path: `.out/shots/review-model-sideways-${open ? 'unfolded' : 'folded'}-${width}-${test.info().project.name}.png` });
+        }
+
+        await more.locator('summary').click();
+    }
+
     // Safari's bars leave a small iPhone less than the whole screen: only a picture, to look at.
     await page.setViewportSize({ width: 375, height: 553 });
     await page.screenshot({ path: '.out/shots/review-model-folded-375-in-safari-dark.png' });

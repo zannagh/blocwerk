@@ -159,3 +159,11 @@
 .refresh-page ::deep .refresh-revision-boulders { columns: 2 180px; padding-left: 1.25rem; margin: 6px 0; font-size: 0.9rem; }
 .refresh-page ::deep .refresh-summary-details { margin: 12px 0; }
 .refresh-page ::deep .refresh-summary-details > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+
+/* A phone held sideways: the one screen may be as low as the window; the review lays itself out in columns there. */
+@media (min-width: 600px) and (max-width: 959.98px) and (max-height: 560px) {
+    .refresh-page.is-one-screen { min-height: 230px; padding-top: 4px; padding-bottom: 4px; gap: 4px; }
+    .refresh-page ::deep .refresh-unchecked-model { padding: 2px 12px; }
+    .refresh-page ::deep .unchecked-model-tall { display: none; }
+    .refresh-page ::deep .unchecked-model-short { display: block; }
+}
