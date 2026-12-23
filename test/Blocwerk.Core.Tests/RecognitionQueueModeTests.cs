@@ -60,7 +60,7 @@ public sealed class RecognitionQueueModeTests : IDisposable
         using var circuit = new CancellationTokenSource();
 
         var call = probe.ScoreAsync("look-check", CaptureScenario.TinyJpeg(1), CaptureScenario.TinyJpeg(2), Query, circuit.Token);
-        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f));
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: call));
         await circuit.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
@@ -92,7 +92,7 @@ public sealed class RecognitionQueueModeTests : IDisposable
         using var stop = new CancellationTokenSource();
 
         var search = detection.DetectAsync(context, stop.Token);
-        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f));
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: search));
         f.Clock.Advance(f.Runners.Queue.Options.HoldsMaxWait + TimeSpan.FromMinutes(1));
         await Task.Delay(500);
 
