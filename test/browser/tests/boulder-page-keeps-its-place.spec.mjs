@@ -59,3 +59,59 @@ test('the photo stepped to and its zoom stay when somebody else changes the boul
         await theirs.close();
     }
 });
+
+/** What the page sends arrives late, in order: every answer the server waits for costs it `delay` more. */
+async function slowConnection(page, delay) {
+    await page.routeWebSocket(/\/_blazor\?/, ws => {
+        const server = ws.connectToServer();
+        ws.onMessage(message => { setTimeout(() => server.send(message), delay); });
+    });
+}
+
+/** The boulder's page live on a slow connection, with its photo ready to be zoomed. */
+async function openSlowly(page, world) {
+    const { id: wallId, boulder } = world.walls.shapes;
+    await slowConnection(page, 300);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signIn(page, world.users.hana, `/walls/${wallId}/boulders/${boulder}`);
+    await page.waitForLoadState('networkidle');
+    await expect.poll(() => page.evaluate(() => !!document.querySelector('.panel-viewer .photo-viewport')?._bwModel)).toBe(true);
+}
+
+async function zoomIn(page) {
+    const box = await page.locator('.panel-viewer .photo-viewport').boundingBox();
+    await page.mouse.move(box.x + box.width / 3, box.y + box.height / 3);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -60);
+    await page.keyboard.up('Control');
+    await expect.poll(async () => (await view(page)).zoom).toBeGreaterThan(1.2);
+}
+
+/** Steps to the photo on the right; returns the zoom at the moment that photo is there, read in the page itself. */
+async function stepRight(page) {
+    const first = (await view(page)).photo;
+    await page.locator('.panel-arrow.right').click();
+    return await page.evaluate(async before => {
+        const viewport = document.querySelector('.panel-viewer .photo-viewport');
+        while (new URL(viewport.querySelector('img.wall-photo').currentSrc).pathname.replace(/\/\d+$/, '') === before) {
+            await new Promise(requestAnimationFrame);
+        }
+        return viewport._bwModel.getZoom();
+    }, first);
+}
+
+test('on a slow connection a zoom made right after stepping to another photo stays', async ({ page, world }) => {
+    await openSlowly(page, world);
+    await stepRight(page);
+    await zoomIn(page);
+    const { zoom } = await view(page);
+    // Longer than all the answers the server waits for after a step.
+    await page.waitForTimeout(3500);
+    expect((await view(page)).zoom).toBe(zoom);
+});
+
+test('on a slow connection the photo stepped to is whole at once, also when the one before was zoomed', async ({ page, world }) => {
+    await openSlowly(page, world);
+    await zoomIn(page);
+    expect(await stepRight(page)).toBe(1);
+});

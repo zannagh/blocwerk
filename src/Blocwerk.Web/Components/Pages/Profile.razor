@@ -49,14 +49,16 @@
 
             <div class="profile-main">
                 <nav class="profile-tabs" aria-label="Profile sections">
-                    @foreach (var tab in _tabs)
-                    {
-                        <button type="button" class="profile-tab @(_tab == tab ? "is-active" : null)"
-                                aria-current="@(_tab == tab ? "page" : null)"
-                                @onclick="() => SelectTab(tab)">
-                            @TabLabel(tab)
-                        </button>
-                    }
+                    <UntilLive>
+                        @foreach (var tab in _tabs)
+                        {
+                            <button type="button" class="profile-tab @(_tab == tab ? "is-active" : null)"
+                                    aria-current="@(_tab == tab ? "page" : null)"
+                                    @onclick="() => SelectTab(tab)">
+                                @TabLabel(tab)
+                            </button>
+                        }
+                    </UntilLive>
                 </nav>
 
                 @switch (_tab)
