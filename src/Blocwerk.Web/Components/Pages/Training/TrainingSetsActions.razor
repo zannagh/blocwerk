@@ -1,0 +1,63 @@
+@* Under the sets of a training page: whether they are saved, and Finish and Discard. *@
+
+<div class="sets-state" role="status">
+    @if (Notice is not null)
+    {
+        <p>@Notice</p>
+    }
+    @if (Unsaved > 0)
+    {
+        <p class="@(Saving ? null : "sets-unsaved")">@(Saving ? "Saving…" : $"Not saved yet: {Named(Unsaved)}. {NextTap} sends {(Unsaved == 1 ? "it" : "them")} again.")</p>
+    }
+    else if (Saved > 0)
+    {
+        <p>Saved. Discard removes @(Saved == 1 ? "it" : "them").</p>
+    }
+</div>
+
+@if (Saved + Unsaved > 0)
+{
+    <UntilLive>
+        <button class="btn-finish" @onclick="OnFinish" disabled="@Closing">@(Closing ? "Saving..." : FinishLabel)</button>
+        <ConfirmAction Label="Discard" TriggerClass="btn-discard" Question="@Question" ConfirmLabel="Discard"
+                       Disabled="@Closing" OnConfirm="OnDiscard" />
+    </UntilLive>
+}
+
+@code {
+    /// <summary>How many sets are saved.</summary>
+    [Parameter, EditorRequired] public int Saved { get; set; }
+
+    /// <summary>How many are not.</summary>
+    [Parameter, EditorRequired] public int Unsaved { get; set; }
+
+    /// <summary>Whether a save is on its way.</summary>
+    [Parameter] public bool Saving { get; set; }
+
+    /// <summary>Whether Finish or Discard is at work.</summary>
+    [Parameter] public bool Closing { get; set; }
+
+    /// <summary>What there is to say about the last tap.</summary>
+    [Parameter] public string? Notice { get; set; }
+
+    /// <summary>Which taps send an unsaved set again.</summary>
+    [Parameter, EditorRequired] public string NextTap { get; set; } = string.Empty;
+
+    /// <summary>Text of the finish button.</summary>
+    [Parameter, EditorRequired] public string FinishLabel { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnFinish { get; set; }
+
+    [Parameter] public EventCallback OnDiscard { get; set; }
+
+    private string Question => (Saved, Unsaved) switch
+    {
+        (0, _) => $"Throw away {Named(Unsaved)} not saved yet?",
+        (_, 0) => $"Delete {SavedOnes}?",
+        _ => $"Delete {SavedOnes} and {Unsaved} not saved yet?",
+    };
+
+    private string SavedOnes => $"{Saved} saved {(Saved == 1 ? "set" : "sets")}";
+
+    private static string Named(int count) => count == 1 ? "1 set" : $"{count} sets";
+}

@@ -84,8 +84,8 @@
                     <div class="summary-row">
                         <span class="summary-name">@h.EdgeSizeMm mm edge</span>
                         <span class="summary-meta">
-                            @h.Sets x @h.Duration.TotalSeconds.ToString("F0")s
-                            @if (h.AdditionalWeightKg > 0) { <text>+@h.AdditionalWeightKg kg</text> }
+                            @TrainingText.Hangs(h.Sets, h.Duration)
+                            @if (h.AdditionalWeightKg > 0) { @($" +{h.AdditionalWeightKg} kg") }
                         </span>
                     </div>
                 }
@@ -99,7 +99,7 @@
                 @foreach (var p in _activity.Pullups)
                 {
                     <div class="summary-row">
-                        <span class="summary-name">@p.Sets x @p.Repetitions reps</span>
+                        <span class="summary-name">@TrainingText.Pullups(p.Sets, p.Repetitions)</span>
                         <span class="summary-meta">
                             @if (p.AdditionalWeightKg > 0) { <text>+@p.AdditionalWeightKg kg</text> }
                         </span>

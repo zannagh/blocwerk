@@ -5815,7 +5815,7 @@
             ]
           },
           "durationSeconds": {
-            "description": "Hang duration in seconds; the domain model stores a TimeSpan.",
+            "description": "The seconds hung in all sets together, not per set: 5 sets of 7 seconds are 35.",
             "format": "double",
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
@@ -5838,6 +5838,7 @@
             ]
           },
           "sets": {
+            "description": "How many sets the total was done in.",
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -5874,6 +5875,7 @@
             ]
           },
           "repetitions": {
+            "description": "The repetitions of all sets together, not per set: 4 sets of 8 are 32.",
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -5882,6 +5884,7 @@
             ]
           },
           "sets": {
+            "description": "How many sets the total was done in.",
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests;
 
-/// <summary>What the hangboard set tests share.</summary>
+/// <summary>What the hangboard and pull-up set tests share.</summary>
 internal static class HangboardSetKit
 {
     /// <summary>Noon, far from every midnight.</summary>
@@ -26,8 +26,25 @@ internal static class HangboardSetKit
         Duration = TimeSpan.FromSeconds(seconds),
         At = at,
         SetsBefore = before?.Sets ?? 0,
-        DurationBefore = before?.Duration ?? TimeSpan.Zero,
+        AmountBefore = before?.Duration.Ticks ?? 0,
     };
+
+    public static PullupSet Pull(Guid key, int repetitions, DateTimeOffset at, PullupSession? before = null) => new()
+    {
+        Key = key,
+        FreshKey = Guid.NewGuid(),
+        AdditionalWeightKg = 0,
+        Repetitions = repetitions,
+        At = at,
+        SetsBefore = before?.Sets ?? 0,
+        AmountBefore = before?.Repetitions ?? 0,
+    };
+
+    public static async Task<List<PullupSession>> PullupsAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        return (await db.PullupSessions.AsNoTracking().ToListAsync()).OrderBy(r => r.Timestamp).ToList();
+    }
 
     public static async Task<List<HangboardSession>> RowsAsync(WallTestHarness h)
     {

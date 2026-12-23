@@ -52,9 +52,10 @@ public sealed class SaveHangboardRequest
 
     public double AdditionalWeightKg { get; set; }
 
-    /// <summary>Hang duration in seconds; the domain model stores a <see cref="TimeSpan"/>.</summary>
+    /// <summary>The seconds hung in all sets together, not per set: 5 sets of 7 seconds are 35.</summary>
     public double DurationSeconds { get; set; }
 
+    /// <summary>How many sets the total was done in.</summary>
     public int Sets { get; set; } = 1;
 
     public string? Notes { get; set; }
@@ -69,10 +70,12 @@ public sealed class SaveHangboardRequest
 /// <summary>Body of <c>POST /api/v1/me/training/pullups</c>.</summary>
 public sealed class SavePullupRequest
 {
+    /// <summary>The repetitions of all sets together, not per set: 4 sets of 8 are 32.</summary>
     public int Repetitions { get; set; }
 
     public double AdditionalWeightKg { get; set; }
 
+    /// <summary>How many sets the total was done in.</summary>
     public int Sets { get; set; } = 1;
 
     public string? Notes { get; set; }

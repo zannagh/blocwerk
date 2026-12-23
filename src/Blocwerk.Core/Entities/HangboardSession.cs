@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Blocwerk.Core.Entities;
 
-public class HangboardSession
+public class HangboardSession : ITrainingSession
 {
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -17,6 +17,7 @@ public class HangboardSession
 
     public double AdditionalWeightKg { get; set; }
 
+    /// <summary>The time hung in all sets together, not per set.</summary>
     public TimeSpan Duration { get; set; }
 
     public int Sets { get; set; } = 1;

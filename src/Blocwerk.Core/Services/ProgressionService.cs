@@ -879,17 +879,18 @@ public partial class ProgressionService : IProgressionService
             })
             .Where(s => s > 0);
 
+    /// <summary>Scores training by its volume. A session's time and repetitions are totals over all its sets, so the sets are no factor.</summary>
     private static double CalculateTrainingScore(List<HangboardSession> hangboard, List<PullupSession> pullups)
     {
         double score = 0;
         foreach (var h in hangboard)
         {
-            score += h.Sets * h.Duration.TotalSeconds * (1 + (h.AdditionalWeightKg / 20.0)) / (h.EdgeSizeMm / 10.0);
+            score += h.Duration.TotalSeconds * (1 + (h.AdditionalWeightKg / 20.0)) / (h.EdgeSizeMm / 10.0);
         }
 
         foreach (var p in pullups)
         {
-            score += (double)p.Sets * p.Repetitions * (1 + (p.AdditionalWeightKg / 10.0));
+            score += p.Repetitions * (1 + (p.AdditionalWeightKg / 10.0));
         }
 
         return score;

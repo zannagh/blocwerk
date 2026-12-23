@@ -41,7 +41,7 @@ jobs:
           ${{ fromJSON(github.event_name == 'pull_request' && '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
-            {"project": "webkit", "shard": 1, "shards": 1, "specs": "tests/(harness-|sw-|client-|kiosk-|laps|offline-|page-fill|mine-store|storage-retry|ledger-upgrade|cache-js-move|settings-card|update-ready|clear-site-data|logout|sign-out-|sign-in-ways|second-factor|new-password|linked-accounts|apple-link|device-link|taps-while-|clicks-after-|open-parts|away-page|not-ready-|first-html-|clip-menu|early-fields|boulder-page-goes-live|boulder-page-keeps-|scan-goes-live|scan-review-model|update-review-cards|gym-adding|gym-takeover|hangboard-|hold-tap)"}
+            {"project": "webkit", "shard": 1, "shards": 1, "specs": "tests/(harness-|sw-|client-|kiosk-|laps|offline-|page-fill|mine-store|storage-retry|ledger-upgrade|cache-js-move|settings-card|update-ready|clear-site-data|logout|sign-out-|sign-in-ways|second-factor|new-password|linked-accounts|apple-link|device-link|taps-while-|clicks-after-|open-parts|away-page|not-ready-|first-html-|clip-menu|early-fields|boulder-page-goes-live|boulder-page-keeps-|scan-goes-live|scan-review-model|update-review-cards|gym-adding|gym-takeover|hangboard-|pullup-|hold-tap)"}
           ]' || '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
