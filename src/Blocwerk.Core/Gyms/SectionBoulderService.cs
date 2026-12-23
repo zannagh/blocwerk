@@ -37,7 +37,17 @@ public sealed partial class SectionBoulderService(
         var mayAdd = section.IsActive && await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
         var boulders = await ReadAsync(db, sectionId, gymId, user.Id, archived, ct);
         var runs = await GymClimberAccess.RunsGymAsync(db, gymId, user.Id, ct);
-        return new SectionBoulderList(gymId, sectionId, section.Name, !section.IsActive, mayAdd, runs, boulders, await MineAsync(db, sectionId, user.Id, ct));
+        return new SectionBoulderList(
+            gymId,
+            sectionId,
+            section.Name,
+            !section.IsActive,
+            mayAdd,
+            runs,
+            boulders,
+            await MineAsync(db, sectionId, user.Id, ct),
+            await Listed(db.Boulders.AsNoTracking(), runs, user.Id).AnyAsync(b => b.WallId == sectionId && b.IsArchived, ct),
+            runs && section.IsActive ? await LastResetAsync(db, gymId, sectionId, ct) : null);
     }
 
     /// <inheritdoc />

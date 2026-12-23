@@ -31,6 +31,9 @@ public partial class SectionManage
     /// <summary>Gets what went wrong.</summary>
     internal string? Error { get; private set; }
 
+    /// <summary>Gets what happened, where the page alone does not show it.</summary>
+    internal string? Said { get; private set; }
+
     [Inject]
     private IGymSectionService Sections { get; set; } = null!;
 
@@ -43,7 +46,11 @@ public partial class SectionManage
     /// <summary>Asked before every boulder goes to the archive.</summary>
     internal static string ResetQuestion(int boulders) =>
         $"Is everything here off the wall? {(boulders == 1 ? "The boulder goes" : $"All {boulders} boulders go")} to the archive, with what people logged and wrote. "
-        + "You can bring them back only one by one.";
+        + $"If that was a mistake, you can undo it here for {SectionBoulderService.UndoResetDays} days.";
+
+    /// <summary>Asked before what went with the last reset comes back.</summary>
+    internal static string UndoResetQuestion(int boulders) =>
+        $"Bring back {(boulders == 1 ? "the boulder" : $"the {boulders} boulders")} that went with the last reset? What was added since then stays.";
 
     /// <summary>Saves the name.</summary>
     internal Task RenameAsync() => RunAsync(() => Sections.RenameAsync(Section.SectionId, Name), "The name was not saved");
@@ -55,13 +62,18 @@ public partial class SectionManage
     /// <summary>Archives every boulder.</summary>
     internal Task ResetAsync() => RunAsync(() => Boulders.ResetAsync(Section.SectionId), "The section was not reset");
 
+    /// <summary>Brings back what went with the last reset.</summary>
+    internal Task UndoResetAsync(SectionLastReset reset) => RunAsync(
+        async () => Said = SectionPage.Said(await Boulders.UndoResetAsync(Section.SectionId, reset.At)),
+        "The reset was not undone");
+
     /// <inheritdoc/>
     protected override void OnParametersSet()
     {
         // What is typed stays while the page reads itself again.
         if (shown != Section.SectionId)
         {
-            (shown, Name, Error) = (Section.SectionId, Section.Name, null);
+            (shown, Name, Error, Said) = (Section.SectionId, Section.Name, null, null);
         }
     }
 
@@ -72,7 +84,7 @@ public partial class SectionManage
             return;
         }
 
-        (busy, Error) = (true, null);
+        (busy, Error, Said) = (true, null, null);
         try
         {
             await change();

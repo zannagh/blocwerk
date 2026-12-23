@@ -80,4 +80,14 @@ public interface ISectionBoulderService
     /// <param name="ct">Cancellation.</param>
     /// <returns>How many were archived.</returns>
     Task<int> ResetAsync(Guid sectionId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Brings back what went with a reset of the last 7 days, for a reset that was a mistake. For the people who run the gym; the
+    /// gym's log records it. What was added since stays, and what was taken down stays gone.
+    /// </summary>
+    /// <param name="sectionId">The section, an open one.</param>
+    /// <param name="at">When the reset was (<see cref="SectionLastReset.At"/>).</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>How many came back, and how many did not fit.</returns>
+    Task<SectionBringBack> UndoResetAsync(Guid sectionId, DateTimeOffset at, CancellationToken ct = default);
 }
