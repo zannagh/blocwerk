@@ -74,5 +74,5 @@ public sealed class DeviceEarlierPhotosControllerTests
             Assert.IsType<OkObjectResult>(await Controller(k).List(k.H.WallId, default)).Value);
 
     private static int? Status(IActionResult answer) =>
-        answer is ObjectResult body ? body.StatusCode : Assert.IsType<StatusCodeResult>(answer, exactMatch: false).StatusCode;
+        answer is ObjectResult body ? body.StatusCode : Assert.IsAssignableFrom<StatusCodeResult>(answer).StatusCode;
 }
