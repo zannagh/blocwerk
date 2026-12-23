@@ -47,7 +47,8 @@ internal sealed class FakeRecognitionClaimant(RecognitionFixture f, GpuRunner po
         var waited = Stopwatch.StartNew();
         while (true)
         {
-            var late = waited.Elapsed >= patience;
+            // A call that has ended queues nothing more: one last look, taken after its end.
+            var late = waited.Elapsed >= patience || call is { IsCompleted: true };
             await using var db = f.Harness.CreateContext();
             var jobs = await db.RecognitionJobs.AsNoTracking().ToListAsync();
             var queued = jobs.Where(j => j.Status == GpuJobStatus.Queued).OrderBy(j => j.CreatedAt).ToList();
