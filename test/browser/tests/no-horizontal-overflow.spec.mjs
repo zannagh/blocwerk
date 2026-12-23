@@ -72,6 +72,7 @@ const PAGES = [
     ['add a gym', () => '/gyms/create', 'tara'],
     ['administration', () => '/administration', 'tara'],
     ['administration db stats', () => '/administration/db-stats', 'tara'],
+    ['administration earlier photos', () => '/administration/earlier-photos', 'tara'],
     ['administration jobs', () => '/administration/jobs', 'tara'],
     ['administration runners', () => '/administration/runners', 'tara'],
     ['administration wall training', () => '/administration/wall-training', 'tara'],

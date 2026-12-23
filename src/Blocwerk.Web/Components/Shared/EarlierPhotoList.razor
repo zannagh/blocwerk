@@ -1,0 +1,58 @@
+@* Earlier photos under the update that replaced them, for the wall settings and the administration page. *@
+@using Blocwerk.Core.EarlierPhotos
+
+@foreach (var update in Updates)
+{
+    <div class="earlier-version" @key="update.Key">
+        <h4 class="glyph-subheading" id="earlier-until-@update.Key">Until <LocalTime Value="@update.First().Until" Format="LocalTimeFormat.DateDmy" /></h4>
+        <ul class="earlier-photos">
+            @foreach (var photo in update)
+            {
+                <li @key="photo.Id">
+                    @if (photo.RemovedAt is { } at)
+                    {
+                        <span class="earlier-photo is-removed">
+                            <span class="earlier-photo-grey" aria-hidden="true"></span>
+                            <span>@photo.Position</span>
+                            <small>Removed on <LocalTime Value="@at" Format="LocalTimeFormat.DateDmy" />@(photo.RemovedBy is { } who ? $" by {who}" : null)</small>
+                        </span>
+                    }
+                    else if (photo.IsTodays)
+                    {
+                        <span class="earlier-photo">
+                            <img src="@UrlOf(photo, ResponsiveImage.ThumbnailWidth)" alt="" loading="lazy" />
+                            <span>@photo.Position</span>
+                            <small>Also on the wall today</small>
+                        </span>
+                    }
+                    else
+                    {
+                        <button type="button" class="earlier-photo" aria-label="Remove: @photo.Position" aria-describedby="earlier-until-@update.Key" @onclick="() => OnPick.InvokeAsync(photo)">
+                            <img src="@UrlOf(photo, ResponsiveImage.ThumbnailWidth)" alt="" loading="lazy" />
+                            <span>@photo.Position</span>
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    /// <summary>The photos, in the service's order.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<EarlierPhoto> Photos { get; set; } = [];
+
+    /// <summary>A photo's address at a width.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Func<EarlierPhoto, int, string?> UrlOf { get; set; } = default!;
+
+    /// <summary>Raised with the photo that was tapped.</summary>
+    [Parameter]
+    public EventCallback<EarlierPhoto> OnPick { get; set; }
+
+    /// <summary>One group per update that replaced photos, the newest first.</summary>
+    private IEnumerable<IGrouping<int, EarlierPhoto>> Updates => Photos.GroupBy(p => p.ReplacedBy);
+}

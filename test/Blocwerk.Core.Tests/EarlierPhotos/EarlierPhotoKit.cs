@@ -11,6 +11,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using SkiaSharp;
 
@@ -79,8 +80,8 @@ internal sealed class EarlierPhotoKit : IDisposable
 
     public RemovedPhotoFiles ScaledCopies() => new(H.RootContextFactory, Variants);
 
-    public EarlierPhotoService Service(IKioskContext? kiosk = null, IWallImageStorage? gallery = null) => new(
-        H.DbContextFactory, H.CurrentUser, Files, ScaledCopies(), new GalleryCopies(gallery ?? Gallery), NullLogger<EarlierPhotoService>.Instance, kiosk);
+    public EarlierPhotoService Service(IKioskContext? kiosk = null, IWallImageStorage? gallery = null, ILogger<EarlierPhotoService>? log = null) => new(
+        H.DbContextFactory, H.CurrentUser, Files, ScaledCopies(), new GalleryCopies(gallery ?? Gallery), log ?? NullLogger<EarlierPhotoService>.Instance, kiosk);
 
     /// <summary>An upload in the wall's gallery.</summary>
     public async Task<Guid> UploadAsync(byte[] photo, bool hashed = true)

@@ -277,6 +277,7 @@ public static class CoreServices
         builder.Services.AddSingleton<EarlierPhotos.RemovedPhotoFiles>();
         builder.Services.AddSingleton<EarlierPhotos.GalleryCopies>();
         builder.Services.AddScoped<EarlierPhotos.IEarlierPhotoService, EarlierPhotos.EarlierPhotoService>();
+        builder.Services.AddScoped<EarlierPhotos.IEarlierPhotoAdministration, EarlierPhotos.EarlierPhotoService>();
 
         // In-app glyph capture: photos in, 3D model out, computed by the GEOMETRYSERVICE__URL worker.
         builder.Services.AddWallCapture();

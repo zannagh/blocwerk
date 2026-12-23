@@ -38,6 +38,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>updateReview</b>: an ordinary update with old and new photos that waits in the review (<see cref="SeedUpdateReview"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// <item><b>earlier</b>: Enya's wall after two updates, for removing its earlier photos (<see cref="SeedEarlierPhotos"/>).</item>
+/// <item><b>foreign</b>: another one of Enya's like it, for the administrator who is no member.</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
@@ -146,7 +147,9 @@ internal sealed class SeedWalls
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
         var enya = AddUser("enya@browser.test", "Enya");
         var earlier = AddWall("Earlier photos", enya, panels: 2, seed: 135);
-        var earlierBoulder = SeedEarlierPhotos.Add(db, earlier.Wall, db.WallPanels.Local.Where(p => p.WallId == earlier.Wall.Id).ToList(), enya.Id);
+        var earlierBoulder = SeedEarlierPhotos.Add(db, earlier.Wall, db.WallPanels.Local.Where(p => p.WallId == earlier.Wall.Id).ToList(), enya.Id, seed: 137);
+        var foreign = AddWall("Far away", enya, panels: 2, seed: 180);
+        SeedEarlierPhotos.Add(db, foreign.Wall, db.WallPanels.Local.Where(p => p.WallId == foreign.Wall.Id).ToList(), enya.Id, seed: 182);
         var lou = AddUser("lou@browser.test", "Lou");
         var look = AddWall("Look", lou, panels: 1, seed: 140);
         SeedLookOver.Add(db, look.Wall, db.WallPanels.Local.Single(p => p.WallId == look.Wall.Id), lou.Id);
@@ -259,6 +262,7 @@ internal sealed class SeedWalls
                 ["model"] = new(model.Wall.Id, model.Shas, null, null, null, null),
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
+                ["foreign"] = new(foreign.Wall.Id, foreign.Shas, null, null, null, null),
                 ["earlier"] = new(earlier.Wall.Id, earlier.Shas, null, null, null, null, earlierBoulder),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
                 ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null, circuit),

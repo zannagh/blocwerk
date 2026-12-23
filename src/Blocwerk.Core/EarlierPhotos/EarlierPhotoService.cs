@@ -19,14 +19,14 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.EarlierPhotos;
 
 /// <summary><see cref="IEarlierPhotoService"/>. The database first, in one transaction; then the files.</summary>
-public sealed class EarlierPhotoService(
+public sealed partial class EarlierPhotoService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
     ICaptureFileStore files,
     RemovedPhotoFiles scaledCopies,
     GalleryCopies gallery,
     ILogger<EarlierPhotoService> logger,
-    IKioskContext? kioskContext = null) : IEarlierPhotoService
+    IKioskContext? kioskContext = null) : IEarlierPhotoService, IEarlierPhotoAdministration
 {
     /// <summary>The refusal for a photo the wall shows now.</summary>
     public const string TodaysMessage = "The wall shows this photo today, so it cannot be removed. Update the wall with a new photo first.";
@@ -35,6 +35,18 @@ public sealed class EarlierPhotoService(
     public async Task<IReadOnlyList<EarlierPhoto>> ListAsync(Guid wallId, CancellationToken ct = default)
     {
         await using var db = await OpenAsync(wallId, ct);
+        return await ListAsync(db, wallId, ct);
+    }
+
+    /// <inheritdoc/>
+    public async Task<EarlierPhotoRemoval> RemoveAsync(Guid wallId, EarlierPhotoKind kind, Guid id, CancellationToken ct = default)
+    {
+        await using var db = await OpenAsync(wallId, ct);
+        return await RemoveAsync(db, wallId, kind, id, ct);
+    }
+
+    private static async Task<List<EarlierPhoto>> ListAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    {
         var rows = await WallPhotoRows.LoadAsync(db, wallId, ct);
         bool Todays(string sha, DateTimeOffset? removedAt) => removedAt is null && rows.SamePicture(sha).Overlaps(rows.Todays);
         var facts = await EarlierPhotoFacts.LoadAsync(db, wallId, rows, ct);
@@ -50,10 +62,8 @@ public sealed class EarlierPhotoService(
             .ToList();
     }
 
-    /// <inheritdoc/>
-    public async Task<EarlierPhotoRemoval> RemoveAsync(Guid wallId, EarlierPhotoKind kind, Guid id, CancellationToken ct = default)
+    private async Task<EarlierPhotoRemoval> RemoveAsync(BlocwerkDbContext db, Guid wallId, EarlierPhotoKind kind, Guid id, CancellationToken ct)
     {
-        await using var db = await OpenAsync(wallId, ct);
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
         List<Guid> walls;
         List<string> unused;
@@ -187,7 +197,10 @@ public sealed class EarlierPhotoService(
         return Task.CompletedTask;
     };
 
-    private async Task<BlocwerkDbContext> OpenAsync(Guid wallId, CancellationToken ct)
+    private Task<BlocwerkDbContext> OpenAsync(Guid wallId, CancellationToken ct) =>
+        OpenAsync((db, userId) => WallAdminGuard.EnsureWallAdminAsync(db, wallId, userId, ct), ct);
+
+    private async Task<BlocwerkDbContext> OpenAsync(Func<BlocwerkDbContext, Guid, Task> ensureAllowed, CancellationToken ct)
     {
         var user = await currentUserService.GetCurrentUserAsync();
         var db = await dbContextFactory.CreateDbContextAsync(ct);
@@ -195,7 +208,7 @@ public sealed class EarlierPhotoService(
         {
             db.CurrentUserId = user.Id;
             KioskGuard.EnsureNotKiosk(kioskContext, db, "Removing an earlier wall photo");
-            await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, ct);
+            await ensureAllowed(db, user.Id);
             return db;
         }
         catch

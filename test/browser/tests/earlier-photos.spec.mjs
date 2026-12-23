@@ -56,7 +56,7 @@ test('an admin removes earlier photos, and they are grey from then on', async ({
     // The very first centre photo, from the gallery: the oldest of its pictures. No undo needs it.
     await page.setViewportSize(sizes[0]);
     const first = await groups(page).nth(1).locator('img').getAttribute('src');
-    await openWall(page, wallId, 'details');
+    // Without a reload: the gallery is a few slides further on the same page as the settings.
     const gallery = page.locator('.wall-gallery-panel');
     await gallery.locator('.wall-gallery-thumb').last().click();
     const lightbox = page.locator('.wall-lightbox');
@@ -71,6 +71,9 @@ test('an admin removes earlier photos, and they are grey from then on', async ({
     await expect(gallery.getByRole('status')).toBeInViewport();
     await page.screenshot({ path: '.out/shots/earlier-gallery-done.png' });
     expect((await page.request.get(first)).status()).toBe(404);
+    // The settings' list hears of it.
+    await expect(groups(page).nth(1).getByRole('button')).toHaveCount(0);
+    const shown = await gallery.locator('.wall-gallery-thumb').count();
 
     // The boulder that stayed on it keeps its holds, on grey.
     await page.goto(`/walls/${wallId}/boulders/${boulder}`);
@@ -85,6 +88,8 @@ test('an admin removes earlier photos, and they are grey from then on', async ({
     await dialog.getByRole('button', { name: 'Remove photo' }).click();
     await expect(section(page).getByRole('status')).toContainText('The photo is removed here.');
     await expect(groups(page).nth(0)).toContainText('by Enya');
+    // And the gallery of this one.
+    await expect(gallery.locator('.wall-gallery-thumb')).toHaveCount(shown - 1);
     // The undo went with it, so the photo beside it has none to lose any more.
     await groups(page).nth(0).getByRole('button').click();
     await expect(dialog).toBeVisible();

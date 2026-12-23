@@ -1,0 +1,70 @@
+@page "/administration/earlier-photos"
+@rendermode InteractiveServer
+@using Blocwerk.Authentication.Authorization
+@using Blocwerk.Core.EarlierPhotos
+@attribute [Authorize(Policy = BlocwerkPolicies.AppAdmin)]
+
+<PageTitle>Remove an earlier wall photo - Blocwerk</PageTitle>
+
+<div class="admin-dashboard admin-subpage">
+    <div class="list-header">
+        <h1>Remove an earlier wall photo</h1>
+        <a href="/administration" class="hint">Back to administration</a>
+    </div>
+
+    <div class="settings-panel">
+        <p class="apikey-blurb">
+            For somebody who wrote to us about a photo. You see a wall's earlier photos only, to find the right one. Every
+            look and every removal is logged with your account.
+        </p>
+        @if (error is not null)
+        {
+            <p class="form-error" role="alert">@error</p>
+        }
+        <form @onsubmit="FindAsync" @onsubmit:preventDefault="true">
+            <div class="form-group">
+                <label for="earlier-wall">Address or name of the wall</label>
+                <input id="earlier-wall" class="form-input" maxlength="300" autocomplete="off" @bind="term" />
+            </div>
+            <button type="submit" class="btn-secondary" disabled="@busy">Find the wall</button>
+        </form>
+        @if (walls is { Count: 0 })
+        {
+            <p class="empty-msg">No wall has this name or address. A name needs at least two letters.</p>
+        }
+        @foreach (var wall in walls ?? [])
+        {
+            <div class="report-row" @key="wall.Id">
+                <div class="report-head"><strong>@wall.Name</strong></div>
+                <div class="report-actions">
+                    <button type="button" class="btn-secondary" disabled="@busy" aria-label="@($"Show the earlier photos of {wall.Name}")" @onclick="() => ShowAsync(wall)">Show its earlier photos</button>
+                </div>
+            </div>
+        }
+        @if (walls is { Count: > 1 })
+        {
+            <p class="hint">Not sure which one it is? Ask for the address of the wall's page. At most @EarlierPhotoService.WallLimit walls are listed.</p>
+        }
+    </div>
+
+    @if (shown is { } open && photos is { } list)
+    {
+        <section class="settings-panel" aria-labelledby="earlier-wall-title">
+            <h2 id="earlier-wall-title">Earlier photos of @open.Name</h2>
+            @if (removed is not null)
+            {
+                <EarlierPhotoRemovedNote Removal="removed" />
+            }
+            @if (list.Count == 0)
+            {
+                <p class="empty-msg">This wall has no earlier photos. Today's photos are not shown here: only the wall's admins can replace them.</p>
+            }
+            <EarlierPhotoList Photos="list" UrlOf="UrlOf" OnPick="photo => asked = photo" />
+        </section>
+    }
+</div>
+
+@if (asked is { } photo && shown is { } of)
+{
+    <EarlierPhotoDialog WallId="of.Id" Photo="photo" UrlOf="UrlOf" Remove="RemoveAsync" OnClose="() => asked = null" OnRemoved="RemovedAsync" />
+}
