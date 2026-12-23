@@ -200,6 +200,33 @@ public sealed class SectionAddingPagesTests
     }
 
     [Fact]
+    public async Task AReset_CanBeUndoneOnTheSection_AndAnEmptyArchiveIsNotOffered()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await SectionKit.BoulderAsync(h, w);
+        const string archive = "Boulders that stood here before", undo = "Undo the last reset";
+        var before = await SectionAsync(h, w.Moderator, w, open => open.The<SectionManage>().ResetAsync());
+        Assert.DoesNotContain(archive, before.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain(undo, before.Html, StringComparison.Ordinal);
+
+        var climber = (await SectionAsync(h, await GymKit.AccountAsync(h, "climber"), w)).Html;
+        Assert.Contains(archive, climber, StringComparison.Ordinal);
+        Assert.DoesNotContain(undo, climber, StringComparison.Ordinal);
+
+        var after = await SectionAsync(h, w.Moderator, w, async open =>
+        {
+            var manage = open.The<SectionManage>();
+            Assert.Equal(2, manage.Section.LastReset!.Boulders);
+            await manage.UndoResetAsync(manage.Section.LastReset);
+            Assert.Equal((null, "2 boulders brought back."), (manage.Error, manage.Said));
+        });
+        Assert.Contains(undo, after.Html, StringComparison.Ordinal);
+        Assert.Equal(2, (await SectionOpenEditingTests.As(h, w.Moderator).ListAsync(w.SectionId))!.Boulders.Count);
+        Assert.Equal("Bring back the boulder that went with the last reset? What was added since then stays.", SectionManage.UndoResetQuestion(1));
+    }
+
+    [Fact]
     public async Task TheSwitch_IsInTheSettings_ForAdminsOnly()
     {
         using var h = new WallTestHarness();

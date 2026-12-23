@@ -1,0 +1,12 @@
+@* Everything in here is off until the page is live. In the finished HTML that comes first a tap reaches nobody, and what is
+   typed or picked is gone when the live page takes its place. The browser switches off every button and field in a
+   disabled fieldset, and this one takes no room, so nothing moves. If the live page never comes, the page says so itself
+   (circuit-watchdog.js). Not for buttons that a script answers before that (data-bw-action). *@
+<fieldset class="until-live" disabled="@(!RendererInfo.IsInteractive)" aria-label="@(RendererInfo.IsInteractive ? null : "Connecting…")">
+    @ChildContent
+</fieldset>
+
+@code {
+    /// <summary>The buttons and fields.</summary>
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+}

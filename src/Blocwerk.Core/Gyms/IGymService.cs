@@ -62,9 +62,12 @@ public interface IGymService
     /// <summary>Takes a person's role away; admins, or the person themselves. The owner cannot be removed.</summary>
     Task RemoveMemberAsync(Guid gymId, Guid userId, CancellationToken ct = default);
 
-    /// <summary>Hands the gym to <paramref name="newOwnerId"/>, with an audit entry; app admins only. The former owner stays an admin.</summary>
-    /// <returns>False when they own it already: nothing changed.</returns>
-    Task<bool> HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default);
+    /// <summary>
+    /// Hands the gym to <paramref name="newOwnerId"/>, with an audit entry; app admins only. The former owner stays an admin,
+    /// unless <paramref name="alone"/>: then everybody else loses their role, each with an entry that keeps it, and the open
+    /// invitations are gone. Walls stay with their owners, and what anybody added stays.
+    /// </summary>
+    Task<GymHandOverOutcome> HandOverAsync(Guid gymId, Guid newOwnerId, bool alone = false, CancellationToken ct = default);
 
     /// <summary>Hides the gym or shows it again, with an audit entry; app admins only.</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);

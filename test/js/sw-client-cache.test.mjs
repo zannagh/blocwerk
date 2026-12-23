@@ -29,6 +29,32 @@ test('a second precache of the complete version fetches only the shell', async (
     assert.deepEqual(worker.fetches.slice(before).map(f => f.path), ['/v/']);
 });
 
+test('sw-info says that a fill is running, and a second page that asks joins it', async () => {
+    const worker = workerWith();
+    deploy(worker.routes, V1);
+    const first = precache(worker);
+    assert.equal((await info(worker)).filling, true);
+    const second = precache(worker);
+    assert.deepEqual([(await first).complete, (await second).complete], [true, true]);
+    assert.equal(fetched(worker, '/v/'), 1, 'one fill');
+    assert.equal((await info(worker)).filling, false);
+});
+
+test('a worker ended while it fills is not filling when it starts again, and the next precache completes', async () => {
+    const worker = workerWith();
+    deploy(worker.routes, V1);
+    worker.routes['/v/_framework/dotnet.native.w1.wasm'] = () => new Promise(() => undefined);
+    precache(worker);
+    await tick();
+    assert.equal((await info(worker)).filling, true);
+    const next = restart(worker, () => undefined);
+    deploy(next.routes, V1);
+    const { client, filling } = await info(next);
+    assert.deepEqual({ client, filling }, { client: null, filling: false });
+    assert.equal((await precache(next)).complete, true);
+    assert.equal((await info(next)).client, V1);
+});
+
 test('a failed file leaves no record; the next precache resumes and fetches only what is missing', async () => {
     const worker = workerWith();
     deploy(worker.routes, V1);

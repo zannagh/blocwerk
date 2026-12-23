@@ -68,6 +68,11 @@ public sealed partial class GymBarService(
     private async Task BarAsync(BlocwerkDbContext db, Guid gymId, Guid admin, Guid? author, ReportTargetKind kind, CancellationToken ct)
     {
         var userId = author ?? throw new UserFacingException(NotFoundMessage);
+
+        // Beside a change of who runs the gym: nobody who just got a role is barred, and nobody bars who just lost theirs.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GymRoleLock.TakeAsync(db, [gymId], ct);
+        await EnsureAdminAsync(db, gymId, admin, ct);
         if (GhostUser.Is(userId) || !await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct)
             || await db.GymMembers.IgnoreQueryFilters().AnyAsync(m => m.GymId == gymId && m.UserId == userId, ct))
         {
@@ -82,6 +87,7 @@ public sealed partial class GymBarService(
         db.GymBars.Add(new GymBar { GymId = gymId, UserId = userId, BarredById = admin, FromKind = kind });
         db.GymLog.Add(new GymLogEntry { GymId = gymId, ActorId = admin, SubjectUserId = userId, Type = GymLogType.Barred });
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         logger.LogInformation("User {UserId} barred from gym {GymId} by {AdminId}", userId, gymId, admin);
     }
 
@@ -123,13 +129,24 @@ public sealed partial class GymBarService(
         var user = await currentUser.GetCurrentUserAsync();
         var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = user.Id;
-        if (await db.GymMembers.IgnoreQueryFilters().AnyAsync(
-            m => m.GymId == gymId && m.UserId == user.Id && m.Role == GymRole.Admin && m.User.DeletedAt == null && m.User.SuspendedAt == null, ct))
+        try
         {
+            await EnsureAdminAsync(db, gymId, user.Id, ct);
             return (db, user.Id);
         }
+        catch
+        {
+            await db.DisposeAsync();
+            throw;
+        }
+    }
 
-        await db.DisposeAsync();
-        throw new UnauthorizedAccessException(NotAllowed);
+    private static async Task EnsureAdminAsync(BlocwerkDbContext db, Guid gymId, Guid userId, CancellationToken ct)
+    {
+        if (!await db.GymMembers.IgnoreQueryFilters().AnyAsync(
+            m => m.GymId == gymId && m.UserId == userId && m.Role == GymRole.Admin && m.User.DeletedAt == null && m.User.SuspendedAt == null, ct))
+        {
+            throw new UnauthorizedAccessException(NotAllowed);
+        }
     }
 }

@@ -104,7 +104,7 @@ public sealed class GymSectionPushTests
         await push.NotifyGradeProposalAsync(w.BoulderId, who.Id, "6B");
     });
 
-    private static async Task<List<string>> SentAsync(WallTestHarness h, Func<PushNotificationService, Task> notify)
+    internal static async Task<List<string>> SentAsync(WallTestHarness h, Func<PushNotificationService, Task> notify)
     {
         var queue = new PushSendQueue();
         var vapid = new VapidOptions { Subject = "mailto:a@b.c", PublicKey = "pub", PrivateKey = "priv" };

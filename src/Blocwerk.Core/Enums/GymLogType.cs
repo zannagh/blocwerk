@@ -48,7 +48,7 @@ public enum GymLogType
     /// <summary>An admin took down what the barred subject added to the gym's sections; the details keep how much.</summary>
     ContentTakenDown = 13,
 
-    /// <summary>A section was reset: all its boulders went to the archive. The details keep how many and its name.</summary>
+    /// <summary>A section was reset: all its boulders went to the archive. The details keep how many and its name. The time is the boulders' own <c>ArchivedAt</c>.</summary>
     SectionReset = 14,
 
     /// <summary>An admin let climbers add boulders and mark any as gone.</summary>
@@ -62,4 +62,7 @@ public enum GymLogType
 
     /// <summary>What the subject had marked as gone was brought back together; the details keep how many and the section's id.</summary>
     BouldersBroughtBack = 18,
+
+    /// <summary>What went with a section's reset was brought back together; the details keep how many and its name.</summary>
+    SectionResetUndone = 19,
 }

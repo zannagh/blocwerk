@@ -6,128 +6,131 @@
 @inject ICurrentUserService CurrentUserService
 @inject Blocwerk.Core.Services.IPushNotificationService Push
 @inject IJSRuntime JS
+@inject ILogger<ProfilePreferencesPane> Logger
 
-<div class="profile-grid">
-    <div class="section profile-section-card">
-        <h2>Home wall</h2>
-        <select class="window-select home-wall-select" value="@Viewer.HomeWallId" @onchange="OnHomeWallChange">
-            <option value="">None</option>
-            @foreach (var wall in MyWalls)
+<UntilLive>
+    <div class="profile-grid">
+        <div class="section profile-section-card">
+            <h2>Home wall</h2>
+            <select class="window-select home-wall-select" value="@Viewer.HomeWallId" @onchange="OnHomeWallChange">
+                <option value="">None</option>
+                @foreach (var wall in MyWalls)
+                {
+                    <option value="@wall.Id">@wall.Name</option>
+                }
+                @if (Viewer.HomeWallId is { } home && MyWalls.All(w => w.Id != home))
+                {
+                    <option value="@home">A public wall</option>
+                }
+            </select>
+            <p class="member-since">Home in the bottom bar opens this wall. <a href="/home/choose">Pick a public wall</a></p>
+            @if (homeWallError != null)
             {
-                <option value="@wall.Id">@wall.Name</option>
-            }
-            @if (Viewer.HomeWallId is { } home && MyWalls.All(w => w.Id != home))
-            {
-                <option value="@home">A public wall</option>
-            }
-        </select>
-        <p class="member-since">Home in the bottom bar opens this wall. <a href="/home/choose">Pick a public wall</a></p>
-        @if (homeWallError != null)
-        {
-            <p class="field-error">@homeWallError</p>
-        }
-    </div>
-
-    <div class="section profile-section-card">
-        <h2>Preferred grading system</h2>
-        <select class="window-select" value="@(Viewer.PreferFontGrades == false ? "v" : "font")" @onchange="OnPreferFontChange">
-            <option value="font">Fontainebleau</option>
-            <option value="v">V-Scale</option>
-        </select>
-        <p class="member-since">The scale new and revised boulders open on when you enter a grade.</p>
-        @if (preferFontError != null)
-        {
-            <p class="field-error">@preferFontError</p>
-        }
-    </div>
-
-    <div class="section profile-section-card profile-time-zone">
-        <h2>Time zone</h2>
-        <p>@(Viewer.TimeZoneId?.Replace('_', ' ') ?? "Not known yet")</p>
-        <p class="member-since">Your days start and end in this time zone. It follows your phone or browser.</p>
-    </div>
-
-    <div class="section profile-section-card">
-        <h2>Zoom lens magnification</h2>
-        <select class="window-select" value="@zoomLensMag" @onchange="OnZoomLensMagChange">
-            @foreach (var mag in ZoomLensMagOptions)
-            {
-                <option value="@mag">@(mag)×</option>
-            }
-        </select>
-        <p class="member-since">
-            How much the long-press magnifier enlarges the wall photo (relative to its
-            original resolution) while viewing a wall or boulder. Currently @(zoomLensMag)×.
-        </p>
-    </div>
-
-    <div class="section profile-section-card">
-        <h2>Wall editor toolbar</h2>
-        <select class="window-select" value="@toolbarPlacement" @onchange="OnToolbarPlacementChange">
-            <option value="@ToolbarPlacementPreference.TopBarValue">Above the photo</option>
-            <option value="@ToolbarPlacementPreference.SidebarValue">Beside the photo</option>
-        </select>
-        <p class="member-since">
-            Where the editing tools sit while you work on a wall. Beside the photo puts them in a
-            column with their names spelled out; it needs a wide window, so on a phone (or a narrow
-            one) the tools stay above the photo whichever you pick.
-        </p>
-        @if (toolbarPlacementError != null)
-        {
-            <p class="field-error">@toolbarPlacementError</p>
-        }
-    </div>
-
-    @* Deliberately NOT hidden on kiosk: which push notifications a member wants is a per-person
-       choice they can make from any device. The device-level permission prompt is handled elsewhere
-       (NotificationPrompt). *@
-    <details class="section profile-collapsible profile-grid-wide">
-        <summary>Notifications</summary>
-        <p class="member-since">
-            These apply once notifications are enabled on this device. Turn a type off to stop
-            being notified about it.
-        </p>
-        @* Device-level entry point, independent of the transient NotificationPrompt banner:
-           shown when this device is installed + supported but not actually subscribed (permission
-           not granted, or the PushManager subscription was dropped — storage clear, rotation, a
-           prior unsubscribe — which the banner's permission==='default' gate would never re-offer).
-           Wired through the SAME gesture-bound path as the banner (bwPush.bindEnable →
-           OnDeviceSubscribed/OnEnableFailed) so iOS keeps the user-activation. Hidden once VAPID
-           is unconfigured or the device is already subscribed. *@
-        @if (showEnablePush)
-        {
-            <div class="field-actions">
-                <button type="button" class="btn-primary" @ref="pushEnableButton">Enable notifications on this device</button>
-            </div>
-            <p class="member-since">This device isn't receiving notifications yet. Turn them on here.</p>
-        }
-        @if (pushEnableInfo != null)
-        {
-            <p class="field-label">@pushEnableInfo</p>
-        }
-        @if (pushEnableError != null)
-        {
-            <p class="field-error">@pushEnableError</p>
-        }
-        <div class="rules-block profile-notify-grid">
-            @foreach (var option in NotificationOptions)
-            {
-                <label class="checkbox-label">
-                    @* @key re-syncs the native checkbox after a failed save (see Tools toggle). *@
-                    <input type="checkbox"
-                           checked="@(!Viewer.DisabledNotifications.HasFlag(option.Type))"
-                           @onchange="e => OnNotificationToggle(option.Type, e)"
-                           @key="(settingsRev, option.Type)" />
-                    @option.Label
-                </label>
+                <p class="field-error">@homeWallError</p>
             }
         </div>
-        @if (notificationError != null)
-        {
-            <p class="field-error">@notificationError</p>
-        }
-    </details>
-</div>
+
+        <div class="section profile-section-card">
+            <h2>Preferred grading system</h2>
+            <select class="window-select" value="@(Viewer.PreferFontGrades == false ? "v" : "font")" @onchange="OnPreferFontChange">
+                <option value="font">Fontainebleau</option>
+                <option value="v">V-Scale</option>
+            </select>
+            <p class="member-since">The scale new and revised boulders open on when you enter a grade.</p>
+            @if (preferFontError != null)
+            {
+                <p class="field-error">@preferFontError</p>
+            }
+        </div>
+
+        <div class="section profile-section-card profile-time-zone">
+            <h2>Time zone</h2>
+            <p>@(Viewer.TimeZoneId?.Replace('_', ' ') ?? "Not known yet")</p>
+            <p class="member-since">Your days start and end in this time zone. It follows your phone or browser.</p>
+        </div>
+
+        <div class="section profile-section-card">
+            <h2>Zoom lens magnification</h2>
+            <select class="window-select" value="@zoomLensMag" @onchange="OnZoomLensMagChange">
+                @foreach (var mag in ZoomLensMagOptions)
+                {
+                    <option value="@mag">@(mag)×</option>
+                }
+            </select>
+            <p class="member-since">
+                How much the long-press magnifier enlarges the wall photo (relative to its
+                original resolution) while viewing a wall or boulder. Currently @(zoomLensMag)×.
+            </p>
+        </div>
+
+        <div class="section profile-section-card">
+            <h2>Wall editor toolbar</h2>
+            <select class="window-select" value="@toolbarPlacement" @onchange="OnToolbarPlacementChange">
+                <option value="@ToolbarPlacementPreference.TopBarValue">Above the photo</option>
+                <option value="@ToolbarPlacementPreference.SidebarValue">Beside the photo</option>
+            </select>
+            <p class="member-since">
+                Where the editing tools sit while you work on a wall. Beside the photo puts them in a
+                column with their names spelled out; it needs a wide window, so on a phone (or a narrow
+                one) the tools stay above the photo whichever you pick.
+            </p>
+            @if (toolbarPlacementError != null)
+            {
+                <p class="field-error">@toolbarPlacementError</p>
+            }
+        </div>
+
+        @* Deliberately NOT hidden on kiosk: which push notifications a member wants is a per-person
+           choice they can make from any device. The device-level permission prompt is handled elsewhere
+           (NotificationPrompt). *@
+        <details class="section profile-collapsible profile-grid-wide">
+            <summary>Notifications</summary>
+            <p class="member-since">
+                These apply once notifications are enabled on this device. Turn a type off to stop
+                being notified about it.
+            </p>
+            @* Device-level entry point, independent of the transient NotificationPrompt banner:
+               shown when this device is installed + supported but not actually subscribed (permission
+               not granted, or the PushManager subscription was dropped — storage clear, rotation, a
+               prior unsubscribe — which the banner's permission==='default' gate would never re-offer).
+               Wired through the SAME gesture-bound path as the banner (bwPush.bindEnable →
+               OnDeviceSubscribed/OnEnableFailed) so iOS keeps the user-activation. Hidden once VAPID
+               is unconfigured or the device is already subscribed. *@
+            @if (showEnablePush)
+            {
+                <div class="field-actions">
+                    <button type="button" class="btn-primary" @ref="pushEnableButton">Enable notifications on this device</button>
+                </div>
+                <p class="member-since">This device isn't receiving notifications yet. Turn them on here.</p>
+            }
+            @if (pushEnableInfo != null)
+            {
+                <p class="field-label">@pushEnableInfo</p>
+            }
+            @if (pushEnableError != null)
+            {
+                <p class="field-error">@pushEnableError</p>
+            }
+            <div class="rules-block profile-notify-grid">
+                @foreach (var option in NotificationOptions)
+                {
+                    <label class="checkbox-label">
+                        @* @key re-syncs the native checkbox after a failed save (see Tools toggle). *@
+                        <input type="checkbox"
+                               checked="@(!Viewer.DisabledNotifications.HasFlag(option.Type))"
+                               @onchange="e => OnNotificationToggle(option.Type, e)"
+                               @key="(settingsRev, option.Type)" />
+                        @option.Label
+                    </label>
+                }
+            </div>
+            @if (notificationError != null)
+            {
+                <p class="field-error">@notificationError</p>
+            }
+        </details>
+    </div>
+</UntilLive>
 
 @code {
     [Parameter, EditorRequired]
@@ -242,8 +245,9 @@
             homeWallError = null;
             Viewer.HomeWallId = selected;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not save the main wall of user {UserId}", Viewer.Id);
             homeWallError = "Couldn't update your main wall. Please try again.";
         }
     }
@@ -258,8 +262,9 @@
             preferFontError = null;
             Viewer.PreferFontGrades = preferFont;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not save the grading system of user {UserId}", Viewer.Id);
             preferFontError = "Couldn't update your preferred grading system. Please try again.";
         }
     }
@@ -283,8 +288,9 @@
                 Viewer.DisabledNotifications |= type;
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not save the notification settings of user {UserId}", Viewer.Id);
             notificationError = "Couldn't update your notification settings. Please try again.";
             // Re-key the checkboxes so the failed one snaps back.
             settingsRev++;

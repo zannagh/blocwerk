@@ -86,7 +86,8 @@
             }
         }
 
-        <div class="form-section">
+        @* data-bw-carry: what is entered before the page is live is kept (early-fields.js). *@
+        <div class="form-section" data-bw-carry="name-and-grade" data-bw-carry-ready="@_formReady">
             <div class="form-group">
                 <label>Name</label>
                 <input @bind="_name" class="form-input" placeholder="e.g. Crimpy Traverse" />
@@ -155,16 +156,20 @@
                     SelectedHolds="_selectedHolds"
                     SelectedHoldsChanged="OnSelectionChanged" />
 
-        <BoulderNewRules @bind-AllKickboardOn="_allKickboardOn"
-                         @bind-FootColorOnly="_footColorOnly"
-                         @bind-NoMatch="_noMatch"
-                         @bind-CustomRule="_customRule"
-                         WallHolds="_displayHolds" />
+        <div data-bw-carry="rules" data-bw-carry-ready="@_formReady">
+            <BoulderNewRules @bind-AllKickboardOn="_allKickboardOn"
+                             @bind-FootColorOnly="_footColorOnly"
+                             @bind-NoMatch="_noMatch"
+                             @bind-CustomRule="_customRule"
+                             WallHolds="_displayHolds" />
+        </div>
 
         <details class="settings-panel settings-card" open>
             <summary class="settings-card-summary"><h2>Styles</h2></summary>
             <div class="settings-card-body">
-                <BoulderStyleChips @bind-Value="_styles" Styles="_styleCatalog" />
+                <UntilLive>
+                    <BoulderStyleChips @bind-Value="_styles" Styles="_styleCatalog" />
+                </UntilLive>
             </div>
         </details>
 
@@ -172,7 +177,9 @@
             <summary class="settings-card-summary"><h2>Hold types</h2></summary>
             <div class="settings-card-body">
                 @* None set, the boulder's holds decide (shown on the boulder page as "from holds"). *@
-                <HoldTypeChips @bind-Value="_holdTypes" Types="_holdTypeCatalog" />
+                <UntilLive>
+                    <HoldTypeChips @bind-Value="_holdTypes" Types="_holdTypeCatalog" />
+                </UntilLive>
             </div>
         </details>
 
@@ -182,7 +189,7 @@
                 <summary class="settings-card-summary"><h2>Setter(s)</h2></summary>
                 <div class="settings-card-body">
                     <p class="hint">Who set this boulder? Ticking these replaces the current setter list.</p>
-                    <div class="setter-select">
+                    <div class="setter-select" data-bw-carry="setters" data-bw-carry-ready="@_formReady">
                         @foreach (var member in _members)
                         {
                             var uid = member.UserId;
@@ -210,7 +217,7 @@
                 data-bw-boulder-action="revise" data-bw-boulder-form="#bw-boulder-form"
                 data-bw-boulder-nav="@DetailUrl" data-bw-mode="offline-only"
                 data-bw-boulder-blocked="@OfflineSaveBlock()"
-                disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting)">
+                disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting || !_formReady)">
             @SaveLabel()
         </button>
     }
@@ -299,6 +306,8 @@
         if (!_restoreChecked && _pristineSnapshot is not null)
         {
             await RestoreKeptAsync();
+            _formReady = true;
+            StateHasChanged();
         }
     }
 

@@ -48,6 +48,7 @@ public sealed partial class GpuRunnerService(
         {
             await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
             var max = queue.Options.MaxRunnersPerUser;
+            await using var held = await Access.LimitLock.HoldPersonAsync(db, userId);
             if (await db.GpuRunners.CountAsync(r => r.OwnerUserId == userId && r.RevokedAt == null) >= max)
             {
                 throw new UserFacingException($"You already have {max} 3D runners; revoke one before creating another.");
@@ -66,6 +67,7 @@ public sealed partial class GpuRunnerService(
             }
 
             await db.SaveChangesAsync();
+            await held.CommitAsync();
             logger.LogInformation(
                 "3D runner {RunnerId} ({Name}, key {Prefix}…) created by {UserId} from wall {WallId}", runner.Id, clean, prefix, userId, wallId);
             var info = (await ProjectAsync(db, db.GpuRunners.Where(r => r.Id == runner.Id), userId, wallId)).Single();

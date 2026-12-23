@@ -60,7 +60,7 @@ public sealed class BoulderStyleServiceTests
             h.WallId, "Owner's", null, [new BoulderHoldInput(holds[0].Id)], styles: BoulderStyle.Technical);
 
         h.ActingUser = other;
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.SetBoulderStyleAsync(boulder.Id, BoulderStyle.Power, on: true));
 
         Assert.Equal(BoulderService.StylesNotAllowedMessage, ex.Message);

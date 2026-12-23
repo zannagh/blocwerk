@@ -65,7 +65,7 @@ public sealed partial class SectionBoulderService
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (!await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct))
         {
-            await SectionLimits.LockPersonAsync(db, user.Id, ct);
+            await LimitLock.LockPersonAsync(db, user.Id, ct);
         }
 
         await SectionLimits.EnsureRoomAsync(db, user.Id, ActivityType.BoulderCreated, ct);
@@ -118,7 +118,7 @@ public sealed partial class SectionBoulderService
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (!runs)
         {
-            await SectionLimits.LockPersonAsync(db, db.CurrentUserId, ct);
+            await LimitLock.LockPersonAsync(db, db.CurrentUserId, ct);
         }
 
         await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
@@ -164,6 +164,7 @@ public sealed partial class SectionBoulderService
             return 0;
         }
 
+        // One time for all and for the entry: by it they are found again when the reset is undone.
         var now = DateTimeOffset.UtcNow;
         foreach (var boulder in standing)
         {
@@ -172,7 +173,7 @@ public sealed partial class SectionBoulderService
         }
 
         var details = $"{standing.Count} boulders in {section.Name}";
-        db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = user.Id, Type = GymLogType.SectionReset, Details = details });
+        db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = user.Id, Type = GymLogType.SectionReset, Details = details, Timestamp = now });
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Section {SectionId} reset by {UserId}: {Count} boulders archived", sectionId, user.Id, standing.Count);
         return standing.Count;

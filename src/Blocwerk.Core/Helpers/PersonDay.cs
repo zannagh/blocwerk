@@ -74,13 +74,23 @@ public static class PersonDay
         return new DateTimeOffset(clock, offset).ToUniversalTime();
     }
 
+    /// <summary>
+    /// Whether what is stored of a climb is the moment of a tap, not a picked clock time. An old row does not say
+    /// (null): the date picker knew whole minutes only, and a tap has its milliseconds.
+    /// </summary>
+    /// <param name="stored">Its <see cref="Attempt.Timestamp"/>.</param>
+    /// <param name="timeIsWallClock">Its <see cref="Attempt.TimeIsWallClock"/>.</param>
+    /// <returns>True for a tap.</returns>
+    public static bool IsTap(DateTimeOffset stored, bool? timeIsWallClock) =>
+        !(timeIsWallClock ?? stored.Ticks % TimeSpan.TicksPerMinute == 0);
+
     /// <summary>When a climb was, from what is stored of it.</summary>
     /// <param name="stored">Its <see cref="Attempt.Timestamp"/>.</param>
-    /// <param name="timeIsWallClock">Its <see cref="Attempt.TimeIsWallClock"/>. An old row (null) counts as picked: its stored date is its day.</param>
+    /// <param name="timeIsWallClock">Its <see cref="Attempt.TimeIsWallClock"/>. For an old row (null) see <see cref="IsTap"/>.</param>
     /// <param name="zone">The climber's zone.</param>
     /// <returns>The instant; <see cref="Of"/> gives a picked climb the day that was picked.</returns>
     public static DateTimeOffset InstantOf(DateTimeOffset stored, bool? timeIsWallClock, TimeZoneInfo zone) =>
-        timeIsWallClock == false ? stored : At(stored.UtcDateTime, zone);
+        IsTap(stored, timeIsWallClock) ? stored : At(stored.UtcDateTime, zone);
 
     /// <summary>The stored zone of <paramref name="userId"/>. Not the device's: two devices have to agree on the day.</summary>
     /// <param name="db">Any context.</param>

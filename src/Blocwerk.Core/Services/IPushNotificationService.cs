@@ -64,6 +64,12 @@ public interface IPushNotificationService
     /// <summary>Tells a person that an app admin made them the maintainer of a gym. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
     Task NotifyGymHandedOverAsync(Guid userId, Guid gymId) => Task.CompletedTask;
 
+    /// <summary>
+    /// Tells people that they lost their role in a gym because it was handed over, and where to write. It does not say to
+    /// whom it went. Opt-out <see cref="NotificationType.GymRequests"/>.
+    /// </summary>
+    Task NotifyGymRoleEndedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) => Task.CompletedTask;
+
     /// <summary>Notifies the wall's members (except the actor) that someone joined.</summary>
     Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId);
 

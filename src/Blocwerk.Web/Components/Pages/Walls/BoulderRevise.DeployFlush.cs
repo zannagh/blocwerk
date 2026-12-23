@@ -23,6 +23,10 @@ public partial class BoulderRevise
     private string? _pristineSnapshot;
     private bool _restoreChecked;
 
+    // The form has loaded and taken back a kept copy: only now may what was entered before that go in, or it would be
+    // overwritten, or count as "nothing to save". Saving waits for it too: the fields already show it.
+    private bool _formReady;
+
     [Inject]
     private CircuitEditFlush EditFlush { get; set; } = default!;
 
@@ -52,6 +56,7 @@ public partial class BoulderRevise
     {
         _pristineSnapshot = null;
         _restoreChecked = true;
+        _formReady = false;
     }
 
     private async Task<EditFlushOutcome> FlushForDeployAsync()

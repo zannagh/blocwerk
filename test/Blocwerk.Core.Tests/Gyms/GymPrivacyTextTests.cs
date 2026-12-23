@@ -25,6 +25,7 @@ public class GymPrivacyTextTests
     [InlineData("The bar ends when an admin lifts it or the person gets a role in the gym")]
     [InlineData("the blocks you made, and the blocks and bars against you</li>")]
     [InlineData("The record holds account numbers, not names of people. It stays when you delete your account; your number then leads to an account without a name.")]
+    [InlineData("the administrators of this server read the record with the names, but not who marked a single boulder as gone")]
     [InlineData("If the maintainer deletes their account, the gym passes to its longest-standing other admin. If there is none, the gym is hidden")]
     [InlineData("A gym's wall is public because it is in the gym, not by a switch of its owner")]
     [InlineData("switched it on for visitors, never on a gym's wall")]
