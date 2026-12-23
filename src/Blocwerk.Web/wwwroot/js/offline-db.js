@@ -91,6 +91,27 @@
             return run('readwrite', store => capture(store.delete(id)));
         },
 
+        // Removes what was queued before `time` and resolves to it. In one transaction: an action that is queued again
+        // meanwhile (a new rating over a waiting one) is either still old here or stays.
+        takeOlder: function (time) {
+            return run('readwrite', store => {
+                const taken = [];
+                const request = store.openCursor();
+                request.onsuccess = () => {
+                    const cursor = request.result;
+                    if (!cursor) {
+                        return;
+                    }
+                    if (cursor.value.createdAt < time) {
+                        taken.push(cursor.value);
+                        cursor.delete();
+                    }
+                    cursor.continue();
+                };
+                return taken;
+            });
+        },
+
         // Ordered by autoincrement id, which is insertion order, so flushes stay FIFO.
         all: function () {
             return run('readonly', store => capture(store.getAll()));

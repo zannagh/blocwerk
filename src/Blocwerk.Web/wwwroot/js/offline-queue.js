@@ -37,8 +37,12 @@
  *   - the server re-checks the stamp against the real cookie identity and answers 409 if it
  *     disagrees, which is the actual guarantee — the client-side skip is only an optimisation.
  * Mismatched entries are HELD, not discarded: someone's logged climb is real data, and on a gym
- * tablet its owner very plausibly comes back. The existing 7-day expiry is the backstop, and it
- * already surfaces the loss through reject() rather than dropping it silently.
+ * tablet its owner very plausibly comes back.
+ *
+ * EXPIRY. After 7 days an entry goes, a comment's text with it, whoever is signed in, or nobody, and also while the
+ * queue is paused: its owner may never sign in on this device again (dropExpired). The loss is surfaced through
+ * reject() when the entry is the current user's; a note for somebody else would be cleared by their sign-in anyway
+ * (offline-rejected.js).
  *
  * LEGACY ENTRIES. Anything already in a browser's store when this shipped has no stamp. Unstamped
  * is treated as "belongs to whoever is signed in", i.e. exactly the old behaviour — the only
@@ -236,12 +240,16 @@
         });
     }
 
-    function processOne(entry) {
-        if (Date.now() - entry.createdAt > MAX_AGE_MS) {
-            reject(entry, 'Queued action expired after 7 days and was discarded.');
-            return db.remove(entry.id).then(() => 'drop');
-        }
+    // Resolves to what was dropped. A store that fails here must not keep the rest from being sent.
+    function dropExpired() {
+        return db.takeOlder(Date.now() - MAX_AGE_MS).catch(() => []).then(expired => {
+            expired.filter(belongsToCurrentUser).forEach(
+                entry => reject(entry, 'Queued action expired after 7 days and was discarded.'));
+            return expired;
+        });
+    }
 
+    function processOne(entry) {
         entry.attempts += 1;
 
         return transport.send(entry).then(response => {
@@ -303,8 +311,13 @@
             state.flushAgain = true;
             return Promise.resolve({ sent: 0, dropped: 0, held: state.held, remaining: state.count });
         }
-        if (state.paused || !db || !db.available()) {
+        if (!db || !db.available()) {
             return Promise.resolve({ sent: 0, dropped: 0, held: state.held, remaining: state.count });
+        }
+        if (state.paused) {
+            return dropExpired()
+                .then(expired => (expired.length > 0 ? refreshCount() : undefined))
+                .then(() => ({ sent: 0, dropped: 0, held: state.held, remaining: state.count }));
         }
 
         state.flushing = true;
@@ -312,7 +325,10 @@
 
         const summary = { sent: 0, dropped: 0, held: 0, remaining: 0 };
 
-        return db.all().then(entries => {
+        return dropExpired().then(expired => {
+            summary.dropped = expired.filter(belongsToCurrentUser).length;
+            return db.all();
+        }).then(entries => {
             const now = Date.now();
 
             // Entries stamped for somebody else are not sent at all. The server would refuse them
@@ -446,7 +462,7 @@
         if (document.visibilityState === 'visible') { flush(); }
     });
     setInterval(() => {
-        if (!state.paused && state.count > 0) { flush(); }
+        if (state.count > 0) { flush(); }
     }, RETRY_TICK_MS);
     refreshCount().then(() => flush());
 })();

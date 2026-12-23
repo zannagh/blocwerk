@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const source = readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/offline-queue.js', import.meta.url), 'utf8');
 
 /** Loads the queue against an in-memory store and a transport whose first reads can be held open. */
-function load(answer = { ok: true }) {
+function load(answer = { ok: true }, verdict = 'sent') {
     const rows = new Map();
     let nextId = 1;
     const sent = [];
@@ -25,11 +25,16 @@ function load(answer = { ok: true }) {
         add: entry => { const id = nextId++; rows.set(id, { ...entry, id }); return Promise.resolve(id); },
         put: entry => { rows.set(entry.id, { ...entry }); return Promise.resolve(); },
         remove: id => { rows.delete(id); return Promise.resolve(); },
+        takeOlder: before => {
+            const old = [...rows.values()].filter(r => r.createdAt < before);
+            old.forEach(r => rows.delete(r.id));
+            return Promise.resolve(old);
+        },
     };
     const transport = {
         supports: () => true,
         send: entry => { sent.push(entry.payload.text); return Promise.resolve(answer); },
-        classify: () => 'sent',
+        classify: () => verdict,
         readError: () => Promise.resolve(''),
         backoffFor: () => 1000,
         checkSession: () => Promise.resolve(true),
@@ -51,7 +56,7 @@ function load(answer = { ok: true }) {
         return () => waiting.forEach(answer => answer());
     }
 
-    return { queue: window.blocwerkOfflineQueue, sent, rows, kept, holdNextRead };
+    return { queue: window.blocwerkOfflineQueue, db, sent, rows, kept, holdNextRead };
 }
 
 test('a note on a saved entry is kept, and an answer whose body never comes still clears the entry', async () => {
@@ -93,4 +98,51 @@ test('without anything new, a flush runs once', async () => {
     await settle();
 
     assert.deepEqual(sent, ['one']);
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+const comment = (text, owner, days) => ({
+    kind: 'comment', queuedForUserId: owner, payload: { text }, createdAt: Date.now() - days * DAY, attempts: 0, nextAttemptAt: 0,
+});
+const texts = rows => [...rows.values()].map(r => r.payload.text);
+
+test('after 7 days an action goes whoever is signed in; only its own person is told, and nobody else sends it', async () => {
+    const { queue, db, sent, rows, kept } = load();
+    await settle();
+    for (const entry of [comment('theirs, old', 'u2', 8), comment('theirs, young', 'u2', 6), comment('mine, old', 'u1', 8), comment('mine, young', 'u1', 6)]) {
+        await db.add(entry);
+    }
+
+    const summary = await queue.flush();
+
+    assert.deepEqual(texts(rows), ['theirs, young']);
+    assert.deepEqual(sent, ['mine, young']);
+    assert.equal(kept.length, 1);
+    assert.match(kept[0].message, /expired after 7 days/);
+    assert.deepEqual([summary.sent, summary.dropped, summary.held, summary.remaining], [1, 1, 1, 1], 'the summary counts what this person lost');
+});
+
+test('a queue that waits for a new sign-in drops what is too old as well', async () => {
+    const { queue, db, sent, rows } = load({ ok: false }, 'pause');
+    await queue.enqueue('comment', { boulderId: 'b', text: 'mine' });
+    await settle();
+    assert.equal(queue.state().paused, true);
+    const before = sent.length;
+    await db.add(comment('theirs, old', 'u2', 8));
+
+    await queue.flush();
+
+    assert.deepEqual(texts(rows), ['mine']);
+    assert.equal(sent.length, before);
+    assert.deepEqual([queue.state().count, queue.state().held], [1, 0]);
+});
+
+test('an action that is not due yet goes after 7 days, too', async () => {
+    const { queue, db, rows } = load();
+    await settle();
+    await db.add({ ...comment('parked', 'u1', 8), nextAttemptAt: Date.now() + DAY });
+
+    await queue.flush();
+
+    assert.equal(rows.size, 0);
 });
