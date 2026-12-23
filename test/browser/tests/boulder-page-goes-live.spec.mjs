@@ -213,6 +213,7 @@ for (const [wall, user, name, width, height] of [
         await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
         await page.evaluate(wide => {
             const seen = window.__places = [];
+            window.__looks = 0;
             const top = e => Math.round(e.getBoundingClientRect().top + scrollY);
             const look = () => {
                 const send = document.querySelector('.boulder-detail .attempt-section .attempt-btn.send');
@@ -221,6 +222,7 @@ for (const [wall, user, name, width, height] of [
                     const box = document.querySelector('.boulder-detail .photo-viewport.photo-section')?.getBoundingClientRect();
                     const photo = box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'none';
                     const place = `photo ${photo}, Send at ${top(send)}${wide ? `, style at ${top(style)}` : ''}`;
+                    window.__looks++;
                     if (seen.at(-1) !== place) {
                         seen.push(place);
                     }
@@ -235,7 +237,11 @@ for (const [wall, user, name, width, height] of [
         // Only the live page measures the photo.
         const photo = page.locator('.boulder-detail .photo-viewport.photo-section');
         await expect.poll(() => photo.evaluate(b => b.style.getPropertyValue('--fit-aspect'))).not.toBe('');
+        // Half a second, and pictures in it: a busy machine can draw none for that long, and then nothing was looked at.
+        const looks = () => page.evaluate(() => window.__looks);
+        const live = await looks();
         await page.waitForTimeout(500);
+        await expect.poll(looks).toBeGreaterThan(live + 5);
         expect(await page.evaluate(() => window.__places)).toHaveLength(1);
         await expect(page.locator('.bw-consent')).toBeVisible();
         expect(await room()).toBe(before);
