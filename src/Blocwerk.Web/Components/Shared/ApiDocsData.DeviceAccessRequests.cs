@@ -8,7 +8,7 @@ internal static partial class ApiDocsData
 {
     private const string AccessRequestNotes =
         "Device key only. 404 while the server has public walls switched off, and for a wall that is not public now or is the demo. "
-        + "The two GET routes: 20 calls a minute per address, then 429. The two POST routes take the key's write limit.";
+        + "The GET routes: 20 calls a minute per address, then 429. The POST routes take the key's write limit.";
 
     private static ApiEndpointDoc[] DeviceAccessRequestEndpoints =>
     [
@@ -24,7 +24,7 @@ internal static partial class ApiDocsData
             AccessRequestNotes + " Both fields are optional: note at most 280 characters, shownName at most 40 (the admins see it only if your "
             + "account does not share its info on public walls); a prohibited word is a 400. At most 5 new requests a day per account (429), "
             + "50 open per wall (phase notTakingRequests). A declined request can be sent again after 30 days; until then, and after a block "
-            + "(until an admin takes it back on the wall's page), the phase is notAccepted. The admins get one notice an hour that says how many asked, with no name."),
+            + "(until an admin takes it back), the phase is notAccepted. The admins get one notice an hour that says how many asked, with no name."),
         new("GET", "/api/v1/walls/{wallId}/access-requests/pending", "The wall's pending requests, oldest first.",
             [WallParam],
             null,
@@ -37,5 +37,15 @@ internal static partial class ApiDocsData
             "{}",
             AccessRequestNotes + " action is approve (a member), approveAsGuest, decline or declineAndBlock. Admins only. 409 when the request "
             + "was decided already: a request decides once. The requester is told nothing of a decline except \"not accepted\"."),
+        new("GET", "/api/v1/walls/{wallId}/access-requests/blocked", "The accounts that may not ask this wall again, last blocked first.",
+            [WallParam],
+            null,
+            "[\n  { \"id\": \"<guid>\", \"name\": \"Sam\", \"accountAgeDays\": 12, \"blockedAt\": \"…\" }\n]",
+            AccessRequestNotes + " Admins of the wall, as for the pending ones. id is the blocked request, never the account."),
+        new("POST", "/api/v1/walls/{wallId}/access-requests/{requestId}/unblock", "Take a block back, so the account may ask again at once.",
+            [WallParam, new("requestId", "path", "The blocked request.")],
+            null,
+            "{}",
+            AccessRequestNotes + " Admins only. No error when it is not blocked any more."),
     ];
 }

@@ -63,6 +63,23 @@ public sealed class DeviceAccessRequestsController(IWallAccessRequestService req
         }));
     }
 
+    /// <summary>The accounts that may not ask this wall again, last blocked first; the wall's admins only.</summary>
+    [HttpGet("blocked")]
+    [DeviceKeySyncRateLimit]
+    [EnableRateLimiting(AccessRequestRateLimit.Policy)]
+    public async Task<IActionResult> Blocked(Guid wallId, CancellationToken ct) =>
+        Reply(await AccessRequestHttp.RunAsync(() => requests.BlockedAsync(wallId, ct)));
+
+    /// <summary>Takes a block back, so the account may ask again; one that is not blocked (any more) is no error. The wall's admins only.</summary>
+    [HttpPost("{requestId:guid}/unblock")]
+    [DeviceKeyWriteRateLimit]
+    public async Task<IActionResult> Unblock(Guid wallId, Guid requestId, CancellationToken ct) =>
+        Reply(await AccessRequestHttp.RunAsync(async () =>
+        {
+            await requests.UnblockAsync(wallId, requestId, ct);
+            return new { };
+        }));
+
     private IActionResult Reply((int Status, object? Body) answer) =>
         answer.Body is null ? StatusCode(answer.Status) : StatusCode(answer.Status, answer.Body);
 }
