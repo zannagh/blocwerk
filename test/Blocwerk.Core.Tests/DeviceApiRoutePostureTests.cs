@@ -126,6 +126,8 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/gyms/sessions/active"),
         ("POST", "api/v1/me/sessions/grades"),
         ("GET", "api/v1/sessions/active"),
+        ("GET", "api/v1/walls/{wallId:guid}/update-undo"),
+        ("POST", "api/v1/walls/{wallId:guid}/update-undo"),
         ("POST", "api/v1/walls/{wallId:guid}/kiosk/pairings"),
         ("PUT", "api/v1/walls/{wallId:guid}/photo"),
         ("PUT", "api/v1/walls/{wallId:guid}/members/{userId:guid}/role"),
