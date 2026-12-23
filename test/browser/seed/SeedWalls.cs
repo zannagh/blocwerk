@@ -43,6 +43,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
+/// <item><b>large</b>: Wes's wall of 800 holds, the only one with the new wall editor (<see cref="SeedLargeWall"/>).</item>
 /// </list>
 /// Besides the walls there is Hugo's gym with its sections, where Finn climbs (<see cref="SeedGym"/>).
 /// </summary>
@@ -207,6 +208,9 @@ internal sealed class SeedWalls
         var kit = AddUser("kit@browser.test", "Kit");
         var pinMembers = Enumerable.Range(0, SeedTabletPin.Members).Select(i => AddUser($"pin{i}@browser.test", $"Pin climber {i}")).ToList();
         var tablet = SeedTabletPin.Add(db, AddWall("Tablet", kit, panels: 1, seed: 170).Wall.Id, pinMembers);
+        var wes = AddUser("wes@browser.test", "Wes");
+        var large = AddWall("Large", wes, panels: 1, seed: 180);
+        SeedLargeWall.Add(db, large.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == large.Wall.Id));
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -248,6 +252,7 @@ internal sealed class SeedWalls
                 ["sina"] = new(sina.Id, sina.DisplayName),
                 ["timo"] = new(timo.Id, timo.DisplayName),
                 ["pam"] = new(pam.Id, pam.DisplayName),
+                ["wes"] = new(wes.Id, wes.DisplayName),
                 ["hugo"] = new(hugo.Id, hugo.DisplayName),
                 ["finn"] = new(finn.Id, finn.DisplayName),
                 ["kit"] = new(kit.Id, kit.DisplayName),
@@ -276,6 +281,7 @@ internal sealed class SeedWalls
                 ["earlier"] = new(earlier.Wall.Id, earlier.Shas, null, null, null, null, earlierBoulder),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
                 ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null, circuit),
+                ["large"] = new(large.Wall.Id, large.Shas, null, null, null, null),
                 ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
                 ["scanRuns"] = new(scanRuns.Wall.Id, scanRuns.Shas, null, null, null, null),
                 ["scanModel"] = new(scanModel.Wall.Id, scanModel.Shas, null, null, null, null),

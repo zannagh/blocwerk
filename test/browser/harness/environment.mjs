@@ -150,7 +150,7 @@ function seed(pg, storage) {
 }
 
 // Only what the runtime needs: no Blocwerk/SMTP/VAPID/OTEL/BLOCWERK_DEV_USER variable of the developer's shell leaks in.
-function appEnvironment(pg, port, runDir, storage, githubUrl) {
+function appEnvironment(pg, port, runDir, storage, githubUrl, world) {
     const keep = ['PATH', 'DOTNET_ROOT', 'TMPDIR', 'LANG'];
     const env = Object.fromEntries(keep.filter(k => process.env[k]).map(k => [k, process.env[k]]));
     return {
@@ -174,6 +174,8 @@ function appEnvironment(pg, port, runDir, storage, githubUrl) {
         Blocwerk__Releases__ApiBaseUrl: githubUrl,
         // The seeded installation administrator (SeedWalls.SeedWallTraining); the role follows this list.
         Blocwerk__AdminIdentifiers__0: 'Tara__tara@browser.test',
+        // The new wall editor on the Large wall only: every other spec runs on today's editor.
+        Blocwerk__NewEditorWalls: world.walls.large.id,
         ...appleSignIn()
     };
 }
@@ -192,12 +194,12 @@ function appleSignIn() {
 
 // Registers its stop in `stops` before it waits, so an app that never answers is still killed; `kills` is the same for
 // a process that is exiting (cut-short.mjs), where nothing can be awaited.
-async function startApp(webOut, pg, runDir, storage, githubUrl, stops, kills) {
+async function startApp(webOut, pg, runDir, storage, githubUrl, world, stops, kills) {
     const port = await freePort();
     fs.mkdirSync(path.join(runDir, 'home'), { recursive: true });
     const log = fs.openSync(path.join(outDir, 'app.log'), 'w');
     const child = spawn('dotnet', [path.join(webOut, 'Blocwerk.Web.dll')], {
-        cwd: webOut, env: appEnvironment(pg, port, runDir, storage, githubUrl), stdio: ['ignore', log, log]
+        cwd: webOut, env: appEnvironment(pg, port, runDir, storage, githubUrl, world), stdio: ['ignore', log, log]
     });
     let exited = null;
     const gone = new Promise(resolve => child.on('exit', code => {
@@ -254,7 +256,7 @@ export async function startEnvironment() {
         const world = seed(pg, storage);
         const github = await startGitHubStub();
         stops.push(github.close);
-        const app = await startApp(webOut, pg, runDir, storage, github.url, stops, kills);
+        const app = await startApp(webOut, pg, runDir, storage, github.url, world, stops, kills);
         const proxy = await startProxy(app.port);
         stops.push(proxy.close);
         const state = {

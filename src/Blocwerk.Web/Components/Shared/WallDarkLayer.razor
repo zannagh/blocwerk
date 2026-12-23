@@ -1,0 +1,35 @@
+@using System.Text.Json
+@inject IJSRuntime JS
+
+@* Darkens the photo except for the highlighted holds (wall-dark.js). It stands between the photo and the overlay, so
+   outlines, handles and the selection stay bright. A canvas the size of the screen, not an SVG mask: with 800 holds the
+   mask took 72 ms per frame of a pinch in WebKit, the canvas 15.
+   The outlines are read from the overlay's own elements, so a hold being dragged keeps its hole and nothing is sent
+   twice. data-highlight names the kind that stays bright; setting it in the browser is enough. *@
+<canvas @ref="canvas" class="wall-dark" data-kinds="@KindsJson" data-highlight="@Highlight" aria-hidden="true"></canvas>
+
+@code {
+    private ElementReference canvas;
+
+    /// <summary>The holds of each kind a highlight can name.</summary>
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, IReadOnlyList<Guid>> Kinds { get; set; } = default!;
+
+    /// <summary>The kind that stays bright; null darkens nothing.</summary>
+    [Parameter] public string? Highlight { get; set; }
+
+    private string KindsJson => JsonSerializer.Serialize(Kinds);
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Every render, as the viewport does: attaching twice does nothing, and a canvas that was replaced is found again.
+        try
+        {
+            await JS.InvokeVoidAsync("bwWallDark.attach", canvas);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // Without it the wall is only not darkened; the next render tries again.
+        }
+    }
+}

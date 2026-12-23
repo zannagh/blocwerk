@@ -92,6 +92,7 @@ public class ActionErrorTextTests
     [InlineData("WallPhotoEditor.Keys.cs")]
     [InlineData("WallPhotoEditor.LifeCycle.cs")]
     [InlineData("WallPhotoEditor.Marks.cs")]
+    [InlineData("WallPhotoEditor.NewFace.cs")]
     [InlineData("WallPhotoEditor.Parameters.cs")]
     [InlineData("WallPhotoEditor.Pointer.cs")]
     [InlineData("WallPhotoEditor.SelectedHold.cs")]

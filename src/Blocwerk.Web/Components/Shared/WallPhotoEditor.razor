@@ -30,7 +30,7 @@
      data-hold-squeeze="@(CanEdit && _mode == HoldTouchupTool.Pull && squeezeMode ? "true" : null)"
      data-shape-tool="@ShapeToolAttribute"
      data-hold-drag-key="@holdDragKey">
-    <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />
+    <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />@DarkLayer
     @* Moving a HOLD never comes through here: wall-hold-drag.js runs that drag in the browser and
        calls CommitHoldMove once on release, and the Shape tool's points, eraser and brush run in
        wall-shape-drag.js the same way (CommitShapeEdit). The pointer events below serve the handle drags (border,
@@ -306,6 +306,9 @@
     // here. The toolbar owns the TOOL — which one is picked and what that excludes — and nothing
     // else. Two earlier attempts copied the rows into the toolbar instead and had to rebuild the
     // state machine around them; that copy is what drifted.
+
+    @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
+    private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Kinds="HighlightKinds" /> : null;
 
     private RenderFragment StatusRow => @<text>
         <span class="hold-count">@Holds.Count(h => h.Category == HoldCategory.Hand)H / @Holds.Count(h => h.Category == HoldCategory.Foot)F</span>
