@@ -59,6 +59,10 @@
             {
                 <p class="empty-msg">This wall has no earlier photos. Today's photos are not shown here: only the wall's admins can replace them.</p>
             }
+            else
+            {
+                <p class="hint">If somebody is in one and wants it gone, tap the photo. You are asked before it is removed.</p>
+            }
             <EarlierPhotoList Photos="list" UrlOf="UrlOf" OnPick="photo => asked = photo" />
         </section>
     }
