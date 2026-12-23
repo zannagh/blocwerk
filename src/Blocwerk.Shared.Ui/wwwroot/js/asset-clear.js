@@ -122,6 +122,7 @@ window.bwAssetClear = (function (win) {
     // Fill again from scratch: the manifests of the viewer's walls (and the open wall), each followed by a fill.
     async function rebuild(state) {
         state.stopped = false;
+        state.gaveUp = false;
         state.unsureRuns = 0;
         state.fresh.clear();
         const summary = await Cache().summary();

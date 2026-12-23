@@ -261,6 +261,9 @@
     @* The worker-loss guard (PR 3.9): a controller that no longer answers sw-info reloads the page once the server is
        reachable, so the next offline navigation has a worker to catch it. The offline client's shell loads it too. *@
     <script src="@Assets["js/sw-guard.js"]"></script>
+    @* A worker lost in the middle of the page's life: asks again on a sign, and has the guard reload while nobody uses the
+       page. Before the asset cache, which reports to it; it reads that one lazily. Not for the offline client. *@
+    <script src="@Assets["js/worker-watch.js"]"></script>
     @* The page side of the on-device wall-asset cache: the ledger, budgets, wipe rules, manifests, data documents and
        the viewer's own marks (asset-mine.js, u- pages only), the page's partition session, the fill plan and its runner, then
        the coordinator, which reads the others lazily off window and boots on DOM-ready. After pwa.js only for
