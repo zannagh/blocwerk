@@ -34,6 +34,33 @@ test('each button pressed while the page goes live does what it said, once', asy
     }
 });
 
+test('a link pressed while the page goes live is followed, once', async ({ page, world, browserName }) => {
+    test.setTimeout(120000);
+    const row = '.section-boulder';
+    const section = `/gyms/${world.gym.id}/sections/${world.gym.sections.Slab}`;
+    const clicks = () => page.evaluate(() => window.__clicked.length);
+    for (const how of waysFor(browserName)) {
+        for (const under of [row, '.back-link']) {
+            await openBoulder(page, world.users.finn, section);
+            const at = await middleOf(page, row);
+            const href = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('a').href, at);
+            const visits = [];
+            const note = frame => { visits.push(frame.url()); };
+            page.on('framenavigated', note);
+            await tapAcross(page, how, row, under);
+            await expect(page, `${how} ${under}`).toHaveURL(href);
+            page.off('framenavigated', note);
+            expect(visits.filter(url => url === href), `${how} ${under}`).toHaveLength(1);
+        }
+
+        // A swipe that stays on the row is no tap.
+        await openBoulder(page, world.users.finn, section);
+        await tapAcross(page, how, row, row, (hand, at) => hand.move({ x: at.x + 30, y: at.y }));
+        expect(new URL(page.url()).pathname, how).toBe(section);
+        expect(await clicks(), how).toBe(0);
+    }
+});
+
 test('what lies under the finger afterwards is not tapped', async ({ page, world, browserName }) => {
     test.setTimeout(120000);
     for (const how of waysFor(browserName)) {

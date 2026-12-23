@@ -4,6 +4,8 @@
  * So the tap is finished here, from what the pressed button showed, and that late click is not let through, whatever it
  * hits. That holds for every press: one that began on a picture must not end on "Attempt" either.
  *
+ * A link is finished the same way: it is followed.
+ *
  * One press sends at most once (`done`). It sends nothing if it was not a clean tap (scrolled, cancelled, a second finger,
  * the finger left the button), or if the page or the person has changed under it. As long as what was pressed is still
  * there, nothing here acts and the click arrives as always, unless it lands on a button that came after the press.
@@ -28,6 +30,8 @@
     const GRACE_MS = 100;
     // A touch this soon after the page moved may only have stopped it, and the browser makes no click of that.
     const STOPS_SCROLL_MS = 150;
+    // A link can be as wide as the page: a finger that moves this far on it swipes.
+    const SWIPES_PX = 10;
     const PRESSABLE = 'button, a, summary, label, input, select, textarea, [role="button"]';
     const ACTION = '[data-bw-action]';
 
@@ -40,6 +44,32 @@
         return event.clientX >= area.left && event.clientX <= area.right && event.clientY >= area.top && event.clientY <= area.bottom;
     }
 
+    // A plain press on a link of this site. What opens elsewhere, or is pressed with a key held, is not finished here.
+    function linkOf(link, event) {
+        return link && link.matches('a[href]') && event.button === 0 && !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+            && link.origin === location.origin && !link.target && !link.hasAttribute('download') ? link : null;
+    }
+
+    // Through the live page's own link where there is one already, so that it goes there as from any tap.
+    function follow(href) {
+        const link = Array.from(document.links).find(a => a.href === href && !a.target && !a.hasAttribute('download'));
+        if (link) {
+            link.click();
+        } else {
+            location.assign(href);
+        }
+    }
+
+    function finishOf(target, event) {
+        if (target && target.matches(ACTION)) {
+            const works = !target.hasAttribute('disabled') && event.button === 0;
+            return works ? window.blocwerkOfflineActions.prepare(target) : null;
+        }
+        const link = linkOf(target, event);
+        const href = link && link.href;
+        return href ? () => follow(href) : null;
+    }
+
     function begin(event) {
         if (!event.isPrimary) {
             spoil();
@@ -48,14 +78,15 @@
 
         // The button, not the icon in it, which may be redrawn without the button going away.
         const target = event.target instanceof Element ? event.target.closest(PRESSABLE) || event.target : null;
-        const isAction = target && target.matches(ACTION) && !target.hasAttribute('disabled') && event.button === 0;
         press = target && {
             pointer: event.pointerId,
             target: target,
             area: target.getBoundingClientRect(),
+            x: event.clientX,
+            y: event.clientY,
             actions: new Set(document.querySelectorAll(ACTION)),
             page: page(),
-            send: isAction ? window.blocwerkOfflineActions.prepare(target) : null,
+            send: finishOf(target, event),
             clean: event.pointerType !== 'touch' || event.timeStamp - scrolledAt >= STOPS_SCROLL_MS,
             done: false,
             releasedAt: null,
@@ -79,7 +110,11 @@
     }
 
     function move(event) {
-        if (press && press.releasedAt === null && event.pointerId === press.pointer && !isOn(press.area, event)) {
+        if (!press || press.releasedAt !== null || event.pointerId !== press.pointer) {
+            return;
+        }
+        const swipes = press.target.matches('a') && Math.hypot(event.clientX - press.x, event.clientY - press.y) > SWIPES_PX;
+        if (swipes || !isOn(press.area, event)) {
             press.clean = false;
         }
     }

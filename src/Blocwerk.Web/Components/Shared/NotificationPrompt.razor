@@ -1,6 +1,7 @@
 @rendermode InteractiveServer
 @implements IDisposable
 @inject IJSRuntime JS
+@inject ILogger<NotificationPrompt> Logger
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject Blocwerk.Core.Services.IPushNotificationService Push
 @inject Blocwerk.Core.Abstractions.ICurrentUserService CurrentUserService
@@ -106,9 +107,14 @@
                 return;
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            /* getExisting/persist failed — fall through and let shouldShow decide. */
+            // getExisting or the save failed: fall through and let shouldShow decide. Only the save is worth a line; the
+            // browser's side fails whenever the page is left.
+            if (ex is not (JSException or JSDisconnectedException or OperationCanceledException))
+            {
+                Logger.LogWarning(ex, "Could not refresh the push subscription of user {UserId}", user.Id);
+            }
         }
 
         try
@@ -141,8 +147,9 @@
 
             _show = false;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not save a push subscription");
             _error = "Couldn't enable notifications. You can try again from your profile.";
         }
 

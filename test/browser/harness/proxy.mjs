@@ -6,7 +6,7 @@
  *   - a request log (GET /__pw/log), so a test can prove a request never reached the server, with the names of the
  *     cookies each answer sets or deletes (a page the service worker answers shows no Set-Cookie in the browser);
  *   - fault rules (POST /__pw/faults), so a test can make one path answer 404 or 503, or drop the connection (`drop`,
- *     that path unreachable), delay it (`delay` ms), rewrite a page's body (`rewrite`, with `headers` overriding the
+ *     that path unreachable), delay it (`delay` ms), hold it until the rules change (`hold`), rewrite a page's body (`rewrite`, with `headers` overriding the
  *     app's: a `no-store` answer the app would give a kiosk that may keep nothing), or answer a fixed 200 body
  *     (`body`, with `headers`: an older build's file) or a file's bytes (`file`), without touching the app or the
  *     database;
@@ -48,6 +48,16 @@ export async function startProxy(appPort) {
             // The connection dies without an answer. For the whole server down, see `unreachable` above.
             entry.fault = true;
             req.socket.destroy();
+            return;
+        }
+        if (fault && fault.hold) {
+            // Forwarded unchanged once the test has set other rules.
+            const held = setInterval(() => {
+                if (!state.faults.includes(fault)) {
+                    clearInterval(held);
+                    forward(appPort, req, res, entry);
+                }
+            }, 50);
             return;
         }
         if (fault && fault.delay) {

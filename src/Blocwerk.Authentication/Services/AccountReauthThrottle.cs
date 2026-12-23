@@ -23,27 +23,24 @@ public sealed class AccountReauthThrottle
 
     private readonly ConcurrentDictionary<(Guid UserId, AccountProof Proof), AccountReauthFailures> failures = new();
 
-    /// <summary>True while this user has spent their attempts for the current window.</summary>
-    public bool IsBlocked(Guid userId, AccountProof proof = AccountProof.StepUp)
-    {
-        return failures.TryGetValue((userId, proof), out var state)
-               && state.WindowEndsAt > DateTimeOffset.UtcNow
-               && state.Count >= MaxFailures;
-    }
-
-    /// <summary>Records one failed step-up.</summary>
-    public void RegisterFailure(Guid userId, AccountProof proof = AccountProof.StepUp)
+    /// <summary>
+    /// Counts one try, before anything is compared. False when the window's tries are used up: then nothing may be
+    /// compared. Counting and deciding is one step, so of several tries at the same moment no more get through.
+    /// A right one ends with <see cref="Reset"/>.
+    /// </summary>
+    public bool TryCount(Guid userId, AccountProof proof = AccountProof.StepUp)
     {
         var now = DateTimeOffset.UtcNow;
-        failures.AddOrUpdate(
+        var counted = failures.AddOrUpdate(
             (userId, proof),
             _ => new AccountReauthFailures(1, now.Add(Window)),
             (_, state) => state.WindowEndsAt <= now
                 ? new AccountReauthFailures(1, now.Add(Window))
-                : state with { Count = state.Count + 1 });
+                : state with { Count = Math.Min(state.Count, MaxFailures) + 1 });
+        return counted.Count <= MaxFailures;
     }
 
-    /// <summary>Clears the window after a successful step-up.</summary>
+    /// <summary>Clears the window after a right try.</summary>
     public void Reset(Guid userId, AccountProof proof = AccountProof.StepUp)
     {
         failures.TryRemove((userId, proof), out _);

@@ -61,7 +61,7 @@ test('activate keeps the asset caches and the worker state, deleting only old sh
 
 test('sw-info under proto 1 is answered on the passed port, or else to the sending client', async () => {
     const worker = loadWorker();
-    const expected = { proto: 1, type: 'sw-info', shell: 'blocwerk-shell-v6', partition: null, client: null };
+    const expected = { proto: 1, type: 'sw-info', shell: 'blocwerk-shell-v6', partition: null, client: null, filling: false };
     assert.deepEqual((await send(worker, { proto: 1, type: 'sw-info' }, true)).map(m => ({ ...m })), [expected]);
     assert.deepEqual((await send(worker, { proto: 1, type: 'sw-info' }, false)).map(m => ({ ...m })), [expected]);
 });

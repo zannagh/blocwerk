@@ -80,18 +80,17 @@ public sealed class WebEmailSignInTests
         var real = new LoginLockoutService(h.DbContextFactory);
         for (var i = 0; i < 5; i++)
         {
-            await real.RegisterFailureAsync(locked.Id);
+            await real.TryCountAsync(locked.Id);
         }
 
         var passwords = new CountingPasswordService();
         var lockout = Substitute.For<ILoginLockoutService>();
-        lockout.IsLockedAsync(Arg.Any<Guid>()).Returns(call => real.IsLockedAsync(call.Arg<Guid>()));
+        lockout.TryCountAsync(Arg.Any<Guid>()).Returns(call => real.TryCountAsync(call.Arg<Guid>()));
 
         Assert.Equal(Refused, await SignInAsync(h, typed, "not-the-password", passwords, lockout));
 
         Assert.Equal(1, passwords.Verifies);
-        await lockout.Received(1).IsLockedAsync(Arg.Any<Guid>());
-        await lockout.Received(1).RegisterFailureAsync(Arg.Any<Guid>());
+        await lockout.Received(1).TryCountAsync(Arg.Any<Guid>());
     }
 
     [Fact]

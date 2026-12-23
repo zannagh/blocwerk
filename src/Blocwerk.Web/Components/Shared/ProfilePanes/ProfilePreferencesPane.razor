@@ -6,6 +6,7 @@
 @inject ICurrentUserService CurrentUserService
 @inject Blocwerk.Core.Services.IPushNotificationService Push
 @inject IJSRuntime JS
+@inject ILogger<ProfilePreferencesPane> Logger
 
 <UntilLive>
     <div class="profile-grid">
@@ -244,8 +245,9 @@
             homeWallError = null;
             Viewer.HomeWallId = selected;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not save the main wall of user {UserId}", Viewer.Id);
             homeWallError = "Couldn't update your main wall. Please try again.";
         }
     }
@@ -260,8 +262,9 @@
             preferFontError = null;
             Viewer.PreferFontGrades = preferFont;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not save the grading system of user {UserId}", Viewer.Id);
             preferFontError = "Couldn't update your preferred grading system. Please try again.";
         }
     }
@@ -285,8 +288,9 @@
                 Viewer.DisabledNotifications |= type;
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not save the notification settings of user {UserId}", Viewer.Id);
             notificationError = "Couldn't update your notification settings. Please try again.";
             // Re-key the checkboxes so the failed one snaps back.
             settingsRev++;

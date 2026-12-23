@@ -11,6 +11,7 @@ import { test as base, expect, devices } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { outDir, stateFile } from './environment.mjs';
+import { watchForCrash } from './worker.mjs';
 
 export { expect };
 
@@ -84,6 +85,7 @@ export const test = base.extend({
             await page.addInitScript(() => { window.__bwAssetCacheManual = true; });
         }
         await page.addInitScript(recordDisconnectBeacons);
+        watchForCrash(page);
         await use(page);
     }
 });
@@ -165,26 +167,6 @@ export async function signIn(page, user, returnUrl = '/') {
     await page.goto(`/dev/login?userId=${user.id}&returnUrl=${encodeURIComponent(returnUrl)}`);
     if (!returnUrl.startsWith('/__pw/')) {
         await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', /^u-/);
-    }
-}
-
-/**
- * Ends the session `user` has running, if any: climbs logged by another spec start one. A session with climbs asks how it
- * was before it leaves the page.
- */
-export async function withoutSession(page, user) {
-    await signIn(page, user, '/session');
-    const end = page.locator('.session-end');
-    await expect(end.or(page.getByText('No session is running.'))).toBeVisible();
-    if (await end.isVisible()) {
-        await end.click();
-        const skip = page.getByRole('button', { name: /^(Skip|Done)$/ });
-        await expect(async () => {
-            if (await skip.isVisible()) {
-                await skip.click({ timeout: 1000 });
-            }
-            await expect(page).toHaveURL(/\/activity$/, { timeout: 1000 });
-        }).toPass({ timeout: 15000 });
     }
 }
 
