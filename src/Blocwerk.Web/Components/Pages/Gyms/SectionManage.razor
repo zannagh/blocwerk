@@ -6,6 +6,10 @@
     {
         <p class="field-error" role="alert">@Error</p>
     }
+    @if (Said is not null)
+    {
+        <p class="manage-said" role="status">@Said</p>
+    }
     <div class="form-group">
         <label for="section-rename">Name</label>
         <div class="section-rename">
@@ -23,6 +27,11 @@
         {
             <ConfirmAction Label="This section was reset" Disabled="Off" OnConfirm="ResetAsync" ConfirmLabel="All of them are gone"
                            Question="@ResetQuestion(Section.Boulders.Count)" />
+        }
+        @if (Section.LastReset is { } reset)
+        {
+            <ConfirmAction Label="Undo the last reset" Disabled="Off" OnConfirm="() => UndoResetAsync(reset)" ConfirmLabel="Bring back" Neutral="true" ConfirmClass="btn-primary"
+                           Question="@UndoResetQuestion(reset.Boulders)" />
         }
         <ConfirmAction Label="Close this section" Disabled="Off" OnConfirm="() => CloseAsync(true)" ConfirmLabel="Close it" Neutral="true" ConfirmClass="btn-primary"
                        Question="Close this section? It leaves the gym's page, and nobody logs or writes in it any more. You find it on the gym's page under closed sections and can open it again." />

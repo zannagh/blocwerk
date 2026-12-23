@@ -3,6 +3,9 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,6 +22,11 @@ public sealed class GymHandOverService(
     /// <summary>The most gyms or accounts one search returns.</summary>
     public const int Limit = 20;
 
+    /// <summary>The most entries of a gym's log that are shown.</summary>
+    public const int LogLimit = 50;
+
+    private const string From = "from ";
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<GymHandOverGym>> GymsAsync(string? name, CancellationToken ct = default)
     {
@@ -32,7 +40,11 @@ public sealed class GymHandOverService(
         // Past the hidden-accounts filter, as in the list of requests: an app admin reads who runs the gym.
         var rows = await db.Gyms.IgnoreQueryFilters().AsNoTracking().Include(g => g.Owner)
             .Where(g => g.Name.ToLower().Contains(term)).OrderBy(g => g.Name).ThenBy(g => g.Id).Take(Limit).ToListAsync(ct);
-        return rows.Select(g => new GymHandOverGym(g.Id, g.Name, g.Address, g.IsHidden, g.Owner.DeletedAt is null ? g.Owner.Name : null)).ToList();
+        var ids = rows.ConvertAll(g => g.Id);
+        var helpers = await db.GymMembers.IgnoreQueryFilters().Where(m => ids.Contains(m.GymId) && m.UserId != m.Gym.OwnerId)
+            .GroupBy(m => m.GymId).Select(m => new { m.Key, Count = m.Count() }).ToDictionaryAsync(m => m.Key, m => m.Count, ct);
+        return rows.ConvertAll(g => new GymHandOverGym(
+            g.Id, g.Name, g.Address, g.IsHidden, g.Owner.DeletedAt is null ? g.Owner.Name : null, helpers.GetValueOrDefault(g.Id)));
     }
 
     /// <inheritdoc />
@@ -53,16 +65,44 @@ public sealed class GymHandOverService(
     }
 
     /// <inheritdoc />
-    public async Task HandOverAsync(Guid gymId, Guid userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GymLogView>> LogAsync(Guid gymId, CancellationToken ct = default)
     {
-        if (await gyms.HandOverAsync(gymId, userId, ct) && push is not null)
+        await using var db = await OpenAsync(ct);
+        var entries = await db.GymLog.AsNoTracking().Where(e => e.GymId == gymId && e.Type != GymLogType.BoulderArchived)
+            .OrderByDescending(e => e.Timestamp).ThenBy(e => e.Id).Take(LogLimit).ToListAsync(ct);
+
+        // Past the hidden-accounts filter, as the names in the search: an app admin reads who it was.
+        var people = entries.SelectMany(e => new[] { e.ActorId, e.SubjectUserId, FormerOf(e) }).OfType<Guid>().Distinct().ToList();
+        var names = (await db.Users.IgnoreQueryFilters().AsNoTracking().Where(u => people.Contains(u.Id) && u.DeletedAt == null).ToListAsync(ct))
+            .Where(u => !GhostUser.Is(u.Id)).ToDictionary(u => u.Id, u => u.Name);
+        string? Name(Guid? id) => id is { } known ? names.GetValueOrDefault(known) : null;
+        return entries.ConvertAll(e => new GymLogView(e.Id, e.Timestamp, e.Type, Name(e.ActorId), Name(e.SubjectUserId), Name(FormerOf(e)), e.Details));
+    }
+
+    /// <inheritdoc />
+    public async Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default)
+    {
+        var outcome = await gyms.HandOverAsync(gymId, userId, alone, ct);
+        if (push is not null && outcome.NewMaintainer)
         {
             await push.NotifyGymHandedOverAsync(userId, gymId);
         }
+
+        if (push is not null && outcome.LostRole.Count > 0)
+        {
+            await push.NotifyGymRoleEndedAsync(gymId, outcome.LostRole);
+        }
+
+        return outcome.LostRole.Count;
     }
 
     /// <inheritdoc />
     public Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default) => gyms.SetHiddenAsync(gymId, hidden, ct);
+
+    // GymService.HandOverAsync keeps who ran the gym before as "from <id>".
+    private static Guid? FormerOf(GymLogEntry entry) =>
+        entry.Type == GymLogType.HandedOver && entry.Details?.StartsWith(From, StringComparison.Ordinal) == true
+            && Guid.TryParse(entry.Details[From.Length..], out var id) ? id : null;
 
     private async Task<BlocwerkDbContext> OpenAsync(CancellationToken ct)
     {

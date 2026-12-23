@@ -129,6 +129,7 @@ public record ActivitySummary(
 
 public record ActivityDetail(
     Guid Id,
+    DateOnly Date,
     DateTimeOffset StartedAt,
     int DurationMinutes,
     bool DurationIsManual,
@@ -140,7 +141,9 @@ public record ActivityDetail(
     int? Effort = null,
     ActivityEffortSource? EffortSource = null,
     ActivityTimeSource TimeSource = ActivityTimeSource.Events,
-    int? SessionRating = null);
+    int? SessionRating = null,
+    bool HasStartTime = true,
+    TimeOnly? PickedStart = null);
 
 /// <summary>A climber's progress, their activities and the boards, read from what they logged.</summary>
 public partial class ProgressionService : IProgressionService
@@ -665,9 +668,11 @@ public partial class ProgressionService : IProgressionService
             var hangboard = await db.HangboardSessions.Where(h => h.ActivityId == activityId).ToListAsync();
             var pullups = await db.PullupSessions.Where(p => p.ActivityId == activityId).ToListAsync();
 
+            var days = await ActivityDays.LoadAsync(db, [activityId], PersonDay.Zone(user.TimeZoneId));
             var sections = await SectionPlaces.NamesAsync(db, [activity], user.Id);
             return new ActivityDetail(
                 activity.Id,
+                days.Of(activity),
                 activity.StartedAt,
                 ActivityDuration.Minutes(activity),
                 activity.DurationMinutes.HasValue,
@@ -679,7 +684,9 @@ public partial class ProgressionService : IProgressionService
                 activity.Effort,
                 Activity.ShownEffortSource(activity.Effort, activity.EffortSource),
                 ActivityTimes.Of(activity).Source,
-                activity.SessionRating);
+                activity.SessionRating,
+                days.HasStartTime(activity),
+                days.PickedStart(activity));
         }
         catch (Exception ex)
         {

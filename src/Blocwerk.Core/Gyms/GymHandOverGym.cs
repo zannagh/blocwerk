@@ -9,4 +9,5 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="Address">Its address.</param>
 /// <param name="IsHidden">Whether it is hidden; a handover leaves that as it is.</param>
 /// <param name="Maintainer">Who runs it now; null when that account was deleted.</param>
-public sealed record GymHandOverGym(Guid Id, string Name, string Address, bool IsHidden, string? Maintainer);
+/// <param name="Helpers">How many others have a role in it.</param>
+public sealed record GymHandOverGym(Guid Id, string Name, string Address, bool IsHidden, string? Maintainer, int Helpers);

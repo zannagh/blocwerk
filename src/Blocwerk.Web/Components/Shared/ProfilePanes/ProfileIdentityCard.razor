@@ -7,32 +7,34 @@
 <div class="profile-card">
     @if (IsSelf)
     {
-        <div class="avatar-edit">
-            <UserAvatar UserId="Target.Id" Name="@Target.Name" HasAvatar="Target.HasAvatar" />
+        <UntilLive>
+            <div class="avatar-edit">
+                <UserAvatar UserId="Target.Id" Name="@Target.Name" HasAvatar="Target.HasAvatar" />
 
-            @* Hidden file input triggered by the pencil label below, overlaying the header avatar. *@
-            <SafeInputFile id="avatar-file" class="avatar-file-input" OnChange="OnAvatarSelectedAsync"
-                       accept="image/*" disabled="@savingAvatar" />
-            <label class="avatar-icon-btn avatar-edit-btn @(savingAvatar ? "is-disabled" : null)"
-                   for="avatar-file" title="Change photo" aria-label="Change photo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-                </svg>
-            </label>
-
-            @if (Target.HasAvatar)
-            {
-                <button type="button" class="avatar-icon-btn avatar-delete-btn"
-                        @onclick="RemoveAvatarAsync" disabled="@savingAvatar"
-                        title="Remove photo" aria-label="Remove photo">
+                @* Hidden file input triggered by the pencil label below, overlaying the header avatar. *@
+                <SafeInputFile id="avatar-file" class="avatar-file-input" OnChange="OnAvatarSelectedAsync"
+                           accept="image/*" disabled="@savingAvatar" />
+                <label class="avatar-icon-btn avatar-edit-btn @(savingAvatar ? "is-disabled" : null)"
+                       for="avatar-file" title="Change photo" aria-label="Change photo">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
                     </svg>
-                </button>
-            }
-        </div>
+                </label>
+
+                @if (Target.HasAvatar)
+                {
+                    <button type="button" class="avatar-icon-btn avatar-delete-btn"
+                            @onclick="RemoveAvatarAsync" disabled="@savingAvatar"
+                            title="Remove photo" aria-label="Remove photo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        </svg>
+                    </button>
+                }
+            </div>
+        </UntilLive>
     }
     else
     {
@@ -64,14 +66,16 @@
         <details class="field-group profile-name-edit">
             <summary>Display name</summary>
             <label class="field-label" for="display-name">Display name</label>
-            <input id="display-name" class="text-input" maxlength="256" @bind="nameInput" @bind:event="oninput" />
-            <div class="field-actions">
-                <button class="btn-primary" @onclick="SaveDisplayNameAsync" disabled="@savingName">Save</button>
-                @if (!string.IsNullOrWhiteSpace(Target.CustomDisplayName))
-                {
-                    <button class="btn-secondary" @onclick="ResetDisplayNameAsync" disabled="@savingName">Reset to @Target.DisplayName</button>
-                }
-            </div>
+            <UntilLive>
+                <input id="display-name" class="text-input" maxlength="256" @bind="nameInput" @bind:event="oninput" />
+                <div class="field-actions">
+                    <button class="btn-primary" @onclick="SaveDisplayNameAsync" disabled="@savingName">Save</button>
+                    @if (!string.IsNullOrWhiteSpace(Target.CustomDisplayName))
+                    {
+                        <button class="btn-secondary" @onclick="ResetDisplayNameAsync" disabled="@savingName">Reset to @Target.DisplayName</button>
+                    }
+                </div>
+            </UntilLive>
             <p class="member-since">Leave empty to use your account name (@Target.DisplayName).</p>
             @if (nameError != null)
             {

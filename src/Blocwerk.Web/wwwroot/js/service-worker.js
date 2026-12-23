@@ -184,9 +184,11 @@ self.addEventListener('message', event => {
         // `partition`: the label the asset cache serves right now (sw-asset-cache.js), null before any lookup.
         // `client`: the offline client's complete version whose shell is in its cache, else null. Read before answering,
         // so a worker that just started never reports null for a version it has.
+        // `filling`: a precache of it is running. Read before the record, so a fill that ends in between is never missed.
         // Every page asks this, so it also tops up what the install missed of the shell (offline.html above all).
+        const filling = !!clientState.filling;
         lifetime(event, Promise.all([presentClient().then(record => reply(event,
-            { proto: PROTO, type: 'sw-info', shell: CACHE, partition: assetPartitions.current, client: record ? record.version : null })), topUpShell()]));
+            { proto: PROTO, type: 'sw-info', shell: CACHE, partition: assetPartitions.current, client: record ? record.version : null, filling })), topUpShell()]));
     } else if (data.type === 'deploy-pending' || data.type === 'deploy-done') {
         // An announced deploy holds the offline client's hand-off until the new instance is seen (the offline client section).
         lifetime(event, data.type === 'deploy-pending' ? holdForDeploy() : endDeployHold());

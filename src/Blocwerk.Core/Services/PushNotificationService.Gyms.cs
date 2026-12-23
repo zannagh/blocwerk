@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,20 @@ public sealed partial class PushNotificationService
             [userId],
             new PushPayload(Title: "You run a gym now", Body: "A gym was handed over to you. Please have a look.", Url: $"/gyms/{gymId}", Tag: $"gym-request-{gymId}"),
             NotificationType.GymRequests));
+
+    public Task NotifyGymRoleEndedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) =>
+        GuardAsync(nameof(NotifyGymRoleEndedAsync), async db =>
+        {
+            var gym = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "a gym";
+            await SendToUsersAsync(
+                userIds,
+                new PushPayload(
+                    Title: "Your role in a gym ended",
+                    Body: $"You no longer help run {gym}. Questions: {BlocwerkContact.Email}",
+                    Url: $"/gyms/{gymId}",
+                    Tag: $"gym-role-{gymId}"),
+                NotificationType.GymRequests);
+        });
 
     public Task NotifyManyArchivedAsync(Guid gymId, Guid boulderId, int boulders, IReadOnlyCollection<Guid> teamIds) =>
         GuardAsync(nameof(NotifyManyArchivedAsync), async db =>

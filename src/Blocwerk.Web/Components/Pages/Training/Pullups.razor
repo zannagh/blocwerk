@@ -32,16 +32,18 @@
     }
     else
     {
-        <div class="setup-section">
-            <div class="form-group">
-                <label>Additional Weight (kg)</label>
-                <div class="stepper">
-                    <button class="step-btn" @onclick="() => _weight = Math.Max(0, _weight - 2.5)">&minus;</button>
-                    <span class="step-value">@_weight.ToString("F1")</span>
-                    <button class="step-btn" @onclick="() => _weight += 2.5">+</button>
+        <UntilLive>
+            <div class="setup-section">
+                <div class="form-group">
+                    <label>Additional Weight (kg)</label>
+                    <div class="stepper">
+                        <button class="step-btn" @onclick="() => _weight = Math.Max(0, _weight - 2.5)">&minus;</button>
+                        <span class="step-value">@_weight.ToString("F1")</span>
+                        <button class="step-btn" @onclick="() => _weight += 2.5">+</button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </UntilLive>
 
         <div class="reps-section">
             @if (_sets.Count > 0)
@@ -62,9 +64,11 @@
                 <span class="rep-count">@_currentReps</span>
             </div>
 
-            <button class="btn-add-rep" @onclick="AddRep">
-                Add Rep
-            </button>
+            <UntilLive>
+                <button class="btn-add-rep" @onclick="AddRep">
+                    Add Rep
+                </button>
+            </UntilLive>
 
             @if (_currentReps > 0)
             {
