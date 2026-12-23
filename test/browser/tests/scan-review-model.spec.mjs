@@ -25,6 +25,8 @@ test('the review of a new wall says that nobody has checked its 3D model', async
     await expect(page.getByRole('button', { name: /^Apply/ })).toBeVisible();
 
     await page.locator('.bw-consent-accept').click();
+    // The page gives the banner's room back a moment later.
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--bw-banner-h'))).toBe('0px');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const [width, height, line] of [[390, 844, 'More about the model'], [375, 667, '3D model not checked, 32°'], [1280, 800, 'More about the model']]) {
         await page.setViewportSize({ width, height });
