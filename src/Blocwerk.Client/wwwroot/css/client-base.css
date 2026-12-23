@@ -212,7 +212,7 @@ img.avatar { object-fit: cover; }
 @media (max-width: 899.98px) {
     html:not(.bw-fullscreen) { --wall-photo-aspect: auto; --wall-photo-cap: none; --wall-photo-center: 0; }
 }
-.boulder-detail .photo-viewport.photo-section { --avail-h: calc(var(--bw-app-h, 100dvh) - var(--topbar-h) - var(--bottomnav-h) - var(--boulder-photo-chrome)); --fit-h: max(var(--photo-fit-floor, 180px), var(--avail-h)); width: auto; height: auto; max-height: var(--fit-h); max-width: min(100%, calc(var(--fit-h) * var(--fit-aspect, 1))); margin-inline: auto; }
+.boulder-detail .photo-viewport.photo-section { --avail-h: calc(var(--bw-app-h, 100dvh) - var(--topbar-h) - var(--bottomnav-h) - var(--boulder-photo-chrome)); --fit-h: max(var(--photo-fit-floor, 180px), var(--avail-h)); width: auto; height: auto; max-height: var(--fit-h); aspect-ratio: var(--fit-aspect, var(--photo-aspect, auto)); max-width: min(100%, calc(var(--fit-h) * var(--fit-aspect, var(--photo-aspect, 1)))); margin-inline: auto; }
 .wall-main .photo-viewport { --avail-h: calc(var(--bw-app-h, 100dvh) - var(--topbar-h) - var(--bottomnav-h) - var(--wall-photo-chrome)); flex: 0 1 auto; aspect-ratio: var(--wall-photo-aspect, var(--fit-aspect, 1.4)); height: auto; width: auto; max-height: var(--avail-h); max-width: var(--wall-photo-cap, min(100%, calc(var(--avail-h) * var(--fit-aspect, 1.4)))); margin-inline: var(--wall-photo-center, auto); }
 .wall-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .wall-panel-head h2 { margin-bottom: 0; }
