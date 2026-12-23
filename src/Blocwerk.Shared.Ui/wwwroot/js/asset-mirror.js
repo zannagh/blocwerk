@@ -13,6 +13,13 @@
  * A LOST WRITE. A crash of the browser can take back what was written here last (WebKit), so nothing may be concluded from
  * what is missing: `locked: null` beside a lock on the disk says nothing, the lock stands (neither shown nor deleted). Only
  * a label in `cleared` makes a start delete what the disk has locked, and every delete writes it.
+ *
+ * THE WORKER'S LABEL is the second witness: the last label the server named to the worker (sw-asset-cache.js, in the
+ * cache `bw-sw-state`). Where nothing was locked, a lost note of a sign-out leaves ledger and mirror agreeing on the
+ * person who left, so the offline client shows a person's copy only while the worker's label names the same person, else
+ * it says "locked" (client-store.js). Every page whose label differs has the worker ask the server again, before its
+ * ledger opens (asset-session.js arriving); the signed-out page always does. On a first visit there is no worker yet: the
+ * page asks once when one takes it over.
  *   notes      1: written by a version that notes every delete in `cleared`. A mirror of the release before it has no such
  *              mark, and there `locked: null` alone can be a Clear: it still deletes. Such a mirror stays unmarked through
  *              pages without storage, until a start with storage has acted on it.
@@ -21,6 +28,9 @@ window.bwAssetMirror = (function () {
     'use strict';
 
     const KEY = 'blocwerk-asset-identity';
+    const STATE_CACHE = 'bw-sw-state';
+    const WORKER_KEY = '/__bw/partition';
+    const USER_LABEL = /^u-[a-z2-7]{20}$/;
     const REAL_LABEL = /^(anon|[uk]-[a-z2-7]{20})$/;
 
     /** The mirror ({} when there is none yet), or null when localStorage cannot be read. */
@@ -110,5 +120,67 @@ window.bwAssetMirror = (function () {
         return owed;
     }
 
-    return { KEY, read, write, patch, clearedOf, pack, owe, settle, labelsOf, signOut, oldDrop, dropped };
+    /** Has the worker read the cookie's label and the lock's marker again (sw-refresh-partition), without waiting for it. */
+    function askWorker(win) {
+        try {
+            const store = win.bwAssetStore;
+            if (store && typeof store.refreshWorkerPartition === 'function') {
+                store.refreshWorkerPartition(win).catch(() => undefined);
+                return;
+            }
+            const controller = win.navigator.serviceWorker && win.navigator.serviceWorker.controller;
+            if (controller) {
+                controller.postMessage({ proto: 1, type: 'sw-refresh-partition' });
+            }
+        } catch (e) {
+            /* no worker */
+        }
+    }
+
+    /** The last label the server named to the worker, or null: none, or it cannot be read. */
+    async function workerLabel(win) {
+        try {
+            const found = (await win.caches.has(STATE_CACHE)) && await (await win.caches.open(STATE_CACHE)).match(WORKER_KEY);
+            return found ? await found.text() : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /** Whether the copy of `label` may be shown by the worker's word. Only a person's copy asks for it. */
+    const confirmed = async (win, label) => !USER_LABEL.test(String(label)) || (await workerLabel(win)) === label;
+
+    // The page was not controlled at its start (a first visit) and asks when a worker takes it over, unless somebody taps
+    // "Sign out" before.
+    let waiting = false;
+
+    /** A page of `label`: the worker asks the server again when it knows another one, or none. */
+    async function follow(win, label) {
+        if (!REAL_LABEL.test(String(label)) || (await workerLabel(win)) === label) {
+            return;
+        }
+        const sw = win.navigator.serviceWorker;
+        if (!sw || sw.controller) {
+            askWorker(win);
+        } else if (!waiting) {
+            waiting = true;
+            sw.addEventListener('controllerchange', () => {
+                if (waiting) {
+                    askWorker(win);
+                }
+            }, { once: true });
+        }
+    }
+
+    /** The tap on "Sign out": the worker's label goes, so nothing depends on the next page. Never throws. */
+    async function forgetWorkerLabel(win) {
+        waiting = false; // the cookie is still theirs: asking now would write the label back
+        try {
+            await (await win.caches.open(STATE_CACHE)).delete(WORKER_KEY);
+        } catch (e) {
+            /* no storage: the signed-out page has the worker ask */
+        }
+    }
+
+    return { KEY, read, write, patch, clearedOf, pack, owe, settle, labelsOf, signOut, oldDrop, dropped, askWorker, confirmed, follow, forgetWorkerLabel };
 })();

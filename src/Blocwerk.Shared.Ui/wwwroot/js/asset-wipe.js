@@ -232,8 +232,8 @@ window.bwAssetWipe = (function () {
         }
     }
 
-    // Logout and the signed-out page: everything goes, a locked partition and its lock included.
-    async function wipeAll(win, ledger) {
+    // Logout (`leaving`) and the signed-out page: everything goes, a locked partition and its lock included.
+    async function wipeAll(win, ledger, leaving) {
         const Mirror = win.bwAssetMirror;
         const owed = Mirror ? Mirror.signOut(win, await ledger.getMeta()) : [];
         await ledger.setMeta({ activePartition: null, locked: null });
@@ -242,7 +242,7 @@ window.bwAssetWipe = (function () {
             Mirror.settle(win, owed);
         }
         if (win.bwAssetLock && typeof win.bwAssetLock.forget === 'function') {
-            await win.bwAssetLock.forget(ledger);
+            await win.bwAssetLock.forget(ledger, leaving);
         }
     }
 
@@ -254,6 +254,9 @@ window.bwAssetWipe = (function () {
      */
     function signedOut(win) {
         noteSignOut(win);
+        if (win.bwAssetMirror) {
+            win.bwAssetMirror.askWorker(win); // the cookie is gone by now, and the ledger may never open
+        }
         return win.bwAssetLedger.open().then(ledger => wipeAll(win, ledger)).catch(() => undefined);
     }
 
@@ -309,8 +312,11 @@ window.bwAssetWipe = (function () {
         };
         win.setTimeout(go, LOGOUT_WAIT_MS);
         noteSignOut(win);
+        if (win.bwAssetMirror) {
+            win.bwAssetMirror.forgetWorkerLabel(win);
+        }
         announceIdentityChange(win);
-        Promise.resolve().then(getLedger).then(ledger => wipeAll(win, ledger)).catch(() => undefined).then(go);
+        Promise.resolve().then(getLedger).then(ledger => wipeAll(win, ledger, true)).catch(() => undefined).then(go);
     }
 
     return { tokenOf, decide, wipe, dropPartition, deleteKeys, dropWall, userTagOf, announceIdentityChange, installLogout, cacheUrl, signedOut: () => signedOut(window) };

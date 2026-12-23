@@ -1,5 +1,5 @@
 // A circuit's range beside a long name on a phone: the badge stays on one line, and the name is cut instead.
-import { test, expect, signIn, settled } from '../harness/fixtures.mjs';
+import { test, expect, signIn, settled, workerKnows } from '../harness/fixtures.mjs';
 
 // Both texts are set and measured in one go, so nothing the page draws later can come between.
 const measure = page => page.locator('.title-row').evaluate(row => {
@@ -20,6 +20,7 @@ for (const [where, path] of [['wall app', '/walls'], ['offline client', '/v/wall
         const wall = world.walls.busy;
         await signIn(page, world.users.pam, `/walls/${wall.id}/boulders/${wall.boulder}`);
         await settled(page); // the offline client shows only what the wall app has saved
+        await workerKnows(page); // and only once the worker has asked whose copy it is
         await page.goto(`${path}/${wall.id}/boulders/${wall.boulder}`);
         await expect(page.locator('.title-row .grade-badge')).toHaveText('5–6B', { timeout: 30000 });
 

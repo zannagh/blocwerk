@@ -22,7 +22,7 @@ const tick = id => ({ boulderId: id, attempts: 2, sent: false, flashed: true, la
 /**
  * more: loadClient's options, plus others (more labels to fill), meta (merged into the ledger's), share (anon's token),
  * walls (the label's own walls, default W1 and W2; the others always get both), fetchedAt (every row's last manifest
- * success, default now).
+ * success, default now), workerLabel (the worker's last label, asset-mirror.js; default the label, null for none).
  */
 export async function device(label, more = {}) {
     const caches = more.caches || bodyCaches();
@@ -40,5 +40,9 @@ export async function device(label, more = {}) {
         }
     }
     await ledger.setMeta(Object.assign({ activePartition: label }, more.meta || {}));
+    const known = more.workerLabel === undefined ? label : more.workerLabel;
+    if (known !== null) {
+        await caches.putText('bw-sw-state', '/__bw/partition', known);
+    }
     return { client, ledger, caches };
 }

@@ -272,6 +272,15 @@ export async function settled(page) {
     }
 }
 
+/** Waits until the worker has the page's label from the server: without it the offline client shows nobody's copy (asset-mirror.js). */
+export async function workerKnows(page) {
+    const label = await partitionOf(page);
+    await expect.poll(() => page.evaluate(async () => {
+        const hit = await caches.match('/__bw/partition', { cacheName: 'bw-sw-state' });
+        return hit ? hit.text() : null;
+    }), { message: 'the worker has the page\'s label' }).toBe(label);
+}
+
 export function ledger(page, partition) {
     return page.evaluate(async p => {
         const l = await window.bwAssetLedger.open();

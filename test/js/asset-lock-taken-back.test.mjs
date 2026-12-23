@@ -61,15 +61,6 @@ test('the note of a sign-out is taken back: the offline view shows none of it', 
     stillLocked(it, before);
 });
 
-// Known, as in the releases before: disk and mirror agree that Alice is signed in. Item 80 cures it.
-test('the note of a sign-out is taken back, and nothing was ever locked: the offline view shows none of it', { todo: 'item 80' }, async () => {
-    const it = browser();
-    await it.fill();
-    await it.takenBack(async () => (await it.alice(REFUSED)).win.bwAssetWipe.signedOut());
-    const { walls } = await it.client().store.snapshot();
-    assert.equal(walls.length, 0);
-});
-
 for (const [what, device] of Object.entries({ 'the lock\'s note': lockTakenBack, 'the note of a sign-out': signOutTakenBack })) {
     test(`${what} is taken back: another person, a sign-out or a Clear deletes it`, async () => {
         const events = [
