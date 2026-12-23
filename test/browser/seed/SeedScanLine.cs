@@ -91,6 +91,39 @@ internal static class SeedScanLine
             });
     }
 
+    /// <summary>A new wall whose clear scan made the model by itself, but whose update waits in the review for a person.</summary>
+    public static void AddScanInReview(BlocwerkDbContext db, Wall wall, Guid ownerId)
+    {
+        var panel = db.WallPanels.Local.Single(p => p.WallId == wall.Id);
+        (panel.StagedPhoto, panel.StagedPhotoContentType, panel.Photo, panel.PhotoContentType, panel.Generation) = (panel.Photo, panel.PhotoContentType, null, null, 1);
+        wall.Angle = 32;
+        var model = new WallGeometryModel
+        {
+            WallId = wall.Id, Json = ClearModel, Source = "scan job", Notes = $"Made from a scan; {ScanResultImporter.ByItselfNote}.", IsActive = true,
+        };
+        var session = new WallUpdateSession
+        {
+            WallId = wall.Id, StagedGeneration = 1, CreatedByUserId = ownerId, Status = WallUpdateSessionStatus.Open, ScanModelId = model.Id,
+        };
+        for (var i = 0; i < 4; i++)
+        {
+            db.Holds.Add(new Hold
+            {
+                WallId = wall.Id, WallPanelId = panel.Id, Generation = 1, X = 0.2 + (0.2 * i), Y = 0.5, Radius = 0.04, IsAutoDetected = true, NeedsReview = true, Confidence = 0.5,
+            });
+        }
+
+        db.AddRange(
+            model, session,
+            new WallSegment { WallId = wall.Id, Name = "Main surface", Angle = 32, MarkerSegmentIndex = 0 },
+            new WallSegment { WallId = wall.Id, Name = "Surface 2", Angle = 0, SortOrder = 1, MarkerSegmentIndex = 1 },
+            new WallRefresh
+            {
+                WallId = wall.Id, CreatedByUserId = ownerId, Status = WallRefreshStatus.ReadyToApply, UpdateSessionId = session.Id,
+                SummaryJson = RefreshTimeline.Write(new RefreshSummary(0, 0, 0, 4, 0, 0, 0, 0, 0, ["Centre panel"])),
+            });
+    }
+
     public static void Add(BlocwerkDbContext db, Guid ownerId, Guid memberId, Guid runs, Guid model, Guid failed, Guid updateFailed, Guid notChecked)
     {
         AddScan(runs, WallCaptureStatus.Processing);

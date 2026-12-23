@@ -34,6 +34,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>scanOnly-chromium</b> and <b>scanOnly-webkit</b>: Sina's walls that have only their first scan, one per browser (<see cref="SeedScanLine.AddOnlyScan"/>).</item>
 /// <item><b>scanOwnHold</b>: the same with a hold added by hand (<see cref="SeedScanLine.AddScanWithOwnHold"/>).</item>
 /// <item><b>scanLive-chromium</b> and <b>scanLive-webkit</b>: the same, live by itself with holds nobody has checked (<see cref="SeedScanLine.AddUncheckedScan"/>).</item>
+/// <item><b>scanReview</b>: a new wall whose 3D model nobody confirmed and whose update waits in the review (<see cref="SeedScanLine.AddScanInReview"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
@@ -174,6 +175,9 @@ internal sealed class SeedWalls
             SeedScanLine.AddUncheckedScan(db, live.Wall, sina.Id, timo.Id);
         }
 
+        var scanReview = AddWall("Scan in review", sina, panels: 1, seed: 170);
+        SeedScanLine.AddScanInReview(db, scanReview.Wall, sina.Id);
+
         var hugo = AddUser("hugo@browser.test", "Hugo");
         var finn = AddUser("finn@browser.test", "Finn");
         var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id, AddUser("nele@browser.test", "Nele"));
@@ -250,6 +254,7 @@ internal sealed class SeedWalls
                 ["scanOwnHold"] = new(scanOwnHold.Wall.Id, scanOwnHold.Shas, null, null, null, null),
                 ["scanLive-chromium"] = new(scanLive["chromium"].Wall.Id, scanLive["chromium"].Shas, null, null, null, null),
                 ["scanLive-webkit"] = new(scanLive["webkit"].Wall.Id, scanLive["webkit"].Shas, null, null, null, null),
+                ["scanReview"] = new(scanReview.Wall.Id, scanReview.Shas, null, null, null, null),
                 ["scanNotChecked"] = new(scanNotChecked.Wall.Id, scanNotChecked.Shas, null, null, null, null),
             },
             kioskToken,

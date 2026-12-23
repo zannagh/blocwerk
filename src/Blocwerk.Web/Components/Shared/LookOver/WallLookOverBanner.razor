@@ -14,15 +14,7 @@
                 @if (ShownModel is { } model)
                 {
                     <span class="hint">@LookOverCopy.UncheckedModelHint(model)</span>
-                    <details class="hint lookover-banner-model">
-                        <summary>More about the model</summary>
-                        <ul>
-                            @foreach (var fact in LookOverCopy.UncheckedModelFacts(model, StartAgainOffered))
-                            {
-                                <li>@fact</li>
-                            }
-                        </ul>
-                    </details>
+                    <div class="hint lookover-banner-model"><UncheckedModelMore Model="model" StartAgainOffered="StartAgainOffered" /></div>
                 }
             }
             else if (state.CanLookOver)

@@ -310,7 +310,8 @@ away later, a missing one cannot be added, so whatever may be missing asks. A pe
 hold, a boulder or a segment, another update is open, who started the processing does not administer the wall, a person was asked
 about a model of this scan before, the wall was started again from this scan, or what starting again needs could not be written down.
 The wall's page then tells its admins the measured angle, what plain surface was left out and which surface's angle did not fit, with
-the way to start again, until the holds are checked.
+the way to start again, until the holds are checked. When its update waits in the review instead, the review says that
+nobody checked the model, with the same facts, until somebody applies the update. After that no page says it.
 
 Anything else asks a person: the model is stored as an inactive model with `Source` `scan job <jobId>`, and the scan
 goes to Model proposed. The result stays with the job.
