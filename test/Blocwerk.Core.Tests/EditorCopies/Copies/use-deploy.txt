@@ -6,8 +6,7 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-~
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top docked-bottom">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -440,399 +439,399 @@ Suggested colour, not confirmed yet
 </div>
 ## press "Select / Move"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
-+ 130: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
-- 349: ~
-- 351: <strong>
-- 352: Tap a hold
-- 353: </strong>
-- 354:  to mark it changed or unchanged — moving holds alone won't flag boulders. A nearer-centre panel's verdict carries to its overlap twins.
-- 355: </span>
-- 356: ~
-- 357: <span class="option-hint legend-dot">
-- 358: <span class="legend-swatch" style="background:var(--status-review);">
-- 359: </span>
-- 360:  needs review
-+ 350: Tap a hold to select it, then drag to move it.
-- 362: ~
-- 370: <div class="photo-editor" data-hold-drag-key="{id 1}">
-+ 359: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
+- 129: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
++ 129: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
+- 348: ~
+- 350: <strong>
+- 351: Tap a hold
+- 352: </strong>
+- 353:  to mark it changed or unchanged — moving holds alone won't flag boulders. A nearer-centre panel's verdict carries to its overlap twins.
+- 354: </span>
+- 355: ~
+- 356: <span class="option-hint legend-dot">
+- 357: <span class="legend-swatch" style="background:var(--status-review);">
+- 358: </span>
+- 359:  needs review
++ 349: Tap a hold to select it, then drag to move it.
+- 361: ~
+- 369: <div class="photo-editor" data-hold-drag-key="{id 1}">
++ 358: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
 ## drag a hold
 = True
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
-+ 349: <div class="option-group">
-+ 350: <label>
-+ 351: Type:
-+ 352: </label>
-+ 353: ~
-+ 354: <button class="opt-btn active" on:click>
-+ 355: Hand
-+ 356: </button>
-+ 357: ~
-+ 358: <button class="opt-btn foot " on:click>
-+ 359: Foot
-+ 360: </button>
-+ 361: </div>
-+ 362: ~
-+ 363: <div class="option-group">
-+ 364: <label class="cb-label">
-+ 365: <input type="checkbox" on:change>
-+ 366: </input>
-+ 367:  KB
-+ 368: </label>
-+ 369: </div>
-+ 370: <div class="option-group">
-+ 371: <label>
-+ 372: Sub-type:
-+ 373: </label>
-+ 374: ~
-+ 375: <select class="color-select" value="Jug" on:change>
-+ 376: <option value="none">
-+ 377: —
-+ 378: </option>
-+ 379: <option value="Jug">
-+ 380: Jug
-+ 381: </option>
-+ 382: <option value="Pinch">
-+ 383: Pinch
-+ 384: </option>
-+ 385: <option value="Crimp">
-+ 386: Crimp
-+ 387: </option>
-+ 388: <option value="Pocket">
-+ 389: Pocket
-+ 390: </option>
-+ 391: <option value="Sloper">
-+ 392: Sloper
-+ 393: </option>
-+ 394: </select>
-+ 395: </div>
-+ 396: <div class="option-group">
-+ 397: <label>
-+ 398: Material:
-+ 399: </label>
-+ 400: ~
-+ 401: <select class="color-select" value="PU" on:change>
-+ 402: <option value="none">
-+ 403: —
-+ 404: </option>
-+ 405: <option value="PU">
-+ 406: PU
-+ 407: </option>
-+ 408: <option value="PE">
-+ 409: PE
-+ 410: </option>
-+ 411: <option value="DualTex">
-+ 412: DualTex
-+ 413: </option>
-+ 414: <option value="Wood">
-+ 415: Wood
-+ 416: </option>
-+ 417: </select>
-+ 418: </div>
-+ 419: ~
-+ 420: <div class="option-group">
-+ 421: <label>
-+ 422: Color:
-+ 423: </label>
-+ 424: ~
-+ 425: <select class="color-select" value="red" on:change>
-+ 426: <option value="none">
-+ 427: No color
-+ 428: </option>
-+ 429: <option value="yellow">
-+ 430: Yellow
-+ 431: </option>
-+ 432: <option value="red">
-+ 433: Red
-+ 434: </option>
-+ 435: <option value="pink">
-+ 436: Pink
-+ 437: </option>
-+ 438: <option value="salmon">
-+ 439: Salmon
-+ 440: </option>
-+ 441: <option value="orange">
-+ 442: Orange
-+ 443: </option>
-+ 444: <option value="blue">
-+ 445: Blue
-+ 446: </option>
-+ 447: <option value="green">
-+ 448: Green
-+ 449: </option>
-+ 450: <option value="purple">
-+ 451: Purple
-+ 452: </option>
-+ 453: <option value="white">
-+ 454: White
-+ 455: </option>
-+ 456: <option value="gray">
-+ 457: Gray
-+ 458: </option>
-+ 459: <option value="black">
-+ 460: Black
-+ 461: </option>
-+ 462: </select>
-+ 463: ~
-+ 464: <span class="color-dot" style="background: #cc3333;">
-+ 465: </span>
-+ 466: </div>
-+ 467: <div class="option-group hold-product-picker" role="group" aria-labelledby="hp-{id 2}-label">
-+ 468: <span class="option-label" id="hp-{id 2}-label">
-+ 469: Product:
-+ 470: </span>
-- 350: Tap a hold to select it, then drag to move it.
-+ 472: &#x2014;
-+ 474: <button type="button" class="opt-btn" on:click>
-+ 475: Set
-+ 476: </button>
-+ 478: <div class="option-group">
-+ 479: <label>
-+ 480: Size:
-+ 481: </label>
-+ 482: <input type="range" min="3" max="40" value="21" on:input>
-+ 483: </input>
-+ 485: <div class="option-group hold-stack-controls">
-+ 486: <span class="hold-stack-pair">
-+ 487: <label>
-+ 488: Sits on:
-+ 489: </label>
-+ 490: <span class="option-hint hold-stack-base">
-+ 491: the wall
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
++ 348: <div class="option-group">
++ 349: <label>
++ 350: Type:
++ 351: </label>
++ 352: ~
++ 353: <button class="opt-btn active" on:click>
++ 354: Hand
++ 355: </button>
++ 356: ~
++ 357: <button class="opt-btn foot " on:click>
++ 358: Foot
++ 359: </button>
++ 360: </div>
++ 361: ~
++ 362: <div class="option-group">
++ 363: <label class="cb-label">
++ 364: <input type="checkbox" on:change>
++ 365: </input>
++ 366:  KB
++ 367: </label>
++ 368: </div>
++ 369: <div class="option-group">
++ 370: <label>
++ 371: Sub-type:
++ 372: </label>
++ 373: ~
++ 374: <select class="color-select" value="Jug" on:change>
++ 375: <option value="none">
++ 376: —
++ 377: </option>
++ 378: <option value="Jug">
++ 379: Jug
++ 380: </option>
++ 381: <option value="Pinch">
++ 382: Pinch
++ 383: </option>
++ 384: <option value="Crimp">
++ 385: Crimp
++ 386: </option>
++ 387: <option value="Pocket">
++ 388: Pocket
++ 389: </option>
++ 390: <option value="Sloper">
++ 391: Sloper
++ 392: </option>
++ 393: </select>
++ 394: </div>
++ 395: <div class="option-group">
++ 396: <label>
++ 397: Material:
++ 398: </label>
++ 399: ~
++ 400: <select class="color-select" value="PU" on:change>
++ 401: <option value="none">
++ 402: —
++ 403: </option>
++ 404: <option value="PU">
++ 405: PU
++ 406: </option>
++ 407: <option value="PE">
++ 408: PE
++ 409: </option>
++ 410: <option value="DualTex">
++ 411: DualTex
++ 412: </option>
++ 413: <option value="Wood">
++ 414: Wood
++ 415: </option>
++ 416: </select>
++ 417: </div>
++ 418: ~
++ 419: <div class="option-group">
++ 420: <label>
++ 421: Color:
++ 422: </label>
++ 423: ~
++ 424: <select class="color-select" value="red" on:change>
++ 425: <option value="none">
++ 426: No color
++ 427: </option>
++ 428: <option value="yellow">
++ 429: Yellow
++ 430: </option>
++ 431: <option value="red">
++ 432: Red
++ 433: </option>
++ 434: <option value="pink">
++ 435: Pink
++ 436: </option>
++ 437: <option value="salmon">
++ 438: Salmon
++ 439: </option>
++ 440: <option value="orange">
++ 441: Orange
++ 442: </option>
++ 443: <option value="blue">
++ 444: Blue
++ 445: </option>
++ 446: <option value="green">
++ 447: Green
++ 448: </option>
++ 449: <option value="purple">
++ 450: Purple
++ 451: </option>
++ 452: <option value="white">
++ 453: White
++ 454: </option>
++ 455: <option value="gray">
++ 456: Gray
++ 457: </option>
++ 458: <option value="black">
++ 459: Black
++ 460: </option>
++ 461: </select>
++ 462: ~
++ 463: <span class="color-dot" style="background: #cc3333;">
++ 464: </span>
++ 465: </div>
++ 466: <div class="option-group hold-product-picker" role="group" aria-labelledby="hp-{id 2}-label">
++ 467: <span class="option-label" id="hp-{id 2}-label">
++ 468: Product:
++ 469: </span>
+- 349: Tap a hold to select it, then drag to move it.
++ 471: &#x2014;
++ 473: <button type="button" class="opt-btn" on:click>
++ 474: Set
++ 475: </button>
++ 477: <div class="option-group">
++ 478: <label>
++ 479: Size:
++ 480: </label>
++ 481: <input type="range" min="3" max="40" value="21" on:input>
++ 482: </input>
++ 484: <div class="option-group hold-stack-controls">
++ 485: <span class="hold-stack-pair">
++ 486: <label>
++ 487: Sits on:
++ 488: </label>
++ 489: <span class="option-hint hold-stack-base">
++ 490: the wall
++ 491: </span>
 + 492: </span>
-+ 493: </span>
-+ 494: <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it." on:click>
-+ 495: Put on another hold…
-+ 496: </button>
-+ 498: <button class="opt-btn danger" on:click>
-+ 499: Del
-+ 500: </button>
-+ 501: <span class="option-hint">
-+ 502: Save changes first to mark this hold changed / unchanged.
-+ 503: </span>
++ 493: <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it." on:click>
++ 494: Put on another hold…
++ 495: </button>
++ 497: <button class="opt-btn danger" on:click>
++ 498: Del
++ 499: </button>
++ 500: <span class="option-hint">
++ 501: Save changes first to mark this hold changed / unchanged.
++ 502: </span>
++ 504: </div>
 + 505: </div>
 + 506: </div>
-+ 507: </div>
-- 364: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 516: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 518: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
-+ 519: </circle>
-+ 572: <div class="batch-bar">
-+ 573: <button class="batch-save" on:click>
-+ 574: Save Changes (1)
-+ 575: </button>
-+ 576: ~
-+ 577: <button class="batch-discard" on:click>
-+ 578: Discard
-+ 579: </button>
-+ 583: </div>
+- 363: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 515: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 517: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 518: </circle>
++ 571: <div class="batch-bar">
++ 572: <button class="batch-save" on:click>
++ 573: Save Changes (1)
++ 574: </button>
++ 575: ~
++ 576: <button class="batch-discard" on:click>
++ 577: Discard
++ 578: </button>
++ 582: </div>
 ## press "Delete hold"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 130: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
-+ 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
-- 193: <button type="button" class="tb-btn tb-tool is-danger" title="Delete hold (D)" on:click>
-+ 193: <button type="button" class="tb-btn tb-tool is-active is-danger" title="Delete hold (D)" on:click>
-- 349: <div class="option-group">
-- 350: <label>
-- 351: Type:
-- 352: </label>
-- 353: ~
-- 354: <button class="opt-btn active" on:click>
-- 355: Hand
-- 356: </button>
-- 357: ~
-- 358: <button class="opt-btn foot " on:click>
-- 359: Foot
-- 360: </button>
-- 361: </div>
-- 362: ~
-- 363: <div class="option-group">
-- 364: <label class="cb-label">
-- 365: <input type="checkbox" on:change>
-- 366: </input>
-- 367:  KB
-- 368: </label>
-- 369: </div>
-- 370: <div class="option-group">
-- 371: <label>
-- 372: Sub-type:
-- 373: </label>
-- 374: ~
-- 375: <select class="color-select" value="Jug" on:change>
-- 376: <option value="none">
-- 377: —
-- 378: </option>
-- 379: <option value="Jug">
-- 380: Jug
-- 381: </option>
-- 382: <option value="Pinch">
-- 383: Pinch
-- 384: </option>
-- 385: <option value="Crimp">
-- 386: Crimp
-- 387: </option>
-- 388: <option value="Pocket">
-- 389: Pocket
-- 390: </option>
-- 391: <option value="Sloper">
-- 392: Sloper
-- 393: </option>
-- 394: </select>
-- 395: </div>
-- 396: <div class="option-group">
-- 397: <label>
-- 398: Material:
-- 399: </label>
-- 400: ~
-- 401: <select class="color-select" value="PU" on:change>
-- 402: <option value="none">
-- 403: —
-- 404: </option>
-- 405: <option value="PU">
-- 406: PU
-- 407: </option>
-- 408: <option value="PE">
-- 409: PE
-- 410: </option>
-- 411: <option value="DualTex">
-- 412: DualTex
-- 413: </option>
-- 414: <option value="Wood">
-- 415: Wood
-- 416: </option>
-- 417: </select>
-- 418: </div>
-- 419: ~
-- 420: <div class="option-group">
-- 421: <label>
-- 422: Color:
-- 423: </label>
-- 424: ~
-- 425: <select class="color-select" value="red" on:change>
-- 426: <option value="none">
-- 427: No color
-- 428: </option>
-- 429: <option value="yellow">
-- 430: Yellow
-- 431: </option>
-- 432: <option value="red">
-- 433: Red
-- 434: </option>
-- 435: <option value="pink">
-- 436: Pink
-- 437: </option>
-- 438: <option value="salmon">
-- 439: Salmon
-- 440: </option>
-- 441: <option value="orange">
-- 442: Orange
-- 443: </option>
-- 444: <option value="blue">
-- 445: Blue
-- 446: </option>
-- 447: <option value="green">
-- 448: Green
-- 449: </option>
-- 450: <option value="purple">
-- 451: Purple
-- 452: </option>
-- 453: <option value="white">
-- 454: White
-- 455: </option>
-- 456: <option value="gray">
-- 457: Gray
-- 458: </option>
-- 459: <option value="black">
-- 460: Black
-- 461: </option>
-- 462: </select>
-- 463: ~
-- 464: <span class="color-dot" style="background: #cc3333;">
-- 465: </span>
-- 466: </div>
-- 467: <div class="option-group hold-product-picker" role="group" aria-labelledby="hp-{id 2}-label">
-- 468: <span class="option-label" id="hp-{id 2}-label">
-- 469: Product:
-- 470: </span>
-- 471: <span class="option-hint">
-- 472: &#x2014;
-- 473: </span>
-- 474: <button type="button" class="opt-btn" on:click>
-- 475: Set
-- 476: </button>
-- 477: </div>
-- 478: <div class="option-group">
-- 479: <label>
-- 480: Size:
-- 481: </label>
-- 482: <input type="range" min="3" max="40" value="21" on:input>
-- 483: </input>
-- 484: </div>
-- 485: <div class="option-group hold-stack-controls">
-- 486: <span class="hold-stack-pair">
-- 487: <label>
-- 488: Sits on:
-- 489: </label>
-- 490: <span class="option-hint hold-stack-base">
-- 491: the wall
+- 129: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
++ 129: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
+- 192: <button type="button" class="tb-btn tb-tool is-danger" title="Delete hold (D)" on:click>
++ 192: <button type="button" class="tb-btn tb-tool is-active is-danger" title="Delete hold (D)" on:click>
+- 348: <div class="option-group">
+- 349: <label>
+- 350: Type:
+- 351: </label>
+- 352: ~
+- 353: <button class="opt-btn active" on:click>
+- 354: Hand
+- 355: </button>
+- 356: ~
+- 357: <button class="opt-btn foot " on:click>
+- 358: Foot
+- 359: </button>
+- 360: </div>
+- 361: ~
+- 362: <div class="option-group">
+- 363: <label class="cb-label">
+- 364: <input type="checkbox" on:change>
+- 365: </input>
+- 366:  KB
+- 367: </label>
+- 368: </div>
+- 369: <div class="option-group">
+- 370: <label>
+- 371: Sub-type:
+- 372: </label>
+- 373: ~
+- 374: <select class="color-select" value="Jug" on:change>
+- 375: <option value="none">
+- 376: —
+- 377: </option>
+- 378: <option value="Jug">
+- 379: Jug
+- 380: </option>
+- 381: <option value="Pinch">
+- 382: Pinch
+- 383: </option>
+- 384: <option value="Crimp">
+- 385: Crimp
+- 386: </option>
+- 387: <option value="Pocket">
+- 388: Pocket
+- 389: </option>
+- 390: <option value="Sloper">
+- 391: Sloper
+- 392: </option>
+- 393: </select>
+- 394: </div>
+- 395: <div class="option-group">
+- 396: <label>
+- 397: Material:
+- 398: </label>
+- 399: ~
+- 400: <select class="color-select" value="PU" on:change>
+- 401: <option value="none">
+- 402: —
+- 403: </option>
+- 404: <option value="PU">
+- 405: PU
+- 406: </option>
+- 407: <option value="PE">
+- 408: PE
+- 409: </option>
+- 410: <option value="DualTex">
+- 411: DualTex
+- 412: </option>
+- 413: <option value="Wood">
+- 414: Wood
+- 415: </option>
+- 416: </select>
+- 417: </div>
+- 418: ~
+- 419: <div class="option-group">
+- 420: <label>
+- 421: Color:
+- 422: </label>
+- 423: ~
+- 424: <select class="color-select" value="red" on:change>
+- 425: <option value="none">
+- 426: No color
+- 427: </option>
+- 428: <option value="yellow">
+- 429: Yellow
+- 430: </option>
+- 431: <option value="red">
+- 432: Red
+- 433: </option>
+- 434: <option value="pink">
+- 435: Pink
+- 436: </option>
+- 437: <option value="salmon">
+- 438: Salmon
+- 439: </option>
+- 440: <option value="orange">
+- 441: Orange
+- 442: </option>
+- 443: <option value="blue">
+- 444: Blue
+- 445: </option>
+- 446: <option value="green">
+- 447: Green
+- 448: </option>
+- 449: <option value="purple">
+- 450: Purple
+- 451: </option>
+- 452: <option value="white">
+- 453: White
+- 454: </option>
+- 455: <option value="gray">
+- 456: Gray
+- 457: </option>
+- 458: <option value="black">
+- 459: Black
+- 460: </option>
+- 461: </select>
+- 462: ~
+- 463: <span class="color-dot" style="background: #cc3333;">
+- 464: </span>
+- 465: </div>
+- 466: <div class="option-group hold-product-picker" role="group" aria-labelledby="hp-{id 2}-label">
+- 467: <span class="option-label" id="hp-{id 2}-label">
+- 468: Product:
+- 469: </span>
+- 470: <span class="option-hint">
+- 471: &#x2014;
+- 472: </span>
+- 473: <button type="button" class="opt-btn" on:click>
+- 474: Set
+- 475: </button>
+- 476: </div>
+- 477: <div class="option-group">
+- 478: <label>
+- 479: Size:
+- 480: </label>
+- 481: <input type="range" min="3" max="40" value="21" on:input>
+- 482: </input>
+- 483: </div>
+- 484: <div class="option-group hold-stack-controls">
+- 485: <span class="hold-stack-pair">
+- 486: <label>
+- 487: Sits on:
+- 488: </label>
+- 489: <span class="option-hint hold-stack-base">
+- 490: the wall
+- 491: </span>
 - 492: </span>
-- 493: </span>
-- 494: <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it." on:click>
-- 495: Put on another hold…
-- 496: </button>
-- 497: </div>
-- 498: <button class="opt-btn danger" on:click>
-- 499: Del
-- 500: </button>
-- 501: <span class="option-hint">
-- 502: Save changes first to mark this hold changed / unchanged.
-+ 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-+ 350: Tap a hold to delete it. Delete removes a hold from the wall when you save. Boulders using it become historic. Discard takes it back until you save.
-- 510: <div class="photo-viewport bw-cursor-default">
-- 511: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
-+ 358: <div class="photo-viewport bw-cursor-crosshair">
-+ 359: <div class="photo-editor" data-hold-drag-key="{id 1}">
-- 516: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 517: </circle>
-- 518: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
-+ 364: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 520: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 366: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 522: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 368: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 539: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 385: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 541: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 387: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 543: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 389: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 545: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 391: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 547: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 393: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 551: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 397: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 560: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 406: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 562: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 408: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 564: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 410: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 493: <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it." on:click>
+- 494: Put on another hold…
+- 495: </button>
+- 496: </div>
+- 497: <button class="opt-btn danger" on:click>
+- 498: Del
+- 499: </button>
+- 500: <span class="option-hint">
+- 501: Save changes first to mark this hold changed / unchanged.
++ 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 349: Tap a hold to delete it. Delete removes a hold from the wall when you save. Boulders using it become historic. Discard takes it back until you save.
+- 509: <div class="photo-viewport bw-cursor-default">
+- 510: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
++ 357: <div class="photo-viewport bw-cursor-crosshair">
++ 358: <div class="photo-editor" data-hold-drag-key="{id 1}">
+- 515: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 516: </circle>
+- 517: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 363: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="14.00" cy="26.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 519: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 365: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 521: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 367: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 538: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 384: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 540: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 386: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 542: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 388: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 544: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 390: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 546: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 392: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 550: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 396: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 559: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 405: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 561: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 407: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 563: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 409: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 8: 11H / 1F
-- 9: </span>
-- 10: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
-- 11: 1 ?
-+ 8: 10H / 1F
-- 393: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 394: </circle>
-- 395: <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
-- 396: </circle>
-- 420: Save Changes (1)
-+ 413: Save Changes (2)
+- 7: 11H / 1F
+- 8: </span>
+- 9: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
+- 10: 1 ?
++ 7: 10H / 1F
+- 392: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 393: </circle>
+- 394: <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
+- 395: </circle>
+- 419: Save Changes (1)
++ 412: Save Changes (2)
 ## save before a deploy
 > OnBatchSave 
   Added: 
@@ -845,15 +844,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
     Color="red" Generation=2 HandType=Jug Id=00000000-0000-0000-0000-000000000001 Material=PU Name="Start" Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.14 Y=0.26
 = SavedOnServer, deletes kept: 0, marks kept: 0, retired: , flagged: 
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-- 411: <div class="batch-bar">
-- 412: <button class="batch-save" on:click>
-- 413: Save Changes (2)
-- 414: </button>
-- 415: ~
-- 416: <button class="batch-discard" on:click>
-- 417: Discard
-- 418: </button>
-- 422: </div>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 410: <div class="batch-bar">
+- 411: <button class="batch-save" on:click>
+- 412: Save Changes (2)
+- 413: </button>
+- 414: ~
+- 415: <button class="batch-discard" on:click>
+- 416: Discard
+- 417: </button>
+- 421: </div>
 ## save before a deploy again
 = NothingToSave

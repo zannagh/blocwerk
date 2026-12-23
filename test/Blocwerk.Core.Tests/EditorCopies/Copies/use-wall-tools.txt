@@ -6,8 +6,7 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-~
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top docked-bottom">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -440,484 +439,484 @@ Suggested colour, not confirmed yet
 </div>
 ## press "Mark a hold changed"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 275: <button type="button" class="tb-btn tb-tool" title="Mark a hold changed (X)" on:click>
-+ 275: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold changed (X)" on:click>
-- 349: ~
-- 350: <span class="option-hint">
-- 351: <strong>
-- 352: Tap a hold
-- 353: </strong>
-- 354:  to mark it changed or unchanged — moving holds alone won't flag boulders. A nearer-centre panel's verdict carries to its overlap twins.
-+ 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-+ 350: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
-- 356: ~
-- 362: ~
-- 369: <div class="photo-viewport bw-cursor-default">
-+ 363: <div class="photo-viewport bw-cursor-pointer">
+- 274: <button type="button" class="tb-btn tb-tool" title="Mark a hold changed (X)" on:click>
++ 274: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold changed (X)" on:click>
+- 348: ~
+- 349: <span class="option-hint">
+- 350: <strong>
+- 351: Tap a hold
+- 352: </strong>
+- 353:  to mark it changed or unchanged — moving holds alone won't flag boulders. A nearer-centre panel's verdict carries to its overlap twins.
++ 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 349: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
+- 355: ~
+- 361: ~
+- 368: <div class="photo-viewport bw-cursor-default">
++ 362: <div class="photo-viewport bw-cursor-pointer">
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
-- 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-- 350: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
-+ 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="&#x201C;Start&#x201D; is marked as physically changed, together with its copies on other photos. The hold itself stays as it is. 2 boulders (Morning Light, Side Door) are flagged for review. This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed." on:keydown b-0ycd5wycie>
-+ 350: <p class="hold-action-text" b-0ycd5wycie>
-+ 351: <span class="hold-action-holds" b-0ycd5wycie>
-+ 352: &#x201C;Start&#x201D; is marked as physically changed, together with its copies on other photos. The hold itself stays as it is.
-- 352: <span class="option-hint legend-dot">
-- 353: <span class="legend-swatch" style="background:var(--status-review);">
-+ 354: ~
-+ 355: <span b-0ycd5wycie>
-+ 356: 2 boulders (Morning Light, Side Door) are flagged for review.
-- 355:  needs review
-+ 358: ~
-+ 359: <span class="hold-action-undo" b-0ycd5wycie>
-+ 360: This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed.
-+ 362: </p>
-+ 363: ~
-+ 364: <div class="hold-action-buttons" b-0ycd5wycie>
-+ 365: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
-+ 366: Mark changed
-+ 367: </button>
-+ 368: ~
-+ 369: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
-+ 370: Cancel
-+ 371: </button>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+- 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 349: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
++ 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="&#x201C;Start&#x201D; is marked as physically changed, together with its copies on other photos. The hold itself stays as it is. 2 boulders (Morning Light, Side Door) are flagged for review. This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed." on:keydown b-0ycd5wycie>
++ 349: <p class="hold-action-text" b-0ycd5wycie>
++ 350: <span class="hold-action-holds" b-0ycd5wycie>
++ 351: &#x201C;Start&#x201D; is marked as physically changed, together with its copies on other photos. The hold itself stays as it is.
+- 351: <span class="option-hint legend-dot">
+- 352: <span class="legend-swatch" style="background:var(--status-review);">
++ 353: ~
++ 354: <span b-0ycd5wycie>
++ 355: 2 boulders (Morning Light, Side Door) are flagged for review.
+- 354:  needs review
++ 357: ~
++ 358: <span class="hold-action-undo" b-0ycd5wycie>
++ 359: This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed.
++ 361: </p>
++ 362: ~
++ 363: <div class="hold-action-buttons" b-0ycd5wycie>
++ 364: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
++ 365: Mark changed
++ 366: </button>
++ 367: ~
++ 368: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
++ 369: Cancel
++ 370: </button>
++ 375: </div>
 + 376: </div>
-+ 377: </div>
-- 369: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 386: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#ff8a3d" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 388: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
-+ 389: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
-+ 390: Start
-+ 391: </span>
-+ 392: </foreignObject>
+- 368: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 385: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#ff8a3d" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 387: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
++ 388: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
++ 389: Start
++ 390: </span>
++ 391: </foreignObject>
 ## press "Mark changed"
 > OnMarkHoldModified 00000000-0000-0000-0000-000000000001
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-- 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="&#x201C;Start&#x201D; is marked as physically changed, together with its copies on other photos. The hold itself stays as it is. 2 boulders (Morning Light, Side Door) are flagged for review. This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed." on:keydown b-0ycd5wycie>
-- 350: <p class="hold-action-text" b-0ycd5wycie>
-- 351: <span class="hold-action-holds" b-0ycd5wycie>
-- 352: &#x201C;Start&#x201D; is marked as physically changed, together with its copies on other photos. The hold itself stays as it is.
-+ 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-+ 350: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
-- 354: ~
-- 355: <span b-0ycd5wycie>
-- 356: 2 boulders (Morning Light, Side Door) are flagged for review.
-+ 352: <span class="option-hint legend-dot">
-+ 353: <span class="legend-swatch" style="background:var(--status-review);">
-- 358: ~
-- 359: <span class="hold-action-undo" b-0ycd5wycie>
-- 360: This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed.
-+ 355:  needs review
-- 362: </p>
-- 363: ~
-- 364: <div class="hold-action-buttons" b-0ycd5wycie>
-- 365: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
-- 366: Mark changed
-- 367: </button>
-- 368: ~
-- 369: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
-- 370: Cancel
-- 371: </button>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="&#x201C;Start&#x201D; is marked as physically changed, together with its copies on other photos. The hold itself stays as it is. 2 boulders (Morning Light, Side Door) are flagged for review. This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed." on:keydown b-0ycd5wycie>
+- 349: <p class="hold-action-text" b-0ycd5wycie>
+- 350: <span class="hold-action-holds" b-0ycd5wycie>
+- 351: &#x201C;Start&#x201D; is marked as physically changed, together with its copies on other photos. The hold itself stays as it is.
++ 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 349: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
+- 353: ~
+- 354: <span b-0ycd5wycie>
+- 355: 2 boulders (Morning Light, Side Door) are flagged for review.
++ 351: <span class="option-hint legend-dot">
++ 352: <span class="legend-swatch" style="background:var(--status-review);">
+- 357: ~
+- 358: <span class="hold-action-undo" b-0ycd5wycie>
+- 359: This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed.
++ 354:  needs review
+- 361: </p>
+- 362: ~
+- 363: <div class="hold-action-buttons" b-0ycd5wycie>
+- 364: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
+- 365: Mark changed
+- 366: </button>
+- 367: ~
+- 368: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
+- 369: Cancel
+- 370: </button>
+- 375: </div>
 - 376: </div>
-- 377: </div>
-- 386: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#ff8a3d" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 369: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 385: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#ff8a3d" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 368: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Mark a hold unchanged"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 260: <button type="button" class="tb-btn tb-tool" title="Mark a hold unchanged (C)" on:click>
-+ 260: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold unchanged (C)" on:click>
-- 275: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold changed (X)" on:click>
-+ 275: <button type="button" class="tb-btn tb-tool" title="Mark a hold changed (X)" on:click>
-- 350: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
-+ 350: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
+- 259: <button type="button" class="tb-btn tb-tool" title="Mark a hold unchanged (C)" on:click>
++ 259: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold unchanged (C)" on:click>
+- 274: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold changed (X)" on:click>
++ 274: <button type="button" class="tb-btn tb-tool" title="Mark a hold changed (X)" on:click>
+- 349: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
++ 349: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
-- 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-- 350: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
-+ 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is. No historic boulder uses it, so no boulder changes. This cannot be undone." on:keydown b-0ycd5wycie>
-+ 350: <p class="hold-action-text" b-0ycd5wycie>
-+ 351: <span class="hold-action-holds" b-0ycd5wycie>
-+ 352: This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is.
-- 352: <span class="option-hint legend-dot">
-- 353: <span class="legend-swatch" style="background:var(--status-review);">
-+ 354: ~
-+ 355: <span b-0ycd5wycie>
-+ 356: No historic boulder uses it, so no boulder changes.
-- 355:  needs review
-+ 358: ~
-+ 359: <span class="hold-action-undo" b-0ycd5wycie>
-+ 360: This cannot be undone.
-+ 362: </p>
-+ 363: ~
-+ 364: <div class="hold-action-buttons" b-0ycd5wycie>
-+ 365: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
-+ 366: Restore its boulders
-+ 367: </button>
-+ 368: ~
-+ 369: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
-+ 370: Cancel
-+ 371: </button>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+- 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 349: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
++ 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is. No historic boulder uses it, so no boulder changes. This cannot be undone." on:keydown b-0ycd5wycie>
++ 349: <p class="hold-action-text" b-0ycd5wycie>
++ 350: <span class="hold-action-holds" b-0ycd5wycie>
++ 351: This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is.
+- 351: <span class="option-hint legend-dot">
+- 352: <span class="legend-swatch" style="background:var(--status-review);">
++ 353: ~
++ 354: <span b-0ycd5wycie>
++ 355: No historic boulder uses it, so no boulder changes.
+- 354:  needs review
++ 357: ~
++ 358: <span class="hold-action-undo" b-0ycd5wycie>
++ 359: This cannot be undone.
++ 361: </p>
++ 362: ~
++ 363: <div class="hold-action-buttons" b-0ycd5wycie>
++ 364: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
++ 365: Restore its boulders
++ 366: </button>
++ 367: ~
++ 368: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
++ 369: Cancel
++ 370: </button>
++ 375: </div>
 + 376: </div>
-+ 377: </div>
-- 371: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
-- 372: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
-- 373: Start
-- 374: </span>
-- 375: </foreignObject>
-- 407: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 419: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#38e1c6" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 370: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
+- 371: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
+- 372: Start
+- 373: </span>
+- 374: </foreignObject>
+- 406: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 418: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#38e1c6" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Restore its boulders"
 > OnRestoreUnchangedHold 00000000-0000-0000-0000-00000000000a
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-- 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is. No historic boulder uses it, so no boulder changes. This cannot be undone." on:keydown b-0ycd5wycie>
-- 350: <p class="hold-action-text" b-0ycd5wycie>
-- 351: <span class="hold-action-holds" b-0ycd5wycie>
-- 352: This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is.
-+ 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-+ 350: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
-- 354: ~
-- 355: <span b-0ycd5wycie>
-- 356: No historic boulder uses it, so no boulder changes.
-+ 352: <span class="option-hint legend-dot">
-+ 353: <span class="legend-swatch" style="background:var(--status-review);">
-- 358: ~
-- 359: <span class="hold-action-undo" b-0ycd5wycie>
-- 360: This cannot be undone.
-+ 355:  needs review
-- 362: </p>
-- 363: ~
-- 364: <div class="hold-action-buttons" b-0ycd5wycie>
-- 365: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
-- 366: Restore its boulders
-- 367: </button>
-- 368: ~
-- 369: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
-- 370: Cancel
-- 371: </button>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is. No historic boulder uses it, so no boulder changes. This cannot be undone." on:keydown b-0ycd5wycie>
+- 349: <p class="hold-action-text" b-0ycd5wycie>
+- 350: <span class="hold-action-holds" b-0ycd5wycie>
+- 351: This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is.
++ 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 349: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
+- 353: ~
+- 354: <span b-0ycd5wycie>
+- 355: No historic boulder uses it, so no boulder changes.
++ 351: <span class="option-hint legend-dot">
++ 352: <span class="legend-swatch" style="background:var(--status-review);">
+- 357: ~
+- 358: <span class="hold-action-undo" b-0ycd5wycie>
+- 359: This cannot be undone.
++ 354:  needs review
+- 361: </p>
+- 362: ~
+- 363: <div class="hold-action-buttons" b-0ycd5wycie>
+- 364: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
+- 365: Restore its boulders
+- 366: </button>
+- 367: ~
+- 368: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
+- 369: Cancel
+- 370: </button>
+- 375: </div>
 - 376: </div>
-- 377: </div>
-- 419: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#38e1c6" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 402: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 418: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#38e1c6" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 401: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Make a virtual hold actual"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 232: <button type="button" class="tb-btn tb-tool" title="Make a virtual hold actual (K)" on:click>
-+ 232: <button type="button" class="tb-btn tb-tool is-active" title="Make a virtual hold actual (K)" on:click>
-- 260: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold unchanged (C)" on:click>
-+ 260: <button type="button" class="tb-btn tb-tool" title="Mark a hold unchanged (C)" on:click>
-- 350: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
-- 351: </span>
-- 352: <span class="option-hint legend-dot">
-- 353: <span class="legend-swatch" style="background:var(--status-review);">
-- 354: </span>
-- 355:  needs review
-+ 350: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
+- 231: <button type="button" class="tb-btn tb-tool" title="Make a virtual hold actual (K)" on:click>
++ 231: <button type="button" class="tb-btn tb-tool is-active" title="Make a virtual hold actual (K)" on:click>
+- 259: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold unchanged (C)" on:click>
++ 259: <button type="button" class="tb-btn tb-tool" title="Mark a hold unchanged (C)" on:click>
+- 349: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
+- 350: </span>
+- 351: <span class="option-hint legend-dot">
+- 352: <span class="legend-swatch" style="background:var(--status-review);">
+- 353: </span>
+- 354:  needs review
++ 349: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
-- 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-- 350: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
-+ 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The virtual hold becomes a normal hold exactly where it is. Its position, shape and name stay. No boulder uses it. This cannot be undone. A hold cannot be made virtual again." on:keydown b-0ycd5wycie>
-+ 350: <p class="hold-action-text" b-0ycd5wycie>
-+ 351: <span class="hold-action-holds" b-0ycd5wycie>
-+ 352: The virtual hold becomes a normal hold exactly where it is. Its position, shape and name stay.
-+ 354: ~
-+ 355: <span b-0ycd5wycie>
-+ 356: No boulder uses it.
-+ 357: </span>
-+ 358: ~
-+ 359: <span class="hold-action-undo" b-0ycd5wycie>
-+ 360: This cannot be undone. A hold cannot be made virtual again.
-+ 361: </span>
-+ 362: <span class="hold-action-preview" b-0ycd5wycie>
-+ 363:  Or tap a detected hold to merge into it instead.
-+ 364: </span>
-+ 365: </p>
-+ 366: ~
-+ 367: <div class="hold-action-buttons" b-0ycd5wycie>
-+ 368: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
-+ 369: Make actual as-is
-+ 370: </button>
-+ 371: ~
-+ 372: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
-+ 373: Cancel
-+ 374: </button>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+- 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 349: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
++ 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The virtual hold becomes a normal hold exactly where it is. Its position, shape and name stay. No boulder uses it. This cannot be undone. A hold cannot be made virtual again." on:keydown b-0ycd5wycie>
++ 349: <p class="hold-action-text" b-0ycd5wycie>
++ 350: <span class="hold-action-holds" b-0ycd5wycie>
++ 351: The virtual hold becomes a normal hold exactly where it is. Its position, shape and name stay.
++ 353: ~
++ 354: <span b-0ycd5wycie>
++ 355: No boulder uses it.
++ 356: </span>
++ 357: ~
++ 358: <span class="hold-action-undo" b-0ycd5wycie>
++ 359: This cannot be undone. A hold cannot be made virtual again.
++ 360: </span>
++ 361: <span class="hold-action-preview" b-0ycd5wycie>
++ 362:  Or tap a detected hold to merge into it instead.
++ 363: </span>
++ 364: </p>
++ 365: ~
++ 366: <div class="hold-action-buttons" b-0ycd5wycie>
++ 367: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
++ 368: Make actual as-is
++ 369: </button>
++ 370: ~
++ 371: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
++ 372: Cancel
++ 373: </button>
++ 378: </div>
 + 379: </div>
-+ 380: </div>
-- 387: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 412: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 386: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 411: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The virtual hold becomes a normal hold exactly where it is. Its position, shape and name stay. No boulder uses it. This cannot be undone. A hold cannot be made virtual again." on:keydown b-0ycd5wycie>
-+ 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The virtual hold stays and becomes a normal hold. It takes the position, shape, colour and type of the detected hold, which disappears as a separate hold. No boulder uses the virtual hold. The hold is marked as changed; no boulder is flagged or made historic. This cannot be undone." on:keydown b-0ycd5wycie>
-- 352: The virtual hold becomes a normal hold exactly where it is. Its position, shape and name stay.
-+ 352: The virtual hold stays and becomes a normal hold. It takes the position, shape, colour and type of the detected hold, which disappears as a separate hold.
-- 356: No boulder uses it.
-+ 356: No boulder uses the virtual hold. The hold is marked as changed; no boulder is flagged or made historic.
-- 360: This cannot be undone. A hold cannot be made virtual again.
-+ 360: This cannot be undone.
-- 363:  Or tap a detected hold to merge into it instead.
-+ 363:  On the photo: green stays, red dashed disappears.
-- 369: Make actual as-is
-+ 369: Confirm merge
-- 412: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 412: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#ff5566" stroke-width="0.6" stroke-dasharray="0.5 0.35" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 431: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 431: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The virtual hold becomes a normal hold exactly where it is. Its position, shape and name stay. No boulder uses it. This cannot be undone. A hold cannot be made virtual again." on:keydown b-0ycd5wycie>
++ 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The virtual hold stays and becomes a normal hold. It takes the position, shape, colour and type of the detected hold, which disappears as a separate hold. No boulder uses the virtual hold. The hold is marked as changed; no boulder is flagged or made historic. This cannot be undone." on:keydown b-0ycd5wycie>
+- 351: The virtual hold becomes a normal hold exactly where it is. Its position, shape and name stay.
++ 351: The virtual hold stays and becomes a normal hold. It takes the position, shape, colour and type of the detected hold, which disappears as a separate hold.
+- 355: No boulder uses it.
++ 355: No boulder uses the virtual hold. The hold is marked as changed; no boulder is flagged or made historic.
+- 359: This cannot be undone. A hold cannot be made virtual again.
++ 359: This cannot be undone.
+- 362:  Or tap a detected hold to merge into it instead.
++ 362:  On the photo: green stays, red dashed disappears.
+- 368: Make actual as-is
++ 368: Confirm merge
+- 411: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 411: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#ff5566" stroke-width="0.6" stroke-dasharray="0.5 0.35" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 430: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 430: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Confirm merge"
 > OnMergeVirtualHold (00000000-0000-0000-0000-000000000005, 00000000-0000-0000-0000-00000000000b)
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-- 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The virtual hold stays and becomes a normal hold. It takes the position, shape, colour and type of the detected hold, which disappears as a separate hold. No boulder uses the virtual hold. The hold is marked as changed; no boulder is flagged or made historic. This cannot be undone." on:keydown b-0ycd5wycie>
-- 350: <p class="hold-action-text" b-0ycd5wycie>
-- 351: <span class="hold-action-holds" b-0ycd5wycie>
-- 352: The virtual hold stays and becomes a normal hold. It takes the position, shape, colour and type of the detected hold, which disappears as a separate hold.
-- 353: </span>
-- 354: ~
-- 355: <span b-0ycd5wycie>
-- 356: No boulder uses the virtual hold. The hold is marked as changed; no boulder is flagged or made historic.
-- 357: </span>
-- 358: ~
-- 359: <span class="hold-action-undo" b-0ycd5wycie>
-- 360: This cannot be undone.
-- 361: </span>
-- 362: <span class="hold-action-preview" b-0ycd5wycie>
-- 363:  On the photo: green stays, red dashed disappears.
-+ 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-+ 350: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
-- 365: </p>
-- 366: ~
-- 367: <div class="hold-action-buttons" b-0ycd5wycie>
-- 368: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
-- 369: Confirm merge
-- 370: </button>
-- 371: ~
-- 372: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
-- 373: Cancel
-- 374: </button>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The virtual hold stays and becomes a normal hold. It takes the position, shape, colour and type of the detected hold, which disappears as a separate hold. No boulder uses the virtual hold. The hold is marked as changed; no boulder is flagged or made historic. This cannot be undone." on:keydown b-0ycd5wycie>
+- 349: <p class="hold-action-text" b-0ycd5wycie>
+- 350: <span class="hold-action-holds" b-0ycd5wycie>
+- 351: The virtual hold stays and becomes a normal hold. It takes the position, shape, colour and type of the detected hold, which disappears as a separate hold.
+- 352: </span>
+- 353: ~
+- 354: <span b-0ycd5wycie>
+- 355: No boulder uses the virtual hold. The hold is marked as changed; no boulder is flagged or made historic.
+- 356: </span>
+- 357: ~
+- 358: <span class="hold-action-undo" b-0ycd5wycie>
+- 359: This cannot be undone.
+- 360: </span>
+- 361: <span class="hold-action-preview" b-0ycd5wycie>
+- 362:  On the photo: green stays, red dashed disappears.
++ 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 349: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
+- 364: </p>
+- 365: ~
+- 366: <div class="hold-action-buttons" b-0ycd5wycie>
+- 367: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
+- 368: Confirm merge
+- 369: </button>
+- 370: ~
+- 371: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
+- 372: Cancel
+- 373: </button>
+- 378: </div>
 - 379: </div>
-- 380: </div>
-- 412: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#ff5566" stroke-width="0.6" stroke-dasharray="0.5 0.35" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 387: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 431: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 406: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 411: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#ff5566" stroke-width="0.6" stroke-dasharray="0.5 0.35" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 386: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 430: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 405: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Join duplicate virtual holds"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 232: <button type="button" class="tb-btn tb-tool is-active" title="Make a virtual hold actual (K)" on:click>
-+ 232: <button type="button" class="tb-btn tb-tool" title="Make a virtual hold actual (K)" on:click>
-- 245: <button type="button" class="tb-btn tb-tool" title="Join duplicate virtual holds (J)" on:click>
-+ 245: <button type="button" class="tb-btn tb-tool is-active" title="Join duplicate virtual holds (J)" on:click>
-- 350: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
-+ 350: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
+- 231: <button type="button" class="tb-btn tb-tool is-active" title="Make a virtual hold actual (K)" on:click>
++ 231: <button type="button" class="tb-btn tb-tool" title="Make a virtual hold actual (K)" on:click>
+- 244: <button type="button" class="tb-btn tb-tool" title="Join duplicate virtual holds (J)" on:click>
++ 244: <button type="button" class="tb-btn tb-tool is-active" title="Join duplicate virtual holds (J)" on:click>
+- 349: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
++ 349: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
-- 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-- 350: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
-+ 349: <span class="option-hint">
-+ 350:  Keeping 
-+ 351: <strong style="color:#33dd66">
-+ 352: this hold
-+ 353: </strong>
-+ 354: . Now tap the duplicate 
-+ 355: <strong style="color:#c86dff">
-+ 356: virtual
-+ 357: </strong>
-+ 358:  hold that should disappear. 
-+ 360: ~
-+ 361: <button class="opt-btn" on:click>
-+ 362: Cancel
-+ 363: </button>
-- 387: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 399: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+- 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 349: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
++ 348: <span class="option-hint">
++ 349:  Keeping 
++ 350: <strong style="color:#33dd66">
++ 351: this hold
++ 352: </strong>
++ 353: . Now tap the duplicate 
++ 354: <strong style="color:#c86dff">
++ 355: virtual
++ 356: </strong>
++ 357:  hold that should disappear. 
++ 359: ~
++ 360: <button class="opt-btn" on:click>
++ 361: Cancel
++ 362: </button>
+- 386: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 398: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 349: <span class="option-hint">
-- 350:  Keeping 
-- 351: <strong style="color:#33dd66">
-- 352: this hold
-- 353: </strong>
-- 354: . Now tap the duplicate 
-- 355: <strong style="color:#c86dff">
-- 356: virtual
-- 357: </strong>
-- 358:  hold that should disappear. 
-+ 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The first hold stays exactly as it is and remains virtual. The second hold disappears. No boulder uses the hold that disappears. This cannot be undone." on:keydown b-0ycd5wycie>
-+ 350: <p class="hold-action-text" b-0ycd5wycie>
-+ 351: <span class="hold-action-holds" b-0ycd5wycie>
-+ 352: The first hold stays exactly as it is and remains virtual. The second hold disappears.
-- 361: <button class="opt-btn" on:click>
-+ 355: <span b-0ycd5wycie>
-+ 356: No boulder uses the hold that disappears.
-+ 357: </span>
-+ 358: ~
-+ 359: <span class="hold-action-undo" b-0ycd5wycie>
-+ 360: This cannot be undone.
-+ 361: </span>
-+ 362: <span class="hold-action-preview" b-0ycd5wycie>
-+ 363:  On the photo: green stays, red dashed disappears.
-+ 364: </span>
-+ 365: </p>
-+ 366: ~
-+ 367: <div class="hold-action-buttons" b-0ycd5wycie>
-+ 368: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
-+ 369: Confirm join
-+ 370: </button>
-+ 371: ~
-+ 372: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
+- 348: <span class="option-hint">
+- 349:  Keeping 
+- 350: <strong style="color:#33dd66">
+- 351: this hold
+- 352: </strong>
+- 353: . Now tap the duplicate 
+- 354: <strong style="color:#c86dff">
+- 355: virtual
+- 356: </strong>
+- 357:  hold that should disappear. 
++ 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The first hold stays exactly as it is and remains virtual. The second hold disappears. No boulder uses the hold that disappears. This cannot be undone." on:keydown b-0ycd5wycie>
++ 349: <p class="hold-action-text" b-0ycd5wycie>
++ 350: <span class="hold-action-holds" b-0ycd5wycie>
++ 351: The first hold stays exactly as it is and remains virtual. The second hold disappears.
+- 360: <button class="opt-btn" on:click>
++ 354: <span b-0ycd5wycie>
++ 355: No boulder uses the hold that disappears.
++ 356: </span>
++ 357: ~
++ 358: <span class="hold-action-undo" b-0ycd5wycie>
++ 359: This cannot be undone.
++ 360: </span>
++ 361: <span class="hold-action-preview" b-0ycd5wycie>
++ 362:  On the photo: green stays, red dashed disappears.
++ 363: </span>
++ 364: </p>
++ 365: ~
++ 366: <div class="hold-action-buttons" b-0ycd5wycie>
++ 367: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
++ 368: Confirm join
++ 369: </button>
++ 370: ~
++ 371: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
++ 378: </div>
 + 379: </div>
-+ 380: </div>
-- 399: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 412: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 401: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 414: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#ff5566" stroke-width="0.6" stroke-dasharray="0.5 0.35" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 398: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 411: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 400: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 413: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#ff5566" stroke-width="0.6" stroke-dasharray="0.5 0.35" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Confirm join"
 > OnJoinVirtualHolds (00000000-0000-0000-0000-000000000005, 00000000-0000-0000-0000-000000000006)
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-- 349: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The first hold stays exactly as it is and remains virtual. The second hold disappears. No boulder uses the hold that disappears. This cannot be undone." on:keydown b-0ycd5wycie>
-- 350: <p class="hold-action-text" b-0ycd5wycie>
-- 351: <span class="hold-action-holds" b-0ycd5wycie>
-- 352: The first hold stays exactly as it is and remains virtual. The second hold disappears.
-- 353: </span>
-- 354: ~
-- 355: <span b-0ycd5wycie>
-- 356: No boulder uses the hold that disappears.
-- 357: </span>
-- 358: ~
-- 359: <span class="hold-action-undo" b-0ycd5wycie>
-- 360: This cannot be undone.
-- 361: </span>
-- 362: <span class="hold-action-preview" b-0ycd5wycie>
-- 363:  On the photo: green stays, red dashed disappears.
-+ 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-+ 350: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
-- 365: </p>
-- 366: ~
-- 367: <div class="hold-action-buttons" b-0ycd5wycie>
-- 368: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
-- 369: Confirm join
-- 370: </button>
-- 371: ~
-- 372: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
-- 373: Cancel
-- 374: </button>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 348: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="The first hold stays exactly as it is and remains virtual. The second hold disappears. No boulder uses the hold that disappears. This cannot be undone." on:keydown b-0ycd5wycie>
+- 349: <p class="hold-action-text" b-0ycd5wycie>
+- 350: <span class="hold-action-holds" b-0ycd5wycie>
+- 351: The first hold stays exactly as it is and remains virtual. The second hold disappears.
+- 352: </span>
+- 353: ~
+- 354: <span b-0ycd5wycie>
+- 355: No boulder uses the hold that disappears.
+- 356: </span>
+- 357: ~
+- 358: <span class="hold-action-undo" b-0ycd5wycie>
+- 359: This cannot be undone.
+- 360: </span>
+- 361: <span class="hold-action-preview" b-0ycd5wycie>
+- 362:  On the photo: green stays, red dashed disappears.
++ 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 349: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
+- 364: </p>
+- 365: ~
+- 366: <div class="hold-action-buttons" b-0ycd5wycie>
+- 367: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
+- 368: Confirm join
+- 369: </button>
+- 370: ~
+- 371: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
+- 372: Cancel
+- 373: </button>
+- 378: </div>
 - 379: </div>
-- 380: </div>
-- 412: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 387: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 414: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#ff5566" stroke-width="0.6" stroke-dasharray="0.5 0.35" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 389: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 411: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#33dd66" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 386: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 413: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#ff5566" stroke-width="0.6" stroke-dasharray="0.5 0.35" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 388: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Split a hold in two"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 245: <button type="button" class="tb-btn tb-tool is-active" title="Join duplicate virtual holds (J)" on:click>
-+ 245: <button type="button" class="tb-btn tb-tool" title="Join duplicate virtual holds (J)" on:click>
-- 302: <button type="button" class="tb-btn tb-tool" title="Split a hold in two (V)" on:click>
-+ 302: <button type="button" class="tb-btn tb-tool is-active" title="Split a hold in two (V)" on:click>
-- 350: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
-+ 350: Tap the hold to cut in two, then draw a line across it with a finger, pen or the mouse.
-- 358: <div class="photo-viewport bw-cursor-pointer">
-+ 358: <div class="photo-viewport bw-cursor-crosshair">
+- 244: <button type="button" class="tb-btn tb-tool is-active" title="Join duplicate virtual holds (J)" on:click>
++ 244: <button type="button" class="tb-btn tb-tool" title="Join duplicate virtual holds (J)" on:click>
+- 301: <button type="button" class="tb-btn tb-tool" title="Split a hold in two (V)" on:click>
++ 301: <button type="button" class="tb-btn tb-tool is-active" title="Split a hold in two (V)" on:click>
+- 349: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
++ 349: Tap the hold to cut in two, then draw a line across it with a finger, pen or the mouse.
+- 357: <div class="photo-viewport bw-cursor-pointer">
++ 357: <div class="photo-viewport bw-cursor-crosshair">
 ## tap hold
 script: import("/js/hold-split-line.js")
 script: arm({element}, {WallPhotoEditor}, [[48 35] [47.26947 37.01495] [45 38] [42.879 37.01495] [41.79 35] [42.58206 32.98505] [45 32] [47.26947 32.98505]])
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
-- 349: <span class="option-hint hold-action-what" b-0ycd5wycie>
-- 350: Tap the hold to cut in two, then draw a line across it with a finger, pen or the mouse.
-+ 349: <span class="option-hint" b-wd1m2aba2u>
-+ 350: Draw a line across the blue hold: start outside it and end outside it.
-+ 352: ~
-+ 353: <button class="opt-btn" on:click b-wd1m2aba2u>
-+ 354: Cancel
-+ 355: </button>
-- 368: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 372: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#ffffff" stroke-width="0.6" stroke-dasharray="0.8 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 416: <g data-split-layer pointer-events="none">
-+ 417: </g>
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+- 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 349: Tap the hold to cut in two, then draw a line across it with a finger, pen or the mouse.
++ 348: <span class="option-hint" b-wd1m2aba2u>
++ 349: Draw a line across the blue hold: start outside it and end outside it.
++ 351: ~
++ 352: <button class="opt-btn" on:click b-wd1m2aba2u>
++ 353: Cancel
++ 354: </button>
+- 367: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 371: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#ffffff" stroke-width="0.6" stroke-dasharray="0.8 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 415: <g data-split-layer pointer-events="none">
++ 416: </g>
 ## draw the cut
 = drawn
 service: IHoldMergeSplitService.PreviewSplitAsync(00000000-0000-0000-0000-0000000000a0, 00000000-0000-0000-0000-000000000003, [{X=0.45 Y=0.3} {X=0.45 Y=0.4}])
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: import("/js/hold-split-chooser.js")
 script: openBelowRow({element})
-- 349: <span class="option-hint" b-wd1m2aba2u>
-- 350: Draw a line across the blue hold: start outside it and end outside it.
-+ 349: <span class="split-prompt" b-wd1m2aba2u>
-+ 350: <div class="hold-action-confirm is-neutral is-compact" role="group" aria-label="The blue hold becomes two holds: green keeps it and its history, orange is a new hold of the same colour. Its boulder stays on the green part. You can undo it." on:keydown b-0ycd5wycie>
-+ 351: <p class="hold-action-text" b-0ycd5wycie>
-+ 352: <span class="hold-action-holds" b-0ycd5wycie>
-+ 353: The blue hold becomes two holds: green keeps it and its history, orange is a new hold of the same colour.
-- 353: <button class="opt-btn" on:click b-wd1m2aba2u>
-+ 356: <span b-0ycd5wycie>
-+ 357: Its boulder stays on the green part.
-+ 358: </span>
-+ 359: ~
-+ 360: <span class="hold-action-undo" b-0ycd5wycie>
-+ 361: You can undo it.
-+ 362: </span>
-+ 363: </p>
-+ 364: ~
-+ 365: <div class="hold-action-buttons" b-0ycd5wycie>
-+ 366: <button type="button" class="opt-btn active" on:click b-0ycd5wycie>
-+ 367: Split
-+ 368: </button>
-+ 369: ~
-+ 370: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
-+ 375: </span>
-+ 376: <button type="button" class="opt-btn" on:click aria-expanded="true" b-wd1m2aba2u>
-+ 377: Parts per boulder (0 orange)
-+ 378: </button>
-+ 379: <div class="split-chooser" popover="manual" role="group" aria-label="Which part each boulder and the panel links use" b-wd1m2aba2u>
-+ 380: <p class="split-question" id="split-q-{id 2}" b-wd1m2aba2u>
-+ 381: Which part does each boulder use?
-+ 382: </p>
-+ 383: ~
-+ 384: <div class="split-choices" b-wd1m2aba2u>
-+ 385: <button type="button" class="split-boulder is-large" aria-pressed="false" title="Uses the green part. Tap for the orange part." on:click b-wd1m2aba2u>
-+ 386: <span class="split-dot" aria-hidden="true" b-wd1m2aba2u>
-+ 387: </span>
-+ 388: ~
-+ 389: <span class="split-name" b-wd1m2aba2u>
-+ 390: Morning Light
-+ 391: </span>
-+ 392: ~
-+ 393: <span class="split-part" b-wd1m2aba2u>
-+ 394: green
-+ 395: </span>
-+ 396: </button>
-+ 398: <p class="split-question split-links-question" b-wd1m2aba2u>
-+ 399:  The hold is linked to 1 hold on a neighbouring photo. Which part is that hold? 
-+ 400: </p>
-+ 401: ~
-+ 402: <div class="split-choices" b-wd1m2aba2u>
-+ 403: <button type="button" class="split-boulder is-large" aria-pressed="false" title="Tap for the other part" on:click b-wd1m2aba2u>
-+ 404: <span class="split-dot" aria-hidden="true" b-wd1m2aba2u>
-+ 405: </span>
-+ 406: ~
-+ 407: <span class="split-name" b-wd1m2aba2u>
-+ 408: Panel links
-+ 409: </span>
-+ 410: ~
-+ 411: <span class="split-part" b-wd1m2aba2u>
-+ 412: green, like most boulders
-+ 413: </span>
-+ 414: </button>
-+ 416: <div class="split-chooser-actions" b-wd1m2aba2u>
-+ 417: <button type="button" class="split-done" on:click b-wd1m2aba2u>
-+ 418: Done
-+ 419: </button>
+- 348: <span class="option-hint" b-wd1m2aba2u>
+- 349: Draw a line across the blue hold: start outside it and end outside it.
++ 348: <span class="split-prompt" b-wd1m2aba2u>
++ 349: <div class="hold-action-confirm is-neutral is-compact" role="group" aria-label="The blue hold becomes two holds: green keeps it and its history, orange is a new hold of the same colour. Its boulder stays on the green part. You can undo it." on:keydown b-0ycd5wycie>
++ 350: <p class="hold-action-text" b-0ycd5wycie>
++ 351: <span class="hold-action-holds" b-0ycd5wycie>
++ 352: The blue hold becomes two holds: green keeps it and its history, orange is a new hold of the same colour.
+- 352: <button class="opt-btn" on:click b-wd1m2aba2u>
++ 355: <span b-0ycd5wycie>
++ 356: Its boulder stays on the green part.
++ 357: </span>
++ 358: ~
++ 359: <span class="hold-action-undo" b-0ycd5wycie>
++ 360: You can undo it.
++ 361: </span>
++ 362: </p>
++ 363: ~
++ 364: <div class="hold-action-buttons" b-0ycd5wycie>
++ 365: <button type="button" class="opt-btn active" on:click b-0ycd5wycie>
++ 366: Split
++ 367: </button>
++ 368: ~
++ 369: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
++ 374: </span>
++ 375: <button type="button" class="opt-btn" on:click aria-expanded="true" b-wd1m2aba2u>
++ 376: Parts per boulder (0 orange)
++ 377: </button>
++ 378: <div class="split-chooser" popover="manual" role="group" aria-label="Which part each boulder and the panel links use" b-wd1m2aba2u>
++ 379: <p class="split-question" id="split-q-{id 2}" b-wd1m2aba2u>
++ 380: Which part does each boulder use?
++ 381: </p>
++ 382: ~
++ 383: <div class="split-choices" b-wd1m2aba2u>
++ 384: <button type="button" class="split-boulder is-large" aria-pressed="false" title="Uses the green part. Tap for the orange part." on:click b-wd1m2aba2u>
++ 385: <span class="split-dot" aria-hidden="true" b-wd1m2aba2u>
++ 386: </span>
++ 387: ~
++ 388: <span class="split-name" b-wd1m2aba2u>
++ 389: Morning Light
++ 390: </span>
++ 391: ~
++ 392: <span class="split-part" b-wd1m2aba2u>
++ 393: green
++ 394: </span>
++ 395: </button>
++ 397: <p class="split-question split-links-question" b-wd1m2aba2u>
++ 398:  The hold is linked to 1 hold on a neighbouring photo. Which part is that hold? 
++ 399: </p>
++ 400: ~
++ 401: <div class="split-choices" b-wd1m2aba2u>
++ 402: <button type="button" class="split-boulder is-large" aria-pressed="false" title="Tap for the other part" on:click b-wd1m2aba2u>
++ 403: <span class="split-dot" aria-hidden="true" b-wd1m2aba2u>
++ 404: </span>
++ 405: ~
++ 406: <span class="split-name" b-wd1m2aba2u>
++ 407: Panel links
++ 408: </span>
++ 409: ~
++ 410: <span class="split-part" b-wd1m2aba2u>
++ 411: green, like most boulders
++ 412: </span>
++ 413: </button>
++ 415: <div class="split-chooser-actions" b-wd1m2aba2u>
++ 416: <button type="button" class="split-done" on:click b-wd1m2aba2u>
++ 417: Done
++ 418: </button>
++ 419: </div>
 + 420: </div>
 + 421: </div>
 + 422: </div>
 + 423: </div>
 + 424: </div>
-+ 425: </div>
-+ 484: <path d="M40 30 L50 30 L50 40 L40 40 Z " fill="none" fill-rule="evenodd" stroke="#33dd66" stroke-width="2.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none" data-hold-tool="split-larger">
-+ 485: </path>
-+ 487: <path d="M50 30 L60 30 L60 40 L50 40 Z " fill="none" fill-rule="evenodd" stroke="#ff9933" stroke-width="2.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none" data-hold-tool="split-smaller">
-+ 488: </path>
-+ 489: ~
++ 483: <path d="M40 30 L50 30 L50 40 L40 40 Z " fill="none" fill-rule="evenodd" stroke="#33dd66" stroke-width="2.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none" data-hold-tool="split-larger">
++ 484: </path>
++ 486: <path d="M50 30 L60 30 L60 40 L50 40 Z " fill="none" fill-rule="evenodd" stroke="#ff9933" stroke-width="2.5" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none" data-hold-tool="split-smaller">
++ 487: </path>
++ 488: ~
