@@ -68,7 +68,7 @@ result. With it on, such a wall gets a **create job** (`mode: "create"`): the jo
 wall's first model from the scan. A create job is a `process-scan` job, but it is offered only to a runner that also
 advertises `process-scan-create`; a runner from before create jobs (only `process-scan`) never gets one, and still takes
 update jobs. The queue knows a create job by its empty model id. A create job's result becomes the wall's **proposed**
-model, which a person confirms before anything else is imported (below, "A wall's first model from a scan").
+model, which a person confirms before anything else is imported unless it is clear (below, "A wall's first model from a scan").
 
 ## Scan states
 
@@ -82,7 +82,7 @@ Stored on the scan's capture (`WallCaptureStatus`), with a line of text in its `
 | 14 | Importing | A result was accepted; the update is being prepared |
 | 15 | Imported | The update review is open on the wall (`/walls/{wallId}/update`); a new wall's first scan goes live without it |
 | 16 | Processing failed | `Stage` says why; the scan (and a result that passed the check) is kept; Retry starts again |
-| 17 | Model proposed | A create job's model waits as the wall's proposed model; confirm or discard it |
+| 17 | Model proposed | A create job's model that needs a person waits as the wall's proposed model; confirm or discard it |
 
 Received, queued, processing and importing scans, and a scan whose proposed model waits, count against the wall's limit
 of waiting scans (`MaxWaitingPerWall`); imported and failed ones do not. While a proposal waits, no other scan of the wall
@@ -299,7 +299,20 @@ A create job's result on a wall that still has no active model is not imported a
 geometry by the same validator as an upload, `world.frameSource` `features`, no markers, and a well-formed scan report
 (`quality.scan`: `unsure` pieces each with a facet whose id is new, and `edges` naming a kept facet, two-number ends, a
 `kind` of `fold`, `plainSurface`, `depthJump` or `coverageEnd`, and `sure`). A model that fails is refused like any bad
-result (the result is dropped). Otherwise it is stored as an inactive model with `Source` `scan job <jobId>`, and the scan
+result (the result is dropped).
+
+**A clear model of a new wall goes on by itself.** The model becomes the wall's active one, with the measured angle and a segment
+per surface, and the import goes on in the same run, when the report shows that nothing is in doubt: `unsure`, `edges`, `leftOut`
+and `quality.checks.warnings` are there as lists and every kept surface has an edge; no unsure piece; less than 0.3 m of any
+surface's edge is where the scan stops; nothing of 0.5 m² or more was left out except the floor, a mat, an underside or a plain
+surface at the wall's edge; no warnings; the main surface's angle is known and rounds into 0 to 90. A surface too many can be taken
+away later, a missing one cannot be added, so whatever may be missing asks. A person is also asked when the wall has a photo, a
+hold, a boulder or a segment, another update is open, who started the processing does not administer the wall, a person was asked
+about a model of this scan before, the wall was started again from this scan, or what starting again needs could not be written down.
+The wall's page then tells its admins the measured angle, what plain surface was left out and which surface's angle did not fit, with
+the way to start again, until the holds are checked.
+
+Anything else asks a person: the model is stored as an inactive model with `Source` `scan job <jobId>`, and the scan
 goes to Model proposed. The result stays with the job.
 
 A person who may process the wall's scans then reads the proposal and either:

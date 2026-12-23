@@ -11,6 +11,19 @@
             {
                 <strong>@LookOverCopy.UncheckedHeadline(holds)</strong>
                 <span class="hint">@(state.CanLookOver ? LookOverCopy.UncheckedHint(state.OpenFindings) : "They come from the wall's 3D scan. Some may not be real holds.")</span>
+                @if (ShownModel is { } model)
+                {
+                    <span class="hint">@LookOverCopy.UncheckedModelHint(model)</span>
+                    <details class="hint lookover-banner-model">
+                        <summary>More about the model</summary>
+                        <ul>
+                            @foreach (var fact in LookOverCopy.UncheckedModelFacts(model, StartAgainOffered))
+                            {
+                                <li>@fact</li>
+                            }
+                        </ul>
+                    </details>
+                }
             }
             else if (state.CanLookOver)
             {
@@ -38,6 +51,10 @@
                 {
                     <a class="btn-secondary" href="/walls/@WallId/look-over">Look over the wall</a>
                 }
+                @if (StartAgainOffered)
+                {
+                    <button type="button" class="btn-secondary" @onclick="OnStartAgain">Start this wall again</button>
+                }
             </div>
         }
         else if (state.CanLookOver)
@@ -63,6 +80,15 @@
     /// <summary>Opens the wall's hold editor; without it the button is not shown.</summary>
     [Parameter]
     public EventCallback OnCheckHolds { get; set; }
+
+    /// <summary>Leads to "Start this wall again" in the settings, which asks before it does anything; without it the button is not shown.</summary>
+    [Parameter]
+    public EventCallback OnStartAgain { get; set; }
+
+    /// <summary>Left out while the holds are being edited (there is no "Check the holds" then): on a phone it would push the photo off the screen.</summary>
+    private WallUncheckedModel? ShownModel => OnCheckHolds.HasDelegate ? state?.UncheckedModel : null;
+
+    private bool StartAgainOffered => state?.UncheckedModel is { CanStartAgain: true } && OnStartAgain.HasDelegate;
 
     [Inject]
     private IWallLookOverService LookOver { get; set; } = default!;
@@ -109,6 +135,7 @@
         catch (UserFacingException ex)
         {
             error = ex.Message;
+            await ReadAgainAsync();
         }
         catch (Exception ex)
         {
@@ -118,6 +145,19 @@
         finally
         {
             busy = false;
+        }
+    }
+
+    /// <summary>After a refusal the numbers shown are the old ones: what refused it is usually a question that came up meanwhile.</summary>
+    private async Task ReadAgainAsync()
+    {
+        try
+        {
+            state = await LookOver.GetStateAsync(WallId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the look-over of wall {WallId} again", WallId);
         }
     }
 }

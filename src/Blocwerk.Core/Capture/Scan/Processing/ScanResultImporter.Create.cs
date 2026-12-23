@@ -51,47 +51,58 @@ public sealed partial class ScanResultImporter
     }
 
     /// <summary>
-    /// Stages the model in the unpacked <paramref name="folder"/> as the wall's proposed model, replacing any inactive model an
-    /// earlier job of this scan proposed. It is saved together with the scan's state (<see cref="ProposedAsync"/>), so a crash
-    /// in between leaves no orphan model.
+    /// Stages the scan's model as the wall's proposed model, replacing any inactive model an earlier job of this scan
+    /// proposed. It is saved together with the scan's state (<see cref="ProposedAsync"/>), so a crash in between leaves no
+    /// orphan model.
     /// </summary>
-    private static async Task ProposeAsync(BlocwerkDbContext db, GpuJob job, string folder, Guid requestedBy, CancellationToken ct)
+    private static async Task ProposeAsync(BlocwerkDbContext db, GpuJob job, ScanCreatedModel made, Guid requestedBy, CancellationToken ct)
     {
-        var made = ScanCreatedModel.Read(folder);
-        var source = ProposalSource(job.Id);
-        var scanSources = (await db.GpuJobs.IgnoreQueryFilters().Where(j => j.CaptureId == job.CaptureId).Select(j => j.Id).ToListAsync(ct))
-            .Select(ProposalSource).ToList();
-        db.WallGeometryModels.RemoveRange(await db.WallGeometryModels.IgnoreQueryFilters()
-            .Where(m => m.WallId == job.WallId && scanSources.Contains(m.Source) && !m.IsActive).ToListAsync(ct));
+        db.WallGeometryModels.RemoveRange(await EarlierProposalsAsync(db, job, ct));
+        db.WallGeometryModels.Add(NewModel(job, made, requestedBy, "proposed as the wall's first model"));
+    }
+
+    private static async Task<List<WallGeometryModel>> EarlierProposalsAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
+    {
+        var scanSources = (await ScanJobIdsAsync(db, job, ct)).Select(ProposalSource).ToList();
+        return await db.WallGeometryModels.IgnoreQueryFilters()
+            .Where(m => m.WallId == job.WallId && scanSources.Contains(m.Source) && !m.IsActive).ToListAsync(ct);
+    }
+
+    private static Task<List<Guid>> ScanJobIdsAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct) =>
+        db.GpuJobs.IgnoreQueryFilters().Where(j => j.CaptureId == job.CaptureId).Select(j => j.Id).ToListAsync(ct);
+
+    private static WallGeometryModel NewModel(GpuJob job, ScanCreatedModel made, Guid requestedBy, string note)
+    {
         var (width, height) = ScanModelEdits.Size(made.Document.Segments.SelectMany(s => s.Facets).Select(ScanModelEdits.Front));
-        db.WallGeometryModels.Add(new WallGeometryModel
+        return new WallGeometryModel
         {
             WallId = job.WallId,
             Json = made.Json,
             SchemaVersion = made.Document.Version,
-            Source = source,
+            Source = ProposalSource(job.Id),
             CreatedByUserId = requestedBy,
             IsActive = false,
             FrameSource = WallGeometryFrameSource.Features,
             WidthMm = width > 0 ? width : null,
             HeightMm = height > 0 ? height : null,
-            Notes = $"Made from scan {job.CaptureId}; proposed as the wall's first model.",
-        });
+            Notes = $"Made from scan {job.CaptureId}; {note}.",
+        };
     }
 
-    private async Task<ScanImportOutcome> ProposedAsync(BlocwerkDbContext db, WallCapture capture, GpuJob job, bool alreadyProposed)
+    private async Task<ScanImportOutcome> ProposedAsync(BlocwerkDbContext db, WallCapture capture, GpuJob job, bool alreadyProposed, IReadOnlyList<ScanAskReason> asks)
     {
         capture.Status = WallCaptureStatus.ModelProposed;
         capture.Stage = ProposedStage;
         job.Error = null;
         await db.SaveChangesAsync(CancellationToken.None);
-        logger.LogInformation("Scan {ScanId}: job {JobId} proposed the wall's first 3D model", capture.Id, job.Id);
+        logger.LogInformation("Scan {ScanId}: job {JobId} proposed the wall's first 3D model, a person is asked: {Reasons}", capture.Id, job.Id, string.Join(", ", asks));
+        KeepAsked(capture.Id, job.Id, asks);
 
         // Best-effort and after the save (the push service never throws). Once per proposal: a re-import of a scan already waiting
         // for its confirm, or one retried after a failed or cancelled import, does not tell the admins again.
         if (push is not null && !alreadyProposed && !jobFiles.ProposalNotified(capture.Id, job.Id))
         {
-            await push.NotifyWallModelProposedAsync(job.WallId);
+            await push.NotifyWallModelProposedAsync(job.WallId, KindOf(asks));
             try
             {
                 jobFiles.RecordProposalNotified(capture.Id, job.Id);
@@ -104,5 +115,18 @@ public sealed partial class ScanResultImporter
         }
 
         return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
+    }
+
+    private void KeepAsked(Guid scanId, Guid jobId, IReadOnlyList<ScanAskReason> asks)
+    {
+        try
+        {
+            jobFiles.RecordAsked(scanId, jobId, asks);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The proposal waits for a person either way; discarding it writes the mark, or fails.
+            logger.LogWarning(ex, "Scan {ScanId}: could not record why a person is asked about job {JobId}'s model", scanId, jobId);
+        }
     }
 }
