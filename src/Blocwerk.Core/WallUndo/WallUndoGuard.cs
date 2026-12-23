@@ -58,10 +58,14 @@ internal static class WallUndoGuard
             throw new UserFacingException(OtherUpdateMessage);
         }
 
-        if (await db.WallCaptures.AnyAsync(c => c.WallId == wallId && Working.Contains(c.Status), ct)
-            || await CaptureRedoMarks.AnyOnWallAsync(db, wallId, ct))
+        if (await CaptureAtWorkAsync(db, wallId, ct))
         {
             throw new UserFacingException(CaptureMessage);
         }
     }
+
+    /// <summary>Whether a photo capture is being processed or rendered again: it can still put a 3D model on the wall.</summary>
+    public static async Task<bool> CaptureAtWorkAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        await db.WallCaptures.AnyAsync(c => c.WallId == wallId && Working.Contains(c.Status), ct)
+        || await CaptureRedoMarks.AnyOnWallAsync(db, wallId, ct);
 }

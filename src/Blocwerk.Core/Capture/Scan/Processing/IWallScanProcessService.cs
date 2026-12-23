@@ -56,4 +56,16 @@ public interface IWallScanProcessService
 
     /// <summary>Discards the scan's proposed model; the wall stays without one and the scan fails with its result kept.</summary>
     Task DiscardProposalAsync(Guid wallId, Guid scanId, CancellationToken ct);
+
+    /// <summary>
+    /// What starting the wall again would take back; null when it is not offered: no first scan made the wall, it was updated since,
+    /// or somebody set a boulder. Anything else in the way comes as <see cref="ScanStartAgain.Stopped"/>.
+    /// </summary>
+    Task<ScanStartAgain?> GetStartAgainAsync(Guid wallId, CancellationToken ct);
+
+    /// <summary>
+    /// Takes back what the first scan gave the wall (model, segments, panels, holds, angle) and nothing else; the scan can be
+    /// tried again. 409 with the reason when something that is not the scan's would be lost, or work is under way.
+    /// </summary>
+    Task StartAgainAsync(Guid wallId, Guid scanId, CancellationToken ct);
 }
