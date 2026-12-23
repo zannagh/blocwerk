@@ -230,6 +230,12 @@
       "AppleLinkRequest": {
         "description": "Body of `POST /api/v1/me/apple`.",
         "properties": {
+          "authorizationCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "identityToken": {
             "type": [
               "null",

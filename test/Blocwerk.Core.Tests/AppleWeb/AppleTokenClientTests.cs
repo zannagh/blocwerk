@@ -18,7 +18,7 @@ public class AppleTokenClientTests
         var stub = StubAppleHandler.WithIdToken("the.id.token");
         var client = Client(stub, out _);
 
-        var given = await client.ExchangeAsync("code-1", "https://blocwerk.test/oauth-callback/apple");
+        var given = await client.ExchangeAsync("code-1", AppleWebTestKeys.ServicesId, "https://blocwerk.test/oauth-callback/apple");
 
         Assert.Equal(("the.id.token", "r"), (given?.IdToken, given?.RefreshToken));
         Assert.Equal("https://apple.test/auth/token", stub.Urls.Single()!.ToString());
@@ -31,14 +31,27 @@ public class AppleTokenClientTests
     }
 
     [Fact]
+    public async Task ACodeFromTheApp_IsTradedAsTheApp_WithoutARedirectUri()
+    {
+        var stub = StubAppleHandler.WithIdToken("the.id.token");
+
+        await Client(stub, out _).ExchangeAsync("code-1", "app.example.ios", redirectUri: null);
+
+        var form = stub.Forms.Single();
+        Assert.Equal("app.example.ios", form["client_id"]);
+        Assert.Equal("app.example.ios", new JsonWebToken(form["client_secret"]).Subject);
+        Assert.False(form.ContainsKey("redirect_uri"));
+    }
+
+    [Fact]
     public async Task ARefusedOrMalformedAnswer_GivesNoToken()
     {
         Assert.Null(await Client(new StubAppleHandler(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}"""), out _)
-            .ExchangeAsync("code", "https://blocwerk.test/oauth-callback/apple"));
+            .ExchangeAsync("code", AppleWebTestKeys.ServicesId, "https://blocwerk.test/oauth-callback/apple"));
         Assert.Null(await Client(new StubAppleHandler(HttpStatusCode.OK, "not json"), out _)
-            .ExchangeAsync("code", "https://blocwerk.test/oauth-callback/apple"));
+            .ExchangeAsync("code", AppleWebTestKeys.ServicesId, "https://blocwerk.test/oauth-callback/apple"));
         Assert.Null(await Client(new StubAppleHandler(HttpStatusCode.OK, "{}"), out _)
-            .ExchangeAsync("code", "https://blocwerk.test/oauth-callback/apple"));
+            .ExchangeAsync("code", AppleWebTestKeys.ServicesId, "https://blocwerk.test/oauth-callback/apple"));
     }
 
     [Fact]
@@ -61,7 +74,7 @@ public class AppleTokenClientTests
         var settings = AppleWebTestKeys.Settings(string.Empty);
         var client = new AppleTokenClient(Factory(stub), settings, new AppleClientSecret(settings), NullLogger<AppleTokenClient>.Instance);
 
-        Assert.Null(await client.ExchangeAsync("code", "https://blocwerk.test/oauth-callback/apple"));
+        Assert.Null(await client.ExchangeAsync("code", AppleWebTestKeys.ServicesId, "https://blocwerk.test/oauth-callback/apple"));
         Assert.False(await client.RevokeAsync("refresh-1", AppleWebTestKeys.ServicesId));
         Assert.Empty(stub.Forms);
     }

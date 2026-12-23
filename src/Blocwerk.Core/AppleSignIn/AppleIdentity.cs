@@ -3,5 +3,7 @@
 
 namespace Blocwerk.Core.AppleSignIn;
 
-/// <summary>A verified Apple identity token's subject: Apple's stable user id for this team.</summary>
-public sealed record AppleIdentity(string Subject);
+/// <summary>What a verified Apple identity token says.</summary>
+/// <param name="Subject">Apple's stable user id for this team.</param>
+/// <param name="Audience">The client the token was issued to: the app's bundle id, or the website's Services ID.</param>
+public sealed record AppleIdentity(string Subject, string Audience);
