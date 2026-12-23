@@ -1,3 +1,4 @@
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Refresh;
@@ -135,14 +136,19 @@ public sealed partial class PushNotificationService
                 NotificationType.WallUpdateReady);
         });
 
-    public Task NotifyWallModelProposedAsync(Guid wallId) =>
+    public Task NotifyWallModelProposedAsync(Guid wallId, ScanAskKind ask = default) =>
         GuardAsync(nameof(NotifyWallModelProposedAsync), async db =>
         {
             var wallName = await WallNameAsync(db, wallId);
             var admins = await WallAdminIdsAsync(db, wallId);
             var payload = new PushPayload(
                 Title: wallName,
-                Body: $"The 3D model of {wallName} is ready. Check it and confirm it in the app.",
+                Body: ask switch
+                {
+                    ScanAskKind.Choose => $"Some parts of the scan of {wallName} are unclear. Choose in the app what belongs to the wall.",
+                    ScanAskKind.Check => $"The scan of {wallName} may not show all of the wall. Check its 3D model in the app, or scan again.",
+                    _ => $"The 3D model of {wallName} is ready. Check it and confirm it in the app.",
+                },
                 Url: $"/walls/{wallId}",
                 Tag: $"wall-model-proposed-{wallId}");
 

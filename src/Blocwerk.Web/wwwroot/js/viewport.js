@@ -571,12 +571,36 @@ window.bwViewport = (function () {
             }
 
             this.setupScroll(viewport, null);
+            this.fitNextPanel(viewport);
             if (dotnet) {
                 this.attachSwipe(viewport, dotnet);
             }
 
             viewport.setAttribute('data-bw-swipe-left', canLeft ? 'true' : 'false');
             viewport.setAttribute('data-bw-swipe-right', canRight ? 'true' : 'false');
+        },
+
+        /**
+         * Another panel's photo starts at fit: its element is reused, so the zoom of the one before would carry over. Done
+         * here as soon as the photo changes, not by a call from the server: on a slow connection that came seconds later
+         * and threw away a zoom somebody had made on the new photo meanwhile. data-bw-panel-place is the panel's
+         * place on the wall, so a panel photographed anew keeps the zoom. Fit shows the whole photo because this viewer
+         * calls fitBox without a frame; a framed photo is wider than its box at fit and would have to be centred.
+         */
+        fitNextPanel: function (viewport) {
+            if (viewport._bwPanelWatch) {
+                return;
+            }
+
+            let shown = viewport.dataset.bwPanelPlace;
+            viewport._bwPanelWatch = new MutationObserver(function () {
+                const m = modelOf(viewport);
+                if (m && viewport.dataset.bwPanelPlace !== shown) {
+                    shown = viewport.dataset.bwPanelPlace;
+                    m.resetToFit();
+                }
+            });
+            viewport._bwPanelWatch.observe(viewport, { attributes: true, attributeFilter: ['data-bw-panel-place'] });
         },
 
         detachSwipe: function (viewport) {

@@ -36,6 +36,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>scanLive-chromium</b> and <b>scanLive-webkit</b>: the same, live by itself with holds nobody has checked (<see cref="SeedScanLine.AddUncheckedScan"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
+/// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
 /// </list>
 /// Besides the walls there is Hugo's gym with its sections, where Finn climbs (<see cref="SeedGym"/>).
@@ -177,6 +178,9 @@ internal sealed class SeedWalls
         var finn = AddUser("finn@browser.test", "Finn");
         var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id, AddUser("nele@browser.test", "Nele"));
         var emptyGyms = SeedGym.AddEmpty(db, hugo.Id);
+        var kit = AddUser("kit@browser.test", "Kit");
+        var pinMembers = Enumerable.Range(0, SeedTabletPin.Members).Select(i => AddUser($"pin{i}@browser.test", $"Pin climber {i}")).ToList();
+        var tablet = SeedTabletPin.Add(db, AddWall("Tablet", kit, panels: 1, seed: 170).Wall.Id, pinMembers);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -214,6 +218,7 @@ internal sealed class SeedWalls
                 ["pam"] = new(pam.Id, pam.DisplayName),
                 ["hugo"] = new(hugo.Id, hugo.DisplayName),
                 ["finn"] = new(finn.Id, finn.DisplayName),
+                ["kit"] = new(kit.Id, kit.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
@@ -253,7 +258,8 @@ internal sealed class SeedWalls
             multiPanel,
             expiredVisitToken,
             gym,
-            emptyGyms);
+            emptyGyms,
+            tablet);
     }
 
     // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this
@@ -380,7 +386,7 @@ internal sealed class SeedWalls
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
     SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym,
-    Dictionary<string, Guid> EmptyGyms);
+    Dictionary<string, Guid> EmptyGyms, SeededTablet Tablet);
 
 internal sealed record SeededUser(Guid Id, string Name);
 

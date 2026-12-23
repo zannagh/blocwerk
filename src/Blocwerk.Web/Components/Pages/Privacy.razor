@@ -6,7 +6,7 @@
 <div class="legal-page">
     <h1>Privacy Policy</h1>
 
-    <p>Last updated: 22 December 2026</p>
+    <p>Last updated: 23 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -30,7 +30,7 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report, a block or a suggested gym. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, a note to your old address when you change it, a note when something happens to your two-factor, and messages to the operator about a content report, a block or a suggested gym. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
         and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
         gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
     </p>
@@ -61,6 +61,16 @@
         <li>
             <strong>A two-factor (TOTP) secret</strong>, if you enable an authenticator app. It is
             encrypted at rest and is never displayed again after enrolment.
+        </li>
+        <li>
+            <strong>Recovery codes</strong> for two-factor, ten at a time. We show them once and store only a hash of
+            each. A code is deleted when you use it, and all of them when you make new ones, switch two-factor off or
+            delete your account.
+        </li>
+        <li>
+            <strong>What last happened to your two-factor, and when</strong>: a recovery code was used, new ones were
+            made, or two-factor was switched on or off. We keep only the latest. We show it to you for 30 days and tell
+            you by e-mail if your address is confirmed, so you notice when it was somebody else. This is a security measure (Art. 6(1)(f) GDPR).
         </li>
         <li>
             <strong>A failed-attempt counter and lockout time</strong>, so that repeated wrong
@@ -139,12 +149,15 @@
         in Apple Health itself are never changed or deleted by this server.
     </p>
     <p>
-        If you also switch on <em>Save to Health</em> in the app, your iPhone saves climbing sessions you
-        ended on it to Apple Health as indoor climbing workouts, with their start, end, time zone and your
-        effort rating, but only when no other workout covers them. To check that, the app reads workouts of
-        every kind in Apple Health on your phone; nothing about them is sent to this server. This happens on
-        your phone only: this server receives nothing new and never writes to Apple Health. Workouts the app
-        saved stay in Apple Health when you switch it off; <em>Remove Blocwerk workouts from Health</em> in
+        If you switch on <em>Save to Health</em> in the app, which is a switch of its own, the app saves climbing sessions you
+        ended on that iPhone or iPad, or added there afterwards, to Apple Health as indoor climbing workouts, with their start, end, time zone, your
+        effort rating, an estimate of the energy used and a mark by which the app knows them again, but only when no
+        climbing workout from a Watch or another app shares any time with them. For the estimate the app uses the number of
+        attempts and your newest body weight from Apple Health; without one, the weight you typed in the app, or 70 kg. The
+        weight, the estimate and the number of attempts you enter for it are never sent to this server. To check for other
+        workouts, the app reads workouts of every kind in Apple Health on your phone; nothing from this check is sent to this
+        server. This happens on your phone only: this server is sent no Health data for it and never writes to Apple Health.
+        Workouts the app saved stay in Apple Health when you switch it off; <em>Remove Blocwerk workouts from Health</em> in
         the app, or Apple Health itself, deletes them. The legal basis is the same explicit consent.
     </p>
     <p>
@@ -504,8 +517,9 @@
 
     <h2>Sending e-mail</h2>
     <p>
-        Verification, sign-up and password-reset codes, and a note to your old address when you change it, are sent through an SMTP server configured by
-        the operator: @BlocwerkContact.Email via ionos. Your address and the message are processed by that
+        Verification, sign-up and password-reset codes, a note to your old address when you change it, and a note to your
+        confirmed address when two-factor is switched on or off, when a recovery code is used to sign in and when new ones
+        are made, are sent through an SMTP server configured by the operator: @BlocwerkContact.Email via ionos. Your address and the message are processed by that
         provider in the course of delivery.
     </p>
     <p>
@@ -548,13 +562,39 @@
         <li><strong><code>bw-storage-probe-marker</code></strong> &mdash; only set by the storage diagnostics page, to test whether the browser keeps cookies; 400 days</li>
     </ul>
     <p>
-        Your browser additionally keeps, on your device only and never sent to us: theme and layout
-        preferences, the boulder focus setting, the collapsed state of the navigation bar,
-        the app-install prompt state, copies of your walls' photos (and, unless you turn it off, their
-        3D data) with a list of what is stored, which you can clear under Profile &rarr; Account &rarr;
-        Offline storage, and &mdash; when you are offline &mdash; an IndexedDB queue of
-        actions (logged attempts, comments, boulders) waiting to be sent when you reconnect.
+        Your browser additionally keeps, on your device only and not sent to us, except where it says so here or to ask what is new:
     </p>
+    <ul>
+        <li>
+            <strong>Settings</strong> &mdash; theme and layout, the boulder focus, the navigation bar, how you view holds and 3D,
+            and the hints and questions you closed (such as installing the app or notifications)
+        </li>
+        <li>
+            <strong>Copies of your walls</strong> &mdash; photos, holds, boulders, comments with their authors' names, your own
+            attempts, favourites and projects and, unless you turn it off, 3D data, with a list of what is stored. They go when
+            you sign out, or 7 days after your sign-in expired; you can clear them under Profile &rarr; Account &rarr; Offline
+            storage, which removes nothing else from this list; they download again the next time you open Blocwerk. A kiosk tablet keeps its wall, without anybody's own marks
+        </li>
+        <li>
+            <strong>Unsaved edits</strong> &mdash; what you entered for a boulder or a new wall (not its photo), if the page is
+            closed, hidden or updated before you save. When you open the edit again, it goes back into the form through our
+            server. The copy goes when you open the edit again, save, discard or leave it, when you sign out, when a page opens
+            after your sign-in expired or for somebody else, and otherwise after 7 days (2 minutes on a kiosk tablet with nobody
+            picked)
+        </li>
+        <li>
+            <strong>Actions waiting to be sent</strong> &mdash; attempts, comments, ratings, favourites, projects and boulders
+            you entered without a connection. They are sent to us when you are connected and signed in again. If that is more
+            than 7 days later, they are dropped instead. Signing out does not remove them: until you sign in here again, they
+            stay on this device. If one could not be sent, a message about it stays until you dismiss it, sign out or somebody
+            else signs in
+        </li>
+        <li>
+            <strong>Technical notes</strong> &mdash; the app's own files, which account the copies belong to, how much 3D detail
+            this device manages, where you had scrolled to and when a page last reloaded itself
+        </li>
+        <li><strong>Test data</strong> &mdash; only from the storage diagnostics page, which sends its results to our server log</li>
+    </ul>
 
     <h2>Server logs and metrics</h2>
     <p>
@@ -590,7 +630,7 @@
     <p><strong>Deleting your account permanently erases:</strong></p>
     <ul>
         <li>Your name, chosen display name, e-mail address and avatar image</li>
-        <li>Your password, your two-factor secret and every linked GitHub / Google / Microsoft / Apple login</li>
+        <li>Your password, your two-factor secret, your recovery codes and every linked GitHub / Google / Microsoft / Apple login</li>
         <li>
             Your sign-in tokens and your account's pending verification codes, and your personal
             API keys. Any session still open elsewhere &mdash; another browser, another device

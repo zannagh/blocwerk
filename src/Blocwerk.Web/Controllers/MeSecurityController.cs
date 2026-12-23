@@ -3,6 +3,7 @@
 
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
+using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -31,10 +32,12 @@ public sealed class MeSecurityController : ControllerBase
     public const string ManagePath = "/profile?tab=account";
 
     private readonly ICurrentUserService currentUser;
+    private readonly RecoveryCodeService recoveryCodes;
 
-    public MeSecurityController(ICurrentUserService currentUser)
+    public MeSecurityController(ICurrentUserService currentUser, RecoveryCodeService recoveryCodes)
     {
         this.currentUser = currentUser;
+        this.recoveryCodes = recoveryCodes;
     }
 
     /// <summary>The account's security set-up.</summary>
@@ -51,6 +54,7 @@ public sealed class MeSecurityController : ControllerBase
                 !string.IsNullOrEmpty(user.PasswordHash),
                 user.LoginUsername,
                 user.TotpEnabled,
+                await recoveryCodes.CountAsync(),
                 providers.Order(StringComparer.Ordinal).ToList(),
                 ManagePath));
         }

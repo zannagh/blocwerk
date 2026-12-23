@@ -1,5 +1,9 @@
 .grade-pad-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .grade-pad-title { font-weight: 600; color: var(--text-heading); }
+.grade-pad-title.waits { display: grid; }
+.grade-pad-ready, .grade-pad-connecting { grid-area: 1 / 1; }
+.grade-pad-ready { animation: off-hides 0.5s step-end forwards; }
+.grade-pad-connecting { animation: off-shows 0.5s step-end forwards; }
 .grade-pad-scale { display: flex; flex: 0 0 auto; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .grade-pad-scale button {
     min-width: 48px; min-height: 40px; padding: 0 12px; border: none; background: var(--bg-surface); color: var(--text-secondary);
@@ -13,4 +17,4 @@
 }
 .grade-pad-grade:hover:not(:disabled) { border-color: var(--accent); }
 .grade-pad-grade.picked { border-color: var(--accent); background: var(--accent-soft); color: var(--text-heading); }
-.grade-pad-grade:disabled { opacity: 0.6; cursor: default; }
+.grade-pad-grade:disabled, .grade-pad-scale button:disabled { animation: off-dims 0.5s step-end forwards; cursor: default; }

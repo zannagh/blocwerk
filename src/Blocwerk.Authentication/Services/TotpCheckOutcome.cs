@@ -12,8 +12,14 @@ public enum TotpCheckOutcome
     /// <summary>A wrong code. Counted toward the lockout.</summary>
     WrongCode,
 
-    /// <summary>A right code whose time step was already used. Counted toward the lockout.</summary>
+    /// <summary>A right code whose time step was already used. Neither counted toward the lockout nor clearing it.</summary>
     Replayed,
+
+    /// <summary>Neither an authenticator's code nor a recovery code. Not counted: it can never be right.</summary>
+    Malformed,
+
+    /// <summary>The account's last recovery code, which only signs in while two-factor goes off as well. It stays, and is not counted.</summary>
+    LastRecoveryCode,
 
     /// <summary>The account is gone, locked, or has no usable second factor. Nothing more is said.</summary>
     Refused,

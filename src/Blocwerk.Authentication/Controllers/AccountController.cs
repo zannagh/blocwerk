@@ -50,7 +50,8 @@ public partial class AccountController : Controller
         IKioskContext kioskContext,
         Services.IAccountReauthTicketStore reauthTicketStore,
         IDataProtectionProvider dataProtectionProvider,
-        Apple.AppleWebSignIn apple)
+        Apple.AppleWebSignIn apple,
+        Services.SecondFactorMail secondFactorMail)
     {
         _configuration = settings;
         _redirectUriProvider = redirectUriProvider;
@@ -66,7 +67,8 @@ public partial class AccountController : Controller
             passwordService,
             loginLockout,
             totpService,
-            dbContextFactory);
+            dbContextFactory,
+            secondFactorMail);
         _linkProtector = dataProtectionProvider.CreateProtector(LinkIntentPurpose);
         _totpPendingProtector = dataProtectionProvider.CreateProtector(Services.TotpPendingCookie.Purpose);
         _reauthProtector = dataProtectionProvider.CreateProtector(ReauthIntentPurpose);

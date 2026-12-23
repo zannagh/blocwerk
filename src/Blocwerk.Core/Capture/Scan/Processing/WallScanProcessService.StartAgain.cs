@@ -101,7 +101,7 @@ public sealed partial class WallScanProcessService
 
         // Kept as the wall's history, under a source no later proposal of the same job is taken for.
         var model = await db.WallGeometryModels.FirstAsync(m => m.Id == first.ModelId, ct);
-        (model.IsActive, model.RetiredAt, model.Source) = (false, DateTimeOffset.UtcNow, $"{model.Source} (started again)");
+        (model.IsActive, model.RetiredAt, model.Source) = (false, DateTimeOffset.UtcNow, ScanResultImporter.StartedAgainSource(model.Source));
 
         // Any segment the confirmed model did not make stays, and only loses what the model measured.
         var made = new ScanJobFiles(files).RecordedSegments(first.ScanId, first.JobId);

@@ -3,7 +3,7 @@
 // none: it says "Loading..." until it is live.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { registerKiosk } from '../harness/kiosk.mjs';
-import { openFirstHtml } from '../harness/going-live.mjs';
+import { openFirstHtml, holdAt } from '../harness/going-live.mjs';
 
 // Who answers before the page is live. Add to this only what works there, with a test that says so.
 const ANSWERED = [
@@ -11,6 +11,8 @@ const ANSWERED = [
     '.attempt-section select', // the laps, read by the logging buttons and carried over
     '.comment-input', // carried over, read by its button
     '.boulder-focus-tool', // boulder-focus.js alone
+    '[data-bw-carry] input', // carried over: early-fields.js, early-fields-pages.spec.mjs
+    'form[method="post"] button', // a plain form, sent by the browser
 ].join(', ');
 
 const unanswered = page => page.locator('.content').evaluate((content, answered) => {
@@ -24,12 +26,12 @@ const unanswered = page => page.locator('.content').evaluate((content, answered)
 const boulder = (wall, id) => `/walls/${wall}/boulders/${id}`;
 const inGym = (world, rest) => `/gyms/${world.gym.id}/${rest}`;
 const pages = {
-    alice: ({ walls }) => [boulder(walls.alpha.id, walls.alpha.boulder)],
+    alice: ({ walls }) => ['/walls', '/gyms', '/settings/api-keys', '/profile', '/profile?tab=account', boulder(walls.alpha.id, walls.alpha.boulder)],
     erin: ({ social }) => [boulder(social.wallId, social.live), boulder(social.wallId, social.draft), boulder(social.wallId, social.archived)],
     carol: ({ walls }) => ['/activity', boulder(walls.alpha.id, walls.alpha.boulder)],
     noor: ({ walls }) => [boulder(walls.compare.id, '0b1d0000-0000-4000-8000-00000000f402')],
-    hugo: world => ['/activity', inGym(world, `sections/${world.gym.sections.Slab}`), inGym(world, `sections/${world.gym.sections.Slab}?archive=true`),
-        inGym(world, `boulders/${world.gym.boulders.fresh}`), inGym(world, `boulders/${world.gym.boulders.climbed}`)],
+    hugo: world => ['/activity', `/gyms/${world.gym.id}`, inGym(world, `sections/${world.gym.sections.Slab}`), inGym(world, `sections/${world.gym.sections.Slab}?archive=true`),
+        inGym(world, `boulders/${world.gym.boulders.fresh}`), inGym(world, `boulders/${world.gym.boulders.fresh}/edit`), inGym(world, `boulders/${world.gym.boulders.climbed}`)],
     finn: world => [inGym(world, `sections/${world.gym.sections.Slab}`), inGym(world, `boulders/${world.gym.boulders.climbed}`)],
 };
 
@@ -60,18 +62,12 @@ test('every control of the first HTML is answered or off (share link)', async ({
     await expectAnswered(page, [`${boulder(id, shown)}/shared/${world.shareToken}`]);
 });
 
-// Every running animation of what is off, held at `ms` after it began.
-const holdAt = (page, ms) => page.evaluate(at => document.getAnimations().filter(a => a.animationName === 'off-dims').map(a => {
-    a.pause();
-    a.currentTime = at;
-    return a;
-}).length, ms);
-
 // What differs between a control's look while it is off and its look once it is on, for all that only wait for the page.
 const lookDiffers = page => page.evaluate(() => {
     const looks = ['opacity', 'color', 'backgroundColor', 'backgroundImage', 'borderColor', 'boxShadow', 'filter', 'transform', 'webkitTextFillColor'];
     const groups = Array.from(document.querySelectorAll('.until-live:disabled'));
-    const controls = groups.flatMap(g => Array.from(g.querySelectorAll('button, input, select, textarea'))).filter(c => !c.hasAttribute('disabled'));
+    const controls = groups.flatMap(g => Array.from(g.querySelectorAll('button, input, select, textarea')))
+        .filter(c => !c.hasAttribute('disabled') && c.checkVisibility() && c.type !== 'checkbox'); // The browser draws a tick box paler at once.
     const read = () => controls.map(c => { const style = getComputedStyle(c); return looks.map(look => style[look]); });
     const off = read();
     groups.forEach(g => { g.disabled = false; });
@@ -83,11 +79,13 @@ const lookDiffers = page => page.evaluate(() => {
 async function expectLook(page, url) {
     await openFirstHtml(page, url);
     await page.addStyleTag({ content: '* { transition: none !important; }' });
-    if (await page.locator('.until-live:disabled button:not([disabled])').count() === 0) {
+    // Nothing runs in a part that is closed, so nothing there has a look yet.
+    await page.locator('details:has(.until-live)').evaluateAll(all => all.forEach(part => { part.open = true; }));
+    if (await page.locator('.until-live:disabled button:not([disabled]):visible').count() === 0) {
         return;
     }
     await holdAt(page, 600);
-    const dimmed = await page.locator('.until-live:disabled button:not([disabled], .dot)').evaluateAll(all => all.map(b => getComputedStyle(b).opacity));
+    const dimmed = await page.locator('.until-live:disabled button:not([disabled], .dot):visible').evaluateAll(all => all.map(b => getComputedStyle(b).opacity));
     expect.soft([...new Set(dimmed)], url).toEqual(['0.6']);
     await holdAt(page, 100);
     const { count, differ } = await lookDiffers(page);
@@ -112,5 +110,13 @@ for (const colorScheme of ['light', 'dark']) {
             }
         }
         await expectLook(page, '/session/past');
+    });
+
+    test(`the pages before the sign-in look as ever for half a second too, then dim (${colorScheme})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        for (const url of ['/signup', '/forgot-password', '/reset-password']) {
+            await expectLook(page, url);
+            await expect(page.locator('.until-live button'), url).toHaveCount(1);
+        }
     });
 }

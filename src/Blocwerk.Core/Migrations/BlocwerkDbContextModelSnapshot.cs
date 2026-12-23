@@ -2926,6 +2926,31 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("RecognitionJobs");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.RecoveryCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CodeHash")
+                        .IsUnique();
+
+                    b.ToTable("RecoveryCodes");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3402,6 +3427,12 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<int>("Role")
                         .HasColumnType("integer");
+
+                    b.Property<int?>("SecondFactorEvent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SecondFactorEventAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset?>("SessionsEndedAt")
                         .HasColumnType("timestamp with time zone");
@@ -6681,6 +6712,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("ClaimedByRunner");
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.RecoveryCode", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TopLoggerConnection", b =>

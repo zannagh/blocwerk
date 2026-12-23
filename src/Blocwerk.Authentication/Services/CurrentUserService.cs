@@ -1,6 +1,5 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
-using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -27,6 +26,7 @@ public partial class CurrentUserService : ICurrentUserService
     private readonly ActingUser? _actingUser;
     private readonly PublicOnlyDbContextFactory? _publicReads;
     private readonly AccountReauthThrottle _throttle;
+    private readonly SecondFactorMail? _secondFactorMail;
 
     // Scoped service = one instance per circuit / HTTP request. The signed-in identity is stable for
     // that lifetime (sign-in/out does a full reload that starts a fresh scope), so resolve the User
@@ -51,8 +51,10 @@ public partial class CurrentUserService : ICurrentUserService
         IApiKeySessionContext? apiKeySession = null,
         ActingUser? actingUser = null,
         PublicOnlyDbContextFactory? publicReads = null,
-        AccountReauthThrottle? throttle = null)
+        AccountReauthThrottle? throttle = null,
+        SecondFactorMail? secondFactorMail = null)
     {
+        _secondFactorMail = secondFactorMail;
         _throttle = throttle ?? new AccountReauthThrottle();
         _publicReads = publicReads;
         _actingUser = actingUser;
@@ -312,102 +314,6 @@ public partial class CurrentUserService : ICurrentUserService
         return new TotpEnrollment(secret, uri, qr);
     }
 
-    public async Task<bool> ConfirmTotpAsync(string code)
-    {
-        EnsureNotKiosk("Enrolling a second factor");
-
-        var user = await GetCurrentUserAsync();
-
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
-
-        if (dbUser.TotpEnabled)
-        {
-            InvalidateCache();
-            throw new TotpAlreadyOnException();
-        }
-
-        var pending = dbUser.TotpSecretProtected;
-        if (string.IsNullOrEmpty(pending))
-        {
-            return false;
-        }
-
-        string secret;
-        try
-        {
-            secret = _totpService.Unprotect(pending);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-
-        if (!_totpService.Verify(secret, code))
-        {
-            return false;
-        }
-
-        // Only the secret whose code was just checked is switched on, not one that another page stored meanwhile.
-        await using var transaction = await dbContext.Database.BeginTransactionAsync();
-        var switchedOn = await dbContext.Users.Where(u => u.Id == user.Id && !u.TotpEnabled && u.TotpSecretProtected == pending)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotpEnabled, true));
-        if (switchedOn == 0)
-        {
-            return false;
-        }
-
-        await AppleLinkReset.StageAsync(dbContext, user.Id);
-        await dbContext.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        InvalidateCache();
-        return true;
-    }
-
-    public async Task<bool> DisableTotpAsync(string code)
-    {
-        EnsureNotKiosk("Disabling the second factor");
-
-        var user = await GetCurrentUserAsync();
-
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
-
-        // Step-up re-auth: a current, valid authenticator code is required to turn 2FA off, so a hijacked
-        // session cannot strip the second factor. Refuse (without change) when TOTP isn't actually on.
-        if (!dbUser.TotpEnabled || string.IsNullOrEmpty(dbUser.TotpSecretProtected))
-        {
-            return false;
-        }
-
-        string secret;
-        try
-        {
-            secret = _totpService.Unprotect(dbUser.TotpSecretProtected);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-
-        CountTry(user.Id, AccountProof.TotpOff);
-        if (!_totpService.Verify(secret, code))
-        {
-            return false;
-        }
-
-        _throttle.Reset(user.Id, AccountProof.TotpOff);
-        dbUser.TotpSecretProtected = null;
-        dbUser.TotpEnabled = false;
-        dbUser.TotpLastUsedStep = null;
-        await AppleLinkReset.StageAsync(dbContext, user.Id);
-        await dbContext.SaveChangesAsync();
-
-        InvalidateCache();
-        return true;
-    }
-
     public async Task<User?> GetUserByIdAsync(Guid id)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
@@ -439,7 +345,7 @@ public partial class CurrentUserService : ICurrentUserService
     {
         if (!_throttle.TryCount(userId, proof))
         {
-            throw new UserFacingException("Too many wrong attempts. Please wait 15 minutes and try again.");
+            throw new UserFacingException($"Too many wrong attempts. Please wait {WrongTryLimit.Wait.TotalMinutes:0} minutes and try again.");
         }
     }
 

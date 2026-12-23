@@ -93,7 +93,7 @@ internal sealed class AppleAccountControllerBed : IDisposable
         tickets.Issue(Arg.Any<Guid>()).Returns("ticket");
         var controller = new AccountController(
             null!, new RedirectUriProvider(), null!, CurrentUser, Harness.Db, null!, null!, null!, null!, null!,
-            Substitute.For<IKioskContext>(), tickets, protection, Harness.Web)
+            Substitute.For<IKioskContext>(), tickets, protection, Harness.Web, null!)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             Url = url,

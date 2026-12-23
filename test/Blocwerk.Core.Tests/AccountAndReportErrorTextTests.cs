@@ -79,14 +79,14 @@ public class AccountAndReportErrorTextTests
     {
         users.BeginTotpEnrollmentAsync(default).ThrowsAsyncForAnyArgs(error);
         users.ConfirmTotpAsync(default!).ThrowsAsyncForAnyArgs(error);
-        users.DisableTotpAsync(default!).ThrowsAsyncForAnyArgs(error);
+        users.DisableTotpAsync(default!, default).ThrowsAsyncForAnyArgs(error);
 
         async Task SaysAsync(string method, string otherwise) =>
-            Assert.Equal(written ? Ours : otherwise, await ErrorAsync(new ProfileAccountPane(), method));
+            Assert.Equal(written ? Ours : otherwise, await ErrorAsync(new ProfileTwoFactorCard(), method));
 
-        await SaysAsync("EnableTotpAsync", "Couldn't start two-factor setup. Please try again.");
-        await SaysAsync("ConfirmTotpAsync", "Couldn't verify that code. Please try again.");
-        await SaysAsync("DisableTotpAsync", "Couldn't disable two-factor. Please try again.");
+        await SaysAsync("EnableAsync", "Couldn't start two-factor setup. Please try again.");
+        await SaysAsync("ConfirmAsync", "Couldn't verify that code. Please try again.");
+        await SaysAsync("DisableAsync", "Couldn't disable two-factor. Please try again.");
     }
 
     [Theory]
@@ -153,7 +153,7 @@ public class AccountAndReportErrorTextTests
 
         Assert.Equal("Avatar image must be a JPEG, PNG or WebP file.", await PhotoAsync(real, "image/gif"));
         Assert.Equal("That file is not the image type it says it is.", await PhotoAsync(real, "image/png"));
-        Assert.Equal("Set a password before enabling two-factor authentication.", await ErrorAsync(new ProfileAccountPane(), "EnableTotpAsync", real));
+        Assert.Equal("Set a password before enabling two-factor authentication.", await ErrorAsync(new ProfileTwoFactorCard(), "EnableAsync", real));
     }
 
     private static int Logged(ILogger logger, Exception error) =>

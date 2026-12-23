@@ -69,9 +69,11 @@ public partial class GymList
 
     protected override Task OnInitializedAsync() => ReadAsync(async () =>
     {
+        // Asked first: what was typed before the page was live is searched for meanwhile, and that answer stays.
+        var request = newest;
         mayAdd = await Gyms.MayAddAsync();
         own = await Gyms.MineAsync();
-        await LoadAsync(0, newest);
+        await LoadAsync(0, request);
     });
 
     private async Task LoadAsync(int page, int request)

@@ -49,6 +49,9 @@ window.bwAssetRetry = (function () {
 
         function watch() {
             if (timer === null && !running && tries < DELAYS_MS.length && broken()) {
+                if (tries === 0 && win.bwWorkerWatch) {
+                    win.bwWorkerWatch.suspect('storage'); // WebKit loses both with its networking process
+                }
                 timer = win.setTimeout(() => {
                     timer = null;
                     tries++;

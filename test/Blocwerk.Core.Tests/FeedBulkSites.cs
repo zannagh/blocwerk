@@ -152,8 +152,15 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
-        Excluded("Blocwerk.Authentication/Services/CurrentUserService.cs", typeof(User), 2, "User.TotpSecretProtected and TotpEnabled only: the second factor, not among UserProfileFeedMapper's columns and not a feed event"),
-        Excluded("Blocwerk.Authentication/Services/PasswordCredentialCheck.cs", typeof(User), 1, "User.TotpLastUsedStep, FailedAuthCount and LockoutUntil only: the authenticator step used last and the count of tries, not among UserProfileFeedMapper's columns and not a feed event"),
+        Excluded("Blocwerk.Authentication/Services/CurrentUserService.cs", typeof(User), 1, "User.TotpSecretProtected of a set-up not switched on yet: the second factor, not among UserProfileFeedMapper's columns and not a feed event"),
+        Excluded("Blocwerk.Authentication/Services/CurrentUserService.SecondFactor.cs", typeof(User), 1, "two-factor on (TotpEnabled, TotpLastUsedStep): shown on the profile and the app's security card, which read it when they open"),
+        Excluded("Blocwerk.Authentication/Services/RecoveryCodeSignIn.cs", typeof(User), 1, "User.FailedAuthCount and LockoutUntil at a sign-in: shown nowhere (UserProfileFeedMapper: logins and lockouts map to nothing)"),
+        Excluded("SecondFactor/SecondFactorRows.cs", typeof(User), 2, "two-factor off, read by whoever shows it when it opens; and SecondFactorEvent with its time, the web's notice for the owner's next visit, which no app shows"),
+
+        // The query of these three is AuthenticatorCodeUse.Unused, in another file: always the owner's row in Users.
+        Excluded("Blocwerk.Authentication/Services/CurrentUserService.SecondFactor.cs", null, 1, "User.TotpLastUsedStep only: no page, route or app shows it, and the server reads it for every code"),
+        Excluded("Blocwerk.Authentication/Services/AccountReauthService.cs", null, 1, "User.TotpLastUsedStep only: no page, route or app shows it, and the server reads it for every code"),
+        Excluded("Blocwerk.Authentication/Services/PasswordCredentialCheck.cs", null, 1, "User.TotpLastUsedStep, FailedAuthCount and LockoutUntil at a sign-in: shown nowhere (UserProfileFeedMapper: logins and lockouts map to nothing)"),
         Excluded("Services/LoginLockoutService.cs", typeof(User), 3, "User.FailedAuthCount and LockoutUntil only: the count of sign-in tries, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/SignOutEverywhereService.cs", typeof(User), 1, "User.SessionsEndedAt only: when the owner ended their browser sessions, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),

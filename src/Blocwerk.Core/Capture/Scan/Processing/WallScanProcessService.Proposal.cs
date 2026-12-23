@@ -31,7 +31,11 @@ public sealed partial class WallScanProcessService
     {
         await using var db = await OpenForAdminAsync(wallId, ct);
         var (_, job, model) = await ProposalAsync(db, wallId, scanId, ct);
-        return ScanModelProposal.From(scanId, job.Id, model.Id, model.Json) with { ConfirmBlocked = await ConfirmBlockedAsync(db, wallId, ct) };
+        return ScanModelProposal.From(scanId, job.Id, model.Id, model.Json) with
+        {
+            ConfirmBlocked = await ConfirmBlockedAsync(db, wallId, ct),
+            AskedBecause = [.. (new ScanJobFiles(files).AskedBecause(scanId, job.Id) ?? []).Select(r => r.ToString())],
+        };
     }
 
     public async Task<ScanImportOutcome> ConfirmProposalAsync(Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)
@@ -48,7 +52,7 @@ public sealed partial class WallScanProcessService
         }
 
         var userId = db.CurrentUserId;
-        var jobId = await CaptureImportLocks.RunAsync(scanId, () => ActivateAndKeepAngleAsync(db, wallId, scanId, confirmation, ct), ct);
+        var jobId = await CaptureImportLocks.RunAsync(scanId, () => ActivateProposalAsync(db, wallId, scanId, confirmation, ct), ct);
         logger.LogInformation("Scan {ScanId} on wall {WallId}: proposed 3D model of job {JobId} confirmed by {UserId}", scanId, wallId, jobId, userId);
         return await ImportResultAsync(jobId, userId);
     }
@@ -59,6 +63,12 @@ public sealed partial class WallScanProcessService
         await CaptureImportLocks.RunAsync(scanId, async () =>
         {
             var (capture, job, model) = await ProposalAsync(db, wallId, scanId, ct);
+            // Before the model goes: a scan whose model a person did not want never goes on by itself, and without the mark it might.
+            if (new ScanJobFiles(files).AskedBecause(scanId, job.Id) is null)
+            {
+                new ScanJobFiles(files).RecordAsked(scanId, job.Id, []);
+            }
+
             db.WallGeometryModels.Remove(model);
             capture.Status = WallCaptureStatus.ProcessingFailed;
             capture.Stage = DiscardedStage;
@@ -76,30 +86,8 @@ public sealed partial class WallScanProcessService
     private static async Task<string?> ConfirmBlockedAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
         await WallAdminGuard.IsWallAdminAsync(db, wallId, db.CurrentUserId, ct) ? null : ConfirmNeedsWallAdmin;
 
-    /// <summary>As <see cref="ActivateProposalAsync"/>; the angle typed for the wall and the segments the model made are kept with the scan, for starting again.</summary>
-    private async Task<Guid> ActivateAndKeepAngleAsync(BlocwerkDbContext db, Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)
-    {
-        var before = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => w.Angle).FirstAsync(ct);
-        var segmentsBefore = await db.WallSegments.Where(s => s.WallId == wallId).Select(s => s.Id).ToListAsync(ct);
-        var jobId = await ActivateProposalAsync(db, wallId, scanId, confirmation, ct);
-        try
-        {
-            var confirmed = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => w.Angle).FirstAsync(CancellationToken.None);
-            new ScanJobFiles(files).RecordAngles(scanId, jobId, before, confirmed);
-            var made = await db.WallSegments.Where(s => s.WallId == wallId && !segmentsBefore.Contains(s.Id)).Select(s => s.Id).ToListAsync(CancellationToken.None);
-            new ScanJobFiles(files).RecordSegments(scanId, jobId, made);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // The model is confirmed; only starting again could not bring the typed angle back, or would leave its segments.
-            logger.LogWarning(ex, "Scan {ScanId}: the wall's angle from before or the model's segments could not be kept", scanId);
-        }
-
-        return jobId;
-    }
-
     /// <summary>Applies the confirmation and makes the proposed model the wall's active one; answers the job to import.</summary>
-    internal static async Task<Guid> ActivateProposalAsync(
+    internal async Task<Guid> ActivateProposalAsync(
         BlocwerkDbContext db, Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)
     {
         var (capture, job, model) = await ProposalAsync(db, wallId, scanId, ct);
@@ -127,17 +115,6 @@ public sealed partial class WallScanProcessService
             throw new UserFacingException($"The confirmed model is not usable: {string.Join(" ", errors)}");
         }
 
-        var wall = await db.Walls.FirstAsync(w => w.Id == wallId, ct);
-        wall.Angle = confirmation.AngleDeg ?? ScanModelEdits.SuggestedAngle(document);
-        if (!await db.WallSegments.AnyAsync(s => s.WallId == wallId, ct))
-        {
-            db.WallSegments.AddRange(ScanModelEdits.Segments(wallId, document, wall.Angle));
-        }
-
-        var (width, height) = ScanModelEdits.Size(document.Segments.SelectMany(s => s.Facets).Select(ScanModelEdits.Front));
-        model.Json = json;
-        (model.WidthMm, model.HeightMm) = (width > 0 ? width : null, height > 0 ? height : null);
-
         // The scan is Importing from the moment the model is active: a crash before the import starts leaves it for the
         // stuck-import sweep (failed, the result kept for Retry), not queued with no job.
         capture.Status = WallCaptureStatus.Importing;
@@ -146,9 +123,8 @@ public sealed partial class WallScanProcessService
         ScanImportsWaiting.Add(scanId);
         try
         {
-            // The check above ran outside the swap's transaction: a model a web upload activated since is refused here, not retired.
-            await WallGlyphService.SwapActiveModelAsync(
-                db, wallId, document, keep: model.Id, () => model.IsActive = true, refuseIfOtherActive: ScanResultImporter.GotAModelRefusal);
+            await ScanModelActivation.ActivateAsync(
+                db, model, json, document, confirmation.AngleDeg, (before, after, segments) => KeepForStartingAgain(scanId, job.Id, before, after, segments), ct);
         }
         catch
         {
@@ -157,6 +133,20 @@ public sealed partial class WallScanProcessService
         }
 
         return job.Id;
+    }
+
+    /// <summary>The angle typed for the wall and the segments the model makes are kept with the scan, for starting again.</summary>
+    private void KeepForStartingAgain(Guid scanId, Guid jobId, int before, int confirmed, IReadOnlyCollection<Guid> segments)
+    {
+        try
+        {
+            new ScanJobFiles(files).RecordForStartingAgain(scanId, jobId, before, confirmed, segments);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A person confirms, so it goes on; only starting again could not bring the typed angle back, or would leave the segments.
+            logger.LogWarning(ex, "Scan {ScanId}: the wall's angle from before or the model's segments could not be kept", scanId);
+        }
     }
 
     /// <summary>The scan waiting on its proposal, the job that made it and the proposed model; 409 when there is none.</summary>

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -8,7 +9,7 @@ namespace Blocwerk.Authentication.Services;
 
 /// <summary>
 /// The local-URL check the MVC sign-in actions use (<c>Url.IsLocalUrl</c>), for the minimal-API
-/// sign-in endpoints that have no controller <c>Url</c> helper of their own.
+/// sign-in endpoints and the static pages that have no controller <c>Url</c> helper of their own.
 /// </summary>
 /// <remarks>
 /// Deliberately the framework's own implementation rather than a hand-rolled one: it rejects the
@@ -27,4 +28,11 @@ public static class LocalReturnUrl
         var urlHelper = new UrlHelper(new ActionContext(http, http.GetRouteData(), new ActionDescriptor()));
         return urlHelper.IsLocalUrl(url);
     }
+
+    /// <summary>The address for a link on a page: <paramref name="url"/> when it is a local one, otherwise the fallback.</summary>
+    /// <param name="url">The address as it came with the request.</param>
+    /// <param name="fallback">A literal of the caller.</param>
+    /// <returns>A local address.</returns>
+    public static string Or(string? url, string fallback) =>
+        !string.IsNullOrEmpty(url) && RedirectHttpResult.IsLocalUrl(url) ? url : fallback;
 }

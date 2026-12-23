@@ -1,0 +1,101 @@
+@page "/account/sign-in-notice"
+@layout EmptyLayout
+@using Blocwerk.Core.SecondFactor
+@inject Blocwerk.Authentication.Services.RecoveryCodeService RecoveryCodes
+@inject Blocwerk.Core.Abstractions.IKioskContext Kiosk
+@inject NavigationManager Navigation
+
+@* Static SSR, like the sign-in page. A finished sign-in stops here when the owner should hear something about their
+   two-factor (AccountController.SignInNotice). Closing it hides nothing: the first to see it may be the stranger.
+   With nothing to read (nobody signed in, or a fault) it goes on at once. *@
+
+<PageTitle>Your two-factor - Blocwerk</PageTitle>
+
+<div class="oauth-container">
+    <div class="header">
+        <h1>Blocwerk</h1>
+        @if (status is not null)
+        {
+            <p>You are signed in</p>
+        }
+    </div>
+
+    @if (status is { } known && known.ShowsEvent(DateTimeOffset.UtcNow))
+    {
+        <div class="oauth-notice" role="status">
+            <strong>@known.Happened</strong>
+            <p><LocalTime Value="known.EventAt" Format="LocalTimeFormat.DateTime" /></p>
+            <p>@known.Advice</p>
+        </div>
+    }
+
+    @if (status is { NeedsCodes: true })
+    {
+        <div class="oauth-notice" role="status">
+            <strong>@status.CodesSentence</strong>
+            <p>@status.Reminder</p>
+        </div>
+    }
+
+    @if (status is { PhoneMayBeLost: true } && status.ShowsEvent(DateTimeOffset.UtcNow))
+    {
+        <div class="sign-in-notice-steps">
+            <p>Lost your phone?</p>
+            <ul>
+                @* The key first: once two-factor is off, these steps are gone. Signing out while it is on would cost a
+                   second recovery code to come back. *@
+                <li><a href="/settings/api-keys" data-enhance-nav="false">Remove its key</a>, so the app on it is out</li>
+                @if (status.On)
+                {
+                    <li><a href="@AccountTab#two-factor" data-enhance-nav="false">Switch two-factor off</a> with a recovery code</li>
+                }
+                <li><a href="@AccountTab#sign-out-everywhere" data-enhance-nav="false">Sign out everywhere</a>, so its browser is out</li>
+                <li><a href="@AccountTab#two-factor" data-enhance-nav="false">Set two-factor up</a> on the new phone</li>
+            </ul>
+        </div>
+    }
+    else if (status is not null)
+    {
+        <a class="provider-button sign-in-notice-open" href="@AccountTab#two-factor" data-enhance-nav="false">Open two-factor</a>
+    }
+
+    <a class="provider-button password-submit" href="@Target" data-enhance-nav="false">Continue</a>
+</div>
+
+@code {
+    private const string AccountTab = "/profile?tab=account";
+
+    private SecondFactorStatus? status;
+
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+
+    // Only a local path comes back; anything else goes to the walls.
+    private string Target => Blocwerk.Authentication.Services.LocalReturnUrl.Or(ReturnUrl, "/walls");
+
+    protected override async Task OnInitializedAsync()
+    {
+        status = Kiosk.IsKiosk ? null : await ReadAsync();
+        if (status is null)
+        {
+            Navigation.NavigateTo(Target);
+        }
+    }
+
+    // Whoever comes here has signed in already, so nothing that fails here may stop them.
+    private async Task<SecondFactorStatus?> ReadAsync()
+    {
+        try
+        {
+            return await RecoveryCodes.StatusAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "The two-factor notice after a sign-in could not be read");
+            return null;
+        }
+    }
+}

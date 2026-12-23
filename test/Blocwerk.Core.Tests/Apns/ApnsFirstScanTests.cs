@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Text.Json;
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -17,6 +18,25 @@ public sealed class ApnsFirstScanTests
     [InlineData(1, "1 hold found, nobody has checked it yet. Delete it if it is not a hold.")]
     public Task ALiveWall_SaysThatItsHoldsAreUnchecked_AndOpensTheWall(int holds, string words) =>
         AssertSentAsync((push, wall, by) => push.NotifyFirstScanLiveAsync(wall, by), words, string.Empty, holds);
+
+    [Theory]
+    [InlineData(ScanAskKind.Choose, "Choose in the app what belongs to the wall.")]
+    [InlineData(ScanAskKind.Check, "Check its 3D model in the app, or scan again.")]
+    [InlineData(ScanAskKind.Confirm, "is ready. Check it and confirm it in the app.")]
+    public async Task AModelThatWaits_SaysWhatToDo_ToTheWallsAdmins(ScanAskKind ask, string words)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(0);
+        var member = await h.AddMemberAsync("member@test", WallRole.Member);
+        var tokens = await ApnsFanOutTests.GiveTokensAsync(h, h.Owner, member);
+        var queue = new ApnsSendQueue();
+
+        await ApnsFanOutTests.Service(h, queue).NotifyWallModelProposedAsync(h.WallId, ask);
+
+        var job = Assert.Single(await ApnsFanOutTests.DrainAsync(queue));
+        Assert.Equal(tokens[0], job.Token);
+        Assert.Contains(words, job.PayloadJson, StringComparison.Ordinal);
+    }
 
     [Fact]
     public Task AScanThatFailed_SaysSo_AndOpensTheWall() =>

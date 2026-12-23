@@ -60,7 +60,7 @@ public sealed class DevicePasswordSignInTotpAndLimitTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await DevicePasswordSignInEndpointTests.AssertErrorAsync(replay, "invalid_totp");
-        Assert.Equal(1, (await host.ReloadAsync(user.Id)).FailedAuthCount);
+        Assert.Equal(0, (await host.ReloadAsync(user.Id)).FailedAuthCount);
     }
 
     [Fact]

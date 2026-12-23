@@ -14,9 +14,11 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public partial class PasswordLoginService : IPasswordLoginService
 {
+    /// <summary>The shortest password anybody can set.</summary>
+    public const int MinPasswordLength = 8;
+
     private const int MinUsernameLength = 3;
     private const int MaxUsernameLength = 64;
-    private const int MinPasswordLength = 8;
 
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly IPasswordService passwordService;
@@ -68,7 +70,7 @@ public partial class PasswordLoginService : IPasswordLoginService
         // needs a code sent to the confirmed address, if there is one (OwnerProofRule).
         switch (OwnerProofRule.For(dbUser))
         {
-            case OwnerProof.Password when !Matches(dbUser, currentPassword):
+            case OwnerProof.Password when !IsPassword(dbUser, currentPassword):
                 throw new WrongCurrentPasswordException();
             case OwnerProof.MailedCode when !addressProven:
                 throw new UserFacingException("Your first password needs a code sent to your confirmed address. Please reload the page and try again.");
@@ -101,8 +103,11 @@ public partial class PasswordLoginService : IPasswordLoginService
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
         var user = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null);
-        return user is not null && Matches(user, password);
+        return user is not null && IsPassword(user, password);
     }
+
+    public bool IsPassword(User user, string? password) =>
+        user.HasPassword && !string.IsNullOrEmpty(password) && passwordService.Verify(user.PasswordHash!, password);
 
     public async Task<User?> FindByLoginUsernameAsync(string loginUsername)
     {
@@ -259,7 +264,8 @@ public partial class PasswordLoginService : IPasswordLoginService
                      ?? throw new UserFacingException("User not found.");
 
         // No step-up here: the verified reset code is itself the proof of control. Only the password hash
-        // changes — the lockout counters are left to the login lockout service, unchanged.
+        // changes. A running lockout stays on purpose: it also limits the tries at the second factor, which a code
+        // sent by mail does not prove, so a reset must not start that count again. The sign-in page names the wait.
         await AppleLinkReset.StageAsync(dbContext, userId);
         await StorePasswordAsync(dbContext, dbUser, newPassword);
     }
@@ -281,9 +287,6 @@ public partial class PasswordLoginService : IPasswordLoginService
         sessionStates?.Forget(dbUser.Id);
         return ended;
     }
-
-    private bool Matches(User user, string? password) =>
-        user.HasPassword && !string.IsNullOrEmpty(password) && passwordService.Verify(user.PasswordHash!, password);
 
     private static bool IsValidUsername(string username)
     {

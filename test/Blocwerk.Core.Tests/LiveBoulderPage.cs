@@ -39,11 +39,14 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
         Panels.GetPanelHoldsAsync(default, default, default).ReturnsForAnyArgs([]);
         Boulders.GetBoulderAsync(default).ReturnsForAnyArgs(call => Task.FromResult<Boulder?>(Boulder(call.Arg<Guid>())));
         Boulders.GetHistoricGenerationAsync(default, default, default).ReturnsForAnyArgs(_ => Task.FromResult(Earlier));
+        Comments.GetCommentsAsync(default).ReturnsForAnyArgs((new List<BoulderComment>(), 0));
     }
 
     public IWallPanelService Panels { get; } = Substitute.For<IWallPanelService>();
 
     public IBoulderService Boulders { get; } = Substitute.For<IBoulderService>();
+
+    public ICommentService Comments { get; } = Substitute.For<ICommentService>();
 
     public IJSRuntime Js { get; } = Substitute.For<IJSRuntime>();
 
@@ -56,15 +59,19 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
 
     public string Name { get; set; } = "Before";
 
+    /// <summary>Gets or sets a value indicating whether an admin is updating the wall, which hides it from the reader.</summary>
+    public bool Updating { get; set; }
+
     /// <summary>Gets or sets the earlier generation there is a "Then" view of.</summary>
     public int? Earlier { get; set; }
 
     /// <summary>Gets every panel viewer the page made so far; one that stays is one entry.</summary>
     public IReadOnlyList<MultiPanelViewer> Viewers => made.OfType<MultiPanelViewer>().ToList();
 
-    public static async Task<LiveBoulderPage> OpenAsync()
+    public static async Task<LiveBoulderPage> OpenAsync(Action<LiveBoulderPage>? before = null)
     {
         var page = new LiveBoulderPage(await VisitorContentWorld.CreateAsync());
+        before?.Invoke(page);
         await page.StartAsync();
         return page;
     }
@@ -110,7 +117,7 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
         var boulder = new Boulder
         {
             Id = id, WallId = world.Harness.WallId, Name = Name, CreatedByUserId = world.Harness.Owner.Id, CreatedBy = world.Harness.Owner,
-            Wall = new Wall { Id = world.Harness.WallId, Name = "Wall", OwnerId = world.Harness.Owner.Id, CurrentGeneration = 1 },
+            Wall = new Wall { Id = world.Harness.WallId, Name = "Wall", OwnerId = world.Harness.Owner.Id, CurrentGeneration = 1, UnderMaintenance = Updating },
         };
         foreach (var (panel, count) in new[] { (Left, Holds.Left), (Right, Holds.Right) })
         {
@@ -147,7 +154,7 @@ internal sealed class LiveBoulderPage : IAsyncDisposable
         });
         var h = world.Harness;
         var services = new GuestPageServices(GuestPageRenderTests.Given(world, h.CurrentUser)
-            .AddSingleton(feedback).AddSingleton(votes).AddSingleton(styles).AddSingleton(Boulders).AddSingleton(Panels).AddSingleton(activator).AddSingleton(Js)
+            .AddSingleton(feedback).AddSingleton(votes).AddSingleton(styles).AddSingleton(Boulders).AddSingleton(Panels).AddSingleton(activator).AddSingleton(Js).AddSingleton(Comments)
             .AddSingleton<IWallService>(h.WallService).AddSingleton<IAttemptService>(h.AttemptService)
             .AddSingleton(h.WallHoldTypes).AddSingleton(h.BetaVideoService).BuildServiceProvider());
         renderer = new InteractiveHtmlRenderer(services);
