@@ -85,10 +85,10 @@ services:
       SMTP__SECURITY: ${SMTP__SECURITY}
       ASPNETCORE_ENVIRONMENT: Production
       # Log levels (docker/prod/README.md, "Diagnostics"). Default = everything the app itself logs at Information
-      # and up; the circuit registry at Debug logs evictions, reconnect attempts and permanent disconnects (a few
-      # lines per circuit). Other categories: add Logging__LogLevel__<Category> here.
+      # and up, a circuit's life included; the circuit registry at Debug would add the framework's lines on evictions
+      # and reconnect attempts. Other categories: add Logging__LogLevel__<Category> here.
       Logging__LogLevel__Default: ${LOG_LEVEL:-Information}
-      Logging__LogLevel__Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry: ${LOG_LEVEL_CIRCUIT_REGISTRY:-Debug}
+      Logging__LogLevel__Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry: ${LOG_LEVEL_CIRCUIT_REGISTRY:-Warning}
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-dashboard:18889"
       OTEL_SERVICE_NAME: Blocwerk
       POSTGRES__HOST: postgres

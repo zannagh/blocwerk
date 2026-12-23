@@ -17,9 +17,21 @@ public static class LoggingLevels
     public const string Circuits = "Microsoft.AspNetCore.Components.Server.Circuits";
 
     /// <summary>
-    /// Debug for the circuit registry only: that is where the framework logs a circuit being evicted, a disconnect becoming
-    /// permanent and reconnect attempts, a few lines per circuit. The rest of the Circuits namespace (renderer batches,
-    /// per-event dispatch) would log per UI message at Debug, so it stays at Warning.
+    /// Framework categories whose Debug or Trace lines hold what a visitor sent (the arguments of a call) or the secret half
+    /// of a circuit's id. They log at Information at the lowest, whatever is configured for them or for a category above.
+    /// </summary>
+    public static readonly IReadOnlyList<string> NeverBelowInformation =
+    [
+        "Microsoft.AspNetCore.Components.Server.CircuitDisconnectMiddleware",
+        "Microsoft.AspNetCore.Components.Server.ComponentHub",
+        Circuits + ".CircuitHost",
+        "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        "Microsoft.AspNetCore.SignalR.Internal.DefaultHubDispatcher",
+    ];
+
+    /// <summary>
+    /// The Circuits namespace has its own entry so that it stays at Warning when Microsoft.AspNetCore is lowered: at Debug it
+    /// logs per UI message. A circuit's life is logged by <see cref="CircuitLifecycleLogHandler"/>.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, LogEventLevel> Defaults = new Dictionary<string, LogEventLevel>
     {
@@ -29,7 +41,6 @@ public static class LoggingLevels
         ["Microsoft.AspNetCore.Hosting.Diagnostics"] = LogEventLevel.Information,
         ["Microsoft.Hosting.Lifetime"] = LogEventLevel.Information,
         [Circuits] = LogEventLevel.Warning,
-        [Circuits + ".CircuitRegistry"] = LogEventLevel.Debug,
     };
 
     public static LoggerConfiguration Apply(LoggerConfiguration logger, IConfiguration configuration)
@@ -44,7 +55,7 @@ public static class LoggingLevels
         return logger;
     }
 
-    /// <summary>The defaults overlaid with the configured section.</summary>
+    /// <summary>The defaults overlaid with the configured section, then <see cref="NeverBelowInformation"/>.</summary>
     public static Dictionary<string, LogEventLevel> Resolve(IConfiguration configuration)
     {
         var levels = Defaults.ToDictionary(d => d.Key, d => d.Value);
@@ -56,8 +67,37 @@ public static class LoggingLevels
             }
         }
 
+        foreach (var category in NeverBelowInformation)
+        {
+            RaiseToInformation(levels, category);
+        }
+
         return levels;
     }
+
+    private static void RaiseToInformation(Dictionary<string, LogEventLevel> levels, string category)
+    {
+        if (LevelOf(levels, category) < LogEventLevel.Information)
+        {
+            levels[category] = LogEventLevel.Information;
+        }
+
+        foreach (var below in levels.Where(l => Covers(category, l.Key) && l.Value < LogEventLevel.Information).ToList())
+        {
+            levels[below.Key] = LogEventLevel.Information;
+        }
+    }
+
+    /// <summary>The level a category logs at: that of the longest name covering it, as Serilog picks it.</summary>
+    private static LogEventLevel LevelOf(Dictionary<string, LogEventLevel> levels, string category) =>
+        levels
+            .Where(l => Covers(l.Key, category))
+            .OrderByDescending(l => l.Key.Length)
+            .Select(l => l.Value)
+            .FirstOrDefault(levels["Default"]);
+
+    private static bool Covers(string category, string other) =>
+        other == category || other.StartsWith(category + ".", StringComparison.Ordinal);
 
     private static bool TryParse(string? value, out LogEventLevel level)
     {
