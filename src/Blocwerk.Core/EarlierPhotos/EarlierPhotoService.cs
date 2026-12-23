@@ -41,12 +41,12 @@ public sealed class EarlierPhotoService(
         var onPanels = rows.Panels.Select(p => p.Sha).ToHashSet(StringComparer.Ordinal);
         var panels = rows.Panels.Where(p => !rows.LiveIds.Contains(p.Id)).Select(p => facts.Complete(
             new EarlierPhoto(EarlierPhotoKind.Panel, p.Id, PanelPositionName.Describe(p.Col, p.Row), p.Generation, p.At, p.Sha, p.RemovedAt, Todays(p.Sha, p.RemovedAt)),
-            facts.UntilOf(p)));
+            facts.ReplacedBy(p)));
         var resets = rows.Resets.Where(r => !onPanels.Contains(r.Sha)).Select(r => facts.Complete(
             new EarlierPhoto(EarlierPhotoKind.Reset, r.Id, PanelPositionName.Describe(0, 0), r.Generation, r.At, r.Sha, r.RemovedAt, Todays(r.Sha, r.RemovedAt)),
-            r.At));
+            r.Generation + 1));
         return panels.Concat(resets)
-            .OrderByDescending(p => p.Generation).ThenBy(p => p.Position, StringComparer.Ordinal).ThenBy(p => p.Id)
+            .OrderByDescending(p => p.ReplacedBy).ThenBy(p => p.Position, StringComparer.Ordinal).ThenBy(p => p.Id)
             .ToList();
     }
 

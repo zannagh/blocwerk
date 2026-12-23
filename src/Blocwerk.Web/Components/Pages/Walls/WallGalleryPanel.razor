@@ -9,6 +9,11 @@
         <span class="wall-panel-hint">@items.Count image@(items.Count == 1 ? string.Empty : "s")</span>
     </div>
 
+    @if (earlierRemoved is not null)
+    {
+        <div tabindex="-1" @ref="removedNote"><EarlierPhotoRemovedNote Removal="earlierRemoved" /></div>
+    }
+
     @if (items.Count == 0 && !loading)
     {
         <p class="wall-gallery-empty">No images yet. Snapshots pushed in by a camera show up here.</p>
@@ -36,11 +41,6 @@
     else if (hasMore)
     {
         <button type="button" class="pager-btn wall-gallery-more" @onclick="LoadMore">Load more</button>
-    }
-
-    @if (earlierRemoved is not null)
-    {
-        <EarlierPhotoRemovedNote Removal="earlierRemoved" />
     }
 
     @if (error != null)
@@ -143,6 +143,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await ShowRemovedNoteAsync();
         if (focusPending && Selected != null)
         {
             focusPending = false;

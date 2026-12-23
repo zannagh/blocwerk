@@ -1,4 +1,4 @@
-@* "Earlier photos" in the wall settings: every photo an update has replaced, by the day it was replaced, and the way to
+@* "Earlier photos" in the wall settings: every photo an update has replaced, under the update that replaced it, and the way to
    remove one for good. Wall admins only; the service checks that again. Hidden on a wall tablet and behind a share link. *@
 
 @if (!Hidden)
@@ -12,6 +12,7 @@
     @if (failure is not null)
     {
         <p class="field-error" role="alert">@failure</p>
+        <button type="button" class="btn-secondary" @onclick="LoadAsync">Try again</button>
     }
     @if (removed is not null)
     {
@@ -25,12 +26,12 @@
     {
         <p class="glyph-summary">No update has replaced a photo of this wall yet.</p>
     }
-    @foreach (var version in Versions)
+    @foreach (var update in Updates)
     {
-        <div class="earlier-version" @key="version.Key">
-            <h4 class="glyph-subheading">Until <LocalTime Value="@version.First().Until" Format="LocalTimeFormat.DateDmy" /></h4>
+        <div class="earlier-version" @key="update.Key">
+            <h4 class="glyph-subheading" id="earlier-until-@update.Key">Until <LocalTime Value="@update.First().Until" Format="LocalTimeFormat.DateDmy" /></h4>
             <ul class="earlier-photos">
-                @foreach (var photo in version)
+                @foreach (var photo in update)
                 {
                     <li @key="photo.Id">
                         @if (photo.RemovedAt is { } at)
@@ -51,7 +52,7 @@
                         }
                         else
                         {
-                            <button type="button" class="earlier-photo" aria-label="Remove: @photo.Position" @onclick="() => asked = photo">
+                            <button type="button" class="earlier-photo" aria-label="Remove: @photo.Position" aria-describedby="earlier-until-@update.Key" @onclick="() => asked = photo">
                                 <img src="@EarlierPhotoDialog.Url(WallId, photo, ResponsiveImage.ThumbnailWidth)" alt="" loading="lazy" />
                                 <span>@photo.Position</span>
                             </button>

@@ -35,8 +35,8 @@ public partial class EarlierWallPhotos
 
     private bool Hidden => KioskContext.IsKiosk || !string.IsNullOrEmpty(ShareToken);
 
-    /// <summary>One group per version of the wall, the newest first, as the service orders them.</summary>
-    private IEnumerable<IGrouping<int, EarlierPhoto>> Versions => (photos ?? []).GroupBy(p => p.Generation);
+    /// <summary>One group per update that replaced photos, the newest first, as the service orders them.</summary>
+    private IEnumerable<IGrouping<int, EarlierPhoto>> Updates => (photos ?? []).GroupBy(p => p.ReplacedBy);
 
     protected override async Task OnParametersSetAsync()
     {

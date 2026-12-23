@@ -15,6 +15,8 @@ public partial class WallGalleryPanel
     private IReadOnlyList<EarlierPhoto> earlierPhotos = [];
     private EarlierPhoto? askedEarlier;
     private EarlierPhotoRemoval? earlierRemoved;
+    private ElementReference removedNote;
+    private bool notePending;
 
     [Inject]
     private IEarlierPhotoService EarlierPhotos { get; set; } = null!;
@@ -55,5 +57,25 @@ public partial class WallGalleryPanel
         (askedEarlier, earlierRemoved) = (null, removal);
         await Close();
         await ReadRangeAsync(Math.Max(items.Count, PageSize));
+        notePending = true;
+    }
+
+    // The lightbox closes onto the picture it was opened from, which can be many rows below the note.
+    private async Task ShowRemovedNoteAsync()
+    {
+        if (!notePending || earlierRemoved is null)
+        {
+            return;
+        }
+
+        notePending = false;
+        try
+        {
+            await removedNote.FocusAsync();
+        }
+        catch (Exception)
+        {
+            // The page went away before the call landed; nothing to do.
+        }
     }
 }

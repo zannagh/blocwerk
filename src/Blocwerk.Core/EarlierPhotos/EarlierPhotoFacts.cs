@@ -16,7 +16,7 @@ internal sealed class EarlierPhotoFacts
     private readonly HashSet<string> undoNeeds = new(StringComparer.Ordinal);
     private readonly DateTimeOffset? undoUntil;
 
-    private EarlierPhotoFacts(WallPhotoRows rows, Dictionary<DateTimeOffset, string> removers, (int From, DateTimeOffset Until)? undo)
+    private EarlierPhotoFacts(WallPhotoRows rows, Dictionary<DateTimeOffset, string> removers, (int From, IReadOnlyList<Guid> Panels, DateTimeOffset Until)? undo)
     {
         (this.rows, this.removers) = (rows, removers);
         if (undo is not { } u)
@@ -24,14 +24,16 @@ internal sealed class EarlierPhotoFacts
             return;
         }
 
-        // The photos the undo puts back: per place, the newest one from before the update (as WallUndoPlanner picks them).
-        var back = rows.Panels.Where(p => p.Generation <= u.From).GroupBy(p => (p.Col, p.Row))
-            .Select(g => g.OrderByDescending(p => p.Generation).ThenBy(p => p.Id).First())
-            .Where(p => !rows.LiveIds.Contains(p.Id)).ToList();
-        if (back.TrueForAll(p => p.RemovedAt is null))
+        // The photos the undo puts back, as WallUndoPlanner picks them: for each panel of the update that is still shown, the
+        // newest one from before it. Without one, or once one is removed, the planner refuses, so there is nothing to lose.
+        var back = rows.Panels.Where(p => rows.LiveIds.Contains(p.Id) && u.Panels.Contains(p.Id))
+            .Select(live => rows.Panels.Where(p => (p.Col, p.Row) == (live.Col, live.Row) && p.Generation <= u.From)
+                .OrderByDescending(p => p.Generation).ThenBy(p => p.Id).FirstOrDefault())
+            .ToList();
+        if (back.TrueForAll(p => p is { RemovedAt: null }))
         {
             undoUntil = u.Until;
-            undoNeeds.UnionWith(back.Select(p => p.Sha));
+            undoNeeds.UnionWith(back.Select(p => p!.Sha));
         }
     }
 
@@ -43,23 +45,24 @@ internal sealed class EarlierPhotoFacts
         return new EarlierPhotoFacts(
             rows,
             removed.GroupBy(r => r.RemovedAt).ToDictionary(g => g.Key, g => g.First().User.Name),
-            undo is null ? null : (undo.FromGeneration, undo.AppliedAt + WallUndoGuard.Limit));
+            undo is null ? null : (undo.FromGeneration, WallState.FromJson(undo.AfterJson!).Panels, undo.AppliedAt + WallUndoGuard.Limit));
     }
 
-    public EarlierPhoto Complete(EarlierPhoto photo, DateTimeOffset until) => photo with
+    public EarlierPhoto Complete(EarlierPhoto photo, int replacedBy) => photo with
     {
-        Until = until,
+        ReplacedBy = replacedBy,
+        Until = UntilOf(replacedBy) ?? photo.At,
         RemovedBy = photo.RemovedAt is { } at ? removers.GetValueOrDefault(at) : null,
         EndsUndoOf = photo.RemovedAt is null && rows.SamePicture(photo.Sha!).Overlaps(undoNeeds) ? undoUntil : null,
     };
 
-    /// <summary>The update that brought the next photo of its place; the reset it left behind has the exact time.</summary>
-    public DateTimeOffset UntilOf(WallPhotoRows.PanelRow panel)
-    {
-        var next = rows.Panels.Where(p => (p.Col, p.Row) == (panel.Col, panel.Row) && p.Generation > panel.Generation)
-            .OrderBy(p => p.Generation).ThenBy(p => p.At).FirstOrDefault();
-        return next is null
-            ? panel.At
-            : rows.Resets.Where(r => r.Generation == next.Generation - 1).Select(r => (DateTimeOffset?)r.At).Max() ?? next.At;
-    }
+    /// <summary>The version that brought the next photo of its place.</summary>
+    public int ReplacedBy(WallPhotoRows.PanelRow panel) =>
+        rows.Panels.Where(p => (p.Col, p.Row) == (panel.Col, panel.Row) && p.Generation > panel.Generation)
+            .Select(p => (int?)p.Generation).Min() ?? panel.Generation;
+
+    /// <summary>When a version came: the reset it left behind has the exact time, else its own photos say about when.</summary>
+    private DateTimeOffset? UntilOf(int version) =>
+        rows.Resets.Where(r => r.Generation == version - 1).Select(r => (DateTimeOffset?)r.At).Max()
+        ?? rows.Panels.Where(p => p.Generation == version).Select(p => (DateTimeOffset?)p.At).Max();
 }

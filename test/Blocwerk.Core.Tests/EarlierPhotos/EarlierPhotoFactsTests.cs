@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.EarlierPhotos;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.WallUndo;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +49,40 @@ public class EarlierPhotoFactsTests
     }
 
     [Fact]
+    public async Task AnUpdateThatAddedAPanel_HasNoUndoToLose()
+    {
+        using var s = await UndoScenario.UpdatedAsync(newCell: true);
+        await Assert.ThrowsAsync<UserFacingException>(s.PreviewAsync);
+
+        Assert.Null(Assert.Single(await Service(s).ListAsync(s.WallId)).EndsUndoOf);
+    }
+
+    [Fact]
+    public async Task PhotosThatCameTogether_StandUnderTheUpdateThatReplacedEachOfThem()
+    {
+        using var k = new EarlierPhotoKit();
+        await k.H.SeedWallAsync(holdCount: 0, generation: 3);
+        var first = DateTimeOffset.UtcNow.AddDays(-40);
+        var second = DateTimeOffset.UtcNow.AddDays(-3);
+
+        // Centre and left came with version 1; the first update replaced only the centre, the second one both.
+        var (centre1, left1, centre2) = (Panel(k, 0, 1, 1, first.AddDays(-50)), Panel(k, -1, 1, 2, first.AddDays(-50)), Panel(k, 0, 2, 3, first));
+        await k.ChangeAsync(db =>
+        {
+            db.WallPanels.AddRange(centre1, left1, centre2, Panel(k, 0, 3, 4, second), Panel(k, -1, 3, 5, second));
+            db.WallResets.AddRange(Reset(k, centre1, first), Reset(k, centre2, second));
+            return Task.CompletedTask;
+        });
+
+        var photos = await k.Service().ListAsync(k.H.WallId);
+
+        Assert.Equal(new HashSet<Guid> { left1.Id, centre2.Id }, photos.Take(2).Select(p => p.Id).ToHashSet());
+        Assert.All(photos.Take(2), p => Assert.Equal((3, second), (p.ReplacedBy, p.Until)));
+        Assert.Equal((centre1.Id, 2, first), (photos[2].Id, photos[2].ReplacedBy, photos[2].Until));
+        Assert.Equal(3, photos.Count);
+    }
+
+    [Fact]
     public async Task TheOldVersionsPanel_SaysItsPhotoWasRemoved()
     {
         using var k = new EarlierPhotoKit();
@@ -61,6 +96,17 @@ public class EarlierPhotoFactsTests
         Assert.Equal([k.OldPanel], (await panels.GetPanelsAsync(k.H.WallId, 2)).Where(p => p.PhotoRemoved).Select(p => p.Id));
         Assert.DoesNotContain(await panels.GetPanelsAsync(k.H.WallId, 3), p => p.PhotoRemoved);
     }
+
+    private static WallPanel Panel(EarlierPhotoKit k, int col, int generation, byte photo, DateTimeOffset at) => new()
+    {
+        WallId = k.H.WallId, Col = col, Generation = generation, Photo = [photo], PhotoContentType = "image/jpeg", CreatedAt = at,
+    };
+
+    private static WallReset Reset(EarlierPhotoKit k, WallPanel centre, DateTimeOffset at) => new()
+    {
+        WallId = k.H.WallId, Generation = centre.Generation, PreviousPhoto = centre.Photo!, PreviousPhotoContentType = "image/jpeg",
+        ResetAt = at, ResetByUserId = k.H.Owner.Id,
+    };
 
     private static EarlierPhotoService Service(UndoScenario s) => new(
         s.H.DbContextFactory,
