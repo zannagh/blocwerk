@@ -3644,10 +3644,12 @@ a.wall-update-link, a.wall-inventory-link {
 /* The buttons at the end of a card, side by side where there is room. A link and a real button look the same. */
 .profile-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; font-size: 0.85rem; }
 .profile-links-even > * { flex: 1 1 220px; }
-.profile-links .btn-primary, .profile-links .btn-secondary {
+:is(.profile-links, .profile-links > .until-live) > :is(.btn-primary, .btn-secondary) {
     display: inline-block; width: auto; margin-bottom: 0;
     padding: 10px 16px; font-size: 0.95rem; text-decoration: none;
 }
+/* A question in place of the button (ConfirmAction) keeps its own two buttons, alike and full width. */
+.profile-section-card .profile-links .confirm-action { margin: 0; }
 
 /* ============================================================================
    Kiosk mode (Phase 3 UI)

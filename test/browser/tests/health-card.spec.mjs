@@ -1,8 +1,10 @@
 // Profile → Account → "Apple Health": somebody without their phone can switch it off and delete what came from it.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { pictures } from '../harness/pictures.mjs';
+import { cardEnds } from '../harness/card-ends.mjs';
 
 const card = page => page.locator('#apple-health');
+const end = async page => (await cardEnds(page)).find(c => c.card === 'Apple Health').space;
 const live = page => expect(page.getByRole('button', { name: 'OK', exact: true })).toBeVisible();
 
 test('ratings from Apple Health count after a yes, and it is all switched off on the web', async ({ page, world, browserName }) => {
@@ -26,6 +28,7 @@ test('ratings from Apple Health count after a yes, and it is all switched off on
     await expect(card(page).getByRole('button', { name: "Don't count its ratings" })).toBeEnabled(); // the live page took over
     await card(page).scrollIntoViewIfNeeded();
     await picture('health-on', { screen: true });
+    expect(await end(page)).toBe(16);
     await card(page).getByRole('button', { name: "Don't count its ratings" }).click();
     await expect(card(page)).not.toContainText('count in your effort statistics');
 
@@ -34,6 +37,9 @@ test('ratings from Apple Health count after a yes, and it is all switched off on
     const question = card(page).getByRole('group', { name: 'Switch off Apple Health and delete what came from it?' });
     await expect(question).toBeVisible();
     await picture('health-question', { screen: true });
+    expect(await end(page)).toBe(16);
+    const widths = await question.getByRole('button').evaluateAll(all => all.map(b => Math.round(b.getBoundingClientRect().width)));
+    expect(widths[1]).toBe(widths[0]);
     await question.getByRole('button', { name: 'Cancel' }).click();
     await expect(card(page)).toContainText('2 activities use it.');
 
