@@ -19,6 +19,6 @@ internal static partial class ApiDocsData
             "{\n  \"scanId\": \"<guid>\"\n}",
             null,
             WallAdminNotes + " scanId is the offer's. The 3D model, the photos and the holds go; the scan stays and can be used again. "
-                + "409 { message } with the reason when it is not possible (any more)."),
+                + "409 { message } with the reason when it is not possible (any more). After a lost answer read the offer again, never repeat the write by itself."),
     ];
 }

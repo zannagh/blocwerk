@@ -21,7 +21,8 @@ namespace Blocwerk.Web.Controllers;
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of answers a bare 404, a member without the role
 /// gets 403 <c>{ message }</c>, and a wall that cannot start again (any more) a 409 with the reason. The write names the scan it
-/// takes back, so a retry never empties a wall that was made anew by another one.
+/// takes back, so it never empties a wall that another scan made. The same scan can make the wall anew, so a client reads the
+/// offer again instead of repeating the write by itself.
 /// </remarks>
 [ApiController]
 [Route("api/v1/walls/{wallId:guid}/start-again")]
