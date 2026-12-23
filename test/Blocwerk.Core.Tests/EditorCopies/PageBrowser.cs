@@ -9,18 +9,51 @@ namespace Blocwerk.Core.Tests.EditorCopies;
 
 /// <summary>
 /// The browser as far as the editor asks it: a photo of 1000 by 1000 pixels at the window's corner, no stored preference, and
-/// yes to every question. It keeps the keys the page claims last, the one thing of the browser a copy shows.
+/// yes to every question. It keeps what the page called, the keys it claims, and the references a script answers through.
 /// </summary>
 internal sealed class PageBrowser : IJSRuntime, IJSObjectReference
 {
     private const double PhotoPixels = 1000;
 
+    private readonly List<string> calls = [];
+    private readonly List<object> pages = [];
+
     /// <summary>The keys the page claims, as it last said.</summary>
     public string Keys { get; private set; } = string.Empty;
+
+    /// <summary>What the page called since the last time this was asked; the same call twice is written once (some run on every render).</summary>
+    public List<string> TakeCalls()
+    {
+        List<string> taken = [.. calls.Distinct()];
+        calls.Clear();
+        return taken;
+    }
+
+    /// <summary>Calls <paramref name="method"/> as a script does, on the object the page last gave for it.</summary>
+    public async Task AnswerAsync(string method, params object?[] args)
+    {
+        var page = pages.FindLast(p => p.GetType().GetMethod(method) is not null)
+            ?? throw new InvalidOperationException($"The page gave no script anything with {method}.");
+        if (page.GetType().GetMethod(method)!.Invoke(page, args) is Task running)
+        {
+            await running;
+        }
+    }
 
     /// <inheritdoc />
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
     {
+        foreach (var page in (args ?? []).Select(PlainText.PageOf).OfType<object>())
+        {
+            pages.Remove(page);
+            pages.Add(page);
+        }
+
+        if (!identifier.StartsWith("bwKeys.", StringComparison.Ordinal))
+        {
+            calls.Add(PlainText.Call(identifier, args ?? []));
+        }
+
         switch (identifier)
         {
             case "wallEditor.getRelativePosition":

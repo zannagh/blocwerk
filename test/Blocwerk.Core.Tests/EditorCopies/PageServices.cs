@@ -8,16 +8,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using NSubstitute;
+using NSubstitute.Core;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
 /// <summary>What the editor's pages ask for. A service of ours that a test did not name is a substitute that knows nothing.</summary>
 internal sealed class PageServices : IServiceProvider, IAsyncDisposable
 {
-    private readonly Dictionary<Type, object> substitutes = [];
-    private readonly ServiceProvider named;
+    // How a method that only reads begins; the last three are properties and events.
+    private static readonly string[] Questions = ["Get", "Is", "Can", "Has", "List", "Peek", "Find", "get_", "add_", "remove_"];
 
-    private PageServices(ServiceProvider named) => this.named = named;
+    private readonly Dictionary<Type, object> substitutes = [];
+    private readonly Dictionary<object, int> callsTaken = new(ReferenceEqualityComparer.Instance);
+    private readonly ServiceProvider named;
+    private readonly List<(string Name, object Service)> givenSubstitutes;
+
+    private PageServices(ServiceProvider named, List<(string Name, object Service)> givenSubstitutes) =>
+        (this.named, this.givenSubstitutes) = (named, givenSubstitutes);
 
     /// <summary>The services, with <paramref name="browser"/> and whatever <paramref name="more"/> adds.</summary>
     public static async Task<PageServices> CreateAsync(PageBrowser browser, Action<IServiceCollection>? more = null)
@@ -34,7 +41,25 @@ internal sealed class PageServices : IServiceProvider, IAsyncDisposable
 
         // Answered before the page opens, so the page registers its keys in its own turn and not some moment later.
         await provider.GetRequiredService<KeyboardShortcutGate>().IsAllowedAsync(browser);
-        return new PageServices(provider);
+        return new PageServices(provider, [.. services
+            .Where(s => s.ImplementationInstance is ICallRouterProvider)
+            .Select(s => (s.ServiceType.Name, s.ImplementationInstance!))]);
+    }
+
+    /// <summary>What the page asked our services to do since the last time this was asked. Questions are left out: their answers are on the page.</summary>
+    public List<string> TakeCalls()
+    {
+        var taken = new List<string>();
+        foreach (var (name, service) in givenSubstitutes.Concat(substitutes.Select(s => (s.Key.Name, s.Value))).OrderBy(s => s.Item1, StringComparer.Ordinal))
+        {
+            var received = service.ReceivedCalls().ToList();
+            taken.AddRange(received.Skip(callsTaken.GetValueOrDefault(service))
+                .Where(c => !Questions.Any(q => c.GetMethodInfo().Name.StartsWith(q, StringComparison.Ordinal)))
+                .Select(c => PlainText.Call($"{name}.{c.GetMethodInfo().Name}", c.GetArguments())));
+            callsTaken[service] = received.Count;
+        }
+
+        return taken;
     }
 
     /// <inheritdoc />

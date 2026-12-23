@@ -1,4 +1,9 @@
 ## opened
+service: IAssetHashReader.WallPhotoAsync(00000000-0000-0000-0000-0000000000a0)
+service: IAssetHashReader.PanelPhotosAsync(00000000-0000-0000-0000-0000000000a0)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+script: bwViewport.zoomTo({element}, 1)
 <div class="bigupdate-phase">
 <div class="bigupdate-attention " role="status">
 <strong class="bigupdate-attention-head">
@@ -289,6 +294,8 @@ Discard update
 </div>
 </div>
 ## press "Add hold —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 87: <div class="panel-step-viewport bw-cursor-default">
 + 87: <div class="panel-step-viewport bw-cursor-crosshair">
 - 154: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
@@ -296,11 +303,17 @@ Discard update
 - 159: <button type="button" class="tool-btn " on:click title="Add hold &#x2014; tap the photo (A)">
 + 159: <button type="button" class="tool-btn active" on:click title="Add hold &#x2014; tap the photo (A)">
 ## tap the new photo
+service: IWallPanelService.AddStagedHoldInSessionAsync(00000000-0000-0000-0000-0000000000a0, -, 00000000-0000-0000-0000-0000000000c0, 0.5, 0.5, 0.02, True)
+script: wallEditor.getRelativePosition({element}, 500, 500)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 200: Size (new holds):
 + 200: Size (selected):
 - 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (new holds):" on:input on:change>
 + 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (selected):" on:input on:change>
 ## press "Add hold —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 87: <div class="panel-step-viewport bw-cursor-crosshair">
 + 87: <div class="panel-step-viewport bw-cursor-default">
 - 154: Add: tap the photo to place a hold at the size below.
@@ -308,6 +321,8 @@ Discard update
 - 159: <button type="button" class="tool-btn active" on:click title="Add hold &#x2014; tap the photo (A)">
 + 159: <button type="button" class="tool-btn " on:click title="Add hold &#x2014; tap the photo (A)">
 ## press "Select / Move —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 88: <div class="photo-editor">
 + 88: <div class="photo-editor" data-hold-drag="true">
 - 154: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
@@ -315,6 +330,8 @@ Discard update
 - 170: <button type="button" class="tool-btn " on:click title="Select / Move &#x2014; drag a hold (M)">
 + 170: <button type="button" class="tool-btn active" on:click title="Select / Move &#x2014; drag a hold (M)">
 ## tap a hold on it
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 103: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 + 103: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(51,221,102,0.25)" stroke="var(--status-success)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 - 105: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="var(--status-info)" stroke-width="0.600" style="pointer-events: none">
@@ -324,6 +341,8 @@ Discard update
 - 223: 20
 + 223: 21
 ## press "Select / Move —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 88: <div class="photo-editor" data-hold-drag="true">
 + 88: <div class="photo-editor">
 - 154: Move: drag a hold to reposition it.
@@ -331,6 +350,8 @@ Discard update
 - 170: <button type="button" class="tool-btn active" on:click title="Select / Move &#x2014; drag a hold (M)">
 + 170: <button type="button" class="tool-btn " on:click title="Select / Move &#x2014; drag a hold (M)">
 ## press "Pipette —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 103: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(51,221,102,0.25)" stroke="var(--status-success)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 + 103: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 - 105: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="var(--status-success)" stroke-width="0.900" style="pointer-events: none">
@@ -344,6 +365,8 @@ Discard update
 - 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="21" title="Size (selected):" on:input on:change>
 + 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="21" title="Size (new holds):" on:input on:change>
 ## tap a hold on it
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 87: <div class="panel-step-viewport bw-cursor-default">
 + 87: <div class="panel-step-viewport bw-cursor-crosshair">
 - 154: Pipette: tap a hold to copy its size, then keep adding.
@@ -353,6 +376,8 @@ Discard update
 - 177: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
 + 177: <button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
 ## press "Pipette —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 87: <div class="panel-step-viewport bw-cursor-crosshair">
 + 87: <div class="panel-step-viewport bw-cursor-default">
 - 154: Add: tap the photo to place a hold at the size below.
@@ -362,6 +387,8 @@ Discard update
 - 177: <button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
 + 177: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
 ## press "Delete hold —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 154: Pipette: tap a hold to copy its size, then keep adding.
 + 154: Delete: tap a hold to remove it.
 - 177: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
@@ -369,14 +396,56 @@ Discard update
 - 186: <button type="button" class="tool-btn " on:click title="Delete hold &#x2014; tap a hold (D)">
 + 186: <button type="button" class="tool-btn active danger" on:click title="Delete hold &#x2014; tap a hold (D)">
 ## tap a hold on it
+service: IWallPanelService.DeleteStagedHoldInSessionAsync(00000000-0000-0000-0000-0000000000a0, -, 00000000-0000-0000-0000-000000000025, ReleaseTwin)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 ## press "Delete hold —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 154: Delete: tap a hold to remove it.
 + 154: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
 - 186: <button type="button" class="tool-btn active danger" on:click title="Delete hold &#x2014; tap a hold (D)">
 + 186: <button type="button" class="tool-btn " on:click title="Delete hold &#x2014; tap a hold (D)">
-## drag the size
+## drag the size of new holds
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="21" title="Size (new holds):" on:input on:change>
 + 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="60" title="Size (new holds):" on:input on:change>
 - 223: 21
 + 223: 60
-## let the size go
+## let it go
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+## press "Select / Move —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+- 88: <div class="photo-editor">
++ 88: <div class="photo-editor" data-hold-drag="true">
+- 154: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
++ 154: Move: drag a hold to reposition it.
+- 170: <button type="button" class="tool-btn " on:click title="Select / Move &#x2014; drag a hold (M)">
++ 170: <button type="button" class="tool-btn active" on:click title="Select / Move &#x2014; drag a hold (M)">
+## pick a hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+- 103: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 103: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(51,221,102,0.25)" stroke="var(--status-success)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 105: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="var(--status-info)" stroke-width="0.600" style="pointer-events: none">
++ 105: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="var(--status-success)" stroke-width="0.900" style="pointer-events: none">
+- 200: Size (new holds):
++ 200: Size (selected):
+- 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="60" title="Size (new holds):" on:input on:change>
++ 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="21" title="Size (selected):" on:input on:change>
+- 223: 60
++ 223: 21
+## drag its size
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+- 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="21" title="Size (selected):" on:input on:change>
++ 210: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="45" title="Size (selected):" on:input on:change>
+- 223: 21
++ 223: 45
+## let its size go
+service: IWallPanelService.UpdateStagedHoldInSessionAsync(00000000-0000-0000-0000-0000000000a0, -, 00000000-0000-0000-0000-000000000025, 0.8, 0.1, 0.045)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)

@@ -1,4 +1,11 @@
 ## opened
+script: bwPrefs.getToolbarPlacement()
+script: bwPrefs.getWallView()
+script: wallHoldDrag.register("{id 1}", {WallPhotoEditor})
+script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
+script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, False, -)
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 ~
 <div class="editor-shell ">
@@ -401,6 +408,8 @@ Suggested colour, not confirmed yet
 </circle>
 <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
+<circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
 <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
 <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
@@ -430,6 +439,7 @@ Suggested colour, not confirmed yet
 </div>
 </div>
 ## press "Select / Move"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
 + 130: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
 - 349: ~
@@ -448,6 +458,7 @@ Suggested colour, not confirmed yet
 - 370: <div class="photo-editor" data-hold-drag-key="{id 1}">
 + 359: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 349: <div class="option-group">
 + 350: <label>
 + 351: Type:
@@ -602,11 +613,12 @@ Suggested colour, not confirmed yet
 + 505: </div>
 + 506: </div>
 + 507: </div>
-- 395: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 547: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 556: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
-+ 557: </circle>
+- 397: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 549: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 558: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 559: </circle>
 ## press "Say that this hold is mounted ON another hold"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 490: <span class="option-hint hold-stack-base">
 - 491: the wall
 + 491: <span class="option-hint hold-action-what" b-0ycd5wycie>
@@ -617,6 +629,7 @@ Suggested colour, not confirmed yet
 + 495: <button class="opt-btn" on:click>
 + 496: Cancel
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 + 490: <span class="option-hint hold-stack-base">
 + 491: the medium wood hold
@@ -636,30 +649,31 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 504: <span class="option-hint">
 + 505: Save changes first to mark this hold changed / unchanged.
 + 506: </span>
-- 548: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 550: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 552: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 553: </circle>
-+ 554: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 550: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 552: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 554: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 555: </circle>
-+ 556: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 556: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 557: </circle>
-- 559: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 560: </circle>
-- 561: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 558: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 559: </circle>
+- 561: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 562: </circle>
-- 563: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 563: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 564: </circle>
-+ 573: <div class="batch-bar">
-+ 574: <button class="batch-save" on:click>
-+ 575: Save Changes (1)
-+ 576: </button>
-+ 577: ~
-+ 578: <button class="batch-discard" on:click>
-+ 579: Discard
-+ 580: </button>
-+ 584: </div>
+- 565: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 566: </circle>
++ 575: <div class="batch-bar">
++ 576: <button class="batch-save" on:click>
++ 577: Save Changes (1)
++ 578: </button>
++ 579: ~
++ 580: <button class="batch-discard" on:click>
++ 581: Discard
++ 582: </button>
++ 586: </div>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 425: <select class="color-select" value="black" on:change>
 + 425: <select class="color-select" value="white" on:change>
 - 464: <span class="color-dot" style="background: #444444;">
@@ -670,17 +684,18 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 537: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" pointer-events="none">
 - 540: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 540: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 550: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 550: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 554: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 554: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 556: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 556: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
-+ 558: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 559: </circle>
-- 565: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
-- 566: </circle>
+- 552: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 552: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 556: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 556: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 558: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 558: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 560: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 561: </circle>
+- 567: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
+- 568: </circle>
 ## press "This hold is on the wall itself"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 491: the green hold
 + 491: the wall
 - 497: <button class="opt-btn" title="This hold is on the wall itself, not on another hold." on:click>
@@ -690,17 +705,18 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 534: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray pointer-events="none">
 - 540: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 537: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 543: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 544: </circle>
-+ 545: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 545: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 546: </circle>
-- 554: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 555: </circle>
-- 556: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 547: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 548: </circle>
+- 556: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 557: </circle>
-- 575: Save Changes (1)
-+ 572: Save Changes (2)
+- 558: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
+- 559: </circle>
+- 577: Save Changes (1)
++ 574: Save Changes (2)
 ## press "Pull direction"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 130: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
 + 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
 - 219: <button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
@@ -864,160 +880,158 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 511: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
 + 367: <div class="photo-viewport bw-cursor-crosshair">
 + 368: <div class="photo-editor" data-hold-drag-key="{id 1}">
-- 543: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 544: </circle>
-- 545: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
-+ 400: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 420: <g class="hold-pull-marks">
-+ 421: <polygon class="hold-pull-notch" points="34.46,16.88 35.00,18.00 35.54,16.88" pointer-events="none">
-+ 422: </polygon>
-+ 423: <g>
-+ 424: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000c">
-+ 425: <g class="hold-pull-case">
-+ 426: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
-+ 427: </line>
-+ 428: ~
-+ 429: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
-+ 430: </polyline>
-+ 431: </g>
-+ 432: <g class="hold-pull-main">
-+ 433: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
-+ 434: </line>
-+ 435: ~
-+ 436: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
-+ 437: </polyline>
-+ 438: </g>
-+ 439: </g>
+- 545: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 546: </circle>
+- 547: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 402: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 422: <g class="hold-pull-marks">
++ 423: <polygon class="hold-pull-notch" points="34.46,16.88 35.00,18.00 35.54,16.88" pointer-events="none">
++ 424: </polygon>
++ 425: <g>
++ 426: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000c">
++ 427: <g class="hold-pull-case">
++ 428: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
++ 429: </line>
++ 430: ~
++ 431: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
++ 432: </polyline>
++ 433: </g>
++ 434: <g class="hold-pull-main">
++ 435: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
++ 436: </line>
++ 437: ~
++ 438: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
++ 439: </polyline>
 + 440: </g>
-+ 441: <g>
-+ 442: <g>
-+ 443: <circle class="hold-pull-dot" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
-+ 444: </circle>
-+ 445: ~
-+ 446: <circle data-pull-dot="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 447: <title>
-+ 448: Drag to set the pull direction
-+ 449: </title>
-+ 450: </circle>
-+ 451: </g>
-+ 452: <g>
-+ 453: <circle class="hold-pull-dot" cx="30.00" cy="70.00" r="0.42" pointer-events="none">
-+ 454: </circle>
-+ 455: ~
-+ 456: <circle data-pull-dot="00000000-0000-0000-0000-000000000002" cx="30.00" cy="70.00" r="1.25" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 457: <title>
-+ 458: Drag to set the pull direction
-+ 459: </title>
-+ 460: </circle>
-+ 461: </g>
-+ 462: <g>
-+ 463: <circle class="hold-pull-dot" cx="45.00" cy="35.00" r="0.42" pointer-events="none">
-+ 464: </circle>
-+ 465: ~
-+ 466: <circle data-pull-dot="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 467: <title>
-+ 468: Drag to set the pull direction
-+ 469: </title>
-+ 470: </circle>
-+ 471: </g>
-+ 472: <g>
-+ 473: <circle class="hold-pull-dot" cx="60.00" cy="50.00" r="0.42" pointer-events="none">
-+ 474: </circle>
-+ 475: ~
-+ 476: <circle data-pull-dot="00000000-0000-0000-0000-000000000004" cx="60.00" cy="50.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 477: <title>
-+ 478: Drag to set the pull direction
-+ 479: </title>
-+ 480: </circle>
-+ 481: </g>
-+ 482: <g>
-+ 483: <circle class="hold-pull-dot" cx="80.00" cy="10.00" r="0.42" pointer-events="none">
-+ 484: </circle>
-+ 485: ~
-+ 486: <circle data-pull-dot="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 487: <title>
-+ 488: Drag to set the pull direction
-+ 489: </title>
-+ 490: </circle>
-+ 491: </g>
-+ 492: <g>
-+ 493: <circle class="hold-pull-dot" cx="82.00" cy="12.00" r="0.42" pointer-events="none">
-+ 494: </circle>
-+ 495: ~
-+ 496: <circle data-pull-dot="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 497: <title>
-+ 498: Drag to set the pull direction
-+ 499: </title>
-+ 500: </circle>
-+ 501: </g>
-+ 502: <g>
-+ 503: <circle class="hold-pull-dot" cx="60.50" cy="50.50" r="0.42" pointer-events="none">
-+ 504: </circle>
-+ 505: ~
-+ 506: <circle data-pull-dot="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 507: <title>
-+ 508: Drag to set the pull direction
-+ 509: </title>
-+ 510: </circle>
-+ 511: </g>
-+ 512: <g>
-+ 513: <circle class="hold-pull-dot" cx="90.00" cy="90.00" r="0.42" pointer-events="none">
-+ 514: </circle>
-+ 515: ~
-+ 516: <circle data-pull-dot="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 517: <title>
-+ 518: Drag to set the pull direction
-+ 519: </title>
-+ 520: </circle>
-+ 521: </g>
-+ 522: <g>
-+ 523: <circle class="hold-pull-dot" cx="20.00" cy="55.00" r="0.42" pointer-events="none">
-+ 524: </circle>
-+ 525: ~
-+ 526: <circle data-pull-dot="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 527: <title>
-+ 528: Drag to set the pull direction
-+ 529: </title>
-+ 530: </circle>
-+ 531: </g>
-+ 532: <g>
-+ 533: <circle class="hold-pull-dot" cx="75.00" cy="60.00" r="0.42" pointer-events="none">
-+ 534: </circle>
-+ 535: ~
-+ 536: <circle data-pull-dot="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 537: <title>
-+ 538: Drag to set the pull direction
-+ 539: </title>
-+ 540: </circle>
-+ 541: </g>
-+ 542: <g>
-+ 543: <circle class="hold-pull-dot" cx="35.00" cy="15.00" r="0.42" pointer-events="none">
-+ 544: </circle>
-+ 545: ~
-+ 546: <circle data-pull-dot="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-+ 547: <title>
-+ 548: Drag to set the pull direction
-+ 549: </title>
-+ 550: </circle>
-+ 551: </g>
-+ 552: </g>
-+ 553: <g class="hold-pull" data-pull-layer pointer-events="none">
-+ 554: </g>
-+ 555: </g>
-+ 556: <g class="hold-squeeze" pointer-events="none">
-+ 557: <g class="hold-squeeze-case">
-+ 558: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
-+ 559: </line>
-+ 560: ~
-+ 561: <polyline points="31.92,15.61 32.79,15.00 31.92,14.39">
-+ 562: </polyline>
-+ 563: <line x1="39.52" y1="15.00" x2="37.20" y2="15.00">
-+ 564: </line>
-+ 565: ~
-+ 566: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
-+ 567: </polyline>
-+ 568: </g>
-+ 569: <g class="hold-squeeze-main">
++ 441: </g>
++ 442: </g>
++ 443: <g>
++ 444: <g>
++ 445: <circle class="hold-pull-dot" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
++ 446: </circle>
++ 447: ~
++ 448: <circle data-pull-dot="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 449: <title>
++ 450: Drag to set the pull direction
++ 451: </title>
++ 452: </circle>
++ 453: </g>
++ 454: <g>
++ 455: <circle class="hold-pull-dot" cx="30.00" cy="70.00" r="0.42" pointer-events="none">
++ 456: </circle>
++ 457: ~
++ 458: <circle data-pull-dot="00000000-0000-0000-0000-000000000002" cx="30.00" cy="70.00" r="1.25" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 459: <title>
++ 460: Drag to set the pull direction
++ 461: </title>
++ 462: </circle>
++ 463: </g>
++ 464: <g>
++ 465: <circle class="hold-pull-dot" cx="45.00" cy="35.00" r="0.42" pointer-events="none">
++ 466: </circle>
++ 467: ~
++ 468: <circle data-pull-dot="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 469: <title>
++ 470: Drag to set the pull direction
++ 471: </title>
++ 472: </circle>
++ 473: </g>
++ 474: <g>
++ 475: <circle class="hold-pull-dot" cx="60.00" cy="50.00" r="0.42" pointer-events="none">
++ 476: </circle>
++ 477: ~
++ 478: <circle data-pull-dot="00000000-0000-0000-0000-000000000004" cx="60.00" cy="50.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 479: <title>
++ 480: Drag to set the pull direction
++ 481: </title>
++ 482: </circle>
++ 483: </g>
++ 484: <g>
++ 485: <circle class="hold-pull-dot" cx="80.00" cy="10.00" r="0.42" pointer-events="none">
++ 486: </circle>
++ 487: ~
++ 488: <circle data-pull-dot="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 489: <title>
++ 490: Drag to set the pull direction
++ 491: </title>
++ 492: </circle>
++ 493: </g>
++ 494: <g>
++ 495: <circle class="hold-pull-dot" cx="82.00" cy="12.00" r="0.42" pointer-events="none">
++ 496: </circle>
++ 497: ~
++ 498: <circle data-pull-dot="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 499: <title>
++ 500: Drag to set the pull direction
++ 501: </title>
++ 502: </circle>
++ 503: </g>
++ 504: <g>
++ 505: <circle class="hold-pull-dot" cx="70.00" cy="80.00" r="0.42" pointer-events="none">
++ 506: </circle>
++ 507: ~
++ 508: <circle data-pull-dot="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 509: <title>
++ 510: Drag to set the pull direction
++ 511: </title>
++ 512: </circle>
++ 513: </g>
++ 514: <g>
++ 515: <circle class="hold-pull-dot" cx="60.50" cy="50.50" r="0.42" pointer-events="none">
++ 516: </circle>
++ 517: ~
++ 518: <circle data-pull-dot="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 519: <title>
++ 520: Drag to set the pull direction
++ 521: </title>
++ 522: </circle>
++ 523: </g>
++ 524: <g>
++ 525: <circle class="hold-pull-dot" cx="90.00" cy="90.00" r="0.42" pointer-events="none">
++ 526: </circle>
++ 527: ~
++ 528: <circle data-pull-dot="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 529: <title>
++ 530: Drag to set the pull direction
++ 531: </title>
++ 532: </circle>
++ 533: </g>
++ 534: <g>
++ 535: <circle class="hold-pull-dot" cx="20.00" cy="55.00" r="0.42" pointer-events="none">
++ 536: </circle>
++ 537: ~
++ 538: <circle data-pull-dot="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 539: <title>
++ 540: Drag to set the pull direction
++ 541: </title>
++ 542: </circle>
++ 543: </g>
++ 544: <g>
++ 545: <circle class="hold-pull-dot" cx="75.00" cy="60.00" r="0.42" pointer-events="none">
++ 546: </circle>
++ 547: ~
++ 548: <circle data-pull-dot="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 549: <title>
++ 550: Drag to set the pull direction
++ 551: </title>
++ 552: </circle>
++ 553: </g>
++ 554: <g>
++ 555: <circle class="hold-pull-dot" cx="35.00" cy="15.00" r="0.42" pointer-events="none">
++ 556: </circle>
++ 557: ~
++ 558: <circle data-pull-dot="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 559: <title>
++ 560: Drag to set the pull direction
++ 561: </title>
++ 562: </circle>
++ 563: </g>
++ 564: </g>
++ 565: <g class="hold-pull" data-pull-layer pointer-events="none">
++ 566: </g>
++ 567: </g>
++ 568: <g class="hold-squeeze" pointer-events="none">
++ 569: <g class="hold-squeeze-case">
 + 570: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
 + 571: </line>
 + 572: ~
@@ -1029,8 +1043,21 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 578: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
 + 579: </polyline>
 + 580: </g>
-+ 581: </g>
++ 581: <g class="hold-squeeze-main">
++ 582: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
++ 583: </line>
++ 584: ~
++ 585: <polyline points="31.92,15.61 32.79,15.00 31.92,14.39">
++ 586: </polyline>
++ 587: <line x1="39.52" y1="15.00" x2="37.20" y2="15.00">
++ 588: </line>
++ 589: ~
++ 590: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
++ 591: </polyline>
++ 592: </g>
++ 593: </g>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
 - 359: Press on a hold's centre dot and drag toward where a climber pulls it, or tap a hold first. A jug pulls down, an undercling up, a sidepull sideways.
 + 359: Tap where a climber pulls 
@@ -1064,55 +1091,59 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 402: Start
 + 403: </span>
 + 404: </foreignObject>
-- 443: <circle class="hold-pull-dot" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
-+ 473: <circle class="hold-pull-dot chosen" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
-+ 612: <circle cx="12.00" cy="23.00" r="2.90" fill="none" stroke="#ffd700" stroke-width="0.30" style="pointer-events: none">
-+ 613: </circle>
+- 445: <circle class="hold-pull-dot" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
++ 475: <circle class="hold-pull-dot chosen" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
++ 624: <circle cx="12.00" cy="23.00" r="2.90" fill="none" stroke="#ffd700" stroke-width="0.30" style="pointer-events: none">
++ 625: </circle>
 ## tap another hold, as the direction
+script: wallEditor.getRelativePosition({element}, 500, 500)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 383: <button type="button" class="opt-btn" on:click>
 + 384: Clear
 + 385: </button>
-+ 474: <g class="hold-pull" pointer-events="none" data-pull-chosen="00000000-0000-0000-0000-000000000001">
-+ 475: <g class="hold-pull-case">
-+ 476: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
-+ 477: </line>
-+ 478: ~
-+ 479: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
-+ 480: </polyline>
-+ 481: </g>
-+ 482: <g class="hold-pull-main">
-+ 483: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
-+ 484: </line>
-+ 485: ~
-+ 486: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
-+ 487: </polyline>
-+ 488: </g>
-+ 489: </g>
-- 621: Save Changes (2)
-+ 640: Save Changes (3)
++ 476: <g class="hold-pull" pointer-events="none" data-pull-chosen="00000000-0000-0000-0000-000000000001">
++ 477: <g class="hold-pull-case">
++ 478: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
++ 479: </line>
++ 480: ~
++ 481: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
++ 482: </polyline>
++ 483: </g>
++ 484: <g class="hold-pull-main">
++ 485: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
++ 486: </line>
++ 487: ~
++ 488: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
++ 489: </polyline>
++ 490: </g>
++ 491: </g>
+- 633: Save Changes (2)
++ 652: Save Changes (3)
 ## drag from a hold's dot
 = True
-+ 454: <polygon class="hold-pull-notch" points="75.69,61.82 76.80,62.40 76.56,61.18" pointer-events="none">
-+ 455: </polygon>
-+ 459: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000b">
-+ 460: <g class="hold-pull-case">
-+ 461: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
-+ 462: </line>
-+ 463: ~
-+ 464: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
-+ 465: </polyline>
-+ 466: </g>
-+ 467: <g class="hold-pull-main">
-+ 468: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
-+ 469: </line>
-+ 470: ~
-+ 471: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
-+ 472: </polyline>
-+ 473: </g>
-+ 474: </g>
-- 640: Save Changes (3)
-+ 658: Save Changes (4)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
++ 456: <polygon class="hold-pull-notch" points="75.69,61.82 76.80,62.40 76.56,61.18" pointer-events="none">
++ 457: </polygon>
++ 461: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000b">
++ 462: <g class="hold-pull-case">
++ 463: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
++ 464: </line>
++ 465: ~
++ 466: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
++ 467: </polyline>
++ 468: </g>
++ 469: <g class="hold-pull-main">
++ 470: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
++ 471: </line>
++ 472: ~
++ 473: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
++ 474: </polyline>
++ 475: </g>
++ 476: </g>
+- 652: Save Changes (3)
++ 670: Save Changes (4)
 ## press "Pipette"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 169: <button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
 + 169: <button type="button" class="tb-btn tb-tool is-active" title="Pipette &#x2014; copy properties between holds (E)" on:click>
@@ -1187,200 +1218,200 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 418: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 431: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 420: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 433: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 422: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 435: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 424: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 439: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 428: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 441: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 430: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 443: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 432: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 453: <g class="hold-pull-marks">
-- 454: <polygon class="hold-pull-notch" points="75.69,61.82 76.80,62.40 76.56,61.18" pointer-events="none">
-- 455: </polygon>
-- 456: <polygon class="hold-pull-notch" points="34.46,16.88 35.00,18.00 35.54,16.88" pointer-events="none">
+- 433: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 422: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 435: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 424: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 437: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 426: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 441: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 430: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 443: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 432: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 445: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 434: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 455: <g class="hold-pull-marks">
+- 456: <polygon class="hold-pull-notch" points="75.69,61.82 76.80,62.40 76.56,61.18" pointer-events="none">
 - 457: </polygon>
-- 458: <g>
-- 459: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000b">
-- 460: <g class="hold-pull-case">
-- 461: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
-- 462: </line>
-- 463: ~
-- 464: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
-- 465: </polyline>
-- 466: </g>
-- 467: <g class="hold-pull-main">
-- 468: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
-- 469: </line>
-- 470: ~
-- 471: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
-- 472: </polyline>
-- 473: </g>
-- 474: </g>
-- 475: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000c">
-- 476: <g class="hold-pull-case">
-- 477: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
-- 478: </line>
-- 479: ~
-- 480: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
-- 481: </polyline>
-- 482: </g>
-- 483: <g class="hold-pull-main">
-- 484: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
-- 485: </line>
-- 486: ~
-- 487: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
-- 488: </polyline>
-- 489: </g>
-- 490: </g>
+- 458: <polygon class="hold-pull-notch" points="34.46,16.88 35.00,18.00 35.54,16.88" pointer-events="none">
+- 459: </polygon>
+- 460: <g>
+- 461: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000b">
+- 462: <g class="hold-pull-case">
+- 463: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
+- 464: </line>
+- 465: ~
+- 466: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
+- 467: </polyline>
+- 468: </g>
+- 469: <g class="hold-pull-main">
+- 470: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
+- 471: </line>
+- 472: ~
+- 473: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
+- 474: </polyline>
+- 475: </g>
+- 476: </g>
+- 477: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000c">
+- 478: <g class="hold-pull-case">
+- 479: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
+- 480: </line>
+- 481: ~
+- 482: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
+- 483: </polyline>
+- 484: </g>
+- 485: <g class="hold-pull-main">
+- 486: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
+- 487: </line>
+- 488: ~
+- 489: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
+- 490: </polyline>
 - 491: </g>
-- 492: <g class="hold-pull" pointer-events="none" data-pull-chosen="00000000-0000-0000-0000-000000000001">
-- 493: <g class="hold-pull-case">
-- 494: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
-- 495: </line>
-- 496: ~
-- 497: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
-- 498: </polyline>
-- 499: </g>
-- 500: <g class="hold-pull-main">
-- 501: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
-- 502: </line>
-- 503: ~
-- 504: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
-- 505: </polyline>
-- 506: </g>
-- 507: </g>
-- 508: <g>
-- 509: <g>
-- 510: <circle class="hold-pull-dot chosen" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
-- 511: </circle>
-- 512: ~
-- 513: <circle data-pull-dot="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 514: <title>
-- 515: Drag to set the pull direction
-- 516: </title>
-- 517: </circle>
-- 518: </g>
-- 519: <g>
-- 520: <circle class="hold-pull-dot" cx="30.00" cy="70.00" r="0.42" pointer-events="none">
-- 521: </circle>
-- 522: ~
-- 523: <circle data-pull-dot="00000000-0000-0000-0000-000000000002" cx="30.00" cy="70.00" r="1.25" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 524: <title>
-- 525: Drag to set the pull direction
-- 526: </title>
-- 527: </circle>
-- 528: </g>
-- 529: <g>
-- 530: <circle class="hold-pull-dot" cx="45.00" cy="35.00" r="0.42" pointer-events="none">
-- 531: </circle>
-- 532: ~
-- 533: <circle data-pull-dot="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 534: <title>
-- 535: Drag to set the pull direction
-- 536: </title>
-- 537: </circle>
-- 538: </g>
-- 539: <g>
-- 540: <circle class="hold-pull-dot" cx="60.00" cy="50.00" r="0.42" pointer-events="none">
-- 541: </circle>
-- 542: ~
-- 543: <circle data-pull-dot="00000000-0000-0000-0000-000000000004" cx="60.00" cy="50.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 544: <title>
-- 545: Drag to set the pull direction
-- 546: </title>
-- 547: </circle>
-- 548: </g>
-- 549: <g>
-- 550: <circle class="hold-pull-dot" cx="80.00" cy="10.00" r="0.42" pointer-events="none">
-- 551: </circle>
-- 552: ~
-- 553: <circle data-pull-dot="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 554: <title>
-- 555: Drag to set the pull direction
-- 556: </title>
-- 557: </circle>
-- 558: </g>
-- 559: <g>
-- 560: <circle class="hold-pull-dot" cx="82.00" cy="12.00" r="0.42" pointer-events="none">
-- 561: </circle>
-- 562: ~
-- 563: <circle data-pull-dot="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 564: <title>
-- 565: Drag to set the pull direction
-- 566: </title>
-- 567: </circle>
-- 568: </g>
-- 569: <g>
-- 570: <circle class="hold-pull-dot" cx="60.50" cy="50.50" r="0.42" pointer-events="none">
-- 571: </circle>
-- 572: ~
-- 573: <circle data-pull-dot="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 574: <title>
-- 575: Drag to set the pull direction
-- 576: </title>
-- 577: </circle>
-- 578: </g>
-- 579: <g>
-- 580: <circle class="hold-pull-dot" cx="90.00" cy="90.00" r="0.42" pointer-events="none">
-- 581: </circle>
-- 582: ~
-- 583: <circle data-pull-dot="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 584: <title>
-- 585: Drag to set the pull direction
-- 586: </title>
-- 587: </circle>
-- 588: </g>
-- 589: <g>
-- 590: <circle class="hold-pull-dot" cx="20.00" cy="55.00" r="0.42" pointer-events="none">
-- 591: </circle>
-- 592: ~
-- 593: <circle data-pull-dot="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 594: <title>
-- 595: Drag to set the pull direction
-- 596: </title>
-- 597: </circle>
-- 598: </g>
-- 599: <g>
-- 600: <circle class="hold-pull-dot" cx="75.00" cy="60.00" r="0.42" pointer-events="none">
-- 601: </circle>
-- 602: ~
-- 603: <circle data-pull-dot="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 604: <title>
-- 605: Drag to set the pull direction
-- 606: </title>
-- 607: </circle>
-- 608: </g>
-- 609: <g>
-- 610: <circle class="hold-pull-dot" cx="35.00" cy="15.00" r="0.42" pointer-events="none">
-- 611: </circle>
-- 612: ~
-- 613: <circle data-pull-dot="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
-- 614: <title>
-- 615: Drag to set the pull direction
-- 616: </title>
-- 617: </circle>
-- 618: </g>
-- 619: </g>
-- 620: <g class="hold-pull" data-pull-layer pointer-events="none">
-- 621: </g>
-- 622: </g>
-- 623: <g class="hold-squeeze" pointer-events="none">
-- 624: <g class="hold-squeeze-case">
-- 625: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
-- 626: </line>
-- 627: ~
-- 628: <polyline points="31.92,15.61 32.79,15.00 31.92,14.39">
-- 629: </polyline>
-- 630: <line x1="39.52" y1="15.00" x2="37.20" y2="15.00">
-- 631: </line>
-- 632: ~
-- 633: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
-- 634: </polyline>
-- 635: </g>
-- 636: <g class="hold-squeeze-main">
+- 492: </g>
+- 493: </g>
+- 494: <g class="hold-pull" pointer-events="none" data-pull-chosen="00000000-0000-0000-0000-000000000001">
+- 495: <g class="hold-pull-case">
+- 496: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
+- 497: </line>
+- 498: ~
+- 499: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
+- 500: </polyline>
+- 501: </g>
+- 502: <g class="hold-pull-main">
+- 503: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
+- 504: </line>
+- 505: ~
+- 506: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
+- 507: </polyline>
+- 508: </g>
+- 509: </g>
+- 510: <g>
+- 511: <g>
+- 512: <circle class="hold-pull-dot chosen" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
+- 513: </circle>
+- 514: ~
+- 515: <circle data-pull-dot="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 516: <title>
+- 517: Drag to set the pull direction
+- 518: </title>
+- 519: </circle>
+- 520: </g>
+- 521: <g>
+- 522: <circle class="hold-pull-dot" cx="30.00" cy="70.00" r="0.42" pointer-events="none">
+- 523: </circle>
+- 524: ~
+- 525: <circle data-pull-dot="00000000-0000-0000-0000-000000000002" cx="30.00" cy="70.00" r="1.25" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 526: <title>
+- 527: Drag to set the pull direction
+- 528: </title>
+- 529: </circle>
+- 530: </g>
+- 531: <g>
+- 532: <circle class="hold-pull-dot" cx="45.00" cy="35.00" r="0.42" pointer-events="none">
+- 533: </circle>
+- 534: ~
+- 535: <circle data-pull-dot="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 536: <title>
+- 537: Drag to set the pull direction
+- 538: </title>
+- 539: </circle>
+- 540: </g>
+- 541: <g>
+- 542: <circle class="hold-pull-dot" cx="60.00" cy="50.00" r="0.42" pointer-events="none">
+- 543: </circle>
+- 544: ~
+- 545: <circle data-pull-dot="00000000-0000-0000-0000-000000000004" cx="60.00" cy="50.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 546: <title>
+- 547: Drag to set the pull direction
+- 548: </title>
+- 549: </circle>
+- 550: </g>
+- 551: <g>
+- 552: <circle class="hold-pull-dot" cx="80.00" cy="10.00" r="0.42" pointer-events="none">
+- 553: </circle>
+- 554: ~
+- 555: <circle data-pull-dot="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 556: <title>
+- 557: Drag to set the pull direction
+- 558: </title>
+- 559: </circle>
+- 560: </g>
+- 561: <g>
+- 562: <circle class="hold-pull-dot" cx="82.00" cy="12.00" r="0.42" pointer-events="none">
+- 563: </circle>
+- 564: ~
+- 565: <circle data-pull-dot="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 566: <title>
+- 567: Drag to set the pull direction
+- 568: </title>
+- 569: </circle>
+- 570: </g>
+- 571: <g>
+- 572: <circle class="hold-pull-dot" cx="70.00" cy="80.00" r="0.42" pointer-events="none">
+- 573: </circle>
+- 574: ~
+- 575: <circle data-pull-dot="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 576: <title>
+- 577: Drag to set the pull direction
+- 578: </title>
+- 579: </circle>
+- 580: </g>
+- 581: <g>
+- 582: <circle class="hold-pull-dot" cx="60.50" cy="50.50" r="0.42" pointer-events="none">
+- 583: </circle>
+- 584: ~
+- 585: <circle data-pull-dot="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 586: <title>
+- 587: Drag to set the pull direction
+- 588: </title>
+- 589: </circle>
+- 590: </g>
+- 591: <g>
+- 592: <circle class="hold-pull-dot" cx="90.00" cy="90.00" r="0.42" pointer-events="none">
+- 593: </circle>
+- 594: ~
+- 595: <circle data-pull-dot="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 596: <title>
+- 597: Drag to set the pull direction
+- 598: </title>
+- 599: </circle>
+- 600: </g>
+- 601: <g>
+- 602: <circle class="hold-pull-dot" cx="20.00" cy="55.00" r="0.42" pointer-events="none">
+- 603: </circle>
+- 604: ~
+- 605: <circle data-pull-dot="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 606: <title>
+- 607: Drag to set the pull direction
+- 608: </title>
+- 609: </circle>
+- 610: </g>
+- 611: <g>
+- 612: <circle class="hold-pull-dot" cx="75.00" cy="60.00" r="0.42" pointer-events="none">
+- 613: </circle>
+- 614: ~
+- 615: <circle data-pull-dot="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 616: <title>
+- 617: Drag to set the pull direction
+- 618: </title>
+- 619: </circle>
+- 620: </g>
+- 621: <g>
+- 622: <circle class="hold-pull-dot" cx="35.00" cy="15.00" r="0.42" pointer-events="none">
+- 623: </circle>
+- 624: ~
+- 625: <circle data-pull-dot="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 626: <title>
+- 627: Drag to set the pull direction
+- 628: </title>
+- 629: </circle>
+- 630: </g>
+- 631: </g>
+- 632: <g class="hold-pull" data-pull-layer pointer-events="none">
+- 633: </g>
+- 634: </g>
+- 635: <g class="hold-squeeze" pointer-events="none">
+- 636: <g class="hold-squeeze-case">
 - 637: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
 - 638: </line>
 - 639: ~
@@ -1392,13 +1423,27 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 645: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
 - 646: </polyline>
 - 647: </g>
-- 648: </g>
-- 649: <circle cx="12.00" cy="23.00" r="2.90" fill="none" stroke="#ffd700" stroke-width="0.30" style="pointer-events: none">
-- 650: </circle>
+- 648: <g class="hold-squeeze-main">
+- 649: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
+- 650: </line>
+- 651: ~
+- 652: <polyline points="31.92,15.61 32.79,15.00 31.92,14.39">
+- 653: </polyline>
+- 654: <line x1="39.52" y1="15.00" x2="37.20" y2="15.00">
+- 655: </line>
+- 656: ~
+- 657: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
+- 658: </polyline>
+- 659: </g>
+- 660: </g>
+- 661: <circle cx="12.00" cy="23.00" r="2.90" fill="none" stroke="#ffd700" stroke-width="0.30" style="pointer-events: none">
+- 662: </circle>
 ## press "Colour"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 356: <button class="opt-btn " title="Colour. Wood and plastic have separate palettes, so stamping a colour the target&#x27;s material cannot wear brings the sampled material with it." on:click>
 + 356: <button class="opt-btn active" title="Colour. Wood and plastic have separate palettes, so stamping a colour the target&#x27;s material cannot wear brings the sampled material with it." on:click>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 376: Tap the hold to copy from.
 + 376:  Picked size, colour — tap holds to stamp. 
 + 378: ~
@@ -1411,16 +1456,18 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 395: </span>
 - 396: </foreignObject>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 10: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
 - 11: 1 ?
 - 12: </span>
-- 423: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 424: </circle>
-- 425: <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
-+ 420: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 448: Save Changes (4)
-+ 443: Save Changes (5)
+- 425: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 426: </circle>
+- 427: <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
++ 422: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 450: Save Changes (4)
++ 445: Save Changes (5)
 ## press "Delete hold"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 166: <button type="button" class="tb-btn tb-tool is-active" title="Pipette &#x2014; copy properties between holds (E)" on:click>
 + 166: <button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
 - 190: <button type="button" class="tb-btn tb-tool is-danger" title="Delete hold (D)" on:click>
@@ -1462,12 +1509,13 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 385: <div class="photo-viewport bw-cursor-default">
 + 355: <div class="photo-viewport bw-cursor-crosshair">
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 8: 11H / 1F
 + 8: 11H / 0F
 - 363: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 364: </rect>
-- 413: Save Changes (5)
-+ 411: Save Changes (6)
+- 415: Save Changes (5)
++ 413: Save Changes (6)
 ## press "Save Changes"
 > OnBatchSave 
   Added: 
@@ -1482,13 +1530,14 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
     Color="red" Generation=2 Id=00000000-0000-0000-0000-000000000009 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.9 Y=0.9
     Color="black" Generation=2 Id=00000000-0000-0000-0000-00000000000a NeedsReview=True Radius=0.021 StackedOnHoldId=00000000-0000-0000-0000-00000000000b WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.2 Y=0.55
     Color="wood-medium" Generation=2 Id=00000000-0000-0000-0000-00000000000b Material=Wood PullDx=0.03 PullDy=0.04 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.75 Y=0.6
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-- 409: <div class="batch-bar">
-- 410: <button class="batch-save" on:click>
-- 411: Save Changes (6)
-- 412: </button>
-- 413: ~
-- 414: <button class="batch-discard" on:click>
-- 415: Discard
-- 416: </button>
-- 420: </div>
+- 411: <div class="batch-bar">
+- 412: <button class="batch-save" on:click>
+- 413: Save Changes (6)
+- 414: </button>
+- 415: ~
+- 416: <button class="batch-discard" on:click>
+- 417: Discard
+- 418: </button>
+- 422: </div>

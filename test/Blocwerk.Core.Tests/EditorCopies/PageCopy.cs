@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using Blocwerk.Core.Tests.OverlaySnapshots;
 using Microsoft.AspNetCore.Components;
@@ -11,8 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Blocwerk.Core.Tests.EditorCopies;
 
 /// <summary>
-/// A page in use, written down: its whole HTML once, then after every step what changed in it, the keys it claims and what
-/// it handed to its host. The result is compared with a stored copy taken before the editor was rebuilt.
+/// A page in use, written down: its whole HTML once, then after every step what changed in it, the keys it claims, what
+/// it handed to its host, and what it asked of our services and the browser's scripts. The result is compared with a stored copy taken before the editor was rebuilt.
 /// <c>BLOCWERK_WRITE_EDITOR_COPIES=1</c> writes the copies instead; never do that to make a change pass.
 /// </summary>
 internal sealed class PageCopy : IAsyncDisposable
@@ -27,6 +26,7 @@ internal sealed class PageCopy : IAsyncDisposable
     private readonly LivePageRenderer renderer;
     private List<string> shown = [];
     private string keys = string.Empty;
+    private Type component = typeof(IComponent);
 
     private PageCopy(PageBrowser browser, PageServices services)
     {
@@ -45,15 +45,10 @@ internal sealed class PageCopy : IAsyncDisposable
         Func<PageCopy, Dictionary<string, object?>> parameters, Action<IServiceCollection>? more = null)
         where T : IComponent
     {
-        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         var browser = new PageBrowser();
         var copy = new PageCopy(browser, await PageServices.CreateAsync(browser, more));
-        await copy.renderer.OpenAsync<OverlaySnapshotHost>(ParameterView.FromDictionary(new Dictionary<string, object?>
-        {
-            [nameof(OverlaySnapshotHost.Component)] = typeof(T),
-            [nameof(OverlaySnapshotHost.Values)] = parameters(copy),
-            [nameof(OverlaySnapshotHost.Rendered)] = (Action<object>)(c => copy.Component = c),
-        }));
+        copy.component = typeof(T);
+        await copy.renderer.OpenAsync<OverlaySnapshotHost>(copy.Given(parameters(copy)));
         await copy.WriteAsync("opened");
         return copy;
     }
@@ -103,6 +98,23 @@ internal sealed class PageCopy : IAsyncDisposable
         await WriteAsync(step);
     }
 
+    /// <summary>The host gives the page new values, as after a save or for another panel: all of them, as Blazor does.</summary>
+    public async Task GiveAsync(string step, Dictionary<string, object?> parameters)
+    {
+        await renderer.GiveAsync(Given(parameters));
+        await WriteAsync(step);
+    }
+
+    /// <summary>Presses a key, by the way the browser's script reports it.</summary>
+    public Task KeyAsync(string key) => ScriptAsync($"key {key}", "OnShortcut", key);
+
+    /// <summary>A script calls <paramref name="method"/> on what the page gave it.</summary>
+    public async Task ScriptAsync(string step, string method, params object?[] args)
+    {
+        await renderer.Dispatcher.InvokeAsync(() => browser.AnswerAsync(method, args));
+        await WriteAsync(step);
+    }
+
     /// <summary>Compares everything written so far with the stored copy <paramref name="name"/>.</summary>
     public void AssertMatches(string name, [CallerFilePath] string source = "")
     {
@@ -126,6 +138,13 @@ internal sealed class PageCopy : IAsyncDisposable
         await services.DisposeAsync();
     }
 
+    private ParameterView Given(Dictionary<string, object?> parameters) => ParameterView.FromDictionary(new Dictionary<string, object?>
+    {
+        [nameof(OverlaySnapshotHost.Component)] = component,
+        [nameof(OverlaySnapshotHost.Values)] = parameters,
+        [nameof(OverlaySnapshotHost.Rendered)] = (Action<object>)(c => Component = c),
+    });
+
     private async Task WriteAsync(string step)
     {
         Page = await renderer.ReadAsync();
@@ -133,6 +152,8 @@ internal sealed class PageCopy : IAsyncDisposable
         written.Add($"## {step}");
         written.AddRange(handedOver);
         handedOver.Clear();
+        written.AddRange(services.TakeCalls().Select(c => "service: " + text.Steady(c)));
+        written.AddRange(browser.TakeCalls().Select(c => "script: " + text.Steady(c)));
         if (browser.Keys != keys)
         {
             keys = browser.Keys;

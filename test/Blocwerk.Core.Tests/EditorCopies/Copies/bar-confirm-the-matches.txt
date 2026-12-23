@@ -1,4 +1,7 @@
 ## opened
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+script: bwViewport.centerOn({element}, 0.3, 0.7, 2.5)
 <div class="crossgen-tool" tabindex="0" on:keydown>
 <div class="panel-stepper-head">
 <div>
@@ -249,6 +252,8 @@ Review changed &amp; moved →
 </div>
 </div>
 ## press "Add hold —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 94: <div class="panel-step-viewport bw-cursor-default">
 + 94: <div class="panel-step-viewport bw-cursor-crosshair">
 - 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
@@ -284,6 +289,9 @@ Review changed &amp; moved →
 + 213: A tool is active — the toolbar above says what a tap does. Leave the tool (press its button again, or Esc) to go back to linking.
 ## tap the new photo
 > AddStagedHold 0.5,0.5,0.02
+script: wallEditor.getRelativePosition({element}, 500, 500)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 99: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="var(--status-success)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 + 99: <circle cx="12.00" cy="23.00" r="2.10" fill="rgba(51,221,102,0.25)" stroke="var(--status-success)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 - 182: Size (new holds):
@@ -291,6 +299,8 @@ Review changed &amp; moved →
 - 192: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (new holds):" on:input on:change>
 + 192: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (selected):" on:input on:change>
 ## press "Add hold —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 94: <div class="panel-step-viewport bw-cursor-crosshair">
 + 94: <div class="panel-step-viewport bw-cursor-default">
 - 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
@@ -325,6 +335,8 @@ Review changed &amp; moved →
 - 213: A tool is active — the toolbar above says what a tap does. Leave the tool (press its button again, or Esc) to go back to linking.
 + 200: Tap a hold on the left, then its match on the right.
 ## press "Select / Move —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 95: <div class="photo-editor">
 + 95: <div class="photo-editor" data-hold-drag="true">
 - 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
@@ -359,6 +371,8 @@ Review changed &amp; moved →
 - 200: Tap a hold on the left, then its match on the right.
 + 213: A tool is active — the toolbar above says what a tap does. Leave the tool (press its button again, or Esc) to go back to linking.
 ## tap a hold on it
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 99: <circle cx="12.00" cy="23.00" r="2.10" fill="rgba(51,221,102,0.25)" stroke="var(--status-success)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 + 99: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="var(--status-success)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 - 110: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
@@ -370,6 +384,8 @@ Review changed &amp; moved →
 - 205: 20
 + 205: 21
 ## press "Select / Move —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 95: <div class="photo-editor" data-hold-drag="true">
 + 95: <div class="photo-editor">
 - 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
@@ -406,6 +422,8 @@ Review changed &amp; moved →
 - 213: A tool is active — the toolbar above says what a tap does. Leave the tool (press its button again, or Esc) to go back to linking.
 + 200: Tap a hold on the left, then its match on the right.
 ## press "Pipette —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
 - 99: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="var(--status-success)" stroke-width="0.600" style="cursor: pointer; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 + 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
@@ -442,6 +460,8 @@ Review changed &amp; moved →
 - 200: Tap a hold on the left, then its match on the right.
 + 213: A tool is active — the toolbar above says what a tap does. Leave the tool (press its button again, or Esc) to go back to linking.
 ## tap a hold on it
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 94: <div class="panel-step-viewport bw-cursor-default">
 + 94: <div class="panel-step-viewport bw-cursor-crosshair">
 - 136: Pipette: tap a hold to copy its size, then keep adding.
@@ -451,6 +471,8 @@ Review changed &amp; moved →
 - 159: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
 + 159: <button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
 ## press "Pipette —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 94: <div class="panel-step-viewport bw-cursor-crosshair">
 + 94: <div class="panel-step-viewport bw-cursor-default">
 - 136: Add: tap the photo to place a hold at the size below.
@@ -460,6 +482,8 @@ Review changed &amp; moved →
 - 159: <button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
 + 159: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
 ## press "Delete hold —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 136: Pipette: tap a hold to copy its size, then keep adding.
 + 136: Delete: tap a hold to remove it.
 - 159: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
@@ -467,7 +491,11 @@ Review changed &amp; moved →
 - 168: <button type="button" class="tool-btn " on:click title="Delete hold &#x2014; tap a hold (D)">
 + 168: <button type="button" class="tool-btn active danger" on:click title="Delete hold &#x2014; tap a hold (D)">
 ## tap a hold on it
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 ## press "Delete hold —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
 - 99: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="var(--status-success)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
 + 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
@@ -499,9 +527,72 @@ Review changed &amp; moved →
 + 155: <button type="button" class="tool-btn " on:click title="Delete hold &#x2014; tap a hold (D)">
 - 213: A tool is active — the toolbar above says what a tap does. Leave the tool (press its button again, or Esc) to go back to linking.
 + 200: Tap a hold on the left, then its match on the right.
-## drag the size
+## drag the size of new holds
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
 - 179: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="21" title="Size (new holds):" on:input on:change>
 + 179: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="60" title="Size (new holds):" on:input on:change>
 - 192: 21
 + 192: 60
-## let the size go
+## let it go
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+## press "Select / Move —"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+- 95: <div class="photo-editor">
++ 95: <div class="photo-editor" data-hold-drag="true">
+- 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
+- 99: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="var(--status-success)" stroke-width="0.600" style="cursor: pointer; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 98: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
++ 99: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="var(--status-success)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 101: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: pointer; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 101: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 103: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: pointer; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 103: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 108: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.600" style="cursor: pointer; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 108: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 110: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: pointer; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 110: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 114: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 115: </circle>
++ 116: <circle cx="30.00" cy="70.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 117: </circle>
++ 118: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 119: </polygon>
++ 120: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="transparent" stroke-width="1.000" pointer-events="none">
++ 121: </path>
++ 122: ~
++ 123: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 124: </polygon>
++ 125: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 126: </circle>
+- 123: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
++ 136: Move: drag a hold to reposition it.
+- 139: <button type="button" class="tool-btn " on:click title="Select / Move &#x2014; drag a hold (M)">
++ 152: <button type="button" class="tool-btn active" on:click title="Select / Move &#x2014; drag a hold (M)">
+- 200: Tap a hold on the left, then its match on the right.
++ 213: A tool is active — the toolbar above says what a tap does. Leave the tool (press its button again, or Esc) to go back to linking.
+## pick a hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+- 110: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="var(--status-info)" stroke-width="0.600" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 110: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(51,221,102,0.25)" stroke="var(--status-success)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 112: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="var(--status-info)" stroke-width="0.600" style="pointer-events: none">
++ 112: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="var(--status-success)" stroke-width="0.900" style="pointer-events: none">
+- 182: Size (new holds):
++ 182: Size (selected):
+- 192: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="60" title="Size (new holds):" on:input on:change>
++ 192: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="21" title="Size (selected):" on:input on:change>
+- 205: 60
++ 205: 21
+## drag its size
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)
+- 192: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="21" title="Size (selected):" on:input on:change>
++ 192: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="45" title="Size (selected):" on:input on:change>
+- 205: 21
++ 205: 45
+## let its size go
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, True)

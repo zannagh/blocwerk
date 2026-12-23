@@ -1,4 +1,11 @@
 ## opened
+script: bwPrefs.getToolbarPlacement()
+script: bwPrefs.getWallView()
+script: wallHoldDrag.register("{id 1}", {WallPhotoEditor})
+script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
+script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, False, -)
 ~
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top ">
@@ -112,16 +119,22 @@ Suggested colour, not confirmed yet
 </div>
 </div>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 67: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
 + 68: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
 + 69: Start
 + 70: </span>
 + 71: </foreignObject>
 ## press "Show hold names (L)"
+script: bwPrefs.setWallView("n1.b1.c1.i0.s1.tNone")
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 12: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
 + 12: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show hold names (L)" on:click>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## press "Show hold names (L)"
+script: bwPrefs.setWallView("n0.b1.c1.i0.s1.tNone")
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 12: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show hold names (L)" on:click>
 + 12: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
 - 67: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
@@ -130,6 +143,7 @@ Suggested colour, not confirmed yet
 - 70: </span>
 - 71: </foreignObject>
 ## press "Show which holds a boulder uses (U)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 25: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show which holds a boulder uses (U)" on:click>
 + 25: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show which holds a boulder uses (U)" on:click>
 - 49: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
@@ -191,6 +205,7 @@ Suggested colour, not confirmed yet
 - 102: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 134: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(120,120,120,0.15)" stroke="rgba(255,255,255,0.35)" stroke-width="0.2" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 49:  Tap a hold to see which boulders use it. 
 - 51: 3
 - 52: </strong>
@@ -203,6 +218,7 @@ Suggested colour, not confirmed yet
 - 93: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,120,120,0.15)" stroke="rgba(255,255,255,0.35)" stroke-width="0.2" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 88: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,120,120,0.15)" stroke="#ffffff" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Show which holds a boulder uses (U)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 25: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show which holds a boulder uses (U)" on:click>
 + 25: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show which holds a boulder uses (U)" on:click>
 - 49: <strong>

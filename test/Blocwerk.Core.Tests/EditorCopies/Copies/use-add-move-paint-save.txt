@@ -1,4 +1,11 @@
 ## opened
+script: bwPrefs.getToolbarPlacement()
+script: bwPrefs.getWallView()
+script: wallHoldDrag.register("{id 1}", {WallPhotoEditor})
+script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
+script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, False, -)
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 ~
 <div class="editor-shell ">
@@ -401,6 +408,8 @@ Suggested colour, not confirmed yet
 </circle>
 <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
+<circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
 <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
 <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
@@ -430,6 +439,7 @@ Suggested colour, not confirmed yet
 </div>
 </div>
 ## press "Add hold"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 115: <button type="button" class="tb-btn tb-tool" title="Add hold (A)" on:click>
 + 115: <button type="button" class="tb-btn tb-tool is-active" title="Add hold (A)" on:click>
 + 349: <div class="option-group">
@@ -531,30 +541,34 @@ Suggested colour, not confirmed yet
 - 369: <div class="photo-viewport bw-cursor-default">
 + 445: <div class="photo-viewport bw-cursor-crosshair">
 ## press "Foot"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 354: <button class="opt-btn active" on:click>
 + 354: <button class="opt-btn " on:click>
 - 358: <button class="opt-btn foot " on:click>
 + 358: <button class="opt-btn foot active" on:click>
 ## tap the photo
+script: wallEditor.getRelativePosition({element}, 250, 400)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 8: 11H / 1F
 + 8: 11H / 2F
 - 11: 1 ?
 + 11: 2 ?
-+ 495: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 496: </rect>
-+ 497: <circle class="hold-missing-mark" data-hold="{id 2}" cx="23.95" cy="38.95" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
-+ 498: </circle>
-+ 507: <div class="batch-bar">
-+ 508: <button class="batch-save" on:click>
-+ 509: Save Changes (1)
-+ 510: </button>
-+ 511: ~
-+ 512: <button class="batch-discard" on:click>
-+ 513: Discard
-+ 514: </button>
-+ 518: </div>
++ 497: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 498: </rect>
++ 499: <circle class="hold-missing-mark" data-hold="{id 2}" cx="23.95" cy="38.95" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
++ 500: </circle>
++ 509: <div class="batch-bar">
++ 510: <button class="batch-save" on:click>
++ 511: Save Changes (1)
++ 512: </button>
++ 513: ~
++ 514: <button class="batch-discard" on:click>
++ 515: Discard
++ 516: </button>
++ 520: </div>
 ## press "Select / Move"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 115: <button type="button" class="tb-btn tb-tool is-active" title="Add hold (A)" on:click>
 + 115: <button type="button" class="tb-btn tb-tool" title="Add hold (A)" on:click>
 - 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
@@ -655,6 +669,7 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 358: <div class="photo-viewport bw-cursor-default">
 + 359: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 349: <div class="option-group">
 + 350: <label>
 + 351: Type:
@@ -821,18 +836,21 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 543: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## drag a hold
 = True
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 540: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray pointer-events="none">
 + 540: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M69.00,48.00 L68.03,50.69 L65.00,52.00 L62.17,50.69 L60.72,48.00 L61.78,45.31 L65.00,44.00 L68.03,45.31 Z M66.20,48.00 L65.91,48.81 L65.00,49.20 L64.15,48.81 L63.72,48.00 L64.03,47.19 L65.00,46.80 L65.91,47.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray pointer-events="none">
 - 543: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 543: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="69.00,48.00 68.03,50.69 65.00,52.00 62.17,50.69 60.72,48.00 61.78,45.31 65.00,44.00 68.03,45.31" fill="transparent" stroke="transparent" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 570: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 570: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 580: Save Changes (1)
-+ 580: Save Changes (3)
+- 572: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 572: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 582: Save Changes (1)
++ 582: Save Changes (3)
 ## set Sub-type to jug
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 375: <select class="color-select" value="none" on:change>
 + 375: <select class="color-select" value="Jug" on:change>
 ## set material to wood
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 401: <select class="color-select" value="none" on:change>
 + 401: <select class="color-select" value="Wood" on:change>
 - 425: <select class="color-select" value="green" on:change>
@@ -876,6 +894,7 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 464: <span class="color-dot" style="background: #33aa44;">
 + 440: <span class="color-dot" style="background: #a0703c;">
 ## press "Paint colour"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 130: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
 + 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
 - 156: <button type="button" class="tb-btn tb-tool" title="Paint colour (P)" on:click>
@@ -1050,19 +1069,22 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 417: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 523: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 419: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 525: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 421: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 529: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 425: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 538: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 434: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 540: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 436: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 542: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 438: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 546: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 442: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 525: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 421: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 527: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 423: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 531: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 427: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 540: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 436: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 542: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 438: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 544: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 440: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 548: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 444: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Red"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 156: <button type="button" class="tb-btn tb-tool is-active" style="background: #e6c800;" title="Paint colour (P)" on:click>
 + 156: <button type="button" class="tb-btn tb-tool is-active" style="background: #cc3333;" title="Paint colour (P)" on:click>
 - 353: <button class="color-swatch active" style="background: #e6c800;" on:click title="Yellow (1)">
@@ -1070,11 +1092,13 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 355: <button class="color-swatch " style="background: #cc3333;" on:click title="Red (2)">
 + 355: <button class="color-swatch active" style="background: #cc3333;" on:click title="Red (2)">
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 396: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 396: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 452: Save Changes (3)
-+ 452: Save Changes (4)
+- 454: Save Changes (3)
++ 454: Save Changes (4)
 ## press "Name hold"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 156: <button type="button" class="tb-btn tb-tool is-active" style="background: #cc3333;" title="Paint colour (P)" on:click>
 + 156: <button type="button" class="tb-btn tb-tool" title="Paint colour (P)" on:click>
 - 182: <button type="button" class="tb-btn tb-tool" title="Name hold (N)" on:click>
@@ -1129,19 +1153,22 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 387: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 419: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 389: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 421: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 391: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 425: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 395: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 434: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 404: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 436: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 406: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 438: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 408: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 442: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 412: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 421: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 391: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 423: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 393: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 427: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 397: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 436: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 406: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 438: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 408: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 440: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 410: <rect data-hold="{id 2}" x="23.95" y="38.95" width="2.10" height="2.10" rx="0.3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 444: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 414: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
 + 352: <div class="option-group">
 + 353: <input type="text" class="name-input" placeholder="Hold name..." maxlength="64" value on:input>
@@ -1158,9 +1185,11 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 368: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 380: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## type a name
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 353: <input type="text" class="name-input" placeholder="Hold name..." maxlength="64" value on:input>
 + 353: <input type="text" class="name-input" placeholder="Hold name..." maxlength="64" value="Big blue" on:input>
 ## press "OK"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 352: <div class="option-group">
 - 353: <input type="text" class="name-input" placeholder="Hold name..." maxlength="64" value="Big blue" on:input>
@@ -1181,8 +1210,8 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 384: Big blue
 + 385: </span>
 + 386: </foreignObject>
-- 434: Save Changes (4)
-+ 427: Save Changes (5)
+- 436: Save Changes (4)
++ 429: Save Changes (5)
 ## press "Save Changes"
 > OnBatchSave 
   Added: 
@@ -1194,16 +1223,17 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
   Restacked: []
   Updated: 
     Category=Foot Color="red" Generation=2 Id=00000000-0000-0000-0000-000000000002 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.3 Y=0.7
-    Color="blue" Generation=2 HasProposedColor=True Id=00000000-0000-0000-0000-000000000003 Name="Big blue" ProposedColor="blue" Radius=0.021 ShapePoints=[0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0,-0.03 0.022695,-0.020149] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.45 Y=0.35
-    Color="wood-medium" Generation=2 HandType=Jug Id=00000000-0000-0000-0000-000000000004 Material=Wood Radius=0.021 ShapeHoles=[[0.012,0 0.009084,0.008066 0,0.012 -0.00849,0.008066 -0.01284,0 -0.009679,-0.008066 -0,-0.012 0.009084,-0.008066]] ShapePoints=[0.04,0 0.03026,0.026866 0,0.04 -0.02828,0.026866 -0.0428,0 -0.032239,-0.026866 -0,-0.04 0.03026,-0.026866] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.65 Y=0.48
+    Color="blue" Generation=2 HasProposedColor=True Id=00000000-0000-0000-0000-000000000003 Name="Big blue" ProposedColor="blue" Radius=0.021 ShapePoints=[0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.45 Y=0.35
+    Color="wood-medium" Generation=2 HandType=Jug Id=00000000-0000-0000-0000-000000000004 Material=Wood Radius=0.021 ShapeHoles=[[0.012,0 0.009084,0.008066 0,0.012 -0.00849,0.008066 -0.01284,0 -0.009679,-0.008066 0,-0.012 0.009084,-0.008066]] ShapePoints=[0.04,0 0.03026,0.026866 0,0.04 -0.02828,0.026866 -0.0428,0 -0.032239,-0.026866 0,-0.04 0.03026,-0.026866] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.65 Y=0.48
     Color="white" Generation=2 Id=00000000-0000-0000-0000-000000000008 Radius=0.021 StackedOnHoldId=00000000-0000-0000-0000-000000000004 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.655 Y=0.485
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
-- 425: <div class="batch-bar">
-- 426: <button class="batch-save" on:click>
-- 427: Save Changes (5)
-- 428: </button>
-- 429: ~
-- 430: <button class="batch-discard" on:click>
-- 431: Discard
-- 432: </button>
-- 436: </div>
+- 427: <div class="batch-bar">
+- 428: <button class="batch-save" on:click>
+- 429: Save Changes (5)
+- 430: </button>
+- 431: ~
+- 432: <button class="batch-discard" on:click>
+- 433: Discard
+- 434: </button>
+- 438: </div>

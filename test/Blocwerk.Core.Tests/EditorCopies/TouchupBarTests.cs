@@ -11,7 +11,7 @@ using NSubstitute;
 namespace Blocwerk.Core.Tests.EditorCopies;
 
 /// <summary>The small touch-up bar in each of the five steps of a wall update that has it: every tool, with a hold tapped.</summary>
-public sealed class TouchupBarTests
+public sealed class TouchupBarTests : EditorCopyTests
 {
     private const int NewHolds = 0x20;
 
@@ -102,8 +102,13 @@ public sealed class TouchupBarTests
             await copy.PressAsync(tool);
         }
 
-        await copy.SetAsync("drag the size", "input", e => e["type"] == "range", "60");
-        await copy.SetAsync("let the size go", "change", e => e["type"] == "range", "60");
+        await copy.SetAsync("drag the size of new holds", "input", e => e["type"] == "range", "60");
+        await copy.SetAsync("let it go", "change", e => e["type"] == "range", "60");
+        await copy.PressAsync(Tools[1]);
+        await copy.FireAsync(
+            "pick a hold", "click", p => p.Elements.Last(e => e.Events.ContainsKey("click") && e.Tag == "circle"), new MouseEventArgs { Detail = 1 });
+        await copy.SetAsync("drag its size", "input", e => e["type"] == "range", "45");
+        await copy.SetAsync("let its size go", "change", e => e["type"] == "range", "45");
     }
 
     private static Func<(double X, double Y, double Radius), Task<Guid?>> Add(PageCopy copy) => at =>

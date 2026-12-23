@@ -23,13 +23,18 @@ namespace Blocwerk.Core.Tests.EditorCopies;
 internal static class EditorPlaces
 {
     /// <summary>The editor of one panel of a big wall.</summary>
-    public static Task<PageCopy> PanelAsync(List<Hold>? holds = null) => PageCopy.OpenAsync<WallPhotoEditor>(
-        copy => new Dictionary<string, object?>
+    public static Task<PageCopy> PanelAsync() =>
+        PageCopy.OpenAsync<WallPhotoEditor>(copy => Panel(copy, EditorWall.Panel, EditorWall.Holds()), WithMergeSplit);
+
+    /// <summary>What the page gives the editor of the panel <paramref name="panel"/>.</summary>
+    public static Dictionary<string, object?> Panel(PageCopy copy, Guid panel, List<Hold> holds) =>
+        new Dictionary<string, object?>
         {
             [nameof(WallPhotoEditor.WallId)] = EditorWall.WallId,
-            [nameof(WallPhotoEditor.ResetToken)] = EditorWall.Panel,
+            [nameof(WallPhotoEditor.ResetToken)] = panel,
             [nameof(WallPhotoEditor.PhotoUrlOverride)] = "/photo-of-the-panel",
-            [nameof(WallPhotoEditor.Holds)] = holds ?? EditorWall.Holds(),
+            [nameof(WallPhotoEditor.Holds)] = holds,
+            [nameof(WallPhotoEditor.ShowKeptHolds)] = true,
             [nameof(WallPhotoEditor.BorderPoints)] = new List<ShapePoint>(),
             [nameof(WallPhotoEditor.CanEdit)] = true,
             [nameof(WallPhotoEditor.BottomToolbar)] = true,
@@ -38,11 +43,10 @@ internal static class EditorPlaces
             [nameof(WallPhotoEditor.OnRedetectRequested)] = copy.Host(nameof(WallPhotoEditor.OnRedetectRequested)),
             [nameof(WallPhotoEditor.HasMultiplePanels)] = true,
             [nameof(WallPhotoEditor.OnLinkPanels)] = copy.Host(nameof(WallPhotoEditor.OnLinkPanels)),
-        }.With(WallCallbacks(copy)),
-        WithMergeSplit);
+        }.With(WallCallbacks(copy));
 
-    /// <summary>The wall with one photo: edited by who may, looked at by everybody.</summary>
-    public static Task<PageCopy> SinglePhotoAsync(bool editing) => PageCopy.OpenAsync<WallPhotoEditor>(
+    /// <summary>The wall with one photo: edited by who may, looked at by everybody. An admin may change the border, also while only looking.</summary>
+    public static Task<PageCopy> SinglePhotoAsync(bool editing, bool admin, string? shareToken = null) => PageCopy.OpenAsync<WallPhotoEditor>(
         copy => new Dictionary<string, object?>
         {
             [nameof(WallPhotoEditor.WallId)] = EditorWall.WallId,
@@ -50,11 +54,12 @@ internal static class EditorPlaces
             [nameof(WallPhotoEditor.ShowKeptHolds)] = editing,
             [nameof(WallPhotoEditor.BorderPoints)] = EditorWall.Border(),
             [nameof(WallPhotoEditor.CanEdit)] = editing,
-            [nameof(WallPhotoEditor.CanEditShape)] = editing,
+            [nameof(WallPhotoEditor.CanEditShape)] = admin,
+            [nameof(WallPhotoEditor.ShareToken)] = shareToken,
             [nameof(WallPhotoEditor.BottomToolbar)] = editing,
             [nameof(WallPhotoEditor.LiveGeneration)] = 2,
             [nameof(WallPhotoEditor.OnBorderChanged)] = Border(copy),
-        }.With(WallCallbacks(copy)),
+        }.With(WallCallbacks(copy, usage: shareToken is null)),
         WithMergeSplit);
 
     /// <summary>The border of the wall, in the wall's settings.</summary>
@@ -90,6 +95,7 @@ internal static class EditorPlaces
         };
         var drafts = Substitute.For<ITrainingDraftService>();
         drafts.GetAsync(default).ReturnsForAnyArgs(new TrainingDraft(labels, 3, TrainingDetectionState.Done, null, Editable: true, Unchecked: [EditorWall.Outline]));
+        drafts.SaveAsync(default, default, null!).ReturnsForAnyArgs(new TrainingSaveResult(TrainingSaveOutcome.Saved, 4));
         return PageCopy.OpenAsync<TrainingLabelEditor>(
             _ => new Dictionary<string, object?> { [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId },
             services => services.AddSingleton(drafts)
@@ -97,7 +103,7 @@ internal static class EditorPlaces
                 .AddSingleton(new CircuitEditFlush(new EditFlushHub(NullLogger<EditFlushHub>.Instance))));
     }
 
-    private static Dictionary<string, object?> WallCallbacks(PageCopy copy) => new()
+    private static Dictionary<string, object?> WallCallbacks(PageCopy copy, bool usage = true) => new()
     {
         [nameof(WallPhotoEditor.OnBatchSave)] = copy.Host<WallPhotoEditor.BatchChanges>(nameof(WallPhotoEditor.OnBatchSave), BatchText.Of),
         [nameof(WallPhotoEditor.OnMarkHoldModified)] = copy.Host<Guid>(nameof(WallPhotoEditor.OnMarkHoldModified)),
@@ -106,7 +112,7 @@ internal static class EditorPlaces
         [nameof(WallPhotoEditor.OnJoinVirtualHolds)] = copy.Host<(Guid, Guid)>(nameof(WallPhotoEditor.OnJoinVirtualHolds)),
         [nameof(WallPhotoEditor.OnHoldsRestructured)] = copy.Host(nameof(WallPhotoEditor.OnHoldsRestructured)),
         [nameof(WallPhotoEditor.OnRestoreUnchangedHold)] = copy.Host<Guid>(nameof(WallPhotoEditor.OnRestoreUnchangedHold)),
-        [nameof(WallPhotoEditor.OnRequestHoldUsage)] = (Func<Task<Dictionary<Guid, List<HoldUsageRef>>>>)EditorWall.UsageAsync,
+        [nameof(WallPhotoEditor.OnRequestHoldUsage)] = usage ? (Func<Task<Dictionary<Guid, List<HoldUsageRef>>>>)EditorWall.UsageAsync : null,
     };
 
     private static object Border(PageCopy copy) => copy.Host<List<ShapePoint>>(

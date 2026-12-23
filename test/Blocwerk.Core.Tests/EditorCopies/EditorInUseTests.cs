@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Components.Web;
 namespace Blocwerk.Core.Tests.EditorCopies;
 
 /// <summary>Fixed rows of steps in the editor of a panel: what the page shows after each, and what a save sends.</summary>
-public sealed class EditorInUseTests
+public sealed class EditorInUseTests : EditorCopyTests
 {
     private const string Move = "Select / Move";
     private const string Shape = "Edit hold shape";

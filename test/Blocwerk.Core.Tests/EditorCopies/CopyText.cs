@@ -26,8 +26,9 @@ internal sealed partial class CopyText
     public string Steady(string text)
     {
         text = Ids().Replace(text, m => Name(m.Value));
-        return Decimals().Replace(text, m =>
+        text = Decimals().Replace(text, m =>
             Math.Round(double.Parse(m.Value, CultureInfo.InvariantCulture), 6).ToString("0.######", CultureInfo.InvariantCulture));
+        return MinusZero().Replace(text, "0");
     }
 
     /// <summary>What changed from <paramref name="before"/> to <paramref name="after"/>: the lines that went and came, with their numbers.</summary>
@@ -87,6 +88,10 @@ internal sealed partial class CopyText
 
     [GeneratedRegex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])|(?<=id=\"[a-z-]+-)[0-9a-f]{8}(?=\")")]
     private static partial Regex Ids();
+
+    // Whether a zero has a sign hangs on the last digit of a sum.
+    [GeneratedRegex("(?<![\\w.-])-0(?![\\w.])")]
+    private static partial Regex MinusZero();
 
     [GeneratedRegex("-?\\d+\\.\\d{7,}(E-?\\d+)?")]
     private static partial Regex Decimals();

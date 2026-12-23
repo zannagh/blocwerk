@@ -34,6 +34,9 @@ internal sealed class LivePageRenderer(IServiceProvider services) : Renderer(ser
             return RenderRootComponentAsync(root, parameters);
         });
 
+    /// <summary>Gives the component new parameters and waits until it has loaded.</summary>
+    public Task GiveAsync(ParameterView parameters) => Dispatcher.InvokeAsync(() => RenderRootComponentAsync(root, parameters));
+
     /// <summary>The page as it is now: its HTML and its elements.</summary>
     public Task<LivePage> ReadAsync() => Dispatcher.InvokeAsync(() =>
     {

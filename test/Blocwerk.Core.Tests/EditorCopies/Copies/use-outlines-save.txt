@@ -1,4 +1,11 @@
 ## opened
+script: bwPrefs.getToolbarPlacement()
+script: bwPrefs.getWallView()
+script: wallHoldDrag.register("{id 1}", {WallPhotoEditor})
+script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
+script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, False, -)
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 ~
 <div class="editor-shell ">
@@ -401,6 +408,8 @@ Suggested colour, not confirmed yet
 </circle>
 <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
+<circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
 <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
 <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
@@ -430,6 +439,7 @@ Suggested colour, not confirmed yet
 </div>
 </div>
 ## press "Edit hold shape"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 141: <button type="button" class="tb-btn tb-tool" title="Edit hold shape (S)" on:click>
 + 141: <button type="button" class="tb-btn tb-tool is-active" title="Edit hold shape (S)" on:click>
 - 349: ~
@@ -452,6 +462,7 @@ Suggested colour, not confirmed yet
 + 358: </input>
 + 363: </div>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 360: <div class="option-group">
 + 361: <label>
 + 362: Points: 8
@@ -494,90 +505,95 @@ Suggested colour, not confirmed yet
 + 426: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray pointer-events="none">
 - 393: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 429: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 454: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.04,0 0.03026,0.026866 0,0.04 -0.02828,0.026866 -0.0428,0 -0.032239,-0.026866 -0,-0.04 0.03026,-0.026866" data-shape-radius="14">
-+ 455: <circle data-shape-handle="0" cx="64.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 456: </circle>
-+ 457: <circle data-shape-handle="1" cx="63.03" cy="52.69" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 456: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.04,0 0.03026,0.026866 0,0.04 -0.02828,0.026866 -0.0428,0 -0.032239,-0.026866 0,-0.04 0.03026,-0.026866" data-shape-radius="14">
++ 457: <circle data-shape-handle="0" cx="64.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 458: </circle>
-+ 459: <circle data-shape-handle="2" cx="60.00" cy="54.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 459: <circle data-shape-handle="1" cx="63.03" cy="52.69" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 460: </circle>
-+ 461: <circle data-shape-handle="3" cx="57.17" cy="52.69" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 461: <circle data-shape-handle="2" cx="60.00" cy="54.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 462: </circle>
-+ 463: <circle data-shape-handle="4" cx="55.72" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 463: <circle data-shape-handle="3" cx="57.17" cy="52.69" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 464: </circle>
-+ 465: <circle data-shape-handle="5" cx="56.78" cy="47.31" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 465: <circle data-shape-handle="4" cx="55.72" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 466: </circle>
-+ 467: <circle data-shape-handle="6" cx="60.00" cy="46.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 467: <circle data-shape-handle="5" cx="56.78" cy="47.31" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 468: </circle>
-+ 469: <circle data-shape-handle="7" cx="63.03" cy="47.31" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 469: <circle data-shape-handle="6" cx="60.00" cy="46.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 470: </circle>
-+ 471: </g>
-+ 473: <g class="shape-live" pointer-events="none">
-+ 474: </g>
-+ 475: ~
++ 471: <circle data-shape-handle="7" cx="63.03" cy="47.31" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 472: </circle>
++ 473: </g>
++ 475: <g class="shape-live" pointer-events="none">
++ 476: </g>
++ 477: ~
 ## drag a point
 = True
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 426: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray pointer-events="none">
 - 427: </path>
 - 428: ~
 - 429: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 426: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 454: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.04,0 0.03026,0.026866 0,0.04 -0.02828,0.026866 -0.0428,0 -0.032239,-0.026866 -0,-0.04 0.03026,-0.026866" data-shape-radius="14">
-- 455: <circle data-shape-handle="0" cx="64.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 451: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0,-0.05 0.037835,-0.033592" data-shape-radius="14">
-+ 452: <circle data-shape-handle="0" cx="65.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 457: <circle data-shape-handle="1" cx="63.03" cy="52.69" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 454: <circle data-shape-handle="1" cx="63.78" cy="53.36" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 459: <circle data-shape-handle="2" cx="60.00" cy="54.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 456: <circle data-shape-handle="2" cx="60.00" cy="55.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 461: <circle data-shape-handle="3" cx="57.17" cy="52.69" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 458: <circle data-shape-handle="3" cx="56.46" cy="53.36" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 463: <circle data-shape-handle="4" cx="55.72" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 460: <circle data-shape-handle="4" cx="54.65" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 465: <circle data-shape-handle="5" cx="56.78" cy="47.31" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 462: <circle data-shape-handle="5" cx="55.97" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 467: <circle data-shape-handle="6" cx="60.00" cy="46.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 464: <circle data-shape-handle="6" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 469: <circle data-shape-handle="7" cx="63.03" cy="47.31" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 466: <circle data-shape-handle="7" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 478: <div class="batch-bar">
-+ 479: <button class="batch-save" on:click>
-+ 480: Save Changes (1)
-+ 481: </button>
-+ 482: ~
-+ 483: <button class="batch-discard" on:click>
-+ 484: Discard
-+ 485: </button>
-+ 489: </div>
+- 456: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.04,0 0.03026,0.026866 0,0.04 -0.02828,0.026866 -0.0428,0 -0.032239,-0.026866 0,-0.04 0.03026,-0.026866" data-shape-radius="14">
+- 457: <circle data-shape-handle="0" cx="64.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 453: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 0,-0.05 0.037835,-0.033592" data-shape-radius="14">
++ 454: <circle data-shape-handle="0" cx="65.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 459: <circle data-shape-handle="1" cx="63.03" cy="52.69" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 456: <circle data-shape-handle="1" cx="63.78" cy="53.36" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 461: <circle data-shape-handle="2" cx="60.00" cy="54.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 458: <circle data-shape-handle="2" cx="60.00" cy="55.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 463: <circle data-shape-handle="3" cx="57.17" cy="52.69" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 460: <circle data-shape-handle="3" cx="56.46" cy="53.36" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 465: <circle data-shape-handle="4" cx="55.72" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 462: <circle data-shape-handle="4" cx="54.65" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 467: <circle data-shape-handle="5" cx="56.78" cy="47.31" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 464: <circle data-shape-handle="5" cx="55.97" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 469: <circle data-shape-handle="6" cx="60.00" cy="46.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 466: <circle data-shape-handle="6" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 471: <circle data-shape-handle="7" cx="63.03" cy="47.31" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 468: <circle data-shape-handle="7" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 480: <div class="batch-bar">
++ 481: <button class="batch-save" on:click>
++ 482: Save Changes (1)
++ 483: </button>
++ 484: ~
++ 485: <button class="batch-discard" on:click>
++ 486: Discard
++ 487: </button>
++ 491: </div>
 ## draw an outline that crosses itself
 = False
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 393: <span class="option-hint shape-stroke-refusal" role="status">
 + 394: The outline would cross itself.
 + 395: </span>
 ## press "Add a point"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 362: Points: 8
 + 362: Points: 9
 - 429: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 429: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 454: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0,-0.05 0.037835,-0.033592" data-shape-radius="14">
-+ 454: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 -0,-0.05 0.037835,-0.033592" data-shape-radius="14">
-- 467: <circle data-shape-handle="6" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 467: <circle data-shape-handle="6" cx="57.98" cy="45.82" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 469: <circle data-shape-handle="7" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 469: <circle data-shape-handle="7" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 471: <circle data-shape-handle="8" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 472: </circle>
+- 456: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 0,-0.05 0.037835,-0.033592" data-shape-radius="14">
++ 456: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05 0.037835,-0.033592" data-shape-radius="14">
+- 469: <circle data-shape-handle="6" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 469: <circle data-shape-handle="6" cx="57.98" cy="45.82" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 471: <circle data-shape-handle="7" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 471: <circle data-shape-handle="7" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 473: <circle data-shape-handle="8" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 474: </circle>
 ## press "Remove a point"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 362: Points: 9
 + 362: Points: 8
 - 429: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 429: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 454: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 -0,-0.05 0.037835,-0.033592" data-shape-radius="14">
-+ 454: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 -0,-0.05" data-shape-radius="14">
-- 471: <circle data-shape-handle="8" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 472: </circle>
+- 456: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05 0.037835,-0.033592" data-shape-radius="14">
++ 456: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05" data-shape-radius="14">
+- 473: <circle data-shape-handle="8" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 474: </circle>
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 415: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 415: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 417: <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
@@ -594,34 +610,36 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 428: </g>
 - 429: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 417: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 454: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 -0,-0.05" data-shape-radius="14">
-- 455: <circle data-shape-handle="0" cx="65.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 442: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0,-0.03 0.022695,-0.020149" data-shape-radius="14">
-+ 443: <circle data-shape-handle="0" cx="48.00" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 457: <circle data-shape-handle="1" cx="63.78" cy="53.36" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 445: <circle data-shape-handle="1" cx="47.27" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 459: <circle data-shape-handle="2" cx="60.00" cy="55.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 447: <circle data-shape-handle="2" cx="45.00" cy="38.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 461: <circle data-shape-handle="3" cx="56.46" cy="53.36" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 449: <circle data-shape-handle="3" cx="42.88" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 463: <circle data-shape-handle="4" cx="54.65" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 451: <circle data-shape-handle="4" cx="41.79" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 465: <circle data-shape-handle="5" cx="55.97" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 453: <circle data-shape-handle="5" cx="42.58" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 467: <circle data-shape-handle="6" cx="57.98" cy="45.82" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 455: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 469: <circle data-shape-handle="7" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-+ 457: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 456: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05" data-shape-radius="14">
+- 457: <circle data-shape-handle="0" cx="65.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 444: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
++ 445: <circle data-shape-handle="0" cx="48.00" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 459: <circle data-shape-handle="1" cx="63.78" cy="53.36" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 447: <circle data-shape-handle="1" cx="47.27" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 461: <circle data-shape-handle="2" cx="60.00" cy="55.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 449: <circle data-shape-handle="2" cx="45.00" cy="38.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 463: <circle data-shape-handle="3" cx="56.46" cy="53.36" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 451: <circle data-shape-handle="3" cx="42.88" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 465: <circle data-shape-handle="4" cx="54.65" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 453: <circle data-shape-handle="4" cx="41.79" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 467: <circle data-shape-handle="5" cx="55.97" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 455: <circle data-shape-handle="5" cx="42.58" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 469: <circle data-shape-handle="6" cx="57.98" cy="45.82" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 457: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 471: <circle data-shape-handle="7" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 459: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 ## make it smooth
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 375: <input type="checkbox" on:change>
 + 375: <input type="checkbox" checked on:change>
 - 415: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 415: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 442: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0,-0.03 0.022695,-0.020149" data-shape-radius="14">
-+ 442: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0,-0.03 0.022695,-0.020149" data-shape-radius="14">
-- 471: Save Changes (1)
-+ 471: Save Changes (2)
+- 444: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
++ 444: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
+- 473: Save Changes (1)
++ 473: Save Changes (2)
 ## press "Eraser"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 381: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
 + 381: <button class="opt-btn " title="Drag the outline&#x27;s points (1)" on:click>
 - 385: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
@@ -639,9 +657,10 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 400: </div>
 - 406: <div class="photo-editor" data-shape-tool="handles" data-hold-drag-key="{id 1}">
 + 411: <div class="photo-editor" data-shape-tool="eraser" data-hold-drag-key="{id 1}">
-- 442: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0,-0.03 0.022695,-0.020149" data-shape-radius="14">
-+ 447: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0,-0.03 0.022695,-0.020149" data-shape-radius="14" pointer-events="none">
+- 444: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
++ 449: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14" pointer-events="none">
 ## press "Brush"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 385: <button class="opt-btn active" title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed on:click>
 + 385: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
 - 389: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
@@ -655,23 +674,24 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 403: <input type="range" min="4" max="60" value="14" aria-label="Brush size" on:input>
 - 411: <div class="photo-editor" data-shape-tool="eraser" data-hold-drag-key="{id 1}">
 + 416: <div class="photo-editor" data-shape-tool="brush" data-hold-drag-key="{id 1}">
-- 448: <circle data-shape-handle="0" cx="48.00" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
-- 449: </circle>
-- 450: <circle data-shape-handle="1" cx="47.27" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 450: <circle data-shape-handle="0" cx="48.00" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 - 451: </circle>
-- 452: <circle data-shape-handle="2" cx="45.00" cy="38.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 452: <circle data-shape-handle="1" cx="47.27" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 - 453: </circle>
-- 454: <circle data-shape-handle="3" cx="42.88" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 454: <circle data-shape-handle="2" cx="45.00" cy="38.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 - 455: </circle>
-- 456: <circle data-shape-handle="4" cx="41.79" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 456: <circle data-shape-handle="3" cx="42.88" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 - 457: </circle>
-- 458: <circle data-shape-handle="5" cx="42.58" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 458: <circle data-shape-handle="4" cx="41.79" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 - 459: </circle>
-- 460: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 460: <circle data-shape-handle="5" cx="42.58" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 - 461: </circle>
-- 462: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 462: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 - 463: </circle>
+- 464: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 465: </circle>
 ## press "Tilt hold shape"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 141: <button type="button" class="tb-btn tb-tool is-active" title="Edit hold shape (S)" on:click>
 + 141: <button type="button" class="tb-btn tb-tool" title="Edit hold shape (S)" on:click>
 - 206: <button type="button" class="tb-btn tb-tool" title="Tilt hold shape (T)" on:click>
@@ -753,37 +773,44 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 379: ?
 + 380: </text>
 + 381: </g>
-- 452: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0,-0.03 0.022695,-0.020149" data-shape-radius="14" pointer-events="none">
-- 453: </g>
-- 455: <g class="shape-live" pointer-events="none">
-- 456: </g>
-- 457: ~
+- 454: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14" pointer-events="none">
+- 455: </g>
+- 457: <g class="shape-live" pointer-events="none">
+- 458: </g>
+- 459: ~
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
 + 352: <button class="opt-btn" on:click>
 + 353: Reset shape
 + 354: </button>
-- 401: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 402: </circle>
-+ 404: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.10,60.00 76.48,61.48 75.00,62.10 73.52,61.48 72.90,60.00 73.52,58.51 75.00,57.90 76.48,58.51" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 405: </polygon>
-+ 410: <line x1="75.00" y1="60.00" x2="78.60" y2="56.40" stroke="#9b59ff" stroke-width="0.25" stroke-dasharray="0.4 0.3" style="pointer-events: none">
-+ 411: </line>
-+ 413: <circle cx="78.60" cy="56.40" r="1.40" fill="#9b59ff" stroke="#fff" stroke-width="0.30" style="cursor: grab" title="Drag to tilt polygon" on:mousedown __internal_stopPropagation_onmousedown>
-+ 414: </circle>
-+ 415: ~
+- 403: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 404: </circle>
++ 406: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.10,60.00 76.48,61.48 75.00,62.10 73.52,61.48 72.90,60.00 73.52,58.51 75.00,57.90 76.48,58.51" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 407: </polygon>
++ 412: <line x1="75.00" y1="60.00" x2="78.60" y2="56.40" stroke="#9b59ff" stroke-width="0.25" stroke-dasharray="0.4 0.3" style="pointer-events: none">
++ 413: </line>
++ 415: <circle cx="78.60" cy="56.40" r="1.40" fill="#9b59ff" stroke="#fff" stroke-width="0.30" style="cursor: grab" title="Drag to tilt polygon" on:mousedown __internal_stopPropagation_onmousedown>
++ 416: </circle>
++ 417: ~
 ## press the tilt handle
+script: wallEditor.getRelativePosition({element}, 780, 560)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 366: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
 + 366: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointermove on:pointerdown on:pointerup on:pointercancel>
 ## drag it
-- 404: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.10,60.00 76.48,61.48 75.00,62.10 73.52,61.48 72.90,60.00 73.52,58.51 75.00,57.90 76.48,58.51" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 404: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.00,60.00 76.34,61.47 74.89,62.08 73.52,61.46 73.02,60.00 73.67,58.54 75.10,57.93 76.49,58.53" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 423: Save Changes (2)
-+ 423: Save Changes (3)
+script: wallEditor.getRelativePosition({element}, 800, 570)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 406: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.10,60.00 76.48,61.48 75.00,62.10 73.52,61.48 72.90,60.00 73.52,58.51 75.00,57.90 76.48,58.51" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 406: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.00,60.00 76.34,61.47 74.89,62.08 73.52,61.46 73.02,60.00 73.67,58.54 75.10,57.93 76.49,58.53" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 425: Save Changes (2)
++ 425: Save Changes (3)
 ## let it go
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 366: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointermove on:pointerdown on:pointerup on:pointercancel>
 + 366: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
 ## press "Select / Move"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
 + 130: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
@@ -798,12 +825,13 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 362: <div class="photo-editor" data-hold-drag-key="{id 1}">
 + 358: <div class="photo-viewport bw-cursor-default">
 + 359: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
-- 410: <line x1="75.00" y1="60.00" x2="78.60" y2="56.40" stroke="#9b59ff" stroke-width="0.25" stroke-dasharray="0.4 0.3" style="pointer-events: none">
-- 411: </line>
-- 413: <circle cx="78.60" cy="56.40" r="1.40" fill="#9b59ff" stroke="#fff" stroke-width="0.30" style="cursor: grab" title="Drag to tilt polygon" on:mousedown __internal_stopPropagation_onmousedown>
-- 414: </circle>
-- 415: ~
+- 412: <line x1="75.00" y1="60.00" x2="78.60" y2="56.40" stroke="#9b59ff" stroke-width="0.25" stroke-dasharray="0.4 0.3" style="pointer-events: none">
+- 413: </line>
+- 415: <circle cx="78.60" cy="56.40" r="1.40" fill="#9b59ff" stroke="#fff" stroke-width="0.30" style="cursor: grab" title="Drag to tilt polygon" on:mousedown __internal_stopPropagation_onmousedown>
+- 416: </circle>
+- 417: ~
 ## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 349: <div class="option-group">
 + 350: <label>
 + 351: Type:
@@ -983,6 +1011,7 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 - 380: </text>
 - 381: </g>
 ## press "Replace this hold's outline"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 492: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>
 - 493: Reset shape to circle
 - 494: </button>
@@ -1002,8 +1031,9 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
   Restacked: []
   Updated: 
     Color="blue" Generation=2 HasProposedColor=True Id=00000000-0000-0000-0000-000000000003 ProposedColor="blue" Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.45 Y=0.35
-    Color="green" Generation=2 Id=00000000-0000-0000-0000-000000000004 Radius=0.021 ShapePoints=[0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 -0,-0.05] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.6 Y=0.5
+    Color="green" Generation=2 Id=00000000-0000-0000-0000-000000000004 Radius=0.021 ShapePoints=[0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.6 Y=0.5
     Color="wood-medium" Generation=2 Id=00000000-0000-0000-0000-00000000000b Material=Wood Radius=0.021 ShapePoints=[0.02004,0 0.013426,0.014742 -0.001055,0.020785 -0.014812,0.014632 -0.019829,0 -0.013278,-0.01458 0.00105,-0.020679 0.014869,-0.014689] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.75 Y=0.6
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 508: <span class="option-hint">
 - 509: Save changes first to mark this hold changed / unchanged.
@@ -1011,12 +1041,12 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 + 508: <button class="opt-btn" title="Flag this hold as changed so boulders using it are flagged for review." on:click>
 + 509: Mark changed
 + 510: </button>
-- 562: <div class="batch-bar">
-- 563: <button class="batch-save" on:click>
-- 564: Save Changes (3)
-- 565: </button>
-- 566: ~
-- 567: <button class="batch-discard" on:click>
-- 568: Discard
-- 569: </button>
-- 573: </div>
+- 564: <div class="batch-bar">
+- 565: <button class="batch-save" on:click>
+- 566: Save Changes (3)
+- 567: </button>
+- 568: ~
+- 569: <button class="batch-discard" on:click>
+- 570: Discard
+- 571: </button>
+- 575: </div>

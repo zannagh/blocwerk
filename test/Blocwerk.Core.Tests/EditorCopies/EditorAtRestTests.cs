@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Components.Web;
 namespace Blocwerk.Core.Tests.EditorCopies;
 
 /// <summary>Each of the editor's five places as it opens, then every button of its bar with a hold picked for it.</summary>
-public sealed class EditorAtRestTests
+public sealed class EditorAtRestTests : EditorCopyTests
 {
     // Tools that need more than one hold, or another kind than an ordinary one.
     private static readonly Dictionary<string, Guid[]> Picks = new()
@@ -29,18 +29,21 @@ public sealed class EditorAtRestTests
     [Fact]
     public async Task ASinglePhoto_Edited()
     {
-        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: true);
+        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: true, admin: true);
         await EveryButtonAsync(copy);
         copy.AssertMatches("rest-single-photo-edited");
     }
 
-    [Fact]
-    public async Task ASinglePhoto_LookedAt()
+    [Theory]
+    [InlineData("rest-single-photo-looked-at", false, null)]
+    [InlineData("rest-single-photo-looked-at-by-an-admin", true, null)]
+    [InlineData("rest-single-photo-by-share-link", false, "share-token")]
+    public async Task ASinglePhoto_LookedAt(string name, bool admin, string? shareToken)
     {
-        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: false);
+        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: false, admin, shareToken);
         await copy.TapAsync(EditorWall.Circle);
         await EveryButtonAsync(copy);
-        copy.AssertMatches("rest-single-photo-looked-at");
+        copy.AssertMatches(name);
     }
 
     [Fact]
