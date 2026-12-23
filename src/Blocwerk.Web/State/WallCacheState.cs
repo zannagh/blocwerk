@@ -29,7 +29,8 @@ namespace Blocwerk.Web.State;
 /// </para>
 /// <para>
 /// <see cref="Changed"/> is raised only when a change actually evicted something, so the event of a change the page
-/// already reloaded for costs no second reload.
+/// already reloaded for costs no second reload. While the circuit's browser is away nothing is raised but
+/// <see cref="AccessLost"/>: the entries still go, and the components are told when it is back (<see cref="AwayHold"/>).
 /// </para>
 /// </summary>
 public sealed partial class WallCacheState : IDisposable
@@ -37,6 +38,7 @@ public sealed partial class WallCacheState : IDisposable
     private readonly IWallService walls;
     private readonly IBoulderService boulders;
     private readonly WallFeedLink link;
+    private readonly CircuitPresence presence;
     private readonly ILogger<WallCacheState> logger;
     private readonly IDisposable commitObservation;
     private readonly WallCacheStore store = new();
@@ -45,16 +47,19 @@ public sealed partial class WallCacheState : IDisposable
     private int disposed;
 
     public WallCacheState(
-        IWallService walls, IBoulderService boulders, FeedCommits commits, WallFeedLink link, ILogger<WallCacheState> logger)
+        IWallService walls, IBoulderService boulders, FeedCommits commits, WallFeedLink link, CircuitPresence presence,
+        ILogger<WallCacheState> logger)
     {
         this.walls = walls;
         this.boulders = boulders;
         this.link = link;
+        this.presence = presence;
         this.logger = logger;
         commitObservation = commits.Observe(OnCommitted);
         link.Delivered += OnDelivered;
         link.ViewerChanged += OnViewerChanged;
         link.AccessLost += OnAccessLost;
+        presence.Changed += OnPresenceChanged;
     }
 
     /// <summary>
@@ -123,6 +128,7 @@ public sealed partial class WallCacheState : IDisposable
             return;
         }
 
+        presence.Changed -= OnPresenceChanged;
         commitObservation.Dispose();
         link.Delivered -= OnDelivered;
         link.ViewerChanged -= OnViewerChanged;
@@ -208,7 +214,10 @@ public sealed partial class WallCacheState : IDisposable
         }
 
         Evict(delivery.WallId, delivery.Events, delivery.Resync);
-        FeedDelivered?.Invoke(delivery);
+        if (!hold.Keep(delivery))
+        {
+            FeedDelivered?.Invoke(delivery);
+        }
     }
 
     private void Evict(Guid wallId, IEnumerable<FeedEnvelope> events, bool resync)
@@ -252,27 +261,6 @@ public sealed partial class WallCacheState : IDisposable
         }
     }
 
-    // One handler at a time, so a component that throws (a disposed page, a bug) costs only its own reload.
-    private void Raise(WallCacheChange change)
-    {
-        if (Changed is not { } handlers)
-        {
-            return;
-        }
-
-        foreach (var handler in handlers.GetInvocationList())
-        {
-            try
-            {
-                ((Action<WallCacheChange>)handler)(change);
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "A wall cache Changed handler threw on {Change}", change);
-            }
-        }
-    }
-
     // Other audiences can load other things (drafts): reload the wall.
     private void OnViewerChanged(Guid wallId)
     {
@@ -280,7 +268,10 @@ public sealed partial class WallCacheState : IDisposable
         {
             store.EvictWall(wallId);
             Raise(WallCacheChange.OfWall(wallId));
-            ViewerChanged?.Invoke(wallId);
+            if (!hold.KeepViewer(wallId))
+            {
+                ViewerChanged?.Invoke(wallId);
+            }
         }
     }
 
@@ -293,8 +284,8 @@ public sealed partial class WallCacheState : IDisposable
 
         store.EvictWall(wallId);
         wallList.Forget();
-        Raise(WallCacheChange.WallList);
-        Raise(WallCacheChange.OfWall(wallId));
+        Tell(WallCacheChange.WallList);
+        Tell(WallCacheChange.OfWall(wallId));
         AccessLost?.Invoke(wallId);
     }
 }
