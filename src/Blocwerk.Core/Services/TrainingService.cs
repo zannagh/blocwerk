@@ -12,14 +12,44 @@ public interface ITrainingService
 {
     Task<HangboardSession> SaveHangboardSessionAsync(int edgeSizeMm, double additionalWeightKg, TimeSpan duration, int sets, string? notes = null, Guid? clientRequestId = null);
 
+    /// <summary>
+    /// Adds a finished hang to its session, or starts one with it: also when that session is gone or, by the day and gap
+    /// rule of <see cref="ActivityGrouping"/>, of another training.
+    /// </summary>
+    /// <param name="set">The hang. Sent again after a lost answer, it is not counted twice.</param>
+    /// <returns>The session as saved; its <see cref="HangboardSession.ClientRequestId"/> is the key to go on with.</returns>
+    Task<HangboardSession> AddHangboardSetAsync(HangboardSet set);
+
+    /// <summary>The person's own session with this key, if a hang stopped at <paramref name="at"/> still belongs to it.</summary>
+    /// <param name="key">The session's key.</param>
+    /// <param name="at">Now.</param>
+    /// <returns>Null for an unknown key, somebody else's, and one from another training.</returns>
+    Task<HangboardSession?> FindHangboardSessionToContinueAsync(Guid key, DateTimeOffset at);
+
+    /// <summary>Writes the edge and weight that hold for the whole session.</summary>
+    /// <param name="key">The session's key.</param>
+    /// <param name="edgeSizeMm">The edge.</param>
+    /// <param name="additionalWeightKg">The added weight.</param>
+    /// <returns>False when the session is gone.</returns>
+    Task<bool> SetHangboardLoadAsync(Guid key, int edgeSizeMm, double additionalWeightKg);
+
+    /// <summary>Deletes the person's own sessions with these keys; one that is gone already is no error.</summary>
+    /// <param name="keys">The keys.</param>
+    /// <returns>When they are gone.</returns>
+    Task DiscardHangboardSessionsAsync(IReadOnlyCollection<Guid> keys);
+
     Task<PullupSession> SavePullupSessionAsync(int repetitions, double additionalWeightKg, int sets, string? notes = null, Guid? clientRequestId = null);
 
+    /// <summary>Deletes a session, and its activity when nothing else is in it.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <returns>When it is gone.</returns>
     Task DeleteHangboardSessionAsync(Guid sessionId);
 
     Task DeletePullupSessionAsync(Guid sessionId);
 }
 
-public class TrainingService : ITrainingService
+/// <summary>Saves and deletes a person's hangboard and pull-up training.</summary>
+public partial class TrainingService : ITrainingService
 {
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly ICurrentUserService _currentUserService;
@@ -130,20 +160,11 @@ public class TrainingService : ITrainingService
         try
         {
             var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-
-            var session = await db.HangboardSessions
-                .FirstOrDefaultAsync(h => h.Id == sessionId && h.UserId == user.Id);
-
-            if (session is null)
+            if (!await RemoveHangboardAsync(user.Id, sessionId))
             {
                 _logger.LogWarning("Hangboard session {SessionId} not found while deleting for {UserId}", sessionId, user.Id);
                 throw new InvalidOperationException("Session not found");
             }
-
-            db.HangboardSessions.Remove(session);
-            await db.SaveChangesAsync();
-            _logger.LogInformation("Hangboard session {SessionId} deleted for {UserId}", sessionId, user.Id);
         }
         catch (Exception ex)
         {
