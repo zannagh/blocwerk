@@ -46,8 +46,6 @@
 
 .oauth-container .header { text-align: center; margin-bottom: 32px; }
 .oauth-container .header h1 { color: var(--text-heading); font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
-/* As on .public-main: FocusOnNavigate focuses the h1 for screen readers, a heading takes no input, so no ring. */
-.oauth-container h1:focus, .oauth-container h1:focus-visible { outline: none; }
 .oauth-container .header p { color: var(--text-secondary); font-size: 1rem; }
 .oauth-container a:not(.provider-button, .btn) { color: var(--accent); }
 .oauth-container a:not(.provider-button, .btn):hover { color: var(--accent-hover); }
@@ -2188,8 +2186,6 @@ img.avatar { object-fit: cover; }
 /* ========== Public wall pages (static, for a visitor of a public wall: PublicLayout, PublicWallPage, PublicBoulderPage) ========== */
 
 .public-main { max-width: 720px; margin: 0 auto; padding: 16px 16px 24px; min-height: 60vh; overflow-wrap: anywhere; color: var(--text); }
-/* FocusOnNavigate moves focus to the h1 (tabindex -1); a heading takes no input, so it gets no ring. Links keep theirs. */
-.public-main h1:focus, .public-main h1:focus-visible { outline: none; }
 .public-main h1 { font-size: 1.6rem; line-height: 1.2; margin: 4px 0 8px; color: var(--text-heading); }
 .public-main h2 { font-size: 1.1rem; margin: 24px 0 8px; color: var(--text-heading); }
 .public-main a { color: var(--accent); }

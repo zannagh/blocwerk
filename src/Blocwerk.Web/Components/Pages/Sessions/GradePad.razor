@@ -19,7 +19,7 @@
     // so (circuit-watchdog.js).
     private bool Off => Busy || !RendererInfo.IsInteractive;
 
-    private string Title => !RendererInfo.IsInteractive ? "Connecting…" : picked is null ? "Which grade did you climb?" : "How did it go?";
+    private string Title => picked is null ? "Which grade did you climb?" : "How did it go?";
 
     /// <summary>Whether the pad shows Fontainebleau grades, else the V scale.</summary>
     [Parameter] public bool PreferFont { get; set; } = true;
