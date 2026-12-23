@@ -200,4 +200,12 @@
     .review:not(.is-list) ::deep .deck-pictures:has(> * + *) > * { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
     .review:not(.is-list) ::deep .deck-pictures:has(> * + *) figure { flex: 1 1 0; min-height: 0; margin: 0; display: flex; flex-direction: column; aspect-ratio: auto; }
     .review:not(.is-list) ::deep .deck-pictures:has(> * + *) img { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+    /* In the place of a photo: the words need the room. */
+    .review:not(.is-list) ::deep .deck-pictures:has(> * + *) .review-spot-pending { gap: 2px; padding: 4px; font-size: 0.75rem; line-height: 1.2; }
+}
+
+/* The shortest of them: the panels and the groups share one line. */
+@media (max-width: 599.98px) and (max-height: 600px) {
+    .review:not(.is-list) .review-filters { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; }
+    .review:not(.is-list) .review-chips { flex: none; }
 }

@@ -70,4 +70,24 @@ test('a card with its photos fits a small phone', async ({ page, world }) => {
         await ask.getByRole('button', { name: 'Cancel' }).click();
         await expect(ask).toBeHidden();
     }
+
+    // After an answer: Undo stands beside the progress, both whole.
+    await page.locator('.review-answers > button').first().click();
+    const undo = page.locator('.deck-undo button');
+    for (const [width, height] of [[375, 553], [320, 568]]) {
+        await page.setViewportSize({ width, height });
+        await expect(undo).toBeVisible();
+        const progress = page.locator('.deck-head > span');
+        await expect(progress).toContainText(/\d of \d/);
+        for (const part of [undo, progress]) {
+            expect(await part.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+        }
+
+        expect((await box(undo)).right).toBeLessThanOrEqual(width);
+        expect((await box(undo)).x).toBeGreaterThanOrEqual((await box(page.locator('.deck-head'))).right);
+        await page.screenshot({ path: `.out/shots/update-review-undo-${width}-${test.info().project.name}.png` });
+    }
+
+    await undo.click();
+    await expect(undo).toBeHidden();
 });
