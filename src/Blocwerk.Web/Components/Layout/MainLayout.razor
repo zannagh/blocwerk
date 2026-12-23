@@ -39,11 +39,12 @@
     <main class="content">
         @* The act-as endpoint reports a bad PIN / a throttled device by redirecting to the wall page
            with ?kiosk_pin_error=1. That lands on whatever page the wall renders, so the banner lives
-           in the kiosk layout branch rather than on any one page. *@
+           in the kiosk layout branch rather than on any one page. One text for both, or it would tell whoever
+           is guessing which it was; so it also has to make sense to a member who is locked out with the right PIN. *@
         @if (KioskPinError)
         {
             <div class="kiosk-banner-error" role="alert">
-                That didn't work. Check the PIN and try again — too many wrong tries lock the pick for a while.
+                That didn't work. Check the PIN and try again. After several wrong tries even the right PIN is refused for a while, up to 30 minutes.
             </div>
         }
         @* An account that has not agreed to the community rules agrees first: the page waits behind the agreement

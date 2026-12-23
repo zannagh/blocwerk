@@ -1,0 +1,74 @@
+@* Ten new recovery codes, shown once. They live only in this open page: no address returns them, and nothing stores them. *@
+@using System.Text
+@using Blocwerk.Core.SecondFactor
+@inject IJSRuntime JS
+
+<div class="recovery-codes" role="group" aria-label="Your recovery codes">
+    <p class="field-label" role="status">Save these codes now</p>
+    <p class="member-since">
+        If you lose your phone, each code signs you in once. The last one also switches two-factor off. Print them or keep them in a password manager, apart from your e-mail. We show them only now.
+    </p>
+    <ol>
+        @foreach (var one in Codes)
+        {
+            <li><code>@one</code></li>
+        }
+    </ol>
+    <div class="field-actions">
+        <button type="button" class="btn-secondary" @onclick="CopyAsync">@copyLabel</button>
+        <button type="button" class="btn-secondary" @onclick="DownloadAsync">Download as text file</button>
+        <button type="button" class="btn-primary" @onclick="OnSaved">I've saved them</button>
+    </div>
+    @if (error != null)
+    {
+        <p class="field-error">@error</p>
+    }
+    <p class="member-since">The app takes no recovery code yet. Choose "Sign in" there: it opens the browser.</p>
+</div>
+
+@code {
+    private string copyLabel = "Copy all";
+    private string? error;
+
+    /// <summary>The codes as they are printed.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<string> Codes { get; set; } = [];
+
+    /// <summary>Raised when the person has saved them; the page then forgets them.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    // No name and no address in it: whoever finds the paper should not know whose it is.
+    private string AsText() =>
+        $"Blocwerk recovery codes\nEach code works once. Keep them apart from your e-mail.\n\n{string.Join('\n', Codes)}\n";
+
+    private async Task CopyAsync()
+    {
+        error = null;
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", string.Join('\n', Codes));
+            copyLabel = "Copied";
+        }
+        catch (JSException)
+        {
+            error = "Copying didn't work. Select the codes and copy them yourself.";
+        }
+    }
+
+    private async Task DownloadAsync()
+    {
+        error = null;
+        try
+        {
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(AsText()));
+            using var streamRef = new DotNetStreamReference(stream);
+            await JS.InvokeVoidAsync("blocwerkDownloadStream", "blocwerk-recovery-codes.txt", "text/plain", streamRef);
+        }
+        catch (JSException)
+        {
+            error = "The download didn't work. Copy the codes instead.";
+        }
+    }
+}

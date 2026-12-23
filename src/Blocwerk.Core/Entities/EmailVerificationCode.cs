@@ -6,8 +6,8 @@ namespace Blocwerk.Core.Entities;
 /// <summary>
 /// A one-time, hashed email verification code. Backs the verify-email, password-reset and signup flows
 /// (scoped by <see cref="Purpose"/>). The plaintext code is only ever emailed to the address; this row
-/// stores only its hash. A row is spent (<see cref="ConsumedUtc"/> set) on a successful verify, when its
-/// attempt cap is hit, or when a newer code supersedes it for the same (email, purpose).
+/// stores only its hash. A row is spent (<see cref="ConsumedUtc"/> set) on a successful verify or when a
+/// newer code supersedes it for the same (email, purpose). One whose tries are used up is no longer compared.
 /// </summary>
 public class EmailVerificationCode
 {

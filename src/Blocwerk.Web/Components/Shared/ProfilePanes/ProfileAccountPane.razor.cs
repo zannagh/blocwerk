@@ -2,19 +2,20 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
-using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
-using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Shared.ProfilePanes;
 
 /// <summary>
-/// State and handlers behind the account pane: TOTP enrolment
-/// and OAuth account linking. Lifted verbatim out of the single-file profile page.
+/// State behind the account pane: which logins are linked and which could be. Two-factor has its own card.
 /// </summary>
 public partial class ProfileAccountPane
 {
+    // The cards a link from another page may name.
+    private static readonly string[] Anchors = [ProfileTwoFactorCard.Anchor, ProfileSignOutEverywhere.Anchor];
+
     /// <summary>The account being edited — always the signed-in viewer.</summary>
     [Parameter]
     [EditorRequired]
@@ -40,116 +41,34 @@ public partial class ProfileAccountPane
     [Parameter]
     public bool PasswordSaved { get; set; }
 
-    private TotpEnrollment? totpEnrollment;
-    private string totpCode = string.Empty;
-    private string totpPassword = string.Empty;
-    private bool totpBusy;
-    private string? totpError;
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = default!;
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The browser looks for a link's card before this pane is there, so the page scrolls to it itself.
+        var anchor = new Uri(Navigation.Uri).Fragment.TrimStart('#');
+        if (!firstRender || !Anchors.Contains(anchor))
+        {
+            return;
+        }
+
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/reveal-section.js");
+            await module.InvokeVoidAsync("reveal", anchor);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            Serilog.Log.Debug(ex, "Could not scroll to the account card {Anchor}", anchor);
+        }
+    }
 
     // Case-insensitive so a provider key ("github") still matches a stored identity regardless of casing.
     private bool IsProviderLinked(string providerKey) =>
         LinkedProviders.Any(p => string.Equals(p, providerKey, StringComparison.OrdinalIgnoreCase));
-
-    private async Task EnableTotpAsync()
-    {
-        totpBusy = true;
-        totpError = null;
-        try
-        {
-            var password = totpPassword;
-            totpPassword = string.Empty;
-            totpEnrollment = await CurrentUserService.BeginTotpEnrollmentAsync(password);
-            totpCode = string.Empty;
-        }
-        catch (TotpAlreadyOnException ex)
-        {
-            // Switched on in another tab meanwhile: this page shows it as it is now.
-            totpEnrollment = null;
-            totpCode = string.Empty;
-            totpError = ex.Message;
-            await OnSelfChanged.InvokeAsync();
-        }
-        catch (Exception ex)
-        {
-            totpError = ActionErrorText.Sentence(ex, Logger, "Couldn't start two-factor setup. Please try again.");
-        }
-        finally
-        {
-            totpBusy = false;
-        }
-    }
-
-    private async Task ConfirmTotpAsync()
-    {
-        totpBusy = true;
-        totpError = null;
-        try
-        {
-            var ok = await CurrentUserService.ConfirmTotpAsync(totpCode);
-            if (ok)
-            {
-                totpEnrollment = null;
-                totpCode = string.Empty;
-                CurrentUserService.InvalidateCache();
-                await OnSelfChanged.InvokeAsync();
-            }
-            else
-            {
-                totpError = "That code didn't match. Check your app's time and try again.";
-            }
-        }
-        catch (TotpAlreadyOnException ex)
-        {
-            // Switched on in another tab meanwhile: this page shows it as it is now.
-            totpEnrollment = null;
-            totpCode = string.Empty;
-            totpError = ex.Message;
-            await OnSelfChanged.InvokeAsync();
-        }
-        catch (Exception ex)
-        {
-            totpError = ActionErrorText.Sentence(ex, Logger, "Couldn't verify that code. Please try again.");
-        }
-        finally
-        {
-            totpBusy = false;
-        }
-    }
-
-    private void CancelTotpEnrollment()
-    {
-        totpEnrollment = null;
-        totpCode = string.Empty;
-        totpError = null;
-    }
-
-    private async Task DisableTotpAsync()
-    {
-        totpBusy = true;
-        totpError = null;
-        try
-        {
-            // Step-up: a current authenticator code is required to disable 2FA.
-            var ok = await CurrentUserService.DisableTotpAsync(totpCode);
-            if (ok)
-            {
-                totpEnrollment = null;
-                totpCode = string.Empty;
-                CurrentUserService.InvalidateCache();
-                await OnSelfChanged.InvokeAsync();
-            }
-            else
-            {
-                totpError = "That code didn't match. Check your app's time and try again.";
-            }
-        }
-        catch (Exception ex)
-        {
-            totpError = ActionErrorText.Sentence(ex, Logger, "Couldn't disable two-factor. Please try again.");
-        }
-        finally
-        {
-            totpBusy = false;
-        }
-    }
 }

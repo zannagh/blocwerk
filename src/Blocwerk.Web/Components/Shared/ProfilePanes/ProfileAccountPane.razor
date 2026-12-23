@@ -2,8 +2,6 @@
    irreversible delete-account entry. Account security lives on your OWN device, never on a wall
    tablet — the page renders the kiosk notice instead of this pane, and the writes are refused at the
    services (CurrentUserService.EnsureNotKiosk, RecoveryEmailService). *@
-@inject ICurrentUserService CurrentUserService
-@inject ILogger<ProfileAccountPane> Logger
 
 <div class="profile-grid">
     <ProfileEmailCard Target="Target" OnSaved="OnSelfChanged" />
@@ -12,79 +10,7 @@
 
     @if (Target.HasPassword)
     {
-        <details class="section profile-collapsible">
-            <summary>@(Target.HasTotp ? "Two-factor authentication (all set)" : "Two-factor authentication")</summary>
-            @if (Target.HasTotp)
-            {
-                <p class="member-since">
-                    Two-factor authentication is <strong>on</strong>. It is required <strong>only when
-                    you sign in with your password</strong> — signing in through a linked
-                    OAuth provider is not affected. Enter a current code to turn it off. That also unlinks an Apple ID you
-                    linked later: link it again afterwards.
-                </p>
-                <p class="member-since">Lost the device? Write to us: <a href="/support">Contact and support</a>.</p>
-                <div class="field-group">
-                    <label class="field-label" for="totp-disable">6-digit code</label>
-                    <input id="totp-disable" class="text-input" inputmode="numeric" maxlength="8"
-                           autocomplete="one-time-code" @bind="totpCode" @bind:event="oninput" />
-                    <div class="field-actions">
-                        <button class="btn-secondary" @onclick="DisableTotpAsync" disabled="@totpBusy">Disable 2FA</button>
-                    </div>
-                </div>
-                @if (totpError != null)
-                {
-                    <p class="field-error">@totpError</p>
-                }
-            }
-            else if (totpEnrollment != null)
-            {
-                <p class="member-since">
-                    Scan this QR code with your authenticator app (or enter the secret manually),
-                    then enter a code below to finish enabling 2FA.
-                </p>
-                <img class="totp-qr" width="220" height="220" alt="TOTP QR code"
-                     src="data:image/png;base64,@Convert.ToBase64String(totpEnrollment.QrPng)" />
-                <p class="member-since">Secret: <code>@totpEnrollment.Secret</code></p>
-
-                <div class="field-group">
-                    <label class="field-label" for="totp-confirm">6-digit code</label>
-                    <input id="totp-confirm" class="text-input" inputmode="numeric" maxlength="8"
-                           autocomplete="one-time-code" @bind="totpCode" @bind:event="oninput" />
-                    <div class="field-actions">
-                        <button class="btn-primary" @onclick="ConfirmTotpAsync" disabled="@totpBusy">Confirm &amp; enable</button>
-                        <button class="btn-secondary" @onclick="CancelTotpEnrollment" disabled="@totpBusy">Cancel</button>
-                    </div>
-                    @if (totpError != null)
-                    {
-                        <p class="field-error">@totpError</p>
-                    }
-                </div>
-            }
-            else
-            {
-                <p class="member-since">
-                    Add a second factor: after your password, sign-in will ask for a rotating
-                    6-digit code from an authenticator app (Google Authenticator, Aegis, 1Password…).
-                </p>
-                <p class="member-since">
-                    If you lose the device, only a linked login gets you in, and two-factor stays on. So link one,
-                    or keep the secret in a safe place. Switching two-factor on unlinks an Apple ID you linked
-                    later: link it again afterwards.
-                </p>
-                <div class="field-group">
-                    <label class="field-label" for="totp-password">Your password</label>
-                    <input id="totp-password" class="text-input" type="password" autocomplete="current-password"
-                           @bind="totpPassword" @bind:event="oninput" />
-                    <div class="field-actions">
-                        <button class="btn-primary" @onclick="EnableTotpAsync" disabled="@totpBusy">Enable 2FA</button>
-                    </div>
-                </div>
-                @if (totpError != null)
-                {
-                    <p class="field-error">@totpError</p>
-                }
-            }
-        </details>
+        <ProfileTwoFactorCard Target="Target" OnSelfChanged="OnSelfChanged" />
     }
 
     @if (AllProviders.Count > 0)

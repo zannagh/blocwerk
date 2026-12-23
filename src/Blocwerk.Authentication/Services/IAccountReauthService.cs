@@ -1,3 +1,5 @@
+using Blocwerk.Core.Data;
+
 namespace Blocwerk.Authentication.Services;
 
 /// <summary>
@@ -29,7 +31,7 @@ public interface IAccountReauthService
     /// <summary>
     /// True when this request/circuit redeemed a provider step-up that is still inside
     /// <see cref="AccountReauthService.ProviderReauthWindow"/>. Purely so the page can show that the round trip worked;
-    /// <see cref="VerifyAsync"/> re-checks it.
+    /// <see cref="VerifyAsync(string?, string?)"/> re-checks it.
     /// </summary>
     Task<bool> HasProviderReauthAsync();
 
@@ -38,7 +40,16 @@ public interface IAccountReauthService
     /// credential the account actually has was presented and matched; an account with neither a
     /// password nor an authenticator must instead have redeemed a provider step-up on THIS
     /// request/circuit, still inside its window. There is no path that returns true having checked
-    /// nothing.
+    /// nothing. It uses the authenticator's code up, so check everything else that can refuse the action first.
     /// </summary>
+    /// <exception cref="UsedAuthenticatorCodeException">Everything matched, but the code was used before. No wrong try.</exception>
     Task<bool> VerifyAsync(string? password, string? totpCode);
+
+    /// <summary>
+    /// The same, with <paramref name="write"/> in one transaction with using the code up: both happen or neither. It is
+    /// told whether an authenticator's code was used up; then the account's row is locked. Without two-factor there was
+    /// none, and two-factor may have been switched on since: what needs a code must ask for this, not for the account.
+    /// </summary>
+    /// <exception cref="UsedAuthenticatorCodeException">Everything matched, but the code was used before. No wrong try.</exception>
+    Task<bool> VerifyAsync(string? password, string? totpCode, Func<BlocwerkDbContext, bool, Task> write);
 }

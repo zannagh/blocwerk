@@ -15,7 +15,9 @@
                     Apple ID linked@(link.LinkedFrom is null ? null : $" on {link.LinkedFrom}"),
                     <time datetime="@link.LinkedAt.ToString("O")">@link.LinkedAt.ToString("d MMM yyyy, HH:mm 'UTC'")</time>
                 </span>
-                <button class="btn-secondary" @onclick="UnlinkAsync" disabled="@(busy || !canUnlink)">Unlink</button>
+                <UntilLive>
+                    <button class="btn-secondary" @onclick="UnlinkAsync" disabled="@(busy || !canUnlink)">Unlink</button>
+                </UntilLive>
             </div>
         </div>
         @if (!canUnlink)

@@ -31,7 +31,7 @@ public sealed class SecondFactorChangeTests : IDisposable
         var (first, second) = (Page(id), Page(id));
         var enrolment = await first.BeginTotpEnrollmentAsync(Password);
         Assert.False((await second.GetCurrentUserAsync()).HasTotp);
-        Assert.True(await first.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret)));
+        Assert.NotNull(await first.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret)));
         var before = await ReloadAsync(id);
 
         await Assert.ThrowsAsync<TotpAlreadyOnException>(() => second.BeginTotpEnrollmentAsync(Password));
@@ -50,7 +50,7 @@ public sealed class SecondFactorChangeTests : IDisposable
         var (first, second) = (Page(id), Page(id));
         await first.BeginTotpEnrollmentAsync(Password);
         var latest = await second.BeginTotpEnrollmentAsync(Password);
-        Assert.True(await second.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(latest.Secret)));
+        Assert.NotNull(await second.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(latest.Secret)));
         var before = await ReloadAsync(id);
 
         await Assert.ThrowsAsync<TotpAlreadyOnException>(() => first.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(latest.Secret)));
@@ -66,11 +66,34 @@ public sealed class SecondFactorChangeTests : IDisposable
         var first = await page.BeginTotpEnrollmentAsync(Password);
         await page.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(first.Secret));
 
-        Assert.True(await page.DisableTotpAsync(DevicePasswordSignInTestHost.CodeFor(first.Secret)));
+        Assert.True(await page.DisableTotpAsync(DevicePasswordSignInTestHost.CodeFor(first.Secret, next: true)));
         var second = await page.BeginTotpEnrollmentAsync(Password);
 
-        Assert.True(await page.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(second.Secret)));
+        Assert.NotNull(await page.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(second.Secret)));
         Assert.True((await ReloadAsync(id)).TotpEnabled);
+    }
+
+    /// <summary>A used code switches nothing off, wherever it was used, and is no wrong try.</summary>
+    [Fact]
+    public async Task TheCodeThatSwitchedItOn_DoesNotSwitchItOff_AndTheNextOneDoes()
+    {
+        var id = await AddUserAsync();
+        var page = Page(id);
+        var enrolment = await page.BeginTotpEnrollmentAsync(Password);
+        var code = DevicePasswordSignInTestHost.CodeFor(enrolment.Secret);
+        await page.ConfirmTotpAsync(code);
+        var before = await ReloadAsync(id);
+
+        for (var i = 0; i < 6; i++)
+        {
+            await Assert.ThrowsAsync<UsedAuthenticatorCodeException>(() => page.DisableTotpAsync(code));
+        }
+
+        var after = await ReloadAsync(id);
+        Assert.Equal((true, before.TotpSecretProtected, before.TotpLastUsedStep), (after.TotpEnabled, after.TotpSecretProtected, after.TotpLastUsedStep));
+        Assert.True(await page.DisableTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret, next: true)));
+        after = await ReloadAsync(id);
+        Assert.Equal((false, null, null), (after.TotpEnabled, after.TotpSecretProtected, after.TotpLastUsedStep));
     }
 
     [Fact]
@@ -82,11 +105,11 @@ public sealed class SecondFactorChangeTests : IDisposable
         await page.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret));
         for (var i = 0; i < 5; i++)
         {
-            Assert.False(await page.DisableTotpAsync("12"));
+            Assert.False(await page.DisableTotpAsync("000000"));
         }
 
         // A right password in between clears nothing, and another page counts with this one.
-        await Passwords(id).SetAsync("anna", "another-horse-2", Password, DevicePasswordSignInTestHost.CodeFor(enrolment.Secret));
+        await Passwords(id).SetAsync("anna", "another-horse-2", Password, DevicePasswordSignInTestHost.CodeFor(enrolment.Secret, next: true));
         var refusal = await Assert.ThrowsAsync<UserFacingException>(
             () => Page(id).DisableTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret)));
 
@@ -124,7 +147,7 @@ public sealed class SecondFactorChangeTests : IDisposable
 
         await Assert.ThrowsAsync<UserFacingException>(() => Passwords(id).SetAsync("anna", "another-horse-2", Password, "12"));
         Assert.True(await HasPasswordAsync(id, Password));
-        await Passwords(id).SetAsync("anna", "another-horse-2", Password, DevicePasswordSignInTestHost.CodeFor(enrolment.Secret));
+        await Passwords(id).SetAsync("anna", "another-horse-2", Password, DevicePasswordSignInTestHost.CodeFor(enrolment.Secret, next: true));
 
         Assert.True(await HasPasswordAsync(id, "another-horse-2"));
     }

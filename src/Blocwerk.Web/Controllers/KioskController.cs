@@ -215,14 +215,16 @@ public sealed class KioskController : Controller
         }
 
         // Counted against the targeted member AND the device, so working round-robin through the
-        // picker is not a way to buy more guesses.
-        var throttleScopes = KioskThrottleRegistry.PinScopes(
-            registration.ApiKeyId,
+        // picker is not a way to buy more guesses. Counted here, before the PIN is checked; every
+        // way out below but the success leaves it counted.
+        var attempt = throttle.TryBegin(KioskThrottleRegistry.PinScopes(
+            registration.WallId,
             registration.DeviceId,
-            userId);
-        if (throttle.IsLocked(throttleScopes))
+            userId));
+        if (attempt is null)
         {
-            return ActAsFailure(userId, throttleScopes, pending, countFailure: false);
+            LimitNotice.Reached(logger, "tablet PIN");
+            return ActAsFailure(userId, pending);
         }
 
         // VerifyPinAsync does no authorisation of its own — it trusts its caller to have proven kiosk
@@ -231,16 +233,16 @@ public sealed class KioskController : Controller
         // wall cannot be picked here.
         if (!await kioskService.VerifyPinAsync(registration.WallId, userId, pin))
         {
-            return ActAsFailure(userId, throttleScopes, pending);
+            return ActAsFailure(userId, pending);
         }
 
         var user = await currentUserService.GetUserByIdAsync(userId);
         if (user is null)
         {
-            return ActAsFailure(userId, throttleScopes, pending);
+            return ActAsFailure(userId, pending);
         }
 
-        throttle.Reset(throttleScopes);
+        throttle.Succeeded(attempt);
 
         var now = DateTimeOffset.UtcNow;
 
@@ -369,17 +371,8 @@ public sealed class KioskController : Controller
         return Redirect("/oauth-select?kerror=1");
     }
 
-    private IActionResult ActAsFailure(
-        Guid userId,
-        IReadOnlyList<KioskThrottleScope> throttleScopes,
-        KioskPendingAction pending,
-        bool countFailure = true)
+    private IActionResult ActAsFailure(Guid userId, KioskPendingAction pending)
     {
-        if (countFailure)
-        {
-            throttle.RegisterFailure(throttleScopes);
-        }
-
         // Back to the pick that failed, not to the wall: the numpad has no submit button, so a
         // climber who mistyped would otherwise land on the wall page with no obvious way back into
         // the PIN step. The picker re-resolves the id against the consenting list, so an id that is

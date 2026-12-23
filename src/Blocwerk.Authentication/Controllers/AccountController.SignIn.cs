@@ -58,7 +58,8 @@ public partial class AccountController
             SetReturningVisitorCookie();
             TrackProviderUsageAndMaybeRemember(info.Value.Provider, persistent);
 
-            var returnUrl = TempData["ReturnUrl"] as string ?? "/walls";
+            var returnUrl = await ByWayOfNoticeAsync(
+                info.Value.Provider, info.Value.ProviderUserId, TempData["ReturnUrl"] as string ?? "/walls");
             if (await AppleConfirmationDueAsync(info.Value.Provider, info.Value.ProviderUserId))
             {
                 return LocalRedirect(AppleConfirmPage(returnUrl));

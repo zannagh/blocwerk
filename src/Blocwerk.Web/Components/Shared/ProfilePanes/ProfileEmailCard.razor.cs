@@ -21,6 +21,7 @@ public partial class ProfileEmailCard
     private bool busy;
     private bool opened;
     private OwnerProof needed;
+    private bool proofKnown;
 
     // The page hands in a new User after every reload. Only then is the address filled in, so that a render from elsewhere
     // never overwrites what is being typed.
@@ -53,6 +54,7 @@ public partial class ProfileEmailCard
         syncedFor = Target;
         address = Target.EmailVerified ? string.Empty : Target.Email ?? string.Empty;
         needed = await RecoveryEmail.NeededProofAsync();
+        proofKnown = true;
     }
 
     private string Sentence(RecoveryEmailResult result) => result switch
@@ -62,7 +64,7 @@ public partial class ProfileEmailCard
         RecoveryEmailResult.Throttled => "You requested a code very recently. Please wait a few minutes and try again.",
         RecoveryEmailResult.NotConfigured => "Email sending isn't configured on this server.",
         RecoveryEmailResult.AddressTaken => "That email is already in use by another account.",
-        RecoveryEmailResult.NotProven => $"That didn't match. Check your password{(Target.HasTotp ? " and code" : string.Empty)}. After five wrong tries you have to wait 15 minutes.",
+        RecoveryEmailResult.NotProven => $"That didn't match. Check your password{(Target.HasTotp ? " and code" : string.Empty)}. {WrongTryLimit.Sentence}",
         RecoveryEmailResult.PasswordFirst => "Please set a password first, under \"Password sign-in\" on this page.",
         RecoveryEmailResult.Unchanged => "That is your confirmed address already. Enter the new one.",
         _ => "That code didn't match. Check it and try again.",

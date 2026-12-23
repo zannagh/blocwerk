@@ -111,7 +111,8 @@ public sealed class UserSuspensionTests
             h.PasswordService,
             new LoginLockoutService(h.DbContextFactory),
             Substitute.For<ITotpService>(),
-            h.DbContextFactory);
+            h.DbContextFactory,
+            null!);
         return check.CheckPasswordAsync(user, "climb-on");
     }
 

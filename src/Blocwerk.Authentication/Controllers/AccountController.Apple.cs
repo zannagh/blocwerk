@@ -88,7 +88,7 @@ public partial class AccountController
         TrackProviderUsageAndMaybeRemember(AppleWebSettings.Provider, persistent);
 
         var returnUrl = TempData["ReturnUrl"] as string ?? "/walls";
-        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/walls");
+        return LocalRedirect(await ByWayOfNoticeAsync(user.Id, Url.IsLocalUrl(returnUrl) ? returnUrl : "/walls"));
     }
 
     private async Task<IActionResult> HandleAppleLinkAsync(string? subject, Guid linkUserId, string state)

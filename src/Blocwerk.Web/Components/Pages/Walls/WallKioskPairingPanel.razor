@@ -87,17 +87,16 @@
             // Six digits is a 10^6 space, small enough that an unthrottled field here would be a
             // real attack. Counted against this admin AND this code — see PairingGuessScopes for
             // why the per-user half is the one that actually binds.
-            var scopes = KioskThrottleRegistry.PairingGuessScopes(CurrentUserId, code);
-            if (Throttle.IsLocked(scopes))
+            var attempt = Throttle.TryBegin(KioskThrottleRegistry.PairingGuessScopes(CurrentUserId, code));
+            if (attempt is null)
             {
-                _message = "Too many attempts. Wait a moment and try again.";
+                _message = "Too many attempts. Wait a few minutes and try again.";
                 return;
             }
 
             var pairing = Pairings.TryFindByCode(code);
             if (pairing is not { Status: KioskPairingStatus.Pending })
             {
-                Throttle.RegisterFailure(scopes);
                 _message = GenericFailure;
                 return;
             }
@@ -110,18 +109,18 @@
             switch (result)
             {
                 case KioskPairingApprovalResult.Approved:
-                    Throttle.Reset(scopes);
+                    Throttle.Succeeded(attempt);
                     _code = null;
                     _succeeded = true;
                     _message = "Approved. The tablet is setting itself up now.";
                     break;
 
                 case KioskPairingApprovalResult.NotAuthorised:
+                    Throttle.GiveBack(attempt);
                     _message = "You can't register a tablet to this wall.";
                     break;
 
                 default:
-                    Throttle.RegisterFailure(scopes);
                     _message = GenericFailure;
                     break;
             }

@@ -1,0 +1,153 @@
+@* Two-factor on the Account pane: switching it on and off, the recovery codes, and what happened to it lately. The writes
+   are refused on a wall tablet and in an API key's session by the services. *@
+@using Blocwerk.Core.SecondFactor
+
+<details class="section profile-collapsible" id="two-factor" open="@opened">
+    <summary>@Title</summary>
+
+    @if (status is { } known && known.ShowsEvent(DateTimeOffset.UtcNow))
+    {
+        <div class="two-factor-event">
+            <p><strong>@known.Happened</strong> <LocalTime Value="known.EventAt" Format="LocalTimeFormat.DateTime" /></p>
+            <p>@known.Advice</p>
+        </div>
+    }
+
+    @if (codes != null)
+    {
+        <RecoveryCodeList Codes="codes" OnSaved="() => codes = null" />
+    }
+
+    <UntilLive>
+        @if (Target.HasTotp)
+        {
+            <p class="member-since">
+                Two-factor authentication is <strong>on</strong>. It is required <strong>only when you sign in with your
+                password</strong>. Signing in through a linked provider is not affected.
+            </p>
+
+            @if (codes == null && status != null)
+            {
+                <p class="@(status.NeedsCodes ? "recovery-codes-low" : "member-since")" id="recovery-codes-left">
+                    @status.CodesSentence @(status.NeedsCodes ? status.Reminder : "We can't show them again. Not saved? Make new ones.")
+                </p>
+                @if (panel != Panel.NewCodes)
+                {
+                    <div class="field-actions">
+                        <button type="button" class="@(status.NeedsCodes ? "btn-primary" : "btn-secondary")" @onclick="() => Show(Panel.NewCodes)">Make new codes</button>
+                    </div>
+                }
+            }
+
+            @if (panel == Panel.NewCodes)
+            {
+                <div class="field-group">
+                    <p class="member-since">The old codes stop working at once.</p>
+                    <label class="field-label" for="codes-password">Your password</label>
+                    <input id="codes-password" class="text-input" type="password" autocomplete="current-password"
+                           @bind="password" @bind:event="oninput" />
+                    <label class="field-label" for="codes-totp">Code from your authenticator</label>
+                    <input id="codes-totp" class="text-input" inputmode="numeric" maxlength="8" autocomplete="one-time-code"
+                           @bind="code" @bind:event="oninput" />
+                    <p class="member-since">Just signed in with a code? Wait for the next one.</p>
+                    <div class="field-actions">
+                        <button type="button" class="btn-primary" @onclick="MakeCodesAsync" disabled="@busy">Make ten new codes</button>
+                        <button type="button" class="btn-secondary" @onclick="() => Show(Panel.None)" disabled="@busy">Cancel</button>
+                    </div>
+                    @if (error != null)
+                    {
+                        <p class="field-error" role="alert">@error</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="field-group">
+                    <p class="member-since">
+                        To switch it off, enter a code. That also unlinks an Apple ID you linked later: link it again afterwards.
+                    </p>
+                    @if (panel == Panel.LostPhone)
+                    {
+                        <label class="field-label" for="off-recovery">Recovery code</label>
+                        <input id="off-recovery" class="text-input" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                               maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX" @bind="code" @bind:event="oninput" />
+                        <label class="field-label" for="off-password">Your password</label>
+                        <input id="off-password" class="text-input" type="password" autocomplete="current-password"
+                               @bind="password" @bind:event="oninput" />
+                    }
+                    else
+                    {
+                        <label class="field-label" for="totp-disable">6-digit code</label>
+                        <input id="totp-disable" class="text-input" inputmode="numeric" maxlength="8"
+                               autocomplete="one-time-code" @bind="code" @bind:event="oninput" />
+                    }
+                    <div class="field-actions">
+                        <button type="button" class="btn-secondary" @onclick="DisableAsync" disabled="@busy">Disable 2FA</button>
+                        @if (panel == Panel.LostPhone)
+                        {
+                            <button type="button" class="btn-secondary" @onclick="() => Show(Panel.None)" disabled="@busy">Use the authenticator app</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn-secondary" @onclick="() => Show(Panel.LostPhone)" disabled="@busy">Lost your phone?</button>
+                        }
+                    </div>
+                    @if (error != null)
+                    {
+                        <p class="field-error" role="alert">@error</p>
+                    }
+                    @if (panel == Panel.LostPhone)
+                    {
+                        <p class="member-since">No recovery codes either? Write to us: <a href="/support">Contact and support</a>.</p>
+                    }
+                </div>
+            }
+        }
+        else if (enrollment != null)
+        {
+            <p class="member-since">
+                Scan this QR code with your authenticator app (or enter the secret manually),
+                then enter a code below to finish enabling 2FA.
+            </p>
+            <img class="totp-qr" width="220" height="220" alt="TOTP QR code"
+                 src="data:image/png;base64,@Convert.ToBase64String(enrollment.QrPng)" />
+            <p class="member-since">Secret: <code>@enrollment.Secret</code></p>
+            <div class="field-group">
+                <label class="field-label" for="totp-confirm">6-digit code</label>
+                <input id="totp-confirm" class="text-input" inputmode="numeric" maxlength="8"
+                       autocomplete="one-time-code" @bind="code" @bind:event="oninput" />
+                <div class="field-actions">
+                    <button type="button" class="btn-primary" @onclick="ConfirmAsync" disabled="@busy">Confirm &amp; enable</button>
+                    <button type="button" class="btn-secondary" @onclick="CancelEnrollment" disabled="@busy">Cancel</button>
+                </div>
+                @if (error != null)
+                {
+                    <p class="field-error" role="alert">@error</p>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="member-since">
+                Add a second factor: after your password, sign-in will ask for a rotating
+                6-digit code from an authenticator app (Google Authenticator, Aegis, 1Password…).
+            </p>
+            <p class="member-since">
+                You then get ten recovery codes for the day you lose your phone. Switching two-factor on unlinks an Apple ID you
+                linked later: link it again afterwards.
+            </p>
+            <div class="field-group">
+                <label class="field-label" for="totp-password">Your password</label>
+                <input id="totp-password" class="text-input" type="password" autocomplete="current-password"
+                       @bind="password" @bind:event="oninput" />
+                <div class="field-actions">
+                    <button type="button" class="btn-primary" @onclick="EnableAsync" disabled="@busy">Enable 2FA</button>
+                </div>
+            </div>
+            @if (error != null)
+            {
+                <p class="field-error" role="alert">@error</p>
+            }
+        }
+    </UntilLive>
+</details>

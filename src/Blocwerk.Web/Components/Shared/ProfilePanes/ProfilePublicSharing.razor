@@ -14,11 +14,14 @@
 {
     <div class="section profile-section-card" id="public-sharing-section">
         <h2>Public walls</h2>
-        <label class="checkbox-label">
-            @* @key re-syncs the native checkbox after a failed save. *@
-            <input type="checkbox" checked="@User.SharesInfoOnPublicWalls" @onchange="OnToggleAsync" @key="revision" />
-            Allow sharing my info on public walls
-        </label>
+        @* Off until the page is live, not carried over: a switch must not look as if it were saved. *@
+        <UntilLive>
+            <label class="checkbox-label">
+                @* @key re-syncs the native checkbox after a failed save. *@
+                <input type="checkbox" checked="@User.SharesInfoOnPublicWalls" @onchange="OnToggleAsync" @key="revision" />
+                Allow sharing my info on public walls
+            </label>
+        </UntilLive>
         <p class="member-since">
             Off: visitors of a public wall who are not members see what you set and climbed, and can read the comments you
             write after you have closed our notice that a wall of yours is public, but under a made-up name that changes

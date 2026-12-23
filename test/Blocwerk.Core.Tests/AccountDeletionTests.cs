@@ -41,6 +41,7 @@ public class AccountDeletionTests
         Assert.Null(row.TotpSecretProtected);
         Assert.False(row.TotpEnabled);
         Assert.Null(row.TotpLastUsedStep);
+        Assert.Equal((null, null), (row.SecondFactorEvent, row.SecondFactorEventAt));
         Assert.Equal(0, row.FailedAuthCount);
         Assert.Null(row.LockoutUntil);
         Assert.Null(row.HomeWallId);
@@ -80,6 +81,7 @@ public class AccountDeletionTests
         Assert.Empty(await db.PushSubscriptions.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Single(await db.PushSubscriptions.ToListAsync());
         Assert.Empty(await db.DeviceLinkCodes.Where(x => x.UserId == leaver).ToListAsync());
+        Assert.Empty(await db.RecoveryCodes.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.ApnsDevices.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.GpuRunners.Where(x => x.OwnerUserId == leaver).ToListAsync());
         Assert.Single(await db.GpuRunners.ToListAsync());

@@ -21,8 +21,10 @@
             {
                 <li @key="person.UserId" class="member-row">
                     <span class="member-name-link">@person.Name</span>
-                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => UnblockAsync(person)"
-                            aria-label="@($"Unblock {person.Name}")">Unblock</button>
+                    <UntilLive>
+                        <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => UnblockAsync(person)"
+                                aria-label="@($"Unblock {person.Name}")">Unblock</button>
+                    </UntilLive>
                 </li>
             }
         </ul>

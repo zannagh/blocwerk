@@ -1,7 +1,3 @@
-using System.Collections.Concurrent;
-using System.Net;
-using Blocwerk.Authentication.Endpoints;
-
 namespace Blocwerk.Web.State;
 
 /// <summary>
@@ -15,12 +11,19 @@ namespace Blocwerk.Web.State;
 /// service handed to every passer-by. The counter therefore lives in memory only and nothing about
 /// it touches the database.
 /// <para>
-/// <b>Two properties do the work.</b> First, the lockout is EXPONENTIAL in the number of consecutive
+/// <b>Three properties do the work.</b> First, the lockout is EXPONENTIAL in the number of consecutive
 /// failure bursts, not a flat minute: a flat minute after five tries is 7,200 guesses a day against
 /// a four-digit PIN, which is most of the space, and the whole point of keeping this out of the user
 /// row is that nobody is ever notified that it is happening. Second, every attempt is counted
 /// against SEVERAL scopes at once (see <see cref="KioskThrottleScope"/>): a per-target counter, and
-/// a per-device counter that a round-robin across every consenting member cannot escape.
+/// a per-device counter that a round-robin across every consenting member cannot escape. Third, a PIN try also counts
+/// for <see cref="SlowWindow"/>, so tries paced to stay below the short counters are bounded as well.
+/// </para>
+/// <para>
+/// <b>A try is counted before the secret is checked</b> (<see cref="TryBegin"/>), in the same step that asks whether
+/// one is allowed, so tries that arrive together are counted together. The caller then reports a success
+/// (<see cref="Succeeded"/>) or gives the try back (<see cref="GiveBack(KioskThrottleAttempt)"/>); a wrong secret needs no further call. A try
+/// during a lockout is refused, is not counted, and makes the lockout no longer.
 /// </para>
 /// <para>
 /// Singleton so it spans every circuit and request on this instance, mirroring
@@ -28,7 +31,7 @@ namespace Blocwerk.Web.State;
 /// and the PIN is only ever one factor on a device that already holds a valid kiosk key.
 /// </para>
 /// </remarks>
-public sealed class KioskThrottleRegistry
+public sealed partial class KioskThrottleRegistry
 {
     /// <summary>Failures tolerated inside a scope's window before it is locked out.</summary>
     public const int MaxAttempts = 5;
@@ -54,203 +57,101 @@ public sealed class KioskThrottleRegistry
     public static readonly TimeSpan BurstMemory = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// Entries are kept for <see cref="BurstMemory"/> after their last failure, so the map is pruned
-    /// on write once it grows past this. Only expired entries are dropped.
+    /// Entries are kept for their scope's <see cref="KioskThrottleScope.Memory"/> after their last failure, so the map
+    /// is pruned on write once it grows past this. Only expired entries are dropped.
     /// </summary>
     private const int PruneThreshold = 10_000;
 
-    private readonly ConcurrentDictionary<string, Entry> entries = new();
+    private readonly Dictionary<string, KioskThrottleEntry> entries = [];
+    private readonly Lock gate = new();
 
     /// <summary>
-    /// The two scopes a PIN attempt counts against: the targeted member, and the DEVICE across every
-    /// member. Without the second, five guesses per member times every consenting member on the wall
-    /// is a much larger budget than five, for the same 10,000-value space.
+    /// Asks for one try and counts it at once, against every scope. Null while any of the scopes is locked out: the
+    /// secret must not be checked, and nothing is counted.
     /// </summary>
-    /// <remarks>
-    /// The device scope keys on the registration's <c>DeviceId</c>, NOT on the kiosk key: a wall may
-    /// register several tablets with the SAME key, and keying on the key would put them all in one
-    /// bucket — somebody guessing at the tablet by the door would lock out the one upstairs. The id
-    /// is random per registration and comes off the device cookie the caller already validated, so
-    /// the cap it enforces — one device cannot buy more guesses by walking the member picker — is
-    /// unchanged.
-    /// </remarks>
-    public static IReadOnlyList<KioskThrottleScope> PinScopes(Guid apiKeyId, Guid deviceId, Guid targetUserId)
+    public KioskThrottleAttempt? TryBegin(IReadOnlyList<KioskThrottleScope> scopes, DateTimeOffset? nowOverride = null)
     {
-        return
-        [
-            new KioskThrottleScope($"pin:{apiKeyId:N}:{targetUserId:N}", MaxAttempts, Window, Lockout),
+        var now = nowOverride ?? DateTimeOffset.UtcNow;
+        lock (gate)
+        {
+            if (scopes.Any(scope => IsLockedNow(scope, now)))
+            {
+                return null;
+            }
 
-            // Deliberately looser per attempt and harsher per lockout: a member re-typing their own
-            // PIN must not trip it, while a device working through the picker hits it quickly.
-            new KioskThrottleScope($"pindev:{deviceId:N}", 15, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(5)),
-        ];
+            var attempt = new KioskThrottleAttempt(scopes);
+            foreach (var scope in scopes)
+            {
+                Count(scope, attempt, now);
+            }
+
+            Prune(now);
+            return attempt;
+        }
     }
 
     /// <summary>
-    /// The two scopes a registration attempt counts against.
+    /// The secret was right: the scopes a success clears start over, every other one gets back this one try.
     /// </summary>
-    /// <remarks>
-    /// The client address is NOT trustworthy here and the second scope is what makes that survivable.
-    /// The app honours <c>X-Forwarded-For</c> from any client (<c>KnownProxies</c>/
-    /// <c>KnownIPNetworks</c> are both cleared, app-wide, so the real client address is visible behind
-    /// the reverse proxy), which cuts both ways: an attacker rotates the header and never trips the
-    /// per-address counter, and a spoofed header carrying the PROXY's address locks out every
-    /// legitimate device, since that is the address all real traffic appears to come from. So the
-    /// per-address scope is kept only because it slows a naive attacker, and the GLOBAL scope — which
-    /// keys on nothing the client can influence — is the actual cap. Its budget is sized for the fact
-    /// that registration is a rare, deliberate act by a wall admin standing at the tablet.
-    /// </remarks>
-    public static IReadOnlyList<KioskThrottleScope> RegistrationScopes(IPAddress? clientAddress)
+    public void Succeeded(KioskThrottleAttempt attempt)
     {
-        return
-        [
-            new KioskThrottleScope($"reg:{FeedAddress.PartitionOf(clientAddress)}", MaxAttempts, Window, Lockout),
-            new KioskThrottleScope("reg:global", 20, TimeSpan.FromMinutes(10), Lockout),
-        ];
+        lock (gate)
+        {
+            foreach (var scope in attempt.Scopes)
+            {
+                if (scope.ClearedBySuccess)
+                {
+                    entries.Remove(scope.Key);
+                }
+                else
+                {
+                    GiveBack(scope, attempt);
+                }
+            }
+        }
     }
 
-    // There is deliberately NO scope here for CREATING a pairing code, and this registry is the
-    // wrong tool for that job. Nothing is guessed when a tablet asks for a code, so there is nothing
-    // for an exponential backoff to bound — while the damage of getting it wrong is total, because
-    // the only scope available is a global one (a pairing is created inside the tablet's circuit,
-    // where there is no client address to key on) and a global counter that escalates and is never
-    // reset locks every tablet in the installation out at the rate of one request per lockout. That
-    // is exactly what it used to do. The cap that belongs there is on how many pairings are LIVE at
-    // once, which cannot accumulate and expires by itself: KioskPairingRegistry.MaxLivePairings.
-
-    /// <summary>
-    /// The scopes a TYPED six-digit pairing code counts against, in the wall-settings card. The
-    /// space is 10^6 — small enough that an unbounded form field would be a real attack — and this
-    /// is what bounds it.
-    /// </summary>
-    /// <remarks>
-    /// The per-USER scope is the cap that actually holds, and it is stronger than anything the
-    /// registration path can manage: typing a code requires being signed in, so the key is an
-    /// authenticated user id rather than a header the caller writes for themselves. A determined
-    /// guesser needs an account per bucket, and every bucket they burn is attributable.
-    /// <para>
-    /// The per-CODE scope covers the other shape: not "find any pairing" but "grind at the ONE code
-    /// I saw on the screen across the gym". It keys on the guessed code, which the caller does
-    /// control, so it cannot bound a guesser walking the space — that is the per-user scope's job —
-    /// but it does stop a specific waiting tablet being targeted, and it costs nothing.
-    /// </para>
-    /// <para>
-    /// The per-code scope is FLAT, and the per-user one is not. Its key is attacker-controlled —
-    /// anybody who can read the six digits off the tablet can spend that code's five attempts — so
-    /// letting it escalate would hand a bystander a half-hour denial of service against the tablet
-    /// legitimately waiting, from a code they were always able to see. A flat minute still stops the
-    /// grinding it exists to stop, and a code only lives three of them.
-    /// </para>
-    /// </remarks>
-    public static IReadOnlyList<KioskThrottleScope> PairingGuessScopes(Guid actingUserId, string? code)
+    /// <summary>The try was no wrong secret: it no longer counts, and a lockout it started ends.</summary>
+    public void GiveBack(KioskThrottleAttempt attempt)
     {
-        return
-        [
-            new KioskThrottleScope($"pairguess:{actingUserId:N}", MaxAttempts, Window, Lockout),
-            new KioskThrottleScope($"pairguess:code:{code ?? "empty"}", MaxAttempts, Window, Lockout, Flat: true),
-        ];
+        lock (gate)
+        {
+            foreach (var scope in attempt.Scopes)
+            {
+                GiveBack(scope, attempt);
+            }
+        }
     }
 
     /// <summary>True while ANY of the scopes is locked out and the secret must not be checked.</summary>
     public bool IsLocked(IReadOnlyList<KioskThrottleScope> scopes, DateTimeOffset? nowOverride = null)
     {
         var now = nowOverride ?? DateTimeOffset.UtcNow;
-
-        return scopes.Any(scope => IsLocked(scope, now));
+        lock (gate)
+        {
+            return scopes.Any(scope => IsLockedNow(scope, now));
+        }
     }
 
     /// <summary>True while this scope is locked out and must be refused without checking the secret.</summary>
-    public bool IsLocked(KioskThrottleScope scope, DateTimeOffset? nowOverride = null)
-    {
-        var now = nowOverride ?? DateTimeOffset.UtcNow;
-        if (!entries.TryGetValue(scope.Key, out var entry))
-        {
-            return false;
-        }
+    public bool IsLocked(KioskThrottleScope scope, DateTimeOffset? nowOverride = null) => IsLocked([scope], nowOverride);
 
-        if (entry.LockedUntil > now)
-        {
-            return true;
-        }
-
-        // Not locked. The entry is kept anyway until the escalation is forgotten — dropping it the
-        // moment the lockout lapsed is what would let an attacker reset the doubling by waiting.
-        if (now - entry.LastFailure > BurstMemory)
-        {
-            entries.TryRemove(scope.Key, out _);
-        }
-
-        return false;
-    }
-
-    /// <summary>Records one failed attempt against every scope it counts towards.</summary>
-    public void RegisterFailure(IReadOnlyList<KioskThrottleScope> scopes, DateTimeOffset? nowOverride = null)
-    {
-        var now = nowOverride ?? DateTimeOffset.UtcNow;
-
-        foreach (var scope in scopes)
-        {
-            RegisterFailure(scope, now);
-        }
-
-        Prune(now);
-    }
+    /// <summary>Records one failed attempt against every scope; like any try, not while one of them is locked out.</summary>
+    public void RegisterFailure(IReadOnlyList<KioskThrottleScope> scopes, DateTimeOffset? nowOverride = null) =>
+        TryBegin(scopes, nowOverride);
 
     /// <summary>Records a failed attempt, locking the scope out once its cap is reached.</summary>
-    public void RegisterFailure(KioskThrottleScope scope, DateTimeOffset? nowOverride = null)
-    {
-        var now = nowOverride ?? DateTimeOffset.UtcNow;
-
-        entries.AddOrUpdate(
-            scope.Key,
-            _ => new Entry(1, now, DateTimeOffset.MinValue, Bursts: 0, LastFailure: now),
-            (_, existing) =>
-            {
-                // Quiet for long enough that the escalation is forgiven: start over completely.
-                if (now - existing.LastFailure > BurstMemory)
-                {
-                    return new Entry(1, now, DateTimeOffset.MinValue, Bursts: 0, LastFailure: now);
-                }
-
-                // A failure outside the counting window starts a fresh count — but KEEPS the burst
-                // count, which is what makes the next lockout longer than the last one.
-                if (now - existing.FirstFailure > scope.Window)
-                {
-                    return existing with { Failures = 1, FirstFailure = now, LastFailure = now };
-                }
-
-                var count = existing.Failures + 1;
-                if (count < scope.MaxAttempts)
-                {
-                    return existing with { Failures = count, LastFailure = now };
-                }
-
-                // Already serving a lockout: keep counting, but do NOT escalate again. A burst is
-                // one burst however many further attempts arrive while it is locked — otherwise a
-                // caller that reports failures without checking IsLocked first would drive the
-                // backoff straight to its ceiling on the first burst.
-                if (existing.LockedUntil > now)
-                {
-                    return existing with { Failures = count, LastFailure = now };
-                }
-
-                var bursts = existing.Bursts + 1;
-                return existing with
-                {
-                    Failures = count,
-                    LockedUntil = now.Add(BackoffFor(scope, bursts)),
-                    Bursts = bursts,
-                    LastFailure = now,
-                };
-            });
-    }
+    public void RegisterFailure(KioskThrottleScope scope, DateTimeOffset? nowOverride = null) => RegisterFailure([scope], nowOverride);
 
     /// <summary>Clears the counters after a success.</summary>
     public void Reset(IReadOnlyList<KioskThrottleScope> scopes)
     {
-        foreach (var scope in scopes)
+        lock (gate)
         {
-            entries.TryRemove(scope.Key, out _);
+            foreach (var scope in scopes)
+            {
+                entries.Remove(scope.Key);
+            }
         }
     }
 
@@ -274,6 +175,27 @@ public sealed class KioskThrottleRegistry
         return scaled > MaxLockout ? MaxLockout : scaled;
     }
 
+    private bool IsLockedNow(KioskThrottleScope scope, DateTimeOffset now) =>
+        entries.TryGetValue(scope.Key, out var entry) && entry.IsLocked(now);
+
+    private void Count(KioskThrottleScope scope, KioskThrottleAttempt attempt, DateTimeOffset now)
+    {
+        if (!entries.TryGetValue(scope.Key, out var entry))
+        {
+            entries[scope.Key] = entry = new KioskThrottleEntry(scope);
+        }
+
+        entry.Count(attempt, now);
+    }
+
+    private void GiveBack(KioskThrottleScope scope, KioskThrottleAttempt attempt)
+    {
+        if (entries.TryGetValue(scope.Key, out var entry) && entry.GiveBack(attempt))
+        {
+            entries.Remove(scope.Key);
+        }
+    }
+
     private void Prune(DateTimeOffset now)
     {
         if (entries.Count <= PruneThreshold)
@@ -281,36 +203,9 @@ public sealed class KioskThrottleRegistry
             return;
         }
 
-        foreach (var pair in entries.Where(pair => now - pair.Value.LastFailure > BurstMemory && pair.Value.LockedUntil <= now))
+        foreach (var key in entries.Where(pair => pair.Value.IsForgotten(now)).Select(pair => pair.Key).ToList())
         {
-            entries.TryRemove(pair.Key, out _);
+            entries.Remove(key);
         }
     }
-
-    private sealed record Entry(
-        int Failures,
-        DateTimeOffset FirstFailure,
-        DateTimeOffset LockedUntil,
-        int Bursts,
-        DateTimeOffset LastFailure);
 }
-
-/// <summary>
-/// One counter in <see cref="KioskThrottleRegistry"/>: what is being counted, how many failures it
-/// tolerates in how long, and how long the first lockout lasts before the doubling starts.
-/// </summary>
-/// <param name="Key">Identifies the counter. Never derived from a secret.</param>
-/// <param name="MaxAttempts">Failures tolerated inside <paramref name="Window"/>.</param>
-/// <param name="Window">How long failures accumulate for.</param>
-/// <param name="BaseLockout">The first lockout; each further consecutive burst doubles it.</param>
-/// <param name="Flat">
-/// True to disable the doubling, so every lockout on this scope lasts <paramref name="BaseLockout"/>.
-/// For scopes whose KEY is attacker-controlled, where escalation is a denial of service rather than
-/// a guessing bound.
-/// </param>
-public sealed record KioskThrottleScope(
-    string Key,
-    int MaxAttempts,
-    TimeSpan Window,
-    TimeSpan BaseLockout,
-    bool Flat = false);

@@ -108,6 +108,9 @@ window.bwClientPrecache = (function (win) {
         return (await s.env.ledger.wallsOf(s.active)).length > 0;
     }
 
+    // Nobody answered: worker-watch.js asks again, and says so when the worker is back.
+    const suspect = () => win.bwWorkerWatch && win.bwWorkerWatch.suspect('precache', true);
+
     async function run(cache, store) {
         const version = pageVersion();
         if (!version || !cache || !store) {
@@ -121,7 +124,10 @@ window.bwClientPrecache = (function (win) {
         if (!(await hasOfflineWalls(cache))) {
             return 'skipped';
         }
-        const info = await store.askWorker(win);
+        const info = await store.askWorker(win, 'sw-info', 'sw-info', store.PATIENT_MS);
+        if (!info) {
+            suspect();
+        }
         if (!info || !('client' in info)) {
             return 'unsupported';
         }
@@ -148,6 +154,8 @@ window.bwClientPrecache = (function (win) {
             // No answer at all: the worker was ended, or is still at it. Not a failure to wait after.
             if (answer) {
                 writeMarker({ ...attempt, failed: true });
+            } else {
+                suspect();
             }
             return 'failed';
         }
@@ -184,14 +192,18 @@ window.bwClientPrecache = (function (win) {
         return state.done;
     }
 
-    // The page's storage failed at first and works now (asset-retry.js): the first answer was 'skipped'.
-    win.addEventListener('bw:asset-cache-restarted', () => {
+    function again() {
         if (state.done) {
             const before = state.done;
             state.done = null;
             before.then(boot);
         }
-    });
+    }
+
+    // The page's storage failed at first and works now (asset-retry.js): the first answer was 'skipped'.
+    win.addEventListener('bw:asset-cache-restarted', again);
+    // The worker had been silent and answers now (worker-watch.js); a precache that is complete only asks once more.
+    win.addEventListener('bw:worker-answers', again);
 
     // A 3D view opened online (see the header); nothing to wait for. Never without the opt-in and no wall saved for 3D.
     async function store3d() {

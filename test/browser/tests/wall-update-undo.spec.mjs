@@ -6,7 +6,7 @@ const sizes = [{ width: 402, height: 874 }, { width: 1440, height: 900 }];
 const section = page => page.locator('section[aria-labelledby="undo-update-title"]');
 
 async function openSettings(page) {
-    const card = page.locator('details[data-reveal="wall-panels"]');
+    const card = page.locator('details[data-reveal~="wall-panels"]');
     // A shared, loaded host can take far longer than the default to build the wall page.
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
     await expect(card).toBeAttached();
