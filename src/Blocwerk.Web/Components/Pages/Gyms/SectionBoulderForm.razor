@@ -14,7 +14,7 @@
     </div>
     @if (GradeIsOpen)
     {
-        <GradeGrid Title="@(RendererInfo.IsInteractive ? "Grade" : "Connecting…")" PreferFont="font" Busy="Busy" Picked="@grade.Shown(font)" OnScale="SwitchScale" OnPick="PickGradeAsync" />
+        <GradeGrid Title="Grade" PreferFont="font" Busy="Busy" Picked="@grade.Shown(font)" OnScale="SwitchScale" OnPick="PickGradeAsync" />
     }
     else
     {
