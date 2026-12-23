@@ -19,9 +19,11 @@
     @if (!confirming)
     {
         <div class="tl-actions">
-            <button class="btn-secondary" @onclick="() => confirming = true" disabled="@busy">
-                @(Stored.Connection ? "Remove connection" : "Delete imported climbs")
-            </button>
+            <UntilLive>
+                <button class="btn-secondary" @onclick="() => confirming = true" disabled="@busy">
+                    @(Stored.Connection ? "Remove connection" : "Delete imported climbs")
+                </button>
+            </UntilLive>
         </div>
     }
     else
