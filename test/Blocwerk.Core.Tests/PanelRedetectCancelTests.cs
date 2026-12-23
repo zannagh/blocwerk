@@ -36,7 +36,7 @@ public sealed class PanelRedetectCancelTests : IDisposable
         using var cancel = new CancellationTokenSource();
 
         var plan = service.PlanAsync(h.WallId, panelId, cancel.Token);
-        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f));
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: plan));
         await cancel.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => plan.WaitAsync(Patience));

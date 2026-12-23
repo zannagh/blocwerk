@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Diagnostics;
 using System.IO.Compression;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
@@ -35,23 +36,34 @@ internal sealed class FakeRecognitionClaimant(RecognitionFixture f, GpuRunner po
     public static RecognitionCaller Caller(RecognitionFixture f, ILogger<RecognitionCaller>? logger = null) =>
         new(f.Queue, logger ?? NullLogger<RecognitionCaller>.Instance);
 
-    /// <summary>Waits until <paramref name="count"/> jobs are queued (none claimed yet); returns them oldest first.</summary>
-    public static async Task<List<RecognitionJob>> QueuedAsync(RecognitionFixture f, int count = 1)
+    /// <summary>
+    /// Waits until <paramref name="count"/> jobs are queued (none claimed yet); returns them oldest first. When they do not come,
+    /// the error says which jobs there are and how <paramref name="call"/>, which should queue them, stands: too slow or gone wrong.
+    /// </summary>
+    public static async Task<List<RecognitionJob>> QueuedAsync(RecognitionFixture f, int count = 1, Task? call = null, TimeSpan? limit = null)
     {
-        var until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-        while (DateTime.UtcNow < until)
+        // Long: a busy machine needs seconds for the two small writes of a job.
+        var patience = limit ?? TimeSpan.FromSeconds(30);
+        var waited = Stopwatch.StartNew();
+        while (true)
         {
+            var late = waited.Elapsed >= patience;
             await using var db = f.Harness.CreateContext();
-            var queued = await db.RecognitionJobs.AsNoTracking().Where(j => j.Status == GpuJobStatus.Queued).ToListAsync();
+            var jobs = await db.RecognitionJobs.AsNoTracking().ToListAsync();
+            var queued = jobs.Where(j => j.Status == GpuJobStatus.Queued).OrderBy(j => j.CreatedAt).ToList();
             if (queued.Count >= count)
             {
-                return queued.OrderBy(j => j.CreatedAt).ToList();
+                return queued;
+            }
+
+            if (late)
+            {
+                throw new TimeoutException(
+                    $"{queued.Count} of {count} recognition job(s) queued after {waited.Elapsed.TotalSeconds:0.0} s. {Describe(jobs)} {Describe(call)}");
             }
 
             await Task.Delay(20);
         }
-
-        throw new TimeoutException($"{count} recognition job(s) were not queued");
     }
 
     /// <summary>Claims the next job as the queue offers it.</summary>
@@ -93,4 +105,16 @@ internal sealed class FakeRecognitionClaimant(RecognitionFixture f, GpuRunner po
         entry.CopyTo(bytes);
         return bytes.ToArray();
     }
+
+    private static string Describe(List<RecognitionJob> jobs) => jobs.Count == 0
+        ? "There are no jobs at all."
+        : $"All jobs: {string.Join(", ", jobs.OrderBy(j => j.CreatedAt).Select(j => $"{j.Status}{(j.Error is { } error ? $" ({error})" : null)}"))}.";
+
+    private static string Describe(Task? call) => call switch
+    {
+        null => "The wait was not told which call queues them.",
+        { IsFaulted: true } => $"The call that queues them had failed: {call.Exception!.GetBaseException()}",
+        { IsCompleted: true } => $"The call that queues them had already ended ({call.Status}).",
+        _ => "The call that queues them was still running.",
+    };
 }

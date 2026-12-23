@@ -81,7 +81,7 @@ public sealed class RecognitionRemoteClientTests : IDisposable
 
         var call = new QueuedMarkerDetectionService(inProcessMarkers, FakeRecognitionClaimant.Caller(f))
             .DetectAsync(CaptureScenario.TinyJpeg(), null, CancellationToken.None);
-        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f));
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f, call: call));
         f.Clock.Advance(f.Options.InteractiveClaimWait + TimeSpan.FromSeconds(1));
 
         await Assert.ThrowsAsync<ImageRecognitionUnavailableException>(() => call);
@@ -99,7 +99,7 @@ public sealed class RecognitionRemoteClientTests : IDisposable
 
         var call = new QueuedMarkerDetectionService(inProcessMarkers, FakeRecognitionClaimant.Caller(f))
             .DetectAsync(CaptureScenario.TinyJpeg(), null, CancellationToken.None);
-        await FakeRecognitionClaimant.QueuedAsync(f);
+        await FakeRecognitionClaimant.QueuedAsync(f, call: call);
         f.Clock.Advance(f.Options.InteractiveClaimWait + TimeSpan.FromSeconds(1));
 
         Assert.Same(InApp, await call);
