@@ -43,6 +43,8 @@ async function crashAndHeal(page, world, before, { minutes, reloads }) {
         sessionStorage.removeItem('bw-sw-guard-reload');
         window.bwWorkerWatch.state().usedAt = Date.now() - ago;
     }, minutes * 60000);
+    // The photo carousel scrolls itself now and then; that must not pass for a person.
+    await page.evaluate(() => document.querySelector('.wall-carousel')?.dispatchEvent(new Event('scroll')));
     process.kill(own[0], 'SIGKILL');
     if (reloads) {
         await expect.poll(() => loads, { timeout: 60000 }).toBeGreaterThan(0);

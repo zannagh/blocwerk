@@ -113,6 +113,13 @@ test('no reload during an upload, a video, an open sheet, a full-screen view, or
     }
 });
 
+test('the page scrolling itself is nobody using it; a touch, the wheel, a key or the pointer is', async () => {
+    assert.equal((await lost({ before: p => p.docEvent('scroll') })).reloads.length, 1);
+    for (const use of ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'keydown']) {
+        assert.equal((await lost({ before: p => p.docEvent(use) })).reloads.length, 0, use);
+    }
+});
+
 test('somebody who touches the page while the server is asked keeps it', async () => {
     const page = await open();
     page.worker.silentFor = EVER;

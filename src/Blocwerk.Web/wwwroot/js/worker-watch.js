@@ -18,7 +18,8 @@
  * the page was locked, or started again, is dropped: silence is never read as "locked", nor an answer as "unlocked".
  *
  * NOBODY USES THE PAGE when all of this holds:
- *   - not touched, typed in, scrolled or brought back into view for QUIET_MS; for KIOSK_QUIET_MS on a wall tablet, which is
+ *   - not touched, typed in or brought back into view for QUIET_MS (a `scroll` alone is no sign of a person: the photo
+ *     carousel scrolls itself, and a person who scrolls touches, turns the wheel or presses a key); for KIOSK_QUIET_MS on a wall tablet, which is
  *     read from the wall, except when it rests (nobody signed in, its start page: the wall itself);
  *   - no file picked and nothing typed within KEEP_MS that may still be on its way or unsent. A picture sent through
  *     InputFile travels over the circuit, and nothing tells the page when it has arrived (edit-guard.js), hence a time.
@@ -38,7 +39,7 @@ window.bwWorkerWatch = (function (win) {
     const RELOADS_LIMIT = 3;
     const REAL_LABEL = /^(anon|[uk]-[a-z2-7]{20})$/;
     const START_PAGE = /^\/walls\/[0-9a-f-]{36}\/?$/i;
-    const USE_EVENTS = ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'keydown', 'scroll'];
+    const USE_EVENTS = ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'keydown'];
     const NOT_TYPED = /^(checkbox|radio|range|button|submit|reset|hidden|color)$/;
 
     const state = { suspected: false, asking: false, lost: false, own: false, seen: new Set(), timer: null, round: 0, usedAt: Date.now(), keepUntil: 0, wasDown: false };
