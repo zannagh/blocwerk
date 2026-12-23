@@ -20,7 +20,7 @@ window.bwClientContinue = (function (win, doc) {
     const HANDBACK_KEY = 'bw-handback';
     const HANDBACK_FRESH_MS = 60000;
     const STAY_KEY = 'bw-stay-offline';
-    const EDITING_MESSAGE = 'Unsaved changes in the editor will be lost. Continue offline anyway?';
+    const EDITING_MESSAGE = 'Unsaved changes or a running upload will be lost. Continue offline anyway?';
 
     const state = { path: null, target: null, asking: null };
 

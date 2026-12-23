@@ -36,7 +36,7 @@ window.blocwerkBetaVideo = {
      * Streams the selected clip to the upload endpoint via XHR (so large files never travel over
      * the SignalR circuit), attaching a poster frame. Reports progress back to .NET and resolves
      * to { ok, error }. Once the bytes are sent the request stays open while the server transcodes,
-     * which is surfaced as the "processing" phase.
+     * which is surfaced as the "processing" phase. The page does not reload itself meanwhile (edit-guard.js).
      */
     async upload(inputId, url, dotNetRef, maxEdge) {
         const input = document.getElementById(inputId);
@@ -45,51 +45,12 @@ window.blocwerkBetaVideo = {
             return { ok: false, error: 'No file selected.' };
         }
 
-        const form = new FormData();
-        form.append('file', file, file.name);
-        form.append('fileName', file.name);
-
+        const release = window.bwEditGuard.hold('upload');
         try {
-            const objUrl = URL.createObjectURL(file);
-            try {
-                // Hard-bound the poster step: a large 4K clip can take a long time to decode a frame
-                // (or never fire on an unsupported codec). Past a few seconds we skip the poster and
-                // upload anyway — the server tolerates a missing thumbnail and the tile falls back —
-                // so the "Optimising…" state can never hang here.
-                const thumb = await posterFrameBounded(objUrl, maxEdge || 480, 4000);
-                if (thumb) {
-                    form.append('thumbnail', base64ToBlob(thumb, 'image/jpeg'), 'thumb.jpg');
-                }
-            } finally {
-                URL.revokeObjectURL(objUrl);
-            }
-        } catch (e) {
-            // A missing poster frame never blocks the upload.
+            return await sendClip(file, url, dotNetRef, maxEdge);
+        } finally {
+            release();
         }
-
-        return await new Promise((resolve) => {
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', url, true);
-            // Upload + server transcode can take minutes for a large clip. Keep this just under the
-            // .NET interop budget so a real stall resolves here with a clear message rather than a
-            // generic interop cancellation.
-            xhr.timeout = 15 * 60 * 1000;
-
-            xhr.upload.onprogress = (e) => {
-                if (e.lengthComputable && dotNetRef) {
-                    const pct = Math.round((e.loaded / e.total) * 100);
-                    dotNetRef.invokeMethodAsync('OnUploadProgress', pct, pct >= 100 ? 'processing' : 'uploading');
-                }
-            };
-
-            xhr.onload = () => {
-                const ok = xhr.status >= 200 && xhr.status < 300;
-                resolve({ ok, error: ok ? null : (xhr.responseText || ('Upload failed (HTTP ' + xhr.status + ').')) });
-            };
-            xhr.onerror = () => resolve({ ok: false, error: 'Network error during upload.' });
-            xhr.ontimeout = () => resolve({ ok: false, error: 'Upload timed out — try a shorter clip or a faster connection.' });
-            xhr.send(form);
-        });
     },
 
     /** Plays a clip from the start. Called when the lightbox opens so a tap goes straight to video. */
@@ -111,6 +72,57 @@ window.blocwerkBetaVideo = {
         }
     }
 };
+
+/** upload()'s request: the poster frame first, then the clip. */
+async function sendClip(file, url, dotNetRef, maxEdge) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('fileName', file.name);
+
+    try {
+        const objUrl = URL.createObjectURL(file);
+        try {
+            // Hard-bound the poster step: a large 4K clip can take a long time to decode a frame
+            // (or never fire on an unsupported codec). Past a few seconds we skip the poster and
+            // upload anyway — the server tolerates a missing thumbnail and the tile falls back —
+            // so the "Optimising…" state can never hang here.
+            const thumb = await posterFrameBounded(objUrl, maxEdge || 480, 4000);
+            if (thumb) {
+                form.append('thumbnail', base64ToBlob(thumb, 'image/jpeg'), 'thumb.jpg');
+            }
+        } finally {
+            URL.revokeObjectURL(objUrl);
+        }
+    } catch (e) {
+        // A missing poster frame never blocks the upload.
+    }
+
+    return await new Promise((resolve) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url, true);
+        // Upload + server transcode can take minutes for a large clip. Keep this just under the
+        // .NET interop budget so a real stall resolves here with a clear message rather than a
+        // generic interop cancellation.
+        xhr.timeout = 15 * 60 * 1000;
+
+        xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable && dotNetRef) {
+                const pct = Math.round((e.loaded / e.total) * 100);
+                dotNetRef.invokeMethodAsync('OnUploadProgress', pct, pct >= 100 ? 'processing' : 'uploading');
+            }
+        };
+
+        xhr.onload = () => {
+            const ok = xhr.status >= 200 && xhr.status < 300;
+            resolve({ ok, error: ok ? null : (xhr.responseText || ('Upload failed (HTTP ' + xhr.status + ').')) });
+        };
+        xhr.onerror = () => resolve({ ok: false, error: 'Network error during upload.' });
+        xhr.ontimeout = () => resolve({ ok: false, error: 'Upload timed out — try a shorter clip or a faster connection.' });
+        // The browser cancelled it (its stop button): neither an error nor a timeout.
+        xhr.onabort = () => resolve({ ok: false, error: 'The upload was stopped.' });
+        xhr.send(form);
+    });
+}
 
 /**
  * grabFrame, but guaranteed to settle within timeoutMs. On a slow decode (large 4K files) or a

@@ -14,12 +14,17 @@
  * The state is per page load only: a reload starts fresh, which is exactly right — nothing is being
  * edited across a reload. It lives outside the circuit so a dropped connection cannot clear it.
  *
+ * UPLOADS that send by themselves (beta-video.js, capture-video.js, refresh-upload.js) hold the guard too, through hold():
+ * they go on without the circuit, and only a reload cuts them off. A file that travels over the circuit (InputFile) does
+ * not: it ends with the circuit, and a guard nobody can clear any more would keep the page from ever healing itself.
+ *
  * enter() also takes the circuit's presence handle (a DotNetObjectReference to EditPresenceInterop), which
  * edit-presence.js reports real user input and page visibility through while any key is held.
  *
  * Exposes window.bwEditGuard:
  *   enter(key, presence?) -> increment the ref-count for key; remember the presence handle if given
  *   exit(key)  -> decrement it, never below zero
+ *   hold(key)  -> enter(key), and a function that exits once, however often it is called
  *   isEditing() -> bool, true while any key is held
  *   presence() -> the last presence handle passed to enter(), or null
  */
@@ -54,6 +59,17 @@
         }
     }
 
+    function hold(key) {
+        var held = true;
+        enter(key);
+        return function () {
+            if (held) {
+                held = false;
+                exit(key);
+            }
+        };
+    }
+
     function isEditing() {
         for (var k in counts) {
             if (counts[k] > 0) {
@@ -71,6 +87,7 @@
     window.bwEditGuard = {
         enter: enter,
         exit: exit,
+        hold: hold,
         isEditing: isEditing,
         presence: presence
     };

@@ -1,6 +1,10 @@
 // "Update panels + 3D" drop zone: uploads every picked or dropped file as the raw request body via XHR (never over
 // the SignalR circuit), a few at a time, reporting overall progress and each file's outcome back to .NET.
 window.bwRefreshUpload = {
+    // How long after a file's request the page still does not reload itself (edit-guard.js): until the next one has begun.
+    // Not until all files are done: each one's outcome waits for the circuit, and one that is gone may never answer.
+    HOLD_AFTER_MS: 3000,
+
     /**
      * Resolves to the number of files sent once all are done. Photos past `photoRoom` (what the capture still takes) are
      * refused here, before a byte is sent; `photoLimit` is the capture's limit, for the message. Videos are checked the
@@ -74,6 +78,8 @@ window.bwRefreshUpload = {
 
         const sendOne = (file, index) => new Promise((resolve) => {
             const xhr = new XMLHttpRequest();
+            const release = window.bwEditGuard.hold('upload');
+            xhr.onloadend = () => setTimeout(release, window.bwRefreshUpload.HOLD_AFTER_MS);
             xhr.open('POST', url + '?name=' + encodeURIComponent(file.name), true);
             xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
             xhr.timeout = 120 * 60 * 1000;
