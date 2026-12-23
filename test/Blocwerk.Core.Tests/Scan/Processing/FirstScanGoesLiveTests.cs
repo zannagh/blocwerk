@@ -35,6 +35,7 @@ public sealed class FirstScanGoesLiveTests
         var lookOver = LookOver(h);
         var state = await lookOver.GetStateAsync(s.WallId);
         Assert.Equal((true, 0, (int?)22), (state!.Pending, state.OpenFindings, state.UncheckedHolds));
+        Assert.Null(state.UncheckedModel); // A person confirmed it.
         await lookOver.FinishAsync(s.WallId, leaveOpen: false);
         state = await lookOver.GetStateAsync(s.WallId);
         Assert.Equal((false, (int?)null), (state!.Pending, state.UncheckedHolds));

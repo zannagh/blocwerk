@@ -13,6 +13,7 @@ const watch = page => page.addInitScript(() => {
             live: shown !== null && shown !== first,
             loading: document.querySelector('p.loading') !== null,
             card: document.querySelector('.vote-ask, .vote-said') !== null,
+            comments: document.querySelectorAll('.comments-section .comment-row').length,
             name: shown?.querySelector('h1')?.textContent.trim() ?? null
         };
         if (first && JSON.stringify(state) !== last) {
@@ -24,11 +25,15 @@ const watch = page => page.addInitScript(() => {
 });
 const states = page => page.evaluate(() => window.__states ?? []);
 
-test('the finished page stays until the live one is complete, votes included', async ({ page, world }) => {
+test('the finished page stays until the live one is complete, votes and comments included', async ({ page, world }) => {
     const alpha = world.walls.alpha;
     const boulder = `/walls/${alpha.id}/boulders/${alpha.boulder}`;
     await signIn(page, world.users.carol, boulder);
     await expect(page.locator('.vote-ask, .vote-said').first()).toBeVisible();
+    const text = `There from the first picture on ${Date.now()}`;
+    await page.locator('.comment-input').fill(text);
+    await page.locator('.comment-submit').click();
+    await expect(page.locator('.comments-section')).toContainText(text);
     await watch(page);
     await page.goto(boulder);
 
@@ -36,6 +41,10 @@ test('the finished page stays until the live one is complete, votes included', a
     const seen = await states(page);
     expect(seen.filter(s => s.loading || s.name === null)).toEqual([]);
     expect(seen.slice(seen.findIndex(s => s.card)).filter(s => !s.card)).toEqual([]);
+    // While the first HTML comes in, its comments appear one by one: from the last of them on, all stay.
+    const all = seen.at(-1).comments;
+    expect(all).toBeGreaterThan(0);
+    expect(seen.slice(seen.findIndex(s => s.comments === all)).filter(s => s.comments !== all)).toEqual([]);
 });
 
 test('on the way to the next boulder the old one goes at once', async ({ page, world }) => {
@@ -195,7 +204,7 @@ for (const width of [390, 1280]) {
 // A notice at the bottom takes its room from the photo. A move to another page keeps that room from the first picture on:
 // without it the photo shrinks a moment later, and what stands below it moves away under the finger.
 // The second boulder has no holds: its viewer asks for them first, and keeps the photo's place meanwhile.
-// On a phone the styles stand below the comments, which are read anew when the page goes live: only the ascent buttons count there.
+// On a phone the styles stand below the comments, so they also tell whether the comments stay.
 for (const [wall, user, name, width, height] of [
     ['shapes', 'hana', null, 1280, 720],
     ['styled', 'stella', 'Styled boulder 7', 1280, 720],
@@ -211,7 +220,7 @@ for (const [wall, user, name, width, height] of [
         await expect.poll(async () => parseInt(await room(), 10)).toBeGreaterThan(8);
         const before = await room();
         await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
-        await page.evaluate(wide => {
+        await page.evaluate(() => {
             const seen = window.__places = [];
             window.__looks = 0;
             const top = e => Math.round(e.getBoundingClientRect().top + scrollY);
@@ -221,7 +230,7 @@ for (const [wall, user, name, width, height] of [
                 if (send && style) {
                     const box = document.querySelector('.boulder-detail .photo-viewport.photo-section')?.getBoundingClientRect();
                     const photo = box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'none';
-                    const place = `photo ${photo}, Send at ${top(send)}${wide ? `, style at ${top(style)}` : ''}`;
+                    const place = `photo ${photo}, Send at ${top(send)}, style at ${top(style)}`;
                     window.__looks++;
                     if (seen.at(-1) !== place) {
                         seen.push(place);
@@ -230,7 +239,7 @@ for (const [wall, user, name, width, height] of [
                 requestAnimationFrame(look);
             };
             requestAnimationFrame(look);
-        }, width === 1280);
+        });
 
         await page.locator('.boulder-card', name ? { hasText: name } : {}).first().click();
 

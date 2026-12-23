@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -12,6 +13,21 @@ namespace Blocwerk.Browser.Seed;
 /// <summary>Walls without a photo, each with its first 3D scan in another state, and a plain member on all of them.</summary>
 internal static class SeedScanLine
 {
+    /// <summary>A clear scan's model: a main surface at 32°, a side surface that leans back, and a plain surface left out.</summary>
+    private const string ClearModel = """
+        {"version": 1, "units": "mm", "dictionary": "DICT_4X4_50", "idScheme": "plan", "markerSizeMm": 80.0,
+         "world": {"up": [0.0, 0.0, 1.0], "gravityKnown": true, "referenceFacet": "0", "frameSource": "features", "scaleKnown": true},
+         "segments": [
+          {"index": 0, "name": "Main surface", "declared": false, "measuredAngleDeg": 32.1, "angleIsGravityReference": false,
+           "facets": [{"id": "0", "origin": [0.0, 0.0, 0.0], "u": [1.0, 0.0, 0.0], "v": [0.0, -0.53, 0.848], "normal": [0.0, 0.848, 0.53],
+                       "measuredAngleDeg": 32.1, "yawDeg": 0.0, "extentMm": {"aMin": 0.0, "aMax": 3000.0, "bMin": 0.0, "bMax": 2600.0}, "markerIds": []}]},
+          {"index": 1, "name": "Surface 2", "declared": false, "measuredAngleDeg": -8.0, "angleIsGravityReference": false,
+           "facets": [{"id": "1", "origin": [3000.0, 0.0, 0.0], "u": [1.0, 0.0, 0.0], "v": [0.0, 0.139, 0.99], "normal": [0.0, 0.99, -0.139],
+                       "measuredAngleDeg": -8.0, "yawDeg": 0.0, "extentMm": {"aMin": 0.0, "aMax": 1000.0, "bMin": 0.0, "bMax": 2600.0}, "markerIds": []}]}],
+         "markers": [], "cameras": [],
+         "quality": {"scan": {"unsure": [], "edges": [], "leftOut": [{"reason": "plain wall or ceiling at the climbing wall's edge", "areaM2": 3.2}]}}}
+        """;
+
     /// <summary>What a confirmed first scan leaves: one panel photo with four holds, its model and its applied update.</summary>
     public static void AddOnlyScan(BlocwerkDbContext db, Wall wall, Guid ownerId)
     {
@@ -60,10 +76,14 @@ internal static class SeedScanLine
     {
         AddOnlyScan(db, wall, ownerId);
         (wall.LookOverPendingSince, wall.LookOverGeneration) = (DateTimeOffset.UtcNow, 1);
+        var model = db.WallGeometryModels.Local.Single(m => m.WallId == wall.Id);
+        (model.Json, model.Notes, wall.Angle) = (ClearModel, $"Made from a scan; {ScanResultImporter.ByItselfNote}.", 32);
         var session = db.WallUpdateSessions.Local.Single(s => s.WallId == wall.Id);
         var summary = new RefreshSummary(0, 0, 0, 4, 0, 0, 0, 0, 0, ["Centre panel"], AppliedByItself: true);
         db.AddRange(
             new WallMember { WallId = wall.Id, UserId = memberId, Role = WallRole.Member },
+            new WallSegment { WallId = wall.Id, Name = "Main surface", Angle = 32, MarkerSegmentIndex = 0 },
+            new WallSegment { WallId = wall.Id, Name = "Surface 2", Angle = 0, SortOrder = 1, MarkerSegmentIndex = 1 },
             new WallRefresh
             {
                 WallId = wall.Id, CreatedByUserId = ownerId, Status = WallRefreshStatus.Done, UpdateSessionId = session.Id,

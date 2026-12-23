@@ -74,6 +74,8 @@ internal sealed class DevicePasswordSignInTestHost : IAsyncDisposable
         builder.Services.AddScoped<IPasswordLoginService, PasswordLoginService>();
         builder.Services.AddScoped<ILoginLockoutService, LoginLockoutService>();
         builder.Services.AddScoped<PasswordCredentialCheck>();
+        builder.Services.AddSingleton(Substitute.For<IEmailSender>());
+        builder.Services.AddSingleton<SecondFactorMail>();
         builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
 
         var app = builder.Build();
@@ -125,8 +127,9 @@ internal sealed class DevicePasswordSignInTestHost : IAsyncDisposable
         return await db.ApiKeys.IgnoreQueryFilters().AsNoTracking().FirstAsync(k => k.Id == keyId);
     }
 
-    /// <summary>The code an authenticator shows now for <paramref name="secret"/>.</summary>
-    public static string CodeFor(string secret) => new Totp(Base32Encoding.ToBytes(secret)).ComputeTotp();
+    /// <summary>The code an authenticator shows now for <paramref name="secret"/>, or the one after it, which is taken already.</summary>
+    public static string CodeFor(string secret, bool next = false) =>
+        new Totp(Base32Encoding.ToBytes(secret)).ComputeTotp(DateTime.UtcNow.AddSeconds(next ? 30 : 0));
 
     public Task<HttpResponseMessage> SignInAsync(
         string login,

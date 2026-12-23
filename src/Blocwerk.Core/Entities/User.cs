@@ -120,6 +120,15 @@ public class User : IEquatable<User>
     public DateTimeOffset? SessionsEndedAt { get; set; }
 
     /// <summary>
+    /// What last happened to the second factor that the owner should hear about, or null. A mail tells it where there is a
+    /// confirmed address; everybody else reads it here for a while, whoever is signed in.
+    /// </summary>
+    public SecondFactorEvent? SecondFactorEvent { get; set; }
+
+    /// <summary>When <see cref="SecondFactorEvent"/> happened.</summary>
+    public DateTimeOffset? SecondFactorEventAt { get; set; }
+
+    /// <summary>
     /// When this account agreed to the community rules (<c>/terms</c>): ticked at sign-up, or the one-time notice an
     /// older account sees. Null until then; nothing is refused while it is null.
     /// </summary>

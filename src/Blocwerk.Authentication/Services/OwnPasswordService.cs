@@ -51,11 +51,11 @@ public sealed class OwnPasswordService(
         var needed = OwnerProofRule.For(user);
         if (needed == OwnerProof.Password)
         {
-            await EnsureOwnerAsync(user, currentPassword, code);
+            await EnsureOwnerAsync(user, username, password, currentPassword, code);
         }
         else if (needed == OwnerProof.MailedCode)
         {
-            await EnsureMailedCodeAsync(user, username, code);
+            await EnsureMailedCodeAsync(user, username, password, code);
         }
 
         var ended = await passwords.SetPasswordAsync(
@@ -66,7 +66,7 @@ public sealed class OwnPasswordService(
 
     private static UserFacingException Changed() => new("Your account has changed in the meantime. Please reload the page.");
 
-    private async Task EnsureOwnerAsync(User user, string? currentPassword, string? code)
+    private async Task EnsureOwnerAsync(User user, string username, string password, string? currentPassword, string? code)
     {
         // Nothing entered is no wrong try. A page from before two-factor was switched on has no field for the code.
         if (string.IsNullOrEmpty(currentPassword))
@@ -79,14 +79,15 @@ public sealed class OwnPasswordService(
             throw new UserFacingException("Please enter the code from your authenticator too. If there is no field for it, reload the page.");
         }
 
+        await EnsureStorableAsync(user, username, password);
         if (!await reauth.VerifyAsync(currentPassword, code))
         {
             throw new UserFacingException(
-                $"That didn't match. Check your current password{(user.HasTotp ? " and code" : string.Empty)}. After five wrong tries you have to wait 15 minutes.");
+                $"That didn't match. Check your current password{(user.HasTotp ? " and code" : string.Empty)}. {WrongTryLimit.Sentence}");
         }
     }
 
-    private async Task EnsureMailedCodeAsync(User user, string username, string? code)
+    private async Task EnsureMailedCodeAsync(User user, string username, string password, string? code)
     {
         // A page from before the address was confirmed has no field for the code.
         if (string.IsNullOrWhiteSpace(code))
@@ -94,16 +95,26 @@ public sealed class OwnPasswordService(
             throw new UserFacingException("Please enter the code we sent to your confirmed address. If there is no field for it, reload the page.");
         }
 
-        // Before the code is used up: a name that is taken should not cost a new one.
-        if (!await passwords.IsUsernameAvailableAsync(username))
-        {
-            throw new UserFacingException("Choose another username: 3–64 letters, digits, dots, underscores or hyphens, and not taken yet.");
-        }
-
+        await EnsureStorableAsync(user, username, password);
         var result = await codes.VerifyCodeAsync(EmailVerificationPurpose.PasswordReset, user.Email!, code ?? string.Empty);
         if (!result.Success || result.UserId != user.Id)
         {
             throw new UserFacingException(EmailVerificationService.CodeRefused);
+        }
+    }
+
+    // Before a code is used up: a name that is taken or too short a password should not cost a new one.
+    private async Task EnsureStorableAsync(User user, string username, string password)
+    {
+        var keepsName = string.Equals(username?.Trim(), user.LoginUsername, StringComparison.OrdinalIgnoreCase);
+        if (!keepsName && !await passwords.IsUsernameAvailableAsync(username ?? string.Empty))
+        {
+            throw new UserFacingException("Choose another username: 3–64 letters, digits, dots, underscores or hyphens, and not taken yet.");
+        }
+
+        if (string.IsNullOrEmpty(password) || password.Length < PasswordLoginService.MinPasswordLength)
+        {
+            throw new UserFacingException($"Password must be at least {PasswordLoginService.MinPasswordLength} characters.");
         }
     }
 

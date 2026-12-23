@@ -25,9 +25,11 @@
         {
             <p class="field-error" role="alert">@Error</p>
         }
-        <div class="staged-actions">
-            <button type="button" class="btn-primary" disabled="@Off" @onclick="SaveAsync">Save</button>
-            <a href="@SectionBoulderPage.Href(GymId, BoulderId)" class="btn-secondary edit-cancel">Cancel</a>
-        </div>
+        <UntilLive>
+            <div class="staged-actions">
+                <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Save</button>
+                <a href="@SectionBoulderPage.Href(GymId, BoulderId)" class="btn-secondary edit-cancel">Cancel</a>
+            </div>
+        </UntilLive>
     }
 </div>

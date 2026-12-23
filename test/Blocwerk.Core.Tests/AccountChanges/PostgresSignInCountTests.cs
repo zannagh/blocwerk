@@ -2,11 +2,14 @@
 // See License in the project root for license information.
 
 using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.DevicePasswordSignIn;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.AccountChanges;
 
@@ -67,7 +70,7 @@ public sealed class PostgresSignInCountTests
         using var h = new WallTestHarness(PostgresTestDatabase.Create());
         var (user, _) = await AddUserAsync(h);
 
-        var outcomes = await AtOnceAsync(() => Check(h).CheckTotpAsync(user.Id, "000", null));
+        var outcomes = await AtOnceAsync(() => Check(h).CheckTotpAsync(user.Id, "000000", null));
 
         Assert.Equal(5, outcomes.Count(o => o.Outcome == TotpCheckOutcome.WrongCode));
     }
@@ -132,7 +135,8 @@ public sealed class PostgresSignInCountTests
     }
 
     private PasswordCredentialCheck Check(WallTestHarness h) => new(
-        new PasswordLoginService(h.DbContextFactory, hashes), hashes, new LoginLockoutService(h.DbContextFactory), new TotpService(protection), h.DbContextFactory);
+        new PasswordLoginService(h.DbContextFactory, hashes), hashes, new LoginLockoutService(h.DbContextFactory), new TotpService(protection), h.DbContextFactory,
+        new SecondFactorMail(Substitute.For<IEmailSender>(), NullLogger<SecondFactorMail>.Instance));
 
     private async Task<(User User, string Secret)> AddUserAsync(
         WallTestHarness h, int failures = 0, DateTimeOffset? lockedUntil = null, bool totpOn = true)

@@ -41,9 +41,9 @@ internal sealed class CaptureActingUser(User user) : ICurrentUserService
 
     public Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword) => throw NotSupported();
 
-    public Task<bool> ConfirmTotpAsync(string code) => throw NotSupported();
+    public Task<IReadOnlyList<string>?> ConfirmTotpAsync(string code) => throw NotSupported();
 
-    public Task<bool> DisableTotpAsync(string code) => throw NotSupported();
+    public Task<bool> DisableTotpAsync(string code, string? password = null) => throw NotSupported();
 
     private static NotSupportedException NotSupported() => new("The capture pipeline never edits an account.");
 }

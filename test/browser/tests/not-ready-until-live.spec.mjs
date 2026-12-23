@@ -1,7 +1,7 @@
 // Buttons that only the live page can answer show that they are not ready before it is there, in the same place and size.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { registerKiosk } from '../harness/kiosk.mjs';
-import { openFirstHtml, goLive } from '../harness/going-live.mjs';
+import { openFirstHtml, goLive, holdAt } from '../harness/going-live.mjs';
 
 async function startByGrade(page, user) {
     await signIn(page, user, '/activity');
@@ -14,6 +14,22 @@ async function startByGrade(page, user) {
     }
 }
 
+// The words of the live page first, for half a second; "Connecting…" only when it is not there by then. The same for the look.
+async function expectConnectingOnlyLater(page, form, title) {
+    const ready = form.getByText(title, { exact: true });
+    const connecting = form.getByText('Connecting…', { exact: true });
+    const strength = () => form.locator('.grade-pad-grade').first().evaluate(grade => getComputedStyle(grade).opacity);
+    await expect(form.locator('.grade-pad-grid')).toHaveAccessibleName('Connecting…');
+    await holdAt(page, 100);
+    await expect(ready).toBeVisible();
+    await expect(connecting).toBeHidden();
+    expect(await strength()).toBe('1');
+    await holdAt(page, 600);
+    await expect(connecting).toBeVisible();
+    await expect(ready).toBeHidden();
+    expect(await strength()).toBe('0.6');
+}
+
 for (const place of ['session', 'gym']) {
     test(`the grade pad says it is not ready, and nothing moves when it is (${place})`, async ({ page, world }) => {
         test.setTimeout(60000);
@@ -23,7 +39,7 @@ for (const place of ['session', 'gym']) {
         // A gym with sections keeps the pad folded away.
         const unfold = () => page.evaluate(() => document.querySelector('.gym-log-more')?.setAttribute('open', ''));
         await unfold();
-        await expect(pad).toContainText('Connecting…');
+        await expectConnectingOnlyLater(page, pad, 'Which grade did you climb?');
         await expect(pad.locator('button:enabled')).toHaveCount(0);
         const before = await pad.boundingBox();
         // The live page does not come: the page itself says so, and offers another try.
@@ -37,6 +53,7 @@ for (const place of ['session', 'gym']) {
         expect([after.width, after.height]).toEqual([before.width, before.height]);
         await pad.locator('.grade-pad-grade').first().click();
         await expect(pad).toContainText('How did it go?');
+        await expect(pad.locator('.grade-pad-grid')).toHaveAccessibleName('Grades');
     });
 }
 
@@ -84,7 +101,7 @@ test('adding a boulder to a gym says it is not ready, and nothing moves when it 
     await openFirstHtml(page, `/gyms/${world.gym.id}/sections/${world.gym.sections.Slab}/add`);
     const form = page.locator('.boulder-form');
     const grade = form.locator('.grade-pad-grade').first();
-    await expect(form).toContainText('Connecting…');
+    await expectConnectingOnlyLater(page, form, 'Grade');
     await expect(form.locator('button:enabled, input:enabled')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Add boulder', exact: true })).toBeDisabled();
     const before = [await form.boundingBox(), await grade.boundingBox()];

@@ -31,16 +31,20 @@ public partial class WallDetail
         await RevealPanelsAsync();
     }
 
-    private async Task RevealPanelsAsync()
+    private Task RevealPanelsAsync() => RevealSettingAsync("wall-panels");
+
+    private Task RevealStartAgainAsync() => RevealSettingAsync("start-again-title");
+
+    private async Task RevealSettingAsync(string id)
     {
         try
         {
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/reveal-section.js");
-            await module.InvokeVoidAsync("reveal", "wall-panels");
+            await module.InvokeVoidAsync("reveal", id);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
         {
-            Logger.LogDebug(ex, "Could not reveal the panel section of wall {WallId}", WallId);
+            Logger.LogDebug(ex, "Could not reveal {Section} of wall {WallId}", id, WallId);
         }
     }
 }

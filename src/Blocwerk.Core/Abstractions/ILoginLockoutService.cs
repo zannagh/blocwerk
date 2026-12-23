@@ -4,8 +4,9 @@ namespace Blocwerk.Core.Abstractions;
 /// Per-user, persisted brute-force lockout shared by password and TOTP authentication. The counter and
 /// lockout deadline live on the user row (not in a cookie), so they survive a cookie re-mint or a fresh
 /// login flow: an attacker who knows the password can neither reset nor bypass the cap by clearing
-/// client state. Policy: after <c>5</c> consecutive failures the account is locked for <c>15</c> minutes;
-/// the window resets once the lockout passes, and any successful password OR TOTP auth resets it too.
+/// client state. Policy: <see cref="Services.WrongTryLimit"/>, so many failures in a row lock the account for so long; the
+/// window resets once the lockout passes. A finished sign-in resets it too: with a second factor on that takes the right
+/// code, never the password alone.
 /// </summary>
 /// <remarks>
 /// DoS tradeoff: because the counter is keyed by user, someone who knows a victim's username can lock
@@ -23,8 +24,9 @@ public interface ILoginLockoutService
     Task<bool> TryCountAsync(Guid userId);
 
     /// <summary>
-    /// Takes back the one count of an attempt that was right but does not clear the window: a right password with a second
-    /// factor to follow. Lifts the lockout if that attempt set it.
+    /// Takes back the one count of an attempt that was no wrong try and does not clear the window: a right password with a
+    /// second factor to follow, a code that was used before, the last recovery code while two-factor stays on, or an attempt
+    /// that was not compared. Lifts the lockout if that attempt set it.
     /// </summary>
     Task GiveBackAsync(Guid userId);
 

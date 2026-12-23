@@ -43,9 +43,9 @@ internal sealed class RedetectActingUser(User user) : ICurrentUserService
 
     public Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword) => throw NotSupported();
 
-    public Task<bool> ConfirmTotpAsync(string code) => throw NotSupported();
+    public Task<IReadOnlyList<string>?> ConfirmTotpAsync(string code) => throw NotSupported();
 
-    public Task<bool> DisableTotpAsync(string code) => throw NotSupported();
+    public Task<bool> DisableTotpAsync(string code, string? password = null) => throw NotSupported();
 
     private static NotSupportedException NotSupported() => new("A re-detect plan never edits an account.");
 }

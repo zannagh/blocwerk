@@ -11,3 +11,22 @@ export function totpCode(secret, steps = 0) {
     const number = hash.readUInt32BE(hash[19] & 15) & 0x7fffffff;
     return String(number % 1000000).padStart(6, '0');
 }
+
+const HALF_MINUTE = 30000;
+const lastStep = new Map();
+
+/**
+ * A code of `secret` that was not given out before: the server takes each one once, and those of the half minute before
+ * and after now. Waits when it has given out all three.
+ */
+export async function unusedCode(secret) {
+    // Five seconds to type it in, or the oldest one would run out on the way.
+    const oldest = Math.floor((Date.now() + 5000) / HALF_MINUTE) - 1;
+    const step = Math.max(oldest, (lastStep.get(secret) ?? 0) + 1);
+    lastStep.set(secret, step);
+    const wait = ((step - 1) * HALF_MINUTE) + 500 - Date.now();
+    if (wait > 0) {
+        await new Promise(resolve => setTimeout(resolve, wait));
+    }
+    return totpCode(secret, step - Math.floor(Date.now() / HALF_MINUTE));
+}

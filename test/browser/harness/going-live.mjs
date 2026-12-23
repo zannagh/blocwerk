@@ -38,3 +38,10 @@ export const goLive = async page => {
     await page.evaluate(() => window.__open());
     await page.waitForFunction(() => !window.__first.isConnected && document.querySelector('.content button') !== null);
 };
+
+// Every running animation of what waits for the live page (off-dims, off-hides, off-shows), held at `ms` after it began.
+export const holdAt = (page, ms) => page.evaluate(at => document.getAnimations().filter(a => a.animationName?.startsWith('off-')).map(a => {
+    a.pause();
+    a.currentTime = at;
+    return a;
+}).length, ms);

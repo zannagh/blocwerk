@@ -24,7 +24,7 @@ namespace Blocwerk.Web.Controllers;
 /// The checks are the web form's own (<see cref="PasswordCredentialCheck"/>): one generic <c>invalid_grant</c> for an
 /// unknown login, an account without a password, a wrong password and a locked account, the same lockout, the same
 /// code check and replay guard. <c>totp_required</c> and <c>invalid_totp</c> are only ever answered after a right
-/// password. A kiosk tablet is refused before the credentials are looked at, so it never touches the lockout or spends
+/// password, <c>last_recovery_code</c> only next to a right one. A kiosk tablet is refused before the credentials are looked at, so it never touches the lockout or spends
 /// a code. Anonymous, JSON only (a cross-site form cannot post), limited per address and per account, never cached,
 /// and off (<see cref="DevicePasswordSignInSwitchAttribute"/>) when <see cref="DeviceSignInOptions.PasswordEnabled"/>
 /// is false.
@@ -41,6 +41,13 @@ public sealed class DevicePasswordSignInController : ControllerBase
 
     /// <summary>The longest password accepted, so nobody makes the server hash megabytes.</summary>
     public const int MaxPasswordLength = 1024;
+
+    /// <summary>The longest code accepted: a recovery code with any spaces and dashes somebody types.</summary>
+    public const int MaxCodeLength = 64;
+
+    /// <summary>What the person reads whose last recovery code is right: this route can't switch two-factor off.</summary>
+    public const string LastRecoveryCodeMessage =
+        "This is your last recovery code. Sign in with the browser to use it: there you can switch two-factor off as well, so you don't lock yourself out.";
 
     /// <summary>The 403 message on a kiosk tablet, the Apple sign-in's own.</summary>
     public const string KioskRefusal = "A kiosk tablet cannot sign in a device.";
@@ -73,7 +80,8 @@ public sealed class DevicePasswordSignInController : ControllerBase
         Response.Headers.CacheControl = "no-store";
         var deviceName = DeviceLinkRequest.CleanDeviceName(body.Device);
         if (deviceName is null || string.IsNullOrWhiteSpace(body.Login) || string.IsNullOrEmpty(body.Password)
-            || body.Login.Length > MaxLoginLength || body.Password.Length > MaxPasswordLength)
+            || body.Login.Length > MaxLoginLength || body.Password.Length > MaxPasswordLength
+            || body.TotpCode?.Length > MaxCodeLength)
         {
             return BadRequest(new DeviceLinkTokenError("invalid_request"));
         }
@@ -94,20 +102,20 @@ public sealed class DevicePasswordSignInController : ControllerBase
         var proven = await ProveAsync(account, body);
         if (proven.Error is { } error)
         {
-            return BadRequest(new DeviceLinkTokenError(error));
+            return BadRequest(error);
         }
 
         return await MintAsync(proven.User!, deviceName, ct);
     }
 
     /// <summary>The password, then the code when the account has two-factor on: the proven account, or the error code.</summary>
-    private async Task<(User? User, string? Error)> ProveAsync(User? account, DevicePasswordSignInRequest body)
+    private async Task<(User? User, DeviceLinkTokenError? Error)> ProveAsync(User? account, DevicePasswordSignInRequest body)
     {
         var check = await credentials.CheckPasswordAsync(account, body.Password!);
         if (check.User is not { } user)
         {
             logger.LogInformation("Device password sign-in refused: unknown login, wrong password or locked account");
-            return (null, "invalid_grant");
+            return (null, new DeviceLinkTokenError("invalid_grant"));
         }
 
         if (check.Outcome == PasswordCheckOutcome.Passed)
@@ -117,7 +125,7 @@ public sealed class DevicePasswordSignInController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(body.TotpCode))
         {
-            return (null, "totp_required");
+            return (null, new DeviceLinkTokenError("totp_required"));
         }
 
         var (outcome, proven) = await credentials.CheckTotpAsync(user.Id, body.TotpCode.Trim(), user.SessionsEndedAt);
@@ -127,7 +135,12 @@ public sealed class DevicePasswordSignInController : ControllerBase
         }
 
         logger.LogInformation("Device password sign-in refused for user {UserId}: second factor {Outcome}", user.Id, outcome);
-        return (null, outcome == TotpCheckOutcome.Refused ? "invalid_grant" : "invalid_totp");
+        return (null, outcome switch
+        {
+            TotpCheckOutcome.Refused => new DeviceLinkTokenError("invalid_grant"),
+            TotpCheckOutcome.LastRecoveryCode => new DeviceLinkTokenError("last_recovery_code", LastRecoveryCodeMessage),
+            _ => new DeviceLinkTokenError("invalid_totp"),
+        });
     }
 
     private async Task<IActionResult> MintAsync(User user, string deviceName, CancellationToken ct)

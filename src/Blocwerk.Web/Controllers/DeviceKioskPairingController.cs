@@ -42,7 +42,7 @@ public sealed class DeviceKioskPairingController(
     public const string UnavailableMessage = "That code didn't work. Check the digits on the tablet, or ask it for a fresh code.";
 
     /// <summary>The answer while the caller or the code is throttled.</summary>
-    public const string ThrottledMessage = "Too many attempts. Wait a moment and try again.";
+    public const string ThrottledMessage = "Too many attempts. Wait a few minutes and try again.";
 
     /// <summary>The answer for a member who does not administer the wall.</summary>
     public const string NotAuthorisedMessage = "You can't register a tablet to this wall.";
@@ -73,27 +73,26 @@ public sealed class DeviceKioskPairingController(
             return Refused(StatusCodes.Status403Forbidden, NotAuthorisedMessage);
         }
 
-        var scopes = KioskThrottleRegistry.PairingGuessScopes(caller.UserId, code);
-        if (throttle.IsLocked(scopes))
+        var attempt = throttle.TryBegin(KioskThrottleRegistry.PairingGuessScopes(caller.UserId, code));
+        if (attempt is null)
         {
             return Refused(StatusCodes.Status429TooManyRequests, ThrottledMessage);
         }
 
         if (pairings.TryFindByCode(code) is not { Status: KioskPairingStatus.Pending } pairing)
         {
-            throttle.RegisterFailure(scopes);
             return Refused(StatusCodes.Status404NotFound, UnavailableMessage);
         }
 
         switch (await approver.ApproveAsync(pairing.Id, wallId, ct))
         {
             case KioskPairingApprovalResult.Approved:
-                throttle.Reset(scopes);
+                throttle.Succeeded(attempt);
                 return NoContent();
             case KioskPairingApprovalResult.NotAuthorised:
+                throttle.GiveBack(attempt);
                 return Refused(StatusCodes.Status403Forbidden, NotAuthorisedMessage);
             default:
-                throttle.RegisterFailure(scopes);
                 return Refused(StatusCodes.Status404NotFound, UnavailableMessage);
         }
     }

@@ -84,7 +84,11 @@ public sealed class ScanConfirmRightsTests
     {
         using var h = new WallTestHarness();
         using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        Assert.Null((await s.Service.GetInfoAsync(s.Wall.WallId, s.ScanId, CancellationToken.None)).ConfirmBlocked);
         await BecomeAsync(h, s.Wall.WallId, "installation admin");
+
+        // Said before the scan computer has worked for nothing.
+        Assert.Equal(ScanResultImporter.ImportNeedsWallAdmin, (await s.Service.GetInfoAsync(s.Wall.WallId, s.ScanId, CancellationToken.None)).ConfirmBlocked);
         await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, CancellationToken.None);
         var folder = Directory.CreateTempSubdirectory("scan-rights-");
         try
@@ -122,9 +126,9 @@ public sealed class ScanConfirmRightsTests
             Identifier = who, DisplayName = who, TermsAcceptedAt = DateTimeOffset.UtcNow, Role = who == "installation admin" ? IdentityRole.Admin : IdentityRole.User,
         };
         db.Users.Add(user);
-        if (who is "admin" or "member")
+        if (who is "admin" or "moderator" or "member")
         {
-            db.WallMembers.Add(new WallMember { WallId = wallId, UserId = user.Id, Role = who == "admin" ? WallRole.Admin : WallRole.Member });
+            db.WallMembers.Add(new WallMember { WallId = wallId, UserId = user.Id, Role = who switch { "admin" => WallRole.Admin, "moderator" => WallRole.Moderator, _ => WallRole.Member } });
         }
         else if (who == "gym admin")
         {

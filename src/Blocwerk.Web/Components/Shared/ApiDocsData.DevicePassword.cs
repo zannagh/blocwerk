@@ -14,7 +14,9 @@ internal static partial class ApiDocsData
         + "lock the account for 15 minutes). 400 { error: \"invalid_grant\" } for an unknown login, a wrong password, "
         + "an account without a password or a locked one, all alike; 400 { error: \"totp_required\" } after a right "
         + "password when the account has two-factor on: send the same body again with totpCode; 400 { error: "
-        + "\"invalid_totp\" } for a wrong or used code; 400 { error: \"invalid_request\" } for a missing field or "
+        + "\"invalid_totp\" } for a wrong or used code. totpCode also takes a recovery code, but not the last one: 400 "
+        + "{ error: \"last_recovery_code\", message } sends the person to the browser and leaves the code. 400 "
+        + "{ error: \"invalid_request\" } for a missing field or "
         + "device name; 429 with Retry-After; 404 for any body when the instance turned it off (DeviceSignIn:PasswordEnabled).";
 
     private static ApiEndpointDoc[] DevicePasswordEndpoints =>

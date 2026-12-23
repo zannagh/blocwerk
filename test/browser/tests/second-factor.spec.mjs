@@ -1,6 +1,7 @@
 // Two open pages of one person: the one from before two-factor was switched on cannot replace it.
 import { test, expect } from '../harness/fixtures.mjs';
-import { totpCode } from '../harness/totp.mjs';
+import { openFirstHtml, goLive } from '../harness/going-live.mjs';
+import { unusedCode } from '../harness/totp.mjs';
 
 // SeedSignIn has a person for each browser and retry.
 const personOf = info => `way-${8 + (info.project.name === 'webkit' ? 2 : 0) + Math.min(info.retry, 1)}`;
@@ -24,6 +25,18 @@ async function enable(page, done) {
     }).toPass({ timeout: 40000 });
 }
 
+// What is typed or pressed in the finished HTML would reach nobody.
+async function offUntilLive(page) {
+    await openFirstHtml(page, '/profile?tab=account');
+    await open(page);
+    const button = card(page).getByRole('button', { name: 'Enable 2FA' });
+    await expect(button).toBeDisabled();
+    await expect(page.locator('#totp-password')).toBeDisabled();
+    await goLive(page);
+    await expect(button).toBeEnabled();
+    await expect(page.locator('#totp-password')).toBeEnabled();
+}
+
 test('a page from before two-factor was on says so, shows it, and changes nothing', async ({ page, context }, info) => {
     const name = personOf(info);
     const enter = async password => {
@@ -35,6 +48,9 @@ test('a page from before two-factor was on says so, shows it, and changes nothin
     await enter('the-first-password');
     // The other page needs the sign-in's cookie: opened before the answer is here, it lands on the sign-in page and stays.
     await expect(page).toHaveURL(/\/profile/);
+    const early = await context.newPage();
+    await offUntilLive(early);
+    await early.close();
     const old = await context.newPage();
     await old.goto('/profile?tab=account');
     await expect(async () => {
@@ -45,7 +61,8 @@ test('a page from before two-factor was on says so, shows it, and changes nothin
     const secret = card(page).locator('code');
     await enable(page, () => expect(secret).toBeVisible({ timeout: 2000 }));
     const text = await secret.textContent();
-    await page.locator('#totp-confirm').fill(totpCode(text));
+    const first = await unusedCode(text);
+    await page.locator('#totp-confirm').fill(first);
     await card(page).getByRole('button', { name: 'Confirm & enable' }).click();
     await expect(card(page).locator('summary')).toContainText('all set');
 
@@ -54,11 +71,16 @@ test('a page from before two-factor was on says so, shows it, and changes nothin
     await expect(card(old).locator('summary')).toContainText('all set');
     await expect(card(old).getByRole('button', { name: 'Disable 2FA' })).toBeVisible();
 
-    // The first secret still counts: a sign-in elsewhere asks for its code.
+    // The first secret still counts: a sign-in elsewhere asks for its code, and for one that was not used before.
     await context.clearCookies();
     await enter('the-first-password');
     await expect(page).toHaveURL(/\/account\/totp/);
-    await page.locator('#totp-code').fill(totpCode(text));
+    await page.locator('#totp-code').fill(first);
     await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page.getByRole('alert')).toHaveText("This code was already used. Wait for the next one. You didn't use it? Then set a new password.");
+    await page.locator('#totp-code').fill(await unusedCode(text));
+    await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page.getByRole('status')).toContainText('Two-factor was switched on.');
+    await page.getByRole('link', { name: 'Continue' }).click();
     await expect(page.locator('#sign-out-everywhere')).toBeVisible();
 });

@@ -25,7 +25,7 @@ test('a wall that has only its first scan is started again', async ({ page, worl
     await signIn(page, world.users.sina, `${wall}?view=settings`);
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
     await expect(line(page)).toHaveCount(0);
-    await page.locator('details[data-reveal="wall-panels"]').evaluate(c => { c.open = true; });
+    await page.locator('details[data-reveal~="wall-panels"]').evaluate(c => { c.open = true; });
     const s = section(page);
     await expect(s).toBeVisible();
     const hint = await s.locator('.hint').boundingBox();
@@ -58,7 +58,7 @@ test('a wall with a hold added by hand says why it cannot start again', async ({
     test.setTimeout(180000);
     await signIn(page, world.users.sina, `/walls/${world.walls.scanOwnHold.id}?view=settings`);
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
-    await page.locator('details[data-reveal="wall-panels"]').evaluate(c => { c.open = true; });
+    await page.locator('details[data-reveal~="wall-panels"]').evaluate(c => { c.open = true; });
     const s = section(page);
     await expect(s).toContainText('a hold was added by hand, and it would be deleted.');
     await expect(s.getByRole('button')).toHaveCount(0);

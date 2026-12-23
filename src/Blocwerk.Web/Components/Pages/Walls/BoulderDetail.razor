@@ -484,7 +484,7 @@ else
         @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Comments" WallId="WallId" /> }
         else
         {
-        <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
+        <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken" First="_firstComments"
                          CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous" ReadOnly="_isGuest" CanModerate="CanModerate" />
         }
         </div>
@@ -1221,7 +1221,7 @@ else
         }
 
         await LoadForCurrentRouteAsync();
-        await ReadFirstVotesAsync();
+        await Task.WhenAll(ReadFirstVotesAsync(), ReadFirstCommentsAsync());
         ReleaseStats();
     }
 

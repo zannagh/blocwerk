@@ -12,6 +12,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="HasPassword">True when password sign-in is set up.</param>
 /// <param name="LoginUsername">The password sign-in's username, or null.</param>
 /// <param name="TotpEnabled">True when two-factor authentication is on.</param>
+/// <param name="RecoveryCodesLeft">How many recovery codes still work; 0 without two-factor. Never the codes.</param>
 /// <param name="LinkedProviders">The linked sign-in providers: github, google, microsoft, apple.</param>
 /// <param name="ManageUrl">Where the app sends the person to change any of it: the web profile's account tab.</param>
 public sealed record DeviceSecurityState(
@@ -20,5 +21,6 @@ public sealed record DeviceSecurityState(
     bool HasPassword,
     string? LoginUsername,
     bool TotpEnabled,
+    int RecoveryCodesLeft,
     IReadOnlyList<string> LinkedProviders,
     string ManageUrl);

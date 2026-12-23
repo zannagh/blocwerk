@@ -31,8 +31,10 @@ public sealed partial class OwnerProofRoutesTests : IDisposable
     // The files that write a credential, and what the table or another test asks of them.
     private static readonly string[] Writers =
     [
-        "src/Blocwerk.Authentication/Services/CurrentUserService.cs", // two-factor on and off
+        "src/Blocwerk.Authentication/Services/CurrentUserService.SecondFactor.cs", // two-factor on and off
+        "src/Blocwerk.Authentication/Services/CurrentUserService.cs", // two-factor begun
         "src/Blocwerk.Authentication/Services/RecoveryEmailService.cs", // the address
+        "src/Blocwerk.Core/SecondFactor/SecondFactorRows.cs", // two-factor off, for the two callers below
         "src/Blocwerk.Core/Services/AccountDeletionService.Erase.cs", // the deletion, which asks by AccountReauthService
         "src/Blocwerk.Core/Services/PasswordLoginService.cs", // passwords, the reset by mail, a new account
     ];
@@ -77,6 +79,16 @@ public sealed partial class OwnerProofRoutesTests : IDisposable
     [Fact]
     public void OnlyOneService_SetsThePasswordOfSomebodySignedIn() =>
         Assert.Equal(["src/Blocwerk.Authentication/Services/OwnPasswordService.cs"], FilesWith(PasswordCall()));
+
+    /// <summary>These writes ask for nothing themselves: each caller has checked a code before.</summary>
+    [Fact]
+    public void OnlyWhoeverCheckedACode_SwitchesTwoFactorOffOrMakesRecoveryCodes()
+    {
+        const string Services = "src/Blocwerk.Authentication/Services/";
+
+        Assert.Equal([Services + "CurrentUserService.SecondFactor.cs", Services + "RecoveryCodeSignIn.cs"], FilesWith(SwitchOffCall()));
+        Assert.Equal([Services + "CurrentUserService.SecondFactor.cs", Services + "RecoveryCodeService.cs"], FilesWith(NewCodesCall()));
+    }
 
     public void Dispose() => h.Dispose();
 
@@ -136,6 +148,12 @@ public sealed partial class OwnerProofRoutesTests : IDisposable
         .Where(c => c.GetMethodInfo().Name == nameof(IEmailSender.SendAsync))
         .Select(c => SixDigits().Match((string)c.GetArguments()[3]!).Value)
         .LastOrDefault() ?? "000000";
+
+    [GeneratedRegex(@"SecondFactorRows\.SwitchOffAsync\(")]
+    private static partial Regex SwitchOffCall();
+
+    [GeneratedRegex(@"SecondFactorRows\.ReplaceCodesAsync\(")]
+    private static partial Regex NewCodesCall();
 
     [GeneratedRegex("[0-9]{6}")]
     private static partial Regex SixDigits();

@@ -35,12 +35,12 @@ public sealed class ScanProposalNoticeTests : IDisposable
 
         var outcome = await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, File.OpenRead(path), None);
         Assert.Equal(WallCaptureStatus.ModelProposed, outcome.Status);
-        await s.Push.Received(1).NotifyWallModelProposedAsync(s.Wall.WallId);
+        await s.Push.Received(1).NotifyWallModelProposedAsync(s.Wall.WallId, ScanAskKind.Choose);
 
         var again = await s.Importer.ImportAsync(jobId, None, h.Owner.Id);
 
         Assert.Equal(WallCaptureStatus.ModelProposed, again.Status);
-        await s.Push.Received(1).NotifyWallModelProposedAsync(s.Wall.WallId);
+        await s.Push.Received(1).NotifyWallModelProposedAsync(s.Wall.WallId, ScanAskKind.Choose);
     }
 
     [Fact]
@@ -63,6 +63,6 @@ public sealed class ScanProposalNoticeTests : IDisposable
         var again = await s.Importer.ImportAsync(jobId, None, h.Owner.Id);
 
         Assert.Equal(WallCaptureStatus.ModelProposed, again.Status);
-        await s.Push.Received(1).NotifyWallModelProposedAsync(s.Wall.WallId);
+        await s.Push.Received(1).NotifyWallModelProposedAsync(s.Wall.WallId, ScanAskKind.Choose);
     }
 }

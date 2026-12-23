@@ -50,7 +50,7 @@
             <h3 class="delete-account-subhead">Erased for good</h3>
             <ul class="delete-account-list">
                 <li>Your name, e-mail address and profile photo</li>
-                <li>Your password, your authenticator (two-factor) and your linked GitHub / Google / Microsoft / Apple logins</li>
+                <li>Your password, your authenticator (two-factor), your recovery codes and your linked GitHub / Google / Microsoft / Apple logins</li>
                 <li>Your personal API keys</li>
                 <li>Your hangboard, pull-up and climbing sessions, and the climbs you logged by grade (@preview.TrainingSessionsRemoved in total)</li>
                 <li>Your favourites, projects and grade votes, your TopLogger connection and every ascent imported from it</li>
@@ -190,6 +190,7 @@
                         <label class="field-label" for="delete-totp">Code from your authenticator</label>
                         <input id="delete-totp" class="text-input" inputmode="numeric" maxlength="6"
                                autocomplete="one-time-code" @bind="totpInput" @bind:event="oninput" />
+                        <p class="hint">Lost your phone? <a href="/profile?tab=account#two-factor">Switch two-factor off</a> first, with a recovery code.</p>
                     </div>
                 }
 
@@ -246,7 +247,23 @@
 
     private bool CanSubmit => !busy && ConfirmationMatches && StepUpReady && preview?.CanDelete == true;
 
+    private string? Missing =>
+        requirements?.RequiresPassword == true && passwordInput.Length == 0 ? "Enter your password too."
+        : requirements?.RequiresTotp == true && string.IsNullOrWhiteSpace(totpInput) ? "Enter the code from your authenticator too."
+        : null;
+
+    // Only what the page has a field for.
+    private string Asked => requirements switch
+    {
+        { RequiresPassword: true, RequiresTotp: true } => "your password and authenticator code",
+        { RequiresTotp: true } => "your authenticator code",
+        _ => "your password",
+    };
+
     private static int ReauthWindowMinutes => (int)Math.Max(1, AccountReauthService.ProviderReauthWindow.TotalMinutes);
+
+    private static string BlockedSentence(IReadOnlyList<string> wallNames) =>
+        $"A wall still needs an owner: {string.Join(", ", wallNames)}. Hand it over first.";
 
     private static string ProviderLabel(string provider) => provider switch
     {
@@ -363,12 +380,27 @@
 
         try
         {
+            // Before the proof, which uses the authenticator's code up.
+            preview = await AccountDeletion.PreviewAsync(user.Id);
+            if (!preview.CanDelete)
+            {
+                error = BlockedSentence(preview.BlockingWallNames);
+                return;
+            }
+
+            // Said here, not by the server: an empty field would count as a wrong try.
+            if (Missing is { } missing)
+            {
+                error = missing;
+                return;
+            }
+
             if (!await Reauth.VerifyAsync(passwordInput, totpInput))
             {
                 providerReauthDone = false;
                 error = requirements?.RequiresProviderReauth == true
                     ? "That confirmation is no longer valid. Re-authenticate with your provider and try again."
-                    : "That didn't match. Check your password and authenticator code and try again.";
+                    : $"That didn't match. Check {Asked} and try again. {WrongTryLimit.Sentence}";
                 return;
             }
 
@@ -376,11 +408,11 @@
         }
         catch (AccountDeletionBlockedException ex)
         {
-            error = $"A wall still needs an owner: {string.Join(", ", ex.WallNames)}. Hand it over first.";
+            error = BlockedSentence(ex.WallNames);
             preview = await AccountDeletion.PreviewAsync(user.Id);
             return;
         }
-        catch (ApiKeySessionRestrictedException ex)
+        catch (Exception ex) when (ex is ApiKeySessionRestrictedException or UsedAuthenticatorCodeException)
         {
             error = ex.Message;
             return;

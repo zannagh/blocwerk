@@ -20,6 +20,9 @@ namespace Blocwerk.Core.LookOver;
 /// <param name="UncheckedHolds">
 /// The wall's holds while it waits because its first scan went live by itself: nobody has seen them in a review. Null otherwise.
 /// </param>
+/// <param name="UncheckedModel">
+/// With <paramref name="UncheckedHolds"/>, for the wall's admins only: its 3D model was taken over by itself and nobody has checked it. Null otherwise.
+/// </param>
 public sealed record WallLookOverState(
     bool Pending,
     DateTimeOffset? PendingSince,
@@ -33,4 +36,5 @@ public sealed record WallLookOverState(
     int MoreBoulders = 0,
     int MissingHolds = 0,
     int LeftOutDetections = 0,
-    int? UncheckedHolds = null);
+    int? UncheckedHolds = null,
+    WallUncheckedModel? UncheckedModel = null);
