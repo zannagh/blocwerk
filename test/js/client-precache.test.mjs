@@ -108,12 +108,27 @@ test('a failed attempt is not retried for 10 minutes, then is', async () => {
         'a marker never stops a worker that lost its copy from being asked again');
 });
 
-test('a fill that a page now gone started and that still runs is joined, not taken for a failed one', async () => {
-    const storage = new Map([['bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: false })]]);
-    const page = precachePage({ storage, worker: { client: null, filling: true } });
-    assert.equal(await page.run(), 'complete');
-    assert.deepEqual(page.asked, ['sw-info', 'client-precache']);
-    assert.equal(JSON.parse(storage.get('bw-client-precache')).complete, true);
+test('an attempt whose page was left is asked for again at once, whether its fill still runs or ended with its worker', async () => {
+    for (const filling of [true, false]) {
+        const storage = new Map([['bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: false })]]);
+        const page = precachePage({ storage, worker: { client: null, filling } });
+        assert.equal(await page.run(), 'complete', `filling: ${filling}`);
+        assert.deepEqual(page.asked, ['sw-info', 'client-precache']);
+        assert.equal(JSON.parse(storage.get('bw-client-precache')).complete, true);
+    }
+});
+
+test('a fill that still runs is joined even after an earlier failure', async () => {
+    const storage = new Map([['bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: false, failed: true })]]);
+    assert.equal(await precachePage({ storage, worker: { client: null, filling: true } }).run(), 'complete');
+    storage.set('bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: false, failed: true }));
+    assert.equal(await precachePage({ storage, worker: { client: null, filling: false } }).run(), 'waiting');
+});
+
+test('a worker that ends without an answer is no failure: the next page asks again', async () => {
+    const storage = new Map();
+    assert.equal(await precachePage({ storage, answer: null }).run(), 'failed');
+    assert.equal(await precachePage({ storage }).run(), 'complete');
 });
 
 const DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
