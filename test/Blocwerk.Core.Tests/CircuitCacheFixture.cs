@@ -35,7 +35,7 @@ internal sealed class CircuitCacheFixture : IAsyncDisposable
         Hub = new WallFeedHub(HubFeed, Signal, () => TestDb.Create(connectionString), NullLogger<WallFeedHub>.Instance);
         Viewers = viewers?.Invoke(Harness) ?? Fake;
         Link = new WallFeedLink(wrapHub?.Invoke(Hub) ?? Hub, Feed, Viewers, NullLogger<WallFeedLink>.Instance);
-        Cache = new WallCacheState(Harness.WallService, Harness.BoulderService, Commits, Link, NullLogger<WallCacheState>.Instance);
+        Cache = new WallCacheState(Harness.WallService, Harness.BoulderService, Commits, Link, Presence, NullLogger<WallCacheState>.Instance);
         Cache.Changed += c => Record(changes, c);
         Cache.FeedDelivered += d => Record(deliveries, d);
         Cache.AccessLost += w => Record(lost, w);
@@ -59,6 +59,8 @@ internal sealed class CircuitCacheFixture : IAsyncDisposable
     public ICircuitFeedViewer Viewers { get; }
 
     public WallFeedLink Link { get; }
+
+    public CircuitPresence Presence { get; } = new();
 
     public WallCacheState Cache { get; }
 

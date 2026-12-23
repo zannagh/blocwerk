@@ -219,6 +219,8 @@ public static class Program
         builder.Services.AddScoped<ICircuitFeedViewer, CircuitFeedViewer>();
         builder.Services.AddScoped<WallFeedLink>();
         builder.Services.AddScoped<WallCacheState>();
+        builder.Services.AddScoped<CircuitPresence>();
+        builder.Services.AddScoped<CircuitHandler, CircuitPresenceHandler>();
         builder.Services.AddScoped<WallStandings>();
         builder.Services.AddScoped<WallPageMemory>();
         builder.Services.AddScoped<BoulderPageTurn>();
