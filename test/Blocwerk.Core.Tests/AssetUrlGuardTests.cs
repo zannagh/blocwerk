@@ -23,7 +23,7 @@ public partial class AssetUrlGuardTests
     {
         // The retiring single-image arms: the default photo of the zero-panel editor, and the picker's fallback when
         // no panel loaded. Both are on their way out with Wall.Photo.
-        ["src/Blocwerk.Web/Components/Shared/WallPhotoEditor.razor"] = "retiring single-image wall photo",
+        ["src/Blocwerk.Web/Components/Shared/WallPhotoEditor.State.cs"] = "retiring single-image wall photo",
         ["src/Blocwerk.Web/Components/Shared/HoldPicker.razor"] = "fallback when no panel loaded",
     };
 
