@@ -6,7 +6,7 @@
 <div class="legal-page">
     <h1>Privacy Policy</h1>
 
-    <p>Last updated: 22 December 2026</p>
+    <p>Last updated: 23 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -548,13 +548,39 @@
         <li><strong><code>bw-storage-probe-marker</code></strong> &mdash; only set by the storage diagnostics page, to test whether the browser keeps cookies; 400 days</li>
     </ul>
     <p>
-        Your browser additionally keeps, on your device only and never sent to us: theme and layout
-        preferences, the boulder focus setting, the collapsed state of the navigation bar,
-        the app-install prompt state, copies of your walls' photos (and, unless you turn it off, their
-        3D data) with a list of what is stored, which you can clear under Profile &rarr; Account &rarr;
-        Offline storage, and &mdash; when you are offline &mdash; an IndexedDB queue of
-        actions (logged attempts, comments, boulders) waiting to be sent when you reconnect.
+        Your browser additionally keeps, on your device only and not sent to us, except where it says so here or to ask what is new:
     </p>
+    <ul>
+        <li>
+            <strong>Settings</strong> &mdash; theme and layout, the boulder focus, the navigation bar, how you view holds and 3D,
+            and the hints and questions you closed (such as installing the app or notifications)
+        </li>
+        <li>
+            <strong>Copies of your walls</strong> &mdash; photos, holds, boulders, comments with their authors' names, your own
+            attempts, favourites and projects and, unless you turn it off, 3D data, with a list of what is stored. They go when
+            you sign out, or 7 days after your sign-in expired; you can clear them under Profile &rarr; Account &rarr; Offline
+            storage, which removes nothing else from this list; they download again the next time you open Blocwerk. A kiosk tablet keeps its wall, without anybody's own marks
+        </li>
+        <li>
+            <strong>Unsaved edits</strong> &mdash; what you entered for a boulder or a new wall (not its photo), if the page is
+            closed, hidden or updated before you save. When you open the edit again, it goes back into the form through our
+            server. The copy goes when you open the edit again, save, discard or leave it, when you sign out, when a page opens
+            after your sign-in expired or for somebody else, and otherwise after 7 days (2 minutes on a kiosk tablet with nobody
+            picked)
+        </li>
+        <li>
+            <strong>Actions waiting to be sent</strong> &mdash; attempts, comments, ratings, favourites, projects and boulders
+            you entered without a connection. They are sent to us when you are connected and signed in again. If that is more
+            than 7 days later, they are dropped instead. Signing out does not remove them: until you sign in here again, they
+            stay on this device. If one could not be sent, a message about it stays until you dismiss it, sign out or somebody
+            else signs in
+        </li>
+        <li>
+            <strong>Technical notes</strong> &mdash; the app's own files, which account the copies belong to, how much 3D detail
+            this device manages, where you had scrolled to and when a page last reloaded itself
+        </li>
+        <li><strong>Test data</strong> &mdash; only from the storage diagnostics page, which sends its results to our server log</li>
+    </ul>
 
     <h2>Server logs and metrics</h2>
     <p>
