@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Migrations;
 
 /// <summary>Apple's refresh tokens, kept to be withdrawn with their link. Only adds; links made before have none.</summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261223110000_AddAppleGrants")]
+[Migration("20261224140000_AddAppleGrants")]
 public sealed class AddAppleGrants : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
