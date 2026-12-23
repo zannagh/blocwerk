@@ -71,7 +71,7 @@ public class OfflineAntiforgeryFailureTests
         string script = ReadSource("src/Blocwerk.Web/wwwroot/js/offline-queue.js");
 
         Assert.Contains("return outcome === 'pause' || outcome === 'retry';", script);
-        Assert.Contains("Date.now() - entry.createdAt > MAX_AGE_MS", script);
+        Assert.Contains("db.takeOlder(Date.now() - MAX_AGE_MS)", script);
         Assert.Contains("const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;", script);
     }
 
