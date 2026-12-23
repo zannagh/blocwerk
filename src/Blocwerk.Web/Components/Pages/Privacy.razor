@@ -642,7 +642,7 @@
         <li><strong><code>bw-signout</code></strong> &mdash; remembers that this device was signed out by the server (for example after a revoked session), so it does not keep retrying; 7 days</li>
         <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above); 5 years</li>
         <li><strong><code>blocwerk-visit</code>, <code>blocwerk-view3d</code></strong> &mdash; hold the access a share link gave this browser to one wall or its 3D view; they end when that link's grant ends</li>
-        <li><strong><code>blocwerk-last-page</code>, <code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>
+        <li><strong><code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>
         <li><strong><code>blocwerk-boulder-filters</code></strong> &mdash; the boulder list's filters and sort for the walls you last filtered, so they are still set when you come back (your searches are not stored); 1 year, removed when you sign out</li>
         <li><strong><code>blocwerk-cache-3d</code></strong> &mdash; whether this device keeps 3D data offline (Profile &rarr; Account &rarr; Offline storage); 1 year</li>
         <li><strong><code>bw-storage-probe-marker</code></strong> &mdash; only set by the storage diagnostics page, to test whether the browser keeps cookies; 400 days</li>
@@ -650,7 +650,7 @@
     <p>
         We set these because what you use on this website needs them (section 25(2) no. 2 TDDDG).
     </p>
-    <p>Three more cookies make signing in quicker. They are set when you sign in:</p>
+    <p>Four more cookies are for convenience. The first three are set when you sign in, the last one on the pages you open:</p>
     <ul>
         <li>
             <strong><code>bw_login_method</code></strong> &mdash; the provider you signed in with (such as GitHub or Apple), if "Keep me signed in
@@ -665,10 +665,15 @@
             <strong><code>blocwerk-returning</code></strong> &mdash; that somebody has signed in here before, so the start page
             leads straight to signing in; 1 year
         </li>
+        <li>
+            <strong><code>blocwerk-last-page</code></strong> &mdash; the address of the page of this website you opened last (never an invitation or a
+            share link, and a boulder counts as its wall's list), also without an account. When you come back signed in and have no home
+            wall, Blocwerk opens there; 1 year
+        </li>
     </ul>
     <p>
-        The last two have no switch in Blocwerk, and signing out does not remove them. You can delete them in your browser's settings; they are
-        set again the next time you sign in.
+        The last three have no switch in Blocwerk, and signing out does not remove them. You can delete them in your browser's settings; they
+        are set again the next time you sign in or open a page.
     </p>
     <p>
         Your browser additionally keeps, on your device only and not sent to us, except where it says so here or to ask what is new:
