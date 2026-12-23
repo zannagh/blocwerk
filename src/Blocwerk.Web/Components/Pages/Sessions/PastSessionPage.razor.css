@@ -1,5 +1,7 @@
 .session-page { max-width: 640px; margin: 0 auto; padding: 16px; }
 .page-title { margin-bottom: 16px; }
+.page-title.past-title { margin-bottom: 2px; }
+.past-place { margin: 0 0 16px; color: var(--text-secondary); font-size: 0.95rem; }
 .session-card {
     background: var(--bg-surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
     box-shadow: 0 1px 4px var(--shadow-sm);

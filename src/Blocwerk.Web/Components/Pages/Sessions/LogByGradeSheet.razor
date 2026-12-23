@@ -5,7 +5,7 @@
 <Modal Title="Log by grade" OnClose="OnClose">
     @if (SessionState.Current is { } open)
     {
-        <p class="grade-sheet-note">@(PlaceOf(open) is { } place ? $"You're in a session at {place}." : "You're in a session.")</p>
+        <p class="grade-sheet-note">@Note(open)</p>
     }
     <div class="wall-pick-list">
         @if (SessionState.Current is { WallId: null, GymId: null })
@@ -33,7 +33,9 @@
 
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private static string? PlaceOf(ClimbingSession session) => session.Wall?.Name ?? session.GymName;
+    /// <summary>Which session is open, in words.</summary>
+    internal static string Note(ClimbingSession open) =>
+        (open.Wall?.Name ?? open.GymName) is { } place ? $"You're in a session at {place}." : "You're in a session.";
 
     private async Task StartAsync()
     {

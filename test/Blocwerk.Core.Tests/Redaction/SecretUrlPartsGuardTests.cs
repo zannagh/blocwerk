@@ -55,6 +55,9 @@ public sealed partial class SecretUrlPartsGuardTests
         // The hangboard session to go on with: answered only to the signed-in person whose it is.
         "session",
 
+        // A past session's gym, whose id is its page's address too, and the grade that was tapped there.
+        "gym", "grade",
+
         // Lists, files and their labels.
         "after", "caption", "capturedAt", "folder", "label", "lod", "name", "page", "range", "status", "town",
     ];

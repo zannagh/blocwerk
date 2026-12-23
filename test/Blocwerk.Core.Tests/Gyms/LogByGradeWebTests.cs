@@ -125,7 +125,7 @@ public sealed class LogByGradeWebTests
 
         await using var services = new ServiceCollection().AddLogging()
             .AddSingleton(sessions).AddSingleton(state).AddSingleton(user).AddSingleton(ascents)
-            .AddSingleton(Substitute.For<IAttemptService>())
+            .AddSingleton(Substitute.For<IAttemptService>()).AddSingleton(Substitute.For<IGymService>())
             .AddSingleton(Substitute.For<IJSRuntime>())
             .AddSingleton<NavigationManager>(new StubNavigation())
             .BuildServiceProvider();

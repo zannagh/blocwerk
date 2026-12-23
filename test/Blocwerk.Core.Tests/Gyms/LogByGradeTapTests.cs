@@ -98,6 +98,17 @@ public sealed class LogByGradeTapTests
         Assert.NotEqual(keys[1], keys[2]);
     }
 
+    [Fact]
+    public async Task UntilTheGymIsRead_NothingIsAdded()
+    {
+        var (page, keys) = PastPage();
+        page.Gym = Guid.NewGuid().ToString();
+
+        await Call(page, "AddAsync");
+
+        Assert.Empty(keys);
+    }
+
     // Every send fails, as if its answer got lost; the keys that were sent are kept.
     private static (PastSessionPage Page, List<Guid?> Keys) PastPage()
     {

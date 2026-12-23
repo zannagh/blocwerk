@@ -51,6 +51,14 @@
             }
         </header>
 
+        @if (IsSessionHere && !gym.IsHidden)
+        {
+            <div class="gym-session">
+                <span class="gym-session-text">You're in a session here.</span>
+                <a href="/session" class="btn-secondary gym-session-go">Go to session</a>
+            </div>
+        }
+
         @if (sections.Count > 0)
         {
             <GymSections GymId="gym.Id" Sections="sections" />
@@ -110,6 +118,11 @@
         {
             <p class="hint gym-yours">Is this your gym? <a href="@OwnGymMail(gym.Name)">Write to us</a>. Once we have checked it, you can run its page.</p>
         }
+
+        @if (asksSession)
+        {
+            <GymSessionSheet GymId="gym.Id" GymName="@gym.Name" Grade="@picked" OnClose="CloseSessionSheet" />
+        }
     }
 </div>
 
@@ -122,6 +135,7 @@
             {
                 <p class="gym-note" role="note">You have climbs from this gym that were imported from TopLogger. If you log one of them here again, it may count twice.</p>
             }
-            <GradeLogger @key="at.Id" GymId="at.Id" OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
+            <GradeLogger @key="at.Id" @ref="logger" GymId="at.Id" CanLog="CanLog" OnPick="PickAsync"
+                         OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
         </div>;
 }
