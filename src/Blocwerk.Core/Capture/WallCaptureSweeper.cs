@@ -38,7 +38,8 @@ public sealed class WallCaptureSweeper(
     ICaptureFileStore files,
     WallCapturePipelineOptions options,
     ILogger<WallCaptureSweeper> logger,
-    ScanRetention? scanRetention = null)
+    ScanRetention? scanRetention = null,
+    EarlierPhotos.RemovedPhotoFiles? removedPhotos = null)
 {
     // .json: the textures' source-view maps (nothing else in the capture store is JSON); .spz: photo-real scenes;
     // .webp and .bwm: the zoom tiles and mesh pieces of the scan imagery
@@ -78,6 +79,7 @@ public sealed class WallCaptureSweeper(
             logger.LogInformation("Capture sweep dropped {Count} scan mesh(es) of discarded or undone updates", scanMeshes);
         }
 
+        await SweepRemovedPhotosAsync(ct);
         var orphans = await SweepOrphansAsync(now, ct);
         var result = new CaptureSweepResult(drafts, expired, orphans)
         {
@@ -133,6 +135,16 @@ public sealed class WallCaptureSweeper(
         await db.SaveChangesAsync(ct);
         DeleteFiles(paths);
         return drafts.Count;
+    }
+
+    /// <summary>Scaled copies of removed wall photos that a removal could not delete, or that were written during it.</summary>
+    private async Task SweepRemovedPhotosAsync(CancellationToken ct)
+    {
+        var count = removedPhotos is null ? 0 : await removedPhotos.DeleteAsync(wallId: null, ct);
+        if (count > 0)
+        {
+            logger.LogInformation("Capture sweep deleted {Count} leftover scaled copies of removed wall photos", count);
+        }
     }
 
     private void Log(CaptureSweepResult r)

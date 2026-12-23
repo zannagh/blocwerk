@@ -23,6 +23,8 @@ Send `Authorization: Bearer bwk_…`. No cookie and no antiforgery token. The ro
 | `/api/v1/me/walls/{w}/mine` | did not exist | **device key only**, same handler as `/api/me/walls/{w}/mine`, rate limited |
 | `/api/v1/walls/{w}/boulders/{b}/attempts` | did not exist | **device key only**: everyone's log on the boulder, newest first (see *Boulder reads*) |
 
+**Removed photos.** `/api/walls/{w}/docs` can carry `removedPhotos: [sha]`: photos of this wall that an admin removed for good, usually because somebody can be seen on them. Delete every copy you keep of them (the original and all widths), also when the photo is not in any document any more. The list keeps its entries for good and never names a photo the wall has now; the field is left out while there are none.
+
 `/api/me` stays cookie-only. The app uses the `/api/v1/me` aliases, because a key only authenticates on the API-key surface (`ApiKeySurface`).
 
 ## Boulder reads

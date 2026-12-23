@@ -18,6 +18,9 @@ public enum ActivityType
     WallPhotoConfirmed = 23,
     WallPhotoDiscarded = 24,
     WallRecreated = 25,
+
+    /// <summary>An admin removed an earlier photo for good; the entry does not say which, or why.</summary>
+    WallPhotoRemoved = 26,
     HoldMarkedModified = 6,
     HoldMerged = 7,
     MemberJoined = 30,

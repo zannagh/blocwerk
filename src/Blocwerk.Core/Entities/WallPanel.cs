@@ -33,6 +33,9 @@ public class WallPanel
     /// <summary>SHA-256 of <see cref="Photo"/>, kept by <c>ContentHashStamp</c> on every save; null without bytes or before the backfill.</summary>
     public byte[]? PhotoSha256 { get; set; }
 
+    /// <summary>When an admin had the photo removed; <see cref="Photo"/> is a plain grey picture of the same size since then.</summary>
+    public DateTimeOffset? PhotoRemovedAt { get; set; }
+
     public byte[]? StagedPhoto { get; set; }
 
     [MaxLength(64)]

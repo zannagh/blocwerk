@@ -124,6 +124,33 @@ test('a rebuilt holds document whose new copy fails to download keeps serving th
     assert.deepEqual(plain((await ledger.getWall(USER_A, W1)).dataPrev), {});
 });
 
+test('a photo removed for good leaves the device at the next index, in every size, even while a stale manifest lists it', async () => {
+    let removed;
+    const page = memberPage({ routes: docsRoute(W1, () => json({ cursor: '1.2.3', docs: docsOf(), removedPhotos: removed }, 200, { etag: `"r${removed ? 1 : 0}"` })) });
+    await page.boot();
+    const ledger = await page.ledger();
+    const images = page.caches.stores.get(`bw-a1-${USER_A}-img`);
+    const held = gone => [...images.keys()].filter(k => k.includes(gone)).length;
+    const keep = async (hash, width) => {
+        const key = width ? `${hash}/${width}` : hash;
+        await (await page.caches.open(`bw-a1-${USER_A}-img`)).put(`${page.win.location.origin}/__bw/${key}`, new Response('x'));
+        await ledger.putAsset({ partition: USER_A, key, sha: hash, width: width || null, cache: 'img', bytes: 1, cachedAt: Date.now(), verifiedAt: 1 });
+    };
+    await keep(sha('1')); // W1's manifest still lists it
+    await keep(sha('1'), 1280);
+    await keep(sha('7'), 640); // listed nowhere, within the orphan grace
+    await keep(sha('4'), 640); // W2 shows the same picture
+    removed = [sha('1'), sha('7'), sha('4'), 'nope', null];
+
+    await page.win.bwAssetData.refresh({ fetch: page.win.fetch, ledger, partition: () => USER_A, caches: page.caches, origin: page.win.location.origin }, USER_A, W1, {});
+
+    assert.equal(held(sha('1')), 0, 'the original and the scaled copy');
+    assert.equal(held(sha('7')), 0);
+    assert.ok(held(sha('4')) > 0, 'another wall still shows it');
+    assert.ok(!(await ledger.assetsOf(USER_A)).some(a => a.sha === sha('1') || a.sha === sha('7')));
+    assert.equal(Object.keys((await rowOf(page, W1)).data).length, 5, 'the documents stay');
+});
+
 test('dropWall removes the wall\'s documents; a 403 index drops the wall like a 403 manifest', async () => {
     const page = memberPage({ routes: docsRoute(W1, index(docsOf())) });
     await page.boot();

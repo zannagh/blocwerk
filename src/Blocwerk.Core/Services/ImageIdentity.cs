@@ -1,6 +1,6 @@
 using Blocwerk.Core.Enums;
 
-namespace Blocwerk.Web.Endpoints;
+namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// The identity half of a cached variant's key, for every image the byte routes can serve.

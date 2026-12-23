@@ -31,7 +31,7 @@ namespace Blocwerk.Core.Services;
 /// not collected yet; they are small, and deleting the folder is always safe.
 /// </para>
 /// </remarks>
-public sealed class FileSystemImageVariantCache : IImageVariantCache
+public sealed class FileSystemImageVariantCache : IImageVariantCache, IImageVariantEraser
 {
     /// <summary>The folder of the hashed renditions, next to the per-identity folders of the legacy ones.</summary>
     private const string ShaFolder = "sha";
@@ -91,6 +91,14 @@ public sealed class FileSystemImageVariantCache : IImageVariantCache
 
         return null;
     }
+
+    /// <inheritdoc/>
+    public int DeleteHashed(string sha) =>
+        ImageVariantFiles.IsSha(sha) ? ImageVariantFiles.DeleteAll(Path.Combine(root, ShaFolder, sha[..2]), $"{sha}-*") : 0;
+
+    /// <inheritdoc/>
+    public int DeleteIdentity(string identity) =>
+        ImageVariantFiles.IsHash(identity) ? ImageVariantFiles.DeleteAll(Path.Combine(root, identity), "*") : 0;
 
     /// <summary>A source with no content hash yet: keyed by its ETag parts, one directory per image.</summary>
     private async Task<ImageVariant?> GetOrCreateLegacyAsync(
