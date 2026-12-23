@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 // A page arrives as finished HTML, then the live page takes its place: these stop in between.
 // Holds the live page back until goLive(), and notes every action that is stored to be sent.
 export async function openFirstHtml(page, url) {
@@ -16,7 +18,12 @@ export async function openFirstHtml(page, url) {
             return real.apply(this, args);
         };
     });
+    // A server slower than 4 s gets the offline client instead (service-worker.js, HAND-OFF), which never goes live: here the
+    // page is waited for, as during a deploy.
+    await holdHandOff(page, true);
     await page.goto(url);
+    await holdHandOff(page, false);
+    expect(new URL(page.url()).pathname, 'the page came from the server, not from the offline client').not.toMatch(/^\/v\//);
     await page.waitForFunction(() => window.__held === true);
     await page.addStyleTag({ content: '.bw-consent { display: none !important; }' });
     await page.evaluate(() => {
@@ -33,6 +40,12 @@ export async function openFirstHtml(page, url) {
         document.addEventListener('click', event => window.__clicked.push(event.target.tagName), true);
     });
 }
+
+// Tells the worker, if there is one, that a deploy begins or is over. An empty page has none.
+const holdHandOff = (page, hold) => page.evaluate(async type => {
+    const registration = await navigator.serviceWorker?.getRegistration().catch(() => null);
+    registration?.active?.postMessage({ proto: 1, type });
+}, hold ? 'deploy-pending' : 'deploy-done');
 
 export const sent = page => page.evaluate(() => window.__sent);
 export const goLive = async page => {
