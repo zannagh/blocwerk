@@ -31,6 +31,7 @@
 .tool-btn.size-step { padding: 4px 6px; min-width: 32px; min-height: 32px; touch-action: none; }
 .tool-btn.size-step.at-limit { opacity: 0.35; }
 .option-hint { color: rgba(255,255,255,0.4); font-size: 0.7rem; font-style: italic; }
+.option-hint.error { color: #ffb4a8; }
 .opt-btn { padding: 3px 10px; border: 1px solid rgba(255,255,255,0.3); background: none; color: white; border-radius: 4px; font-size: 0.75rem; cursor: pointer; }
 .opt-btn.active { background: #2196F3; border-color: #2196F3; }
 
