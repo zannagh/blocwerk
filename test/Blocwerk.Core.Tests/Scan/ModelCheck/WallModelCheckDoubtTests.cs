@@ -21,6 +21,7 @@ public sealed class WallModelCheckDoubtTests
     [InlineData("incomplete", MayMiss, "The scan does not say what it left out. If a part of the wall is missing here, drop this model and scan again.")]
     [InlineData("warning", MayMiss, "Something new.")]
     [InlineData("no angle", "The scan found these surfaces, but not the wall's angle.", "The scan found no usable angle. Set it here.")]
+    [InlineData("incomplete and no angle", MayMiss, "The scan found no usable angle. Set it here.")]
     [InlineData("left out and a piece", "It is not sure about the numbered pieces: say which belong to the wall.", "The scan left out a larger surface near the wall.")]
     public async Task EachReason_IsSaid(string reason, string intro, string? more)
     {
@@ -33,7 +34,7 @@ public sealed class WallModelCheckDoubtTests
         Assert.Contains(intro, text);
         Assert.Contains(more ?? string.Empty, text);
         Assert.Equal(reason == "clear", text.Contains(Sure));
-        Assert.Equal(reason != "no angle", text.Contains("Measured by the scan"));
+        Assert.Equal(!reason.EndsWith("no angle", StringComparison.Ordinal), text.Contains("Measured by the scan"));
     }
 
     [Theory]
@@ -94,7 +95,12 @@ public sealed class WallModelCheckDoubtTests
             case "warning":
                 root["quality"]!["checks"]!["warnings"]!.AsArray().Add("something new");
                 break;
-            case "no angle":
+            case "no angle" or "incomplete and no angle":
+                if (reason != "no angle")
+                {
+                    report.Remove("leftOut");
+                }
+
                 root["segments"]![0]!["measuredAngleDeg"] = null;
                 root["segments"]![0]!["facets"]![0]!["measuredAngleDeg"] = null;
                 break;

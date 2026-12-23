@@ -79,6 +79,15 @@ public sealed class ScanModelClarityTests
             root["segments"]![0]!["facets"]![0]!["measuredAngleDeg"] = angle;
         }));
 
+    [Fact]
+    public void AnUnknownAngle_IsSaidBesideAnIncompleteReport() =>
+        Assert.Equal([ScanAskReason.ReportIncomplete, ScanAskReason.Angle], Asks(root =>
+        {
+            Report(root).Remove("leftOut");
+            root["segments"]![0]!["measuredAngleDeg"] = null;
+            root["segments"]![0]!["facets"]![0]!["measuredAngleDeg"] = null;
+        }));
+
     private static IReadOnlyList<ScanAskReason> Asks(Action<JsonObject> change) =>
         ScanModelClarity.ReasonsToAsk(ScanCreatedModel.Check(ScanCreatedModelSample.Clear(change)));
 
