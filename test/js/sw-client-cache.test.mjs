@@ -29,6 +29,17 @@ test('a second precache of the complete version fetches only the shell', async (
     assert.deepEqual(worker.fetches.slice(before).map(f => f.path), ['/v/']);
 });
 
+test('sw-info says that a fill is running, and a second page that asks joins it', async () => {
+    const worker = workerWith();
+    deploy(worker.routes, V1);
+    const first = precache(worker);
+    assert.equal((await info(worker)).filling, true);
+    const second = precache(worker);
+    assert.deepEqual([(await first).complete, (await second).complete], [true, true]);
+    assert.equal(fetched(worker, '/v/'), 1, 'one fill');
+    assert.equal((await info(worker)).filling, false);
+});
+
 test('a failed file leaves no record; the next precache resumes and fetches only what is missing', async () => {
     const worker = workerWith();
     deploy(worker.routes, V1);

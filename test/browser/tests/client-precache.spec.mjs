@@ -3,7 +3,7 @@
 // The released worker (main, frozen in ../released/) answers sw-info without a `client` field: a page of this build
 // leaves it alone, and after the worker's update the next page precaches.
 import fs from 'node:fs';
-import { test, expect, controlled, settled, SHELL_CACHE } from '../harness/fixtures.mjs';
+import { test, expect, controlled, settled, signIn, SHELL_CACHE } from '../harness/fixtures.mjs';
 import { declareRoutes, precacheAsAlice, precacheOutcome, clientRecord, clientCaches, pageVersion, expectClient, expectOfflinePage } from '../harness/client.mjs';
 
 const wallPath = world => `/walls/${world.walls.alpha.id}`;
@@ -88,6 +88,22 @@ test('a shell that fails leaves the worker working and the client unrecorded', a
     expect(info).toMatchObject({ shell: SHELL_CACHE, client: null });
     await server.unreachable();
     await expectOfflinePage(page, wallPath(world));
+});
+
+test('a page opened while the one before it was still filling the copy joins that fill', async ({ page, world, server }) => {
+    const slow = { path: '^/v/_framework/dotnet\\.native\\..*wasm$', delay: 6000 };
+    await server.faults([declareRoutes(), slow]);
+    await signIn(page, world.users.alice, wallPath(world));
+    await controlled(page);
+    await page.reload();
+    await controlled(page);
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bw-client-precache') || '{}').complete)).toBe(false);
+    await page.reload();
+    await controlled(page);
+    await settled(page);
+    expect(await clientRecord(page), 'the fill still runs').toBeNull();
+    expect(await precacheOutcome(page)).toBe('complete');
+    expect((await clientRecord(page)).version).toBe(await pageVersion(page));
 });
 
 test('a new version replaces the old one only once it is complete, and the old one serves until then', async ({ page, world, server }) => {

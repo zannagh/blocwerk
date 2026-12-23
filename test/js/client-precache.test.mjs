@@ -108,6 +108,14 @@ test('a failed attempt is not retried for 10 minutes, then is', async () => {
         'a marker never stops a worker that lost its copy from being asked again');
 });
 
+test('a fill that a page now gone started and that still runs is joined, not taken for a failed one', async () => {
+    const storage = new Map([['bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: false })]]);
+    const page = precachePage({ storage, worker: { client: null, filling: true } });
+    assert.equal(await page.run(), 'complete');
+    assert.deepEqual(page.asked, ['sw-info', 'client-precache']);
+    assert.equal(JSON.parse(storage.get('bw-client-precache')).complete, true);
+});
+
 const DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
