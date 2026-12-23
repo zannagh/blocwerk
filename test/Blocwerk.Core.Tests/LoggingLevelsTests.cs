@@ -3,6 +3,7 @@
 
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Components.Server;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +18,9 @@ public class LoggingLevelsTests
     private const string Registry = LoggingLevels.Circuits + ".CircuitRegistry";
 
     public static TheoryData<string> Guarded => new(LoggingLevels.NeverBelowInformation);
+
+    public static TheoryData<string> GuardedTypes =>
+        new(LoggingLevels.NeverBelowInformation.Where(c => c != LoggingLevels.KestrelBadRequests));
 
     [Fact]
     public void TheEnvironment_WinsOverTheDefaults()
@@ -48,6 +52,20 @@ public class LoggingLevelsTests
 
     [Theory]
     [MemberData(nameof(Guarded))]
+    public void AGuardedCategory_StaysAtInformation_WhenANameIsWrittenWithSpaces(string category)
+    {
+        var parent = category[..category.LastIndexOf('.')];
+
+        Assert.Equal(LogEventLevel.Information, LowestLevel(category, (parent + " ", "Debug")));
+        Assert.Equal(LogEventLevel.Information, LowestLevel(category, (" " + category + " ", "Debug")));
+    }
+
+    [Fact]
+    public void ABlankName_IsIgnored() =>
+        Assert.Equal(LogEventLevel.Information, LowestLevel("Blocwerk.Web", (" ", "Debug")));
+
+    [Theory]
+    [MemberData(nameof(Guarded))]
     public void AGuardedCategory_CanStillBeQuieter(string category)
     {
         Assert.Equal(LogEventLevel.Warning, LowestLevel(category));
@@ -65,10 +83,16 @@ public class LoggingLevelsTests
 
     /// <summary>A category is a type's full name: one the framework renames would no longer be guarded.</summary>
     [Theory]
-    [MemberData(nameof(Guarded))]
+    [MemberData(nameof(GuardedTypes))]
     public void AGuardedCategory_IsATypeOfTheFramework(string category)
     {
-        var assemblies = new[] { typeof(CircuitOptions).Assembly, typeof(MvcOptions).Assembly, typeof(HubOptions).Assembly };
+        var assemblies = new[]
+        {
+            typeof(CircuitOptions).Assembly,
+            typeof(MvcOptions).Assembly,
+            typeof(HubOptions).Assembly,
+            typeof(RequestDelegateFactory).Assembly,
+        };
 
         Assert.Contains(assemblies, a => a.GetType(category) is not null || a.GetType(category + "`1") is not null);
     }

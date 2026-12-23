@@ -16,16 +16,21 @@ public static class LoggingLevels
 {
     public const string Circuits = "Microsoft.AspNetCore.Components.Server.Circuits";
 
+    /// <summary>Where Kestrel quotes a malformed request line or header. A plain name, not a type's.</summary>
+    public const string KestrelBadRequests = "Microsoft.AspNetCore.Server.Kestrel.BadRequests";
+
     /// <summary>
-    /// Framework categories whose Debug or Trace lines hold what a visitor sent (the arguments of a call) or the secret half
-    /// of a circuit's id. They log at Information at the lowest, whatever is configured for them or for a category above.
+    /// Framework categories whose Debug or Trace lines hold what a visitor sent (the arguments of a call, a value that does
+    /// not parse) or the secret half of a circuit's id. They log at Information at the lowest, whatever is configured for them or for a category above.
     /// </summary>
     public static readonly IReadOnlyList<string> NeverBelowInformation =
     [
         "Microsoft.AspNetCore.Components.Server.CircuitDisconnectMiddleware",
         "Microsoft.AspNetCore.Components.Server.ComponentHub",
         Circuits + ".CircuitHost",
+        "Microsoft.AspNetCore.Http.RequestDelegateFactory",
         "Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker",
+        KestrelBadRequests,
         "Microsoft.AspNetCore.SignalR.Internal.DefaultHubDispatcher",
     ];
 
@@ -61,9 +66,11 @@ public static class LoggingLevels
         var levels = Defaults.ToDictionary(d => d.Key, d => d.Value);
         foreach (var entry in configuration.GetSection("Logging:LogLevel").GetChildren())
         {
-            if (TryParse(entry.Value, out var level))
+            // Serilog trims the name, so it is compared trimmed here too.
+            var category = entry.Key.Trim();
+            if (category.Length > 0 && TryParse(entry.Value, out var level))
             {
-                levels[entry.Key] = level;
+                levels[category] = level;
             }
         }
 
