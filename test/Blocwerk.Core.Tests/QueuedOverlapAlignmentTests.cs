@@ -4,6 +4,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Recognition;
 using Blocwerk.Core.Recognition.Remote;
+using Blocwerk.Core.Runners;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
@@ -28,6 +29,14 @@ public class QueuedOverlapAlignmentTests
 
         var thrown = await Assert.ThrowsAnyAsync<Exception>(() => call);
         Assert.Equal(unavailable, thrown is ImageRecognitionUnavailableException);
-        Assert.Equal(!unavailable, thrown.Message.Contains("Coarse homography failed", StringComparison.Ordinal));
+        Assert.Equal(!unavailable, thrown.Message.Contains(RunnerFailureWords.PhotosDoNotLineUp, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AJobStoredWithTheRunnersOwnText_IsStillUnderstood()
+    {
+        Assert.NotNull(QueuedHoldOverlapMatcher.NotAligned("InvalidOperationException: Coarse homography failed (too few texture matches)."));
+        Assert.NotNull(QueuedHoldOverlapMatcher.NotAligned(RunnerFailureWords.PhotosDoNotLineUp));
+        Assert.Null(QueuedHoldOverlapMatcher.NotAligned(RunnerFailureWords.Recognition));
     }
 }

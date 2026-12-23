@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
 /// A result packed by hand (<c>docs/scan-processing.md</c>, "Admin routes"): uploaded by a wall admin for the scan's current
-/// job, checked exactly like a runner's, then imported. And the job's bundle, to run the pipeline by hand.
+/// job, checked like a runner's (a new wall's model too, so that the reason is in the answer), then imported. And the job's bundle, to run the pipeline by hand.
 /// </summary>
 public sealed partial class WallScanProcessService
 {
@@ -95,6 +95,10 @@ public sealed partial class WallScanProcessService
         try
         {
             await ScanResultUnpacker.UnpackAsync(files.ResolvePhysicalPath(stored)!, folder, document, ct);
+            if (document.IsCreate)
+            {
+                _ = ScanCreatedModel.Read(folder);
+            }
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
         {

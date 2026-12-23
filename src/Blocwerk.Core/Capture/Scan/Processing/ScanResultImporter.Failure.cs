@@ -21,10 +21,15 @@ public sealed partial class ScanResultImporter
     /// <summary>The reason after any error whose text was not written for people; the log has the error itself.</summary>
     public const string UnexpectedReason = "the import stopped unexpectedly";
 
+    /// <summary>
+    /// The reason of a result the check refused. The check itself names files, ids and fields of the result: that is for the log.
+    /// </summary>
+    public const string RefusedReason = "the scan's result did not pass the checks. " + Runners.RunnerFailureWords.Retry;
+
     private async Task FailAsync(BlocwerkDbContext db, WallCapture capture, GpuJob job, string stored, Exception ex)
     {
         var refused = ex is InvalidDataException;
-        var reason = refused ? $"the result was refused: {ex.Message}"
+        var reason = refused ? RefusedReason
             : WrittenForPeople.Is(ex) ? ex.Message
             : UnexpectedReason;
         db.Entry(job).State = EntityState.Detached;
@@ -45,7 +50,7 @@ public sealed partial class ScanResultImporter
             files.Delete(stored);
         }
 
-        logger.LogWarning(ex, "Scan {ScanId}: the result of job {JobId} was not imported: {Reason}", capture.Id, job.Id, reason);
+        logger.LogWarning(ex, "Scan {ScanId}: the result of job {JobId} was not imported: {Reason}", capture.Id, job.Id, ex.Message);
     }
 
     private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];

@@ -241,6 +241,7 @@ Folders (entries ending in `/`) are allowed and ignored. Anything else refuses t
 | `pipelineVersion` | missing or longer than 200 characters |
 | `files[]` | an entry of the zip (other than `result.json`, folders and the optional bundle copies) is not listed, a listed file is not in the zip, a name is listed twice, or a size or hash does not match |
 | `job.json` copy | present and not the job's (other job or scan id, or photo names other than the job's) |
+| `place/model.json` | in a create job's result: not a usable first model (the rules are under "A wall's first model from a scan") |
 | `model.json` copy | present and its bytes are not the job's model (SHA-256 other than `model.sha256` in job.json); in a create job's result, present at all |
 | photos | the job has photos and one of them has no `photos/<name>.jpg`, or there is no `photos/photos.json` (a job without photos needs neither) |
 | `placement` | present and not the shape below, or its `method` is `scan` in an update (or anything else in a create job) |
@@ -250,7 +251,8 @@ Ids (`jobId`, `scanId`, model `id`, `poses.json`'s `scanId`) are compared as uui
 those bytes.
 
 The check runs before anything is stored. A result uploaded by hand that is refused answers `422` with the reason and
-changes nothing (fix it and upload again); a runner's refused result fails the job with the reason; the scan stays.
+changes nothing (fix it and upload again). A result refused at the import fails the job: the scan says that its result did
+not pass the checks and that Retry processes it again, the reason itself is only in the log. The scan stays.
 
 ### The placement report
 
@@ -327,8 +329,13 @@ the sweep offers a result again if its import was lost (for example in a restart
 ## Failing a job (runner)
 
 The existing `POST /api/runners/jobs/{jobId}/fail` with `{ "reason", "retryable" }`. `retryable: false` for a bad scan
-(too few camera positions, the wall model fits badly, a photo cannot be placed): the job ends at once and the scan shows
-the reason. `retryable: true` for a passing problem: at most 3 attempts. Progress through the existing
+(too few camera positions, the wall model fits badly, a photo cannot be placed): the job ends at once and the scan says
+in our own words what to do. Which sentence fits is read from the stage at the start of `reason` (`sfm:`, `poses:`, `facets:`,
+`place:`, `photos:`); without a stage we know the scan says that
+the runner stopped with an error. The text itself is only in the log and the runner overview. `retryable: true` for a passing
+problem: at most 3 attempts. A scan that fails for good for a reason outside the scan (an error, a runner that shut down or stopped responding,
+processing that took too long) also says that Retry processes it again. Where Retry cannot help it says what does: a photo that
+cannot be read is taken again, a scan with a file missing on the server is uploaded again. Progress through the existing
 `POST …/progress` (`stage` is shown on the scan, for example `"dense 40 %"`).
 
 ## Admin routes (wall owner, wall admin, site admin)

@@ -24,7 +24,7 @@ public class GpuRunnerFailure
 
     public DateTimeOffset At { get; set; }
 
-    /// <summary>The reason as recorded on the job (safe to show the wall's admins).</summary>
+    /// <summary>What the runner itself said, else the reason on the job. For the runner overview only.</summary>
     [MaxLength(2048)]
     public string? Reason { get; set; }
 }

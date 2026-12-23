@@ -35,7 +35,7 @@ public sealed partial class GpuJobQueue
 
     /// <summary>
     /// A scan job that ended for good (failed, cancelled, expired): its scan, while it still waits on processing, fails with
-    /// the reason, and keeps its files for a retry.
+    /// the reason and what to do now, and keeps its files for a retry.
     /// </summary>
     private async Task ScanJobEndedAsync(BlocwerkDbContext db, GpuJob job, string reason, CancellationToken ct)
     {
