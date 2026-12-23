@@ -9,11 +9,12 @@ const script = name => readFileSync(new URL(`../../src/Blocwerk.Web/wwwroot/js/$
 const turns = async () => { for (let i = 0; i < 20; i++) { await new Promise(resolve => setImmediate(resolve)); } };
 
 /** A page with the real scripts; `tick(ms)` runs its clock, `server.instanceId` is the server that answers /alive. */
-async function page(files) {
+async function page(files, { connection } = {}) {
     const server = { instanceId: 'old' };
     const it = { reloads: 0, sent: [], circuit: () => Promise.resolve(), server };
     let clock = 0;
     let timers = [];
+    const session = it.session = new Map();
     class Xhr {
         constructor() { this.upload = {}; it.sent.push(this); }
         open() { }
@@ -28,7 +29,10 @@ async function page(files) {
     }
     const input = { files, value: 'x' };
     const sandbox = {
-        console, Promise, Math, JSON, Number, Array, Infinity, isFinite, parseInt, performance: { now: () => clock },
+        // Always the middle: a spread of 2 s (250 ms for a dead circuit) before a reload, and no jitter on the polls.
+        Math: Object.assign(Object.create(Math), { random: () => 0.5, round: Math.round, max: Math.max, min: Math.min }),
+        blocwerkConnection: connection && { status: () => connection.status, subscribe: fn => { connection.say = fn; fn(connection.status); } },
+        console, Promise, JSON, Number, Array, Infinity, isFinite, parseInt, performance: { now: () => clock },
         Date: { now: () => clock },
         XMLHttpRequest: Xhr,
         FormData: class { append() { } },
@@ -36,7 +40,7 @@ async function page(files) {
         setTimeout: (fn, ms) => { const t = { fn, at: clock + (ms || 0) }; timers.push(t); return t; },
         clearTimeout: t => { timers = timers.filter(other => other !== t); },
         fetch: async () => ({ ok: true, json: async () => ({ instanceId: server.instanceId }) }),
-        sessionStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+        sessionStorage: { getItem: k => session.get(k) ?? null, setItem: (k, v) => session.set(k, String(v)), removeItem: k => session.delete(k) },
         location: { reload: () => { it.reloads++; } },
         document: {
             visibilityState: 'visible', activeElement: null, addEventListener: () => undefined, getElementById: () => input,
@@ -62,6 +66,14 @@ async function page(files) {
         }
         clock = until;
         await turns();
+    };
+    // Runs the clock until the page has decided to reload and waits out its spread.
+    it.untilDecided = async () => {
+        for (let i = 0; i < 3000; i++) {
+            await it.tick(50);
+            if (timers.some(t => t.fn.toString().includes('location.reload'))) { return; }
+        }
+        assert.fail('no reload was decided');
     };
     await it.tick(1000);
     return it;
@@ -101,6 +113,64 @@ for (const [what, start] of Object.entries(uploads)) {
         });
     }
 }
+
+for (const [what, start] of Object.entries(uploads)) {
+    test(`${what} begun between the decision and the reload after a deploy: the reload waits for its end`, async () => {
+        const it = await page([clip('a.mp4')]);
+        it.server.instanceId = 'new';
+        await it.untilDecided();
+        start(it);
+        await it.tick(3000);
+        assert.equal(it.win.bwMaintenance.state().phase, 'ready', 'the reload is offered meanwhile');
+        await it.tick(10 * MINUTE);
+        assert.equal(it.reloads, 0, 'the upload goes on');
+
+        it.sent[0].end('load');
+        await it.tick(35 * 1000);
+        assert.equal(it.reloads, 1);
+    });
+}
+
+test('a short upload in the gap: the page looks again after half a minute, not at the next heartbeat', async () => {
+    const it = await page([clip('a.mp4')]);
+    it.server.instanceId = 'new';
+    await it.untilDecided();
+    uploads['a beta video'](it);
+    await it.tick(3000);
+    it.sent[0].end('load');
+    await it.tick(35 * 1000);
+    assert.equal(it.reloads, 1);
+});
+
+for (const told of [true, false]) {
+    test(`the same for the reload off a dead circuit (${told ? 'the page was told' : 'the heartbeat found it'}), and the attempt held back does not count`, async () => {
+        const connection = { status: 'connected' };
+        const it = await page([clip('a.mp4')], { connection });
+        connection.status = 'rejected';
+        if (told) { connection.say('rejected'); }
+        await it.untilDecided();
+        assert.equal(it.session.get('bwKioskReloadCount'), '1');
+        uploads['a beta video'](it);
+        await it.tick(1000);
+        assert.equal(it.session.size, 0);
+        await it.tick(10 * MINUTE);
+        assert.equal(it.reloads, 0);
+
+        it.sent[0].end('load');
+        await it.tick(3 * MINUTE);
+        assert.equal(it.reloads, 1);
+        assert.equal(it.session.get('bwKioskReloadCount'), '1');
+    });
+}
+
+test('a tap on "Update ready" reloads whatever runs', async () => {
+    const it = await page([clip('a.mp4')]);
+    uploads['a beta video'](it);
+    await it.tick(1000);
+    it.win.bwMaintenance.reloadNow();
+    await it.tick(5000);
+    assert.equal(it.reloads, 1);
+});
 
 test('between two files of a wall update nothing reloads either', async () => {
     const it = await page(['a', 'b', 'c', 'd'].map(name => clip(`${name}.mp4`)));

@@ -215,6 +215,15 @@
         return true;
     }
 
+    /** The reload takeSelfHeal() allowed was held back: that attempt does not count. `stamps`: [at, count] before it. */
+    function giveBackSelfHeal(stamps) {
+        clearSelfHealStamps();
+        if (isFinite(stamps[0])) {
+            writeStamp(SELF_HEAL_AT_KEY, stamps[0]);
+            writeStamp(SELF_HEAL_COUNT_KEY, isFinite(stamps[1]) ? stamps[1] : 0);
+        }
+    }
+
     /**
      * A delay with a small random spread, so clients that started together do not stay together.
      * Never negative, and never so large that a 2s poll becomes a 4s one.
@@ -366,7 +375,12 @@
         }
     }
 
-    function doReload(spreadMs) {
+    /**
+     * Reloads after the spread. `held` is for the reloads the page takes by itself: when an upload or an edit has begun
+     * during the spread, it is called instead, and the page waits as if that had run from the start. The tap on
+     * the pill (reloadNow) has none: the person asked for the reload.
+     */
+    function doReload(spreadMs, held) {
         if (reloaded) {
             return;
         }
@@ -381,6 +395,16 @@
         // reloading immediately means a cold container's first job is serving the whole gym at
         // once. A few seconds of spread costs one user nothing and costs the container everything.
         setTimeout(function () {
+            if (held && !safeToReload()) {
+                reloaded = false;
+                held();
+                if (phase !== 'idle') {
+                    schedule(phase === 'ready' ? READY_POLL_MS : POLL_MS);
+                }
+                armHeartbeat();
+                return;
+            }
+
             // The reload keeps the route by itself; this keeps the scroll offsets as well, so the
             // page comes back where it was (scroll-keeper.js applies them after the load).
             try {
@@ -405,6 +429,15 @@
     function schedule(delay) {
         stopPolling();
         pollTimer = setTimeout(poll, jittered(delay));
+    }
+
+    /** A new instance is up, but somebody is typing, editing or uploading: offer the reload and look again later. */
+    function waitReady() {
+        if (phase !== 'ready') {
+            phase = 'ready';
+            readyStartedAt = Date.now();
+            repaint();
+        }
     }
 
     /**
@@ -441,11 +474,12 @@
             // self-limiting — the baseline never moves — so takeSelfHeal() adds a persisted
             // cooldown + rolling cap so a server that is 200 on /alive but keeps evicting the circuit
             // cannot drive a reload loop. Same edit-safety guard as the changed-instance path.
+            const stamps = [readStamp(SELF_HEAL_AT_KEY), readStamp(SELF_HEAL_COUNT_KEY)];
             if (window.blocwerkConnection
                 && window.blocwerkConnection.status() === 'rejected'
                 && safeToReload()
                 && takeSelfHeal()) {
-                doReload(SELF_HEAL_SPREAD_MS);
+                doReload(SELF_HEAL_SPREAD_MS, function () { giveBackSelfHeal(stamps); });
                 return 'reloaded';
             }
 
@@ -457,16 +491,11 @@
         // the reload cannot land on offline.html.
         tellWorker(false);
         if (safeToReload()) {
-            doReload();
+            doReload(RELOAD_SPREAD_MS, waitReady);
             return 'reloaded';
         }
 
-        if (phase !== 'ready') {
-            phase = 'ready';
-            readyStartedAt = Date.now();
-            repaint();
-        }
-
+        waitReady();
         return 'ready';
     }
 
