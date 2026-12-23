@@ -37,6 +37,9 @@ public partial class BoulderRevise
 
     private string ReviseUrl => $"/walls/{WallId}/boulders/{BoulderId}/revise";
 
+    // The form is drawn only from here on: an earlier drawing would show the boulder half read (see BoulderCreate).
+    private bool FormFilled => _pristineSnapshot is not null;
+
     private bool IsDirty => _pristineSnapshot is not null && SnapshotJson != _pristineSnapshot;
 
     // The form with the boulder as it was when this edit began (see BaseKeep).

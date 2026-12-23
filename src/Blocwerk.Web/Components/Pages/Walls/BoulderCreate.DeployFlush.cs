@@ -39,6 +39,10 @@ public partial class BoulderCreate
 
     private string CreateUrl => $"/walls/{WallId}/boulders/create{VariantQuery}";
 
+    // The form is drawn only from here on. An earlier drawing would show an empty name, take in what was typed before the
+    // page was live (early-fields.js), and then lose it to the name suggested here.
+    private bool FormFilled => _pristineSnapshot is not null;
+
     private bool IsDirty => _pristineSnapshot is not null && SnapshotJson != _pristineSnapshot;
 
     // The form state worth keeping while the page is hidden (a sleeping laptop cannot answer a flush); null while pristine.
