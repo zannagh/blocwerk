@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Blocwerk.Web;
 
 /// <summary>
@@ -5,8 +7,24 @@ namespace Blocwerk.Web;
 /// blocwerk-last-page cookie, so the homepage redirect can only ever send an
 /// authenticated user to a safe, local, in-app path.
 /// </summary>
-public static class LastPageRedirect
+/// <remarks>
+/// It names the pages worth coming back to instead of the ones to leave out: an address can hold a secret (an invitation, a
+/// visitor or share link, a sign-in code), and a page nobody thought of must not be remembered. The list MUST stay the same
+/// as REOPENABLE in prefs.js, which writes the cookie and clears one that holds anything else;
+/// test/js/fixtures/last-page-routes.json holds both to it.
+/// </remarks>
+public static partial class LastPageRedirect
 {
+    // An id (8-4-4-4-12), put together without counts in braces: a constant with braces reads as a route with parameters.
+    private const string Hex = "[0-9a-fA-F]";
+    private const string Hex4 = Hex + Hex + Hex + Hex;
+    private const string Id = Hex4 + Hex4 + "-" + Hex4 + "-" + Hex4 + "-" + Hex4 + "-" + Hex4 + Hex4 + Hex4;
+
+    private static readonly HashSet<string> QueryKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "view", "browse", "style", "hold", "mine", "boulder", "mode", "tab", "page", "archive", "session",
+    };
+
     /// <summary>
     /// Returns the stored target when it is a safe local path, otherwise the fallback.
     /// </summary>
@@ -16,63 +34,30 @@ public static class LastPageRedirect
     }
 
     /// <summary>
-    /// Only follow a stored value that is a local, absolute path — and never one that would
-    /// loop back to "/", bounce the user into an auth/account flow, or resurrect a one-off
-    /// share/join URL. Rejects absolute ("://") and protocol-relative ("//"/"/\") URLs so the
-    /// cookie can't be used as an open redirect.
+    /// Only follow a stored value that is one of the listed pages, with nothing in its query but what these pages use. That
+    /// also rejects absolute ("://") and protocol-relative ("//", "/\") URLs, so the cookie can't be used as an open redirect.
     /// </summary>
     public static bool IsSafeTarget(string? raw)
     {
-        if (string.IsNullOrWhiteSpace(raw))
+        if (raw is null || raw.Contains('#'))
         {
             return false;
         }
 
-        // Strip query/fragment FIRST, then validate the path only. This also means a "://"
-        // hiding in the query string can never fool the scheme check below.
-        var cut = raw.IndexOfAny(new[] { '?', '#' });
-        var path = cut >= 0 ? raw.Substring(0, cut) : raw;
-
-        if (path.Length == 0 || path[0] != '/')
-        {
-            return false;
-        }
-
-        // Block "//host" (protocol-relative) and "/\host" (a backslash browsers normalise to
-        // "//host"), both of which escape to an external origin.
-        if (path.Length > 1 && (path[1] == '/' || path[1] == '\\'))
-        {
-            return false;
-        }
-
-        if (path.Contains("://", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        if (path == "/"
-            || IsPathSegment(path, "/account")
-            || IsPathSegment(path, "/login")
-            || IsPathSegment(path, "/logout")
-            || IsPathSegment(path, "/join")
-            || IsPathSegment(path, "/home")
-            || ContainsSharedSegment(path))
-        {
-            return false;
-        }
-
-        return true;
+        var cut = raw.IndexOf('?');
+        var path = cut >= 0 ? raw[..cut] : raw;
+        var query = cut >= 0 ? raw[(cut + 1)..] : string.Empty;
+        return Reopenable().IsMatch(path)
+            && query.Split('&', StringSplitOptions.RemoveEmptyEntries).All(p => QueryKeys.Contains(p.Split('=')[0]));
     }
 
-    private static bool IsPathSegment(string path, string prefix)
-    {
-        return path == prefix || path.StartsWith(prefix + "/", StringComparison.Ordinal);
-    }
-
-    // True when any path segment is exactly "shared", e.g. "/walls/1/boulders/2/shared/tok".
-    private static bool ContainsSharedSegment(string path)
-    {
-        return path.Contains("/shared/", StringComparison.Ordinal)
-            || path.EndsWith("/shared", StringComparison.Ordinal);
-    }
+    [GeneratedRegex(
+        "^/(?:"
+        + "walls(?:/" + Id + "(?:/3d|/inventory)?)?"
+        + "|gyms(?:/" + Id + "(?:/(?:sections|boulders)/" + Id + ")?)?"
+        + "|public/(?:gyms(?:/" + Id + ")?|walls(?:/" + Id + "(?:/boulders/" + Id + ")?)?)"
+        + "|activity(?:/" + Id + ")?|training/(?:hangboard|pullups)|session|profile|guides|tools"
+        + @")\z",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex Reopenable();
 }
