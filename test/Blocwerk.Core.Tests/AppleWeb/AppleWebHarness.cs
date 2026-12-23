@@ -53,6 +53,7 @@ internal sealed class AppleWebHarness : IDisposable
         Trust = new AppleWebTrust(Db, NullLogger<AppleWebTrust>.Instance);
         Kept = new AppleGrantStore(Db, protector, new AppleSignInSettings(), Log.For<AppleGrantStore>(), Clock);
         Withdrawal = new AppleGrantWithdrawal(Db, protector, tokens, Log.For<AppleGrantWithdrawal>(), Clock);
+        AppCodes = new AppleAppCodes(tokens, validator, Kept, Log.For<AppleAppCodes>()) { Patience = TimeSpan.FromMilliseconds(500) };
         Web = new AppleWebSignIn(
             settings,
             secret,
@@ -82,6 +83,9 @@ internal sealed class AppleWebHarness : IDisposable
 
     public AppleGrantWithdrawal Withdrawal { get; }
 
+    /// <summary>The trade of the app's codes, which waits half a second for Apple.</summary>
+    public AppleAppCodes AppCodes { get; }
+
     /// <summary>The time the kept tokens and their withdrawal go by.</summary>
     public MutableTestClock Clock { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
@@ -96,6 +100,12 @@ internal sealed class AppleWebHarness : IDisposable
 
     /// <summary>What Apple's endpoint for withdrawing answers with; null: Apple cannot be reached.</summary>
     public HttpStatusCode? RevokeAnswer { get; set; } = HttpStatusCode.OK;
+
+    /// <summary>Gets or sets a value indicating whether Apple's token endpoint takes the code and then never answers.</summary>
+    public bool NeverAnswers { get; set; }
+
+    /// <summary>How many codes Apple's token endpoint was given.</summary>
+    public int CodesTraded { get; private set; }
 
     /// <summary>What Apple's token endpoint answers with next; null makes it refuse the code.</summary>
     public string? NextIdToken { get; set; }
@@ -143,6 +153,12 @@ internal sealed class AppleWebHarness : IDisposable
                 var form = QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(cancellationToken));
                 harness.Withdrawn.Add((form["token"].ToString(), form["client_id"].ToString()));
                 return new HttpResponseMessage(harness.RevokeAnswer ?? throw new HttpRequestException("Apple is away"));
+            }
+
+            harness.CodesTraded++;
+            if (harness.NeverAnswers)
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             }
 
             var refresh = harness.NextRefreshToken is { } kept ? $",\"refresh_token\":\"{kept}\"" : string.Empty;

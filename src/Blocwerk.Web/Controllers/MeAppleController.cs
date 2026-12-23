@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Authentication.Apple;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
@@ -44,11 +45,13 @@ public sealed class MeAppleController : ControllerBase
 
     private readonly ICurrentUserService currentUser;
     private readonly IAppleSignInService apple;
+    private readonly AppleAppCodes codes;
 
-    public MeAppleController(ICurrentUserService currentUser, IAppleSignInService apple)
+    public MeAppleController(ICurrentUserService currentUser, IAppleSignInService apple, AppleAppCodes codes)
     {
         this.currentUser = currentUser;
         this.apple = apple;
+        this.codes = codes;
     }
 
     /// <summary>Links the token's Apple ID to the caller's account.</summary>
@@ -64,7 +67,13 @@ public sealed class MeAppleController : ControllerBase
             }
 
             var user = await currentUser.GetCurrentUserAsync();
-            return await apple.LinkAsync(user.Id, keyId, body.IdentityToken, body.Nonce, ct) switch
+            var outcome = await apple.LinkAsync(user.Id, keyId, body.IdentityToken, body.Nonce, ct);
+            if (outcome == AppleLinkOutcome.Linked)
+            {
+                await codes.KeepAsync(body.IdentityToken, body.Nonce, body.AuthorizationCode);
+            }
+
+            return outcome switch
             {
                 AppleLinkOutcome.Linked => NoContent(),
                 AppleLinkOutcome.LinkedElsewhere => Conflict(new ApiErrorResponse(LinkedElsewhereMessage)),

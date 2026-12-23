@@ -17,25 +17,31 @@ public sealed class AppleTokenClient(
     public const string HttpClientName = "apple-web";
 
     /// <summary>
-    /// The tokens for <paramref name="code"/>, or null when Apple refuses the code or the provider has no key.
-    /// <paramref name="redirectUri"/> must be the one the authorize request named.
+    /// The tokens for <paramref name="code"/>, which Apple gave to <paramref name="clientId"/>, or null when Apple refuses the
+    /// code or the provider has no key. <paramref name="redirectUri"/> must be the one the authorize request named; null for a
+    /// code from the app, whose request names none.
     /// </summary>
-    public async Task<AppleTokens?> ExchangeAsync(string code, string redirectUri, CancellationToken ct = default)
+    public async Task<AppleTokens?> ExchangeAsync(string code, string clientId, string? redirectUri, CancellationToken ct = default)
     {
-        var secret = clientSecret.Get();
+        var secret = clientSecret.Get(clientId);
         if (secret is null)
         {
             return null;
         }
 
-        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        var form = new Dictionary<string, string>
         {
-            ["client_id"] = settings.ServicesId,
+            ["client_id"] = clientId,
             ["client_secret"] = secret,
             ["code"] = code,
             ["grant_type"] = "authorization_code",
-            ["redirect_uri"] = redirectUri,
-        });
+        };
+        if (redirectUri is not null)
+        {
+            form["redirect_uri"] = redirectUri;
+        }
+
+        using var content = new FormUrlEncodedContent(form);
 
         try
         {

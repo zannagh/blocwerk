@@ -84,7 +84,7 @@ public sealed class AppleWebSignIn(
             return null;
         }
 
-        var given = await tokens.ExchangeAsync(code, redirectUri, ct);
+        var given = await tokens.ExchangeAsync(code, settings.ServicesId, redirectUri, ct);
         if (given is null)
         {
             return null;

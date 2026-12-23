@@ -28,6 +28,7 @@ public static class AppleWebServices
         builder.Services.AddSingleton<AppleGrantProtector>();
         builder.Services.AddScoped<AppleGrantStore>();
         builder.Services.AddScoped<AppleGrantWithdrawal>();
+        builder.Services.AddScoped<AppleAppCodes>();
         builder.Services.AddHostedService<AppleGrantWorker>();
         return builder;
     }

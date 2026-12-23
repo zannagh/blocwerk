@@ -9,4 +9,5 @@ namespace Blocwerk.Web.Controllers;
 public sealed record AppleSignInRequest(
     [property: JsonPropertyName("identityToken")] string? IdentityToken,
     [property: JsonPropertyName("nonce")] string? Nonce,
-    [property: JsonPropertyName("device")] string? Device);
+    [property: JsonPropertyName("device")] string? Device,
+    [property: JsonPropertyName("authorizationCode")] string? AuthorizationCode = null);
