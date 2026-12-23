@@ -27,7 +27,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
 
         var call = s.Batch.OutlineAsync(Photo, seeds, HoldOutlineBatchOptions.Jointly);
-        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         var jobs = new[] { await s.Pods[0].ClaimAsync(), await s.Pods[1].ClaimAsync() };
 
         Assert.Equal(2, jobs.Select(j => j.Id).Distinct().Count());
@@ -91,7 +91,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
             }
         });
         var call = s.Batch.OutlineAsync(Photo, seeds, HoldOutlineBatchOptions.Jointly);
-        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         await ticking.CancelAsync();
         await ticks;
 
@@ -118,7 +118,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
 
         var call = s.Batch.OutlineAsync(Photo, seeds, HoldOutlineBatchOptions.Jointly);
-        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         var served = await s.Pods[0].ClaimAsync();
         await s.ServeAsync(served, s.Pods[0]);
         s.Fixture.Clock.Advance(TimeSpan.FromMinutes(5));
@@ -138,7 +138,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var photo = RecognitionPhotoScope.Begin("abc");
 
         var call = s.Batch.OutlineAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Jointly);
-        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         var served = await s.Pods[0].ClaimAsync();
         await s.ServeAsync(served, s.Pods[0]);
         s.Fixture.Clock.Advance(TimeSpan.FromMinutes(5));
@@ -162,7 +162,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var photo = RecognitionPhotoScope.Begin("abc");
 
         var call = s.Batch.OutlineAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Jointly);
-        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         s.Fixture.Clock.Advance(TimeSpan.FromMinutes(5));
         await call;
 
@@ -181,7 +181,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
 
         var call = s.Batch.OutlineAsync(Photo, seeds, HoldOutlineBatchOptions.Jointly);
-        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         s.Fixture.Clock.Advance(TimeSpan.FromMinutes(5));
         var merged = await call;
 
@@ -197,7 +197,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
 
         var call = s.Batch.OutlineAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Jointly);
-        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         var failing = await s.Pods[0].ClaimAsync();
         var sibling = await s.Pods[1].ClaimAsync();
         await s.Pods[0].FailAsync(failing, "boom");
@@ -215,7 +215,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var cts = new CancellationTokenSource();
 
         var call = s.Batch.OutlineAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Jointly, cts.Token);
-        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
@@ -233,7 +233,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
 
         var call = s.Batch.OutlineInBackgroundAsync(Photo, seeds, HoldOutlineBatchOptions.Separately, "shape-outlines:test", CancellationToken.None);
-        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         var jobs = new[] { await s.Pods[0].ClaimAsync(), await s.Pods[1].ClaimAsync() };
         await s.ServeAsync(jobs[0], s.Pods[0]);
         await s.ServeAsync(jobs[1], s.Pods[1]);
@@ -250,7 +250,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         var seeds = Seeds(120);
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
         var before = s.Batch.OutlineInBackgroundAsync(Photo, seeds, HoldOutlineBatchOptions.Separately, "shape-outlines:test", CancellationToken.None);
-        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, before);
 
         // The app restarted and now sees three worker processes: a plan of three would orphan the two jobs.
         var after = s.BatchFor(3).OutlineInBackgroundAsync(Photo, seeds, HoldOutlineBatchOptions.Separately, "shape-outlines:test", CancellationToken.None);
@@ -274,7 +274,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         var orphan = await s.Fixture.EnqueueAsync(RecognitionLane.Background, RecognitionKinds.OutlineHolds, callerKey: "shape-outlines:test:0000000000000000");
 
         var call = s.Batch.OutlineInBackgroundAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Separately, "shape-outlines:test", CancellationToken.None);
-        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         var jobs = new[] { await s.Pods[0].ClaimAsync(), await s.Pods[1].ClaimAsync() };
         await s.ServeAsync(jobs[0], s.Pods[0]);
         await s.ServeAsync(jobs[1], s.Pods[1]);
@@ -291,7 +291,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
 
         var call = s.Batch.OutlineInBackgroundAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Separately, "shape-outlines:test", CancellationToken.None);
-        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         var failing = await s.Pods[0].ClaimAsync();
         var sibling = await s.Pods[1].ClaimAsync();
         await s.Pods[0].FailAsync(failing, "boom");
@@ -309,7 +309,7 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         var seeds = Seeds(120);
 
         var call = s.Batch.OutlineInBackgroundAsync(Photo, seeds, HoldOutlineBatchOptions.Separately, "shape-outlines:test", cts.Token);
-        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2, call);
         await cts.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
 

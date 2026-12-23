@@ -37,7 +37,7 @@ public sealed class BigUpdateStagingQueueTests : IDisposable
         var photos = WallUpdateSessionFixture.CentreAndNeighbour();
 
         var staging = service.StageAsync(h.WallId, photos);
-        Assert.Equal(2, (await FakeRecognitionClaimant.QueuedAsync(f, 2)).Count);
+        Assert.Equal(2, (await FakeRecognitionClaimant.QueuedAsync(f, 2, staging)).Count);
         var jobs = new[] { await first.ClaimAsync(), await second.ClaimAsync() };
         var neighbour = Array.FindIndex(jobs, j => FakeRecognitionClaimant.PhotoOf(f, j).SequenceEqual(photos[1].Image));
         var claimants = new[] { first, second };
@@ -85,7 +85,7 @@ public sealed class BigUpdateStagingQueueTests : IDisposable
         var staging = service.StageAsync(h.WallId, photos);
         if (podAlive)
         {
-            await FakeRecognitionClaimant.QueuedAsync(f, 8);
+            await FakeRecognitionClaimant.QueuedAsync(f, 8, staging);
             f.Clock.Advance(f.Options.InteractiveClaimWait + TimeSpan.FromSeconds(1));
         }
 

@@ -1,0 +1,1543 @@
+## opened
+script: bwPrefs.getToolbarPlacement()
+script: bwPrefs.getWallView()
+script: wallHoldDrag.register("{id 1}", {WallPhotoEditor})
+script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
+script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, False, -)
+keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+~
+<div class="editor-shell ">
+<div class="bw-toolbar placement-top docked-bottom">
+<div class="editor-toolbar bw-toolbar-bar">
+<div class="toolbar-left">
+~
+<span class="hold-count">
+11H / 1F
+</span>
+<span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
+1 ?
+</span>
+</div>
+<div class="toolbar-right">
+<button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M4 7V4h16v3M9 20h6M12 4v16">
+</path>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-label">
+Show hold names
+</span>
+</button>
+<button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Highlight incomplete holds" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="12" r="9" stroke-dasharray="2.6 1.8">
+</circle>
+<path d="M9.6 9.2a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.7-.9 1.4v.4">
+</path>
+<circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none">
+</circle>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-label">
+Highlight incomplete holds
+</span>
+</button>
+<button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show suggested-colour marks" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="10" cy="10" r="6">
+</circle>
+<circle cx="17.5" cy="17.5" r="4" fill="currentColor" stroke="none">
+</circle>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-badge">
+1
+</span>
+<span class="tb-label">
+Show suggested-colour marks
+</span>
+</button>
+<button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show wall border (O)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-label">
+Show wall border
+</span>
+</button>
+<button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Highlight holds marked changed" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="12" r="8">
+</circle>
+<path d="M12 8v5M12 16h.01">
+</path>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-badge">
+1
+</span>
+<span class="tb-label">
+Highlight holds marked changed
+</span>
+</button>
+<button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show which holds a boulder uses (U)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="11" cy="11" r="7">
+</circle>
+<line x1="16.5" y1="16.5" x2="21" y2="21">
+</line>
+<path d="M8 11h6M11 8v6">
+</path>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-label">
+Show which holds a boulder uses
+</span>
+</button>
+<span class="toolbar-sep">
+</span>
+<button type="button" class="tb-btn tb-tool" title="Add hold (A)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="12" r="10">
+</circle>
+<line x1="12" y1="8" x2="12" y2="16">
+</line>
+<line x1="8" y1="12" x2="16" y2="12">
+</line>
+</svg>
+</span>
+<span class="tb-label">
+Add hold
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Select / Move
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Edit hold shape (S)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5">
+</polygon>
+<circle cx="12" cy="2" r="1.5" fill="currentColor">
+</circle>
+<circle cx="22" cy="8.5" r="1.5" fill="currentColor">
+</circle>
+</svg>
+</span>
+<span class="tb-label">
+Edit hold shape
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Paint colour (P)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M19 3H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z">
+</path>
+<path d="M12 11v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-1">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Paint colour
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M19.5 3.5a2.1 2.1 0 0 0-3 0l-2.3 2.3-1-1-1.5 1.5 6 6L19.2 11l-1-1 2.3-2.3a2.1 2.1 0 0 0 0-3z">
+</path>
+<path d="M13.2 9.3 4 18.5V21h2.5l9.2-9.2">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Pipette &#x2014; copy properties between holds
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Name hold (N)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M4 7V4h16v3M9 20h6M12 4v16">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Name hold
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool is-danger" title="Delete hold (D)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<polyline points="3 6 5 6 21 6">
+</polyline>
+<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Delete hold
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Tilt hold shape (T)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<ellipse cx="12" cy="12" rx="9" ry="4">
+</ellipse>
+<ellipse cx="12" cy="12" rx="4" ry="9">
+</ellipse>
+</svg>
+</span>
+<span class="tb-label">
+Tilt hold shape
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="7" r="4" />
+<path d="M12 11v10M8 17l4 4 4-4" />
+</svg>
+</span>
+<span class="tb-label">
+Pull direction
+</span>
+</button>
+<span class="toolbar-sep">
+</span>
+<button type="button" class="tb-btn tb-tool" title="Make a virtual hold actual (K)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="12" r="9" stroke-dasharray="2.2 1.6">
+</circle>
+<polyline points="8.5 12 11 14.5 15.5 9.5">
+</polyline>
+</svg>
+</span>
+<span class="tb-label">
+Make a virtual hold actual
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Join duplicate virtual holds (J)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="8" cy="12" r="4.5" stroke-dasharray="2.2 1.6">
+</circle>
+<circle cx="16" cy="12" r="4.5" stroke-dasharray="2.2 1.6">
+</circle>
+<path d="M10.5 9.5 13.5 14.5M13.5 9.5 10.5 14.5">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Join duplicate virtual holds
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Mark a hold unchanged (C)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M3 12a9 9 0 1 0 3-6.7L3 8">
+</path>
+<polyline points="3 3 3 8 8 8">
+</polyline>
+<polyline points="9 12 11.4 14.4 15.5 10">
+</polyline>
+</svg>
+</span>
+<span class="tb-label">
+Mark a hold unchanged
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Mark a hold changed (X)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M3 12a9 9 0 0 1 15.3-6.4L21 8">
+</path>
+<polyline points="21 3 21 8 16 8">
+</polyline>
+<path d="M10.5 10.5 13.5 13.5M13.5 10.5 10.5 13.5">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Mark a hold changed
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Merge two holds into one (F)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="8.5" cy="12" r="5" />
+<circle cx="15.5" cy="12" r="5" />
+<path d="M12 8.2v7.6" stroke-dasharray="1.6 1.4" />
+</svg>
+</span>
+<span class="tb-label">
+Merge two holds into one
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Split a hold in two (V)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M12 4c4.4 0 8 3.6 8 8s-3.6 8-8 8-8-3.6-8-8 3.6-8 8-8z" />
+<path d="M15 2.5 9 21.5" stroke-dasharray="2.4 1.6" />
+</svg>
+</span>
+<span class="tb-label">
+Split a hold in two
+</span>
+</button>
+<span class="toolbar-sep">
+</span>
+<button type="button" class="tb-btn tb-command" title="Re-detect holds on this panel (R)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M23 4v6h-6M1 20v-6h6">
+</path>
+<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Re-detect holds on this panel
+</span>
+</button>
+<button type="button" class="tb-btn tb-command" title="Link the same hold across panels" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M9 12h6">
+</path>
+<path d="M10.5 8H7a4 4 0 0 0 0 8h3.5">
+</path>
+<path d="M13.5 8H17a4 4 0 0 1 0 8h-3.5">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Link the same hold across panels
+</span>
+</button>
+</div>
+</div>
+~
+<div class="bw-toolbar-row">
+<div class="bw-toolbar-row-inner">
+<div class="option-bar">
+~
+<span class="option-hint">
+<strong>
+Tap a hold
+</strong>
+ to mark it changed or unchanged — moving holds alone won't flag boulders. A nearer-centre panel's verdict carries to its overlap twins.
+</span>
+~
+<span class="option-hint legend-dot">
+<span class="legend-swatch" style="background:var(--status-review);">
+</span>
+ needs review
+</span>
+~
+</div>
+</div>
+</div>
+</div>
+~
+<div class="editor-stage">
+<div class="photo-viewport bw-cursor-default">
+<div class="photo-editor" data-hold-drag-key="{id 1}">
+<img src="/photo-of-the-panel?w=1280" data-bw-res alt="Wall" class="wall-photo">
+</img>
+~
+<svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
+<circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</rect>
+<polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</polygon>
+<g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
+<title>
+Suggested colour, not confirmed yet
+</title>
+~
+<circle cx="47.192" cy="37.192" r="1" fill="#0D47A1" stroke="white" stroke-width="0.18">
+</circle>
+~
+<text x="47.192" y="37.192" text-anchor="middle" dominant-baseline="central" font-size="1.45" font-weight="700" fill="white" stroke="#1a1a1a" stroke-width="0.27" paint-order="stroke">
+?
+</text>
+</g>
+<path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray pointer-events="none">
+</path>
+~
+<polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</polygon>
+<circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
+</circle>
+<circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<g pointer-events="none" data-hold="00000000-0000-0000-0000-00000000000a">
+<circle cx="20.00" cy="55.00" r="3.40" fill="none" stroke="var(--status-review)" stroke-width="0.4" stroke-dasharray="0.9 0.5" opacity="0.95">
+</circle>
+~
+<circle cx="21.89" cy="53.11" r="1.1" fill="var(--status-review)" stroke="white" stroke-width="0.2">
+</circle>
+</g>
+<circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+~
+</svg>
+</div>
+</div>
+~
+<div class="editor-bottom">
+</div>
+</div>
+</div>
+## press "Select / Move"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
++ 130: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
+- 349: ~
+- 351: <strong>
+- 352: Tap a hold
+- 353: </strong>
+- 354:  to mark it changed or unchanged — moving holds alone won't flag boulders. A nearer-centre panel's verdict carries to its overlap twins.
+- 355: </span>
+- 356: ~
+- 357: <span class="option-hint legend-dot">
+- 358: <span class="legend-swatch" style="background:var(--status-review);">
+- 359: </span>
+- 360:  needs review
++ 350: Tap a hold to select it, then drag to move it.
+- 362: ~
+- 370: <div class="photo-editor" data-hold-drag-key="{id 1}">
++ 359: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
++ 349: <div class="option-group">
++ 350: <label>
++ 351: Type:
++ 352: </label>
++ 353: ~
++ 354: <button class="opt-btn active" on:click>
++ 355: Hand
++ 356: </button>
++ 357: ~
++ 358: <button class="opt-btn foot " on:click>
++ 359: Foot
++ 360: </button>
++ 361: </div>
++ 362: ~
++ 363: <div class="option-group">
++ 364: <label class="cb-label">
++ 365: <input type="checkbox" on:change>
++ 366: </input>
++ 367:  KB
++ 368: </label>
++ 369: </div>
++ 370: <div class="option-group">
++ 371: <label>
++ 372: Sub-type:
++ 373: </label>
++ 374: ~
++ 375: <select class="color-select" value="none" on:change>
++ 376: <option value="none">
++ 377: —
++ 378: </option>
++ 379: <option value="Jug">
++ 380: Jug
++ 381: </option>
++ 382: <option value="Pinch">
++ 383: Pinch
++ 384: </option>
++ 385: <option value="Crimp">
++ 386: Crimp
++ 387: </option>
++ 388: <option value="Pocket">
++ 389: Pocket
++ 390: </option>
++ 391: <option value="Sloper">
++ 392: Sloper
++ 393: </option>
++ 394: </select>
++ 395: </div>
++ 396: <div class="option-group">
++ 397: <label>
++ 398: Material:
++ 399: </label>
++ 400: ~
++ 401: <select class="color-select" value="none" on:change>
++ 402: <option value="none">
++ 403: —
++ 404: </option>
++ 405: <option value="PU">
++ 406: PU
++ 407: </option>
++ 408: <option value="PE">
++ 409: PE
++ 410: </option>
++ 411: <option value="DualTex">
++ 412: DualTex
++ 413: </option>
++ 414: <option value="Wood">
++ 415: Wood
++ 416: </option>
++ 417: </select>
++ 418: </div>
++ 419: ~
++ 420: <div class="option-group">
++ 421: <label>
++ 422: Color:
++ 423: </label>
++ 424: ~
++ 425: <select class="color-select" value="black" on:change>
++ 426: <option value="none">
++ 427: No color
++ 428: </option>
++ 429: <option value="yellow">
++ 430: Yellow
++ 431: </option>
++ 432: <option value="red">
++ 433: Red
++ 434: </option>
++ 435: <option value="pink">
++ 436: Pink
++ 437: </option>
++ 438: <option value="salmon">
++ 439: Salmon
++ 440: </option>
++ 441: <option value="orange">
++ 442: Orange
++ 443: </option>
++ 444: <option value="blue">
++ 445: Blue
++ 446: </option>
++ 447: <option value="green">
++ 448: Green
++ 449: </option>
++ 450: <option value="purple">
++ 451: Purple
++ 452: </option>
++ 453: <option value="white">
++ 454: White
++ 455: </option>
++ 456: <option value="gray">
++ 457: Gray
++ 458: </option>
++ 459: <option value="black">
++ 460: Black
++ 461: </option>
++ 462: </select>
++ 463: ~
++ 464: <span class="color-dot" style="background: #444444;">
++ 465: </span>
++ 466: </div>
++ 467: <div class="option-group hold-product-picker" role="group" aria-labelledby="hp-{id 2}-label">
++ 468: <span class="option-label" id="hp-{id 2}-label">
++ 469: Product:
++ 470: </span>
+- 350: Tap a hold to select it, then drag to move it.
++ 472: &#x2014;
++ 474: <button type="button" class="opt-btn" on:click>
++ 475: Set
++ 476: </button>
++ 478: <div class="option-group">
++ 479: <label>
++ 480: Size:
++ 481: </label>
++ 482: <input type="range" min="3" max="40" value="21" on:input>
++ 483: </input>
++ 485: <div class="option-group hold-stack-controls">
++ 486: <span class="hold-stack-pair">
++ 487: <label>
++ 488: Sits on:
++ 489: </label>
++ 490: <span class="option-hint hold-stack-base">
++ 491: the wall
++ 492: </span>
++ 493: </span>
++ 494: <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it." on:click>
++ 495: Put on another hold…
++ 496: </button>
++ 498: <button class="opt-btn danger" on:click>
++ 499: Del
++ 500: </button>
++ 501: <button class="opt-btn active" title="This hold is flagged as changed &#x2014; click to mark it unchanged and pull its boulders back out of review." on:click>
++ 502: Changed ✓ — mark unchanged
++ 503: </button>
++ 505: </div>
++ 506: </div>
++ 507: </div>
+- 397: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 549: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 558: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 559: </circle>
+## press "Say that this hold is mounted ON another hold"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 490: <span class="option-hint hold-stack-base">
+- 491: the wall
++ 491: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 492: Tap the hold it sits on. Discard takes it back until you save.
+- 494: <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it." on:click>
+- 495: Put on another hold…
++ 494: ~
++ 495: <button class="opt-btn" on:click>
++ 496: Cancel
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
++ 490: <span class="option-hint hold-stack-base">
++ 491: the medium wood hold
+- 491: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 492: Tap the hold it sits on. Discard takes it back until you save.
+- 494: ~
+- 495: <button class="opt-btn" on:click>
+- 496: Cancel
++ 494: <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it." on:click>
++ 495: Put on another hold…
++ 497: <button class="opt-btn" title="This hold is on the wall itself, not on another hold." on:click>
++ 498: Not on a hold
++ 499: </button>
+- 502: <button class="opt-btn active" title="This hold is flagged as changed &#x2014; click to mark it unchanged and pull its boulders back out of review." on:click>
+- 503: Changed ✓ — mark unchanged
+- 504: </button>
++ 504: <span class="option-hint">
++ 505: Save changes first to mark this hold changed / unchanged.
++ 506: </span>
+- 550: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 552: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 554: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 555: </circle>
++ 556: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 557: </circle>
++ 558: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 559: </circle>
+- 561: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 562: </circle>
+- 563: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 564: </circle>
+- 565: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 566: </circle>
++ 575: <div class="batch-bar">
++ 576: <button class="batch-save" on:click>
++ 577: Save Changes (1)
++ 578: </button>
++ 579: ~
++ 580: <button class="batch-discard" on:click>
++ 581: Discard
++ 582: </button>
++ 586: </div>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 425: <select class="color-select" value="black" on:change>
++ 425: <select class="color-select" value="white" on:change>
+- 464: <span class="color-dot" style="background: #444444;">
++ 464: <span class="color-dot" style="background: #eeeeee;">
+- 491: the medium wood hold
++ 491: the green hold
+- 537: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray pointer-events="none">
++ 537: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" pointer-events="none">
+- 540: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 540: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 552: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 552: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 556: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 556: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 558: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 558: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 560: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 561: </circle>
+- 567: <circle data-hold="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
+- 568: </circle>
+## press "This hold is on the wall itself"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 491: the green hold
++ 491: the wall
+- 497: <button class="opt-btn" title="This hold is on the wall itself, not on another hold." on:click>
+- 498: Not on a hold
+- 499: </button>
+- 537: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#ffd700" stroke-width="0.4" stroke-dasharray="0.9 0.6" pointer-events="none">
++ 534: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray pointer-events="none">
+- 540: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.4" stroke-dasharray="0.9 0.6" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 537: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 545: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 546: </circle>
++ 547: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 548: </circle>
+- 556: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 557: </circle>
+- 558: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
+- 559: </circle>
+- 577: Save Changes (1)
++ 574: Save Changes (2)
+## press "Pull direction"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 130: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
++ 130: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
+- 219: <button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
++ 219: <button type="button" class="tb-btn tb-tool is-active" title="Pull direction (W)" on:click>
+- 349: <div class="option-group">
+- 350: <label>
+- 351: Type:
+- 352: </label>
+- 353: ~
+- 354: <button class="opt-btn active" on:click>
+- 355: Hand
+- 356: </button>
+- 357: ~
+- 358: <button class="opt-btn foot " on:click>
+- 359: Foot
++ 349: <div class="option-group" role="group" aria-label="What to draw">
++ 350: <button type="button" class="opt-btn active" aria-pressed on:click>
++ 351: Pull
+- 361: </div>
+- 363: <div class="option-group">
+- 364: <label class="cb-label">
+- 365: <input type="checkbox" on:change>
+- 366: </input>
+- 367:  KB
+- 368: </label>
+- 369: </div>
+- 370: <div class="option-group">
+- 371: <label>
+- 372: Sub-type:
+- 373: </label>
+- 374: ~
+- 375: <select class="color-select" value="none" on:change>
+- 376: <option value="none">
+- 377: —
+- 378: </option>
+- 379: <option value="Jug">
+- 380: Jug
+- 381: </option>
+- 382: <option value="Pinch">
+- 383: Pinch
+- 384: </option>
+- 385: <option value="Crimp">
+- 386: Crimp
+- 387: </option>
+- 388: <option value="Pocket">
+- 389: Pocket
+- 390: </option>
+- 391: <option value="Sloper">
+- 392: Sloper
+- 393: </option>
+- 394: </select>
+- 395: </div>
+- 396: <div class="option-group">
+- 397: <label>
+- 398: Material:
+- 399: </label>
+- 400: ~
+- 401: <select class="color-select" value="none" on:change>
+- 402: <option value="none">
+- 403: —
+- 404: </option>
+- 405: <option value="PU">
+- 406: PU
+- 407: </option>
+- 408: <option value="PE">
+- 409: PE
+- 410: </option>
+- 411: <option value="DualTex">
+- 412: DualTex
+- 413: </option>
+- 414: <option value="Wood">
+- 415: Wood
+- 416: </option>
+- 417: </select>
+- 418: </div>
+- 419: ~
+- 420: <div class="option-group">
+- 421: <label>
+- 422: Color:
+- 423: </label>
+- 424: ~
+- 425: <select class="color-select" value="white" on:change>
+- 426: <option value="none">
+- 427: No color
+- 428: </option>
+- 429: <option value="yellow">
+- 430: Yellow
+- 431: </option>
+- 432: <option value="red">
+- 433: Red
+- 434: </option>
+- 435: <option value="pink">
+- 436: Pink
+- 437: </option>
+- 438: <option value="salmon">
+- 439: Salmon
+- 440: </option>
+- 441: <option value="orange">
+- 442: Orange
+- 443: </option>
+- 444: <option value="blue">
+- 445: Blue
+- 446: </option>
+- 447: <option value="green">
+- 448: Green
+- 449: </option>
+- 450: <option value="purple">
+- 451: Purple
+- 452: </option>
+- 453: <option value="white">
+- 454: White
+- 455: </option>
+- 456: <option value="gray">
+- 457: Gray
+- 458: </option>
+- 459: <option value="black">
+- 460: Black
+- 461: </option>
+- 462: </select>
+- 463: ~
+- 464: <span class="color-dot" style="background: #eeeeee;">
+- 465: </span>
+- 466: </div>
+- 467: <div class="option-group hold-product-picker" role="group" aria-labelledby="hp-{id 2}-label">
+- 468: <span class="option-label" id="hp-{id 2}-label">
+- 469: Product:
+- 470: </span>
+- 471: <span class="option-hint">
+- 472: &#x2014;
+- 473: </span>
+- 474: <button type="button" class="opt-btn" on:click>
+- 475: Set
+- 476: </button>
+- 477: </div>
+- 478: <div class="option-group">
+- 479: <label>
+- 480: Size:
+- 481: </label>
+- 482: <input type="range" min="3" max="40" value="21" on:input>
+- 483: </input>
+- 484: </div>
+- 485: <div class="option-group hold-stack-controls">
+- 486: <span class="hold-stack-pair">
+- 487: <label>
+- 488: Sits on:
+- 489: </label>
+- 490: <span class="option-hint hold-stack-base">
+- 491: the wall
+- 492: </span>
+- 493: </span>
+- 494: <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it." on:click>
+- 495: Put on another hold…
++ 354: <button type="button" class="opt-btn " on:click>
++ 355: Squeeze
+- 498: <button class="opt-btn danger" on:click>
+- 499: Del
+- 500: </button>
+- 502: Save changes first to mark this hold changed / unchanged.
++ 359: Press on a hold's centre dot and drag toward where a climber pulls it, or tap a hold first. A jug pulls down, an undercling up, a sidepull sideways.
+- 510: <div class="photo-viewport bw-cursor-default">
+- 511: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
++ 367: <div class="photo-viewport bw-cursor-crosshair">
++ 368: <div class="photo-editor" data-hold-drag-key="{id 1}">
+- 545: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 546: </circle>
+- 547: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 402: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 422: <g class="hold-pull-marks">
++ 423: <polygon class="hold-pull-notch" points="34.46,16.88 35.00,18.00 35.54,16.88" pointer-events="none">
++ 424: </polygon>
++ 425: <g>
++ 426: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000c">
++ 427: <g class="hold-pull-case">
++ 428: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
++ 429: </line>
++ 430: ~
++ 431: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
++ 432: </polyline>
++ 433: </g>
++ 434: <g class="hold-pull-main">
++ 435: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
++ 436: </line>
++ 437: ~
++ 438: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
++ 439: </polyline>
++ 440: </g>
++ 441: </g>
++ 442: </g>
++ 443: <g>
++ 444: <g>
++ 445: <circle class="hold-pull-dot" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
++ 446: </circle>
++ 447: ~
++ 448: <circle data-pull-dot="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 449: <title>
++ 450: Drag to set the pull direction
++ 451: </title>
++ 452: </circle>
++ 453: </g>
++ 454: <g>
++ 455: <circle class="hold-pull-dot" cx="30.00" cy="70.00" r="0.42" pointer-events="none">
++ 456: </circle>
++ 457: ~
++ 458: <circle data-pull-dot="00000000-0000-0000-0000-000000000002" cx="30.00" cy="70.00" r="1.25" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 459: <title>
++ 460: Drag to set the pull direction
++ 461: </title>
++ 462: </circle>
++ 463: </g>
++ 464: <g>
++ 465: <circle class="hold-pull-dot" cx="45.00" cy="35.00" r="0.42" pointer-events="none">
++ 466: </circle>
++ 467: ~
++ 468: <circle data-pull-dot="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 469: <title>
++ 470: Drag to set the pull direction
++ 471: </title>
++ 472: </circle>
++ 473: </g>
++ 474: <g>
++ 475: <circle class="hold-pull-dot" cx="60.00" cy="50.00" r="0.42" pointer-events="none">
++ 476: </circle>
++ 477: ~
++ 478: <circle data-pull-dot="00000000-0000-0000-0000-000000000004" cx="60.00" cy="50.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 479: <title>
++ 480: Drag to set the pull direction
++ 481: </title>
++ 482: </circle>
++ 483: </g>
++ 484: <g>
++ 485: <circle class="hold-pull-dot" cx="80.00" cy="10.00" r="0.42" pointer-events="none">
++ 486: </circle>
++ 487: ~
++ 488: <circle data-pull-dot="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 489: <title>
++ 490: Drag to set the pull direction
++ 491: </title>
++ 492: </circle>
++ 493: </g>
++ 494: <g>
++ 495: <circle class="hold-pull-dot" cx="82.00" cy="12.00" r="0.42" pointer-events="none">
++ 496: </circle>
++ 497: ~
++ 498: <circle data-pull-dot="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 499: <title>
++ 500: Drag to set the pull direction
++ 501: </title>
++ 502: </circle>
++ 503: </g>
++ 504: <g>
++ 505: <circle class="hold-pull-dot" cx="70.00" cy="80.00" r="0.42" pointer-events="none">
++ 506: </circle>
++ 507: ~
++ 508: <circle data-pull-dot="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 509: <title>
++ 510: Drag to set the pull direction
++ 511: </title>
++ 512: </circle>
++ 513: </g>
++ 514: <g>
++ 515: <circle class="hold-pull-dot" cx="60.50" cy="50.50" r="0.42" pointer-events="none">
++ 516: </circle>
++ 517: ~
++ 518: <circle data-pull-dot="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 519: <title>
++ 520: Drag to set the pull direction
++ 521: </title>
++ 522: </circle>
++ 523: </g>
++ 524: <g>
++ 525: <circle class="hold-pull-dot" cx="90.00" cy="90.00" r="0.42" pointer-events="none">
++ 526: </circle>
++ 527: ~
++ 528: <circle data-pull-dot="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 529: <title>
++ 530: Drag to set the pull direction
++ 531: </title>
++ 532: </circle>
++ 533: </g>
++ 534: <g>
++ 535: <circle class="hold-pull-dot" cx="20.00" cy="55.00" r="0.42" pointer-events="none">
++ 536: </circle>
++ 537: ~
++ 538: <circle data-pull-dot="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 539: <title>
++ 540: Drag to set the pull direction
++ 541: </title>
++ 542: </circle>
++ 543: </g>
++ 544: <g>
++ 545: <circle class="hold-pull-dot" cx="75.00" cy="60.00" r="0.42" pointer-events="none">
++ 546: </circle>
++ 547: ~
++ 548: <circle data-pull-dot="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 549: <title>
++ 550: Drag to set the pull direction
++ 551: </title>
++ 552: </circle>
++ 553: </g>
++ 554: <g>
++ 555: <circle class="hold-pull-dot" cx="35.00" cy="15.00" r="0.42" pointer-events="none">
++ 556: </circle>
++ 557: ~
++ 558: <circle data-pull-dot="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 559: <title>
++ 560: Drag to set the pull direction
++ 561: </title>
++ 562: </circle>
++ 563: </g>
++ 564: </g>
++ 565: <g class="hold-pull" data-pull-layer pointer-events="none">
++ 566: </g>
++ 567: </g>
++ 568: <g class="hold-squeeze" pointer-events="none">
++ 569: <g class="hold-squeeze-case">
++ 570: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
++ 571: </line>
++ 572: ~
++ 573: <polyline points="31.92,15.61 32.79,15.00 31.92,14.39">
++ 574: </polyline>
++ 575: <line x1="39.52" y1="15.00" x2="37.20" y2="15.00">
++ 576: </line>
++ 577: ~
++ 578: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
++ 579: </polyline>
++ 580: </g>
++ 581: <g class="hold-squeeze-main">
++ 582: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
++ 583: </line>
++ 584: ~
++ 585: <polyline points="31.92,15.61 32.79,15.00 31.92,14.39">
++ 586: </polyline>
++ 587: <line x1="39.52" y1="15.00" x2="37.20" y2="15.00">
++ 588: </line>
++ 589: ~
++ 590: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
++ 591: </polyline>
++ 592: </g>
++ 593: </g>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
+- 359: Press on a hold's centre dot and drag toward where a climber pulls it, or tap a hold first. A jug pulls down, an undercling up, a sidepull sideways.
++ 359: Tap where a climber pulls 
++ 360: <strong>
++ 361: Start
++ 362: </strong>
++ 363:  toward (other holds included), or:
++ 365: ~
++ 366: <div class="option-group">
++ 367: <button type="button" class="opt-btn" title="Pulled down (a jug)" on:click>
++ 368: ↓
++ 369: </button>
++ 370: ~
++ 371: <button type="button" class="opt-btn" title="Pulled up (an undercling)" on:click>
++ 372: ↑
++ 373: </button>
++ 374: ~
++ 375: <button type="button" class="opt-btn" title="Pulled to the left (a sidepull)" on:click>
++ 376: ←
++ 377: </button>
++ 378: ~
++ 379: <button type="button" class="opt-btn" title="Pulled to the right (a sidepull)" on:click>
++ 380: →
++ 381: </button>
++ 383: <button type="button" class="opt-btn" title="Let go of this hold (Esc)" on:click>
++ 384: Done
++ 385: </button>
++ 389: </div>
++ 400: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
++ 401: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
++ 402: Start
++ 403: </span>
++ 404: </foreignObject>
+- 445: <circle class="hold-pull-dot" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
++ 475: <circle class="hold-pull-dot chosen" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
++ 624: <circle cx="12.00" cy="23.00" r="2.90" fill="none" stroke="#ffd700" stroke-width="0.30" style="pointer-events: none">
++ 625: </circle>
+## tap another hold, as the direction
+script: wallEditor.getRelativePosition({element}, 500, 500)
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
++ 383: <button type="button" class="opt-btn" on:click>
++ 384: Clear
++ 385: </button>
++ 476: <g class="hold-pull" pointer-events="none" data-pull-chosen="00000000-0000-0000-0000-000000000001">
++ 477: <g class="hold-pull-case">
++ 478: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
++ 479: </line>
++ 480: ~
++ 481: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
++ 482: </polyline>
++ 483: </g>
++ 484: <g class="hold-pull-main">
++ 485: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
++ 486: </line>
++ 487: ~
++ 488: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
++ 489: </polyline>
++ 490: </g>
++ 491: </g>
+- 633: Save Changes (2)
++ 652: Save Changes (3)
+## drag from a hold's dot
+= True
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
++ 456: <polygon class="hold-pull-notch" points="75.69,61.82 76.80,62.40 76.56,61.18" pointer-events="none">
++ 457: </polygon>
++ 461: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000b">
++ 462: <g class="hold-pull-case">
++ 463: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
++ 464: </line>
++ 465: ~
++ 466: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
++ 467: </polyline>
++ 468: </g>
++ 469: <g class="hold-pull-main">
++ 470: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
++ 471: </line>
++ 472: ~
++ 473: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
++ 474: </polyline>
++ 475: </g>
++ 476: </g>
+- 652: Save Changes (3)
++ 670: Save Changes (4)
+## press "Pipette"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+- 169: <button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
++ 169: <button type="button" class="tb-btn tb-tool is-active" title="Pipette &#x2014; copy properties between holds (E)" on:click>
+- 219: <button type="button" class="tb-btn tb-tool is-active" title="Pull direction (W)" on:click>
++ 219: <button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
+- 349: <div class="option-group" role="group" aria-label="What to draw">
+- 350: <button type="button" class="opt-btn active" aria-pressed on:click>
+- 351: Pull
+- 352: </button>
+- 353: ~
+- 354: <button type="button" class="opt-btn " on:click>
+- 355: Squeeze
+- 356: </button>
+- 357: </div>
+- 358: <span class="option-hint">
+- 359: Tap where a climber pulls 
+- 360: <strong>
+- 361: Start
+- 362: </strong>
+- 363:  toward (other holds included), or:
+- 364: </span>
+- 365: ~
+- 367: <button type="button" class="opt-btn" title="Pulled down (a jug)" on:click>
+- 368: ↓
++ 350: <label>
++ 351: Copy:
++ 352: </label>
++ 353: <button class="opt-btn active" title="Size" on:click>
++ 354: Size
+- 370: ~
+- 371: <button type="button" class="opt-btn" title="Pulled up (an undercling)" on:click>
+- 372: ↑
++ 356: <button class="opt-btn " title="Colour. Wood and plastic have separate palettes, so stamping a colour the target&#x27;s material cannot wear brings the sampled material with it." on:click>
++ 357: Colour
+- 374: ~
+- 375: <button type="button" class="opt-btn" title="Pulled to the left (a sidepull)" on:click>
+- 376: ←
++ 359: <button class="opt-btn " title="Material" on:click>
++ 360: Material
+- 378: ~
+- 379: <button type="button" class="opt-btn" title="Pulled to the right (a sidepull)" on:click>
+- 380: →
++ 362: <button class="opt-btn " title="Hand or foot." on:click>
++ 363: Type
+- 382: </div>
+- 383: <button type="button" class="opt-btn" on:click>
+- 384: Clear
++ 365: <button class="opt-btn " title="The hand sub-type (crimp, jug, sloper &#x2026;)." on:click>
++ 366: Sub-type
+- 386: <button type="button" class="opt-btn" title="Let go of this hold (Esc)" on:click>
+- 387: Done
++ 368: <button class="opt-btn " title="Kickboard" on:click>
++ 369: Kickboard
++ 371: <button class="opt-btn " title="The hold product (manufacturer and model): stamp it onto every hold of the same set." on:click>
++ 372: Product
++ 373: </button>
++ 375: <span class="option-hint">
++ 376: Tap the hold to copy from.
++ 377: </span>
++ 381: </div>
+- 395: <div class="photo-viewport bw-cursor-crosshair">
++ 384: <div class="photo-viewport bw-cursor-default">
+- 401: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 390: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 408: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 397: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 410: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 399: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 427: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 416: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 429: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 418: <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 431: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 420: <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 433: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 422: <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 435: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 424: <circle data-hold="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 437: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 426: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 441: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 430: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 443: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 432: <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 445: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 434: <circle data-hold="00000000-0000-0000-0000-00000000000a" data-hold-on="00000000-0000-0000-0000-00000000000b" cx="20.00" cy="55.00" r="2.10" fill="rgba(68,68,68,0.45)" stroke="#444444" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 455: <g class="hold-pull-marks">
+- 456: <polygon class="hold-pull-notch" points="75.69,61.82 76.80,62.40 76.56,61.18" pointer-events="none">
+- 457: </polygon>
+- 458: <polygon class="hold-pull-notch" points="34.46,16.88 35.00,18.00 35.54,16.88" pointer-events="none">
+- 459: </polygon>
+- 460: <g>
+- 461: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000b">
+- 462: <g class="hold-pull-case">
+- 463: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
+- 464: </line>
+- 465: ~
+- 466: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
+- 467: </polyline>
+- 468: </g>
+- 469: <g class="hold-pull-main">
+- 470: <line x1="76.32" y1="61.76" x2="78.34" y2="64.45">
+- 471: </line>
+- 472: ~
+- 473: <polyline points="76.86,63.97 78.34,64.45 78.29,62.89">
+- 474: </polyline>
+- 475: </g>
+- 476: </g>
+- 477: <g class="hold-pull" pointer-events="none" data-pull-for="00000000-0000-0000-0000-00000000000c">
+- 478: <g class="hold-pull-case">
+- 479: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
+- 480: </line>
+- 481: ~
+- 482: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
+- 483: </polyline>
+- 484: </g>
+- 485: <g class="hold-pull-main">
+- 486: <line x1="35.00" y1="17.21" x2="35.00" y2="20.57">
+- 487: </line>
+- 488: ~
+- 489: <polyline points="34.11,19.29 35.00,20.57 35.89,19.29">
+- 490: </polyline>
+- 491: </g>
+- 492: </g>
+- 493: </g>
+- 494: <g class="hold-pull" pointer-events="none" data-pull-chosen="00000000-0000-0000-0000-000000000001">
+- 495: <g class="hold-pull-case">
+- 496: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
+- 497: </line>
+- 498: ~
+- 499: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
+- 500: </polyline>
+- 501: </g>
+- 502: <g class="hold-pull-main">
+- 503: <line x1="13.80" y1="24.28" x2="16.54" y2="26.22">
+- 504: </line>
+- 505: ~
+- 506: <polyline points="14.98,26.21 16.54,26.22 16.01,24.76">
+- 507: </polyline>
+- 508: </g>
+- 509: </g>
+- 510: <g>
+- 511: <g>
+- 512: <circle class="hold-pull-dot chosen" cx="12.00" cy="23.00" r="0.42" pointer-events="none">
+- 513: </circle>
+- 514: ~
+- 515: <circle data-pull-dot="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 516: <title>
+- 517: Drag to set the pull direction
+- 518: </title>
+- 519: </circle>
+- 520: </g>
+- 521: <g>
+- 522: <circle class="hold-pull-dot" cx="30.00" cy="70.00" r="0.42" pointer-events="none">
+- 523: </circle>
+- 524: ~
+- 525: <circle data-pull-dot="00000000-0000-0000-0000-000000000002" cx="30.00" cy="70.00" r="1.25" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 526: <title>
+- 527: Drag to set the pull direction
+- 528: </title>
+- 529: </circle>
+- 530: </g>
+- 531: <g>
+- 532: <circle class="hold-pull-dot" cx="45.00" cy="35.00" r="0.42" pointer-events="none">
+- 533: </circle>
+- 534: ~
+- 535: <circle data-pull-dot="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 536: <title>
+- 537: Drag to set the pull direction
+- 538: </title>
+- 539: </circle>
+- 540: </g>
+- 541: <g>
+- 542: <circle class="hold-pull-dot" cx="60.00" cy="50.00" r="0.42" pointer-events="none">
+- 543: </circle>
+- 544: ~
+- 545: <circle data-pull-dot="00000000-0000-0000-0000-000000000004" cx="60.00" cy="50.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 546: <title>
+- 547: Drag to set the pull direction
+- 548: </title>
+- 549: </circle>
+- 550: </g>
+- 551: <g>
+- 552: <circle class="hold-pull-dot" cx="80.00" cy="10.00" r="0.42" pointer-events="none">
+- 553: </circle>
+- 554: ~
+- 555: <circle data-pull-dot="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 556: <title>
+- 557: Drag to set the pull direction
+- 558: </title>
+- 559: </circle>
+- 560: </g>
+- 561: <g>
+- 562: <circle class="hold-pull-dot" cx="82.00" cy="12.00" r="0.42" pointer-events="none">
+- 563: </circle>
+- 564: ~
+- 565: <circle data-pull-dot="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 566: <title>
+- 567: Drag to set the pull direction
+- 568: </title>
+- 569: </circle>
+- 570: </g>
+- 571: <g>
+- 572: <circle class="hold-pull-dot" cx="70.00" cy="80.00" r="0.42" pointer-events="none">
+- 573: </circle>
+- 574: ~
+- 575: <circle data-pull-dot="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 576: <title>
+- 577: Drag to set the pull direction
+- 578: </title>
+- 579: </circle>
+- 580: </g>
+- 581: <g>
+- 582: <circle class="hold-pull-dot" cx="60.50" cy="50.50" r="0.42" pointer-events="none">
+- 583: </circle>
+- 584: ~
+- 585: <circle data-pull-dot="00000000-0000-0000-0000-000000000008" cx="60.50" cy="50.50" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 586: <title>
+- 587: Drag to set the pull direction
+- 588: </title>
+- 589: </circle>
+- 590: </g>
+- 591: <g>
+- 592: <circle class="hold-pull-dot" cx="90.00" cy="90.00" r="0.42" pointer-events="none">
+- 593: </circle>
+- 594: ~
+- 595: <circle data-pull-dot="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 596: <title>
+- 597: Drag to set the pull direction
+- 598: </title>
+- 599: </circle>
+- 600: </g>
+- 601: <g>
+- 602: <circle class="hold-pull-dot" cx="20.00" cy="55.00" r="0.42" pointer-events="none">
+- 603: </circle>
+- 604: ~
+- 605: <circle data-pull-dot="00000000-0000-0000-0000-00000000000a" cx="20.00" cy="55.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 606: <title>
+- 607: Drag to set the pull direction
+- 608: </title>
+- 609: </circle>
+- 610: </g>
+- 611: <g>
+- 612: <circle class="hold-pull-dot" cx="75.00" cy="60.00" r="0.42" pointer-events="none">
+- 613: </circle>
+- 614: ~
+- 615: <circle data-pull-dot="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 616: <title>
+- 617: Drag to set the pull direction
+- 618: </title>
+- 619: </circle>
+- 620: </g>
+- 621: <g>
+- 622: <circle class="hold-pull-dot" cx="35.00" cy="15.00" r="0.42" pointer-events="none">
+- 623: </circle>
+- 624: ~
+- 625: <circle data-pull-dot="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 626: <title>
+- 627: Drag to set the pull direction
+- 628: </title>
+- 629: </circle>
+- 630: </g>
+- 631: </g>
+- 632: <g class="hold-pull" data-pull-layer pointer-events="none">
+- 633: </g>
+- 634: </g>
+- 635: <g class="hold-squeeze" pointer-events="none">
+- 636: <g class="hold-squeeze-case">
+- 637: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
+- 638: </line>
+- 639: ~
+- 640: <polyline points="31.92,15.61 32.79,15.00 31.92,14.39">
+- 641: </polyline>
+- 642: <line x1="39.52" y1="15.00" x2="37.20" y2="15.00">
+- 643: </line>
+- 644: ~
+- 645: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
+- 646: </polyline>
+- 647: </g>
+- 648: <g class="hold-squeeze-main">
+- 649: <line x1="30.48" y1="15.00" x2="32.79" y2="15.00">
+- 650: </line>
+- 651: ~
+- 652: <polyline points="31.92,15.61 32.79,15.00 31.92,14.39">
+- 653: </polyline>
+- 654: <line x1="39.52" y1="15.00" x2="37.20" y2="15.00">
+- 655: </line>
+- 656: ~
+- 657: <polyline points="38.08,14.39 37.20,15.00 38.08,15.61">
+- 658: </polyline>
+- 659: </g>
+- 660: </g>
+- 661: <circle cx="12.00" cy="23.00" r="2.90" fill="none" stroke="#ffd700" stroke-width="0.30" style="pointer-events: none">
+- 662: </circle>
+## press "Colour"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 356: <button class="opt-btn " title="Colour. Wood and plastic have separate palettes, so stamping a colour the target&#x27;s material cannot wear brings the sampled material with it." on:click>
++ 356: <button class="opt-btn active" title="Colour. Wood and plastic have separate palettes, so stamping a colour the target&#x27;s material cannot wear brings the sampled material with it." on:click>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 376: Tap the hold to copy from.
++ 376:  Picked size, colour — tap holds to stamp. 
++ 378: ~
++ 379: <button class="opt-btn" title="Drop the picked properties and pick from another hold." on:click>
++ 380: Pick again
++ 381: </button>
+- 392: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
+- 393: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
+- 394: Start
+- 395: </span>
+- 396: </foreignObject>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 10: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
+- 11: 1 ?
+- 12: </span>
+- 425: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 426: </circle>
+- 427: <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
++ 422: <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 450: Save Changes (4)
++ 445: Save Changes (5)
+## press "Delete hold"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 166: <button type="button" class="tb-btn tb-tool is-active" title="Pipette &#x2014; copy properties between holds (E)" on:click>
++ 166: <button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
+- 190: <button type="button" class="tb-btn tb-tool is-danger" title="Delete hold (D)" on:click>
++ 190: <button type="button" class="tb-btn tb-tool is-active is-danger" title="Delete hold (D)" on:click>
+- 346: <div class="option-group">
+- 347: <label>
+- 348: Copy:
+- 349: </label>
+- 350: <button class="opt-btn active" title="Size" on:click>
+- 351: Size
+- 352: </button>
+- 353: <button class="opt-btn active" title="Colour. Wood and plastic have separate palettes, so stamping a colour the target&#x27;s material cannot wear brings the sampled material with it." on:click>
+- 354: Colour
+- 355: </button>
+- 356: <button class="opt-btn " title="Material" on:click>
+- 357: Material
+- 358: </button>
+- 359: <button class="opt-btn " title="Hand or foot." on:click>
+- 360: Type
+- 361: </button>
+- 362: <button class="opt-btn " title="The hand sub-type (crimp, jug, sloper &#x2026;)." on:click>
+- 363: Sub-type
+- 364: </button>
+- 365: <button class="opt-btn " title="Kickboard" on:click>
+- 366: Kickboard
+- 367: </button>
+- 368: <button class="opt-btn " title="The hold product (manufacturer and model): stamp it onto every hold of the same set." on:click>
+- 369: Product
+- 370: </button>
+- 371: </div>
+- 372: <span class="option-hint">
+- 373:  Picked size, colour — tap holds to stamp. 
++ 346: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 347: Tap a hold to delete it. Delete removes a hold from the wall when you save. Boulders using it become historic. Discard takes it back until you save.
+- 375: ~
+- 376: <button class="opt-btn" title="Drop the picked properties and pick from another hold." on:click>
+- 377: Pick again
+- 378: </button>
+- 385: <div class="photo-viewport bw-cursor-default">
++ 355: <div class="photo-viewport bw-cursor-crosshair">
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 8: 11H / 1F
++ 8: 11H / 0F
+- 363: <rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 364: </rect>
+- 415: Save Changes (5)
++ 413: Save Changes (6)
+## press "Save Changes"
+> OnBatchSave 
+  Added: 
+  Deleted: [00000000-0000-0000-0000-000000000002]
+  MarkedChanged: []
+  Rejected: False
+  ResetToCircle: []
+  Restacked: [00000000-0000-0000-0000-000000000008 00000000-0000-0000-0000-00000000000a]
+  Updated: 
+    Color="red" Generation=2 HandType=Jug Id=00000000-0000-0000-0000-000000000001 Material=PU Name="Start" PullDx=0.059916 PullDy=0.042572 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.12 Y=0.23
+    Color="white" Generation=2 Id=00000000-0000-0000-0000-000000000008 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.605 Y=0.505
+    Color="red" Generation=2 Id=00000000-0000-0000-0000-000000000009 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.9 Y=0.9
+    Color="black" Generation=2 Id=00000000-0000-0000-0000-00000000000a NeedsReview=True Radius=0.021 StackedOnHoldId=00000000-0000-0000-0000-00000000000b WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.2 Y=0.55
+    Color="wood-medium" Generation=2 Id=00000000-0000-0000-0000-00000000000b Material=Wood PullDx=0.03 PullDy=0.04 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.75 Y=0.6
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 411: <div class="batch-bar">
+- 412: <button class="batch-save" on:click>
+- 413: Save Changes (6)
+- 414: </button>
+- 415: ~
+- 416: <button class="batch-discard" on:click>
+- 417: Discard
+- 418: </button>
+- 422: </div>

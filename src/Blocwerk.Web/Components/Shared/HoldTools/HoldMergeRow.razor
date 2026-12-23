@@ -5,7 +5,7 @@
 
 @if (State.Refusal is { } refusal)
 {
-    <span class="option-hint">@refusal</span>
+    <span class="option-hint error" role="alert">@refusal</span>
     <button class="opt-btn" @onclick="OnCancel">OK</button>
 }
 else if (State.FirstId is not null && State.SecondId is null)
