@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -65,6 +66,7 @@ public sealed class View3DSessionStore(
         await db.WallVisitLinks
             .Where(l => l.Scope == WallVisitScope.View3D && l.ExpiresAt < now - Retention)
             .ExecuteDeleteAsync(ct);
+        await using var held = await LimitLock.HoldPersonAsync(db, userId, ct);
         var live = await db.WallVisitLinks.CountAsync(
             l => l.Scope == WallVisitScope.View3D && l.CreatedByUserId == userId && l.ExpiresAt > now
                  && (l.RedemptionId != null || l.RedeemBy > now),
@@ -90,6 +92,7 @@ public sealed class View3DSessionStore(
         link.TokenHash = VisitLinkTokens.Hash(token);
         db.WallVisitLinks.Add(link);
         await db.SaveChangesAsync(ct);
+        await held.CommitAsync(ct);
         logger.LogInformation("3D view link {LinkId} made for wall {WallId} by {UserId}", link.Id, wallId, userId);
         return new View3DSessionLink(link.Id, token, link.RedeemBy.Value);
     }

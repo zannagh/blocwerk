@@ -20,6 +20,7 @@ public sealed class ResetCodeAnswersTests : IDisposable
 
     public ResetCodeAnswersTests() => hashes.Hash(Arg.Any<string>()).Returns("hash");
 
+    /// <summary>The same answer and one hash every time, whether the code is live, used up, too old or not there.</summary>
     [Theory]
     [InlineData(null)]
     [InlineData(10)]
@@ -59,7 +60,11 @@ public sealed class ResetCodeAnswersTests : IDisposable
         await using var db = h.CreateContext();
         db.EmailVerificationCodes.Add(new EmailVerificationCode
         {
-            Purpose = purpose, Email = Address, CodeHash = "live", ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(minutes),
+            Purpose = purpose,
+            Email = Address,
+            CodeHash = "live",
+            CreatedUtc = DateTimeOffset.UtcNow.AddMinutes(minutes - 10),
+            ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(minutes),
         });
         await db.SaveChangesAsync();
     }
