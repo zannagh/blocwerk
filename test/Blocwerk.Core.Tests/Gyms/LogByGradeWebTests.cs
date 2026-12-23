@@ -42,8 +42,9 @@ public sealed class LogByGradeWebTests
         await using var renderer = new InteractiveHtmlRenderer(services, interactive: false);
         var html = await renderer.RenderAsync<GradePad>(new Dictionary<string, object?>());
 
+        // Which of the two shows is a matter of time: not-ready-until-live.spec.mjs.
+        Assert.Contains(">Which grade did you climb?</span>", html);
         Assert.Contains(">Connecting", html);
-        Assert.DoesNotContain("Which grade did you climb?", html);
         Assert.Equal(html.Split("<button").Length, html.Split(" disabled").Length);
     }
 
