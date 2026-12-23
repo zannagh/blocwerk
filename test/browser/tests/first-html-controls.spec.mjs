@@ -3,7 +3,7 @@
 // none: it says "Loading..." until it is live.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { registerKiosk } from '../harness/kiosk.mjs';
-import { openFirstHtml } from '../harness/going-live.mjs';
+import { openFirstHtml, holdAt } from '../harness/going-live.mjs';
 
 // Who answers before the page is live. Add to this only what works there, with a test that says so.
 const ANSWERED = [
@@ -28,8 +28,8 @@ const pages = {
     erin: ({ social }) => [boulder(social.wallId, social.live), boulder(social.wallId, social.draft), boulder(social.wallId, social.archived)],
     carol: ({ walls }) => ['/activity', boulder(walls.alpha.id, walls.alpha.boulder)],
     noor: ({ walls }) => [boulder(walls.compare.id, '0b1d0000-0000-4000-8000-00000000f402')],
-    hugo: world => ['/activity', inGym(world, `sections/${world.gym.sections.Slab}`), inGym(world, `sections/${world.gym.sections.Slab}?archive=true`),
-        inGym(world, `boulders/${world.gym.boulders.fresh}`), inGym(world, `boulders/${world.gym.boulders.climbed}`)],
+    hugo: world => ['/activity', `/gyms/${world.gym.id}`, inGym(world, `sections/${world.gym.sections.Slab}`), inGym(world, `sections/${world.gym.sections.Slab}?archive=true`),
+        inGym(world, `boulders/${world.gym.boulders.fresh}`), inGym(world, `boulders/${world.gym.boulders.fresh}/edit`), inGym(world, `boulders/${world.gym.boulders.climbed}`)],
     finn: world => [inGym(world, `sections/${world.gym.sections.Slab}`), inGym(world, `boulders/${world.gym.boulders.climbed}`)],
 };
 
@@ -59,13 +59,6 @@ test('every control of the first HTML is answered or off (share link)', async ({
     const { id, boulder: shown } = world.walls.alpha;
     await expectAnswered(page, [`${boulder(id, shown)}/shared/${world.shareToken}`]);
 });
-
-// Every running animation of what is off, held at `ms` after it began.
-const holdAt = (page, ms) => page.evaluate(at => document.getAnimations().filter(a => a.animationName === 'off-dims').map(a => {
-    a.pause();
-    a.currentTime = at;
-    return a;
-}).length, ms);
 
 // What differs between a control's look while it is off and its look once it is on, for all that only wait for the page.
 const lookDiffers = page => page.evaluate(() => {

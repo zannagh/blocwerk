@@ -1,12 +1,23 @@
 @* All grades of one scale to tap, with the switch between the scales. Whoever shows it keeps what is picked. *@
 <div class="grade-pad-head">
-    <span class="grade-pad-title">@Title</span>
+    @if (RendererInfo.IsInteractive)
+    {
+        <span class="grade-pad-title">@Title</span>
+    }
+    else
+    {
+        @* Both in one place, so nothing moves: the title first, "Connecting…" when the page is not live after half a second. *@
+        <span class="grade-pad-title waits">
+            <span class="grade-pad-ready">@Title</span>
+            <span class="grade-pad-connecting">Connecting…</span>
+        </span>
+    }
     <div class="grade-pad-scale" role="group" aria-label="Grade scale">
         <button type="button" class="@(PreferFont ? "active" : null)" aria-pressed="@(PreferFont ? "true" : "false")" disabled="@Busy" @onclick="() => OnScale.InvokeAsync(true)">Font</button>
         <button type="button" class="@(PreferFont ? null : "active")" aria-pressed="@(PreferFont ? "false" : "true")" disabled="@Busy" @onclick="() => OnScale.InvokeAsync(false)">V</button>
     </div>
 </div>
-<div class="grade-pad-grid">
+<div class="grade-pad-grid" role="group" aria-label="@(RendererInfo.IsInteractive ? "Grades" : "Connecting…")">
     @foreach (var grade in PreferFont ? GradeScale.FontGrades : GradeScale.VGrades)
     {
         <button type="button" class="grade-pad-grade @(grade == Picked ? "picked" : null)" aria-pressed="@(grade == Picked ? "true" : "false")"

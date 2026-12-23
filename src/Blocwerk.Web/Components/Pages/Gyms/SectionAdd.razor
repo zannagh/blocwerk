@@ -2,7 +2,9 @@
 @using Blocwerk.Core.Gyms
 @if (!open)
 {
-    <button type="button" class="btn-secondary section-add" disabled="@Off" @onclick="() => open = true">@(First && closed.Count == 0 ? "Add your first section" : "Add a section")</button>
+    <UntilLive>
+        <button type="button" class="btn-secondary section-add" disabled="@busy" @onclick="() => open = true">@(First && closed.Count == 0 ? "Add your first section" : "Add a section")</button>
+    </UntilLive>
 }
 else
 {
@@ -16,8 +18,8 @@ else
             <p class="field-error" role="alert">@Error</p>
         }
         <div class="staged-actions">
-            <button type="submit" class="btn-primary" disabled="@(Off || string.IsNullOrWhiteSpace(Name))">Add</button>
-            <button type="button" class="btn-secondary" disabled="@Off" @onclick="Close">Cancel</button>
+            <button type="submit" class="btn-primary" disabled="@(busy || string.IsNullOrWhiteSpace(Name))">Add</button>
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="Close">Cancel</button>
         </div>
     </form>
 }
