@@ -21,21 +21,30 @@ public partial class MultiPanelViewer
     // Names this viewer to panel-compare.js: its element is already gone from the page when it is disposed.
     private readonly string compareKey = Guid.NewGuid().ToString("N");
 
+    private bool comparing;
+
     private async Task SyncCompareAsync()
     {
-        if (Compare is not null)
+        if (Compare is null)
         {
+            // The boulder was reviewed while the page is open: there is no line any more.
+            await DisposeCompareAsync();
+        }
+        else
+        {
+            comparing = true;
             await JS.InvokeVoidAsync("bwPanelCompare.sync", _viewportRef, compareKey);
         }
     }
 
     private async Task DisposeCompareAsync()
     {
-        if (Compare is null)
+        if (!comparing)
         {
             return;
         }
 
+        comparing = false;
         try
         {
             await JS.InvokeVoidAsync("bwPanelCompare.dispose", compareKey);

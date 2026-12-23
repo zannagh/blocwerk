@@ -23,30 +23,25 @@ public partial class BoulderDetail
         ? $"--photo-aspect:{aspect.ToString("0.#####", CultureInfo.InvariantCulture)}"
         : null;
 
-    private async Task LoadPhotoShapeAsync()
+    // start: the panel the viewer opens on. Somebody with a share link is given no panels and sees the wall's one photo.
+    private async Task<double?> ReadPhotoShapeAsync(WallPanelInfo? start, bool historic)
     {
-        _photoAspect = null;
-
-        // The panel the viewer opens on. Somebody with a share link is given no panels and sees the wall's one photo.
         // The old single photo of an earlier generation is not in a panel or wall row.
-        var start = _livePanels.FirstOrDefault(p => p.Col == _startPanelCol && p.Row == _startPanelRow) ?? _livePanels.FirstOrDefault();
-        if (_boulder is null || (start is null && _showHistoric))
+        if (_boulder is null || (start is null && historic))
         {
-            return;
+            return null;
         }
 
         try
         {
             var shapes = GuestPage?.PhotoAspects ?? await PhotoShapes.AspectsAsync(WallId, start is null ? [] : [start.Id]);
-            if (shapes.TryGetValue(start?.Id ?? WallId, out var aspect))
-            {
-                _photoAspect = start is null ? aspect * FrameAspect : aspect;
-            }
+            return !shapes.TryGetValue(start?.Id ?? WallId, out var aspect) ? null : start is null ? aspect * FrameAspect : aspect;
         }
         catch (Exception ex)
         {
             // The box is then sized by the script alone.
             Logger.LogWarning(ex, "Could not read the photo shape of wall {WallId}", WallId);
+            return null;
         }
     }
 

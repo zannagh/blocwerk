@@ -350,8 +350,23 @@ else
         _swapping = true;
         try
         {
-            var holds = await FetchHoldsAsync(target);
-            await PreloadPhotoAsync(target);
+            List<PanelHold> holds;
+            int version;
+            do
+            {
+                // Read anew when the panels were loaded again meanwhile: the target may be another row by then, or gone.
+                version = OverlayVersion;
+                target = LivePanels.FirstOrDefault(p => p.Col == col && p.Row == row);
+                if (target is null)
+                {
+                    return;
+                }
+
+                holds = await FetchHoldsAsync(target);
+                await PreloadPhotoAsync(target);
+            }
+            while (version != OverlayVersion);
+
             _panel = target;
             UseHolds(target, holds);
         }
