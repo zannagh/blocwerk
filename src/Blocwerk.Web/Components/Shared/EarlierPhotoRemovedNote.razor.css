@@ -1,0 +1,4 @@
+.earlier-photo-note {
+    margin: 8px 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--info-bg); color: var(--info-text);
+    font-size: 0.85rem; line-height: 1.45;
+}
