@@ -1858,19 +1858,7 @@
     private void TakeSnapshot()
     {
         if (_snapshotHolds != null) return;
-        _snapshotHolds = Holds.Select(h => new Hold
-        {
-            Id = h.Id, WallId = h.WallId, X = h.X, Y = h.Y, Radius = h.Radius,
-            Color = h.Color, Material = h.Material, Category = h.Category, HandType = h.HandType, IsOnKickboard = h.IsOnKickboard,
-            IsAutoDetected = h.IsAutoDetected, Confidence = h.Confidence, Generation = h.Generation,
-            Name = h.Name, StackedOnHoldId = h.StackedOnHoldId, PullDx = h.PullDx, PullDy = h.PullDy, SqueezeDx = h.SqueezeDx, SqueezeDy = h.SqueezeDy, HoldProductId = h.HoldProductId,
-            ShapePoints = h.ShapePoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
-            ShapeControlPoints = h.ShapeControlPoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
-            ShapeHoles = ShapePoint.CloneRings(h.ShapeHoles),
-            WidthMm = h.WidthMm, HeightMm = h.HeightMm, AreaMm2 = h.AreaMm2, FacetId = h.FacetId,
-            PlaneAMm = h.PlaneAMm, PlaneBMm = h.PlaneBMm, FingerprintJson = h.FingerprintJson,
-            OutlineSource = h.OutlineSource, OutlineConfidence = h.OutlineConfidence, MetricSource = h.MetricSource,
-        }).ToList();
+        _snapshotHolds = Holds.Select(h => h.Clone()).ToList();
     }
 
     private void TrackUpdate(Hold hold)
