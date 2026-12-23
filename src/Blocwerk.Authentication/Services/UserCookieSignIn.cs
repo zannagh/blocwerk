@@ -21,7 +21,7 @@ namespace Blocwerk.Authentication.Services;
 public static class UserCookieSignIn
 {
     /// <summary>
-    /// Set once any sign-in on this device succeeds. A later logged-OUT visit to "/" reads it and
+    /// Set by a sign-in with "Keep me signed in" ticked, and by no other. A later logged-OUT visit to "/" reads it and
     /// jumps straight to /account/login (skipping the Get Started landing) instead of re-onboarding.
     /// </summary>
     public const string ReturningVisitorCookie = "blocwerk-returning";
@@ -63,8 +63,8 @@ public static class UserCookieSignIn
     }
 
     /// <summary>
-    /// Signs <paramref name="user"/> in with the cookie scheme and marks the device as a returning
-    /// visitor, exactly as every interactive sign-in does.
+    /// Signs <paramref name="user"/> in with the cookie scheme and remembers on the device that somebody did, if they
+    /// asked to stay signed in (<see cref="RememberVisitor"/>).
     /// </summary>
     public static Task SignInAsync(HttpContext http, User user, bool isPersistent)
     {
@@ -78,12 +78,30 @@ public static class UserCookieSignIn
     public static async Task SignInAsync(HttpContext http, User user, AuthenticationProperties properties)
     {
         await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, BuildPrincipal(user), properties);
-        AppendReturningVisitorCookie(http);
+        RememberVisitor(http, properties.IsPersistent);
     }
 
-    /// <summary>Marks this device as a returning visitor (a best-effort UX cookie, no identity).</summary>
-    public static void AppendReturningVisitorCookie(HttpContext http)
+    /// <summary>
+    /// Remembers on this device that somebody signed in here (a best-effort UX cookie, no identity), only when they ticked
+    /// "Keep me signed in"; without the tick it forgets an earlier one.
+    /// </summary>
+    /// <param name="http">The request that signs in.</param>
+    /// <param name="keepSignedIn">Whether the box was ticked.</param>
+    public static void RememberVisitor(HttpContext http, bool keepSignedIn)
     {
+        // Earlier versions counted the sign-ins with each provider here.
+        http.Response.Cookies.Delete("bw_method_counts");
+        if (!keepSignedIn)
+        {
+            // A remembered provider signs in again by itself, with no box to tick: the earlier choice stands.
+            if (!http.Request.Cookies.ContainsKey(BrowserSessionValidator.RememberedMethodCookie))
+            {
+                http.Response.Cookies.Delete(ReturningVisitorCookie);
+            }
+
+            return;
+        }
+
         http.Response.Cookies.Append(ReturningVisitorCookie, "1", new CookieOptions
         {
             Secure = http.Request.IsHttps,

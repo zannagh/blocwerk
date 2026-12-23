@@ -10,8 +10,8 @@ namespace Blocwerk.Authentication.Controllers;
 public partial class AccountController
 {
     /// <summary>
-    /// The provider buttons on <c>/oauth-select</c>: a form POST with an antiforgery token, carrying the "remember my
-    /// sign-in method" choice. A single server round trip that redirects to the provider, with no Blazor circuit.
+    /// The provider buttons on <c>/oauth-select</c>: a form POST with an antiforgery token, carrying the "Keep me
+    /// signed in" choice: with it the provider is remembered too. A single server round trip that redirects to the provider, with no Blazor circuit.
     /// </summary>
     /// <remarks>
     /// The choice lives here, behind antiforgery, because it changes what a later visit to <c>/account/login</c> does
@@ -23,7 +23,6 @@ public partial class AccountController
     public IActionResult ExternalLoginPost(
         [FromForm] string provider,
         [FromForm] string? returnUrl = null,
-        [FromForm] string? remember = null,
         [FromForm] bool keepSignedIn = false)
     {
         if (GetProviderAuthConfig(provider) is null)
@@ -31,8 +30,7 @@ public partial class AccountController
             return Redirect("/oauth-select");
         }
 
-        // A form opened before deployment consented only to remembering the method.
-        if (keepSignedIn || remember is "1" or "true")
+        if (keepSignedIn)
         {
             Response.Cookies.Append(RememberedMethodCookie, provider, RememberedMethodCookieOptions());
         }
@@ -46,8 +44,7 @@ public partial class AccountController
 
     /// <summary>
     /// The silent re-auth path: <c>/account/login</c> redirects here for a remembered provider. It leaves the
-    /// remembered choice as it is, whatever the query says, and never lets the sign-in it starts count towards
-    /// remembering a provider: a navigation from a third-party page can reach this.
+    /// remembered choice as it is, whatever the query says: a navigation from a third-party page can reach this.
     /// </summary>
     [HttpGet("/account/external")]
     [AllowAnonymous]
