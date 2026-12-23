@@ -34,6 +34,9 @@ internal sealed partial class TestBrowser : IDisposable
     public string? Cookie(string name) =>
         jar.GetAllCookies().FirstOrDefault(c => c.Name == name && !c.Expired)?.Value;
 
+    /// <summary>Gives this browser a cookie of the server's.</summary>
+    public void SetCookie(string name, string value) => jar.Add(Origin, new Cookie(name, value, "/"));
+
     /// <summary>When the cookie <paramref name="name"/> runs out; the smallest time for one that goes with the browser.</summary>
     public DateTime CookieExpires(string name) => jar.GetAllCookies().Single(c => c.Name == name && !c.Expired).Expires;
 
