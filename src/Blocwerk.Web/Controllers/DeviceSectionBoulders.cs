@@ -1,0 +1,24 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
+
+namespace Blocwerk.Web.Controllers;
+
+/// <summary>A section of a gym with its boulders as the companion app reads it: those there now, or those that stood there before.</summary>
+/// <param name="Id">The section.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="IsClosed">Whether the section is closed: still read, but nothing new is added.</param>
+/// <param name="HasArchive">Whether anything stood there before that the caller may see.</param>
+/// <param name="Boulders">The boulders, the latest set first and those without a day last.</param>
+public sealed record DeviceSectionBoulders(Guid Id, string Name, bool IsClosed, bool HasArchive, IReadOnlyList<DeviceSectionBoulder> Boulders)
+{
+    /// <summary>The app's shape of <paramref name="section"/>.</summary>
+    public static DeviceSectionBoulders From(SectionBoulderList section) => new(
+        section.SectionId,
+        section.Name,
+        section.IsArchived,
+        section.HasArchive,
+        section.Boulders.Select(b => DeviceSectionBoulder.From(b, section.Mine.TryGetValue(b.Id, out var best) ? best : (AttemptType?)null)).ToList());
+}

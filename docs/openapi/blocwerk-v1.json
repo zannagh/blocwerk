@@ -8415,6 +8415,77 @@
         ]
       }
     },
+    "/api/v1/gyms/{gymId}/sections": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The gym's open sections, by name; none is an empty list.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A section and the boulders there now, or with `?archived=true` those that stood there before. A closed section answers too.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      }
+    },
     "/api/v1/gyms/{gymId}/sessions": {
       "post": {
         "parameters": [
@@ -22626,6 +22697,9 @@
     },
     {
       "name": "DeviceGyms"
+    },
+    {
+      "name": "DeviceGymSections"
     },
     {
       "name": "DeviceHoldLinks"
