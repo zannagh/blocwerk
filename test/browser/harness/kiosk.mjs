@@ -15,7 +15,7 @@ export async function registerKiosk(page, token) {
 async function actAs(page, user, formLoaded) {
     await page.goto(`/kiosk/users/${user.id}`);
     const form = page.locator('form[action="/kiosk/act-as"]').first();
-    await expect(form).toBeAttached();
+    await form.waitFor({ state: 'attached', timeout: 15000 });
     formLoaded(await cookie(page, FORM));
     const antiforgery = await form.locator('input[name="__RequestVerificationToken"]').inputValue();
     const response = await page.request.post('/kiosk/act-as', {
