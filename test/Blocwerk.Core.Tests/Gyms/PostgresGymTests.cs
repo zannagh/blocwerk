@@ -43,10 +43,6 @@ public sealed class PostgresGymTests
     }
 
     [PostgresFact]
-    public async Task TheGymsSomebodyClimbedIn_ComeFromEachKindOfClimb() =>
-        await GymsClimbedInTests.EachKindAsync(new WallTestHarness(PostgresTestDatabase.Create()));
-
-    [PostgresFact]
     public async Task ASectionWithoutAGym_IsRefused() =>
         await GymSectionServiceTests.WithoutGymAsync(new WallTestHarness(PostgresTestDatabase.Create()));
 
@@ -94,4 +90,8 @@ public sealed class PostgresGymTests
         Assert.Equal(ben.Id, await db.Gyms.Where(g => g.Id == gymId).Select(g => g.OwnerId).SingleAsync());
         Assert.Contains((ben.Id, GymRole.Admin), await GymKit.RolesAsync(h, gymId));
     }
+
+    [PostgresFact]
+    public async Task TheGymsSomebodyClimbedIn_ComeFromEachKindOfClimb() =>
+        await GymsClimbedInTests.EachKindAsync(new WallTestHarness(PostgresTestDatabase.Create()));
 }
