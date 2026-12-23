@@ -15,7 +15,7 @@ internal static class MeMappings
             session.EndedAt,
             session.Wall?.Name,
             session.Project is { } project
-                ? new SessionProjectResponse(project.BoulderId, project.WallId, project.Name, project.Grade)
+                ? new SessionProjectResponse(project.BoulderId, project.WallId, project.Name, project.Grade, project.LapGrades)
                 : null,
             session.ClosesAt,
             session.GymId,

@@ -1,4 +1,4 @@
-@* The runner overview (IGpuRunnerOverviewService): state, walls, current job, failures; revoke and share where allowed. *@
+@* The runner overview (IGpuRunnerOverviewService): state, walls, current job, failures; revoke, share and remove where allowed. *@
 @using Blocwerk.Core.Jobs
 @using Blocwerk.Core.Runners
 
@@ -48,7 +48,7 @@
                     {
                         <div class="runner-error">@Failures(runner.Failures)</div>
                     }
-                    @if (Runners.CanChangeRunners && (runner.CanRevoke || runner.CanShare))
+                    @if (Runners.CanChangeRunners && (runner.CanRevoke || runner.CanShare || CanRemove(runner)))
                     {
                         <div class="runner-actions">
                             @if (runner.CanShare)
@@ -63,10 +63,40 @@
                                     @(confirmRevoke == runner.Id ? "Really revoke?" : "Revoke")
                                 </button>
                             }
+                            @if (CanRemove(runner))
+                            {
+                                <button type="button" class="apikey-btn danger" disabled="@busy" @onclick="() => RemoveAsync(runner)">
+                                    @(confirmRemove == runner.Id ? "Really remove?" : "Remove")
+                                </button>
+                            }
                         </div>
+                        @if (confirmRemove == runner.Id)
+                        {
+                            <p class="hint runner-question">Its name and its failures stay readable below, under Removed runners.</p>
+                        }
                     }
                 </li>
             }
         </ul>
+    }
+
+    @if (overview is { Removed.Count: > 0 })
+    {
+        <details class="runner-removed">
+            <summary>Removed runners (@overview.Removed.Count)</summary>
+            <ul class="runner-list">
+                @foreach (var runner in overview.Removed)
+                {
+                    <li @key="runner.Id" class="runner">
+                        <div class="runner-name">@runner.Name</div>
+                        <div class="runner-meta hint">owned by @runner.OwnerName · removed @Day(runner.RemovedAt)</div>
+                        @if (runner.Failures.Count > 0)
+                        {
+                            <div class="runner-error">@Failures(runner.Failures)</div>
+                        }
+                    </li>
+                }
+            </ul>
+        </details>
     }
 </div>

@@ -44,6 +44,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
 /// <item><b>large</b>: Wes's wall of 800 holds, the only one with the new wall editor (<see cref="SeedLargeWall"/>).</item>
+/// <item><b>Runner shed</b>: Rudi's wall without photos, whose training failed on one of his 3D runners (<see cref="SeedRunners"/>).</item>
 /// </list>
 /// Besides the walls there is Hugo's gym with its sections, where Finn climbs (<see cref="SeedGym"/>).
 /// </summary>
@@ -211,6 +212,8 @@ internal sealed class SeedWalls
         var wes = AddUser("wes@browser.test", "Wes");
         var large = AddWall("Large", wes, panels: 1, seed: 180);
         SeedLargeWall.Add(db, large.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == large.Wall.Id));
+        var rudi = AddUser("rudi@browser.test", "Rudi");
+        SeedRunners.Add(db, AddWall("Runner shed", rudi, panels: 0, seed: 0).Wall, rudi.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(

@@ -53,9 +53,20 @@ public static class GpuRunnerOverviewComposer
         IReadOnlyList<GpuRunnerFailedJob> failed,
         DateTimeOffset onlineSince) =>
         runners
+            .Where(r => r.Runner.RemovedAt is null)
             .Select(r => Row(viewer, r, Held(held, r.Runner.Id), progress, Failures(viewer, r.Runner, failed), onlineSince))
             .OrderBy(r => Rank(r.State))
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    /// <summary>The removed runners, for a site admin only, the latest removal first.</summary>
+    public static List<GpuRunnerRemoved> Removed(
+        GpuRunnerViewer viewer, IEnumerable<GpuRunnerOverviewInput> runners, IReadOnlyList<GpuRunnerFailedJob> failed) =>
+        runners
+            .Where(r => viewer.IsAppAdmin && r.Runner.RemovedAt is not null)
+            .OrderByDescending(r => r.Runner.RemovedAt)
+            .Select(r => new GpuRunnerRemoved(
+                r.Runner.Id, r.Runner.Name, r.OwnerName, r.Runner.RemovedAt!.Value, Failures(viewer, r.Runner, failed)))
             .ToList();
 
     /// <summary>The job a runner holds; should it hold several (a race), the running one, then the newest claim.</summary>

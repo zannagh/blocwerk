@@ -1,5 +1,5 @@
 // The new wall editor's dark layer on Wes's Large wall (800 holds): with a highlight everything but the highlighted holds
-// goes dark, in overlaps and holes too, it follows zoom, pan and a dragged hold, and a wall without the switch has none.
+// goes dark, in overlaps and holes too, it follows zoom, pan, a photo pulled down and a dragged hold, and a wall without the switch has none.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
@@ -79,6 +79,37 @@ test('a highlight darkens everything but its holds, at every zoom', async ({ pag
 
     await canvas(page).evaluate(c => c.removeAttribute('data-highlight'));
     await expect(canvas(page)).toBeHidden();
+});
+
+test('it stays on the photo that is pulled down, and the marks keep their size', async ({ page, world }) => {
+    await openEditor(page, world.users.wes, world.walls.large);
+    const holds = await holdsOf(page);
+    await highlight(page, 'changed');
+    await zoomTo(page, holds.upper, 4);
+    const view = page.locator('.editing .photo-viewport');
+    /** Where the photo's top is in its box, 0 to 1, and how far the dark layer's top is from it, px. */
+    const places = () => view.evaluate(v => {
+        const [box, photo, dark] = [v, v.firstElementChild, v.querySelector('.wall-dark')].map(e => e.getBoundingClientRect());
+        return { top: (photo.top - box.top) / box.height, off: Math.abs(dark.top - photo.top) };
+    });
+    const acts = [
+        [v => v._bwModel.panBy(0, 100000), 4],      // pulled down as far as it goes
+        [v => v._bwModel.zoomBy(1.5), 6],
+        [v => v._bwModel.panBy(0, -40), 6],
+    ];
+    for (const [act, zoom] of acts) {
+        await view.evaluate(act);
+        await expect(async () => {
+            const { top, off } = await places();
+            expect(top, 'the photo is pulled down').toBeGreaterThan(0.1);
+            expect(off, 'the dark begins where the photo does').toBeLessThan(2);
+            const lit = (await darkness(page, holds.changed.filter(id => id !== holds.pocket))).filter(d => d !== null);
+            expect(new Set(lit)).toEqual(new Set([0]));
+            const others = (await darkness(page, holds.others)).filter(d => d !== null);
+            expect(others.filter(d => d === DARK).length / others.length).toBeGreaterThan(0.9);
+            expect(await view.evaluate(v => v.firstElementChild.style.getPropertyValue('--mark-zoom'))).toBe(String(zoom));
+        }).toPass({ timeout: 5000 });
+    }
 });
 
 test('the hole follows a hold while it is dragged, before the server knows', async ({ page, world }) => {

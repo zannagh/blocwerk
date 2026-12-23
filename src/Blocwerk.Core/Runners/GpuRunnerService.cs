@@ -90,6 +90,31 @@ public sealed partial class GpuRunnerService(
         await recognition.ReleaseRunnerAsync(runnerId, CancellationToken.None);
     }
 
+    public async Task RemoveAsync(Guid runnerId)
+    {
+        ApiKeySessionGuard.EnsureNotApiKeySession(apiKeySession);
+        var user = await currentUserService.GetCurrentUserAsync();
+        await using var db = await dbContextFactory.CreateDbContextAsync();
+        db.CurrentUserId = user.Id;
+        KioskGuard.EnsureNotKiosk(kioskContext, db, AdminAction);
+        await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, CancellationToken.None);
+        var runner = await db.GpuRunners.FirstOrDefaultAsync(r => r.Id == runnerId && r.Scope == RunnerScope.Owned)
+                     ?? throw new UserFacingException("Runner not found");
+        if (runner.RemovedAt is not null)
+        {
+            return;
+        }
+
+        if (runner.RevokedAt is null)
+        {
+            throw new UserFacingException("Revoke the runner first.");
+        }
+
+        runner.RemovedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync();
+        logger.LogInformation("3D runner {RunnerId} ({Name}) removed by {UserId}", runner.Id, runner.Name, user.Id);
+    }
+
     public async Task<IReadOnlyList<GpuRunnerWallChoice>> GetWallChoicesAsync(Guid runnerId)
     {
         var (db, userId, runner) = await OpenRunnerAsync(runnerId, allowAppAdmin: false);

@@ -15,6 +15,7 @@ const FILES = {
     '/css/components.css': 'Blocwerk.Web/wwwroot/css/components.css',
     '/css/scan-zoom.css': 'Blocwerk.Web/wwwroot/css/scan-zoom.css',
     '/css/hold-tap.css': 'Blocwerk.Shared.Ui/wwwroot/css/hold-tap.css',
+    '/js/photo-lens.js': 'Blocwerk.Web/wwwroot/js/photo-lens.js',
     '/js/viewport-gestures.js': 'Blocwerk.Web/wwwroot/js/viewport-gestures.js',
     '/js/viewport.js': 'Blocwerk.Web/wwwroot/js/viewport.js',
     '/js/scan-zoom.js': 'Blocwerk.Web/wwwroot/js/scan-zoom.js',
