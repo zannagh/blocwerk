@@ -1,3 +1,6 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
 namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>What a saved training session says about its sets. Its time and repetitions are totals over all of them.</summary>

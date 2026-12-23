@@ -43,6 +43,14 @@ test('a reload between two sets loses none, and keeps the edge and weight', asyn
     await expect(button(page, 'Start')).toBeEnabled();
     await expect(chips(page)).toHaveCount(0);
     await expect(edge(page)).toHaveText('20');
+
+    // The day under Activity says the time as the total of both sets.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/activity');
+    await page.locator('button.grid-cell:not(.intensity-0)').last().click();
+    const row = page.locator('.day-summary .summary-row').filter({ hasText: '18 mm edge' }).first();
+    await expect(row).toContainText(/2 sets, \d+ s in all \+2[.,]5 kg/);
+    await pictures(page, 390)('hangboard-day');
 });
 
 test('Discard asks, and then deletes the saved sets', async ({ page, world }) => {

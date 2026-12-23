@@ -85,7 +85,7 @@
                         <span class="summary-name">@h.EdgeSizeMm mm edge</span>
                         <span class="summary-meta">
                             @TrainingText.Hangs(h.Sets, h.Duration)
-                            @if (h.AdditionalWeightKg > 0) { <text>+@h.AdditionalWeightKg kg</text> }
+                            @if (h.AdditionalWeightKg > 0) { @($" +{h.AdditionalWeightKg} kg") }
                         </span>
                     </div>
                 }
