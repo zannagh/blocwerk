@@ -14,20 +14,27 @@ function workerReady(page, ms) {
     ]), ms);
 }
 
-// What a page of WebKit's reports when the networking process has crashed.
-const CRASH_SIGN = /internal error|Indexed Database|database connection is closing|service worker registration failed/i;
+// What a page of WebKit's reports when the networking process has crashed, and nothing else makes it say.
+const CRASH_SIGN = /internal error/i;
 
-// Per page: whether its console showed such a sign, and the last reload by its guard that was reported.
+// What often comes with a crash, but also without one: a page left while its storage is busy says that the connection is
+// closing. Good enough for the wording of a log line, not for doing a step again.
+const CRASH_HINT = /internal error|Indexed Database|database connection is closing|service worker registration failed/i;
+
+// Per page: whether its console showed a sign or a hint, and the last reload by its guard that was reported.
 const seen = new WeakMap();
 
-/** Notes the signs of a crash of WebKit in the page's console, for `guardDecided` and `actAsAt` (kiosk.mjs). */
+/** Notes the signs of a crash of WebKit in the page's console: for `actAsAt` (kiosk.mjs), and the hints for `guardDecided`. */
 export function watchForCrash(page) {
-    const notes = { crashed: false, reload: null };
+    const notes = { crashed: false, hinted: false, reload: null };
     seen.set(page, notes);
-    page.on('console', message => { notes.crashed ||= CRASH_SIGN.test(message.text()); });
+    page.on('console', message => {
+        notes.crashed ||= CRASH_SIGN.test(message.text());
+        notes.hinted ||= CRASH_HINT.test(message.text());
+    });
 }
 
-/** Whether the page has shown a sign of a crash of WebKit so far; a new try of a test has a new page. */
+/** Whether the page has shown a sure sign of a crash of WebKit so far; a new try of a test has a new page. */
 export const crashSeen = page => seen.get(page)?.crashed === true;
 
 /**
@@ -57,7 +64,7 @@ async function guardDecided(page) {
     const notes = seen.get(page);
     if (reload && notes && reload !== notes.reload) {
         notes.reload = reload;
-        console.log(`[guard reload] ${notes.crashed ? 'after a crash of WebKit' : 'no crash sign'}: ${page.url()}`);
+        console.log(`[guard reload] ${notes.hinted ? 'after a crash of WebKit' : 'no crash sign'}: ${page.url()}`);
     }
 }
 
