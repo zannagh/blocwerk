@@ -25,7 +25,7 @@ else
 {
     <div class="panel-viewer @(_heatOn && _showCounts ? "heat-counts" : null)">
         @* Zoom geometry is owned by JS via `--zoom` (wwwroot/js/viewport.js). *@
-        <div class="photo-viewport photo-section" @ref="_viewportRef">
+        <div class="photo-viewport photo-section" @ref="_viewportRef" data-bw-panel="@($"{_panel.Col},{_panel.Row}")">
             @* data-lens-overlay (boulder detail only) makes the long-press magnifier bake the
                marked-hold overlay into the lens; omitted in the wall view. *@
             <div class="photo-editor" data-lens-overlay="@(LensOverlay ? "true" : null)">
@@ -301,7 +301,6 @@ else
     private List<HoldsDocumentHold> overlayHolds = [];
     private Guid? _fitBoxForPanelId;
     private Guid? _prefetchedForPanelId;
-    private bool _recenterPending;
 
     // Guards against a second step landing mid-swap (a fast double-tap on a chevron, or a swipe
     // arriving while the previous one is still fetching), which would interleave two commits.
@@ -382,7 +381,6 @@ else
             _swapping = false;
         }
 
-        _recenterPending = true;
         StateHasChanged();
     }
 
@@ -537,14 +535,6 @@ else
             await PaintHeatAsync();
             await SyncCompareAsync();
             await SyncHoldTapAsync();
-
-            if (_recenterPending)
-            {
-                _recenterPending = false;
-                // Reset to fit and re-centre after a panel swap (the .photo-editor node is reused,
-                // so its zoom would otherwise carry over from the previous panel).
-                await JS.InvokeVoidAsync("bwViewport.centerOn", _viewportRef, 0.5, 0.5, 1.0);
-            }
         }
         catch (JSException)
         {
