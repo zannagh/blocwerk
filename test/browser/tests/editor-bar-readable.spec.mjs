@@ -10,6 +10,10 @@ const LEAST = 3;
 // An error has to be read, so it gets what WCAG asks.
 const LEAST_ERROR = 4.5;
 
+// One hold of the busy wall by its place (SeedBusyWall: row 1, column 7), as the holds' order differs from one database to the
+// next, and the marks of holds without a colour carry data-hold too, but take no click.
+const PICKED = '[data-hold][cx="76.50"][cy="22.20"]';
+
 /** The bar's texts whose contrast to what is behind them is below `least`, as "text (contrast)"; `which` picks some of them. */
 const unreadable = (page, least, which = '*') => page.locator('.bw-toolbar').evaluate((bar, { limit, only }) => {
     const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -59,7 +63,7 @@ for (const colorScheme of ['light', 'dark']) {
         const select = page.getByTitle('Select / Move (M)');
         await select.click();
         await expect(select).toHaveClass(/is-active/);
-        await page.locator('.editing [data-hold]').nth(24).click();
+        await page.locator(`.editing ${PICKED}`).click();
         const product = page.locator('.hold-product-picker');
         await expect(product).toBeVisible();
         expect(await unreadable(page, LEAST), 'a hold is picked').toEqual([]);
@@ -70,7 +74,7 @@ for (const colorScheme of ['light', 'dark']) {
         // A product without a name is refused, with an error on the bar.
         await product.getByRole('button', { name: 'OK' }).click();
         await expect(product.getByRole('alert')).toBeVisible();
-        expect(await unreadable(page, LEAST_ERROR, '.option-hint.error'), 'an error').toEqual([]);
+        expect(await unreadable(page, LEAST_ERROR, '.hold-product-picker [role="alert"]'), 'an error').toEqual([]);
 
         // The product's own row, with the only file field on the bar. Never saved: the hold's edit is discarded.
         await product.getByLabel('Manufacturer').fill('Bar Holds');
