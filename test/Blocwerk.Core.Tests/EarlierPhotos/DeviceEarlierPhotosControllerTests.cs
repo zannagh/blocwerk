@@ -23,10 +23,10 @@ public sealed class DeviceEarlierPhotosControllerTests
         Assert.Equal(("panel", k.OldPanel, EarlierPhotoKit.Hex(k.Shown), 3), (photo.Kind, photo.Id, photo.Sha, photo.ReplacedBy));
         Assert.Null(photo.RemovedAt);
 
-        for (var i = 0; i < 2; i++)
+        foreach (var stays in new bool?[] { false, null })
         {
             var answer = Assert.IsType<OkObjectResult>(await Controller(k).Remove(k.H.WallId, photo.Kind, photo.Id, default));
-            Assert.False(Assert.IsType<EarlierPhotoRemoval>(answer.Value).ScanOriginalStays);
+            Assert.Equal(new EarlierPhotoRemoval(stays), answer.Value);
         }
 
         var removed = Assert.Single(await ListAsync(k));

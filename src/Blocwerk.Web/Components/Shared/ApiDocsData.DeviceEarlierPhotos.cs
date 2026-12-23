@@ -21,6 +21,6 @@ internal static partial class ApiDocsData
             "{\n  \"scanOriginalStays\": false\n}",
             WallAdminNotes + " A plain grey picture takes its place; holds and boulders stay. It cannot be undone. No error when it is removed "
                 + "already. 400 { message } for a photo the wall shows today, and while an update or a capture of the wall is not finished. "
-                + "scanOriginalStays: the photo came with an iPhone scan, and one of the scan's own photos may still show it."),
+                + "scanOriginalStays true: the photo came with an iPhone scan, and one of the scan's own photos may still show it; null when it was removed before."),
     ];
 }

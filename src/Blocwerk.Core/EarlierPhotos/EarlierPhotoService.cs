@@ -76,7 +76,7 @@ public sealed partial class EarlierPhotoService(
             var rows = await WallPhotoRows.LoadAsync(db, wallId, ct);
             if (Find(rows, kind, id) is not { } sha)
             {
-                return new EarlierPhotoRemoval(ScanOriginalStays: false);
+                return new EarlierPhotoRemoval(ScanOriginalStays: null);
             }
 
             var shas = rows.SamePicture(sha);
