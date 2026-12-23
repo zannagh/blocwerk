@@ -135,6 +135,37 @@ public sealed class ScanGoesOnByItselfTests : IDisposable
         Assert.Null((await StateAsync(h, s)).UncheckedModel);
     }
 
+    /// <summary>Something came onto the wall meanwhile: a person applies, and reads on the review what the live wall would have said.</summary>
+    [Fact]
+    public async Task WhenItsHoldsWaitInTheReview_TheReviewSaysThatNobodyCheckedTheModel_UntilItIsApplied()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ImportedAsync(h);
+        await ArrangeAsync(h, s, "boulder");
+
+        var run = await s.WorkAsync((await s.RunAsync()).Id);
+        Assert.Equal(WallRefreshStatus.ReadyToApply, run.Status);
+        var model = (await s.Runs.GetCurrentAsync(s.WallId))!.UncheckedModel!;
+        Assert.Equal((30, 1, 3.2), (model.AngleDeg, model.PlainSurfaces, model.PlainAreaM2));
+        Assert.Equal([new ClampedSurface("Kickboard", -8, 0)], model.ClampedSurfaces);
+
+        await s.ApplyAsync(run.Id);
+        Assert.Null((await s.Runs.GetCurrentAsync(s.WallId))?.UncheckedModel);
+        Assert.Null((await StateAsync(h, s)).UncheckedModel);
+    }
+
+    [Fact]
+    public async Task AModelAPersonConfirmed_IsNotNamedOnTheReview()
+    {
+        using var h = new WallTestHarness();
+        using var s = await FirstScanScenario.CreateAsync(h);
+        var id = await s.ImportAsync();
+        await ArrangeAsync(h, s, "boulder");
+
+        Assert.Equal(WallRefreshStatus.ReadyToApply, (await s.WorkAsync(id)).Status);
+        Assert.Null((await s.Runs.GetCurrentAsync(s.WallId))!.UncheckedModel);
+    }
+
     [Fact]
     public async Task OnTheLiveWall_WhatAnAdminSetSince_IsNotNamed_AndABoulderEndsStartingAgain()
     {
@@ -280,14 +311,21 @@ public sealed class ScanGoesOnByItselfTests : IDisposable
     /// <summary>A wall that went live by itself: a plain surface was left out, and its kickboard was measured leaning back.</summary>
     private async Task<FirstScanScenario> LiveAsync(WallTestHarness h)
     {
+        var s = await ImportedAsync(h);
+        var run = await s.WorkAsync((await s.RunAsync()).Id);
+        Assert.True(run.Status == WallRefreshStatus.Done, run.Error);
+        return s;
+    }
+
+    /// <summary>The same before the worker takes the update up.</summary>
+    private async Task<FirstScanScenario> ImportedAsync(WallTestHarness h)
+    {
         var s = await FirstScanScenario.CreateAsync(h);
         await DeliverAsync(s, root =>
         {
             root["quality"]!["scan"]!["leftOut"]!.AsArray().Add(new JsonObject { ["reason"] = ScanModelClarity.Plain, ["areaM2"] = 3.2 });
             root["segments"]![1]!["measuredAngleDeg"] = -8.0;
         });
-        var run = await s.WorkAsync((await s.RunAsync()).Id);
-        Assert.True(run.Status == WallRefreshStatus.Done, run.Error);
         return s;
     }
 

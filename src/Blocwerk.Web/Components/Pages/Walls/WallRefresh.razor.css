@@ -126,6 +126,20 @@
 .refresh-page:not(.is-one-screen) { padding-bottom: calc(48px + var(--bottomnav-h, 0px)); }
 .refresh-actions > button { scroll-margin-bottom: calc(24px + var(--bottomnav-h, 0px)); }
 .refresh-page ::deep .refresh-3d-note { padding: 8px 12px; border-radius: var(--r-md); background: var(--info-bg); color: var(--info-text); }
+.refresh-page ::deep .refresh-unchecked-model { position: relative; flex: none; font-size: 0.9rem; }
+/* Unfolded it lies over the deck, as the details do: the card keeps its height, also on a short phone. */
+.refresh-page ::deep .refresh-unchecked-model ul {
+    position: absolute; top: calc(100% - 8px); left: 0; right: 0; z-index: 7; max-height: 40dvh; overflow-y: auto; margin: 0; padding: 4px 12px 12px 30px;
+    border-radius: 0 0 var(--r-md) var(--r-md); background: var(--info-bg); box-shadow: 0 12px 16px -8px var(--shadow-sm, rgba(0, 0, 0, 0.3));
+}
+.refresh-page ::deep .unchecked-model-short { display: none; }
+/* A short phone: one line, everything else folded under it. */
+@media (max-width: 899px) and (max-height: 700px) {
+    .refresh-page ::deep .refresh-unchecked-model { padding: 2px 12px; }
+    .refresh-page ::deep .unchecked-model-tall { display: none; }
+    .refresh-page ::deep .unchecked-model-short { display: block; }
+}
+.refresh-page ::deep .refresh-unchecked-model a { color: inherit; text-decoration: underline; }
 .refresh-page ::deep .refresh-moves-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
 .refresh-page ::deep .refresh-moves-list li { padding: 10px; border: 1px solid var(--border-light); border-radius: var(--r-md); background: var(--bg-surface-alt); }
 .refresh-page ::deep .refresh-moves-list li.is-removed { border-color: var(--warning-fill); background: var(--warning-bg); color: var(--warning-text); }

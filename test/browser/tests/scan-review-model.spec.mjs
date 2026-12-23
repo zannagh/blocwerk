@@ -1,0 +1,68 @@
+// A new wall's 3D model that nobody confirmed, while its update waits in the review: the review says so and leads to the model.
+// Pictures at phone, short phone and desktop size, light and dark, in .out/shots.
+import { test, expect, signIn } from '../harness/fixtures.mjs';
+
+const facts = [
+    /^1 plain area beside the climbing wall was left out \(3\.2\sm²\)\.$/,
+    'Surface 2 is a slab, 8° off vertical. Slab angles cannot be set, so it counts as vertical.',
+    'Wrong angle? Change it in the settings.',
+];
+
+// The circle around the hold is drawn into the middle third of the picture: it must be seen without scrolling the card.
+async function expectHoldInSight(page) {
+    const card = await page.locator('.deck-body').boundingBox();
+    const picture = await page.locator('.deck-pictures img').first().boundingBox();
+    expect(picture.y).toBeGreaterThanOrEqual(card.y);
+    expect(picture.y + (picture.height * 0.7)).toBeLessThanOrEqual(card.y + card.height);
+}
+
+test('the review of a new wall says that nobody has checked its 3D model', async ({ page, world }) => {
+    test.setTimeout(180000);
+    const wall = `/walls/${world.walls.scanReview.id}`;
+    await signIn(page, world.users.sina, `${wall}/update`);
+    const note = page.locator('.refresh-unchecked-model');
+    await expect(note).toContainText("Nobody has checked this wall's 3D model. Measured angle: 32°.", { timeout: 60000 });
+    await expect(page.getByRole('button', { name: /^Apply/ })).toBeVisible();
+
+    await page.locator('.bw-consent-accept').click();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [width, height, line] of [[390, 844, 'More about the model'], [375, 667, '3D model not checked, 32°'], [1280, 800, 'More about the model']]) {
+        await page.setViewportSize({ width, height });
+        const more = note.locator('details:visible');
+        await expect(more.locator('summary')).toHaveText(line);
+        await expect(page.locator('.deck-pictures img').first()).toHaveJSProperty('complete', true);
+        const folded = await page.locator('.deck-body').boundingBox();
+        for (const open of [false, true]) {
+            if (open) {
+                await more.locator('summary').click();
+                await expect(more.locator('li')).toHaveText(height < 700 ? [/^Nobody has checked this wall's 3D model\..*Look at the 3D model$/, ...facts] : facts);
+            }
+
+            expect(await more.evaluate(e => e.open)).toBe(open);
+            expect(await page.locator('.deck-body').boundingBox()).toEqual(folded);
+            await expectHoldInSight(page);
+            expect(await note.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+            await expect(page.getByRole('button', { name: /^Apply/ })).toBeInViewport({ ratio: 1 });
+            await expect(page.locator('.review-answers > button')).toHaveCount(2);
+            for (const answer of await page.locator('.review-answers > button').all()) {
+                await expect(answer).toBeInViewport({ ratio: 1 });
+            }
+
+            for (const colorScheme of ['light', 'dark']) {
+                await page.emulateMedia({ colorScheme });
+                await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))));
+                await page.screenshot({ path: `.out/shots/review-model-${open ? 'unfolded' : 'folded'}-${width}-${colorScheme}.png` });
+            }
+        }
+
+        await more.locator('summary').click();
+    }
+
+    // Safari's bars leave a small iPhone less than the whole screen: only a picture, to look at.
+    await page.setViewportSize({ width: 375, height: 553 });
+    await page.screenshot({ path: '.out/shots/review-model-folded-375-in-safari-dark.png' });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await note.locator('a:visible').first().click();
+    await expect(page).toHaveURL(new RegExp(`${wall}/3d$`));
+});
