@@ -7,7 +7,6 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-~
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top ">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -149,82 +148,82 @@ Suggested colour, not confirmed yet
 </div>
 ## press the first point of the border
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 82: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
-+ 82: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointermove on:pointerdown on:pointerup on:pointercancel>
+- 81: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
++ 81: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointermove on:pointerdown on:pointerup on:pointercancel>
 ## drag it
 script: wallEditor.getRelativePosition({element}, 100, 120)
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 83: <polygon points="5.00,5.00 95.00,6.00 94.00,95.00 6.00,94.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
-+ 83: <polygon points="10.00,12.00 95.00,6.00 94.00,95.00 6.00,94.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
-- 124: <circle cx="5.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 124: <circle cx="10.00" cy="12.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 82: <polygon points="5.00,5.00 95.00,6.00 94.00,95.00 6.00,94.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
++ 82: <polygon points="10.00,12.00 95.00,6.00 94.00,95.00 6.00,94.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
+- 123: <circle cx="5.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 123: <circle cx="10.00" cy="12.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
 ## let it go
 > OnBorderChanged 0.1,0.12 0.95,0.06 0.94,0.95 0.06,0.94
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 82: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointermove on:pointerdown on:pointerup on:pointercancel>
-+ 82: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
+- 81: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointermove on:pointerdown on:pointerup on:pointercancel>
++ 81: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
 ## press "Remove"
 > OnBorderChanged
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 63: <button class="opt-btn danger" on:click>
-- 64: Remove
-+ 63: <button class="opt-btn" on:click>
-+ 64: Create
-- 83: <polygon points="10.00,12.00 95.00,6.00 94.00,95.00 6.00,94.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
-- 84: </polygon>
-- 124: <circle cx="10.00" cy="12.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 125: </circle>
-- 126: <circle cx="95.00" cy="6.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 127: </circle>
-- 128: <circle cx="94.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 129: </circle>
-- 130: <circle cx="6.00" cy="94.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 131: </circle>
+- 62: <button class="opt-btn danger" on:click>
+- 63: Remove
++ 62: <button class="opt-btn" on:click>
++ 63: Create
+- 82: <polygon points="10.00,12.00 95.00,6.00 94.00,95.00 6.00,94.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
+- 83: </polygon>
+- 123: <circle cx="10.00" cy="12.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 124: </circle>
+- 125: <circle cx="95.00" cy="6.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 126: </circle>
+- 127: <circle cx="94.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 128: </circle>
+- 129: <circle cx="6.00" cy="94.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 130: </circle>
 ## press "Create"
 > OnBorderChanged 0.05,0.05 0.35,0.03 0.65,0.03 0.95,0.05 0.95,0.6 0.85,0.95 0.15,0.95 0.05,0.6
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 63: <button class="opt-btn" on:click>
-- 64: Create
-+ 63: <button class="opt-btn danger" on:click>
-+ 64: Remove
-+ 83: <polygon points="5.00,5.00 35.00,3.00 65.00,3.00 95.00,5.00 95.00,60.00 85.00,95.00 15.00,95.00 5.00,60.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
-+ 84: </polygon>
-+ 124: <circle cx="5.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 125: </circle>
-+ 126: <circle cx="35.00" cy="3.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 127: </circle>
-+ 128: <circle cx="65.00" cy="3.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 129: </circle>
-+ 130: <circle cx="95.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 131: </circle>
-+ 132: <circle cx="95.00" cy="60.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 133: </circle>
-+ 134: <circle cx="85.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 135: </circle>
-+ 136: <circle cx="15.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 137: </circle>
-+ 138: <circle cx="5.00" cy="60.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-+ 139: </circle>
+- 62: <button class="opt-btn" on:click>
+- 63: Create
++ 62: <button class="opt-btn danger" on:click>
++ 63: Remove
++ 82: <polygon points="5.00,5.00 35.00,3.00 65.00,3.00 95.00,5.00 95.00,60.00 85.00,95.00 15.00,95.00 5.00,60.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
++ 83: </polygon>
++ 123: <circle cx="5.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 124: </circle>
++ 125: <circle cx="35.00" cy="3.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 126: </circle>
++ 127: <circle cx="65.00" cy="3.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 128: </circle>
++ 129: <circle cx="95.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 130: </circle>
++ 131: <circle cx="95.00" cy="60.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 132: </circle>
++ 133: <circle cx="85.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 134: </circle>
++ 135: <circle cx="15.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 136: </circle>
++ 137: <circle cx="5.00" cy="60.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
++ 138: </circle>
 ## press "Show wall border"
 script: bwPrefs.setWallView("n0.b0.c1.i0.s1.tBorder")
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 25: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show wall border (O)" on:click>
-+ 25: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show wall border (O)" on:click>
-- 83: <polygon points="5.00,5.00 35.00,3.00 65.00,3.00 95.00,5.00 95.00,60.00 85.00,95.00 15.00,95.00 5.00,60.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
-- 84: </polygon>
-- 124: <circle cx="5.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 125: </circle>
-- 126: <circle cx="35.00" cy="3.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 127: </circle>
-- 128: <circle cx="65.00" cy="3.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 129: </circle>
-- 130: <circle cx="95.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 131: </circle>
-- 132: <circle cx="95.00" cy="60.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 133: </circle>
-- 134: <circle cx="85.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 135: </circle>
-- 136: <circle cx="15.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 137: </circle>
-- 138: <circle cx="5.00" cy="60.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
-- 139: </circle>
+- 24: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show wall border (O)" on:click>
++ 24: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show wall border (O)" on:click>
+- 82: <polygon points="5.00,5.00 35.00,3.00 65.00,3.00 95.00,5.00 95.00,60.00 85.00,95.00 15.00,95.00 5.00,60.00" fill="none" stroke="#FF9800" stroke-width="0.3" stroke-dasharray="1 0.5" style="pointer-events: none">
+- 83: </polygon>
+- 123: <circle cx="5.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 124: </circle>
+- 125: <circle cx="35.00" cy="3.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 126: </circle>
+- 127: <circle cx="65.00" cy="3.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 128: </circle>
+- 129: <circle cx="95.00" cy="5.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 130: </circle>
+- 131: <circle cx="95.00" cy="60.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 132: </circle>
+- 133: <circle cx="85.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 134: </circle>
+- 135: <circle cx="15.00" cy="95.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 136: </circle>
+- 137: <circle cx="5.00" cy="60.00" r="1.20" fill="#FF9800" stroke="white" stroke-width="0.30" style="cursor: grab" on:mousedown __internal_stopPropagation_onmousedown>
+- 138: </circle>

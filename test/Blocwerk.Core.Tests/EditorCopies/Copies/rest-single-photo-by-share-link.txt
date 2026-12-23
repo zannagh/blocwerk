@@ -6,7 +6,6 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-~
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top ">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -103,25 +102,25 @@ Suggested colour, not confirmed yet
 </div>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-+ 50: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
-+ 51: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
-+ 52: Start
-+ 53: </span>
-+ 54: </foreignObject>
++ 49: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
++ 50: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
++ 51: Start
++ 52: </span>
++ 53: </foreignObject>
 ## press "Show hold names (L)"
 script: bwPrefs.setWallView("n1.b1.c1.i0.s1.tNone")
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 12: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
-+ 12: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show hold names (L)" on:click>
+- 11: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
++ 11: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show hold names (L)" on:click>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## press "Show hold names (L)"
 script: bwPrefs.setWallView("n0.b1.c1.i0.s1.tNone")
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 12: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show hold names (L)" on:click>
-+ 12: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
-- 50: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
-- 51: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
-- 52: Start
-- 53: </span>
-- 54: </foreignObject>
+- 11: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show hold names (L)" on:click>
++ 11: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
+- 49: <foreignObject data-hold="00000000-0000-0000-0000-000000000001" x="4.00" y="18.40" width="16" height="3" style="pointer-events: none; overflow: visible;">
+- 50: <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;&#xA;                                 font-family: sans-serif; font-weight: 600; white-space: nowrap;&#xA;                                 display: block; text-align: center;">
+- 51: Start
+- 52: </span>
+- 53: </foreignObject>
