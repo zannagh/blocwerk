@@ -310,7 +310,7 @@ img.avatar { object-fit: cover; }
 .style-picker { display: flex; flex-wrap: wrap; gap: 8px; }
 .style-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; background: var(--bg-surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-pill); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 .style-pick.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.style-pick:disabled { opacity: 0.6; cursor: progress; }
+.style-pick[disabled] { opacity: 0.6; cursor: progress; }
 .style-cards { gap: 8px; padding: 4px 0 8px; }
 .style-card { min-height: 64px; padding: 10px 14px; }
 .style-card.is-empty { opacity: 0.5; box-shadow: none; filter: grayscale(1); cursor: default; }

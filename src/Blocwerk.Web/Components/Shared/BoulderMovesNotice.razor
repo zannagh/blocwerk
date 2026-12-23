@@ -42,7 +42,9 @@
         {
             <div class="revision-actions">
                 <a href="/walls/@WallId/boulders/@BoulderId/revise?review=true" class="btn-revise">@(moves.Any(m => m.Outcome == HoldMoveOutcome.Removed) ? "Pick another hold" : "Revise Boulder")</a>
-                <button class="btn-archive" @onclick="OnArchive">Archive</button>
+                <UntilLive>
+                    <button class="btn-archive" @onclick="OnArchive">Archive</button>
+                </UntilLive>
             </div>
         }
     </div>
@@ -58,7 +60,9 @@ else if (loaded && Blocwerk.Web.State.BoulderReviseRules.ShowsPlainReviewNotice(
         @if (CanManage)
         {
             <div class="revision-actions">
-                <button class="btn-revise" @onclick="OnConfirm">Confirm, it still works</button>
+                <UntilLive>
+                    <button class="btn-revise" @onclick="OnConfirm">Confirm, it still works</button>
+                </UntilLive>
                 <a href="/walls/@WallId/boulders/@BoulderId/revise?review=true" class="btn-archive">Revise Boulder</a>
             </div>
         }

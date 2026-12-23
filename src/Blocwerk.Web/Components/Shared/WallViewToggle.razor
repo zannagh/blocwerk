@@ -11,12 +11,14 @@
 {
     @if (Pill)
     {
-        <button type="button" class="btn-view3d" aria-label="@(Show3D ? "Show the photos" : "Show in 3D")"
-                title="@(Show3D ? "Back to the photos" : "The measured 3D model, this boulder highlighted")"
-                @onclick="Toggle">
-            @Icon(16)
-            @(Show3D ? "Photos" : "3D")
-        </button>
+        <UntilLive>
+            <button type="button" class="btn-view3d" aria-label="@(Show3D ? "Show the photos" : "Show in 3D")"
+                    title="@(Show3D ? "Back to the photos" : "The measured 3D model, this boulder highlighted")"
+                    @onclick="Toggle">
+                @Icon(16)
+                @(Show3D ? "Photos" : "3D")
+            </button>
+        </UntilLive>
     }
     else
     {

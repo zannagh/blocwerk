@@ -35,7 +35,9 @@
                     <span class="comment-time"><LocalTime Value="@comment.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
                     @if (CanDelete(comment.OwnerId))
                     {
-                        <button class="delete-btn" @onclick="() => DeleteAsync(comment.Id)" title="Delete comment" aria-label="Delete comment">&times;</button>
+                        <UntilLive>
+                            <button class="delete-btn" @onclick="() => DeleteAsync(comment.Id)" title="Delete comment" aria-label="Delete comment">&times;</button>
+                        </UntilLive>
                     }
                     @if (CanReport(comment) && (BarGymId is not null || !CanDelete(comment.OwnerId)))
                     {
@@ -53,7 +55,9 @@
         }
         @if (_list.HasMore)
         {
-            <button class="pager-btn" @onclick="LoadMoreAsync">Load more</button>
+            <UntilLive>
+                <button class="pager-btn" @onclick="LoadMoreAsync">Load more</button>
+            </UntilLive>
         }
     }
 

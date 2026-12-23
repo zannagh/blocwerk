@@ -22,7 +22,9 @@
                     {
                         <LocalTime Value="@log.Timestamp" Format="LocalTimeFormat.DateTime" />
                     }
-                    <button type="button" class="boulder-log-remove" disabled="@busy" aria-label="@($"Delete this {log.Type.ToString().ToLowerInvariant()}")" @onclick="() => DeleteAsync(log.Id)">×</button>
+                    <UntilLive>
+                        <button type="button" class="boulder-log-remove" disabled="@busy" aria-label="@($"Delete this {log.Type.ToString().ToLowerInvariant()}")" @onclick="() => DeleteAsync(log.Id)">×</button>
+                    </UntilLive>
                 </span>
             </div>
         }

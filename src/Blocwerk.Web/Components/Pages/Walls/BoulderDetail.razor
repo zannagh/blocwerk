@@ -148,10 +148,12 @@ else
                 {
                     <div class="draft-actions">
                         <a href="/walls/@WallId/boulders/@BoulderId/revise" class="btn-revise">Edit</a>
-                        <button class="btn-publish" @onclick="PublishDraft"
-                                disabled="@(_boulder.BoulderHolds.Count == 0)">
-                            Publish
-                        </button>
+                        <UntilLive>
+                            <button class="btn-publish" @onclick="PublishDraft"
+                                    disabled="@(_boulder.BoulderHolds.Count == 0)">
+                                Publish
+                            </button>
+                        </UntilLive>
                     </div>
                     @if (!string.IsNullOrEmpty(_publishError))
                     {
@@ -178,11 +180,15 @@ else
                     {
                         @if (_boulder.IsArchived)
                         {
-                            <button class="btn-archive" @onclick="UnarchiveBoulder">Restore from archive</button>
+                            <UntilLive>
+                                <button class="btn-archive" @onclick="UnarchiveBoulder">Restore from archive</button>
+                            </UntilLive>
                         }
                         else
                         {
-                            <button class="btn-archive" @onclick="ArchiveBoulder">Archive</button>
+                            <UntilLive>
+                                <button class="btn-archive" @onclick="ArchiveBoulder">Archive</button>
+                            </UntilLive>
                         }
                     }
                 </div>
@@ -455,10 +461,12 @@ else
                     {
                         @* Server-only: there is no "remove rating" action in the offline
                            queue, so this needs a live circuit. Re-rating works offline. *@
-                        <button type="button" class="rating-clear" @onclick="ClearRating" title="Clear your rating" aria-label="Clear your rating">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                 stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                        </button>
+                        <UntilLive>
+                            <button type="button" class="rating-clear" @onclick="ClearRating" title="Clear your rating" aria-label="Clear your rating">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                     stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                            </button>
+                        </UntilLive>
                     }
                 </div>
             </div>
@@ -496,8 +504,10 @@ else
         <BoulderVariantActions Boulder="_boulder" CanEdit="CanManageBoulder" IsAnonymous="ReadOnlyViewer" />
         }
 
-        <BoulderStylesPanel Boulder="_boulder" CanEdit="CanManageBoulder" />
-        <BoulderHoldTypePanel Boulder="_boulder" CanEdit="CanManageBoulder" />
+        <UntilLive>
+            <BoulderStylesPanel Boulder="_boulder" CanEdit="CanManageBoulder" />
+            <BoulderHoldTypePanel Boulder="_boulder" CanEdit="CanManageBoulder" />
+        </UntilLive>
         <BoulderHoldProductsPanel ProductIds="_renderHolds.Select(bh => bh.Hold.HoldProductId).ToList()" />
         </div>
 

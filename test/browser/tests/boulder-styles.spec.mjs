@@ -4,6 +4,7 @@
 // flexy and fingery none, and two untagged; the Beta wall (no tags) still opens on the landing, its All card leading to the list.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { precacheAs, expectClient } from '../harness/client.mjs';
+import { openFirstHtml, goLive } from '../harness/going-live.mjs';
 
 const PHONE = { width: 402, height: 874 }; // iPhone 16 Pro
 const listPage = page => page.locator('.wall-carousel > .wall-page').nth(3);
@@ -96,14 +97,14 @@ test.describe('tagging a boulder', () => {
         const wall = await openBrowser(page, world, 'view=boulders&style=all');
         await rows(page).filter({ hasText: 'Styled boulder 7' }).click();
         await expect(page).toHaveURL(/\/boulders\//);
-        // Only the live page measures the photo; a tap before that is lost.
-        const photo = page.locator('.boulder-detail .photo-viewport.photo-section');
-        await expect.poll(() => photo.evaluate(b => b.style.getPropertyValue('--fit-aspect'))).not.toBe('');
+        await expect(funky(page)).toBeEnabled(); // off until the page is live
         return wall;
     }
 
     // The database is shared by the browser projects and by retries: put the boulder back as seeded, also after a failure.
-    test.afterEach(async ({ page, world }) => {
+    // On a page of its own: a test may still hold back the pages of the one it used.
+    test.afterEach(async ({ context, world }) => {
+        const page = await context.newPage();
         await openStyled7(page, world);
         if (await funky(page).getAttribute('aria-pressed') === 'true') {
             await funky(page).click();
@@ -123,6 +124,39 @@ test.describe('tagging a boulder', () => {
         await page.goto(`/walls/${wall.id}?view=boulders&browse=styles`);
         await expect(listPage(page).locator('.style-card[data-card="funky"] .style-card-count')).toHaveText('2');
     });
+
+    test('a tap before the page is live meets a button that is off, and the first one after that counts', async ({ page, world }) => {
+        await openStyled7(page, world);
+        await openFirstHtml(page, page.url());
+        await expect(funky(page)).toBeVisible();
+        await expect(funky(page)).toBeDisabled();
+        await funky(page).click({ force: true });
+
+        await goLive(page);
+        await expect(funky(page)).toBeEnabled();
+        await expect(funky(page)).toHaveAttribute('aria-pressed', 'false');
+        await funky(page).click();
+        await expect(funky(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect(funky(page)).toBeEnabled(); // on again only when it is saved
+    });
+});
+
+test('the styles and hold types of a boulder are off until its page is live, and nothing moves when it is', async ({ page, world }) => {
+    await openBrowser(page, world, 'view=boulders&style=all');
+    await rows(page).filter({ hasText: 'Styled boulder 7' }).click();
+    await expect(page).toHaveURL(/\/boulders\//);
+    await openFirstHtml(page, page.url());
+    const picks = page.locator('.boulder-styles .style-pick');
+    const kinds = page.locator('[data-hold-type-panel] .style-pick');
+    await expect(picks.first()).toBeVisible();
+    await expect(kinds.first()).toBeVisible();
+    await expect(picks.and(page.locator(':enabled'))).toHaveCount(0);
+    const size = async () => { const box = await kinds.first().boundingBox(); return [box.x, box.width, box.height]; };
+    const before = await size();
+
+    await goLive(page);
+    await expect(picks.and(page.locator(':disabled'))).toHaveCount(0);
+    expect(await size()).toEqual(before);
 });
 
 test('offline client: the cards, the counts and the filtered list at phone width', async ({ page, world, server }) => {

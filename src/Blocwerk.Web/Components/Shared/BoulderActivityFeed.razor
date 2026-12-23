@@ -45,8 +45,10 @@
                 <span class="activity-time"><LocalTime Value="@item.Timestamp" Format="LocalTimeFormat.Relative" /></span>
                 @if (DeleteButtons.OwnAttempt(item, CurrentUserId, ReadOnly, ShareToken) is Guid id)
                 {
-                    <button type="button" class="delete-btn" @onclick="() => OnDeleteAttempt.InvokeAsync(id)"
-                            title="Delete this log" aria-label="Delete this log">&times;</button>
+                    <UntilLive>
+                        <button type="button" class="delete-btn" @onclick="() => OnDeleteAttempt.InvokeAsync(id)"
+                                title="Delete this log" aria-label="Delete this log">&times;</button>
+                    </UntilLive>
                 }
             </div>
         }
@@ -56,16 +58,18 @@
         }
         @if (_page > 0 || _total > (_page + 1) * PageSize)
         {
-            <div class="activity-pager">
-                @if (_page > 0)
-                {
-                    <button class="pager-btn" @onclick="() => LoadAsync(_page - 1)">&larr; Newer</button>
-                }
-                @if (_total > (_page + 1) * PageSize)
-                {
-                    <button class="pager-btn" @onclick="() => LoadAsync(_page + 1)">Older &rarr;</button>
-                }
-            </div>
+            <UntilLive>
+                <div class="activity-pager">
+                    @if (_page > 0)
+                    {
+                        <button class="pager-btn" @onclick="() => LoadAsync(_page - 1)">&larr; Newer</button>
+                    }
+                    @if (_total > (_page + 1) * PageSize)
+                    {
+                        <button class="pager-btn" @onclick="() => LoadAsync(_page + 1)">Older &rarr;</button>
+                    }
+                </div>
+            </UntilLive>
         }
     }
 </div>

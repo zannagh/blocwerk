@@ -10,22 +10,24 @@
 {
 <details class="content-menu" data-bw-part="@($"menu-{Kind}-{TargetId}")">
     <summary class="content-menu-button" aria-label="@MenuLabel" title="@MenuLabel">&hellip;</summary>
-    <div class="content-menu-items" role="group" aria-label="@MenuLabel">
-        @if (WallId is not null || Kind != ReportTargetKind.Person)
-        {
-            <button type="button" class="content-menu-item" @onclick="OpenReport">Report</button>
-        }
-        @if (BarGymId is not null)
-        {
-            <button type="button" class="content-menu-item" @onclick="OpenBar">Bar from this gym</button>
-        }
-        @if (AuthorId is not null)
-        {
-            @* The whole name for a screen reader and on hovering: over a clip it is shortened. *@
-            <button type="button" class="content-menu-item" disabled="@busy" aria-label="@BlockLabel" title="@BlockLabel"
-                    @onclick="ToggleBlockAsync">@(Blocked ? "Unblock" : "Block") <span class="content-menu-name">@AuthorName</span></button>
-        }
-    </div>
+    <UntilLive>
+        <div class="content-menu-items" role="group" aria-label="@MenuLabel">
+            @if (WallId is not null || Kind != ReportTargetKind.Person)
+            {
+                <button type="button" class="content-menu-item" @onclick="OpenReport">Report</button>
+            }
+            @if (BarGymId is not null)
+            {
+                <button type="button" class="content-menu-item" @onclick="OpenBar">Bar from this gym</button>
+            }
+            @if (AuthorId is not null)
+            {
+                @* The whole name for a screen reader and on hovering: over a clip it is shortened. *@
+                <button type="button" class="content-menu-item" disabled="@busy" aria-label="@BlockLabel" title="@BlockLabel"
+                        @onclick="ToggleBlockAsync">@(Blocked ? "Unblock" : "Block") <span class="content-menu-name">@AuthorName</span></button>
+            }
+        </div>
+    </UntilLive>
 </details>
 }
 @if (error != null)

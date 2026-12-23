@@ -110,26 +110,28 @@ else
 
         @if (_showArrows)
         {
-            @if (Neighbour(-1, 0) is { } left)
-            {
-                <button class="panel-arrow left" title="Panel to the left"
-                        @onclick="() => GoToAsync(left.Col, left.Row)">@Chevron("left")</button>
-            }
-            @if (Neighbour(1, 0) is { } right)
-            {
-                <button class="panel-arrow right" title="Panel to the right"
-                        @onclick="() => GoToAsync(right.Col, right.Row)">@Chevron("right")</button>
-            }
-            @if (Neighbour(0, -1) is { } up)
-            {
-                <button class="panel-arrow up" title="Panel above"
-                        @onclick="() => GoToAsync(up.Col, up.Row)">@Chevron("up")</button>
-            }
-            @if (Neighbour(0, 1) is { } down)
-            {
-                <button class="panel-arrow down" title="Panel below"
-                        @onclick="() => GoToAsync(down.Col, down.Row)">@Chevron("down")</button>
-            }
+            <UntilLive>
+                @if (Neighbour(-1, 0) is { } left)
+                {
+                    <button class="panel-arrow left" title="Panel to the left"
+                            @onclick="() => GoToAsync(left.Col, left.Row)">@Chevron("left")</button>
+                }
+                @if (Neighbour(1, 0) is { } right)
+                {
+                    <button class="panel-arrow right" title="Panel to the right"
+                            @onclick="() => GoToAsync(right.Col, right.Row)">@Chevron("right")</button>
+                }
+                @if (Neighbour(0, -1) is { } up)
+                {
+                    <button class="panel-arrow up" title="Panel above"
+                            @onclick="() => GoToAsync(up.Col, up.Row)">@Chevron("up")</button>
+                }
+                @if (Neighbour(0, 1) is { } down)
+                {
+                    <button class="panel-arrow down" title="Panel below"
+                            @onclick="() => GoToAsync(down.Col, down.Row)">@Chevron("down")</button>
+                }
+            </UntilLive>
         }
     </div>
 }

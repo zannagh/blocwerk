@@ -14,7 +14,7 @@
     font-weight: 600; text-align: center; text-align-last: center; background: var(--input-bg); color: var(--text); cursor: pointer;
 }
 .vote-send { width: 100%; margin-top: 8px; border-color: var(--accent); color: var(--accent); }
-.vote-choice:disabled, .vote-right:disabled { opacity: 0.6; cursor: default; }
+.vote-choice:disabled, .vote-right:disabled, .vote-link:disabled { animation: off-dims 0.5s step-end forwards; cursor: default; }
 .vote-foot { display: flex; justify-content: space-between; margin-top: 6px; }
 .vote-said { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
 .vote-link {
