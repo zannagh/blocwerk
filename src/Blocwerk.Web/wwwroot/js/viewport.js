@@ -51,6 +51,7 @@ window.bwViewport = (function () {
             const el = viewport.firstElementChild;
             if (el && el._bwZoom !== zoom) {
                 zoom = 1;
+                headroom = 0;
                 el._bwZoom = 1;
                 el.style.setProperty('--zoom', 1);
             }
@@ -70,14 +71,33 @@ window.bwViewport = (function () {
             viewport.style.touchAction = isZoomed() ? 'none' : 'pan-y';
         }
 
+        // Only where the magnifier is (viewport-gestures.js), so not in the hold picker. And only where the box keeps its
+        // height: one that is as tall as its photo would grow with the room, and the room would stand open. Such a box gets
+        // it once it is as tall as it may be.
+        function makeHeadroom(el) {
+            headroom = 0;
+            el.style.marginTop = '';
+            if (!isZoomed() || !viewport.querySelector('.photo-editor img.wall-photo')) {
+                return;
+            }
+
+            const height = viewport.clientHeight;
+            const room = Math.round(height / 2);
+            el.style.marginTop = room + 'px';
+            if (viewport.clientHeight === height) {
+                headroom = room;
+            } else {
+                el.style.marginTop = '';
+            }
+        }
+
         function applyZoom(z) {
             zoom = z;
             const el = viewport.firstElementChild;
             if (el) {
                 el._bwZoom = z;
                 el.style.setProperty('--zoom', z);
-                headroom = isZoomed() && el.querySelector('img.wall-photo') ? Math.round(viewport.clientHeight / 2) : 0;
-                el.style.marginTop = headroom ? headroom + 'px' : '';
+                makeHeadroom(el);
             }
 
             refreshTouchAction();
@@ -103,7 +123,10 @@ window.bwViewport = (function () {
 
         return {
             getZoom: function () { return zoom; },
-            headroom: function () { return headroom; },
+            headroom: function () {
+                syncContent();
+                return headroom;
+            },
             // Drop straight back to fit and re-assert touch-action. Used by the orientation
             // coordinator: a viewport left zoomed carries `touch-action: none`, and nothing
             // re-ran refreshTouchAction on a rotation — so after turning the phone the photo

@@ -2,10 +2,13 @@
 // the page and the bar at the top. The photo can be pulled down until a hold at its very top shows in a whole magnifier.
 // BW_PICTURES names a folder that gets the pictures, light and dark.
 import path from 'node:path';
-import { test, expect } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { UPRIGHT, SIDEWAYS, VIEW, onScreen, touch, drag, press, expectAbove, zoomIn, open, openStage } from '../harness/lens.mjs';
 
 test.use({ phone: 'iPhone 13' });
+
+// The wall editor left open would keep the app busy for the next spec.
+test.afterEach(({ page }) => leaveEditors(page));
 
 const TABLET = { width: 820, height: 1180 };
 const EDGES = { top: [0.5, 0.02], left: [0.01, 0.5], right: [0.99, 0.5] };
@@ -157,6 +160,58 @@ test('zooming alone keeps the spot under the fingers and opens no room above the
     expect(await photoTop()).toBeGreaterThan(20);
     await page.setViewportSize(SIDEWAYS);
     await expect.poll(async () => Math.abs(await photoTop()), { message: 'after turning the phone' }).toBeLessThanOrEqual(1);
+});
+
+// Boxes that are as tall as their photo: room above the photo would make them taller, and it would stand open.
+/** The box's height, the photo's, and where the photo's top is in the box. */
+const boxOf = (page, view) => page.locator(view).first().evaluate(box => {
+    const photo = box.querySelector('img.wall-photo').getBoundingClientRect();
+    return { box: box.clientHeight, photo: photo.height, top: photo.top - box.getBoundingClientRect().top };
+});
+
+async function zoomsWithoutAGap(page, view) {
+    await expect.poll(() => page.locator(view).first().evaluate(box => !!box._bwModel && box.querySelector('img.wall-photo').naturalWidth > 0)).toBe(true);
+    let last = await boxOf(page, view);
+    for (const factor of [1.1, 1.1, 1.1, 1.25, 1.5, 1.5, 0.7, 0.7, 0.7]) {
+        await page.locator(view).first().evaluate((box, factor) => window.bwViewport.zoomBy(box, factor), factor);
+        const now = await boxOf(page, view);
+        expect(now.top, `x${factor}: no gap above the photo`).toBeLessThanOrEqual(1);
+        expect(now.box, `x${factor}: the box is no taller than the photo`).toBeLessThanOrEqual(now.photo + 1);
+        expect(now.box, `x${factor}: the box does not jump`).toBeLessThanOrEqual((last.box * Math.max(1, factor)) + 2);
+        last = now;
+    }
+}
+
+test('the hold picker zooms without a gap above its photo', async ({ page, world }) => {
+    await page.setViewportSize(UPRIGHT);
+    await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}/boulders/create`);
+    await zoomsWithoutAGap(page, '.picker-viewport');
+});
+
+test('the wall editor zooms without a gap, and its photo can be pulled down once its box is full', async ({ page, world }) => {
+    await open(page, world, 'wall', UPRIGHT);
+    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    const view = '.editing .photo-viewport';
+    await zoomsWithoutAGap(page, view);
+    await page.locator(view).first().evaluate(box => window.bwViewport.zoomTo(box, 6));
+    const before = await boxOf(page, view);
+    expect(before.photo).toBeGreaterThan(before.box + 50);
+    await page.locator(view).first().evaluate(box => box._bwModel.panBy(0, 10000));
+    const pulled = await boxOf(page, view);
+    expect(pulled.box, 'the box keeps its size').toBe(before.box);
+    expect(Math.abs(pulled.top - (pulled.box / 2)), "the photo's top is in the middle").toBeLessThan(2);
+});
+
+test('a photo put in anew while zoomed in is not taken for pulled down', async ({ page, world }) => {
+    await open(page, world, 'wall', UPRIGHT);
+    await zoomIn(page, VIEW);
+    await page.locator(VIEW).first().evaluate(box => {
+        const fresh = box.firstElementChild.cloneNode(true);
+        fresh.removeAttribute('style');
+        box.replaceChildren(fresh);
+        window.bwViewport.zoomBy(box, 1.5);
+    });
+    expect((await boxOf(page, VIEW)).top).toBeLessThan(-10);
 });
 
 test('an editor shows it itself: above the brush, with the line as it is drawn', async ({ page, world }) => {
