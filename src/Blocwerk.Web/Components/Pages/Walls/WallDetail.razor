@@ -133,7 +133,7 @@ else
 
             @if (_isAdmin)
             {
-                <LazySettingsCard Title="Wall Settings" Reveals="wall-panels" Eager="@(_showBigUpdate || _resumePanelId is not null)">
+                <LazySettingsCard Title="Wall Settings" Reveals="wall-panels start-again-title" Eager="@(_showBigUpdate || _resumePanelId is not null)">
 
                     <div class="form-group">
                         <label class="filter-check">
@@ -544,7 +544,8 @@ else
             @if (_canEditHolds && !_isAnonymous && string.IsNullOrEmpty(ShareToken))
             {
                 <Blocwerk.Web.Components.Shared.LookOver.WallLookOverBanner @key="@((WallId, "look-over", overlayVersion, _isEditing))" WallId="WallId"
-                                                                            OnCheckHolds="@(KioskContext.IsKiosk || _isEditing ? default : EventCallback.Factory.Create(this, ToggleEditing))" />
+                                                                            OnCheckHolds="@(KioskContext.IsKiosk || _isEditing ? default : EventCallback.Factory.Create(this, ToggleEditing))"
+                                                                            OnStartAgain="@(KioskContext.IsKiosk || _isEditing || !_isAdmin ? default : EventCallback.Factory.Create(this, RevealStartAgainAsync))" />
             }
             <div class="wall-main">
                 <div class="wall-detail-card">

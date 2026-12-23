@@ -59,7 +59,7 @@ public sealed class ScanProposalGuardTests : IDisposable
         using var s = await ProposeAsync(h);
         await using var db = h.CreateContext();
 
-        await WallScanProcessService.ActivateProposalAsync(db, s.Wall.WallId, s.ScanId, new ScanModelConfirmation(null, null), None);
+        await s.Service.ActivateProposalAsync(db, s.Wall.WallId, s.ScanId, new ScanModelConfirmation(null, null), None);
 
         var capture = await s.CaptureAsync();
         Assert.Equal((WallCaptureStatus.Importing, ScanResultImporter.ImportingStage), (capture.Status, capture.Stage));
