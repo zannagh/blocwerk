@@ -126,3 +126,57 @@ test('somebody who has just tapped into the comment box is still in it once the 
     await page.keyboard.type('Now');
     await expect(page.locator('.comment-input')).toHaveValue('Now');
 });
+
+// Every size the photo's box has while the page is drawn, from the first HTML until the script has measured the photo.
+const watchBox = page => page.addInitScript(() => {
+    const seen = window.__boxes = [];
+    const look = () => {
+        const box = document.querySelector('.boulder-detail .photo-viewport.photo-section');
+        if (box && getComputedStyle(box).overflowY === 'auto') {
+            const { width, height } = box.getBoundingClientRect();
+            const size = `${Math.round(width)}x${Math.round(height)}`;
+            if (seen.at(-1) !== size) {
+                seen.push(size);
+            }
+        }
+        requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+});
+
+for (const width of [390, 1280]) {
+    test(`the photo has its final size in the first HTML, ${width} wide`, async ({ page, world }) => {
+        const alpha = world.walls.alpha;
+        const boulder = `/walls/${alpha.id}/boulders/${alpha.boulder}`;
+        await page.setViewportSize({ width, height: 800 });
+        await signIn(page, world.users.carol, boulder);
+        // While the cookie notice shows, the photo makes room for it in a low window.
+        await page.locator('.bw-consent button').click();
+        await expect(page.locator('.bw-consent')).toBeHidden();
+        await watchBox(page);
+        await page.goto(boulder);
+
+        const box = page.locator('.boulder-detail .photo-viewport.photo-section');
+        await expect.poll(() => box.evaluate(b => b.style.getPropertyValue('--fit-aspect'))).not.toBe('');
+        await page.waitForTimeout(500);
+        expect(await page.evaluate(() => window.__boxes)).toHaveLength(1);
+    });
+}
+
+for (const width of [390, 1280]) {
+    test(`the box takes the shape of the photo somebody steps to, ${width} wide`, async ({ page, world }) => {
+        const { id, boulder } = world.walls.shapes;
+        await page.setViewportSize({ width, height: 800 });
+        await signIn(page, world.users.hana, `/walls/${id}/boulders/${boulder}`);
+        const box = page.locator('.boulder-detail .photo-viewport.photo-section');
+        const shape = () => box.evaluate(b => {
+            const { width: w, height: h } = b.getBoundingClientRect();
+            return Math.round((w / h) * 10) / 10;
+        });
+        await expect.poll(shape).toBe(2);
+        await page.locator('.boulder-detail .panel-arrow.right').click();
+        await expect.poll(shape).toBe(0.8);
+        await page.locator('.boulder-detail .panel-arrow.left').click();
+        await expect.poll(shape).toBe(2);
+    });
+}

@@ -269,7 +269,7 @@ else
                 @HistoricHoldsMissing were set on holds that aren't on these photos.
             </p>
         }
-        <div class="boulder-view-slot">
+        <div class="boulder-view-slot" style="@PhotoShapeStyle">
         @if (_show3D && !_showHistoric)
         {
             <Wall3DInline WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
@@ -1450,6 +1450,7 @@ else
         // return that left new (or newly cleared) data behind. The re-entry path bumps twice; only
         // the final value is ever rendered, and it has moved, which is all the key asks.
         await LoadPanelDataCore();
+        await LoadPhotoShapeAsync();
         _viewEpoch++;
     }
 
