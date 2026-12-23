@@ -144,12 +144,13 @@ const watchBox = page => page.addInitScript(() => {
     requestAnimationFrame(look);
 });
 
-for (const width of [390, 1280]) {
-    test(`the photo has its final size in the first HTML, ${width} wide`, async ({ page, world }) => {
+for (const [width, shared] of [[390, false], [1280, false], [1280, true]]) {
+    test(`the photo has its final size in the first HTML, ${width} wide${shared ? ', by a share link' : ''}`, async ({ page, world }) => {
         const alpha = world.walls.alpha;
-        const boulder = `/walls/${alpha.id}/boulders/${alpha.boulder}`;
+        const boulder = `/walls/${alpha.id}/boulders/${alpha.boulder}${shared ? `/shared/${world.shareToken}` : ''}`;
         await page.setViewportSize({ width, height: 800 });
-        await signIn(page, world.users.carol, boulder);
+        // With a link nobody signs in: no panels then, the one photo of the wall.
+        await (shared ? page.goto(boulder) : signIn(page, world.users.carol, boulder));
         // While the cookie notice shows, the photo makes room for it in a low window.
         await page.locator('.bw-consent button').click();
         await expect(page.locator('.bw-consent')).toBeHidden();
@@ -173,10 +174,20 @@ for (const width of [390, 1280]) {
             const { width: w, height: h } = b.getBoundingClientRect();
             return Math.round((w / h) * 10) / 10;
         });
-        await expect.poll(shape).toBe(2);
-        await page.locator('.boulder-detail .panel-arrow.right').click();
+        // The wide photo (2048 x 1024) holds more of the boulder and is on the left, the upright one (2048 x 2560) on the right.
+        const right = page.locator('.boulder-detail .panel-arrow.right');
+        const left = page.locator('.boulder-detail .panel-arrow.left');
+        const onWide = async () => {
+            await expect(right).toBeVisible();
+            await expect(left).toHaveCount(0);
+            await expect.poll(shape).toBe(2);
+        };
+        await onWide();
+        await right.click();
+        await expect(left).toBeVisible();
+        await expect(right).toHaveCount(0);
         await expect.poll(shape).toBe(0.8);
-        await page.locator('.boulder-detail .panel-arrow.left').click();
-        await expect.poll(shape).toBe(2);
+        await left.click();
+        await onWide();
     });
 }

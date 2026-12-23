@@ -94,11 +94,14 @@ internal sealed class SeedWalls
         var widePanels = db.WallPanels.Local.Where(p => p.WallId == wide.Wall.Id).OrderBy(p => p.Col).Select(p => p.Id).ToList();
         var multiPanel = SeedMultiPanel.Add(db, wide.Wall.Id, widePanels, pia.Id);
         AddSpecBoulders(wide.Wall.Id, pia.Id);
-        // Two photos of different shapes, the second one upright (boulder-page-goes-live.spec.mjs).
+        // Two photos of different shapes, the second one upright (boulder-page-goes-live.spec.mjs). One hold more on the wide one: the page opens there.
         var hana = AddUser("hana@browser.test", "Hana");
         var shapes = AddWall("Shapes", hana, panels: 2, seed: 170, lastHeight: 2560);
         var shapesPanels = db.WallPanels.Local.Where(p => p.WallId == shapes.Wall.Id).OrderBy(p => p.Col).Select(p => p.Id).ToList();
         var shapesBoulder = SeedMultiPanel.Add(db, shapes.Wall.Id, shapesPanels, hana.Id).Boulder;
+        var oneMore = new Hold { WallId = shapes.Wall.Id, WallPanelId = shapesPanels[0], X = 0.25, Y = 0.7, Radius = 0.04 };
+        db.Holds.Add(oneMore);
+        db.BoulderHolds.Add(new BoulderHold { BoulderId = shapesBoulder, HoldId = oneMore.Id, Type = HoldType.Normal });
         var vera = AddUser("vera@browser.test", "Vera");
         var variants = AddWall("Variants", vera, panels: 1, seed: 60);
         SeedVariants.Add(db, variants.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == variants.Wall.Id).Id, vera.Id);

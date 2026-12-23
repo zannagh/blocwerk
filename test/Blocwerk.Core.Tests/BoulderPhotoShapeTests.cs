@@ -42,6 +42,30 @@ public sealed partial class BoulderPhotoShapeTests
         Assert.Equal(1, counter.Count);
     }
 
+    /// <summary>What somebody with a share link is told: the shape of the photo the page shows, of no older or unpublished one.</summary>
+    [Fact]
+    public async Task WithoutPanelsAskedFor_ItIsTheShapeOfTheShownPhotoAlone()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var shown = await AddPanelAsync(h, TestImages.Noise(800, 500));
+        await using var db = h.CreateContext();
+        var wall = await db.Walls.IgnoreQueryFilters().SingleAsync(x => x.Id == h.WallId);
+        var generation = (await db.WallPanels.IgnoreQueryFilters().SingleAsync(p => p.Id == shown)).Generation;
+        wall.Photo = TestImages.Noise(500, 500);
+        db.WallPanels.AddRange(
+            new WallPanel { WallId = h.WallId, Photo = TestImages.Noise(400, 500), PhotoContentType = "image/jpeg", Generation = generation - 1 },
+            new WallPanel { WallId = h.WallId, StagedPhoto = TestImages.Noise(300, 500), StagedPhotoContentType = "image/jpeg", Generation = generation + 1 },
+            new WallPanel { WallId = h.WallId, Col = 1, Photo = TestImages.Noise(700, 500), PhotoContentType = "image/jpeg", Generation = generation });
+        await db.SaveChangesAsync();
+        using var cache = new Wall3DViewCache(new Wall3DViewCacheSettings());
+
+        var shapes = await PhotoShapeReader.ReadAsync(db, h.WallId, [], cache, CancellationToken.None);
+        var shape = Assert.Single(shapes);
+        Assert.Equal(h.WallId, shape.Key);
+        Assert.Equal(1.6, shape.Value, 6);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

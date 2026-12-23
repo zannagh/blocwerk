@@ -27,7 +27,8 @@ public partial class BoulderDetail
     {
         _photoAspect = null;
 
-        // The panel the viewer opens on. The old single photo of an earlier generation is not in a panel or wall row.
+        // The panel the viewer opens on. Somebody with a share link is given no panels and sees the wall's one photo.
+        // The old single photo of an earlier generation is not in a panel or wall row.
         var start = _livePanels.FirstOrDefault(p => p.Col == _startPanelCol && p.Row == _startPanelRow) ?? _livePanels.FirstOrDefault();
         if (_boulder is null || (start is null && _showHistoric))
         {
