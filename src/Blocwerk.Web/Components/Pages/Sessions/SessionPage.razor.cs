@@ -43,6 +43,9 @@ public partial class SessionPage
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
+    [Inject]
+    private ILogger<SessionPage> Logger { get; set; } = null!;
+
     private TimeSpan Duration => DateTimeOffset.UtcNow - (session?.StartedAt ?? DateTimeOffset.UtcNow);
 
     private string DurationText => Duration.TotalHours >= 1
@@ -96,8 +99,10 @@ public partial class SessionPage
                 ? SessionLoggedBoulder.From(await Attempts.GetMyAttemptsAsync(wallId), live.StartedAt)
                 : SessionLoggedBoulder.FromGym((await GradeClimbsAsync(live.GymId)).Ascents, live.StartedAt);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read what was logged in session {SessionId}", live.Id);
+
             // The list keeps what it showed; the next change reads it again.
         }
     }
@@ -136,8 +141,10 @@ public partial class SessionPage
         {
             await SessionState.RefreshAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read the live session again");
+
             // The next round reads it again.
         }
     }
@@ -150,8 +157,9 @@ public partial class SessionPage
         {
             error = await SessionState.KeepAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not keep session {SessionId} open", session?.Id);
             error = "That was not saved. Please try again.";
         }
     }
@@ -168,8 +176,9 @@ public partial class SessionPage
                 Leave();
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not end session {SessionId}", session?.Id);
             error = "The session was not ended. Please try again.";
         }
         finally
