@@ -16,6 +16,10 @@ namespace Blocwerk.Core.EarlierPhotos;
 /// </summary>
 public sealed class RemovedPhotoFiles(RootDbContextFactory dbContextFactory, IImageVariantEraser variants)
 {
+    /// <summary>Deletes the scaled copies of a gallery upload from before the hashes; only its id finds them.</summary>
+    /// <param name="imageId">The upload, whose row is gone.</param>
+    public void DeleteOfUpload(Guid imageId) => variants.DeleteIdentity(AssetVersion.Of(ImageIdentity.UploadedGalleryImage(imageId)));
+
     /// <summary>Deletes what is left of every removed photo, or of one wall's.</summary>
     /// <param name="wallId">The wall, or null for all.</param>
     /// <param name="ct">Cancellation.</param>

@@ -3,11 +3,13 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.EarlierPhotos;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Migrations;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using SkiaSharp;
@@ -86,7 +88,9 @@ public class EarlierPhotoRemovalTests
         using var k = new EarlierPhotoKit();
         await k.SeedAsync();
         await k.UploadAsync(k.Shown);
-        await k.UploadAsync(k.Original, hashed: false);
+        var old = await k.UploadAsync(k.Original, hashed: false);
+        var scaled = Directory.CreateDirectory(Path.Combine(k.StorageRoot, "variants", AssetVersion.Of(ImageIdentity.UploadedGalleryImage(old)))).FullName;
+        await File.WriteAllTextAsync(Path.Combine(scaled, "abc-640.jpg"), "scaled");
         var other = await k.UploadAsync(k.OtherUpload);
         var unhashed = await k.UploadAsync(k.Side, hashed: false);
 
@@ -97,7 +101,24 @@ public class EarlierPhotoRemovalTests
         var unwanted = k.Unwanted.Select(EarlierPhotoKit.Hex).ToHashSet();
         var left = await k.EverythingAsync();
         Assert.DoesNotContain(left, f => unwanted.Contains(f.Sha));
+        Assert.Empty(Directory.GetFiles(scaled));
         Assert.Contains(left, f => f.Place.EndsWith(".jpg", StringComparison.Ordinal) && f.Sha == EarlierPhotoKit.Hex(k.Side));
+    }
+
+    [Fact]
+    public async Task AFileThatCannotBeDeleted_DoesNotKeepTheOthers()
+    {
+        using var k = new EarlierPhotoKit();
+        await k.SeedAsync();
+        await k.UploadAsync(k.Shown);
+        await k.UploadAsync(k.Original);
+        var stuck = Substitute.For<IWallImageStorage>();
+        stuck.When(s => s.Delete(Arg.Any<string>())).Do(_ => throw new IOException("busy"));
+
+        await k.Service(gallery: stuck).RemoveAsync(k.H.WallId, EarlierPhotoKind.Panel, k.OldPanel);
+
+        stuck.Received(2).Delete(Arg.Any<string>());
+        Assert.DoesNotContain(await k.EverythingAsync(), f => f.Place.StartsWith("variants", StringComparison.Ordinal) && f.Place.Contains(EarlierPhotoKit.Hex(k.Shown)));
     }
 
     [Fact]
@@ -197,7 +218,14 @@ public class EarlierPhotoRemovalTests
         await using var db = k.H.CreateContext();
         Assert.Equal(k.LivePanel, (await db.WallScanZooms.SingleAsync()).PanelId);
         Assert.Equal(EarlierPhotoKit.Hex(k.OtherUpload), (await db.WallCapturePhotos.SingleAsync()).ContentHash);
-        Assert.Equal(4, await db.JournalBlobs.CountAsync());
+        
+        // In the history: today's photo, and a grey one for each the entry named; every key is its bytes' hash.
+        var history = await db.JournalBlobs.ToListAsync();
+        Assert.Equal(3, history.Count);
+        Assert.All(history, b => Assert.Equal(EarlierPhotoKit.Hex(b.Bytes), b.Sha256));
+        var entry = await db.ChangeJournalEntries.SingleAsync();
+        var named = ChangeJournalValueWriter.BlobShas(entry.BeforeJson).Concat(ChangeJournalValueWriter.BlobShas(entry.AfterJson));
+        Assert.Equal(history.Select(b => b.Sha256).Where(s => s != EarlierPhotoKit.Hex(k.Today)).Order(), named.Order());
     }
 
     private static Task<List<long>> ColumnsAsync(PostgresTestDatabase database) => PostgresRows.QueryAsync(

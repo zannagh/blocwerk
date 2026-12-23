@@ -17,13 +17,13 @@ public sealed class GalleryCopies(IWallImageStorage storage)
     /// <param name="wallId">The wall.</param>
     /// <param name="shas">The photo's hashes, in hex: the one shown and the one before its crop.</param>
     /// <param name="ct">Cancellation.</param>
-    /// <returns>The stored names of their files.</returns>
-    internal async Task<List<string>> DropAsync(BlocwerkDbContext db, Guid wallId, IReadOnlySet<string> shas, CancellationToken ct)
+    /// <returns>The uploads, each with the stored name of its file.</returns>
+    internal async Task<List<(Guid Id, string Name)>> DropAsync(BlocwerkDbContext db, Guid wallId, IReadOnlySet<string> shas, CancellationToken ct)
     {
         var hashes = shas.Select(s => ContentHash.FromHex(s)!).ToList();
         var images = await db.WallImages.IgnoreQueryFilters()
             .Where(i => i.WallId == wallId && (i.Sha256 == null || hashes.Contains(i.Sha256))).ToListAsync(ct);
-        var same = new List<string>();
+        var same = new List<(Guid Id, string Name)>();
         foreach (var image in images)
         {
             // An upload from before the hashes has none yet: its file says.
@@ -33,21 +33,15 @@ public sealed class GalleryCopies(IWallImageStorage storage)
             }
 
             db.WallImages.Remove(image);
-            same.Add(image.StoragePath);
+            same.Add((image.Id, image.StoragePath));
         }
 
         return same;
     }
 
-    /// <summary>Deletes the files, once their rows are gone for sure.</summary>
-    /// <param name="names">What <see cref="DropAsync"/> returned.</param>
-    internal void DeleteFiles(IEnumerable<string> names)
-    {
-        foreach (var name in names)
-        {
-            storage.Delete(name);
-        }
-    }
+    /// <summary>Deletes an upload's file, once its row is gone for sure.</summary>
+    /// <param name="name">The stored name <see cref="DropAsync"/> returned.</param>
+    internal void DeleteFile(string name) => storage.Delete(name);
 
     private async Task<string?> HashAsync(string name, CancellationToken ct)
     {

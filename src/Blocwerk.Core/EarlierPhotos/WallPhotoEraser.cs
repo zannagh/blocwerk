@@ -43,31 +43,6 @@ internal sealed partial class WallPhotoEraser(
         await DropUploadsAsync();
     }
 
-    /// <summary>The history's key stays, as when metadata is removed, so its entries still find a picture.</summary>
-    private async Task BlankHistoryCopyAsync(string key, IReadOnlySet<string> keep)
-    {
-        var row = db.JournalBlobs.Where(b => b.Sha256 == key);
-        if (await row.Select(b => b.Bytes).FirstOrDefaultAsync(ct) is not { Length: > 0 } bytes)
-        {
-            return;
-        }
-
-        var sha = ContentHash.ToHex(ContentHash.Of(bytes))!;
-        if (keep.Contains(sha))
-        {
-            return;
-        }
-
-        Removed.Add(sha);
-        if (await others.NeedAsync(key, bytes))
-        {
-            return;
-        }
-
-        var grey = Grey(sha, bytes);
-        await row.ExecuteUpdateAsync(s => s.SetProperty(b => b.Bytes, grey).SetProperty(b => b.Len, grey.LongLength), ct);
-    }
-
     private async Task BlankPanelsAsync()
     {
         foreach (var panel in rows.Panels.Where(p => shas.Contains(p.Sha)))

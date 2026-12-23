@@ -54,7 +54,7 @@ public sealed class EarlierPhotoService(
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
         List<Guid> walls;
         List<string> unused;
-        List<string> uploads;
+        List<(Guid Id, string Name)> uploads;
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             await WallVersionLock.TakeAsync(db, wallId, ct);
@@ -147,23 +147,37 @@ public sealed class EarlierPhotoService(
         return (await SharedCaptureFiles.UnreferencedScanFilesAsync(db, dropped, ct)).Except(uploads, StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>The photo is gone from the database by now: what fails here is tried again by the sweep, not by the person.</summary>
-    private async Task DeleteFilesAsync(List<Guid> walls, List<string> unused, List<string> uploads)
+    /// <summary>
+    /// The photo is gone from the database by now, so a file that cannot be deleted is not the person's to solve, and never
+    /// keeps the next one. The sweep tries the captures' files and the scaled copies again; a gallery file only the log names.
+    /// </summary>
+    private async Task DeleteFilesAsync(List<Guid> walls, List<string> unused, List<(Guid Id, string Name)> uploads)
     {
-        try
+        List<(string What, Func<Task> Delete)> steps =
+        [
+            .. unused.Select(name => ($"capture file {name}", Step(() => files.Delete(name)))),
+            .. uploads.Select(u => ($"gallery file {u.Name}", Step(() => gallery.DeleteFile(u.Name)))),
+            .. uploads.Select(u => ($"scaled copies of upload {u.Id}", Step(() => scaledCopies.DeleteOfUpload(u.Id)))),
+            .. walls.Select(wall => ($"scaled copies of wall {wall}", (Func<Task>)(() => scaledCopies.DeleteAsync(wall, CancellationToken.None)))),
+        ];
+        foreach (var (what, delete) in steps)
         {
-            unused.ForEach(files.Delete);
-            gallery.DeleteFiles(uploads);
-            foreach (var wall in walls)
+            try
             {
-                await scaledCopies.DeleteAsync(wall, CancellationToken.None);
+                await delete();
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "A removed photo of wall {WallId} is still on disk: {What} could not be deleted", walls[0], what);
             }
         }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Not every file of a removed photo of wall {WallId} could be deleted; the sweep tries again", walls[0]);
-        }
     }
+
+    private static Func<Task> Step(Action delete) => () =>
+    {
+        delete();
+        return Task.CompletedTask;
+    };
 
     private async Task<BlocwerkDbContext> OpenAsync(Guid wallId, CancellationToken ct)
     {
