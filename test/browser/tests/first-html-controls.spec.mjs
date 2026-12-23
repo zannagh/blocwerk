@@ -68,7 +68,8 @@ const lookDiffers = page => page.evaluate(() => {
     const looks = ['opacity', 'color', 'backgroundColor', 'backgroundImage', 'borderColor', 'boxShadow', 'filter', 'transform', 'webkitTextFillColor'];
     const groups = Array.from(document.querySelectorAll('.until-live:disabled'));
     const controls = groups.flatMap(g => Array.from(g.querySelectorAll('button, input, select, textarea')))
-        .filter(c => !c.hasAttribute('disabled') && c.checkVisibility() && c.type !== 'checkbox'); // The browser draws a tick box paler at once.
+        // The browser draws a tick box or a radio button paler at once.
+        .filter(c => !c.hasAttribute('disabled') && c.checkVisibility() && !['checkbox', 'radio'].includes(c.type));
     const read = () => controls.map(c => { const style = getComputedStyle(c); return looks.map(look => style[look]); });
     const off = read();
     groups.forEach(g => { g.disabled = false; });
