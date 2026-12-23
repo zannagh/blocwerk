@@ -243,11 +243,13 @@ window.bwAssetLock = (function (win) {
             tellWorker();
             return;
         }
+        const Mirror = win.bwAssetMirror;
+        const going = [label].concat(Mirror.labelsOf(Mirror.read(win)));
+        Mirror.owe(win, going);
         await env.ledger.setMeta({ activePartition: null });
         await Wipe().wipe(env, []);
-        if (env.ledger.degraded) {
-            const Mirror = win.bwAssetMirror;
-            Mirror.owe(win, [label].concat(Mirror.labelsOf(Mirror.read(win))));
+        if (!env.ledger.degraded) {
+            Mirror.settle(win, going);
         }
         await forget(env.ledger);
         Wipe().announceIdentityChange(win);

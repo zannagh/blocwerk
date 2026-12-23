@@ -97,6 +97,18 @@ test('what is owed stays through every page without storage, for several people,
     assert.deepEqual([it.mirror().cleared, it.mirror().unlocked], [null, null]);
 });
 
+test('no page notes an unlock of what is owed, and a mark beside another active label keeps nothing', async () => {
+    const { it } = await lockedDevice();
+    await deletes['a Clear, a sign-in, and the session expires again'](it);
+    await it.alice(REFUSED);
+    assert.deepEqual([it.mirror().cleared, it.mirror().unlocked], [USER_A, null]);
+
+    const { it: other } = await lockedDevice();
+    other.storage.set('blocwerk-asset-identity', JSON.stringify({ activePartition: null, locked: null, unlocked: USER_A }));
+    await other.alice();
+    assert.deepEqual(other.held(USER_A), NOTHING);
+});
+
 test('a 401 on a page without storage: `expired` locks again, anything else owes the delete', async () => {
     for (const [reason, kept] of [['expired', true], ['forced', false]]) {
         const { it, before } = await lockedDevice();

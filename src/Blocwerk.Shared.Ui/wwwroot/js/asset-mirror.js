@@ -7,7 +7,8 @@
  *   kiosk      the last Server page was a kiosk tablet's (asset-session.js)
  *   cleared    OWED DELETES: labels whose data a page without storage had to delete and could not reach (a Clear, a
  *              sign-out, another person, a dropped lock). They stay, whatever happens since, until a start with storage
- *              has deleted them. Stored as null, one label, or an array of several; read through clearedOf().
+ *              has deleted them. Noted BEFORE the first wait and settled after the deletes: a page can be closed while
+ *              its storage hangs. Stored as null, one label, or an array of several; read through clearedOf().
  *   unlocked   the `u-` label that signed in again on a page without storage, so the disk still says it is locked.
  *              THE ONLY thing that keeps a lock's data when the mirror holds no lock: a stored lock beside `locked: null`
  *              without it was dropped, and is deleted. An owed delete always wins over it.

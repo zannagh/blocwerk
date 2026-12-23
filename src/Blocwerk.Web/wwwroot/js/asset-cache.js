@@ -240,6 +240,7 @@ window.bwAssetCache = (function (win) {
 
     // `again`: storage that failed works again (asset-retry.js), so everything a start decides is decided on it.
     async function start(again) {
+        win.bwAssetSession.arriving(win); // before the first wait
         const ledger = await win.bwAssetLedger.open();
         state.env = { caches: win.caches, ledger: win.bwAssetSession.guard(ledger), origin: win.location.origin, fetch: (u, i) => win.fetch(u, i), now, partition: () => state.active,
             signedOut: response => win.bwAssetLock.refused(state, response) }; // a 401/410 of the manifest, docs or marks

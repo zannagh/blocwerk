@@ -124,7 +124,7 @@ window.bwClientStore = (function (win) {
                 return nothing('unavailable');
             }
             const active = await activeOf(ledger);
-            if (!REAL_LABEL.test(String(active))) {
+            if (!REAL_LABEL.test(String(active)) || owesDelete(active)) {
                 return nothing(kioskDevice() ? 'kiosk' : 'empty');
             }
             const { share, walls, mine } = await Rows().rows(ledger, active);
@@ -135,6 +135,9 @@ window.bwClientStore = (function (win) {
         }
     }
 
+    // Another tab without storage had to delete `label` and could not: it counts as gone at once, the next start deletes it.
+    const owesDelete = label => Mirror().clearedOf(Mirror().read(win)).includes(label);
+
     // A tablet by its last Server page (asset-session.js keeps `kiosk` in the identity mirror).
     function kioskDevice() {
         const saved = Session().mirror(win);
@@ -144,7 +147,7 @@ window.bwClientStore = (function (win) {
     // Still the label to read: active, not locked, and the ledger durable.
     async function readable(ledger, partition) {
         return REAL_LABEL.test(String(partition)) && !ledger.degraded && !Ledger().upgradePending()
-            && (await activeOf(ledger)) === partition && !(await Lock().current());
+            && (await activeOf(ledger)) === partition && !(await Lock().current()) && !owesDelete(partition);
     }
 
     /**
@@ -212,6 +215,7 @@ window.bwClientStore = (function (win) {
             // This clear's own list: another one running beside it may end first and change `owed`.
             const labels = [...new Set([...owed, ...(real ? [active] : []), ...(lock ? [lock.label] : [])])];
             owed = labels;
+            Mirror().owe(win, labels);
             if (real) {
                 Clear().announce({ type: 'clearing', partition: active });
             }

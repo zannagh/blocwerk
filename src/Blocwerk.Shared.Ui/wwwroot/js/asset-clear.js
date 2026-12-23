@@ -139,6 +139,7 @@ window.bwAssetClear = (function (win) {
             return false;
         }
         const partition = state.active;
+        win.bwAssetMirror.owe(win, [partition]); // before the wait for the fill: the page can be closed in it
         post({ type: 'clearing', partition });
         await stop(state);
         await wipe(state);

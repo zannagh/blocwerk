@@ -27,6 +27,8 @@
  * `cleared`, through every degraded start, and the next durable start drops those partitions before anything reads them
  * (the client's start does it too). An unlock by the same person is noted as `unlocked`: only then does the next durable
  * start take the stored lock as unlocked and keep its data; a lock that is gone for any other reason is deleted.
+ * arriving() notes what the start will delete before the ledger is even opened, from the mirror alone, and begin() again
+ * from what the ledger says: a page closed while its storage hangs has then still said it.
  *
  * guard(): a ledger whose writes (putAsset, updateWall, putMine) go through only while the ledger's `activePartition` is the
  * row's partition. A tab still showing an old identity (another tab signed out or in since) can then never rewrite
@@ -77,20 +79,42 @@ window.bwAssetSession = (function () {
     }
 
     /**
+     * What this page's start does, given the device's last state: the wipe decision, the lock, and `going`, the labels it
+     * must delete (what a kept lock holds is not among them).
+     */
+    function planOf(win, meta) {
+        const Wipe = win.bwAssetWipe;
+        const Lock = win.bwAssetLock;
+        const label = pageLabel(win.document);
+        // offline.html knows no user: it decides nothing here either.
+        const offline = label === 'offline';
+        const userTag = offline ? meta.userTag : Wipe.userTagOf(win.document);
+        const userChanged = !offline && typeof meta.userTag === 'string' && meta.userTag !== userTag;
+        const before = meta.activePartition ?? null;
+        const decision = Wipe.decide(before, label, !!Wipe.tokenOf(win.location), userChanged);
+        const lockPlan = Lock.plan(before, meta.locked, { label, reason: Lock.signOutOf(win.document), userChanged }, Date.now());
+        const kept = [decision.active, lockPlan.lock && lockPlan.lock.label];
+        const left = decision.wipe && OWNED_LABEL.test(String(before)) && !kept.includes(before) ? [before] : [];
+        const going = [lockPlan.drop, meta.dropLocked].filter(Boolean).concat(left);
+        return { label, offline, userTag, userChanged, decision, lockPlan, going };
+    }
+
+    /** Before the ledger is opened: notes what this page's start will delete, as far as the mirror knows the device. */
+    function arriving(win) {
+        const saved = mirror(win);
+        if (saved) {
+            Mirror().owe(win, planOf(win, saved).going);
+        }
+    }
+
+    /**
      * What a start leaves in the mirror about deletes and unlocks the disk does not know. Asked at the END of the start:
-     * the storage can fail in the middle of it. With storage: nothing but what another page came to owe meanwhile.
+     * the storage can fail in the middle of it, and another page can have come to owe a delete.
      */
     function unrecorded(win, ledger, meta, { decision, lockPlan, userChanged }) {
         const owed = Mirror().clearedOf(mirror(win));
-        if (!ledger.degraded) {
-            return { cleared: Mirror().pack(owed.filter(label => !meta.cleared.includes(label))), unlocked: null };
-        }
         const active = decision.active;
-        const before = meta.activePartition;
-        if (decision.wipe && OWNED_LABEL.test(String(before)) && before !== active && !(lockPlan.lock && lockPlan.lock.label === before)) {
-            owed.push(before);
-        }
-        const unlocked = USER_LABEL.test(String(active)) && !owed.includes(active)
+        const unlocked = ledger.degraded && USER_LABEL.test(String(active)) && !owed.includes(active)
             && (lockPlan.unlocked || (meta.unlocked === active && !userChanged));
         return { cleared: Mirror().pack(owed), unlocked: unlocked ? active : null };
     }
@@ -110,10 +134,10 @@ window.bwAssetSession = (function () {
         return meta ? meta.getAttribute('content') : null;
     }
 
-    // The wipes of a start: a dropped lock first, then the decision's, or the every-start sweep of a real label. A kept
+    // The wipes of a start: the labels that must go first (dropPartition settles what they owed), then the decision's, or the every-start sweep of a real label. A kept
     // lock's label joins the keep set of both (asset-lock.js).
     async function applyWipes(Wipe, env, decision, lockPlan, drops) {
-        for (const label of new Set([lockPlan.drop].concat(drops).filter(Boolean))) {
+        for (const label of new Set(drops)) {
             await Wipe.dropPartition(env, label);
         }
         const keep = decision.keep.concat(lockPlan.lock ? [lockPlan.lock.label] : []);
@@ -137,16 +161,11 @@ window.bwAssetSession = (function () {
         const env = { caches: win.caches, ledger, origin: win.location.origin };
         const stored = await ledger.getMeta();
         const meta = previousOf(win, ledger, stored);
-        const label = pageLabel(win.document);
-        // offline.html knows no user: it decides nothing here either.
-        const offline = label === 'offline';
-        const userTag = offline ? meta.userTag : Wipe.userTagOf(win.document);
-        const userChanged = !offline && typeof meta.userTag === 'string' && meta.userTag !== userTag;
-        const decision = Wipe.decide(meta.activePartition, label, !!Wipe.tokenOf(win.location), userChanged);
+        const { label, offline, userTag, userChanged, decision, lockPlan, going } = planOf(win, meta);
         const told = (again && mirror(win)) || meta;
         const toldUserChanged = !offline && typeof told.userTag === 'string' && told.userTag !== userTag;
-        const lockPlan = Lock.plan(meta.activePartition, meta.locked, { label, reason: Lock.signOutOf(win.document), userChanged }, Date.now());
-        await applyWipes(Wipe, env, decision, lockPlan, [meta.dropLocked].concat(meta.cleared));
+        Mirror().owe(win, going);
+        await applyWipes(Wipe, env, decision, lockPlan, going.concat(meta.cleared));
         const locked = lockPlan.lock;
         if (decision.active !== stored.activePartition || userTag !== stored.userTag || JSON.stringify(locked) !== JSON.stringify(Lock.valid(stored.locked))) {
             await ledger.setMeta({ activePartition: decision.active, userTag, proto: PROTO, locked });
@@ -234,5 +253,5 @@ window.bwAssetSession = (function () {
     /** What this page's own start wrote into the mirror, whatever another tab has written since; {} when it could not. */
     const own = () => wrote;
 
-    return { begin, own, checkOwner, guard, pageLabel, mirror, forgetMeCursor };
+    return { arriving, begin, own, checkOwner, guard, pageLabel, mirror, forgetMeCursor };
 })();
