@@ -237,6 +237,12 @@ public class User : IEquatable<User>
     /// </summary>
     public DateTimeOffset? HealthSyncSince { get; set; }
 
+    /// <summary>
+    /// When the climber said that ratings from Apple Health may count in their effort statistics, a yes of its own beside
+    /// <see cref="HealthSyncSince"/>; null when not, and gone with that one.
+    /// </summary>
+    public DateTimeOffset? HealthRatingsCountSince { get; set; }
+
     /// <summary>True when this row is a deletion tombstone rather than a live account.</summary>
     public bool IsDeleted => DeletedAt is not null;
 

@@ -5,15 +5,29 @@ import { pictures } from '../harness/pictures.mjs';
 const card = page => page.locator('#apple-health');
 const live = page => expect(page.getByRole('button', { name: 'OK', exact: true })).toBeVisible();
 
-test('Apple Health is switched off on the web, after a question', async ({ page, world, browserName }) => {
+test('ratings from Apple Health count after a yes, and it is all switched off on the web', async ({ page, world, browserName }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const picture = pictures(page, 390);
-    await signIn(page, world.users[`health-${browserName}`], '/profile?tab=account');
+    await signIn(page, world.users[`health-${browserName}`], '/activity');
     await live(page);
     await page.getByRole('button', { name: 'OK', exact: true }).click(); // the cookie notice, which would lie over the question
+    const effort = page.locator('.effort-statistics');
+    await expect(effort).toContainText('1 of 3 rated. The others are left out. Only you see this.');
+    await effort.scrollIntoViewIfNeeded();
+    await picture('effort-question', { screen: true });
+    await effort.getByRole('button', { name: 'Yes, count them' }).click();
+    await expect(effort).toContainText('3 of 3 rated. Only you see this.');
+    await expect(effort.getByRole('button', { name: 'Yes, count them' })).toHaveCount(0);
+    await picture('effort-counted');
+
+    await page.goto('/profile?tab=account');
+    await expect(card(page)).toContainText('Its ratings count in your effort statistics since');
     await expect(card(page)).toContainText('2 activities use it.');
+    await expect(card(page).getByRole('button', { name: "Don't count its ratings" })).toBeEnabled(); // the live page took over
     await card(page).scrollIntoViewIfNeeded();
     await picture('health-on', { screen: true });
+    await card(page).getByRole('button', { name: "Don't count its ratings" }).click();
+    await expect(card(page)).not.toContainText('count in your effort statistics');
 
     const off = card(page).getByRole('button', { name: 'Switch off and delete' });
     await off.click();

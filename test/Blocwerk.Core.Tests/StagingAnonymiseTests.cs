@@ -88,6 +88,7 @@ public class StagingAnonymiseTests
         Assert.Empty(await db.TrainingSplits.ToListAsync());
         Assert.Single(await db.TrainingAccesses.ToListAsync());
         Assert.Null(user.HealthSyncSince);
+        Assert.Null(user.HealthRatingsCountSince);
         Assert.Null(user.TimeZoneId);
         var activities = await db.Activities.IgnoreQueryFilters().ToListAsync();
         Assert.All(activities, a => Assert.True(a.HealthStart is null && a.HealthEnd is null));
@@ -100,6 +101,7 @@ public class StagingAnonymiseTests
     {
         var now = DateTimeOffset.UtcNow;
         user.HealthSyncSince = now;
+        user.HealthRatingsCountSince = now;
         user.TimeZoneId = "Europe/Berlin";
         db.Activities.Add(new Activity
         {
