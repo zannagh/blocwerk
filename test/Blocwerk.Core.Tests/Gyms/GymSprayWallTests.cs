@@ -181,6 +181,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Gyms/SectionBoulderService.BringBackAll.cs", // a log entry
             "src/Blocwerk.Core/Gyms/SectionBoulderService.Changes.cs", // a log entry
             "src/Blocwerk.Core/Gyms/SectionBoulderService.UndoReset.cs", // a log entry
+            "src/Blocwerk.Core/Gyms/SectionPlaces.cs", // a projection to name a section, never saved
             "src/Blocwerk.Core/Services/ContentReportService.cs", // a report about a gym
             "src/Blocwerk.Core/Services/ContentReportTarget.cs", // the same, a default value
             "src/Blocwerk.Core/Services/ContentReportView.cs", // the same, as shown

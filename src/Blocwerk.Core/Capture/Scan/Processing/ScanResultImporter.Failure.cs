@@ -18,15 +18,18 @@ public sealed partial class ScanResultImporter
     /// <summary>Appended to the reason when the result is kept.</summary>
     public const string KeptHint = " The result is kept: Retry imports it again.";
 
+    /// <summary>The reason after any error whose text was not written for people; the log has the error itself.</summary>
+    public const string UnexpectedReason = "the import stopped unexpectedly";
+
     private async Task FailAsync(BlocwerkDbContext db, WallCapture capture, GpuJob job, string stored, Exception ex)
     {
         var refused = ex is InvalidDataException;
         var reason = refused ? $"the result was refused: {ex.Message}"
-            : ex is UserFacingException or InvalidOperationException or IOException ? ex.Message
-            : $"the import stopped unexpectedly ({ex.GetType().Name}: {ex.Message})";
+            : WrittenForPeople.Is(ex) ? ex.Message
+            : UnexpectedReason;
         db.Entry(job).State = EntityState.Detached;
         capture.Status = WallCaptureStatus.ProcessingFailed;
-        capture.Stage = Clip($"Processing failed: {reason}{(refused ? string.Empty : KeptHint)}", 200);
+        capture.Stage = Clip($"Processing failed: {reason}{(refused ? string.Empty : (reason.EndsWith('.') ? string.Empty : ".") + KeptHint)}", 200);
         capture.Error = Clip(reason, 2048);
         await db.SaveChangesAsync(CancellationToken.None);
 

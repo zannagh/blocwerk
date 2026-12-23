@@ -103,7 +103,7 @@ public sealed class OwnPasswordService(
         var result = await codes.VerifyCodeAsync(EmailVerificationPurpose.PasswordReset, user.Email!, code ?? string.Empty);
         if (!result.Success || result.UserId != user.Id)
         {
-            throw new UserFacingException("That code doesn't work. Check it, or request a new one.");
+            throw new UserFacingException(EmailVerificationService.CodeRefused);
         }
     }
 

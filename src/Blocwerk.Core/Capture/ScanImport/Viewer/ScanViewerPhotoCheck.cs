@@ -15,7 +15,7 @@ public static class ScanViewerPhotoCheck
     /// <summary>Throws when a viewer photo does not belong to the photo staged at its place.</summary>
     /// <param name="folder">The checked viewer folder.</param>
     /// <param name="panels">The photos about to be staged.</param>
-    /// <exception cref="InvalidOperationException">A photo's tiles were made for other bytes.</exception>
+    /// <exception cref="UserFacingException">A photo's tiles were made for other bytes.</exception>
     public static void EnsureMatches(ScanViewerFolder folder, IReadOnlyList<BigUpdatePhoto> panels)
     {
         foreach (var photo in folder.Manifest.Photos)
@@ -28,7 +28,7 @@ public static class ScanViewerPhotoCheck
             var stored = ContentHash.Of(StoredPhotoSanitizer.Sanitize(panel.Image));
             if (!ContentHash.Same(stored, ContentHash.FromHex(photo.PhotoSha256)))
             {
-                throw new InvalidOperationException($"{ScanViewerImporter.OtherPhoto} ({photo.Name})");
+                throw new UserFacingException($"{ScanViewerImporter.OtherPhoto} ({photo.Name})");
             }
         }
     }

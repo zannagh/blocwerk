@@ -12,20 +12,16 @@
 
 @if (stillPending && !failed)
 {
-    <p class="photo-status" role="status">
-        <span class="photo-status-spinner" aria-hidden="true"></span>
-        <span class="photo-status-text">Finding and outlining holds on this photo…</span>
-    </p>
+    <WallStatusLine Text="Finding and outlining holds on this photo…" Busy="true" />
 }
 else if (stillPending)
 {
-    <p class="photo-status" role="alert">
-        <span class="photo-status-text">Your wall and photo are saved. Hold detection did not finish.</span>
+    <WallStatusLine Text="Your wall and photo are saved. Hold detection did not finish." Alert="true">
         @if (Admin)
         {
             <button type="button" class="btn btn-secondary" @onclick="RetryAsync">Retry hold detection</button>
         }
-    </p>
+    </WallStatusLine>
 }
 @if (stillPending && Admin && status is null)
 {
