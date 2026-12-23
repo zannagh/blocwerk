@@ -48,6 +48,12 @@ public interface IWallScanProcessService
     Task<ScanModelProposal> GetProposalAsync(Guid wallId, Guid scanId, CancellationToken ct);
 
     /// <summary>
+    /// The same for the web page on which it is confirmed or dropped, with what became of the model when none waits. An
+    /// administrator of the installation who does not administer the wall is told only that.
+    /// </summary>
+    Task<ScanModelCheck> GetModelCheckAsync(Guid wallId, Guid scanId, CancellationToken ct);
+
+    /// <summary>
     /// Confirms the scan's proposed model with the allowed edits (400 for an angle out of range or an unknown unsure piece):
     /// it becomes the wall's active model and the scan's update is prepared from its kept result. 409 when none waits, the
     /// wall got another model meanwhile, another update of the wall is open, or the model waiting is not the one looked at.

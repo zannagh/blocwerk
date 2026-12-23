@@ -19,7 +19,7 @@ async function pictures(page, name) {
 
 const states = {
     scanRuns: { text: 'The 3D scan of this wall is being processed', role: 'status', spins: true },
-    scanModel: { text: 'Open the Blocwerk app to check it and confirm it.', role: 'status', spins: false },
+    scanModel: { text: "The wall's 3D model is ready. Check it and confirm it.", role: 'status', spins: false, check: true },
     scanFailed: { text: 'could not be used yet: A photo could not be placed on the scan.', role: 'alert', spins: false, button: 'Retry' },
     scanUpdateFailed: { text: 'could not be put on the wall: The holds could not be saved.', role: 'alert', spins: false, button: 'Process again', link: true },
     scanNotChecked: { text: 'Nobody checked the holds found by the 3D scan for a day', role: 'alert', spins: false, button: 'Process again' },
@@ -36,6 +36,7 @@ for (const [name, state] of Object.entries(states)) {
         await expect(line(page).locator('.photo-status-spinner')).toHaveCount(state.spins ? 1 : 0);
         await expect(line(page).getByRole('button')).toHaveText(state.button ? [state.button] : []);
         await expect(line(page).getByRole('link', { name: 'Open the update' })).toHaveCount(state.link ? 1 : 0);
+        await expect(line(page).getByRole('link', { name: 'Check the 3D model' })).toHaveCount(state.check ? 1 : 0);
         // While a scan is on its way the empty wall does not ask for a photo as well; once it stopped, a photo is a way on.
         await expect(page.locator('.wall-without-photo')).toHaveText(
             state.button ? 'This wall has no photo yet. Tap the pencil to add one.' : 'This wall has no photo yet.');

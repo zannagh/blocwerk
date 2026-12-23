@@ -20,9 +20,9 @@ public sealed class ApnsFirstScanTests
         AssertSentAsync((push, wall, by) => push.NotifyFirstScanLiveAsync(wall, by), words, string.Empty, holds);
 
     [Theory]
-    [InlineData(ScanAskKind.Choose, "Choose in the app what belongs to the wall.")]
-    [InlineData(ScanAskKind.Check, "Check its 3D model in the app, or scan again.")]
-    [InlineData(ScanAskKind.Confirm, "is ready. Check it and confirm it in the app.")]
+    [InlineData(ScanAskKind.Choose, "Choose what belongs to the wall.")]
+    [InlineData(ScanAskKind.Check, "Check its 3D model, or scan again.")]
+    [InlineData(ScanAskKind.Confirm, "is ready. Check it and confirm it.")]
     public async Task AModelThatWaits_SaysWhatToDo_ToTheWallsAdmins(ScanAskKind ask, string words)
     {
         using var h = new WallTestHarness();

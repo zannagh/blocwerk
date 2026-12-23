@@ -6,7 +6,9 @@ using System.Text;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.RenderTree;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.JSInterop;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
@@ -19,6 +21,9 @@ internal sealed class LivePageRenderer(IServiceProvider services) : Renderer(ser
 {
     private int root;
 
+    /// <summary>The page can put the focus on an element; without it that fails, as the editor's stored copies have it.</summary>
+    public bool CanFocus { get; init; }
+
     /// <inheritdoc />
     public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
 
@@ -30,6 +35,11 @@ internal sealed class LivePageRenderer(IServiceProvider services) : Renderer(ser
         where T : IComponent =>
         Dispatcher.InvokeAsync(() =>
         {
+            if (CanFocus)
+            {
+                ElementReferenceContext ??= new WebElementReferenceContext(services.GetRequiredService<IJSRuntime>());
+            }
+
             root = AssignRootComponentId(InstantiateComponent(typeof(T)));
             return RenderRootComponentAsync(root, parameters);
         });
@@ -49,6 +59,11 @@ internal sealed class LivePageRenderer(IServiceProvider services) : Renderer(ser
     /// <summary>Raises <paramref name="name"/> (as in <c>click</c>) on <paramref name="element"/> and waits for its handler.</summary>
     public Task FireAsync(LiveElement element, string name, EventArgs args) =>
         Dispatcher.InvokeAsync(() => DispatchEventAsync(element.Events[name], fieldInfo: null, args));
+
+    /// <summary>A page that names its render mode runs here as it is: this renderer is the circuit.</summary>
+    protected override IComponent ResolveComponentForRenderMode(
+        Type componentType, int? parentComponentId, IComponentActivator componentActivator, IComponentRenderMode renderMode) =>
+        componentActivator.CreateInstance(componentType);
 
     /// <inheritdoc />
     protected override void HandleException(Exception exception) => ExceptionDispatchInfo.Throw(exception);

@@ -31,7 +31,7 @@ public sealed partial class WallScanProcessService
     public const string OtherModelRefusal = "A new model was made from this scan meanwhile. Check that one.";
 
     /// <summary>Why an administrator of the installation who does not administer the wall cannot confirm or drop its model.</summary>
-    public const string ConfirmNeedsWallAdmin = "An admin of this wall has to confirm its 3D model. You administer this installation, but not this wall.";
+    public const string ConfirmNeedsWallAdmin = "An admin of this wall has to decide about its 3D model. You administer this installation, but not this wall.";
 
     public async Task<ScanModelProposal> GetProposalAsync(Guid wallId, Guid scanId, CancellationToken ct)
     {

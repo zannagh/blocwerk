@@ -35,7 +35,7 @@ internal static class ScanStatusWords
             ScanProgressStep.Received => $"{what} is uploaded and waits to be processed.",
             ScanProgressStep.Queued => $"{what} is uploaded. Processing starts as soon as a computer is free…",
             ScanProgressStep.Processing => $"{what} is being processed{Left(scan.SecondsLeft)}…",
-            ScanProgressStep.ModelWaits when admin => "The wall's 3D model is ready. Open the Blocwerk app to check it and confirm it.",
+            ScanProgressStep.ModelWaits when admin => "The wall's 3D model is ready. Check it and confirm it.",
             ScanProgressStep.ModelWaits => "The wall's 3D model is ready and waits for an admin to confirm it.",
             ScanProgressStep.Importing when scan.FirstContent => "Putting the photos on the wall and finding its holds…",
             ScanProgressStep.Importing => "Comparing the scan's photos with the wall…",
