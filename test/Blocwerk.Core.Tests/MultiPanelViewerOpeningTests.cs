@@ -101,6 +101,24 @@ public class MultiPanelViewerOpeningTests
         Assert.NotEmpty(OverlayContent(shown));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhileItWaits_OnlyTheBouldersPageKeepsThePhotosPlace(bool boulderPage)
+    {
+        var holds = new TaskCompletionSource<IReadOnlyList<PanelHold>>();
+        await using var services = Services(Substitute.For<IScanViewService>());
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        var parameters = Parameters(_ => holds.Task).ToDictionary().ToDictionary(p => p.Key, p => p.Value);
+        parameters[nameof(MultiPanelViewer.LensOverlay)] = boulderPage;
+
+        var root = await BeginAsync<MultiPanelViewer>(renderer, ParameterView.FromDictionary(parameters));
+
+        Assert.Equal(boulderPage, (await HtmlAsync(renderer, root)).Contains("photo-viewport photo-section"));
+        holds.SetResult([Hold()]);
+        await root.QuiescenceTask;
+    }
+
     [Fact]
     public async Task AFailedHoldRead_ShowsThePhotoWithoutOverlay()
     {
