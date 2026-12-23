@@ -196,7 +196,7 @@ public sealed class ScanGoesOnByItselfTests : IDisposable
             await db.WallSegments.Where(x => x.WallId == s.WallId).ExecuteDeleteAsync();
         }
 
-        await s.Scan.Service.DiscardProposalAsync(s.WallId, s.Scan.ScanId, CancellationToken.None);
+        await s.Scan.Service.DiscardProposalAsync(s.WallId, s.Scan.ScanId, null, CancellationToken.None);
         await s.Scan.Service.StartAsync(s.WallId, s.Scan.ScanId, null, CancellationToken.None);
 
         await AssertAskedAsync(h, s, ScanAskReason.AskedBefore);

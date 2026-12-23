@@ -48,7 +48,7 @@ public sealed class ScanCreateEndToEndTests : IDisposable
         var proposal = Assert.IsType<ScanModelProposal>(Assert.IsType<OkObjectResult>(await app.Get(s.Wall.WallId, s.ScanId, default)).Value);
         var confirmed = Assert.IsType<OkObjectResult>(await app.Confirm(s.Wall.WallId, s.ScanId, new ScanModelConfirmation(30, []), default));
         var after = Assert.IsType<ObjectResult>(await app.Get(s.Wall.WallId, s.ScanId, default));
-        var elsewhere = await app.Discard(Guid.NewGuid(), s.ScanId, default);
+        var elsewhere = await app.Discard(Guid.NewGuid(), s.ScanId, null, default);
 
         Assert.Equal(WallCaptureStatus.ModelProposed, uploaded.Status);
         Assert.Equal((2, 1, 5), (proposal.Facets.Count, proposal.Unsure.Count, proposal.Edges.Count));

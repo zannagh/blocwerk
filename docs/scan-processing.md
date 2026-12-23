@@ -317,15 +317,16 @@ nobody checked the model, with the same facts, until somebody applies the update
 Anything else asks a person: the model is stored as an inactive model with `Source` `scan job <jobId>`, and the scan
 goes to Model proposed. The result stays with the job.
 
-A person who may process the wall's scans then reads the proposal and either:
+A person who may process the wall's scans can then read the proposal. The wall's own admins (its owner, its admins and its
+gym's admins; not somebody who only administers the installation) decide, and either:
 
 - **confirms** it, giving only the main surface's angle (0 to 90; default the measured tilt, rounded) and which unsure
   pieces belong to the wall (each kept one becomes a segment of its own; the others are dropped). The wall takes the
   angle, a wall without segments gets one per surface (bound to the model's segments), the model becomes active, and the
   kept result is imported as the update of that model, as after any scan. Refused (409) when the wall got another model
-  meanwhile or another update is open; the proposal then stays;
+  meanwhile, another update is open, or the decision names another model than the one waiting; the proposal then stays;
 - or **discards** it ("scan again"): the proposed model is deleted, the wall stays without one, and the scan is
-  Processing failed with its result kept, so Retry proposes it again.
+  Processing failed with its result kept, so Retry proposes it again. The wall's page says that the model was dropped, not that the scan failed.
 
 The update of such a first scan is applied by itself: there is no old hold to lose, and whatever its review offers can be done on
 the wall afterwards. That happens only while the wall has no photo, hold or boulder (checked again under the lock every photo

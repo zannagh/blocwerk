@@ -34,6 +34,8 @@ public sealed class ScanStatusLineTests
     [InlineData(ScanProgressStep.UpdateDiscarded, true, "The holds found by the 3D scan were discarded", false, "Process again")]
     [InlineData(ScanProgressStep.StartedAgain, true, "Process its 3D scan once more, or upload a new one.", false, "Process again")]
     [InlineData(ScanProgressStep.StartedAgain, false, "It waits for an admin to put a 3D scan on it.", false, null)]
+    [InlineData(ScanProgressStep.ModelDropped, true, "The scan's 3D model was dropped. Retry brings it back, or scan the wall again.", false, "Retry")]
+    [InlineData(ScanProgressStep.ModelDropped, false, "The scan's 3D model was dropped. An admin can bring it back.", false, null)]
     public async Task EachStep_HasItsWords_ItsSpinnerAndItsButton(ScanProgressStep step, bool admin, string words, bool busy, string? button)
     {
         var html = await RenderAsync(new ScanProgress(Scan, step, true, 2400, admin ? "it broke." : null, admin && button is not null), admin);
@@ -43,7 +45,7 @@ public sealed class ScanStatusLineTests
         Assert.Equal(button is not null, html.Contains("<button"));
         Assert.Contains(button ?? string.Empty, html);
         Assert.Equal(admin && step == ScanProgressStep.UpdateFailed, html.Contains("/update\">Open the update</a>"));
-        Assert.Contains(step is >= ScanProgressStep.Failed and not ScanProgressStep.StartedAgain ? "role=\"alert\"" : "role=\"status\"", html);
+        Assert.Contains(step is >= ScanProgressStep.Failed and not (ScanProgressStep.StartedAgain or ScanProgressStep.ModelDropped) ? "role=\"alert\"" : "role=\"status\"", html);
     }
 
     [Fact]

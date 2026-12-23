@@ -149,7 +149,7 @@ public sealed class ScanCreateProposalTests : IDisposable
         using var s = await ScanImportScenario.CreateAsync(h, start: false);
         var (jobId, _) = await UploadCreateResultAsync(s);
 
-        await s.Service.DiscardProposalAsync(s.Wall.WallId, s.ScanId, None);
+        await s.Service.DiscardProposalAsync(s.Wall.WallId, s.ScanId, null, None);
         var discarded = await s.CaptureAsync();
         var gone = await ProposalCountAsync(h, jobId);
         await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None);

@@ -24,7 +24,13 @@ public sealed partial class WallScanProcessService
     /// <summary>The scan's stage after its proposal was discarded.</summary>
     public const string DiscardedStage = "The proposed 3D model was discarded. Retry proposes it again; or upload a new scan.";
 
-    /// <summary>Why an administrator of the installation who does not administer the wall cannot confirm its model.</summary>
+    /// <summary>The scan's error after its proposal was discarded; the wall's page knows a dropped model by it, also in rows from before.</summary>
+    public const string DiscardedReason = "The proposed 3D model was discarded.";
+
+    /// <summary>Why a decision about a model that is no longer the one waiting is refused.</summary>
+    public const string OtherModelRefusal = "A new model was made from this scan meanwhile. Check that one.";
+
+    /// <summary>Why an administrator of the installation who does not administer the wall cannot confirm or drop its model.</summary>
     public const string ConfirmNeedsWallAdmin = "An admin of this wall has to confirm its 3D model. You administer this installation, but not this wall.";
 
     public async Task<ScanModelProposal> GetProposalAsync(Guid wallId, Guid scanId, CancellationToken ct)
@@ -45,24 +51,21 @@ public sealed partial class WallScanProcessService
             throw new ScanUploadException(ScanUploadException.BadRequest, "angleDeg must be from 0 to 90.");
         }
 
-        await using var db = await OpenForAdminAsync(wallId, ct);
-        if (await ConfirmBlockedAsync(db, wallId, ct) is { } blocked)
-        {
-            throw new ScanUploadException(ScanUploadException.Forbidden, blocked);
-        }
-
+        await using var db = await OpenToDecideAsync(wallId, ct);
         var userId = db.CurrentUserId;
         var jobId = await CaptureImportLocks.RunAsync(scanId, () => ActivateProposalAsync(db, wallId, scanId, confirmation, ct), ct);
         logger.LogInformation("Scan {ScanId} on wall {WallId}: proposed 3D model of job {JobId} confirmed by {UserId}", scanId, wallId, jobId, userId);
         return await ImportResultAsync(jobId, userId);
     }
 
-    public async Task DiscardProposalAsync(Guid wallId, Guid scanId, CancellationToken ct)
+    public async Task DiscardProposalAsync(Guid wallId, Guid scanId, Guid? modelId, CancellationToken ct)
     {
-        await using var db = await OpenForAdminAsync(wallId, ct);
+        await using var db = await OpenToDecideAsync(wallId, ct);
         await CaptureImportLocks.RunAsync(scanId, async () =>
         {
             var (capture, job, model) = await ProposalAsync(db, wallId, scanId, ct);
+            EnsureLookedAt(model, modelId);
+
             // Before the model goes: a scan whose model a person did not want never goes on by itself, and without the mark it might.
             if (new ScanJobFiles(files).AskedBecause(scanId, job.Id) is null)
             {
@@ -72,11 +75,40 @@ public sealed partial class WallScanProcessService
             db.WallGeometryModels.Remove(model);
             capture.Status = WallCaptureStatus.ProcessingFailed;
             capture.Stage = DiscardedStage;
-            capture.Error = "The proposed 3D model was discarded.";
+            capture.Error = DiscardedReason;
             await db.SaveChangesAsync(ct);
             logger.LogInformation("Scan {ScanId} on wall {WallId}: proposed 3D model of job {JobId} discarded by {UserId}", scanId, wallId, job.Id, db.CurrentUserId);
             return true;
         }, ct);
+    }
+
+    /// <summary>A context for a caller who may decide about the proposal: one of the wall's own admins; 403 for another who may process scans.</summary>
+    private async Task<BlocwerkDbContext> OpenToDecideAsync(Guid wallId, CancellationToken ct)
+    {
+        var db = await OpenForAdminAsync(wallId, ct);
+        try
+        {
+            return await ConfirmBlockedAsync(db, wallId, ct) is { } blocked
+                ? throw new ScanUploadException(ScanUploadException.Forbidden, blocked)
+                : db;
+        }
+        catch
+        {
+            await db.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// The scan may have been dropped and processed again since the person looked: its unsure pieces have the same ids then,
+    /// but may be others. Asked inside the scan's lock.
+    /// </summary>
+    private static void EnsureLookedAt(WallGeometryModel waiting, Guid? lookedAt)
+    {
+        if (lookedAt is { } id && id != waiting.Id)
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, OtherModelRefusal);
+        }
     }
 
     /// <summary>
@@ -91,6 +123,7 @@ public sealed partial class WallScanProcessService
         BlocwerkDbContext db, Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)
     {
         var (capture, job, model) = await ProposalAsync(db, wallId, scanId, ct);
+        EnsureLookedAt(model, confirmation.ModelId);
         var keep = (confirmation.KeepUnsure ?? []).Distinct(StringComparer.Ordinal).ToList();
         var offered = ScanModelProposal.From(scanId, job.Id, model.Id, model.Json).Unsure.Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
         if (keep.FirstOrDefault(id => !offered.Contains(id)) is { } unknown)
