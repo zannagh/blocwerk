@@ -36,6 +36,9 @@ public sealed partial class ScanResultImporter(
     /// <summary>The scan's stage while the 3D model it made waits for a person to confirm it.</summary>
     public const string ProposedStage = "3D model ready to confirm";
 
+    /// <summary>Why a result is not imported as an administrator of the installation who does not administer the wall.</summary>
+    public const string ImportNeedsWallAdmin = "An admin of this wall has to bring the scan's result in.";
+
     private readonly ScanJobFiles jobFiles = new(files);
 
     /// <summary>
@@ -175,13 +178,20 @@ public sealed partial class ScanResultImporter(
     private static async Task<bool> EnsureStillValidAsync(BlocwerkDbContext db, GpuJob job, ScanJobDocument document, CancellationToken ct)
     {
         var wallId = job.WallId;
-        if (!(await WallAdminGuard.IsWallAdminAsync(db, wallId, document.RequestedBy, ct)
+        var wallAdmin = await WallAdminGuard.IsWallAdminAsync(db, wallId, document.RequestedBy, ct);
+        if (!(wallAdmin
               || await AppAdminGuard.IsAppAdminAsync(db, document.RequestedBy, ct)))
         {
             throw new UserFacingException("The admin who started processing no longer administers this wall; an admin of the wall should process the scan again.");
         }
 
         var model = await db.WallGeometryModels.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
+        if (model is not null && !wallAdmin)
+        {
+            // The update's own services take the wall's admins only.
+            throw new UserFacingException(ImportNeedsWallAdmin);
+        }
+
         if (document.IsCreate)
         {
             return model is null

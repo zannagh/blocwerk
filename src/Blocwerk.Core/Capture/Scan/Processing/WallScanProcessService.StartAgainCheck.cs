@@ -18,7 +18,7 @@ public sealed partial class WallScanProcessService
     /// <summary>What the wall's first scan brought; null when no scan made this wall, or it was updated or got another model since.</summary>
     private static async Task<FirstScanContent?> FirstScanAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
-        var generation = await db.Walls.Where(w => w.Id == wallId).Select(w => (int?)w.CurrentGeneration).FirstOrDefaultAsync(ct);
+        var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => (int?)w.CurrentGeneration).FirstOrDefaultAsync(ct);
         var model = await db.WallGeometryModels.AsNoTracking().Where(m => m.WallId == wallId && m.IsActive)
             .Select(m => new { m.Id, m.Source }).FirstOrDefaultAsync(ct);
         if (generation is not (0 or 1) || model is null)
@@ -116,5 +116,5 @@ public sealed partial class WallScanProcessService
     private static async Task<bool> PhotoChangedAsync(BlocwerkDbContext db, Guid wallId, FirstScanContent first, CancellationToken ct) =>
         await db.WallPanels.AnyAsync(p => p.WallId == wallId && p.PhotoRevision > 0 && !db.WallPanelCrops.Any(c => c.WallPanelId == p.Id), ct)
         || await db.ActivityLog.IgnoreQueryFilters().AnyAsync(a => a.WallId == wallId && a.Type == ActivityType.WallPhotoUploaded, ct)
-        || (first.Panels.Count == 0 && await db.Walls.AnyAsync(w => w.Id == wallId && w.Photo != null, ct));
+        || (first.Panels.Count == 0 && await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.Photo != null, ct));
 }
