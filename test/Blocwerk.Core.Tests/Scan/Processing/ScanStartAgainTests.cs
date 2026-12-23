@@ -80,7 +80,7 @@ public sealed class ScanStartAgainTests
             await db.SaveChangesAsync();
         }
 
-        await AssertRefusedAsync(s, WallScanProcessService.StartAgainRefusal);
+        await AssertRefusedAsync(s, StartAgainStops.Boulder);
     }
 
     [Fact]
@@ -91,23 +91,10 @@ public sealed class ScanStartAgainTests
         await s.ProposeAsync();
         await s.ConfirmAsync();
 
-        await Assert.ThrowsAsync<ScanUploadException>(() => s.Scan.Service.StartAgainAsync(s.WallId, s.Scan.ScanId, CancellationToken.None));
-        Assert.Null(await s.Scan.Service.GetStartAgainAsync(s.WallId, CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<ScanUploadException>(() => s.Scan.Service.StartAgainAsync(s.WallId, s.Scan.ScanId, CancellationToken.None));
+        Assert.Equal(StartAgainStops.OpenUpdate, ex.Message);
+        Assert.Equal(StartAgainStops.OpenUpdate, (await s.Scan.Service.GetStartAgainAsync(s.WallId, CancellationToken.None))!.Stopped);
         Assert.True((await s.RunAsync()).Status <= WallRefreshStatus.Applying);
-    }
-
-    [Fact]
-    public async Task APhotoUploadedByHandSince_KeepsTheWall()
-    {
-        using var h = new WallTestHarness();
-        using var s = await AppliedAsync(h);
-        await using (var db = h.CreateContext())
-        {
-            db.ActivityLog.Add(new ActivityLogEntry { WallId = s.WallId, UserId = h.Owner.Id, Type = ActivityType.WallPhotoUploaded });
-            await db.SaveChangesAsync();
-        }
-
-        await AssertRefusedAsync(s, WallScanProcessService.StartAgainRefusal);
     }
 
     [Fact]
@@ -143,7 +130,7 @@ public sealed class ScanStartAgainTests
     }
 
     /// <summary>A wall with a typed angle of 17 degrees, made by its first scan, with one question left for the look-over.</summary>
-    private static async Task<FirstScanScenario> AppliedAsync(WallTestHarness h)
+    internal static async Task<FirstScanScenario> AppliedAsync(WallTestHarness h)
     {
         var s = await FirstScanScenario.CreateAsync(h, new OneUnsurePairMatcher());
         await SetAngleAsync(h, s, 17);
@@ -169,6 +156,7 @@ public sealed class ScanStartAgainTests
 
     private static async Task AssertRefusedAsync(FirstScanScenario s, string reason)
     {
+        // On a wall in use nothing is offered and nothing is explained.
         Assert.Null(await s.Scan.Service.GetStartAgainAsync(s.WallId, CancellationToken.None));
         var ex = await Assert.ThrowsAsync<ScanUploadException>(
             () => s.Scan.Service.StartAgainAsync(s.WallId, s.Scan.ScanId, CancellationToken.None));
@@ -176,7 +164,7 @@ public sealed class ScanStartAgainTests
         Assert.Equal((22, 1), ((await s.LiveHoldsAsync()).Count, (await s.WallAsync()).CurrentGeneration));
     }
 
-    private static async Task AssertEmptyAsync(WallTestHarness h, FirstScanScenario s)
+    internal static async Task AssertEmptyAsync(WallTestHarness h, FirstScanScenario s)
     {
         Assert.True(await s.Runs.IsFirstSetupAsync(s.WallId));
         var wall = await s.WallAsync();

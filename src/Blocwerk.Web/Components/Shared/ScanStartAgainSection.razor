@@ -13,9 +13,16 @@
     {
         <p class="field-error" role="alert">@failure</p>
     }
-    <div class="start-again-action">
-        <ConfirmAction Label="Throw this scan away and start again" ConfirmLabel="Throw it away" Disabled="@busy"
-                       Question="@Question(o)" OnConfirm="StartAgainAsync" />
-    </div>
+    @if (o.Stopped is { } stopped)
+    {
+        <p class="start-again-stopped">@stopped</p>
+    }
+    else
+    {
+        <div class="start-again-action">
+            <ConfirmAction Label="Throw this scan away and start again" ConfirmLabel="Throw it away" Disabled="@busy"
+                           Question="@Question(o)" OnConfirm="StartAgainAsync" />
+        </div>
+    }
 </section>
 }

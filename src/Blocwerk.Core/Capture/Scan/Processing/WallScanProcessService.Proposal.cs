@@ -61,20 +61,23 @@ public sealed partial class WallScanProcessService
         }, ct);
     }
 
-    /// <summary>As <see cref="ActivateProposalAsync"/>; the angle typed for the wall is kept with the scan, for starting again.</summary>
+    /// <summary>As <see cref="ActivateProposalAsync"/>; the angle typed for the wall and the segments the model made are kept with the scan, for starting again.</summary>
     private async Task<Guid> ActivateAndKeepAngleAsync(BlocwerkDbContext db, Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)
     {
         var before = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => w.Angle).FirstAsync(ct);
+        var segmentsBefore = await db.WallSegments.Where(s => s.WallId == wallId).Select(s => s.Id).ToListAsync(ct);
         var jobId = await ActivateProposalAsync(db, wallId, scanId, confirmation, ct);
         try
         {
             var confirmed = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => w.Angle).FirstAsync(CancellationToken.None);
             new ScanJobFiles(files).RecordAngles(scanId, jobId, before, confirmed);
+            var made = await db.WallSegments.Where(s => s.WallId == wallId && !segmentsBefore.Contains(s.Id)).Select(s => s.Id).ToListAsync(CancellationToken.None);
+            new ScanJobFiles(files).RecordSegments(scanId, jobId, made);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // The model is confirmed; only starting again could not bring the typed angle back.
-            logger.LogWarning(ex, "Scan {ScanId}: the wall's angle from before could not be kept", scanId);
+            // The model is confirmed; only starting again could not bring the typed angle back, or would leave its segments.
+            logger.LogWarning(ex, "Scan {ScanId}: the wall's angle from before or the model's segments could not be kept", scanId);
         }
 
         return jobId;

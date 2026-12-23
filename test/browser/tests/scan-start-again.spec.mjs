@@ -34,7 +34,7 @@ test('a wall that has only its first scan is started again', async ({ page, worl
     await pictures(page, 'offer', s);
 
     await s.getByRole('button', { name: 'Throw this scan away and start again' }).click();
-    await expect(s).toContainText('The wall loses its 3D model, 1 photo and 4 holds, also the holds you added or changed.');
+    await expect(s).toContainText('The wall loses its 3D model, 1 photo and 4 holds. Changes you made to its holds are lost too.');
     await expect(s).toContainText('This cannot be undone.');
     await pictures(page, 'question', s);
     await s.getByRole('button', { name: 'Cancel' }).click();
@@ -52,4 +52,15 @@ test('a wall that has only its first scan is started again', async ({ page, worl
     await expect(line(page).getByRole('button')).toHaveText(['Process again']);
     await expect(page.locator('.wall-without-photo')).toBeVisible();
     await pictures(page, 'line', line(page));
+});
+
+test('a wall with a hold added after the scan says why it cannot start again', async ({ page, world }) => {
+    test.setTimeout(180000);
+    await signIn(page, world.users.sina, `/walls/${world.walls.scanOwnHold.id}?view=settings`);
+    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
+    await page.locator('details[data-reveal="wall-panels"]').evaluate(c => { c.open = true; });
+    const s = section(page);
+    await expect(s).toContainText('a hold was added after the scan, and it would be deleted.');
+    await expect(s.getByRole('button')).toHaveCount(0);
+    await pictures(page, 'stopped', s);
 });

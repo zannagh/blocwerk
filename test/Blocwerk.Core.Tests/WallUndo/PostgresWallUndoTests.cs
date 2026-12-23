@@ -171,7 +171,7 @@ public class PostgresWallUndoTests
 
         // The update's save waits for this transaction (on the wall row, or before the fix on its last statement); then this
         // save writes a boulder the update writes too.
-        await WaitForALockWaitAsync(database.ConnectionString, update);
+        await PostgresLockWait.UntilAsync(database.ConnectionString, update);
         (await save!.Boulders.SingleAsync(b => b.Id == plain)).Name = "Renamed meanwhile";
         await save.SaveChangesAsync().WaitAsync(TimeSpan.FromSeconds(30));
         await held!.CommitAsync();
@@ -196,27 +196,6 @@ public class PostgresWallUndoTests
         await transaction.CommitAsync();
         await archive;
         Assert.True((await s.BoulderAsync(s.Frozen)).IsArchived);
-    }
-
-    /// <summary>On a connection of its own: inside a transaction PostgreSQL keeps the first reading of its statistics. Counts this
-    /// test's database only, as tests beside it wait for locks too.</summary>
-    private static async Task WaitForALockWaitAsync(string connectionString, Task<UndoScenario> update)
-    {
-        await using var connection = new Npgsql.NpgsqlConnection(connectionString);
-        await connection.OpenAsync();
-        for (var i = 0; i < 600 && !update.IsCompleted; i++)
-        {
-            await using var count = new Npgsql.NpgsqlCommand(
-                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", connection);
-            if ((long)(await count.ExecuteScalarAsync())! > 0)
-            {
-                return;
-            }
-
-            await Task.Delay(100);
-        }
-
-        throw new TimeoutException("The update never waited for the save.");
     }
 
     private static WallGeometryModel Model(Guid wallId, int days, bool active) => new()

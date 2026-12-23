@@ -39,8 +39,8 @@ public partial class ScanStartAgainSection
     private ILogger<ScanStartAgainSection> Logger { get; set; } = default!;
 
     internal static string Question(ScanStartAgain o) =>
-        $"Throw this scan away? The wall loses its 3D model, {PlainCopy.Plural(o.Panels, "photo")} and {PlainCopy.Plural(o.Holds, "hold")}, "
-        + "also the holds you added or changed."
+        $"Throw this scan away? The wall loses its 3D model, {PlainCopy.Plural(o.Panels, "photo")} and {PlainCopy.Plural(o.Holds, "hold")}. "
+        + "Changes you made to its holds are lost too."
         + (o.Angle is { } angle ? $" Its angle is {angle}° again." : string.Empty)
         + " This cannot be undone.";
 

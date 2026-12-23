@@ -58,14 +58,14 @@ public interface IWallScanProcessService
     Task DiscardProposalAsync(Guid wallId, Guid scanId, CancellationToken ct);
 
     /// <summary>
-    /// What starting the wall again would take back; null when it is not offered: the wall has more than its first scan, somebody
-    /// set a boulder, or an update is open.
+    /// What starting the wall again would take back; null when it is not offered: no first scan made the wall, it was updated since,
+    /// or somebody set a boulder. Anything else in the way comes as <see cref="ScanStartAgain.Stopped"/>.
     /// </summary>
     Task<ScanStartAgain?> GetStartAgainAsync(Guid wallId, CancellationToken ct);
 
     /// <summary>
-    /// Takes back all the first scan gave the wall (model, segments, panels, holds, angle); the scan can be tried again.
-    /// 409 when it is not offered (<see cref="GetStartAgainAsync"/>).
+    /// Takes back what the first scan gave the wall (model, segments, panels, holds, angle) and nothing else; the scan can be
+    /// tried again. 409 with the reason when something that is not the scan's would be lost, or work is under way.
     /// </summary>
     Task StartAgainAsync(Guid wallId, Guid scanId, CancellationToken ct);
 }

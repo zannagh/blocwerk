@@ -88,6 +88,21 @@ public sealed class ScanJobFiles(ICaptureFileStore files)
         return parts.Length == 2 && int.TryParse(parts[0], out var before) && int.TryParse(parts[1], out var confirmed) ? (before, confirmed) : null;
     }
 
+    /// <summary>Records the segments the confirmed model made, so starting again takes back those and no other.</summary>
+    public void RecordSegments(Guid scanId, Guid jobId, IReadOnlyCollection<Guid> segments)
+    {
+        var path = SegmentPath(scanId, jobId);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllLines(path, segments.Select(id => id.ToString("N")));
+    }
+
+    /// <summary>The recorded segments; none for a model confirmed before they were recorded.</summary>
+    public HashSet<Guid> RecordedSegments(Guid scanId, Guid jobId)
+    {
+        var path = SegmentPath(scanId, jobId);
+        return File.Exists(path) ? [.. File.ReadAllLines(path).Where(l => Guid.TryParse(l, out _)).Select(Guid.Parse)] : [];
+    }
+
     /// <summary>A new, unused folder in the scan's folder to unpack a result of <paramref name="jobId"/> into.</summary>
     public string UnpackFolder(Guid scanId, Guid jobId) =>
         Path.Combine(storage.Folder(scanId), "derived", "results", $"{jobId:N}-{Guid.NewGuid():N}");
@@ -113,6 +128,8 @@ public sealed class ScanJobFiles(ICaptureFileStore files)
     private string NotifiedPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.notified");
 
     private string AnglePath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.angles");
+
+    private string SegmentPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.segments");
 
     private string JobPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.json");
 }
