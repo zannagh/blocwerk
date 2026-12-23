@@ -78,4 +78,22 @@ internal static class AccessRequestKit
         await using var db = h.CreateContext();
         return await db.WallMembers.Where(m => m.WallId == h.WallId && m.UserId == userId).Select(m => (WallRole?)m.Role).SingleOrDefaultAsync();
     }
+
+    /// <summary>The harness with one public wall.</summary>
+    public static async Task<WallTestHarness> WallAsync()
+    {
+        var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await PublicReadKit.FlagAsync(h, h.WallId, true);
+        return h;
+    }
+
+    /// <summary>Somebody who asked the wall and was declined and blocked.</summary>
+    public static async Task<User> BlockedAsync(WallTestHarness h, string name, bool sharesInfo = false, MovableClock? clock = null)
+    {
+        var user = await StrangerAsync(h, name, sharesInfo);
+        await ServiceAs(h, user, clock).RequestAsync(h.WallId, null, "Typed");
+        await ServiceAs(h, h.Owner, clock).DecideAsync(h.WallId, await PendingIdAsync(h, user.Id), AccessRequestAction.DeclineAndBlock);
+        return user;
+    }
 }
