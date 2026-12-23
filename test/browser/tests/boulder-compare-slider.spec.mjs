@@ -125,6 +125,8 @@ test('a boulder left behind on the old wall keeps Then / Now and has no slider',
     await expect(toggle.getByRole('button', { name: 'Then' })).toHaveAttribute('aria-pressed', 'true', { timeout: 60000 });
     await expect(page.locator('.panel-viewer img.wall-photo')).toBeVisible();
     await expect(slider(page)).toHaveCount(0);
+    // Off until the page is live (UntilLive): one tap is enough from then on.
+    await expect(toggle.getByRole('button', { name: 'Now' })).toBeEnabled();
     await toggle.getByRole('button', { name: 'Now' }).click();
     await expect(toggle.getByRole('button', { name: 'Now' })).toHaveAttribute('aria-pressed', 'true');
     await expect(slider(page)).toHaveCount(0);

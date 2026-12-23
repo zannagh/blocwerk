@@ -4,8 +4,9 @@
 @* "Today's project" of the live session on this wall. Not the personal project mark, which stays until it is taken off. *@
 @if (SessionState.Current is { } session && session.WallId == WallId)
 {
+    @* Off by itself and not in UntilLive: on a phone the boulder page puts its direct children in order. *@
     <button type="button" class="session-project-btn @(IsProject ? "on" : "")" aria-pressed="@(IsProject ? "true" : "false")"
-            disabled="@busy" @onclick="ToggleAsync">@(IsProject ? "Today's project ✓" : "Today's project")</button>
+            disabled="@(!RendererInfo.IsInteractive || busy)" @onclick="ToggleAsync">@(IsProject ? "Today's project ✓" : "Today's project")</button>
     @if (error is not null)
     {
         <p class="session-project-error" role="alert">@error</p>
