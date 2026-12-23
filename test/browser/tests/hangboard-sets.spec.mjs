@@ -62,6 +62,12 @@ test('Discard asks, and then deletes the saved sets', async ({ page, world }) =>
 
     await button(page, 'Discard').click();
     await expect(page.getByText('Delete 3 saved sets?')).toBeVisible();
+    // The whole question is on the screen, above the tab bar, without the person scrolling.
+    await expect.poll(() => button(page, 'Cancel').evaluate(e => {
+        const box = e.closest('.confirm-action').getBoundingClientRect();
+        const bars = document.querySelector('.bw-tabbar').getBoundingClientRect().top;
+        return box.top >= 0 && box.bottom <= bars;
+    })).toBe(true);
     await picture('hangboard-discard', { screen: true });
     await button(page, 'Cancel').click();
     await expect(chips(page)).toHaveCount(3);
@@ -75,6 +81,22 @@ test('Discard asks, and then deletes the saved sets', async ({ page, world }) =>
     await page.goto(address);
     await expect(button(page, 'Start')).toBeEnabled();
     await expect(chips(page)).toHaveCount(0);
+});
+
+// Stop still waits for the address when Finish is through: the late answer must not put the finished session back.
+test('Finish right after the first Stop leaves no session in the address', async ({ page, world, server }) => {
+    await server.faults([{ path: '^/js/page-address.js', delay: 2500 }]);
+    await signIn(page, world.users.alice, PAGE);
+    const asked = page.waitForRequest(/page-address\.js/);
+    const came = page.waitForResponse(/page-address\.js/);
+    await hang(page);
+    await asked;
+    await button(page, 'Finish (1 set)').click();
+    await expect(page.getByText('Session Complete')).toBeVisible();
+    expect(sessionKey(page), 'the address is still on its way').toBeNull();
+    await came;
+    await page.waitForTimeout(1000);
+    expect(sessionKey(page)).toBeNull();
 });
 
 for (const broken of ['', 'nonsense', '00000000-0000-0000-0000-000000000000', '3f2b8c1e-0000-4000-8000-000000000001']) {

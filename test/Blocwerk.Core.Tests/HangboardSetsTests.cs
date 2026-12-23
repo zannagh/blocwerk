@@ -118,6 +118,24 @@ public sealed class HangboardSetsTests
         Assert.Equal((0, null), (sets.Count, sets.Key));
     }
 
+    [Fact]
+    public async Task TwoSetsGoingOutTogether_StillSayThatTheyStartedANewSession()
+    {
+        using var h = await HarnessAsync();
+        var fail = false;
+        var sets = Page(h, (real, set) => fail ? throw new TimeoutException() : real.AddHangboardSetAsync(set));
+        await sets.AddAsync(Ten, 20, 0, Noon);
+        await Service(h).DiscardHangboardSessionsAsync([sets.Key!.Value]);
+        fail = true;
+        await sets.AddAsync(Ten, 20, 0, Noon.AddMinutes(1));
+        fail = false;
+
+        await sets.AddAsync(Ten, 20, 0, Noon.AddMinutes(2));
+        Assert.Equal((true, 2), (sets.StartedAnew, sets.Saved));
+        await sets.AddAsync(Ten, 20, 0, Noon.AddMinutes(3));
+        Assert.Equal((false, 3), (sets.StartedAnew, sets.Saved));
+    }
+
     private static (int Sets, TimeSpan Time) Stored(HangboardSession row) => (row.Sets, row.Duration);
 
     // The real service, with the test's own way for a set to get there.

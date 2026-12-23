@@ -121,7 +121,7 @@ internal static partial class ApiDocsData
             new ApiEndpointDoc(
                 "DELETE",
                 "/api/v1/me/training/hangboard/{id}",
-                "Removes one hangboard session.",
+                "Removes one hangboard session, and its activity when nothing else is in it and it was never timed or rated.",
                 new[] { new ApiParamDoc("id", "path", "The hangboard session id.") },
                 null,
                 null,

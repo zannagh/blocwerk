@@ -24,11 +24,14 @@ export function pictures(page, width) {
                 await page.screenshot({ path: path.join(folder, `${name}-screen-${width}-${colorScheme}.png`) });
             }
 
-            const height = await page.evaluate(() => document.documentElement.scrollHeight);
+            const [height, scrolled] = await page.evaluate(() => [document.documentElement.scrollHeight, window.scrollY]);
             await page.setViewportSize({ width, height: Math.max(844, height) });
             await page.waitForTimeout(300);
             await page.screenshot({ path: path.join(folder, `${name}-${width}-${colorScheme}.png`) });
             await page.setViewportSize({ width, height: 844 });
+
+            // The tall window lost the place, and the next scheme's picture of the screen would show the top.
+            await page.evaluate(y => window.scrollTo(0, y), scrolled);
         }
     };
 }

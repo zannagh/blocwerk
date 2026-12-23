@@ -16,6 +16,7 @@ public sealed partial class Hangboard : IDisposable
 {
     private int edgeSize = 20;
     private double weight;
+    private readonly SemaphoreSlim settling = new(1, 1);
     private bool isRunning;
     private bool finished;
     private bool closing;
@@ -172,8 +173,23 @@ public sealed partial class Hangboard : IDisposable
     }
 
     // The address first: an update that waits for the hold reloads the page the moment it is let go, and the page has to
-    // find its session again.
+    // find its session again. One at a time, and what to write is read only then: Finish may be through while the address
+    // of the last Stop is still on its way, and that one must not have the last word.
     private async Task SettleAsync()
+    {
+        await settling.WaitAsync();
+        try
+        {
+            await WriteAddressAsync();
+            await SyncHoldAsync();
+        }
+        finally
+        {
+            settling.Release();
+        }
+    }
+
+    private async Task WriteAddressAsync()
     {
         var key = finished ? null : sets.Key;
         if (key != addressKey)
@@ -190,7 +206,5 @@ public sealed partial class Hangboard : IDisposable
                 Logger.LogDebug(ex, "The hangboard's address could not be set");
             }
         }
-
-        await SyncHoldAsync();
     }
 }

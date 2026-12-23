@@ -50,7 +50,7 @@ public sealed class HangboardSets(ITrainingService training, ILogger logger)
     /// <summary>Whether a save is on its way.</summary>
     public bool Saving { get; private set; }
 
-    /// <summary>The last set could not go to the session it was meant for and started a new one.</summary>
+    /// <summary>A set of the last save could not go to the session it was meant for and started a new one.</summary>
     public bool StartedAnew { get; private set; }
 
     /// <summary>Goes on with a saved session after a reload.</summary>
@@ -74,7 +74,11 @@ public sealed class HangboardSets(ITrainingService training, ILogger logger)
             Duration = duration,
             At = at,
         });
-        await InTurnAsync(SaveWaitingAsync);
+        await InTurnAsync(() =>
+        {
+            StartedAnew = false;
+            return SaveWaitingAsync();
+        });
     }
 
     /// <summary>Saves what waits and closes the session with its edge and weight.</summary>
@@ -160,9 +164,9 @@ public sealed class HangboardSets(ITrainingService training, ILogger logger)
 
             var set = waiting[0];
             var session = await training.AddHangboardSetAsync(set);
-            StartedAnew = savedSets > 0 && session.ClientRequestId != Key;
-            if (StartedAnew)
+            if (savedSets > 0 && session.ClientRequestId != Key)
             {
+                StartedAnew = true;
                 saved.Clear();
             }
 
