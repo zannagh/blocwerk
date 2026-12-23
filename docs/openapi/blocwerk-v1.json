@@ -13918,6 +13918,77 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/earlier-photos": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The wall's earlier photos, newest first, the removed ones included; admins only.",
+        "tags": [
+          "DeviceEarlierPhotos"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/earlier-photos/{kind}/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Removes one for good, with every copy on the server; admins only. One that is removed already is no error.",
+        "tags": [
+          "DeviceEarlierPhotos"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/gallery": {
       "get": {
         "parameters": [
@@ -22825,6 +22896,9 @@
     },
     {
       "name": "DeviceBoulders"
+    },
+    {
+      "name": "DeviceEarlierPhotos"
     },
     {
       "name": "DeviceGenerationReads"
