@@ -134,7 +134,8 @@ test('unsure retries back off 30 s, 1, 2, 4 min, and the page stops filling afte
         Fill.resumeAfter(win, i % 2 ? 'mismatch' : 'unsure', () => {}, holder);
     }
     assert.deepEqual(waits, [30000, 60000, 120000, 240000]);
-    assert.equal(holder.stopped, true);
+    assert.equal(holder.gaveUp, true);
+    assert.equal(holder.stopped, undefined, 'that is a lock or a clear');
     assert.equal(Fill.backoffMs(10), 15 * 60 * 1000);
     const other = { unsureRuns: 3 };
     Fill.resumeAfter(win, 'done', () => {}, other);
@@ -167,7 +168,7 @@ test('a flaky run retries on a backoff timer and never stops the page for good',
         Fill.resumeAfter(win, 'flaky', () => {}, holder);
     }
     assert.deepEqual(waits, [30000, 60000, 120000, 240000, 480000, 900000, 900000]);
-    assert.notEqual(holder.stopped, true);
+    assert.notEqual(holder.gaveUp, true);
 });
 
 test('a 404/403 asset counts against its failure budget and is not fetched again after 3 passes', async () => {
