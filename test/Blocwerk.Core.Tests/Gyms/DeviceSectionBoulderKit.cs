@@ -57,13 +57,13 @@ internal sealed class DeviceSectionBoulderKit
     public Task<IActionResult> CommentsAsync(SectionWorld w, int limit = 10) =>
         Boulders.Comments(w.GymId, w.BoulderId, Climber.Comments, limit);
 
-    public Task<IActionResult> UploadAsync(SectionWorld w)
+    public Task<IActionResult> UploadAsync(SectionWorld w, Guid? clientRequestId = null)
     {
         var settings = new BlocwerkSettings();
         Videos.ControllerContext = Context();
         Videos.ControllerContext.HttpContext.Request.ContentLength = 10;
         return Videos.Upload(
-            w.GymId, w.BoulderId, null, h.BetaStorage, new BetaVideoQuota(h.DbContextFactory, current, settings), settings,
+            w.GymId, w.BoulderId, clientRequestId, h.BetaStorage, new BetaVideoQuota(h.DbContextFactory, current, settings), settings,
             NullLoggerFactory.Instance, CancellationToken.None);
     }
 

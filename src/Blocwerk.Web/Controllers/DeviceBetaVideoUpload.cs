@@ -25,6 +25,7 @@ internal static class DeviceBetaVideoUpload
     /// <param name="boulderId">The boulder.</param>
     /// <param name="clientRequestId">The replay key, or null.</param>
     /// <param name="findAsync">The refusal when the caller does not reach the boulder on this route, else null.</param>
+    /// <param name="forbidden">The refusal when the caller may not add a clip there; a replay is answered before it.</param>
     /// <param name="videos">The clips.</param>
     /// <param name="currentUser">Who calls.</param>
     /// <param name="receipts">The replay keys.</param>
@@ -38,6 +39,7 @@ internal static class DeviceBetaVideoUpload
         Guid boulderId,
         Guid? clientRequestId,
         Func<Task<IActionResult?>> findAsync,
+        IActionResult forbidden,
         IBetaVideoService videos,
         ICurrentUserService currentUser,
         DeviceWriteReceiptService receipts,
@@ -95,7 +97,7 @@ internal static class DeviceBetaVideoUpload
         }
 
         await receipts.ReleaseAsync(userId, clientRequestId);
-        return Refusal(result);
+        return result is ForbidHttpResult ? forbidden : Refusal(result);
     }
 
     // A missing Content-Length (411) or one over the cap (413), refused before a byte is read.
@@ -116,7 +118,6 @@ internal static class DeviceBetaVideoUpload
             OfflineActionRunner.Error(StatusCodes.Status403Forbidden, guest.Message, permanent: true),
         BadRequest<string> bad => DeviceWriteAnswers.Refused(StatusCodes.Status400BadRequest, bad.Value ?? "Bad upload."),
         UnauthorizedHttpResult => DeviceWriteAnswers.Refused(StatusCodes.Status401Unauthorized, SessionExpired),
-        ForbidHttpResult => DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found"),
 
         // The quota frees up only as old uploads age out; the queue drops the entry and shows the message.
         Conflict<string> full => OfflineActionRunner.Error(StatusCodes.Status409Conflict, full.Value ?? "Beta video quota reached.", permanent: true),

@@ -66,7 +66,13 @@ public sealed class DeviceGymBetaVideosController(
         [FromServices] ILoggerFactory loggers,
         CancellationToken ct) =>
         DeviceBetaVideoUpload.RunAsync(
-            HttpContext, boulderId, clientRequestId, () => FindAsync(gymId, boulderId, ct),
+            HttpContext,
+            boulderId,
+            clientRequestId,
+            () => FindAsync(gymId, boulderId, ct),
+
+            // Who reads the boulder but may not add to it reads why.
+            DeviceWriteAnswers.Refused(StatusCodes.Status403Forbidden, GymClimberAccess.NotNow),
             videos, currentUser, receipts, storage, quota, settings, loggers, ct);
 
     /// <summary>Deletes a clip: the caller's own, or any for who moderates there.</summary>
@@ -98,31 +104,8 @@ public sealed class DeviceGymBetaVideosController(
             },
             ct);
 
-    // Who reads the boulder but may not add to it reads why, where the service would only say "not found".
-    private async Task<IActionResult?> FindAsync(Guid gymId, Guid boulderId, CancellationToken ct)
-    {
-        if (await boulders.GetAsync(boulderId, ct) is not { } found || found.GymId != gymId)
-        {
-            return DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, DeviceGymBoulderCall.NotFoundMessage);
-        }
-
-        try
-        {
-            await videos.EnsureCanUploadAsync(boulderId);
-            return null;
-        }
-        catch (TermsNotAcceptedException)
-        {
-            return OfflineActionRunner.TermsRefusal();
-        }
-        catch (UserFacingException ex)
-        {
-            // The day's limit.
-            return OfflineActionRunner.Error(StatusCodes.Status409Conflict, ex.Message, permanent: true);
-        }
-        catch (InvalidOperationException)
-        {
-            return DeviceWriteAnswers.Refused(StatusCodes.Status403Forbidden, GymClimberAccess.NotNow);
-        }
-    }
+    private async Task<IActionResult?> FindAsync(Guid gymId, Guid boulderId, CancellationToken ct) =>
+        await boulders.GetAsync(boulderId, ct) is { } found && found.GymId == gymId
+            ? null
+            : DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, DeviceGymBoulderCall.NotFoundMessage);
 }

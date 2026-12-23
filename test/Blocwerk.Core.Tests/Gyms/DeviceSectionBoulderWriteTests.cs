@@ -4,6 +4,7 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services.DeviceWrites;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -79,6 +80,36 @@ public sealed class DeviceSectionBoulderWriteTests
         var refused = Assert.IsType<ObjectResult>(await climber.UploadAsync(w));
 
         Assert.Equal((409, SectionLimits.Message), (refused.StatusCode, Assert.IsType<OfflineActionError>(refused.Value).Message));
+    }
+
+    [Fact]
+    public async Task AClipSentAgain_IsAnsweredAsSaved_AlsoWhenItReachedTheLimitOrTheClimberIsBarredSince()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var user = await GymKit.AccountAsync(h, "busy");
+        var climber = new DeviceSectionBoulderKit(h, user);
+        for (var i = 1; i < SectionLimits.Videos; i++)
+        {
+            await climber.Climber.AddVideoAsync(w.BoulderId);
+        }
+
+        // The day's last clip was saved, its answer never arrived.
+        var (key, receipts) = (Guid.NewGuid(), new DeviceWriteReceiptService(h.DbContextFactory));
+        await receipts.ClaimAsync(user.Id, key, DeviceBetaVideosController.ReceiptKind, w.BoulderId, CancellationToken.None);
+        var last = await climber.Climber.AddVideoAsync(w.BoulderId);
+        await receipts.CompleteAsync(user.Id, key, last.Id, CancellationToken.None);
+
+        Assert.Equal(409, Status(await climber.UploadAsync(w)));
+        Assert.True(Ok<OfflineActionResponse>(await climber.UploadAsync(w, key)).Applied);
+
+        await using (var db = h.CreateContext())
+        {
+            db.GymBars.Add(new GymBar { GymId = w.GymId, UserId = user.Id });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.True(Ok<OfflineActionResponse>(await climber.UploadAsync(w, key)).Applied);
     }
 
     [Fact]

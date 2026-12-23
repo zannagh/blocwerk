@@ -101,6 +101,7 @@ public sealed class DeviceBetaVideosController : ControllerBase
             async () => await OnWallAsync(wallId, boulderId)
                 ? null
                 : DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found"),
+            DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found"),
             videos,
             currentUser,
             receipts,
