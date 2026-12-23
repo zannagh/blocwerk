@@ -1,11 +1,6 @@
 @page "/training/hangboard"
 @rendermode InteractiveServer
 @attribute [Authorize]
-@inject ITrainingService TrainingService
-@inject NavigationManager Navigation
-@inject CircuitEditActivity EditActivity
-@inject IJSRuntime JS
-@implements IDisposable
 
 <PageTitle>Hangboard - Blocwerk</PageTitle>
 
@@ -15,21 +10,21 @@
         <h1>Hangboard</h1>
     </div>
 
-    @if (_finished)
+    @if (finished)
     {
         <div class="finish-card">
             <h2>Session Complete</h2>
             <div class="finish-stats">
                 <div class="finish-stat">
-                    <span class="finish-value">@_sets.Count</span>
+                    <span class="finish-value">@sets.Count</span>
                     <span class="finish-label">Sets</span>
                 </div>
                 <div class="finish-stat">
-                    <span class="finish-value">@FormatTotal(_sets.Sum(s => s.TotalSeconds))</span>
+                    <span class="finish-value">@FormatTotal(sets.Total.TotalSeconds)</span>
                     <span class="finish-label">Total Time</span>
                 </div>
             </div>
-            <p class="finish-detail">@_edgeSize mm edge @(_weight > 0 ? $"+ {_weight} kg" : string.Empty)</p>
+            <p class="finish-detail">@edgeSize mm edge @(weight > 0 ? $"+ {weight} kg" : string.Empty)</p>
             <a href="/activity" class="btn-done">Back to Activity</a>
         </div>
     }
@@ -40,41 +35,45 @@
                 <div class="form-group">
                     <label>Edge Size (mm)</label>
                     <div class="stepper">
-                        <button class="step-btn" @onclick="() => _edgeSize = Math.Max(6, _edgeSize - 2)" title="−2 mm">&minus;&minus;</button>
-                        <button class="step-btn" @onclick="() => _edgeSize = Math.Max(6, _edgeSize - 1)" title="−1 mm">&minus;</button>
-                        <span class="step-value">@_edgeSize</span>
-                        <button class="step-btn" @onclick="() => _edgeSize += 1" title="+1 mm">+</button>
-                        <button class="step-btn" @onclick="() => _edgeSize += 2" title="+2 mm">++</button>
+                        <button class="step-btn" @onclick="() => edgeSize = Math.Max(6, edgeSize - 2)" title="−2 mm">&minus;&minus;</button>
+                        <button class="step-btn" @onclick="() => edgeSize = Math.Max(6, edgeSize - 1)" title="−1 mm">&minus;</button>
+                        <span class="step-value">@edgeSize</span>
+                        <button class="step-btn" @onclick="() => edgeSize += 1" title="+1 mm">+</button>
+                        <button class="step-btn" @onclick="() => edgeSize += 2" title="+2 mm">++</button>
                     </div>
                 </div>
                 <div class="form-group">
                     <label>Additional Weight (kg)</label>
                     <div class="stepper">
-                        <button class="step-btn" @onclick="() => _weight = Math.Max(0, _weight - 2.5)">&minus;</button>
-                        <span class="step-value">@_weight.ToString("F1")</span>
-                        <button class="step-btn" @onclick="() => _weight += 2.5">+</button>
+                        <button class="step-btn" @onclick="() => weight = Math.Max(0, weight - 2.5)">&minus;</button>
+                        <span class="step-value">@weight.ToString("F1")</span>
+                        <button class="step-btn" @onclick="() => weight += 2.5">+</button>
                     </div>
                 </div>
             </div>
         </UntilLive>
 
         <div class="timer-section">
-            @if (_sets.Count > 0)
+            @if (sets.Count > 0)
             {
                 <div class="sets-done">
-                    @foreach (var (s, idx) in _sets.Select((s, i) => (s, i)))
+                    @if (sets.EarlierSets > 0)
                     {
-                        <span class="set-chip">Set @(idx + 1): @s.TotalSeconds.ToString("F1")s</span>
+                        <span class="set-chip">@Named(sets.EarlierSets): @sets.EarlierTime.TotalSeconds.ToString("F1")s</span>
+                    }
+                    @foreach (var (time, idx) in sets.Times.Select((time, i) => (time, i)))
+                    {
+                        <span class="set-chip">Set @(sets.EarlierSets + idx + 1): @time.TotalSeconds.ToString("F1")s</span>
                     }
                 </div>
             }
 
             <div class="timer-display">
-                @if (_isRunning)
+                @if (isRunning)
                 {
-                    <span class="timer-value">@FormatTimer(_elapsed)</span>
+                    <span class="timer-value">@FormatTimer(elapsed)</span>
                 }
-                else if (_sets.Count > 0)
+                else if (sets.Count > 0)
                 {
                     <span class="timer-value rest">Rest</span>
                 }
@@ -84,98 +83,45 @@
                 }
             </div>
 
-            @if (_isRunning)
+            @if (isRunning)
             {
                 <button class="btn-stop" @onclick="StopTimer">Stop</button>
             }
             else
             {
                 <UntilLive>
-                    <button class="btn-start" @onclick="StartTimer">Start</button>
+                    <button class="btn-start" @onclick="StartTimer" disabled="@closing">Start</button>
                 </UntilLive>
             }
         </div>
 
-        @if (_sets.Count > 0 && !_isRunning)
+        @if (!isRunning)
         {
-            <button class="btn-finish" @onclick="FinishSession" disabled="@_isSaving">
-                @(_isSaving ? "Saving..." : $"Finish ({_sets.Count} set{(_sets.Count != 1 ? "s" : string.Empty)})")
-            </button>
-            <button class="btn-discard" @onclick="DiscardSession">Discard</button>
+            <div class="sets-state" role="status">
+                @if (notice is not null)
+                {
+                    <p>@notice</p>
+                }
+                @if (sets.Unsaved > 0)
+                {
+                    <p class="@(sets.Saving ? null : "sets-unsaved")">@(sets.Saving ? "Saving…" : $"Not saved yet: {Named(sets.Unsaved)}. The next Stop or Finish sends {(sets.Unsaved == 1 ? "it" : "them")} again.")</p>
+                }
+                else if (sets.Saved > 0)
+                {
+                    <p>Saved. Discard removes @(sets.Saved == 1 ? "it" : "them").</p>
+                }
+            </div>
+        }
+
+        @if (sets.Count > 0 && !isRunning)
+        {
+            <UntilLive>
+                <button class="btn-finish" @onclick="FinishSession" disabled="@closing">
+                    @(closing ? "Saving..." : $"Finish ({Named(sets.Count)})")
+                </button>
+                <ConfirmAction Label="Discard" TriggerClass="btn-discard" Question="@DiscardQuestion" ConfirmLabel="Discard"
+                               Disabled="@closing" OnConfirm="DiscardSession" />
+            </UntilLive>
         }
     }
 </div>
-
-@code {
-    private int _edgeSize = 20;
-    private double _weight;
-    private bool _isRunning;
-    private bool _finished;
-    private bool _isSaving;
-    private readonly List<TimeSpan> _sets = [];
-    private DateTimeOffset _startTime;
-    private TimeSpan _elapsed;
-    private Timer? _timer;
-    private HangboardHold? _hold;
-
-    protected override void OnInitialized() => _hold = new HangboardHold(EditActivity, JS);
-
-    private Task SyncHoldAsync() => _hold!.SyncAsync(unsaved: !_finished && (_isRunning || _sets.Count > 0));
-
-    private async Task StartTimer()
-    {
-        _startTime = DateTimeOffset.UtcNow;
-        _elapsed = TimeSpan.Zero;
-        _isRunning = true;
-        _timer = new Timer(Tick, null, 0, 100);
-        await SyncHoldAsync();
-    }
-
-    private void Tick(object? state)
-    {
-        _elapsed = DateTimeOffset.UtcNow - _startTime;
-        InvokeAsync(StateHasChanged);
-    }
-
-    private async Task StopTimer()
-    {
-        _timer?.Dispose();
-        _timer = null;
-        _isRunning = false;
-        _sets.Add(_elapsed);
-        await SyncHoldAsync();
-    }
-
-    private async Task FinishSession()
-    {
-        if (_sets.Count == 0) return;
-        _isSaving = true;
-
-        var totalDuration = TimeSpan.FromSeconds(_sets.Sum(s => s.TotalSeconds));
-        await TrainingService.SaveHangboardSessionAsync(_edgeSize, _weight, totalDuration, _sets.Count);
-
-        _finished = true;
-        _isSaving = false;
-        await SyncHoldAsync();
-    }
-
-    private async Task DiscardSession()
-    {
-        _sets.Clear();
-        _elapsed = TimeSpan.Zero;
-        await SyncHoldAsync();
-    }
-
-    private static string FormatTimer(TimeSpan ts) =>
-        ts.TotalMinutes >= 1 ? $"{(int)ts.TotalMinutes}:{ts.Seconds:D2}.{ts.Milliseconds / 100}" : $"{ts.Seconds}.{ts.Milliseconds / 100}s";
-
-    private static string FormatTotal(double totalSeconds) =>
-        totalSeconds >= 60 ? $"{(int)(totalSeconds / 60)}m {(int)(totalSeconds % 60)}s" : $"{totalSeconds:F0}s";
-
-    public void Dispose()
-    {
-        _timer?.Dispose();
-        _hold?.Dispose();
-    }
-}
-

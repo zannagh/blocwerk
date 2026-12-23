@@ -114,7 +114,7 @@ To use a runner:
 * Scans are large (a 30-minute scan is about 12 GB; a package may be up to 14 GB by default, `SCAN__MAXPACKAGEGB`). Allow request bodies of 2 GiB on the reverse proxy and keep disk free (`SCAN__MINFREEDISKGB`, default 10).
 * `RUNNERS__WAKE__*` can wake a sleeping machine when there is a job.
 
-The photo-real 3D training runner is in this repository (`docker/splat-worker`, `python -m splatworker.gpurunner`). 3D scans need a runner that runs the scan pipeline (`process-scan`). That pipeline is a separate project, it is not part of this repository and it is not published yet, so a self-hosted instance cannot process scans today. What it exchanges with the server is specified in [`docs/scan-processing.md`](docs/scan-processing.md). [`docs/scan-package.md`](docs/scan-package.md) and [`docs/3d-capture.md`](docs/3d-capture.md) describe the rest.
+The photo-real 3D training runner is in this repository (`docker/splat-worker`, `python -m splatworker.gpurunner`). 3D scans need a runner that runs the scan pipeline (`process-scan`). That is a project of its own, [blocwerk-3d-generation](https://github.com/zannagh/blocwerk-3d-generation), under the same license. Its `scan-runner` needs Linux, Python, `ffmpeg`, Docker with an NVIDIA GPU, and a CUDA image of COLMAP that you pull yourself. By default it takes no job with less than 60 GB of free disk. There is no release or ready-made image of it yet: you install it from the source, as its [README](https://github.com/zannagh/blocwerk-3d-generation/blob/main/scan-pipeline/README.md) describes. What it exchanges with the server is specified in [`docs/scan-processing.md`](docs/scan-processing.md). [`docs/scan-package.md`](docs/scan-package.md) and [`docs/3d-capture.md`](docs/3d-capture.md) describe the rest.
 
 <p align="center">
 <img alt="Administration dashboard" src="images/admin.webp" />
@@ -197,7 +197,7 @@ For example `feat(gyms): log climbs by grade` or `fix: blank 404 on public pages
 | any type with `!`, as in `feat!:` or `fix(api)!:` | a change that breaks an API client, a deployment or stored data | major |
 | `refactor`, `chore`, `ci`, `docs`, `build`, `test`, `style`, `revert` | everything users do not notice | none |
 
-The version column is what a type stands for. Today GitVersion still numbers every build of `main` as the next patch, whatever the type.
+The version column is what a type asks for, and GitVersion follows it. `none` asks for nothing, but every build of `main` counts on from the last release by at least a patch.
 
 Two titles that GitHub writes are rejected and need a new title: `Revert "…"` from the revert button (use `revert: …`) and Dependabot's `Bump x from 1 to 2` (use `chore(deps): …`).
 

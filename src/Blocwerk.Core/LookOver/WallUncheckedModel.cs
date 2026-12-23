@@ -3,7 +3,10 @@
 
 using System.Text.Json.Nodes;
 using Blocwerk.Core.Capture.Scan.Processing;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Geometry;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.LookOver;
 
@@ -21,7 +24,7 @@ public sealed record WallUncheckedModel(
     bool CanStartAgain)
 {
     /// <summary>Reads it from the stored model; <paramref name="angles"/> are the wall's segments' angles by the model's segment index.</summary>
-    internal static WallUncheckedModel From(string json, WallGeometryDocument document, IReadOnlyDictionary<int, int> angles, bool canStartAgain)
+    private static WallUncheckedModel From(string json, WallGeometryDocument document, IReadOnlyDictionary<int, int> angles, bool canStartAgain)
     {
         var plain = ScanModelClarity.LeftOut(JsonNode.Parse(json)!.AsObject())
             .Where(x => x.Reason == ScanModelClarity.Plain && x.AreaM2 >= ScanModelClarity.LeftOutM2).ToList();
@@ -33,5 +36,23 @@ public sealed record WallUncheckedModel(
             .Select(x => new ClampedSurface(x.Segment.Name ?? $"Surface {x.Segment.Index}", x.Measured, x.Set))
             .ToList();
         return new WallUncheckedModel(ScanModelEdits.SuggestedAngle(document), plain.Count, Math.Round(plain.Sum(x => x.AreaM2), 1), clamped, canStartAgain);
+    }
+
+    /// <summary>What to say about the wall's active model when nobody confirmed it; null for a confirmed, corrected or uploaded one.</summary>
+    internal static async Task<WallUncheckedModel?> ReadAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    {
+        var json = await db.WallGeometryModels.IgnoreQueryFilters().AsNoTracking()
+            .Where(m => m.WallId == wallId && m.IsActive && m.Notes != null && m.Notes.Contains(ScanResultImporter.ByItselfNote))
+            .Select(m => m.Json).FirstOrDefaultAsync(ct);
+        if (json is null || WallGlyphService.ParseAndValidate(json).Document is not { } document)
+        {
+            return null;
+        }
+
+        var angles = await db.WallSegments.IgnoreQueryFilters().AsNoTracking()
+            .Where(s => s.WallId == wallId && s.MarkerSegmentIndex != null)
+            .Select(s => new { Index = s.MarkerSegmentIndex!.Value, s.Angle }).ToListAsync(ct);
+        var used = await db.Boulders.IgnoreQueryFilters().AnyAsync(b => b.WallId == wallId, ct);
+        return From(json, document, angles.GroupBy(a => a.Index).ToDictionary(g => g.Key, g => g.First().Angle), !used);
     }
 }

@@ -32,13 +32,14 @@ public static class KioskErrorRecovery
     /// <summary>Seconds before the tablet retries after a 5xx, or any error on the wall page itself.</summary>
     public const int WallRetrySeconds = 60;
 
-    /// <summary>The recovery page for a kiosk; <see cref="NotFoundPage"/> for everybody else.</summary>
+    /// <summary>The recovery page for a kiosk; <see cref="NotFoundPage"/> or <see cref="LostFormPage"/> for everybody else.</summary>
     public static void UseKioskErrorRecovery(this WebApplication app)
     {
         app.UseStatusCodePages(async context =>
         {
             await RecoverAsync(context.HttpContext);
             await NotFoundPage.WriteAsync(context.HttpContext);
+            await LostFormPage.WriteAsync(context.HttpContext);
         });
     }
 

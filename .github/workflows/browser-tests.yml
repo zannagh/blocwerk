@@ -33,7 +33,7 @@ jobs:
     # Each engine is split by test file (Playwright --shard); every job starts its own app, Postgres and seeded world.
     # A PR runs everything in Chromium, and in WebKit the specs where Safari really differs, chosen by file name: the
     # service worker, the offline client and its stores, the kiosk, logging laps, adding in a gym, signing in and out, what a
-    # tap does while a page goes live, and the tests of the harness itself. Any other run takes both engines in full.
+    # tap does while a page goes live, a tap on a hold, and the tests of the harness itself. Any other run takes both engines in full.
     strategy:
       fail-fast: false
       matrix:
@@ -41,7 +41,7 @@ jobs:
           ${{ fromJSON(github.event_name == 'pull_request' && '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
-            {"project": "webkit", "shard": 1, "shards": 1, "specs": "tests/(harness-|sw-|client-|kiosk-|laps|offline-|page-fill|mine-store|storage-retry|ledger-upgrade|cache-js-move|settings-card|update-ready|clear-site-data|logout|sign-out-|sign-in-ways|second-factor|new-password|linked-accounts|apple-link|device-link|taps-while-|clicks-after-|open-parts|away-page|not-ready-|first-html-|clip-menu|early-fields|boulder-page-goes-live|boulder-page-keeps-|scan-goes-live|gym-adding|gym-takeover|hangboard-)"}
+            {"project": "webkit", "shard": 1, "shards": 1, "specs": "tests/(harness-|sw-|client-|kiosk-|laps|offline-|page-fill|mine-store|storage-retry|ledger-upgrade|cache-js-move|settings-card|update-ready|clear-site-data|logout|sign-out-|sign-in-ways|second-factor|new-password|linked-accounts|apple-link|device-link|taps-while-|clicks-after-|open-parts|away-page|not-ready-|first-html-|clip-menu|early-fields|boulder-page-goes-live|boulder-page-keeps-|scan-goes-live|scan-review-model|gym-adding|gym-takeover|hangboard-|hold-tap)"}
           ]' || '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},

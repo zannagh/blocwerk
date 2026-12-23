@@ -1,0 +1,31 @@
+@using Blocwerk.Core.LookOver
+@* What a scan decided about a 3D model nobody checked, folded under the one line that says so: on the wall's page and on
+   the review of a new wall's first update. *@
+
+<details class="unchecked-model-more">
+    <summary>@Summary</summary>
+    <ul>
+        @ChildContent
+        @foreach (var fact in LookOverCopy.UncheckedModelFacts(Model, StartAgainOffered))
+        {
+            <li>@fact</li>
+        }
+    </ul>
+</details>
+
+@code {
+    [Parameter, EditorRequired]
+    public WallUncheckedModel Model { get; set; } = default!;
+
+    /// <summary>What is read while it is folded.</summary>
+    [Parameter]
+    public string Summary { get; set; } = "More about the model";
+
+    /// <summary>Lines (li) before the facts.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"Start this wall again" is beside it, so it may be named.</summary>
+    [Parameter]
+    public bool StartAgainOffered { get; set; }
+}

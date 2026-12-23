@@ -1,5 +1,5 @@
 // The worker installs, activates and claims the page; activate deletes only what is the shell's to delete (§6.7).
-import { test, expect, controlled, cacheNames, SHELL_CACHE } from '../harness/fixtures.mjs';
+import { test, expect, controlled, installWorker, cacheNames, SHELL_CACHE } from '../harness/fixtures.mjs';
 
 test.use({ workerOnly: true });
 
@@ -67,4 +67,19 @@ test('activate keeps bw-a1-* and bw-sw-state, and deletes old shells, bw-a0-* an
         return hit ? hit.text() : null;
     });
     expect(kept).toBe('bw-a1-anon-3d');
+});
+
+test('a font the shell holds is not asked of the server again', async ({ page, server }) => {
+    const font = '/fonts/manrope-latin.woff2';
+    const first = await server.mark();
+    await installWorker(page);
+    await expect.poll(() => page.evaluate(([path, cacheName]) => caches.match(path, { cacheName }).then(hit => !!hit), [font, SHELL_CACHE])).toBe(true);
+    expect(await server.hits(first, font), 'the first load fetches it').toBeGreaterThan(0);
+
+    const mark = await server.mark();
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => [...document.fonts].some(f => f.family.includes('Manrope') && f.status === 'loaded'))).toBe(true);
+    // `no-store` keeps the HTTP cache out of it: only the worker can answer without the server.
+    expect(await page.evaluate(path => fetch(path, { cache: 'no-store' }).then(r => r.status), font)).toBe(200);
+    expect(await server.hits(mark, font)).toBe(0);
 });

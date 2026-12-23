@@ -6,9 +6,9 @@ using Microsoft.JSInterop;
 namespace Blocwerk.Web.State;
 
 /// <summary>
-/// Protects a hangboard session that is not saved yet. The running stopwatch and the finished sets live only in the
-/// circuit, so a deploy or a page reload loses them, and somebody who hangs or rests does not touch the page. While there is
-/// something to lose, an edit lease holds the deploy and <c>bwEditGuard</c> the page's own reload.
+/// Protects what a hangboard page has not saved: the running stopwatch, and a finished set until its save has arrived. They
+/// live only in the circuit, so a deploy or a page reload loses them, and somebody who hangs does not touch the page. While
+/// there is something to lose (not in a rest, when every set is saved), an edit lease holds the deploy and <c>bwEditGuard</c> the page's own reload.
 /// </summary>
 /// <remarks>
 /// A forgotten page lets go by itself <see cref="Limit"/> after the last start or stop: the lease by
@@ -27,7 +27,7 @@ public sealed class HangboardHold(CircuitEditActivity activity, IJSRuntime js) :
     private bool disposed;
 
     /// <summary>Call after each start, stop, save and discard: holds, afresh, while something is unsaved, else lets go.</summary>
-    /// <param name="unsaved">Whether a stopwatch runs or finished sets are not saved yet.</param>
+    /// <param name="unsaved">Whether a stopwatch runs or a finished set is not saved yet.</param>
     /// <param name="nowOverride">The time, for tests.</param>
     /// <returns>When the browser has been told.</returns>
     public async Task SyncAsync(bool unsaved, DateTimeOffset? nowOverride = null)

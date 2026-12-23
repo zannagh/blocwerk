@@ -80,6 +80,11 @@
             <p class="refresh-status" role="status"><span class="refresh-status-mark" aria-hidden="true"></span>@status</p>
         }
 
+        @if (view?.UncheckedModel is { } model)
+        {
+            <UncheckedModelInReview WallId="WallId" Model="model" />
+        }
+
         @if (view is null || view.Status == WallRefreshStatus.Uploading)
         {
             <RefreshDropZone View="view" EnsureRefreshAsync="EnsureRefreshAsync" OnFilesChanged="ReloadAsync" OnContinue="SortAsync" />

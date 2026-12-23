@@ -7,7 +7,7 @@
 
 @if (State.HoldId is null && State.Error is { } failed)
 {
-    <span class="option-hint">@failed</span>
+    <span class="option-hint error" role="alert">@failed</span>
     <button class="opt-btn" @onclick="OnCancel">OK</button>
 }
 else if (State.HoldId is null)
@@ -18,7 +18,7 @@ else if (State.HoldId is null)
 }
 else if (Problem is { } problem)
 {
-    <span class="option-hint">@problem Draw again.</span>
+    <span class="option-hint error" role="alert">@problem Draw again.</span>
     <button class="opt-btn" @onclick="OnCancel">Cancel</button>
 }
 else if (!State.Ready)

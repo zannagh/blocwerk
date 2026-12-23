@@ -1,0 +1,28 @@
+@using Blocwerk.Core.LookOver
+@* The review of a new wall's first update says that nobody has checked its 3D model: a sentence with the link, the rest
+   folded. On a short phone the review needs the height, so there it is one line and everything else is folded under it;
+   the style sheet of the update page shows one of the two. *@
+
+<div class="refresh-3d-note refresh-unchecked-model" role="note">
+    <div class="unchecked-model-tall">
+        @LookOverCopy.UncheckedModelInReview(Model)
+        <a href="/walls/@WallId/3d">Look at the 3D model</a>
+        @if (LookOverCopy.HasModelFacts(Model))
+        {
+            <UncheckedModelMore Model="Model" />
+        }
+    </div>
+    <div class="unchecked-model-short">
+        <UncheckedModelMore Model="Model" Summary="@LookOverCopy.UncheckedModelShort(Model)">
+            <li>@LookOverCopy.UncheckedModelInReview(Model) <a href="/walls/@WallId/3d">Look at the 3D model</a></li>
+        </UncheckedModelMore>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid WallId { get; set; }
+
+    [Parameter, EditorRequired]
+    public WallUncheckedModel Model { get; set; } = default!;
+}

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Blocwerk.Web.Redaction;
 
 /// <summary>
-/// The parts of this site's addresses that are secrets: whoever reads one in a log could use it. The one list for request
+/// The parts of addresses that are secrets, this site's and those it calls: whoever reads one in a log could use it. The one list for request
 /// logs, traces and our own log lines (<see cref="SecretUrlLogEnricher"/>, <see cref="SecretUrlTraceProcessor"/>). A new
 /// route or query parameter that carries a secret belongs here; a guard test fails until somebody decided about it.
 /// </summary>
@@ -23,6 +23,7 @@ public static class SecretUrlParts
         "visits", // the open visit of a public wall, on its people's, comments' and clips' routes
         "shared", // a wall's share token: wall, boulder, 3D and inventory pages
         "kiosk/approve", // the code that signs a tablet in
+        "3/device", // Apple's address for a push: an iPhone's push token
     ];
 
     /// <summary>The query keys whose value is a secret, or (email) a person's address.</summary>

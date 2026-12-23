@@ -37,6 +37,6 @@ public enum EditKind
     /// <summary>The capture worker is extracting frames from a walk-along video (ffmpeg).</summary>
     CaptureVideoFrames,
 
-    /// <summary>A hangboard stopwatch runs, or its finished sets are not saved yet (<see cref="HangboardHold"/>).</summary>
+    /// <summary>A hangboard stopwatch runs, or a finished set could not be saved yet (<see cref="HangboardHold"/>).</summary>
     Hangboard,
 }

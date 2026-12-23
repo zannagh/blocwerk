@@ -146,7 +146,7 @@ public static class Program
             .ConfigureHoldDetection(settings.HoldDetection)
             .UseRecognitionMode();
 
-        builder.Services.AddControllersWithViews()
+        builder.Services.AddControllersWithViews(options => options.Filters.Add<LostFormPage>())
             .AddApplicationPart(typeof(AccountController).Assembly);
 
         // The OpenAPI description of the API-key surface (docs/openapi), served at /openapi/v1.json.

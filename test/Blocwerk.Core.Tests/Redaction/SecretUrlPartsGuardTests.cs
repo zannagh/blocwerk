@@ -52,6 +52,9 @@ public sealed partial class SecretUrlPartsGuardTests
         "apple", "at", "error", "kerror", "kiosk_pin_error", "link", "perror", "reopened", "reset", "saved", "tab", "terror", "update", "view",
         "browse", "hold", "mine", "mode", "style", "pendingType", "keep", "correct", "prereleases", "device", "provider", "code_challenge_method",
 
+        // The hangboard session to go on with: answered only to the signed-in person whose it is.
+        "session",
+
         // Lists, files and their labels.
         "after", "caption", "capturedAt", "folder", "label", "lod", "name", "page", "range", "status", "town",
     ];

@@ -2,7 +2,4 @@
 .lookover-banner { margin: 0 0 12px; }
 .lookover-banner a.btn-secondary { text-decoration: none; }
 .lookover-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.lookover-banner-model { margin: -6px 0; }
-.lookover-banner-model > summary { width: fit-content; padding: 12px 0; line-height: 20px; cursor: pointer; }
-.lookover-banner-model > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.lookover-banner-model > ul { display: flex; flex-direction: column; gap: 6px; margin: 0 0 6px; padding-left: 18px; }
+.lookover-banner-model { margin: 0; }

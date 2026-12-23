@@ -23,6 +23,14 @@ public static class ActivityGrouping
     public static bool StartsNewActivity(DateTimeOffset previous, DateTimeOffset current) =>
         current - previous > Gap || previous.UtcDateTime.Date != current.UtcDateTime.Date;
 
+    /// <summary>Whether an event at <paramref name="at"/> still belongs to <paramref name="activity"/>, by the person's day.</summary>
+    /// <param name="activity">The activity.</param>
+    /// <param name="at">When the event was.</param>
+    /// <param name="zone">The person's zone.</param>
+    /// <returns>False after more than <see cref="Gap"/>, and on another day.</returns>
+    public static bool Continues(Activity activity, DateTimeOffset at, TimeZoneInfo zone) =>
+        at - activity.LastEventAt <= Gap && PersonDay.Of(activity.LastEventAt, zone) == PersonDay.Of(at, zone);
+
     /// <summary>
     /// Finds the activity a new event at <paramref name="timestamp"/> belongs to — extending it in
     /// place — or adds a fresh one to <paramref name="db"/>, and returns its id. The caller is

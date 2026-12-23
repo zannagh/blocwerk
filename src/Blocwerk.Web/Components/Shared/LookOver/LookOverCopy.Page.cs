@@ -40,6 +40,15 @@ internal static partial class LookOverCopy
     /// <summary>The one line about a 3D model that a clear scan made the wall's own, for the wall's admins; the rest is folded.</summary>
     public static string UncheckedModelHint(WallUncheckedModel model) => $"The 3D model is not checked either. Measured angle: {model.AngleDeg}°.";
 
+    /// <summary>The same on the review of a new wall's first update. Once somebody has applied it, nothing says so any more, so what the scan decided is folded under it.</summary>
+    public static string UncheckedModelInReview(WallUncheckedModel model) => $"Nobody has checked this wall's 3D model. Measured angle: {model.AngleDeg}°.";
+
+    /// <summary>The same as one short line, for a phone with little height.</summary>
+    public static string UncheckedModelShort(WallUncheckedModel model) => $"3D model not checked, {model.AngleDeg}°";
+
+    /// <summary>Whether the scan decided anything about the shape besides the angle.</summary>
+    public static bool HasModelFacts(WallUncheckedModel model) => model.PlainSurfaces > 0 || model.ClampedSurfaces.Count > 0;
+
     /// <summary>What else the scan decided about the wall's shape without asking anybody, a line each; starting again is named only where its button is.</summary>
     public static IEnumerable<string> UncheckedModelFacts(WallUncheckedModel model, bool startAgainOffered)
     {

@@ -80,6 +80,21 @@ public sealed class UncheckedHoldsBannerTests
     }
 
     [Fact]
+    public void TheReviewsLine_NamesTheAngle() =>
+        Assert.Equal("Nobody has checked this wall's 3D model. Measured angle: 32°.", LookOverCopy.UncheckedModelInReview(Model));
+
+    [Fact]
+    public void OnAShortPhone_ItIsOneLine() =>
+        Assert.Equal("3D model not checked, 32°", LookOverCopy.UncheckedModelShort(Model));
+
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(1, 0, true)]
+    [InlineData(0, 1, true)]
+    public void TheReview_HasMoreToTell_OnlyWhenTheScanDecidedMoreThanTheAngle(int plain, int clamped, bool more) =>
+        Assert.Equal(more, LookOverCopy.HasModelFacts(new WallUncheckedModel(32, plain, plain * 3.2, Model.ClampedSurfaces.Take(clamped).ToList(), CanStartAgain: true)));
+
+    [Fact]
     public void TheModelsFacts_AreALineEach() =>
         Assert.Equal(
             [
