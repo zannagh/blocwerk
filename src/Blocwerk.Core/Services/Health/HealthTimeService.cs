@@ -54,13 +54,29 @@ public sealed partial class HealthTimeService : IHealthTimeService
             }
             else
             {
-                await user.ExecuteUpdateAsync(s => s.SetProperty(u => u.HealthSyncSince, (DateTimeOffset?)null), ct);
+                await user.ExecuteUpdateAsync(
+                    s => s.SetProperty(u => u.HealthSyncSince, (DateTimeOffset?)null)
+                        .SetProperty(u => u.HealthRatingsCountSince, (DateTimeOffset?)null),
+                    ct);
                 await HealthDataRemoval.RemoveAllAsync(db, userId, ct);
             }
 
             var since = await ReadOptInAsync(db, userId, ct);
             await transaction.CommitAsync(ct);
             return since;
+        }
+    }
+
+    public async Task<bool> SetRatingsCountAsync(bool enabled, CancellationToken ct = default)
+    {
+        var (db, userId) = await OpenAsync();
+        await using (db)
+        {
+            // One statement: an opt-out beside it either comes first, and nothing is allowed, or clears it again.
+            DateTimeOffset? now = clock.GetUtcNow();
+            return await db.Users.Where(u => u.Id == userId && u.HealthSyncSince != null)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(u => u.HealthRatingsCountSince, u => enabled ? u.HealthRatingsCountSince ?? now : null), ct) > 0;
         }
     }
 

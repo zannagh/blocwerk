@@ -19,6 +19,13 @@ public interface IHealthTimeService
     /// <summary>Opts in or out. Opting out deletes every stored Health time and Health rating of the caller.</summary>
     Task<DateTimeOffset?> SetOptInAsync(bool enabled, CancellationToken ct = default);
 
+    /// <summary>
+    /// Says that ratings from Health may count in the caller's effort statistics, or takes that back. Opting out takes it
+    /// back too.
+    /// </summary>
+    /// <returns>False when the caller has not opted in, so there is nothing to allow.</returns>
+    Task<bool> SetRatingsCountAsync(bool enabled, CancellationToken ct = default);
+
     /// <summary>Stores a workout's times on one of the caller's activities. Sending the same again changes nothing.</summary>
     Task<HealthTimeOutcome> SetTimeAsync(Guid activityId, HealthTimeSubmission submission, CancellationToken ct = default);
 

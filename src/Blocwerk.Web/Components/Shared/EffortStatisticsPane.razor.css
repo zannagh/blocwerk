@@ -1,0 +1,20 @@
+.effort-statistics {
+    margin-top: 24px;
+}
+
+.effort-statistics-title {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+}
+
+.effort-statistics-question {
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-surface);
+}
+
+.effort-statistics-question p {
+    margin: 0 0 12px;
+}

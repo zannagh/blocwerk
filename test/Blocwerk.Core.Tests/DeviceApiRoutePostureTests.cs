@@ -71,6 +71,8 @@ public sealed class DeviceApiRoutePostureTests
         ("PUT", "api/v1/me/activities/{activityId:guid}/rating"),
         ("GET", "api/v1/me/health"),
         ("PUT", "api/v1/me/health"),
+        ("PUT", "api/v1/me/health/ratings-count"),
+        ("GET", "api/v1/me/effort-statistics"),
         ("GET", "api/v1/me/activities/sync"),
         ("PUT", "api/v1/me/activities/{activityId:guid}/time"),
         ("DELETE", "api/v1/me/activities/{activityId:guid}/time"),

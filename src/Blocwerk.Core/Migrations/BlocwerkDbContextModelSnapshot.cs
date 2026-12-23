@@ -3392,6 +3392,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("FailedAuthCount")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("HealthRatingsCountSince")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("HealthSyncSince")
                         .HasColumnType("timestamp with time zone");
 
