@@ -1,6 +1,6 @@
 // The 2.7 page modules in a real browser: the background fill, the 3D opt-in, and how manifest failures treat a
 // wall (rule 4 drops on 403/404; anything else keeps the stored copy). Skipped on a build without the modules.
-import { test, expect, signIn, signOutByNavigation, installWorker, partitionOf, assetKeys, allKeys, hasPageModules, settled, ledger } from '../harness/fixtures.mjs';
+import { test, expect, signIn, signOutByNavigation, installWorker, partitionOf, assetKeys, assetCacheNames, allKeys, hasPageModules, settled, ledger } from '../harness/fixtures.mjs';
 
 // The keys the fill must have stored for one wall's core tier, computed from the server's own manifest the way the
 // fill plans them: a photo at this device's fit width plus 640, anything else as its original.
@@ -108,7 +108,7 @@ async function aliceThenBob(page, world) {
 
 test('a page in another partition wipes the previous one, without the Logout link', async ({ page, world }) => {
     const { alice } = await aliceThenBob(page, world);
-    expect(Object.keys(await assetKeys(page)).filter(n => n.startsWith(`bw-a1-${alice}-`))).toEqual([]);
+    expect(await assetCacheNames(page, alice)).toEqual([]);
     expect((await ledger(page, alice)).walls).toEqual([]);
 });
 
@@ -124,13 +124,13 @@ test('after an identity switch, the next identity\'s first page fills even with 
 
 test('a server page without the partition meta wipes every partition (rule 1: missing means wipe)', async ({ page, world, server }) => {
     const alice = await filledAsAlice(page, world);
-    expect(Object.keys(await assetKeys(page))).toContain(`bw-a1-${alice}-img`);
+    expect(await assetCacheNames(page)).toContain(`bw-a1-${alice}-img`);
 
     await server.faults([{ path: '^/walls$', rewrite: ['name="bw-partition"', 'name="bw-partition-removed"'] }]);
     await page.goto('/walls');
     await expect(page.locator('meta[name="bw-partition-removed"]')).toHaveCount(1);
     await page.evaluate(() => window.bwAssetCache.ready);
 
-    expect(Object.keys(await assetKeys(page))).toEqual([]);
+    expect(await assetCacheNames(page)).toEqual([]);
     expect((await ledger(page, alice)).meta.activePartition).toBe('none');
 });

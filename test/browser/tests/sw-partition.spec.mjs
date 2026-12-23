@@ -1,7 +1,7 @@
 // Partition isolation (§6.6): after Alice and then Bob on the same browser, Bob is never served Alice's assets. First
 // in the worker alone (PR 2.6b): Bob signs in over Alice's session without a sign-out page, so nothing on the device
 // wipes Alice's partition. Then with the 2.7 page modules and the real Logout link, which wipe it.
-import { test, expect, signIn, signOutByNavigation, installWorker, partitionOf, assetKeys, assetPath, pageFetch, hasPageModules, settled } from '../harness/fixtures.mjs';
+import { test, expect, signIn, signOutByNavigation, installWorker, partitionOf, assetKeys, assetCacheNames, assetPath, pageFetch, hasPageModules, settled } from '../harness/fixtures.mjs';
 
 test.describe('the worker alone', () => {
 test.use({ workerOnly: true });
@@ -21,7 +21,7 @@ test('user A, then user B without a wipe: B is never served A\'s assets', async 
     const bob = await partitionOf(page);
     expect(bob).toMatch(/^u-/);
     expect(bob).not.toBe(alice);
-    expect(Object.keys(await assetKeys(page))).toContain(`bw-a1-${alice}-img`);
+    expect(await assetCacheNames(page)).toContain(`bw-a1-${alice}-img`);
 
     // Bob is no member of Alpha: the server says 404, and the worker must ask the server rather than answer from
     // Alice's partition.
