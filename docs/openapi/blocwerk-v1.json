@@ -6605,6 +6605,23 @@
           "Ultra"
         ]
       },
+      "StartAgainRequest": {
+        "description": "The body of `POST /api/v1/walls/{wallId}/start-again`.",
+        "properties": {
+          "scanId": {
+            "description": "The scan the offer named; another one is refused.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "scanId"
+        ],
+        "type": "object"
+      },
       "StartSessionRequest": {
         "description": "Body of `POST /api/v1/me/sessions`.",
         "properties": {
@@ -17455,6 +17472,78 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/start-again": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What starting again would take back, or that it is not offered; admins only.",
+        "tags": [
+          "DeviceStartAgain"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAgainRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAgainRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAgainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Empties the wall: what its first scan brought goes, for good. Admins only.",
+        "tags": [
+          "DeviceStartAgain"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/temperature": {
       "get": {
         "parameters": [
@@ -22879,6 +22968,9 @@
     },
     {
       "name": "DeviceScanProposal"
+    },
+    {
+      "name": "DeviceStartAgain"
     },
     {
       "name": "DeviceView3D"
