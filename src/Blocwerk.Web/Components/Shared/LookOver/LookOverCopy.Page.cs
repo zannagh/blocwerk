@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using System.Globalization;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.LookOver;
 
@@ -35,6 +36,34 @@ internal static partial class LookOverCopy
         1 => " For 1 more question, look over the wall.",
         _ => $" For {open} more questions, look over the wall.",
     };
+
+    /// <summary>The one line about a 3D model that a clear scan made the wall's own, for the wall's admins; the rest is folded.</summary>
+    public static string UncheckedModelHint(WallUncheckedModel model) => $"The 3D model is not checked either. Measured angle: {model.AngleDeg}°.";
+
+    /// <summary>What else the scan decided about the wall's shape without asking anybody, a line each; starting again is named only where its button is.</summary>
+    public static IEnumerable<string> UncheckedModelFacts(WallUncheckedModel model, bool startAgainOffered)
+    {
+        var area = model.PlainAreaM2.ToString("0.0", CultureInfo.InvariantCulture);
+        if (model.PlainSurfaces > 0)
+        {
+            yield return model.PlainSurfaces == 1
+                ? $"1 plain area beside the climbing wall was left out ({area}\u00A0m²)."
+                : $"{model.PlainSurfaces} plain areas beside the climbing wall were left out ({area}\u00A0m² in all).";
+        }
+
+        foreach (var surface in model.ClampedSurfaces)
+        {
+            yield return surface.MeasuredDeg < 0
+                ? $"{surface.Name} is a slab, {-surface.MeasuredDeg}° off vertical. Slab angles cannot be set, so it counts as vertical."
+                : $"{surface.Name} leans past a flat roof, so it counts as a roof (90°).";
+        }
+
+        yield return "Wrong angle? Change it in the settings.";
+        if (startAgainOffered)
+        {
+            yield return "Wrong shape? Start this wall again before anybody sets a boulder.";
+        }
+    }
 
     /// <summary>The line under <see cref="BannerHeadline"/>: the boulders it concerns, as counted, not as assumed.</summary>
     public static string BannerHint(WallLookOverState state)

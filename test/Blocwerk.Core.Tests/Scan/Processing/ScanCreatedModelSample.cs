@@ -48,7 +48,7 @@ internal static class ScanCreatedModelSample
             {"facet": "0", "fromMm": [3000.0, 2600.0], "toMm": [0.0, 2600.0], "kind": "plainSurface", "sure": true, "neighbour": null},
             {"facet": "0", "fromMm": [0.0, 2600.0], "toMm": [0.0, 0.0], "kind": "depthJump", "sure": true, "neighbour": null},
             {"facet": "1", "fromMm": [0.0, 0.0], "toMm": [3000.0, 0.0], "kind": "plainSurface", "sure": true, "neighbour": null}],
-           "leftOut": [{"reason": "floor", "areaM2": 9.1}]}}}
+           "leftOut": [{"reason": "floor or mat", "areaM2": 9.1}]}}}
         """;
 
     /// <summary>The sample changed by <paramref name="change"/>.</summary>
@@ -58,4 +58,14 @@ internal static class ScanCreatedModelSample
         change(root);
         return root.ToJsonString();
     }
+
+    /// <summary>The sample without any doubt (no unsure piece, no open edge, only the floor left out), changed by <paramref name="change"/>.</summary>
+    public static string Clear(Action<JsonObject>? change = null) => With(root =>
+    {
+        var scan = root["quality"]!["scan"]!;
+        scan["unsure"] = new JsonArray();
+        (scan["edges"]![1]!["kind"], scan["edges"]![1]!["sure"]) = ("depthJump", true);
+        root["quality"]!["checks"]!["warnings"] = new JsonArray();
+        change?.Invoke(root);
+    });
 }

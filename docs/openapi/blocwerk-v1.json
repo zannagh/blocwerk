@@ -485,6 +485,39 @@
         ],
         "type": "object"
       },
+      "ClampedSurface": {
+        "description": "A surface of a scan's model whose measured angle a wall cannot have.",
+        "properties": {
+          "measuredDeg": {
+            "description": "What the scan measured; negative leans back.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The surface.",
+            "type": "string"
+          },
+          "setDeg": {
+            "description": "What the wall has instead.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "measuredDeg",
+          "setDeg"
+        ],
+        "type": "object"
+      },
       "CreateBoulderRequest": {
         "description": "Full form snapshot the client captures at boulder-create submit time. Guid CreateBoulderRequest.Id is\nminted on the client so create is an idempotent upsert on it; Guid? CreateBoulderRequest.ClientRequestId\nis carried for parity with the other offline actions and to line the entry up with its queue\nrow. Replaying the same snapshot never creates a second boulder.",
         "properties": {
@@ -5944,6 +5977,16 @@
               "string"
             ]
           },
+          "askedBecause": {
+            "description": "Why it did not go on by itself, names of ScanAskReason; empty for one proposed before that was written down.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "confirmBlocked": {
             "description": "Why the reader cannot confirm it, a sentence; null when they can.",
             "type": [
@@ -6860,6 +6903,17 @@
               "integer",
               "string"
             ]
+          },
+          "uncheckedModel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WallUncheckedModel",
+                "description": "With UncheckedHolds, for the wall's admins only: its 3D model was taken over by itself and nobody has checked it. Null otherwise."
+              }
+            ]
           }
         },
         "required": [
@@ -6906,6 +6960,57 @@
         },
         "required": [
           "enabled"
+        ],
+        "type": "object"
+      },
+      "WallUncheckedModel": {
+        "description": "What the wall's admins are told about a 3D model that a clear scan made the wall's own without asking anybody.",
+        "properties": {
+          "angleDeg": {
+            "description": "The main surface's angle the scan measured, which the wall took over.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "canStartAgain": {
+            "description": "Nobody has set a boulder yet, so an admin may still empty the wall and start again.",
+            "type": "boolean"
+          },
+          "clampedSurfaces": {
+            "description": "Other surfaces that lean outside the 0 to 90° a wall can have, and still have the nearest angle.",
+            "items": {
+              "$ref": "#/components/schemas/ClampedSurface"
+            },
+            "type": "array"
+          },
+          "plainAreaM2": {
+            "description": "Their area in all, square metres.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "plainSurfaces": {
+            "description": "Plain surfaces beside the wall that the scan left out of the model.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "angleDeg",
+          "plainSurfaces",
+          "plainAreaM2",
+          "clampedSurfaces",
+          "canStartAgain"
         ],
         "type": "object"
       }
