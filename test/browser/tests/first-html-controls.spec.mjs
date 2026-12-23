@@ -26,7 +26,7 @@ const unanswered = page => page.locator('.content').evaluate((content, answered)
 const boulder = (wall, id) => `/walls/${wall}/boulders/${id}`;
 const inGym = (world, rest) => `/gyms/${world.gym.id}/${rest}`;
 const pages = {
-    alice: ({ walls }) => ['/walls', '/gyms', '/settings/api-keys', '/profile', '/profile?tab=account', boulder(walls.alpha.id, walls.alpha.boulder)],
+    alice: ({ walls, users }) => ['/walls', '/gyms', '/settings/api-keys', '/profile', '/profile?tab=account', `/profile/${users.carol.id}`, boulder(walls.alpha.id, walls.alpha.boulder)],
     erin: ({ social }) => [boulder(social.wallId, social.live), boulder(social.wallId, social.draft), boulder(social.wallId, social.archived)],
     carol: ({ walls }) => ['/activity', boulder(walls.alpha.id, walls.alpha.boulder)],
     noor: ({ walls }) => [boulder(walls.compare.id, '0b1d0000-0000-4000-8000-00000000f402')],
@@ -39,6 +39,7 @@ async function expectAnswered(page, urls) {
     for (const url of urls) {
         await openFirstHtml(page, url);
         await expect(page.locator('.content .loading'), url).toHaveCount(0);
+        await expect(page.getByText("This profile isn't available."), url).toHaveCount(0);
         expect.soft(await unanswered(page), url).toEqual([]);
     }
 }

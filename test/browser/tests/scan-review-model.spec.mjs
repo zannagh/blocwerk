@@ -33,6 +33,10 @@ test('the review of a new wall says that nobody has checked its 3D model', async
         const more = note.locator('details:visible');
         await expect(more.locator('summary')).toHaveText(line);
         await expect(page.locator('.deck-pictures img').first()).toHaveJSProperty('complete', true);
+        const steps = page.locator('.update-steps');
+        await expect(steps.getByRole('listitem')).toHaveText(['Photos', 'Review', 'Apply', 'Leftovers']);
+        const stepsEnd = await steps.locator('li').evaluateAll(all => Math.max(...all.filter(e => e.offsetWidth > 1).map(e => e.getBoundingClientRect().right)));
+        expect(stepsEnd).toBeLessThanOrEqual((await page.getByRole('button', { name: 'List', exact: true }).boundingBox()).x);
         const folded = await page.locator('.deck-body').boundingBox();
         for (const open of [false, true]) {
             if (open) {
