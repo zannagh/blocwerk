@@ -99,6 +99,7 @@ A few things worth knowing before you run it:
 * **Contact address and community rules.** The legal pages name `info@blocwerk.app` as the operator's address (`BlocwerkContact`) and show the community rules in `src/Blocwerk.Core/Legal/CommunityRules.md`. If you run your own instance, replace both before you open it to other people.
 * **Demo wall.** `BLOCWERK__DEMOWALLID` names a wall marked as the demo, which anyone can read without an account (`GET /api/v1/demo`). It can't be joined or shared. See *Demo wall* in [`docs/companion-api.md`](docs/companion-api.md).
 * **Public walls.** `BLOCWERK__PUBLICWALLS__ENABLED=true` lets a wall's owner make the wall readable by anyone without an account (name, photos, holds and published boulders; visitors change nothing). Off by default. The app refuses to start with it on while `Blocwerk:Server:TrustedProxies` is empty, unless `BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY=true`.
+* **Database connections.** The app opens at most 60 connections and closes unused ones after 30 seconds. `POSTGRES__MAXPOOLSIZE` and `POSTGRES__IDLELIFETIMESECONDS` (at least 10) change that; keep the first below Postgres' own `max_connections` (100 by default).
 * Wall photos, panel photos and avatars live in Postgres. Gallery uploads, beta video clips and the derived image cache live on disk, so give them volumes.
 
 #### 3D scans and the optional runner
