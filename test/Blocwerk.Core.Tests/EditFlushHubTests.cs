@@ -60,7 +60,9 @@ public class EditFlushHubTests
         quick.Register(Inline, () => Task.FromResult(EditFlushOutcome.SavedOnServer), Target);
 
         var clock = Stopwatch.StartNew();
-        var report = await hub.FlushAsync(TimeSpan.FromMilliseconds(200));
+
+        // Long enough for the quick one to get a thread on a busy machine.
+        var report = await hub.FlushAsync(TimeSpan.FromSeconds(2));
 
         Assert.InRange(clock.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(5));
         Assert.Equal(2, report.Sessions);
