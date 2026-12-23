@@ -31,6 +31,8 @@ window.bwViewport = (function () {
     // editor's drag handles stop shrinking past the old cap.
     const SCROLL_ZOOM_MAX = 12.0;
     const DOUBLE_TAP_ZOOM = 2.5;
+    /** How long a zoom rests before the marks take their size again. */
+    const MARKS_AFTER_MS = 120;
 
     /**
      * Scroll model. `viewport` scrolls; its content element is widened by the
@@ -39,7 +41,25 @@ window.bwViewport = (function () {
      */
     function scrollModel(viewport, dotnet) {
         let zoom = 1;
-        const notify = makeNotifier(dotnet, 'SetZoomFromJs', function () { return [zoom]; });
+        const send = makeNotifier(dotnet, 'SetZoomFromJs', function () { return [zoom]; });
+        let markTimer = 0;
+        // The new wall editor sizes its marks and handles in css from --mark-zoom, so its server has nothing to do after
+        // a zoom. Written once the gesture rests, not per frame: with 800 holds that doubled the time of every frame.
+        // The attribute is asked for each time: the same element shows the wall before and after editing.
+        const notify = function () {
+            if (!viewport.hasAttribute('data-zoom-in-browser')) {
+                send();
+                return;
+            }
+
+            clearTimeout(markTimer);
+            markTimer = setTimeout(function () {
+                const el = viewport.firstElementChild;
+                if (el) {
+                    el.style.setProperty('--mark-zoom', zoom);
+                }
+            }, MARKS_AFTER_MS);
+        };
 
         // A re-render can swap the content element (photo <-> map). A fresh element
         // starts at `--zoom: 1`, so adopt that as the truth rather than scaling from

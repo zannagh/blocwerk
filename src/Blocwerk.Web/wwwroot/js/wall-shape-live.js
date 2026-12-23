@@ -44,7 +44,7 @@ window.bwShapeLive = (function () {
 
         const handle = ctx.handles.querySelector('[data-shape-handle]');
         ctx.handleLook = {};
-        for (const key of ['r', 'fill', 'stroke', 'stroke-width']) {
+        for (const key of ['r', 'fill', 'stroke', 'stroke-width', 'style']) {
             ctx.handleLook[key] = handle ? handle.getAttribute(key) : null;
         }
 

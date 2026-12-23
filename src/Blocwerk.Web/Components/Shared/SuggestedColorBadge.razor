@@ -13,7 +13,7 @@
     var (dx, dy) = HoldBadgeGeometry.Offset(R, br, 1, 1);
     var cx = (Hold.X * 100) + dx;
     var cy = (Hold.Y * 100) + dy;
-    <g pointer-events="none" data-hold="@Hold.Id" class="hold-suggested-color">
+    <g pointer-events="none" data-hold="@Hold.Id" class="hold-suggested-color" style="@At">
         <title>Suggested colour, not confirmed yet</title>
         <circle cx="@F(cx)" cy="@F(cy)" r="@F(br)" fill="@HoldPalette.StrokeHex(Hold.Color)" stroke="white" stroke-width="@F(br * 0.18)" />
         <text x="@F(cx)" y="@F(cy)" text-anchor="middle" dominant-baseline="central" font-size="@F(br * 1.45)" font-weight="700"
@@ -32,6 +32,14 @@
     /// <summary>The editor's handle scale (1 / zoom), so the mark keeps a constant on-screen size.</summary>
     [Parameter]
     public double Scale { get; set; } = 1.0;
+
+    /// <summary>The browser keeps the mark's size on screen; it is rendered as at zoom 1 and shrinks toward the hold's edge.</summary>
+    [Parameter]
+    public bool BrowserSized { get; set; }
+
+    private string? At => BrowserSized
+        ? BrowserSize.At((Hold.X * 100) + (R * Math.Sqrt(0.5)), (Hold.Y * 100) + (R * Math.Sqrt(0.5)))
+        : null;
 
     /// <summary>Whether a hold gets the mark: its colour is the detection's suggestion and nobody has set or confirmed it.</summary>
     /// <param name="hold">The hold.</param>

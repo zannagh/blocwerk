@@ -9,8 +9,9 @@ namespace Blocwerk.Browser.Seed;
 
 /// <summary>
 /// The Large wall (Wes's), for the new wall editor and its speed: 800 holds, 600 of them with an outline of 40 points,
-/// every ninth marked as changed. Among the marked ones are a hold that sits on another, two that overlap, and one with
-/// a hole. The harness switches the new editor on for this wall only.
+/// every ninth marked as changed, every fifth without a colour, some with a suggested one, every third with a pull
+/// direction. Among the changed ones are a hold that sits on another, two that overlap, and one with a hole. The harness
+/// switches the new editor on for this wall only.
 /// </summary>
 internal static class SeedLargeWall
 {
@@ -53,9 +54,12 @@ internal static class SeedLargeWall
             X = 0.025 + (i % Columns * 0.0305) + (random.NextDouble() * 0.006),
             Y = 0.025 + (i / Columns * 0.039) + (random.NextDouble() * 0.006),
             Radius = radius,
-            Color = Colors[i % Colors.Length],
+            Color = i % 5 == 0 ? null : Colors[i % Colors.Length],
             Category = i % 7 == 6 ? HoldCategory.Foot : HoldCategory.Hand,
+            ProposedColor = i % 8 == 5 ? Colors[5] : null,
             NeedsReview = i % 9 == 0,
+            PullDx = i % 3 == 0 ? 0 : null,
+            PullDy = i % 3 == 0 ? 0.03 : null,
             ShapePoints = i % 4 == 3 ? null : Outline(radius, random),
         };
     }

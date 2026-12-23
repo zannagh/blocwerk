@@ -67,6 +67,15 @@ window.bwWallDark = (function () {
         return match ? [parseFloat(match[1]), parseFloat(match[2])] : [0, 0];
     }
 
+    /** How much of the photo is scrolled out to the left and above; the photo may stand inside the scrolled area with a margin. */
+    function hiddenPart(layer) {
+        const v = layer.viewport, p = layer.photo, inside = p.offsetParent === v;
+        return [
+            Math.max(0, v.scrollLeft - p.offsetLeft + (inside ? 0 : v.offsetLeft + v.clientLeft)),
+            Math.max(0, v.scrollTop - p.offsetTop + (inside ? 0 : v.offsetTop + v.clientTop)),
+        ];
+    }
+
     function draw(layer) {
         const canvas = layer.canvas;
         canvas.hidden = !layer.lit;
@@ -74,7 +83,7 @@ window.bwWallDark = (function () {
             return;
         }
 
-        const left = layer.viewport.scrollLeft, top = layer.viewport.scrollTop;
+        const [left, top] = hiddenPart(layer);
         const full = { w: layer.photo.offsetWidth, h: layer.photo.offsetHeight };
         const w = Math.min(layer.viewport.clientWidth, full.w), h = Math.min(layer.viewport.clientHeight, full.h);
         const ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);

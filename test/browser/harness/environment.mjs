@@ -135,6 +135,11 @@ function publishApp() {
         }
     }
     const webOut = path.join(outDir, 'web');
+    // BW_KEEP_PUBLISH=1: measure the app published last once more, with another setting.
+    if (process.env.BW_KEEP_PUBLISH && fs.existsSync(path.join(webOut, 'Blocwerk.Web.dll'))) {
+        return webOut;
+    }
+
     fs.rmSync(webOut, { recursive: true, force: true });
     // BW_CONFIGURATION=Release for the client budget gate (gate/), which measures the bundle a release ships.
     const configuration = process.env.BW_CONFIGURATION || 'Debug';
@@ -174,8 +179,9 @@ function appEnvironment(pg, port, runDir, storage, githubUrl, world) {
         Blocwerk__Releases__ApiBaseUrl: githubUrl,
         // The seeded installation administrator (SeedWalls.SeedWallTraining); the role follows this list.
         Blocwerk__AdminIdentifiers__0: 'Tara__tara@browser.test',
-        // The new wall editor on the Large wall only: every other spec runs on today's editor.
-        Blocwerk__NewEditorWalls: world.walls.large.id,
+        // The new wall editor on the Large wall only: every other spec runs on today's editor. BW_NEW_EDITOR_WALLS is for
+        // gate/wall-editor.spec.mjs, which measures today's editor on the same wall.
+        Blocwerk__NewEditorWalls: process.env.BW_NEW_EDITOR_WALLS ?? world.walls.large.id,
         ...appleSignIn()
     };
 }

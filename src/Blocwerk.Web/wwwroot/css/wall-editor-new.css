@@ -4,3 +4,17 @@
 /* The dark layer (WallDarkLayer.razor, wall-dark.js): above the photo, below .hold-overlay, which comes after it. The
    script sets size and place. */
 .photo-editor .wall-dark { position: absolute; top: 0; left: 0; pointer-events: none; }
+
+/* Marks and handles keep their size on screen: rendered as at zoom 1, divided here by the --mark-zoom viewport.js writes when
+   a zoom comes to rest, so a zoom sends nothing. A radius shrinks by itself; what has a place of its own on the outline shrinks toward --mark-at.
+   Not by a transform on the element a hold drag moves: that would shrink the drag's way too. The numbers are those of
+   HoldBadgeGeometry, HoldMissingMark and HoldPullMarks. */
+.wall-dark ~ .hold-overlay .hold-missing-mark { r: calc(0.45px / var(--mark-zoom, 1)); }
+.wall-dark ~ .hold-overlay .hold-pull-dot { r: calc(0.42px / var(--mark-zoom, 1)); }
+.wall-dark ~ .hold-overlay [data-pull-dot] {
+    r: max(min(1.6px / var(--mark-zoom, 1), var(--room)), 0.9px / var(--mark-zoom, 1));
+}
+.wall-dark ~ .hold-overlay .hold-pull-notch,
+.wall-dark ~ .hold-overlay .hold-suggested-color > * {
+    transform: scale(calc(1 / var(--mark-zoom, 1))); transform-origin: var(--mark-at);
+}
