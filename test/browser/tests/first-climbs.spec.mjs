@@ -22,6 +22,9 @@ test('the first climbs are logged from the empty start page and show in the acti
         && e.getBoundingClientRect().right <= e.closest('.prog-chart-body').getBoundingClientRect().right)).toBe(true);
     await expect(page.getByText('No sends in this window yet.')).toHaveCount(0);
 
+    // The year is drawn after the chart.
+    await expect(page.locator('.contribution-grid .grid-column').last()).toBeVisible();
+    await expect(page.locator('.month-labels').first()).toBeVisible();
     const [squares, months] = await page.evaluate(() => [
         document.querySelector('.contribution-grid .grid-column:last-child').getBoundingClientRect().right,
         document.querySelector('.month-labels').getBoundingClientRect().right
