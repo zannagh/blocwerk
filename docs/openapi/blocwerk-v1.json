@@ -6843,6 +6843,16 @@
               "integer",
               "string"
             ]
+          },
+          "uncheckedHolds": {
+            "description": "The wall's holds while it waits because its first scan went live by itself: nobody has seen them in a review. Null otherwise.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
           }
         },
         "required": [

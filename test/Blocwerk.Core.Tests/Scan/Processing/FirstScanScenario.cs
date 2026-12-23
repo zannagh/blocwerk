@@ -4,6 +4,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Capture.Scan.Processing;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Services;
@@ -31,8 +32,15 @@ internal sealed class FirstScanScenario : IDisposable
             NullLogger<WallRefreshService>.Instance, new WallCapturePipelineOptions(), wallLocks: Locks);
         Processor = new WallRefreshProcessor(
             scan.Harness.RootContextFactory, scan.Actors, new PanelPhotoPicker(Substitute.For<IImageAlignmentService>()), scan.Files,
-            NullLogger<WallRefreshProcessor>.Instance, locks: Locks);
+            NullLogger<WallRefreshProcessor>.Instance, locks: Locks, push: scan.Push);
     }
+
+    /// <summary>A worker whose reads, and those of its real push service (with a key, or it would read nothing), go through <paramref name="factory"/>.</summary>
+    public WallRefreshProcessor WorkerOver(RootDbContextFactory factory) => new(
+        factory, Scan.Actors, new PanelPhotoPicker(Substitute.For<IImageAlignmentService>()), Scan.Files, NullLogger<WallRefreshProcessor>.Instance, locks: Locks,
+        push: new PushNotificationService(
+            factory, new PushSendQueue(), new VapidOptions(), new Core.Services.Apns.ApnsSendQueue(), Tests.Apns.ApnsTestData.ConfiguredOptions(),
+            NullLogger<PushNotificationService>.Instance));
 
     public ScanImportScenario Scan { get; }
 
@@ -64,6 +72,21 @@ internal sealed class FirstScanScenario : IDisposable
 
     public Task<ScanImportOutcome> ConfirmAsync() =>
         Scan.Service.ConfirmProposalAsync(WallId, Scan.ScanId, new ScanModelConfirmation(30, []), CancellationToken.None);
+
+    /// <summary>Proposes and confirms the model, which opens the update's run; the worker has not taken it up yet.</summary>
+    public async Task<Guid> ImportAsync()
+    {
+        await ProposeAsync();
+        await ConfirmAsync();
+        return (await RunAsync()).Id;
+    }
+
+    /// <summary>The worker takes the run up.</summary>
+    public async Task<WallRefresh> WorkAsync(Guid runId)
+    {
+        await Processor.ProcessAsync(runId, CancellationToken.None);
+        return await RunAsync();
+    }
 
     /// <summary>Applies the update as an admin does; the worker carries it out.</summary>
     public async Task ApplyAsync(Guid runId)

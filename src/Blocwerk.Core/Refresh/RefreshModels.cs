@@ -111,6 +111,10 @@ public sealed record RefreshVideo(string StoredName, string? FileName, long Size
 /// "not found". Kept with the summary so the review reads the same set whether or not the match is still in memory.
 /// </param>
 /// <param name="DraftsToArchive">Drafts that go to the archive the same way; counted, never named (they are not public).</param>
+/// <param name="AppliedByItself">
+/// A new wall's first scan: the run went on to Applying without a person. Taken off again when it could not be applied, so a
+/// person's Apply afterwards is a person's, and nothing is tried by itself twice.
+/// </param>
 public sealed record RefreshSummary(
     int Refound,
     int KeptInPlace,
@@ -141,7 +145,8 @@ public sealed record RefreshSummary(
     int BouldersChanging = 0,
     IReadOnlyList<BoulderRef>? BouldersToArchive = null,
     int DraftsToArchive = 0,
-    IReadOnlyList<Guid>? SeenAtSpot = null);
+    IReadOnlyList<Guid>? SeenAtSpot = null,
+    bool AppliedByItself = false);
 
 /// <summary>What a full revision (the wall was fully reset) does when it is applied; the carry counts are all zero then.</summary>
 /// <param name="Panels">The holds detected on each new panel photo.</param>

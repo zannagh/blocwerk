@@ -143,8 +143,8 @@ public sealed class ScanStartAgainTests
     {
         await s.ConfirmAsync();
         var run = await s.RunAsync();
-        await s.Processor.ProcessAsync(run.Id, CancellationToken.None);
-        await s.ApplyAsync(run.Id);
+        run = await s.WorkAsync(run.Id);
+        Assert.True(run.Status == WallRefreshStatus.Done, run.Error);
     }
 
     private static async Task SetAngleAsync(WallTestHarness h, FirstScanScenario s, int angle)

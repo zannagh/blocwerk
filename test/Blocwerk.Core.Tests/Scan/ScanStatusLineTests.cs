@@ -114,6 +114,24 @@ public sealed class ScanStatusLineTests
         }
     }
 
+    [Theory]
+    [InlineData(0, 1, 1)]
+    [InlineData(0, 0, 0)]
+    [InlineData(1, 1, 0)]
+    public async Task AScanThatWentLiveBeforeTheLinesFirstLook_RefreshesThePageThatStillShowsTheEmptyWall(int loaded, int now, int refreshes)
+    {
+        var service = Substitute.For<IScanProgressService>();
+        service.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((ScanProgress?)null);
+        service.GenerationAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(now);
+        var told = 0;
+        await using var services = Services(service);
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+
+        await renderer.Dispatcher.InvokeAsync(() => renderer.RenderComponentAsync<ScanStatusLine>(Parameters(true, () => told++, generation: loaded)));
+
+        Assert.Equal(refreshes, told);
+    }
+
     private static async Task<string> RenderAsync(ScanProgress? scan, bool admin, Action<bool>? underWay = null)
     {
         var service = Substitute.For<IScanProgressService>();
@@ -127,10 +145,11 @@ public sealed class ScanStatusLineTests
     private static ServiceProvider Services(IScanProgressService service) =>
         new ServiceCollection().AddLogging().AddSingleton(service).AddSingleton(Substitute.For<IWallScanProcessService>()).BuildServiceProvider();
 
-    private static ParameterView Parameters(bool admin, Action finished, Action<bool>? underWay = null) => ParameterView.FromDictionary(new Dictionary<string, object?>
+    private static ParameterView Parameters(bool admin, Action finished, Action<bool>? underWay = null, int generation = 0) => ParameterView.FromDictionary(new Dictionary<string, object?>
     {
         [nameof(ScanStatusLine.WallId)] = Guid.NewGuid(),
         [nameof(ScanStatusLine.Admin)] = admin,
+        [nameof(ScanStatusLine.Generation)] = generation,
         [nameof(ScanStatusLine.OnFinished)] = EventCallback.Factory.Create(new object(), finished),
         [nameof(ScanStatusLine.OnUnderWay)] = EventCallback.Factory.Create<bool>(new object(), underWay ?? (_ => { })),
     });

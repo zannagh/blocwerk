@@ -35,6 +35,7 @@ public sealed partial class WallRefreshProcessor
     private async Task ReconfirmAsync(
         WallRefresh refresh, RefreshSummary? summary, PromotableDecisions promotable, WallUpdateSessionInfo open, CancellationToken ct)
     {
+        var byItself = AppliesByItself(refresh);
         var seenUpTo = Later(summary?.DecisionsRecordedAt, summary?.AnsweredAt);
         var edited = seenUpTo is { } recorded && open.UpdatedAt > recorded;
         var fresh = await FreshSummaryAsync(refresh, summary, promotable, ct) with
@@ -59,6 +60,10 @@ public sealed partial class WallRefreshProcessor
             "Wall refresh {RefreshId}: not applied, the decisions changed since the summary ({Resets} verdicts reset); summary made again",
             refresh.Id,
             promotable.Resets);
+        if (byItself)
+        {
+            await NotifyReviewInsteadAsync(refresh);
+        }
     }
 
     /// <summary>

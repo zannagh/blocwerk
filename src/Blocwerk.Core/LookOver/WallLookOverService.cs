@@ -84,7 +84,8 @@ public sealed partial class WallLookOverService(
         var leftOut = await CurrentRound(db, wallId, wall.LookOverPendingSince, live)
             .CountAsync(f => f.Kind == LookOverFindingKind.DiscardedDetection && f.Status == LookOverFindingStatus.Open, ct);
         return new WallLookOverState(
-            pending, wall.LookOverPendingSince, wall.LookOverGeneration, open, total, wall.LookOverCompletedAt, completedBy, canLookOver, marked, more, missing, leftOut);
+            pending, wall.LookOverPendingSince, wall.LookOverGeneration, open, total, wall.LookOverCompletedAt, completedBy, canLookOver, marked, more, missing, leftOut,
+            pending ? await UncheckedHoldsAsync(db, wallId, ct) : null);
     }
 
     /// <inheritdoc/>

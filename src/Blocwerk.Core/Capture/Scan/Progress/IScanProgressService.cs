@@ -11,4 +11,7 @@ public interface IScanProgressService
     /// the wall's admins also on a wall that already has content.
     /// </summary>
     Task<ScanProgress?> GetAsync(Guid wallId, CancellationToken ct);
+
+    /// <summary>The wall's generation now: 0 while it is empty, and for a wall the caller may not see.</summary>
+    Task<int> GenerationAsync(Guid wallId, CancellationToken ct);
 }

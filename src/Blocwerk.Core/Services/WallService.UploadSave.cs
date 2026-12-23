@@ -10,6 +10,9 @@ namespace Blocwerk.Core.Services;
 
 public partial class WallService
 {
+    /// <summary>Why a first photo is not saved: the wall's 3D scan was faster.</summary>
+    public const string ScanCameFirst = "This wall got its photos from a 3D scan meanwhile, so your photo was not used.";
+
     /// <summary>
     /// Saves an uploaded photo and its detected holds under the wall's hold-write lock. The centre panel's photo and
     /// PhotoRevision change here: a panel crop checks and writes that revision under the same lock, so the two take
@@ -22,6 +25,12 @@ public partial class WallService
         {
             var generation = await db.Walls.Where(w => w.Id == wall.Id).Select(w => w.CurrentGeneration).SingleAsync();
             var tracked = db.Entry(wall).Property(w => w.CurrentGeneration);
+            if (tracked.CurrentValue == 0 && generation > 0 && db.Entry(wall).Property(w => w.Photo).OriginalValue is null)
+            {
+                // The wall was empty when this upload began, and its first scan went live while the holds were looked for.
+                throw new UserFacingException(ScanCameFirst);
+            }
+
             tracked.OriginalValue = generation;
             tracked.CurrentValue = generation;
             foreach (var hold in newHolds)
