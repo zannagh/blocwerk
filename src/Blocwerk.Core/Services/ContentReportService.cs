@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -54,6 +55,7 @@ public sealed partial class ContentReportService(
             throw new UserFacingException(OwnContentMessage);
         }
 
+        await using var held = await LimitLock.HoldPersonAsync(db, user.Id, ct);
         if (await OpenReportOrLimitAsync(db, user.Id, request, ct) is { } existing)
         {
             return existing;
@@ -82,6 +84,7 @@ public sealed partial class ContentReportService(
 
         // From here on nothing is cancelled: a report that is stored has to be announced.
         await db.SaveChangesAsync(CancellationToken.None);
+        await held.CommitAsync(CancellationToken.None);
         logger.LogInformation("Report {ReportId} filed on {Kind} {TargetId} of wall {WallId} or gym {GymId}", report.Id, report.TargetKind, report.TargetId, report.WallId, report.GymId);
 
         await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user, target.InSection);

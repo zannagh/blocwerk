@@ -29,96 +29,98 @@
             <p class="session-hint" role="status">@done</p>
         }
 
-        @if (Admin)
-        {
-            <section class="section" aria-labelledby="gym-details">
-                <h2 id="gym-details">Name and address</h2>
-                <div class="form-group">
-                    <label for="gym-name">Name</label>
-                    <input id="gym-name" @bind="Name" class="form-input" maxlength="256" />
-                </div>
-                <div class="form-group">
-                    <label for="gym-address">Address</label>
-                    <input id="gym-address" @bind="Address" class="form-input" maxlength="512" />
-                </div>
-                <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Save</button>
-            </section>
-        }
-
-        <section class="section" aria-labelledby="gym-people">
-            <h2 id="gym-people">Who runs this gym</h2>
-            <p class="session-hint">Admins and moderators have the same role on every wall of the gym. Only they see this list.</p>
-            @foreach (var member in members)
+        <UntilLive>
+            @if (Admin)
             {
-                <div class="gym-person" @key="member.UserId">
-                    <span class="gym-person-name">
-                        @member.Name
-                        <span class="gym-person-since">since <LocalTime Value="@member.Since" Format="LocalTimeFormat.Date" /></span>
-                    </span>
-                    @if (member.IsOwner)
-                    {
-                        <span class="gym-person-role">Maintainer</span>
-                    }
-                    else if (Admin)
-                    {
-                        @* A new element after each try: a refused change would otherwise leave the browser on what was picked. *@
-                        <select @key="(member.UserId, tries)" class="role-select" aria-label="@($"Role of {member.Name}")" value="@member.Role" disabled="@busy"
-                                @onchange="e => SetRoleAsync(member, e.Value?.ToString())">
-                            <option value="@GymRole.Moderator">Moderator</option>
-                            <option value="@GymRole.Admin">Admin</option>
-                        </select>
-                    }
-                    else
-                    {
-                        <span class="gym-person-role">@member.Role</span>
-                    }
-                    @if (!member.IsOwner && (Admin || member.UserId == me))
-                    {
-                        <ConfirmAction Label="@(member.UserId == me ? "Leave" : "Remove")" Disabled="busy" OnConfirm="() => RemoveAsync(member)"
-                                       ConfirmLabel="@(member.UserId == me ? "Leave" : "Remove")"
-                                       Question="@(member.UserId == me ? LeaveQuestion : RemoveQuestion(member.Name))" />
-                    }
-                </div>
+                <section class="section" aria-labelledby="gym-details">
+                    <h2 id="gym-details">Name and address</h2>
+                    <div class="form-group">
+                        <label for="gym-name">Name</label>
+                        <input id="gym-name" @bind="Name" class="form-input" maxlength="256" />
+                    </div>
+                    <div class="form-group">
+                        <label for="gym-address">Address</label>
+                        <input id="gym-address" @bind="Address" class="form-input" maxlength="512" />
+                    </div>
+                    <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Save</button>
+                </section>
             }
-        </section>
 
-        @if (Admin && !gym.IsHidden)
-        {
-            <section class="section" aria-labelledby="gym-invite">
-                <h2 id="gym-invite">Invite somebody</h2>
-                <p class="session-hint">
-                    Send them the link. Whoever opens it first and accepts gets the role, so send it only to the person you mean.
-                    It works once, for 7 days.
-                </p>
-                <div class="gym-invite-row">
-                    <select class="role-select" aria-label="Role" @bind="inviteAs">
-                        <option value="@GymRole.Moderator">Moderator</option>
-                        <option value="@GymRole.Admin">Admin</option>
-                    </select>
-                    <button type="button" class="btn-primary" disabled="@busy" @onclick="InviteAsync">Make a link</button>
-                </div>
-                @if (link is not null)
+            <section class="section" aria-labelledby="gym-people">
+                <h2 id="gym-people">Who runs this gym</h2>
+                <p class="session-hint">Admins and moderators have the same role on every wall of the gym. Only they see this list.</p>
+                @foreach (var member in members)
                 {
-                    <input class="form-input" value="@link" readonly aria-label="Invitation link" />
-                    <button type="button" class="btn-secondary" @onclick="CopyAsync">Copy link</button>
-                    <p class="session-hint" role="status">@copied</p>
-                }
-                @foreach (var invitation in invitations)
-                {
-                    <div class="gym-person" @key="invitation.Id">
+                    <div class="gym-person" @key="member.UserId">
                         <span class="gym-person-name">
-                            Open invitation: @invitation.Role, until <LocalTime Value="@invitation.ExpiresAt" Format="LocalTimeFormat.DateTime" />
+                            @member.Name
+                            <span class="gym-person-since">since <LocalTime Value="@member.Since" Format="LocalTimeFormat.Date" /></span>
                         </span>
-                        <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => WithdrawAsync(invitation.Id)">Take back</button>
+                        @if (member.IsOwner)
+                        {
+                            <span class="gym-person-role">Maintainer</span>
+                        }
+                        else if (Admin)
+                        {
+                            @* A new element after each try: a refused change would otherwise leave the browser on what was picked. *@
+                            <select @key="(member.UserId, tries)" class="role-select" aria-label="@($"Role of {member.Name}")" value="@member.Role" disabled="@busy"
+                                    @onchange="e => SetRoleAsync(member, e.Value?.ToString())">
+                                <option value="@GymRole.Moderator">Moderator</option>
+                                <option value="@GymRole.Admin">Admin</option>
+                            </select>
+                        }
+                        else
+                        {
+                            <span class="gym-person-role">@member.Role</span>
+                        }
+                        @if (!member.IsOwner && (Admin || member.UserId == me))
+                        {
+                            <ConfirmAction Label="@(member.UserId == me ? "Leave" : "Remove")" Disabled="busy" OnConfirm="() => RemoveAsync(member)"
+                                           ConfirmLabel="@(member.UserId == me ? "Leave" : "Remove")"
+                                           Question="@(member.UserId == me ? LeaveQuestion : RemoveQuestion(member.Name))" />
+                        }
                     </div>
                 }
             </section>
-        }
 
-        @if (Admin)
-        {
-            <GymClimbersSwitch Gym="gym" />
-            <GymBarred GymId="GymId" />
-        }
+            @if (Admin && !gym.IsHidden)
+            {
+                <section class="section" aria-labelledby="gym-invite">
+                    <h2 id="gym-invite">Invite somebody</h2>
+                    <p class="session-hint">
+                        Send them the link. Whoever opens it first and accepts gets the role, so send it only to the person you mean.
+                        It works once, for 7 days.
+                    </p>
+                    <div class="gym-invite-row">
+                        <select class="role-select" aria-label="Role" @bind="inviteAs">
+                            <option value="@GymRole.Moderator">Moderator</option>
+                            <option value="@GymRole.Admin">Admin</option>
+                        </select>
+                        <button type="button" class="btn-primary" disabled="@busy" @onclick="InviteAsync">Make a link</button>
+                    </div>
+                    @if (link is not null)
+                    {
+                        <input class="form-input" value="@link" readonly aria-label="Invitation link" />
+                        <button type="button" class="btn-secondary" @onclick="CopyAsync">Copy link</button>
+                        <p class="session-hint" role="status">@copied</p>
+                    }
+                    @foreach (var invitation in invitations)
+                    {
+                        <div class="gym-person" @key="invitation.Id">
+                            <span class="gym-person-name">
+                                Open invitation: @invitation.Role, until <LocalTime Value="@invitation.ExpiresAt" Format="LocalTimeFormat.DateTime" />
+                            </span>
+                            <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => WithdrawAsync(invitation.Id)">Take back</button>
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (Admin)
+            {
+                <GymClimbersSwitch Gym="gym" />
+                <GymBarred GymId="GymId" />
+            }
+        </UntilLive>
     }
 </div>

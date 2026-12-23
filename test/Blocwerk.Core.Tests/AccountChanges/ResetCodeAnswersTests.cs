@@ -60,7 +60,11 @@ public sealed class ResetCodeAnswersTests : IDisposable
         await using var db = h.CreateContext();
         db.EmailVerificationCodes.Add(new EmailVerificationCode
         {
-            Purpose = purpose, Email = Address, CodeHash = "live", ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(minutes),
+            Purpose = purpose,
+            Email = Address,
+            CodeHash = "live",
+            CreatedUtc = DateTimeOffset.UtcNow.AddMinutes(minutes - 10),
+            ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(minutes),
         });
         await db.SaveChangesAsync();
     }
