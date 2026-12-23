@@ -242,6 +242,11 @@
                         <ProgressionChart Title="Volume" Caption="minutes trained" Stroke="#2e9e6b"
                                           Points="VolumePoints()" YTicks="VolumeYTicks()"
                                           ShowTrendline="true" EmptyText="No activity in this window yet." />
+
+                        @if (!KioskContext.IsKiosk)
+                        {
+                            <EffortStatisticsPane For="_progression" />
+                        }
                     </div>
                 }
 
@@ -323,6 +328,10 @@
                         <strong>Training</strong> and <strong>Volume</strong> work differently &mdash; each
                         bar totals only that period's own hangboard/pull-up work and minutes trained, rather
                         than rolling forward.
+                    </p>
+                    <p>
+                        <strong>Effort</strong> is the average of your own ratings, and <strong>load</strong> is
+                        effort times minutes, added up. Activities without a rating are left out of both.
                     </p>
                 </div>
                 <div class="bw-modal-actions">

@@ -16,6 +16,17 @@
             <p class="member-since">
                 On since <LocalTime Value="@on.Since" Format="LocalTimeFormat.Date" />. @Used(on.Activities)
             </p>
+            @if (on.RatingsCountSince is { } counted)
+            {
+                <p class="member-since">
+                    Its ratings count in your effort statistics since <LocalTime Value="@counted" Format="LocalTimeFormat.Date" />.
+                </p>
+                <div class="profile-links">
+                    <UntilLive>
+                        <button type="button" class="btn-secondary" disabled="@busy" @onclick="StopCountingAsync">Don't count its ratings</button>
+                    </UntilLive>
+                </div>
+            }
             <p class="member-since">
                 Switching it off deletes the workout times and the ratings that came from Apple Health. Ratings you gave in
                 Blocwerk and lengths you typed stay. It does not change <em>Save to Health</em>, a switch of its own in the
@@ -66,6 +77,26 @@
         1 => "1 activity uses it.",
         _ => $"{activities} activities use it.",
     };
+
+    private async Task StopCountingAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Health.SetRatingsCountAsync(false);
+            use = await Health.GetUseAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The yes to ratings from Apple Health could not be taken back");
+            error = "That didn't work, and the ratings may still count. Please reload the page and try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
 
     private async Task SwitchOffAsync()
     {

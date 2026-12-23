@@ -318,6 +318,7 @@ public partial class AccountDeletionService
 
         user.HomeWallId = null;
         user.HealthSyncSince = null;
+        user.HealthRatingsCountSince = null;
         user.TimeZoneId = null;
 
         // Dates of what the person did. A tombstone may not sign in, whenever its sessions ended.

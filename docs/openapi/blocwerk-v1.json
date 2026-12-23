@@ -3830,10 +3830,10 @@
         "type": "object"
       },
       "HealthOptInRequest": {
-        "description": "Body of `PUT /api/v1/me/health`.",
+        "description": "Body of `PUT /api/v1/me/health` and `PUT /api/v1/me/health/ratings-count`.",
         "properties": {
           "enabled": {
-            "description": "Must be there, so an empty body never opts out and deletes.",
+            "description": "Must be there, so an empty body never opts out, which deletes.",
             "type": "boolean"
           }
         },
@@ -9696,6 +9696,22 @@
         ]
       }
     },
+    "/api/v1/me/effort-statistics": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Average effort and load over the caller's saved progression window and grouping.",
+        "tags": [
+          "MeEffortStatistics"
+        ]
+      }
+    },
     "/api/v1/me/favorites": {
       "post": {
         "requestBody": {
@@ -9999,6 +10015,42 @@
           }
         },
         "summary": "Opts in or out; opting out deletes the stored Health times and ratings.",
+        "tags": [
+          "MeHealth"
+        ]
+      }
+    },
+    "/api/v1/me/health/ratings-count": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthOptInRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthOptInRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthOptInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lets ratings from Health count in the caller's effort statistics, or takes that back.",
         "tags": [
           "MeHealth"
         ]
@@ -22821,6 +22873,9 @@
     },
     {
       "name": "MeBoulderMarks"
+    },
+    {
+      "name": "MeEffortStatistics"
     },
     {
       "name": "MeGradeAscents"
