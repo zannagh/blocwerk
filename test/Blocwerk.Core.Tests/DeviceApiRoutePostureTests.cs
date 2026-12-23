@@ -99,6 +99,8 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/walls/{wallId:guid}/holds/tools/{batchId:guid}/undo"),
         ("POST", "api/v1/walls/{wallId:guid}/boulders"),
         ("PUT", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}"),
+        ("GET", "api/v1/walls/{wallId:guid}/start-again"),
+        ("POST", "api/v1/walls/{wallId:guid}/start-again"),
         ("GET", "api/v1/walls/{wallId:guid}/settings"),
         ("PATCH", "api/v1/walls/{wallId:guid}/settings"),
         ("GET", "api/v1/walls/{wallId:guid}/public"),
