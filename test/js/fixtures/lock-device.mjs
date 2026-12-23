@@ -8,6 +8,7 @@ import { loadClient } from './client-sandbox.mjs';
 
 const DB = 'blocwerk-assets';
 const MARKER = '/__bw/locked';
+const WORKER = '/__bw/partition';
 const down = () => new Response('', { status: 503 });
 // Nothing can be fetched again, so what is on the device afterwards was never deleted.
 const unreachable = { [`/api/walls/${W1}/manifest`]: down, [`/api/walls/${W2}/manifest`]: down };
@@ -18,7 +19,7 @@ const unreachable = { [`/api/walls/${W1}/manifest`]: down, [`/api/walls/${W2}/ma
  */
 export function browser() {
     const idb = fakeIndexedDB();
-    const it = { refuse: false, writesLeft: null, caches: fakeCaches(), storage: new Map() };
+    const it = { refuse: false, writesLeft: null, caches: fakeCaches(), storage: new Map(), cookie: null };
     // A connection that is lost at the write after `writesLeft` more, for reads too (null: never).
     const losing = db => {
         const begin = db.transaction;
@@ -43,18 +44,21 @@ export function browser() {
         },
     };
     const quiet = { warn: () => undefined, log: () => undefined, error: () => undefined };
-    const shared = { degraded: true, indexedDB, console: quiet, caches: it.caches, storage: it.storage };
+    // The worker: asked, it writes the label the server gives this browser's cookie (`it.cookie`).
+    const swAsks = () => it.caches.open('bw-sw-state').then(cache => cache.put(WORKER, new Response(it.cookie))).catch(() => undefined);
+    const shared = { degraded: true, indexedDB, console: quiet, caches: it.caches, storage: it.storage, swAsks };
     // `before(page)`: runs before the page starts.
     const boot = async (page, refuse, before) => {
         it.refuse = !!refuse;
+        it.cookie = page.win.document.querySelector('meta[name="bw-partition"]').getAttribute('content');
         if (before) {
             before(page);
         }
         await page.boot();
         return page;
     };
-    const person = (label, user) => ({ refuse, before } = {}) => boot(loadPage(Object.assign({
-        swReply: 'none', label, user, path: '/', summary: { wallsWith3d: 0, walls: [W1, W2] }, routes: unreachable
+    const person = (label, user) => ({ refuse, before, swLater } = {}) => boot(loadPage(Object.assign({
+        swReply: 'none', swLater, label, user, path: '/', summary: { wallsWith3d: 0, walls: [W1, W2] }, routes: unreachable
     }, shared)), refuse, before);
     it.alice = person(USER_A, 'alice');
     it.bob = person(USER_B, 'bob');
@@ -89,6 +93,7 @@ export function browser() {
         client.win.indexedDB = indexedDB;
         return client;
     };
+    it.workerLabel = async () => { const found = it.caches.stores.get('bw-sw-state')?.get(WORKER); return found ? found.clone().text() : null; };
     it.marker = () => it.caches.stores.get('bw-sw-state')?.get(MARKER);
     return it;
 }

@@ -32,7 +32,6 @@ window.bwClient3d = (function (win) {
     const ROLE_RANK = { Start: 4, Top: 4, Hand: 3, Foot: 2, ColorFoot: 1 };
 
     const Ledger = () => win.bwAssetLedger;
-    const Lock = () => win.bwAssetLock;
     const Rows = () => win.bwClientStoreRows;
     const idOf = value => String(value || '').toLowerCase();
     let parsed = { sha: null, doc: null };
@@ -64,11 +63,8 @@ window.bwClient3d = (function (win) {
         return urls.length > 0;
     }
 
-    // The active label, unlocked, on a durable ledger: what client-store.js reads under.
-    async function readable(ledger, partition) {
-        return !ledger.degraded && !Ledger().upgradePending() && (await ledger.getMeta()).activePartition === partition
-            && !(await Lock().current());
-    }
+    // What client-store.js reads under: the active label, unlocked and confirmed, on a durable ledger.
+    const readable = (ledger, partition) => win.bwClientStore.readable(ledger, partition);
 
     async function rowOf(partition, wallId) {
         const ledger = await Ledger().open();

@@ -6,7 +6,8 @@
  * THE PARTITION is the ledger's `activePartition`, never the shell's `offline` meta (which decides nothing). Only the
  * active label's rows and caches are read, and each read re-checks it.
  *   locked       any lock (bwAssetLock.current(): the ledger, or the mirror on a degraded ledger): nothing is read,
- *                whatever the active label. The page shows only "Sign in to keep your offline data" and Clear.
+ *                whatever the active label. The page shows only "Sign in to keep your offline data" and Clear. Also a
+ *                person's copy that the worker's last label does not confirm (asset-mirror.js): nothing is written.
  *   updating     the ledger's v2 upgrade waits for another tab (upgradePending): "Updating offline data…".
  *   unavailable  storage refused (a degraded ledger) or the shared modules missing.
  *   kiosk        a kiosk tablet with nothing it may show (PR 3.15): a `k-` label without its bound wall's row and
@@ -128,6 +129,9 @@ window.bwClientStore = (function (win) {
                 return nothing(kioskDevice() ? 'kiosk' : 'empty');
             }
             const { share, walls, mine } = await Rows().rows(ledger, active);
+            if (walls.length > 0 && !(await Mirror().confirmed(win, active))) {
+                return nothing('locked');
+            }
             const none = String(active).startsWith('k-') ? 'kiosk' : 'empty';
             return { state: walls.length > 0 ? 'ready' : none, partition: active, shareWall: share ? share.wallId : null, walls, mine };
         } catch (e) {
@@ -144,10 +148,11 @@ window.bwClientStore = (function (win) {
         return !!(saved && saved.kiosk === true);
     }
 
-    // Still the label to read: active, not locked, and the ledger durable.
+    /** Still the label to read: active, not locked, confirmed by the worker's label, and the ledger durable. */
     async function readable(ledger, partition) {
         return REAL_LABEL.test(String(partition)) && !ledger.degraded && !Ledger().upgradePending()
-            && (await activeOf(ledger)) === partition && !(await Lock().current()) && !owesDelete(partition);
+            && (await activeOf(ledger)) === partition && !(await Lock().current()) && !owesDelete(partition)
+            && Mirror().confirmed(win, partition);
     }
 
     /**
@@ -286,7 +291,7 @@ window.bwClientStore = (function (win) {
     const asJson = value => (value === null || value === undefined ? null : JSON.stringify(value));
 
     return {
-        start, snapshot, docs, clear, refused, listen,
+        start, snapshot, docs, readable, clear, refused, listen,
         snapshotJson: () => snapshot().then(asJson),
         docsJson: (partition, wallId) => docs(partition, wallId).then(asJson),
         listenDotNet: ref => listen(() => ref.invokeMethodAsync('OnStoreChanged').catch(() => undefined))

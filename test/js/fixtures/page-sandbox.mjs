@@ -16,8 +16,15 @@ export function json(body, status = 200, headers = {}) {
     return new Response(JSON.stringify(body), { status, headers: Object.assign({ 'content-type': 'application/json' }, headers) });
 }
 
+// What a cache keeps: the text, and a new Response at each read. A kept Response that is cloned at each read can become
+// unusable in Node when its clones are collected ("Body has already been consumed").
+function entry(text, status, headers) {
+    const read = () => new Response(text, { status, headers });
+    return { clone: read, text: async () => text };
+}
+
 export function fakeCaches(initial = {}) {
-    const stores = new Map(Object.entries(initial).map(([name, keys]) => [name, new Map(keys.map(k => [k, new Response('x', { headers: { 'content-length': '1000' } })]))]));
+    const stores = new Map(Object.entries(initial).map(([name, keys]) => [name, new Map(keys.map(k => [k, entry('x', 200, { 'content-length': '1000' })]))]));
     const api = {
         stores,
         failOpen: false,
@@ -33,7 +40,7 @@ export function fakeCaches(initial = {}) {
             }
             const store = stores.get(name);
             return {
-                put: async (key, value) => { store.set(String(key), value); },
+                put: async (key, value) => { store.set(String(key), entry(await value.text(), value.status, [...value.headers])); },
                 match: async key => store.get(String(key.url || key))?.clone(),
                 delete: async key => store.delete(String(key.url || key)),
                 keys: async () => [...store.keys()].map(url => ({ url })),
@@ -52,6 +59,7 @@ export function manifest(wallId, assets, extra = {}) {
  * opts: { label (meta content, null = no meta), path, search, caches, routes: { path → fn(init, url) }, partitionOfWorker,
  *         swReply ('v4' | 'none' | 'v3' | null = no controller), maxTouchPoints, coarse (a coarse pointer), refuse (worker posts asset-refused), silent (worker
  *         neither stores nor answers: a slow write), prefs3d (or realPrefs: prefs.js itself, with `cookie`), ua, quota, ledger, user, connection, persisted (persisted()'s answer),
+ *         swLater (a first visit: no controller until `takeOver()`),
  *         gate (awaited before an asset fetch), bus (a shared Set: BroadcastChannel between pages given the same one),
  *         degraded (the ledger's refused-storage fallback instead of the plain memory ledger), storage (a Map shared as localStorage between pages),
  *         indexedDB (with `degraded`: what the real open() finds instead of nothing), console,
@@ -62,6 +70,7 @@ export function loadPage(opts = {}) {
     const listeners = {};
     const docListeners = {};
     const swListeners = [];
+    const takenOver = [];
     const fetches = [];
     const posted = [];
     const storage = opts.storage || new Map();
@@ -148,6 +157,9 @@ export function loadPage(opts = {}) {
     const controller = swReply === null ? null : {
         postMessage: (message, ports) => {
             posted.push(message);
+            if (message && message.type === 'sw-refresh-partition' && opts.swAsks) {
+                opts.swAsks(); // the worker asks the server, and writes the answer (sw-asset-cache.js)
+            }
             if (message && message.type === 'sw-refresh-partition' && opts.swRefreshed !== undefined && ports && ports[0]) {
                 ports[0].postMessage({ proto: 1, type: 'partition-refreshed', partition: opts.swRefreshed });
                 return; // `swRefreshed`: a worker that answers the refresh with this label (else it stays silent)
@@ -192,7 +204,7 @@ export function loadPage(opts = {}) {
             connection: opts.connection,
             onLine: opts.onLine ?? true,
             userAgentData: opts.userAgentData,
-            serviceWorker: { controller, addEventListener: (type, fn) => { if (type === 'message') { swListeners.push(fn); } } },
+            serviceWorker: { controller: opts.swLater ? null : controller, addEventListener: (type, fn, how) => { if (type === 'message') { swListeners.push(fn); } else if (type === 'controllerchange') { takenOver.push({ fn, once: !!(how && how.once) }); } } },
             storage: { estimate: async () => ({ quota: opts.quota ?? 50e9, usage: 41e9 }), persisted: async () => !!opts.persisted, persist: async () => { persisted.push(Date.now()); return true; } },
         },
         matchMedia: q => ({ matches: q === '(pointer: coarse)' ? !!opts.coarse : !!opts.standalone }),
@@ -260,6 +272,11 @@ export function loadPage(opts = {}) {
         ledger: () => sandbox.bwAssetLedger.open(),
         boot: async () => { await sandbox.bwAssetCache.boot(); await settle(); await sandbox.bwAssetCache.filled(); await settle(); },
         settle,
+        // The worker, installed meanwhile, takes the page over (`swLater`).
+        takeOver: () => {
+            sandbox.navigator.serviceWorker.controller = controller;
+            takenOver.splice(0).forEach(l => { if (!l.once) { takenOver.push(l); } l.fn(); });
+        },
         // Fires the long timers (the pending refetch) that are due.
         fireLong: async () => { for (const t of timers.filter(t => !t.done && t.ms >= 10000)) { t.done = true; t.fn(); } await settle(); await sandbox.bwAssetCache.filled(); await settle(); },
         docEvent: (type, event) => (docListeners[type] || []).forEach(fn => fn(event)),

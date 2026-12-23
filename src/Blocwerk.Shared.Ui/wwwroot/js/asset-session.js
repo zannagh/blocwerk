@@ -99,8 +99,12 @@ window.bwAssetSession = (function () {
         return { label, offline, userTag, userChanged, decision, lockPlan, going };
     }
 
-    /** Before the ledger is opened: notes what this page's start will delete, as far as the mirror knows the device. */
+    /**
+     * Before the ledger is opened: notes what this page's start will delete, as far as the mirror knows the device, and has
+     * the worker ask the server again when it knows another label than this page's.
+     */
     function arriving(win) {
+        Mirror().follow(win, pageLabel(win.document));
         const saved = mirror(win);
         if (saved) {
             Mirror().owe(win, planOf(win, saved).going);
