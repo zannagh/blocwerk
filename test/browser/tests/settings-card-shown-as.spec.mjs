@@ -32,6 +32,8 @@ for (const width of [390, 1280]) {
 
         await answer(card, 'nothing').check();
         await expect(card.getByRole('status')).toContainText('Visitors stop seeing you');
+        const [first, second] = await Promise.all(['Save', 'Cancel'].map(name => card.getByRole('button', { name }).boundingBox()));
+        expect(second.y, 'Cancel stands beside Save').toBe(first.y);
         await picture('shown-as-nothing-picked');
         await card.getByRole('button', { name: 'Cancel' }).click();
         await expect(answer(card, 'madeUp')).toBeChecked();
@@ -55,8 +57,9 @@ for (const width of [390, 1280]) {
 }
 
 test('after the own name there is no made-up one, by keyboard', async ({ page, world }, info) => {
-    // Nobody goes back from the name, so a second try needs somebody else.
-    const card = await open(page, info.retry ? world.users.nils : world.users.nora, '#gym-sharing-section');
+    // Nobody goes back from the name: each engine and each try has somebody of its own.
+    const [first, second] = info.project.name === 'webkit' ? [world.users.nuno, world.users.nick] : [world.users.nora, world.users.nele];
+    const card = await open(page, info.retry ? second : first, '#gym-sharing-section');
     await answer(card, 'madeUp').focus();
     await page.keyboard.press('ArrowDown');
     await expect(answer(card, 'name')).toBeChecked();
