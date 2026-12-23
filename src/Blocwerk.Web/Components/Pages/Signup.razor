@@ -215,7 +215,7 @@
                     _step = Step.Details;
                     return;
                 case EmailVerificationStatus.TooManyAttempts:
-                    _error = "Too many attempts. Request a new code.";
+                    _error = EmailVerificationService.TriesUsedUp;
                     _step = Step.Details;
                     return;
                 default:

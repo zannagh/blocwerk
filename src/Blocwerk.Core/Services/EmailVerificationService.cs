@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using System.Security.Cryptography;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -22,6 +23,21 @@ public class EmailVerificationService : IEmailVerificationService
     private static readonly TimeSpan MinResendInterval = TimeSpan.FromSeconds(60);
     private const int MaxCodesPerWindow = 5;
     private const int MaxVerifyAttempts = 5;
+
+    // Wrong tries over all codes of one address and purpose, so asking for new codes does not buy more. An hour, not
+    // longer: somebody else's tries must not keep the owner out for long.
+    private const int MaxWrongPerHour = 15;
+
+    /// <summary>
+    /// The one answer to a reset code that is wrong, too old or tried too often, and to an address without an account: a
+    /// second one would tell which addresses have one. It names the wait for all of them.
+    /// </summary>
+    public const string CodeRefused =
+        "That code doesn't work. Check it, or request a new one. After 15 wrong codes within an hour, it can take an hour or longer until one works again.";
+
+    /// <summary>What a page says when a code's tries are used up, and that a new code may not help at once.</summary>
+    public const string TriesUsedUp =
+        "Too many wrong codes. Request a new one. After 15 wrong codes within an hour, it can take an hour or longer until one works again.";
 
     // A fixed dummy hash, computed once (IPasswordService is a singleton), used only to spend comparable
     // PBKDF2 CPU on the no-live-code path so response time doesn't reveal whether a live code exists.
@@ -65,27 +81,6 @@ public class EmailVerificationService : IEmailVerificationService
         var now = DateTimeOffset.UtcNow;
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(ct);
 
-        // Rate limit: reject a resend within MinResendInterval, and cap the number of codes per window.
-        var windowStart = now - RateLimitWindow;
-        var recent = await dbContext.EmailVerificationCodes
-            .Where(c => c.Email == normalized && c.Purpose == purpose && c.CreatedUtc >= windowStart)
-            .ToListAsync(ct);
-
-        if (recent.Count >= MaxCodesPerWindow
-            || recent.Any(c => c.CreatedUtc > now - MinResendInterval))
-        {
-            return new IssueResult(EmailVerificationStatus.Throttled);
-        }
-
-        // Invalidate any still-live code for this (email, purpose): only the newest code stays valid.
-        var live = await dbContext.EmailVerificationCodes
-            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null)
-            .ToListAsync(ct);
-        foreach (var stale in live)
-        {
-            stale.ConsumedUtc = now;
-        }
-
         var code = GenerateCode();
         var entry = new EmailVerificationCode
         {
@@ -94,24 +89,35 @@ public class EmailVerificationService : IEmailVerificationService
             CodeHash = passwordService.Hash(code),
             UserId = userId,
             CreatedUtc = now,
-            ExpiresUtc = now + CodeLifetime,
+
+            // Not valid before its mail is out: VerifyCodeAsync passes over it, and the earlier code still works.
+            ExpiresUtc = now,
             AttemptCount = 0,
         };
-        await dbContext.EmailVerificationCodes.AddAsync(entry, ct);
+        if (!await TakePlaceAsync(dbContext, entry, ct))
+        {
+            return new IssueResult(EmailVerificationStatus.Throttled);
+        }
 
-        // Send before persisting so a delivery failure leaves no throttling row behind (the user can
-        // retry immediately). The plaintext code lives only in this email, never in a log or the result.
+        // The plaintext code lives only in this email, never in a log or the result.
         try
         {
             await SendCodeEmailAsync(purpose, normalized, code, ct);
         }
         catch (Exception ex)
         {
+            // Not delivered: the place is free again, so the user can retry immediately, and an earlier code still works.
             logger.LogError(ex, "Failed to send a {Purpose} verification code.", purpose);
+            await dbContext.EmailVerificationCodes.Where(c => c.Id == entry.Id).ExecuteDeleteAsync(CancellationToken.None);
             throw;
         }
 
-        await dbContext.SaveChangesAsync(ct);
+        // The mail is out, so nothing is cancelled any more: the code becomes valid, and only the newest one stays so.
+        await dbContext.EmailVerificationCodes.Where(c => c.Id == entry.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ExpiresUtc, now + CodeLifetime), CancellationToken.None);
+        await dbContext.EmailVerificationCodes
+            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null && c.Id != entry.Id && c.CreatedUtc <= now)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedUtc, (DateTimeOffset?)now), CancellationToken.None);
         return new IssueResult(EmailVerificationStatus.Success);
     }
 
@@ -131,10 +137,12 @@ public class EmailVerificationService : IEmailVerificationService
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(ct);
 
         // The latest unconsumed code for this (email, purpose). Generic "Invalid" when there is none, so a
-        // caller can't tell an unknown email apart from a wrong code (matters for password-reset).
+        // caller can't tell an unknown email apart from a wrong code (matters for password-reset). One whose mail is not
+        // out yet expires the moment it was made: a try on it would be lost with it when the mail fails.
         var entry = await dbContext.EmailVerificationCodes
-            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null)
+            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null && c.ExpiresUtc > c.CreatedUtc)
             .OrderByDescending(c => c.CreatedUtc)
+            .AsNoTracking()
             .FirstOrDefaultAsync(ct);
 
         if (entry is null)
@@ -148,39 +156,78 @@ public class EmailVerificationService : IEmailVerificationService
 
         if (entry.ExpiresUtc < now)
         {
-            entry.ConsumedUtc = now;
-            await dbContext.SaveChangesAsync(ct);
             SpendAHash(code);
             return new VerifyResult(DeadCode(purpose, EmailVerificationStatus.Expired));
         }
 
-        entry.AttemptCount++;
-        if (entry.AttemptCount > MaxVerifyAttempts)
+        if (!await TryCountAsync(dbContext, entry, now, ct))
         {
-            entry.ConsumedUtc = now;
-            await dbContext.SaveChangesAsync(ct);
+            LimitNotice.Reached(logger, "mailed codes");
             SpendAHash(code);
             return new VerifyResult(DeadCode(purpose, EmailVerificationStatus.TooManyAttempts));
         }
 
         if (!passwordService.Verify(entry.CodeHash, code))
         {
-            // Persist the incremented attempt so the cap actually bites across tries.
-            await dbContext.SaveChangesAsync(ct);
             return new VerifyResult(EmailVerificationStatus.Invalid);
         }
 
-        // NOTE: the read-then-consume here has a non-exploitable double-consume race under concurrent verifies
-        // of the same live code; a proper fix needs a concurrency token/migration and is intentionally deferred.
-        entry.ConsumedUtc = now;
-        await dbContext.SaveChangesAsync(ct);
-        return new VerifyResult(EmailVerificationStatus.Success, entry.UserId);
+        return await UseUpAsync(dbContext, entry.Id, now, ct)
+            ? new VerifyResult(EmailVerificationStatus.Success, entry.UserId)
+            : new VerifyResult(EmailVerificationStatus.Invalid);
     }
+
+    /// <summary>
+    /// Counts one try, before the code is compared: the database counts and decides in one statement, so tries that arrive
+    /// together cannot share a count. False when none is left.
+    /// </summary>
+    private static async Task<bool> TryCountAsync(
+        BlocwerkDbContext db, EmailVerificationCode entry, DateTimeOffset now, CancellationToken ct)
+    {
+        // Only the newest code is tried, so the counts of the others stand still.
+        var hourAgo = now.AddHours(-1);
+        var before = await db.EmailVerificationCodes
+            .Where(c => c.Email == entry.Email && c.Purpose == entry.Purpose && c.Id != entry.Id && c.CreatedUtc >= hourAgo)
+            .SumAsync(c => c.AttemptCount, ct);
+        var allowed = Math.Min(MaxVerifyAttempts, MaxWrongPerHour - before);
+        return await db.EmailVerificationCodes
+            .Where(c => c.Id == entry.Id && c.ConsumedUtc == null && c.AttemptCount < allowed)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.AttemptCount, c => c.AttemptCount + 1), ct) == 1;
+    }
+
+    // A right code: true for the one caller that used it up. It was no wrong try, so its count goes back.
+    private static async Task<bool> UseUpAsync(BlocwerkDbContext db, Guid id, DateTimeOffset now, CancellationToken ct) =>
+        await db.EmailVerificationCodes
+            .Where(c => c.Id == id && c.ConsumedUtc == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(c => c.ConsumedUtc, (DateTimeOffset?)now)
+                .SetProperty(c => c.AttemptCount, c => c.AttemptCount - 1), ct) == 1;
 
     // A reset code exists only for an address that has an account, so a code that ran out answers like a wrong one:
     // anything else tells a stranger which addresses have one. The other codes go to whoever typed the address.
     private static EmailVerificationStatus DeadCode(EmailVerificationPurpose purpose, EmailVerificationStatus status) =>
         purpose == EmailVerificationPurpose.PasswordReset ? EmailVerificationStatus.Invalid : status;
+
+    // Stores the code unless the address got one within MinResendInterval or MaxCodesPerWindow in the window. Several requests
+    // at once take their places one after the other. The mail is sent afterwards: a slow mail server holds no transaction.
+    private static async Task<bool> TakePlaceAsync(BlocwerkDbContext dbContext, EmailVerificationCode entry, CancellationToken ct)
+    {
+        await using var held = await LimitLock.HoldNameAsync(dbContext, $"mailed-code:{entry.Purpose}:{entry.Email}", ct);
+        var windowStart = entry.CreatedUtc - RateLimitWindow;
+        var recent = await dbContext.EmailVerificationCodes
+            .Where(c => c.Email == entry.Email && c.Purpose == entry.Purpose && c.CreatedUtc >= windowStart)
+            .Select(c => c.CreatedUtc)
+            .ToListAsync(ct);
+        if (recent.Count >= MaxCodesPerWindow || recent.Any(created => created > entry.CreatedUtc - MinResendInterval))
+        {
+            return false;
+        }
+
+        dbContext.EmailVerificationCodes.Add(entry);
+        await dbContext.SaveChangesAsync(ct);
+        await held.CommitAsync(ct);
+        return true;
+    }
 
     // The same time as checking a code, against a fixed hash.
     private void SpendAHash(string code)

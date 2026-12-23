@@ -51,6 +51,10 @@ public sealed class WallVisitService(
         await SectionGuard.EnsureNotSectionAsync(db, wallId, ct);
 
         var now = Clock.GetUtcNow();
+        var stale = now - Retention;
+        await db.WallVisitLinks.Where(l => l.ExpiresAt < stale).ExecuteDeleteAsync(ct);
+
+        await using var held = await LimitLock.HoldPersonAsync(db, user.Id, ct);
         var since = now - TimeSpan.FromHours(1);
         var recent = await db.WallVisitLinks.CountAsync(
             l => l.CreatedByUserId == user.Id && l.CreatedAt > since && l.Scope == WallVisitScope.Wall,
@@ -59,9 +63,6 @@ public sealed class WallVisitService(
         {
             throw new VisitLinkLimitException();
         }
-
-        var stale = now - Retention;
-        await db.WallVisitLinks.Where(l => l.ExpiresAt < stale).ExecuteDeleteAsync(ct);
 
         var token = VisitLinkTokens.Create();
         db.WallVisitLinks.Add(new WallVisitLink
@@ -73,6 +74,7 @@ public sealed class WallVisitService(
             ExpiresAt = now + Lifetime,
         });
         await db.SaveChangesAsync(ct);
+        await held.CommitAsync(ct);
         logger.LogInformation("Visitor link made for wall {WallId} by {UserId}", wallId, user.Id);
         return new VisitLinkCreated(token, now + Lifetime);
     }
