@@ -90,9 +90,9 @@ test('a shell that fails leaves the worker working and the client unrecorded', a
     await expectOfflinePage(page, wallPath(world));
 });
 
-// Alice on Alpha's page, whose copy is being filled: its largest file takes `delay` ms.
-async function fillSlowly(page, world, server, delay) {
-    await server.faults([declareRoutes(), { path: '^/v/_framework/dotnet\\.native\\..*wasm$', delay }]);
+// Alice on Alpha's page, whose copy is being filled: its largest file is held until the test sets other rules.
+async function holdFill(page, world, server) {
+    await server.faults([declareRoutes(), { path: '^/v/_framework/dotnet\\.native\\..*wasm$', hold: true }]);
     await signIn(page, world.users.alice, wallPath(world));
     await controlled(page);
     await page.reload();
@@ -102,7 +102,7 @@ async function fillSlowly(page, world, server, delay) {
 
 test('a worker ended while it fills the copy: the next page starts again by itself', async ({ page, world, server, browserName }) => {
     test.skip(browserName !== 'chromium', 'only Chromium lets a test end a worker');
-    await fillSlowly(page, world, server, 60000);
+    await holdFill(page, world, server);
     await stopActiveWorker(page);
     await server.faults([declareRoutes()]);
     await page.reload();
@@ -113,11 +113,12 @@ test('a worker ended while it fills the copy: the next page starts again by itse
 });
 
 test('a page opened while the one before it was still filling the copy joins that fill', async ({ page, world, server }) => {
-    await fillSlowly(page, world, server, 6000);
+    await holdFill(page, world, server);
     await page.reload();
     await controlled(page);
     await settled(page);
     expect(await clientRecord(page), 'the fill still runs').toBeNull();
+    await server.faults([declareRoutes()]);
     expect(await precacheOutcome(page)).toBe('complete');
     expect((await clientRecord(page)).version).toBe(await pageVersion(page));
 });

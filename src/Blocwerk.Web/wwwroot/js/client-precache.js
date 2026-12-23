@@ -136,7 +136,7 @@ window.bwClientPrecache = (function (win) {
         }
         // Only a failed attempt waits (a complete version that lacks the 3D code never does): a marker that says complete
         // while the worker says not means it lost its copy, one that says neither that its page was left (see the header).
-        if (info.client !== version && !info.filling && mine && marker.failed === true && Date.now() - Number(marker.at) < RETRY_MS) {
+        if (info.client !== version && !info.filling && mine && marker.failed === true && marker.complete === false && Date.now() - Number(marker.at) < RETRY_MS) {
             return 'waiting';
         }
         const at3d = group === 'precache' ? Date.now() : undefined;

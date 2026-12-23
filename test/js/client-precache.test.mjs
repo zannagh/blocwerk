@@ -125,6 +125,11 @@ test('a fill that still runs is joined even after an earlier failure', async () 
     assert.equal(await precachePage({ storage, worker: { client: null, filling: false } }).run(), 'waiting');
 });
 
+test('a complete copy whose 3D code failed to come is asked for at once when the worker lost it', async () => {
+    const storage = new Map([['bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: true, failed: true })]]);
+    assert.equal(await precachePage({ storage, worker: { client: null } }).run(), 'complete');
+});
+
 test('a worker that ends without an answer is no failure: the next page asks again', async () => {
     const storage = new Map();
     assert.equal(await precachePage({ storage, answer: null }).run(), 'failed');
