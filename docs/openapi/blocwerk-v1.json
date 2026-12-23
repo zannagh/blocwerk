@@ -6676,6 +6676,31 @@
           "Other"
         ]
       },
+      "UndoUpdateRequest": {
+        "description": "The body of `POST /api/v1/walls/{wallId}/update-undo`.",
+        "properties": {
+          "recordId": {
+            "description": "The update, as the offer named it.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "description": "The offer's version: a wall that changed since is refused.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "recordId",
+          "version"
+        ],
+        "type": "object"
+      },
       "UpdateExceptionAnswer": {
         "enum": [
           "Keep",
@@ -17490,6 +17515,78 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/update-undo": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What an undo would do, why it is not possible, or that there is nothing to undo; admins only.",
+        "tags": [
+          "DeviceUpdateUndo"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoUpdateRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoUpdateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Undoes the update as it was read; admins only.",
+        "tags": [
+          "DeviceUpdateUndo"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/view3d": {
       "get": {
         "parameters": [
@@ -22879,6 +22976,9 @@
     },
     {
       "name": "DeviceScanProposal"
+    },
+    {
+      "name": "DeviceUpdateUndo"
     },
     {
       "name": "DeviceView3D"
