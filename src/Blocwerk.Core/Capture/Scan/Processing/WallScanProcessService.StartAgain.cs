@@ -74,7 +74,7 @@ public sealed partial class WallScanProcessService
     private async Task<ScanStartAgain> DescribeStartAgainAsync(
         BlocwerkDbContext db, Guid wallId, FirstScanContent first, string? stop, CancellationToken ct)
     {
-        var angle = await db.Walls.Where(w => w.Id == wallId).Select(w => w.Angle).FirstAsync(ct);
+        var angle = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.Angle).FirstAsync(ct);
         return new ScanStartAgain(
             first.ScanId,
             await db.WallPanels.CountAsync(p => p.WallId == wallId && p.Photo != null, ct),
@@ -116,7 +116,7 @@ public sealed partial class WallScanProcessService
 
     private async Task EmptyWallAsync(BlocwerkDbContext db, Guid wallId, FirstScanContent first, CancellationToken ct)
     {
-        var wall = await db.Walls.FirstAsync(w => w.Id == wallId, ct);
+        var wall = await db.Walls.IgnoreQueryFilters().FirstAsync(w => w.Id == wallId, ct);
         wall.Angle = AngleBefore(first.ScanId, first.JobId, wall.Angle) ?? wall.Angle;
         (wall.Photo, wall.PhotoContentType, wall.PhotoSha256) = (null, null, null);
 

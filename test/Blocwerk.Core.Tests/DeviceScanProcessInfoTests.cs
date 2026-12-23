@@ -35,7 +35,7 @@ public sealed class DeviceScanProcessInfoTests
         Assert.Equal((scanId, true, false, (string?)null, (Guid?)null), (info.ScanId, info.HasActiveModel, info.OpenUpdate, info.Blocked, info.JobId));
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(info, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         Assert.Equal(
-            ["scanId", "photos", "hasActiveModel", "openUpdate", "blocked", "jobId", "runner"],
+            ["scanId", "photos", "hasActiveModel", "openUpdate", "blocked", "jobId", "runner", "confirmBlocked"],
             json.RootElement.EnumerateObject().Select(e => e.Name));
         Assert.Equal(["state", "reason", "message", "lastSeenAt"], json.RootElement.GetProperty("runner").EnumerateObject().Select(e => e.Name));
         Assert.Equal("None", json.RootElement.GetProperty("runner").GetProperty("state").GetString());

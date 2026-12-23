@@ -66,7 +66,8 @@ public sealed partial class WallScanProcessService(
         var job = await LatestJobAsync(db, scanId, ct);
         return new ScanProcessInfo(
             scanId, ScanJobPhotos.Offered(manifest), hasModel, openUpdate, await BlockedAsync(db, capture, hasModel, ct), job?.Id,
-            job is { Status: GpuJobStatus.Claimed or GpuJobStatus.Running } ? null : await queue.ScanRunnerAvailabilityAsync(db, wallId, !hasModel, ct));
+            job is { Status: GpuJobStatus.Claimed or GpuJobStatus.Running } ? null : await queue.ScanRunnerAvailabilityAsync(db, wallId, !hasModel, ct),
+            hasModel ? null : await ConfirmBlockedAsync(db, wallId, ct));
     }
 
     public async Task<ScanRunnerAvailability> RunnerAvailabilityAsync(Guid wallId, CancellationToken ct)

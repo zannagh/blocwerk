@@ -24,11 +24,14 @@ public sealed partial class WallScanProcessService
     /// <summary>The scan's stage after its proposal was discarded.</summary>
     public const string DiscardedStage = "The proposed 3D model was discarded. Retry proposes it again; or upload a new scan.";
 
+    /// <summary>Why an administrator of the installation who does not administer the wall cannot confirm its model.</summary>
+    public const string ConfirmNeedsWallAdmin = "An admin of this wall has to confirm its 3D model. You administer this installation, but not this wall.";
+
     public async Task<ScanModelProposal> GetProposalAsync(Guid wallId, Guid scanId, CancellationToken ct)
     {
         await using var db = await OpenForAdminAsync(wallId, ct);
         var (_, job, model) = await ProposalAsync(db, wallId, scanId, ct);
-        return ScanModelProposal.From(scanId, job.Id, model.Id, model.Json);
+        return ScanModelProposal.From(scanId, job.Id, model.Id, model.Json) with { ConfirmBlocked = await ConfirmBlockedAsync(db, wallId, ct) };
     }
 
     public async Task<ScanImportOutcome> ConfirmProposalAsync(Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)
@@ -39,6 +42,11 @@ public sealed partial class WallScanProcessService
         }
 
         await using var db = await OpenForAdminAsync(wallId, ct);
+        if (await ConfirmBlockedAsync(db, wallId, ct) is { } blocked)
+        {
+            throw new ScanUploadException(ScanUploadException.Forbidden, blocked);
+        }
+
         var userId = db.CurrentUserId;
         var jobId = await CaptureImportLocks.RunAsync(scanId, () => ActivateAndKeepAngleAsync(db, wallId, scanId, confirmation, ct), ct);
         logger.LogInformation("Scan {ScanId} on wall {WallId}: proposed 3D model of job {JobId} confirmed by {UserId}", scanId, wallId, jobId, userId);
@@ -60,6 +68,13 @@ public sealed partial class WallScanProcessService
             return true;
         }, ct);
     }
+
+    /// <summary>
+    /// Confirming prepares an update of the wall, and only the wall's own admins may do that: asked before the model becomes
+    /// active, or the import after it would fail. Null when the reader is one.
+    /// </summary>
+    private static async Task<string?> ConfirmBlockedAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        await WallAdminGuard.IsWallAdminAsync(db, wallId, db.CurrentUserId, ct) ? null : ConfirmNeedsWallAdmin;
 
     /// <summary>As <see cref="ActivateProposalAsync"/>; the angle typed for the wall and the segments the model made are kept with the scan, for starting again.</summary>
     private async Task<Guid> ActivateAndKeepAngleAsync(BlocwerkDbContext db, Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)

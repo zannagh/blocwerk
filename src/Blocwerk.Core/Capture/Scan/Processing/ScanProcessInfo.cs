@@ -13,6 +13,7 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// <param name="Blocked">Why processing cannot start now, or null.</param>
 /// <param name="JobId">The scan's current processing job, or null.</param>
 /// <param name="Runner">Whether a scan computer can take the scan now; a notice only, starting is never blocked. Null while the scan's own job is claimed or running.</param>
+/// <param name="ConfirmBlocked">On a wall without a 3D model: why the reader cannot confirm the one this scan makes, a sentence; null when they can.</param>
 public sealed record ScanProcessInfo(
     Guid ScanId,
     IReadOnlyList<ScanPanelPhoto> Photos,
@@ -20,4 +21,5 @@ public sealed record ScanProcessInfo(
     bool OpenUpdate,
     string? Blocked,
     Guid? JobId,
-    ScanRunnerAvailability? Runner);
+    ScanRunnerAvailability? Runner,
+    string? ConfirmBlocked = null);

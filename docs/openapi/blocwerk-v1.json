@@ -5944,6 +5944,13 @@
               "string"
             ]
           },
+          "confirmBlocked": {
+            "description": "Why the reader cannot confirm it, a sentence; null when they can.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "edges": {
             "description": "What ends each surface's outline; an unsure edge is where the scan stops.",
             "items": {
