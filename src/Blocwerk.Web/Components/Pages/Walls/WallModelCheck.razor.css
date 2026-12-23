@@ -1,0 +1,106 @@
+/* The page that checks a scan's first 3D model: the picture, and beside it (below it on a phone) the questions. */
+.model-check { max-width: 1280px; margin: 0 auto; padding: 12px 10px 24px; }
+.model-check h1 { margin: 2px 0 4px; font-size: 1.4rem; line-height: 1.2; overflow-wrap: anywhere; }
+.model-check ::deep h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.model-check ::deep p { margin: 0; }
+.model-check ::deep .check-sub { color: var(--text-secondary); font-size: 0.9rem; }
+.model-check .check-intro { margin-bottom: 10px; }
+.check-notice { scroll-margin: calc(var(--topbar-h, 56px) + 12px) 0 calc(var(--bottomnav-h, 0px) + 16px); margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--warning-bg); color: var(--warning-text); font-size: 0.92rem; }
+.model-check .check-notice { margin-bottom: 12px; }
+.check-notice.is-info { background: var(--info-bg); color: var(--info-text); }
+.check-notice a { color: inherit; font-weight: 600; }
+.check-columns, .check-controls { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.model-check ::deep .check-card {
+    min-width: 0; padding: 14px; border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface); box-shadow: 0 1px 2px var(--shadow-sm);
+}
+
+/* The drawing keeps the wall's shape and is as large as fits, whichever way the wall is long. Lines, names and numbers
+   have one size on every screen. */
+.model-check ::deep .check-picture { padding: 8px; }
+.model-check ::deep .check-stage { container-type: size; display: grid; place-items: center; height: 210px; border-radius: 8px; background: var(--bg-surface-alt); }
+.model-check ::deep .check-drawing { position: relative; width: min(100cqw - 32px, (100cqh - 28px) * var(--ratio)); aspect-ratio: var(--ratio); }
+.model-check ::deep .check-drawing svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.model-check ::deep .facet { stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.model-check ::deep .facet.is-wall { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); }
+.model-check ::deep .facet.is-open { fill: color-mix(in srgb, var(--text-secondary) 24%, transparent); stroke: var(--text-secondary); }
+.model-check ::deep .facet.is-out { fill: none; stroke: var(--text-secondary); stroke-dasharray: 2 3; }
+.model-check ::deep .facet.is-now { stroke-width: 3.5; }
+.model-check ::deep .stop { stroke: var(--warning-text); stroke-width: 3; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; }
+
+/* A name that is wider than its surface wraps below the box's only line, and so is not shown. */
+.model-check ::deep .facet-name { position: absolute; display: flex; flex-wrap: wrap; justify-content: center; height: 16px; overflow: hidden; transform: translate(-50%, -50%); font: 600 12px/16px var(--font-body); pointer-events: none; }
+.model-check ::deep .facet-name::before { content: ""; width: 1px; height: 16px; }
+.model-check ::deep .facet-name > span { white-space: nowrap; }
+.model-check ::deep .piece-mark { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; transform: translate(-50%, -50%); cursor: pointer; }
+.model-check ::deep .num {
+    flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--text-secondary); border-radius: 50%;
+    background: var(--bg-surface); color: var(--text); font-size: 0.82rem; font-weight: 700; line-height: 1;
+}
+.model-check ::deep .num.is-yes { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+.model-check ::deep .check-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; color: var(--text-secondary); font-size: 0.78rem; }
+.model-check ::deep .check-legend i { display: inline-block; width: 16px; height: 10px; margin-right: 5px; border: 1.5px solid; border-radius: 2px; vertical-align: -1px; }
+.model-check ::deep .check-legend .is-wall { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.model-check ::deep .check-legend .is-open { border-color: var(--text-secondary); background: color-mix(in srgb, var(--text-secondary) 22%, transparent); }
+.model-check ::deep .check-legend .is-out { border: 1.5px dotted var(--text-secondary); }
+.model-check ::deep .check-legend .is-stop { height: 0; border: 0; border-top: 3px dashed var(--warning-text); border-radius: 0; vertical-align: 3px; }
+
+/* What is scrolled to must not end under the picture or under the bar at the bottom. */
+.model-check ::deep .check-pieces > .check-sub { margin-bottom: 10px; }
+.model-check ::deep .piece { padding: 12px 0; border-top: 1px solid var(--border-light); scroll-margin: calc(var(--topbar-h, 56px) + 12px) 0 calc(var(--bottomnav-h, 0px) + 16px); }
+.model-check ::deep .piece:last-child { padding-bottom: 0; }
+.model-check ::deep .piece-name { display: flex; align-items: center; gap: 8px; color: var(--text-heading); font-weight: 600; }
+.model-check ::deep .piece > .check-sub { margin: 2px 0 8px 32px; }
+.model-check ::deep .piece-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.model-check ::deep .piece-choice label {
+    display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--r-md);
+    background: var(--bg-surface); color: var(--text); font-size: 0.92rem; font-weight: 600; line-height: 1.2; cursor: pointer;
+}
+.model-check ::deep .piece-choice label:hover { border-color: var(--text-secondary); }
+.model-check ::deep .piece.is-missing label { border-color: var(--warning-text); }
+.model-check ::deep .piece-choice label:has(:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--text-heading); }
+.model-check ::deep .piece-choice label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.model-check ::deep .piece-choice input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); outline: 0; }
+.model-check ::deep .check-missing { color: var(--warning-text); font-size: 0.88rem; font-weight: 600; }
+.model-check ::deep .piece > .check-missing { margin-top: 6px; }
+.check-missing:empty { display: none; }
+
+.model-check ::deep .check-angle { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; }
+.model-check ::deep .check-angle svg { grid-area: 1 / 2 / span 2; width: 84px; height: 84px; }
+.model-check ::deep .check-angle .ground, .model-check ::deep .check-angle .plumb { stroke: var(--border); stroke-width: 2; }
+.model-check ::deep .check-angle .measured { stroke: var(--text-secondary); stroke-width: 2; stroke-dasharray: 3 4; }
+.model-check ::deep .check-angle .set { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.model-check ::deep .angle-set { display: flex; align-items: center; gap: 10px; }
+.model-check ::deep .angle-set button {
+    width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-surface); color: var(--text); font-size: 1.3rem; line-height: 1; cursor: pointer;
+}
+.model-check ::deep .angle-set button[disabled] { opacity: 0.45; cursor: not-allowed; }
+.model-check ::deep .angle-set output { min-width: 3.2rem; color: var(--text-heading); font: 700 1.5rem var(--font-display); text-align: center; }
+.model-check ::deep .check-angle input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+
+.check-facts { margin: 0; padding-left: 18px; font-size: 0.92rem; }
+.check-facts li + li { margin-top: 2px; }
+.model-check .check-warning { margin-top: 8px; color: var(--warning-text); font-size: 0.9rem; }
+
+.check-finish { display: grid; gap: 10px; }
+.model-check ::deep .check-buttons, .model-check ::deep .check-ask-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.model-check ::deep .check-buttons > button, .model-check ::deep .check-ask-buttons > button { width: auto; min-height: 44px; margin: 0; padding: 11px 8px; font-size: 1rem; line-height: 1.3; }
+.model-check ::deep .check-ask { display: grid; gap: 10px; padding: 12px; border: 1.5px solid var(--accent); border-radius: var(--r-md); }
+.check-alone { max-width: 420px; }
+.check-alone ::deep .check-buttons { grid-template-columns: auto; justify-content: start; }
+.check-alone ::deep .check-buttons > button { padding-inline: 20px; }
+
+/* On a phone the picture stays in view while the pieces below it are answered; not on a low screen, where it would fill it. */
+@media (max-width: 899px) and (min-height: 700px) {
+    .model-check ::deep .check-picture { position: sticky; top: var(--topbar-h, 56px); z-index: 3; box-shadow: 0 6px 14px -8px var(--shadow-lg); }
+    .model-check ::deep .piece { scroll-margin-top: calc(var(--topbar-h, 56px) + 290px); }
+}
+
+@media (min-width: 900px) {
+    .model-check { padding: 14px 16px 32px; }
+    .model-check h1 { font-size: 1.6rem; }
+    .check-columns { grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
+    .model-check ::deep .check-picture { position: sticky; top: calc(var(--topbar-h, 56px) + 14px); padding: 14px; }
+    .model-check ::deep .check-stage { height: min(500px, 100dvh - 330px); min-height: 280px; }
+    .model-check ::deep .check-legend { font-size: 0.85rem; }
+}

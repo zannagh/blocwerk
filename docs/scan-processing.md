@@ -328,6 +328,10 @@ gym's admins; not somebody who only administers the installation) decide, and ei
 - or **discards** it ("scan again"): the proposed model is deleted, the wall stays without one, and the scan is
   Processing failed with its result kept, so Retry proposes it again. The wall's page says that the model was dropped, not that the scan failed.
 
+They do it in the app or on the web, on `/walls/{wallId}/scans/{scanId}/model`; the wall's page leads there. The web page asks
+about each unsure piece: one without an answer is not left out silently, it stops the confirmation. The answers are kept over
+a reload, in that tab only. When somebody else was faster, the page says what became of the model.
+
 The update of such a first scan is applied by itself: there is no old hold to lose, and whatever its review offers can be done on
 the wall afterwards. That happens only while the wall has no photo, hold or boulder (checked again under the lock every photo
 and hold is saved under) and nobody has changed a choice in the review. It is tried once. Whatever stops it leaves the update

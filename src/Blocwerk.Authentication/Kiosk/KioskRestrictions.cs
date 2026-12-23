@@ -391,6 +391,10 @@ public static class KioskRestrictions
         // refuses a kiosk too, which is the real gate.
         "Blocwerk.Web.Components.Pages.Walls.WallRefresh",
 
+        // Confirming or dropping a wall's first 3D model: an admin's decision, from their own device; WallScanProcessService
+        // refuses a kiosk too.
+        "Blocwerk.Web.Components.Pages.Walls.WallModelCheck",
+
         // "Look over the wall": an admin or moderator answering what a panel update left open, which can remove a
         // hold or move boulders onto another one. From their own device; WallLookOverService refuses a kiosk too.
         "Blocwerk.Web.Components.Pages.Walls.WallLookOver",

@@ -1,0 +1,51 @@
+@* The question for each piece the scan is not sure of. *@
+@using Blocwerk.Core.Capture.Scan.Processing
+
+<section class="check-card check-pieces">
+    <h2>Which pieces belong to the wall?</h2>
+    <p class="check-sub">A piece you leave out cannot be added later.</p>
+    @foreach (var (piece, i) in Proposal.Unsure.Select((p, i) => (p, i)))
+    {
+        var anchor = Anchor(i);
+        var answer = Answers[piece.Id];
+        var lacks = Missing && answer is null;
+        <div class="piece @(lacks ? "is-missing" : null)" id="@anchor" role="radiogroup" aria-labelledby="@(anchor)-name" aria-describedby="@(anchor)-why" @onfocusin="() => OnNow.InvokeAsync(piece.Id)">
+            <p class="piece-name" id="@(anchor)-name"><span class="num @(answer == true ? "is-yes" : null)" role="img" aria-label="Piece @(i + 1),">@(i + 1)</span> <span>@ModelCheckWords.Size(piece)</span></p>
+            <p class="check-sub" id="@(anchor)-why">@ModelCheckWords.Doubt(piece)</p>
+            <div class="piece-choice">
+                <label><input type="radio" name="@anchor" checked="@(answer == true)" @onchange="() => AnswerAsync(piece.Id, true)" /> Part of the wall</label>
+                <label><input type="radio" name="@anchor" checked="@(answer == false)" @onchange="() => AnswerAsync(piece.Id, false)" /> Leave it out</label>
+            </div>
+            @if (lacks)
+            {
+                <p class="check-missing">Choose one of the two.</p>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>The model.</summary>
+    [Parameter, EditorRequired] public ScanModelProposal Proposal { get; set; } = default!;
+
+    /// <summary>The answers so far.</summary>
+    [Parameter, EditorRequired] public ModelCheckAnswers Answers { get; set; } = default!;
+
+    /// <summary>Marks the pieces without an answer.</summary>
+    [Parameter] public bool Missing { get; set; }
+
+    /// <summary>A piece was answered.</summary>
+    [Parameter] public EventCallback OnAnswered { get; set; }
+
+    /// <summary>A piece is being looked at.</summary>
+    [Parameter] public EventCallback<string> OnNow { get; set; }
+
+    /// <summary>The id of the question about the piece at <paramref name="index"/>.</summary>
+    internal static string Anchor(int index) => $"piece-{index + 1}";
+
+    private Task AnswerAsync(string id, bool keep)
+    {
+        Answers.Answer(id, keep);
+        return OnAnswered.InvokeAsync();
+    }
+}

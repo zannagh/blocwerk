@@ -145,9 +145,9 @@ public sealed partial class PushNotificationService
                 Title: wallName,
                 Body: ask switch
                 {
-                    ScanAskKind.Choose => $"Some parts of the scan of {wallName} are unclear. Choose in the app what belongs to the wall.",
-                    ScanAskKind.Check => $"The scan of {wallName} may not show all of the wall. Check its 3D model in the app, or scan again.",
-                    _ => $"The 3D model of {wallName} is ready. Check it and confirm it in the app.",
+                    ScanAskKind.Choose => $"Some parts of the scan of {wallName} are unclear. Choose what belongs to the wall.",
+                    ScanAskKind.Check => $"The scan of {wallName} may not show all of the wall. Check its 3D model, or scan again.",
+                    _ => $"The 3D model of {wallName} is ready. Check it and confirm it.",
                 },
                 Url: $"/walls/{wallId}",
                 Tag: $"wall-model-proposed-{wallId}");

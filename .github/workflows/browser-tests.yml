@@ -89,6 +89,7 @@ jobs:
         tests/linked-accounts
         tests/logout
         tests/mine-store
+        tests/model-check
         tests/new-password
         tests/not-ready-
         tests/offline-

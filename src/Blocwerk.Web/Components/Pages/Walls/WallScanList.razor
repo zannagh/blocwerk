@@ -22,6 +22,10 @@
                     {
                         <a class="wall-scan-review" href="/walls/@WallId/update"><strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong></a>
                     }
+                    else if (scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.ModelProposed)
+                    {
+                        <a class="wall-scan-review" href="@WallModelCheck.Address(WallId, scan.ScanId)"><strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong></a>
+                    }
                     else
                     {
                         <strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong>

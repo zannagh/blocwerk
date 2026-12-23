@@ -22,7 +22,7 @@ public sealed class ScanStatusLineTests
     [InlineData(ScanProgressStep.Received, true, "is uploaded and waits to be processed.", false, "Start processing")]
     [InlineData(ScanProgressStep.Queued, true, "Processing starts as soon as a computer is free…", true, null)]
     [InlineData(ScanProgressStep.Processing, false, "The 3D scan of this wall is being processed, about 40 min left…", true, null)]
-    [InlineData(ScanProgressStep.ModelWaits, true, "Open the Blocwerk app to check it and confirm it.", false, null)]
+    [InlineData(ScanProgressStep.ModelWaits, true, "The wall's 3D model is ready. Check it and confirm it.", false, null)]
     [InlineData(ScanProgressStep.ModelWaits, false, "waits for an admin to confirm it.", false, null)]
     [InlineData(ScanProgressStep.Importing, false, "Putting the photos on the wall and finding its holds…", true, null)]
     [InlineData(ScanProgressStep.ReviewWaits, false, "An admin checks them, then the wall opens.", false, null)]
