@@ -38,7 +38,26 @@ public interface ITrainingService
     /// <returns>When they are gone.</returns>
     Task DiscardHangboardSessionsAsync(IReadOnlyCollection<Guid> keys);
 
+    /// <summary>
+    /// Saves a session as it stands under its key: the first time creates it, later ones write over it. The same state again,
+    /// or an earlier one that arrives late, changes nothing.
+    /// </summary>
+    /// <param name="totals">All sets so far.</param>
+    /// <returns>The session as saved; null when it was thrown away (<see cref="ThrowAwayHangboardAsync"/>).</returns>
+    Task<HangboardSession?> SaveHangboardTotalsAsync(HangboardTotals totals);
+
     Task<PullupSession> SavePullupSessionAsync(int repetitions, double additionalWeightKg, int sets, string? notes = null, Guid? clientRequestId = null);
+
+    /// <inheritdoc cref="SaveHangboardTotalsAsync"/>
+    Task<PullupSession?> SavePullupTotalsAsync(PullupTotals totals);
+
+    /// <summary>Deletes the person's own session with this key, and keeps a send that is still on its way from bringing it back.</summary>
+    /// <param name="key">The session's key.</param>
+    /// <returns>When it is gone; no error when there was none.</returns>
+    Task ThrowAwayHangboardAsync(Guid key);
+
+    /// <inheritdoc cref="ThrowAwayHangboardAsync"/>
+    Task ThrowAwayPullupsAsync(Guid key);
 
     /// <summary>Deletes a session, and its activity when nothing else is in it.</summary>
     /// <param name="sessionId">The session.</param>

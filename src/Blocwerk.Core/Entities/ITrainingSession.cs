@@ -27,6 +27,9 @@ public interface ITrainingSession
     /// <summary>The key its sets are sent under.</summary>
     Guid? ClientRequestId { get; set; }
 
+    /// <summary>The number the client gave the state saved last.</summary>
+    int Revision { get; set; }
+
     /// <summary>The activity it is in, when loaded.</summary>
     Activity? Activity { get; }
 }
