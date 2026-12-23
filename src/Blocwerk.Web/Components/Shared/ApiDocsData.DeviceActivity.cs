@@ -42,7 +42,8 @@ internal static partial class ApiDocsData
             [new("sessionId", "path", "Your live session.")],
             "{\n  \"boulderId\": \"<guid>\"\n}",
             "{\n  \"id\": \"<guid>\",\n  \"project\": { … },\n  \"closesAt\": \"2026-12-04T00:00:00+00:00\"\n}",
-            "Device key only; per-key write limit. null clears; the field is required. 409 for an ended session or a boulder not on its wall; 404 for someone else's."),
+            "Device key only; per-key write limit. null clears; the field is required. 409 for an ended session or a boulder not on its wall; 404 for someone else's."
+                + " A circuit's project carries its lapGrades, otherwise null."),
         new("POST", "/api/v1/me/sessions/{sessionId}/keep", "Say you are still climbing, so inactivity counts from now.",
             [new("sessionId", "path", "Your live session.")],
             null,

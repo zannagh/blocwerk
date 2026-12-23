@@ -212,7 +212,8 @@ public sealed class DeviceWallReadsController : ControllerBase
             subject?.Name,
             item.Type == ActivityType.AttemptLogged && item.UserId == attemptOwner ? item.AttemptId : null,
             climbed?.Picked?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            climbed?.Instant);
+            climbed?.Instant,
+            item.Attempt?.Laps);
     }
 
     private async Task<WallCaller?> CallerAsync(Guid wallId, CancellationToken ct)

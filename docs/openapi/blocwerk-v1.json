@@ -744,6 +744,16 @@
             "format": "uuid",
             "type": "string"
           },
+          "laps": {
+            "description": "On the boulder feed, for members: how many laps of a circuit were climbed, or null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
           "subjectUserId": {
             "description": "The person a member row is about (joined, role changed, removed, left), or null.",
             "format": "uuid",
