@@ -21,6 +21,11 @@ public interface IGpuRunnerService
     /// <summary>Revokes a runner (owner or site admin); its key stops working at once and its job is requeued.</summary>
     Task RevokeAsync(Guid runnerId);
 
+    /// <summary>
+    /// Takes a revoked runner off the lists (site admin only). Its row stays, so its failures and its jobs keep the name.
+    /// </summary>
+    Task RemoveAsync(Guid runnerId);
+
     /// <summary>Whether runners are on at all (<see cref="GpuRunnerMode.Off"/> hides creating one).</summary>
     bool Enabled { get; }
 

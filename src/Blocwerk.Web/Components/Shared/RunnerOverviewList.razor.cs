@@ -11,8 +11,9 @@ namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
 /// The runner overview list (<see cref="IGpuRunnerOverviewService"/>), polled every <see cref="RefreshEvery"/> while it is on
-/// screen (<see cref="ShownPoller"/>). Revoking (owner or site admin, confirmed with a second tap) and sharing (site admin)
-/// go through <see cref="IGpuRunnerService"/>, which checks the same rights again.
+/// screen (<see cref="ShownPoller"/>). Revoking (owner or site admin) and removing a revoked runner (site admin), both
+/// confirmed with a second tap, and sharing (site admin) go through <see cref="IGpuRunnerService"/>, which checks the same
+/// rights again.
 /// </summary>
 public partial class RunnerOverviewList : IAsyncDisposable
 {
@@ -23,6 +24,7 @@ public partial class RunnerOverviewList : IAsyncDisposable
     private ElementReference root;
     private GpuRunnerOverview? overview;
     private Guid? confirmRevoke;
+    private Guid? confirmRemove;
     private string? error;
     private bool busy;
 
@@ -118,6 +120,10 @@ public partial class RunnerOverviewList : IAsyncDisposable
 
     private static string Ago(DateTimeOffset? at) => Pages.Walls.WallGpuRunnersPanel.Ago(at);
 
+    private static string Day(DateTimeOffset at) => at.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+    private bool CanRemove(GpuRunnerOverviewRow r) => overview is { IsAppAdmin: true } && r.State == GpuRunnerStates.Revoked;
+
     private async Task<bool> LoadAsync(CancellationToken ct)
     {
         try
@@ -154,6 +160,18 @@ public partial class RunnerOverviewList : IAsyncDisposable
 
         confirmRevoke = null;
         await ChangeAsync(() => Runners.RevokeAsync(runner.Id));
+    }
+
+    private async Task RemoveAsync(GpuRunnerOverviewRow runner)
+    {
+        if (confirmRemove != runner.Id)
+        {
+            confirmRemove = runner.Id;
+            return;
+        }
+
+        confirmRemove = null;
+        await ChangeAsync(() => Runners.RemoveAsync(runner.Id));
     }
 
     private Task ShareAsync(GpuRunnerOverviewRow runner) => ChangeAsync(() => Runners.SetSharedAsync(runner.Id, !runner.SharedWithOtherWalls));
