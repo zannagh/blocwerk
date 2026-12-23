@@ -64,7 +64,8 @@ test('after the own name there is no made-up one, by keyboard', async ({ page, w
     await page.keyboard.press('ArrowDown');
     await expect(answer(card, 'name')).toBeChecked();
     await expect(card.getByRole('status')).toContainText('You can’t go back to a made-up name after that');
-    await page.keyboard.press('Tab');
+    // Safari on a Mac goes to buttons with Option only.
+    await page.keyboard.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
     await expect(card.getByRole('button', { name: 'Save' })).toBeFocused();
     await pictures(page, page.viewportSize().width)('shown-as-name-picked');
     await page.keyboard.press('Enter');
