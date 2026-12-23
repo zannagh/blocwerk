@@ -1,7 +1,8 @@
 /* Self-hosted web fonts, so no visitor's browser contacts a font service. Bricolage Grotesque (variable: optical
  * size 12-96, weight 400-700) and Manrope (variable: weight 400-700), both under the SIL Open Font License 1.1; the
  * licence texts sit next to the files in /fonts/. One file per script subset with its standard unicode-range: the
- * browser loads a subset only when text in that range appears. */
+ * browser loads a subset only when text in that range appears. The service worker answers these files from its cache: a
+ * changed font needs a new file name, or a new CACHE name in js/service-worker.js. */
 @font-face {
     font-family: 'Bricolage Grotesque';
     font-style: normal;
