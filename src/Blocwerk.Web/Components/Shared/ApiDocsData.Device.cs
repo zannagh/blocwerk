@@ -162,6 +162,7 @@ internal static partial class ApiDocsData
             .. DeviceGradeSessionEndpoints,
             .. DeviceRunnerEndpoints,
             .. DeviceWallReadEndpoints,
+            .. DeviceEarlierPhotoEndpoints,
             .. DeviceBoulderActionEndpoints,
             .. DeviceGradeVoteEndpoints,
         ]);
