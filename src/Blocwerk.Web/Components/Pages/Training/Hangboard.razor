@@ -3,6 +3,9 @@
 @attribute [Authorize]
 @inject ITrainingService TrainingService
 @inject NavigationManager Navigation
+@inject CircuitEditActivity EditActivity
+@inject IJSRuntime JS
+@implements IDisposable
 
 <PageTitle>Hangboard - Blocwerk</PageTitle>
 
@@ -113,13 +116,19 @@
     private DateTimeOffset _startTime;
     private TimeSpan _elapsed;
     private Timer? _timer;
+    private HangboardHold? _hold;
 
-    private void StartTimer()
+    protected override void OnInitialized() => _hold = new HangboardHold(EditActivity, JS);
+
+    private Task SyncHoldAsync() => _hold!.SyncAsync(unsaved: !_finished && (_isRunning || _sets.Count > 0));
+
+    private async Task StartTimer()
     {
         _startTime = DateTimeOffset.UtcNow;
         _elapsed = TimeSpan.Zero;
         _isRunning = true;
         _timer = new Timer(Tick, null, 0, 100);
+        await SyncHoldAsync();
     }
 
     private void Tick(object? state)
@@ -128,12 +137,13 @@
         InvokeAsync(StateHasChanged);
     }
 
-    private void StopTimer()
+    private async Task StopTimer()
     {
         _timer?.Dispose();
         _timer = null;
         _isRunning = false;
         _sets.Add(_elapsed);
+        await SyncHoldAsync();
     }
 
     private async Task FinishSession()
@@ -146,12 +156,14 @@
 
         _finished = true;
         _isSaving = false;
+        await SyncHoldAsync();
     }
 
-    private void DiscardSession()
+    private async Task DiscardSession()
     {
         _sets.Clear();
         _elapsed = TimeSpan.Zero;
+        await SyncHoldAsync();
     }
 
     private static string FormatTimer(TimeSpan ts) =>
@@ -163,6 +175,7 @@
     public void Dispose()
     {
         _timer?.Dispose();
+        _hold?.Dispose();
     }
 }
 
