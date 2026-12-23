@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Geometry;
@@ -165,16 +166,44 @@ public sealed class ScanCreateProposalTests : IDisposable
     [InlineData("edge-facet", "names the facet \"9\"")]
     [InlineData("unsure-id", "has the id of another facet")]
     [InlineData("no-facets", "is not usable")]
-    public async Task AResultWithABadModel_IsRefused_AndDropped(string spoil, string reason)
+    public async Task ABadModelUploadedByHand_Answers422WithTheReason_AndLeavesTheScanAsItWas(string spoil, string reason)
     {
         using var h = new WallTestHarness();
         using var s = await ScanImportScenario.CreateAsync(h, start: false);
-        var (jobId, outcome) = await UploadCreateResultAsync(s, zip => Spoil(zip, spoil));
+        var (jobId, path) = await CreateResultAsync(s, zip => Spoil(zip, spoil));
 
-        Assert.Equal(WallCaptureStatus.ProcessingFailed, outcome.Status);
-        Assert.Contains("the result was refused", outcome.Stage);
-        Assert.Contains(reason, outcome.Stage);
-        Assert.Null((await s.JobAsync()).ResultPath);
+        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, File.OpenRead(path), None));
+
+        Assert.Equal(ScanUploadException.Unprocessable, refused.StatusCode);
+        Assert.StartsWith("The result was refused: ", refused.Message, StringComparison.Ordinal);
+        Assert.Contains(reason, refused.Message, StringComparison.Ordinal);
+        var (job, scan) = (await s.JobAsync(), await s.CaptureAsync());
+        Assert.Equal((GpuJobStatus.Queued, null, null), (job.Status, job.ResultPath, job.Error));
+        Assert.Equal((WallCaptureStatus.ProcessingQueued, null), (scan.Status, scan.Error));
+        Assert.Equal(0, await ProposalCountAsync(h, jobId));
+    }
+
+    [Fact]
+    public async Task ARunnersResultWithABadModel_IsDropped_AndTheScanSaysSoInOurWords()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        var (jobId, path) = await CreateResultAsync(s, zip => Spoil(zip, "edge-kind"));
+
+        // As a runner's delivery reaches the import: stored on the job, without the check of an upload by hand.
+        await using (var zip = File.OpenRead(path))
+        {
+            Assert.True(await s.Queue.TakeScanResultAsync(jobId, await s.Files.SaveStreamAsync(zip, ".zip", zip.Length, None), zip.Length, None));
+        }
+
+        var outcome = await s.Importer.ImportAsync(jobId, None);
+
+        Assert.Equal(
+            (WallCaptureStatus.ProcessingFailed, "Processing failed: the scan's result did not pass the checks. Retry processes the scan again"),
+            (outcome.Status, outcome.Stage));
+        Assert.Contains(s.Log.Lines, l => l.Message.Contains("has an unknown kind", StringComparison.Ordinal));
+        var job = await s.JobAsync();
+        Assert.Equal((null, ScanResultImporter.RefusedReason, ScanResultImporter.RefusedReason), (job.ResultPath, job.Error, (await s.CaptureAsync()).Error));
         Assert.Equal(0, await ProposalCountAsync(h, jobId));
     }
 
@@ -291,17 +320,23 @@ public sealed class ScanCreateProposalTests : IDisposable
     private async Task<(Guid JobId, ScanImportOutcome Outcome)> UploadCreateResultAsync(
         ScanImportScenario s, Action<ScanResultZip>? spoil = null, Func<Task>? beforeUpload = null)
     {
-        await SetModelActiveAsync(s.Harness, s.Wall.ModelId, false);
-        var jobId = await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None);
-        var zip = ScanResultZip.Pipeline(new ScanJobFiles(s.Files).Read(await s.JobAsync()));
-        spoil?.Invoke(zip);
+        var (jobId, path) = await CreateResultAsync(s, spoil);
         if (beforeUpload is not null)
         {
             await beforeUpload();
         }
 
-        var path = zip.Write(Path.Combine(dir, $"{Guid.NewGuid():N}.zip"));
         return (jobId, await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, File.OpenRead(path), None));
+    }
+
+    /// <summary>Takes the wall's model away, starts the scan (a create job) and writes its result; answers the job and the zip.</summary>
+    private async Task<(Guid JobId, string Path)> CreateResultAsync(ScanImportScenario s, Action<ScanResultZip>? spoil)
+    {
+        await SetModelActiveAsync(s.Harness, s.Wall.ModelId, false);
+        var jobId = await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None);
+        var zip = ScanResultZip.Pipeline(new ScanJobFiles(s.Files).Read(await s.JobAsync()));
+        spoil?.Invoke(zip);
+        return (jobId, zip.Write(Path.Combine(dir, $"{Guid.NewGuid():N}.zip")));
     }
 
     private static async Task<WallGeometryModel> ProposedModelAsync(WallTestHarness h, Guid jobId)

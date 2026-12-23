@@ -99,7 +99,7 @@ public sealed partial class GpuJobQueue
 
         logger.LogError("Scan job {JobId}: {File} of scan {ScanId} is missing on the server; the job fails", job.Id, entry.Name, job.CaptureId);
         await using var db = dbContextFactory.CreateDbContext();
-        var released = await ReleaseAsync(db, job, ReleaseKind.Fatal, $"the scan's file {entry.Name} is missing on the server", ct);
+        var released = await ReleaseAsync(db, job, ReleaseKind.Fatal, RunnerFailureWords.FileMissing, ct, ownReason: $"the scan's file {entry.Name} is missing on the server", retryHelps: false);
         return (released ? RunnerJobOutcome.Over : RunnerJobOutcome.Gone, null, null);
     }
 
@@ -123,7 +123,7 @@ public sealed partial class GpuJobQueue
     {
         logger.LogWarning("Scan job {JobId}: scan {ScanId} is gone from the server; the job fails", job.Id, job.CaptureId);
         await using var db = dbContextFactory.CreateDbContext();
-        var released = await ReleaseAsync(db, job, ReleaseKind.Fatal, "the scan was removed from the server", ct);
+        var released = await ReleaseAsync(db, job, ReleaseKind.Fatal, RunnerFailureWords.ScanRemoved, ct, retryHelps: false);
         return released ? RunnerJobOutcome.Over : RunnerJobOutcome.Gone;
     }
 
@@ -170,7 +170,7 @@ public sealed partial class GpuJobQueue
         {
             logger.LogWarning("Scan job {JobId}: {Reason}", job.Id, ex.Message);
             await using var db = dbContextFactory.CreateDbContext();
-            await ReleaseAsync(db, job, ReleaseKind.Fatal, ex.Message, ct);
+            await ReleaseAsync(db, job, ReleaseKind.Fatal, ex.Message, ct, retryHelps: false);
             return null;
         }
     }

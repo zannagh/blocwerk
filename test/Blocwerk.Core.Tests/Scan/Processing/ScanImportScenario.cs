@@ -28,6 +28,9 @@ internal sealed class ScanImportScenario : IDisposable
 
     private readonly string storeDir = Path.Combine(Path.GetTempPath(), "bwk-scan-import", Guid.NewGuid().ToString("N"));
 
+    /// <summary>What the importer logged: the reason of a failure that the scan does not repeat.</summary>
+    public CapturingLogger<ScanResultImporter> Log { get; } = new();
+
     private ScanImportScenario(WallTestHarness harness, ScanUpdateWall wall)
     {
         Harness = harness;
@@ -41,7 +44,7 @@ internal sealed class ScanImportScenario : IDisposable
         var update = new ScanUpdateImporter(
             harness.DbContextFactory, new WallRefreshQueue(), new Capture.ScanImport.Viewer.ScanViewerImporter(harness.DbContextFactory, Files),
             new ScanPointCloud(harness.DbContextFactory, Files));
-        Importer = new ScanResultImporter(harness.DbContextFactory, Files, Actors, update, NullLogger<ScanResultImporter>.Instance, Push);
+        Importer = new ScanResultImporter(harness.DbContextFactory, Files, Actors, update, Log, Push);
         Service = new WallScanProcessService(
             harness.DbContextFactory, harness.CurrentUser, Files, Queue, NullLogger<WallScanProcessService>.Instance,
             uploadOptions: new ScanUploadOptions { CreateEnabled = true }, resultImporter: Importer);

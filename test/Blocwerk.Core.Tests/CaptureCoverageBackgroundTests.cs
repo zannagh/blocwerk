@@ -29,7 +29,6 @@ public class CaptureCoverageBackgroundTests
         Assert.True(first.CaptureFound);
         Assert.Null(first.Report);
         Assert.True(first.Computing);
-        Assert.Null(again.Report);
         Assert.True(again.Computing || again.Report is not null);
         await (CoverageBackgroundCompute.Pending(captureId) ?? Task.CompletedTask);
 

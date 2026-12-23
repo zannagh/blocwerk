@@ -52,7 +52,7 @@ public class ScanRunnerAccessTests
     }
 
     [Fact]
-    public async Task AListedFileMissingOnTheServer_FailsTheJobWithItsName()
+    public async Task AListedFileMissingOnTheServer_FailsTheJob_AndTheRunnerOverviewNamesIt()
     {
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
@@ -65,8 +65,9 @@ public class ScanRunnerAccessTests
 
         Assert.Equal((RunnerJobOutcome.Over, (string?)null), (outcome, path));
         var failed = await JobAsync(h, job.Id);
-        Assert.Equal(GpuJobStatus.Failed, failed.Status);
-        Assert.Contains(ScanJobSeed.Depth, failed.Error, StringComparison.Ordinal);
+        Assert.Equal((GpuJobStatus.Failed, RunnerFailureWords.FileMissing), (failed.Status, failed.Error));
+        await using var db = h.CreateContext();
+        Assert.Contains(ScanJobSeed.Depth, (await db.GpuRunnerFailures.SingleAsync()).Reason, StringComparison.Ordinal);
     }
 
     [Fact]

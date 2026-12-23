@@ -127,7 +127,7 @@ public class ScanProcessStartTests
 
         var capture = await p.CaptureAsync(scanId);
         Assert.Equal(WallCaptureStatus.ProcessingFailed, capture.Status);
-        Assert.Equal("Processing failed: no 3D runner processed the scan within 14 days", capture.Stage);
+        Assert.Equal("Processing failed: no 3D runner processed the scan within 14 days. Retry processes the scan again", capture.Stage);
         Assert.NotEqual(Guid.Empty, await p.Service.StartAsync(h.WallId, scanId, null, None));
     }
 }
