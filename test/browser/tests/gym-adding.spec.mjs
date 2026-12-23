@@ -1,18 +1,20 @@
 // A gym's sections from the first one on: who runs the gym adds a section and many boulders in a row, lets climbers do the
-// same, a climber adds one and marks others as gone, and the gym brings them back. At the end the section is closed and the
-// switch is off, so the next run finds an empty gym again. BW_PICTURES names a folder that gets a picture of each step.
-import path from 'node:path';
+// same, a climber adds one and marks others as gone, and the gym brings them back. At the end the section is closed. Each try
+// has an empty gym of its own (seed/SeedGym.cs). BW_PICTURES names a folder that gets a picture of each step.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { pictures } from '../harness/pictures.mjs';
 
 const soon = { timeout: 1000 };
 
 for (const width of [390, 1280]) {
-    test(`a gym's sections are filled, by its team and by climbers, at ${width}`, async ({ page, world }) => {
+    test(`a gym's sections are filled, by its team and by climbers, at ${width}`, async ({ page, world }, testInfo) => {
         test.setTimeout(process.env.BW_PICTURES ? 300000 : 120000);
-        const { emptyGym, users } = world;
-        const at = `/gyms/${emptyGym}`;
-        // A name of its own: a run that was cut short leaves its section open, and two of one name are refused.
-        const slab = process.env.BW_PICTURES ? 'Slab' : `Slab ${width} ${Date.now()}`;
+        const { emptyGyms, users } = world;
+        const own = `${testInfo.project.name}-${width}-${testInfo.retry}`;
+        expect(emptyGyms, 'the seed has a gym for this try').toHaveProperty(own);
+        expect(testInfo.repeatEachIndex, 'the seed has no gyms for --repeat-each').toBe(0);
+        const at = `/gyms/${emptyGyms[own]}`;
+        const slab = 'Slab';
         const button = (name, within = page) => within.getByRole('button', { name, exact: true });
         const rows = page.locator('.section-boulder');
         const shot = pictures(page, width);
@@ -29,14 +31,12 @@ for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
 
         // The first section.
-        await setSwitch(page, users.hugo, at, false);
-        await page.goto(at);
+        await signIn(page, users.hugo, at);
         const cookies = button('OK');
         await expect(cookies).toBeVisible();
         await clickUntil(cookies, () => expect(cookies).toHaveCount(0, soon));
         await shot('01-empty-gym');
-        // "Your first" once only: the runs after find the closed section of this one.
-        const addSection = page.getByRole('button', { name: /^Add (your first|a) section$/ });
+        const addSection = button('Add your first section');
         const name = page.getByLabel('Name of the section');
         await clickUntil(addSection, () => expect(name).toBeVisible(soon));
         await name.fill(slab);
@@ -44,6 +44,7 @@ for (const width of [390, 1280]) {
         await button('Add').click();
         await expect(page.getByRole('heading', { level: 1, name: slab })).toBeVisible();
         const section = new URL(page.url()).pathname;
+        await expect(page.getByRole('link', { name: 'Boulders that stood here before' })).toHaveCount(0);
         await shot('03-empty-section');
 
         // Many boulders in a row, one of them twice.
@@ -85,7 +86,7 @@ for (const width of [390, 1280]) {
         await expect(button('Send')).toBeVisible();
         await expect(button("It's gone from the wall")).toHaveCount(0);
 
-        await setSwitch(page, users.hugo, at, true);
+        await letClimbersAdd(page, users.hugo, at);
         await shot('10-switch');
 
         // On: the climber adds one, changes it, and marks two of the gym's as gone.
@@ -132,13 +133,26 @@ for (const width of [390, 1280]) {
         await expect(page.getByText('2 boulders brought back.')).toBeVisible();
         await shot('18-brought-back');
 
-        // Reset and closed.
+        // Reset, which was a mistake; reset again and closed.
         await page.goto(section);
         await expect(rows).toHaveCount(4);
+        // What is unfolded before the page is live folds again when it is.
+        await expect(page.locator('#section-rename')).toBeEnabled();
         await clickUntil(page.getByText('Change this section'), () => expect(button('This section was reset')).toBeVisible(soon));
         await shot('19-change-the-section');
         await clickUntil(button('This section was reset'), () => expect(button('All of them are gone')).toBeVisible(soon));
         await shot('20-reset');
+        await button('All of them are gone').click();
+        await expect(page.getByText('No boulders here right now.')).toBeVisible();
+        await button('Undo the last reset').click();
+        await expect(page.getByText('Bring back the 4 boulders that went with the last reset?')).toBeVisible();
+        await shot('20a-undo-the-reset');
+        await button('Bring back').click();
+        await expect(page.getByText('4 boulders brought back.')).toBeVisible();
+        await expect(rows).toHaveCount(4);
+        await expect(button('Undo the last reset')).toHaveCount(0);
+        await shot('20b-undone');
+        await button('This section was reset').click();
         await button('All of them are gone').click();
         await expect(page.getByText('No boulders here right now.')).toBeVisible();
         await button('Close this section').click();
@@ -146,55 +160,24 @@ for (const width of [390, 1280]) {
         await button('Close it').click();
         await expect(page.getByText('This section is closed.')).toBeVisible();
         await shot('22-closed');
-        await setSwitch(page, users.hugo, at, false);
         await page.goto(at);
         await expect(button('Add a section')).toBeVisible();
-        await clickUntil(page.getByText(/^Closed sections/), () => expect(page.getByRole('link', { name: slab }).first()).toBeVisible(soon));
+        await clickUntil(page.getByText(/^Closed sections/), () => expect(page.getByRole('link', { name: slab })).toBeVisible(soon));
         await shot('23-closed-sections');
     });
 }
 
 // What the gym leaves to its climbers, read again from the server: a tap alone moves the box in the browser.
-async function setSwitch(page, admin, gym, on) {
+async function letClimbersAdd(page, admin, gym) {
     await signIn(page, admin, `${gym}/settings`);
     const box = page.getByLabel('Climbers can add boulders and mark them as gone');
     await expect(async () => {
-        if (await box.isChecked() !== on) {
+        if (!await box.isChecked()) {
             await box.click();
             await page.waitForTimeout(500);
         }
 
         await page.reload();
-        expect(await box.isChecked()).toBe(on);
+        expect(await box.isChecked()).toBe(true);
     }).toPass({ timeout: 30000 });
-}
-
-// A picture of the whole page, light and dark, and with `screen` also one of what is on the screen without scrolling. Each
-// time nothing may be wider than the screen.
-function pictures(page, width) {
-    return async (name, { screen = false } = {}) => {
-        const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(wide, `${name} does not scroll sideways`).toBeLessThanOrEqual(0);
-        const folder = process.env.BW_PICTURES;
-        if (!folder) {
-            return;
-        }
-
-        await page.waitForTimeout(1500);
-        for (const colorScheme of ['dark', 'light']) {
-            await page.emulateMedia({ colorScheme });
-
-            // The buttons fade from one scheme to the other.
-            await page.waitForTimeout(400);
-            if (screen) {
-                await page.screenshot({ path: path.join(folder, `${name}-screen-${width}-${colorScheme}.png`) });
-            }
-
-            const height = await page.evaluate(() => document.documentElement.scrollHeight);
-            await page.setViewportSize({ width, height: Math.max(844, height) });
-            await page.waitForTimeout(300);
-            await page.screenshot({ path: path.join(folder, `${name}-${width}-${colorScheme}.png`) });
-            await page.setViewportSize({ width, height: 844 });
-        }
-    };
 }

@@ -106,7 +106,7 @@ public class SiteDataClearingTests
     [Fact]
     public void TheSignedOutPage_LoadsItsScriptsByTheirFingerprintedUrls()
     {
-        string[] scripts = ["js/deploy-drafts.js", "_content/Blocwerk.Shared.Ui/js/asset-ledger-idb.js", "_content/Blocwerk.Shared.Ui/js/asset-ledger.js",
+        string[] scripts = ["js/deploy-drafts.js", "_content/Blocwerk.Shared.Ui/js/asset-mirror.js", "_content/Blocwerk.Shared.Ui/js/asset-ledger-idb.js", "_content/Blocwerk.Shared.Ui/js/asset-ledger.js",
             "_content/Blocwerk.Shared.Ui/js/asset-wipe.js", "_content/Blocwerk.Shared.Ui/js/asset-lock.js"];
         var assets = new ResourceAssetCollection(scripts
             .Select(label => new ResourceAsset(label.Replace(".js", ".abc123.js", StringComparison.Ordinal), [new ResourceAssetProperty("label", label)]))

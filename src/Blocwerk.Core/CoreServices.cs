@@ -209,6 +209,7 @@ public static class CoreServices
         builder.Services.AddSingleton<VerifiedBlobMemo>();
         builder.Services.AddScoped<IAssetResolver, AssetResolver>();
         builder.Services.AddScoped<IAssetHashReader, AssetHashReader>();
+        builder.Services.AddScoped<IPhotoShapeReader, PhotoShapeReader>();
 
         // Their manifest (/api/walls/{w}/manifest) and the device's cache partition (/api/me/cache-partition).
         builder.Services.AddWallManifest();

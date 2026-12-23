@@ -63,8 +63,8 @@ web:
   env:
     ASPNETCORE_ENVIRONMENT: Production
     Logging__LogLevel__Default: Information
-    # Logs evictions, reconnect attempts and permanent disconnects (a few lines per circuit).
-    Logging__LogLevel__Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry: Debug
+    # The app logs each circuit's life itself; Debug adds the framework's lines on evictions and reconnects.
+    Logging__LogLevel__Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry: Warning
     OTEL_SERVICE_NAME: Blocwerk
     SMTP__PORT: ""
     SMTP__SECURITY: ""

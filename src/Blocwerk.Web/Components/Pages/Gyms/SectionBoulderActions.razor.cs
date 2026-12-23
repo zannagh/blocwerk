@@ -50,11 +50,7 @@ public partial class SectionBoulderActions
 
     /// <summary>Brings back what the same climber marked as gone, from 7 days before this one on.</summary>
     internal Task BringBackAllAsync() => RunAsync(
-        async () =>
-        {
-            var (back, left) = await Boulders.BringBackAllAsync(Detail.Boulder.Id);
-            Said = $"{SectionPage.Count(back)} brought back." + (left > 0 ? $" {left} did not fit: a section can have {SectionBoulderService.MaxStanding} boulders." : null);
-        },
+        async () => Said = SectionPage.Said(await Boulders.BringBackAllAsync(Detail.Boulder.Id)),
         "The boulders were not brought back");
 
     private async Task RunAsync(Func<Task> change, string failed)

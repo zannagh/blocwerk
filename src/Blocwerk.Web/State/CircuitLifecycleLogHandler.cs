@@ -10,8 +10,8 @@ namespace Blocwerk.Web.State;
 /// <summary>
 /// Logs a circuit's life at Information, a handful of lines per circuit: opened, connection up, connection down,
 /// closed, each with a short circuit id, the client class (phone, tablet, desktop, kiosk) and how long it lasted.
-/// This is what shows phone reconnect churn (a tab going down and up again) in the server log; the framework's own
-/// evictions are logged by the Circuits categories (see <see cref="LoggingLevels"/>). Registered per circuit.
+/// This is what shows phone reconnect churn (a tab going down and up again) in the server log; the framework's own lines
+/// about circuits are off below Warning (see <see cref="LoggingLevels"/>). Registered per circuit.
 /// </summary>
 public sealed class CircuitLifecycleLogHandler : CircuitHandler
 {

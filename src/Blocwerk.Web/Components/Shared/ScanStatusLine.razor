@@ -10,16 +10,21 @@
 
 @if (scan is { } s && !(Admin && s.Step == ScanProgressStep.ReviewWaits))
 {
-    <WallStatusLine Text="@ScanStatusWords.Text(s, Admin)" Busy="@ScanStatusWords.IsBusy(s.Step)" Alert="@ScanStatusWords.IsStopped(s.Step)">
-        @if (Admin && s.CanStart)
+    <WallStatusLine Text="@ScanStatusWords.Text(s, Admin)" Busy="@ScanStatusWords.IsBusy(s.Step)" Alert="@ScanStatusWords.IsAlarm(s.Step)">
+        @if (Admin && (s.CanStart || s.Step == ScanProgressStep.UpdateFailed))
         {
-            <button type="button" class="btn btn-secondary" disabled="@starting" @onclick="StartAsync">
-                @ScanStatusWords.Button(s.Step)
-            </button>
-        }
-        @if (Admin && s.Step == ScanProgressStep.UpdateFailed)
-        {
-            <a class="btn btn-secondary" href="/walls/@WallId/update">Open the update</a>
+            <span class="photo-status-actions">
+                @if (s.CanStart)
+                {
+                    <button type="button" class="btn btn-secondary" disabled="@starting" @onclick="StartAsync">
+                        @ScanStatusWords.Button(s.Step)
+                    </button>
+                }
+                @if (s.Step == ScanProgressStep.UpdateFailed)
+                {
+                    <a class="btn btn-secondary" href="/walls/@WallId/update">Open the update</a>
+                }
+            </span>
         }
     </WallStatusLine>
     @if (refusal is not null)

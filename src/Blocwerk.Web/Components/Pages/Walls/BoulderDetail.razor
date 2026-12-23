@@ -206,18 +206,20 @@ else
             @* Both states are rendered, with the active one marked. A single button labelled with the
                CURRENT state reads as a status label, so nobody could tell whether "Then" meant "you
                are in Then" or "go to Then" — the two-button form is unambiguous either way round. *@
-            <div class="view-toggle" role="group" aria-label="Wall generation">
-                <button class="toggle-btn @(!_showHistoric ? "active" : "")" aria-pressed="@(_showHistoric ? "false" : "true")"
-                        @onclick="() => ShowGenerationAsync(historic: false)"
-                        title="Show the wall as it is today">
-                    Now
-                </button>
-                <button class="toggle-btn @(_showHistoric ? "active" : "")" aria-pressed="@(_showHistoric ? "true" : "false")"
-                        @onclick="() => ShowGenerationAsync(historic: true)"
-                        title="Show the wall as it was when this boulder was set">
-                    Then
-                </button>
-            </div>
+            <UntilLive>
+                <div class="view-toggle" role="group" aria-label="Wall generation">
+                    <button class="toggle-btn @(!_showHistoric ? "active" : "")" aria-pressed="@(_showHistoric ? "false" : "true")"
+                            @onclick="() => ShowGenerationAsync(historic: false)"
+                            title="Show the wall as it is today">
+                        Now
+                    </button>
+                    <button class="toggle-btn @(_showHistoric ? "active" : "")" aria-pressed="@(_showHistoric ? "true" : "false")"
+                            @onclick="() => ShowGenerationAsync(historic: true)"
+                            title="Show the wall as it was when this boulder was set">
+                        Then
+                    </button>
+                </div>
+            </UntilLive>
         }
         </div>
 
@@ -267,7 +269,7 @@ else
                 @HistoricHoldsMissing were set on holds that aren't on these photos.
             </p>
         }
-        <div class="boulder-view-slot">
+        <div class="boulder-view-slot" style="@PhotoShapeStyle">
         @if (_show3D && !_showHistoric)
         {
             <Wall3DInline WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
@@ -1448,6 +1450,7 @@ else
         // return that left new (or newly cleared) data behind. The re-entry path bumps twice; only
         // the final value is ever rendered, and it has moved, which is all the key asks.
         await LoadPanelDataCore();
+        await LoadPhotoShapeAsync();
         _viewEpoch++;
     }
 
