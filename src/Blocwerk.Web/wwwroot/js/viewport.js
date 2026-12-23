@@ -39,6 +39,9 @@ window.bwViewport = (function () {
      */
     function scrollModel(viewport, dotnet) {
         let zoom = 1;
+        // Room above the photo, px, only while zoomed in: its top edge can be pulled down to the middle of the view, so the
+        // magnifier, which stands above the finger, shows a hold at the very top too. Not at fit, where the page scrolls.
+        let headroom = 0;
         const notify = makeNotifier(dotnet, 'SetZoomFromJs', function () { return [zoom]; });
 
         // A re-render can swap the content element (photo <-> map). A fresh element
@@ -73,6 +76,8 @@ window.bwViewport = (function () {
             if (el) {
                 el._bwZoom = z;
                 el.style.setProperty('--zoom', z);
+                headroom = isZoomed() && el.querySelector('img.wall-photo') ? Math.round(viewport.clientHeight / 2) : 0;
+                el.style.marginTop = headroom ? headroom + 'px' : '';
             }
 
             refreshTouchAction();
@@ -98,6 +103,7 @@ window.bwViewport = (function () {
 
         return {
             getZoom: function () { return zoom; },
+            headroom: function () { return headroom; },
             // Drop straight back to fit and re-assert touch-action. Used by the orientation
             // coordinator: a viewport left zoomed carries `touch-action: none`, and nothing
             // re-ran refreshTouchAction on a rotation — so after turning the phone the photo
@@ -132,13 +138,16 @@ window.bwViewport = (function () {
                 const ax = cx == null ? rect.width / 2 : cx - rect.left;
                 const ay = cy == null ? rect.height / 2 : cy - rect.top;
                 const contentX = (viewport.scrollLeft + ax) / zoom;
-                const contentY = (viewport.scrollTop + ay) / zoom;
+                const top = viewport.scrollTop - headroom; // below 0: the photo is pulled down
+                const contentY = (top + ay) / zoom;
 
                 applyZoom(next);
 
                 // The anchored content point ends up at (ax, ay) shifted by the pan.
                 viewport.scrollLeft = (contentX * next) - (ax + (panDx || 0));
-                viewport.scrollTop = (contentY * next) - (ay + (panDy || 0));
+                // Zooming alone never opens the room above the photo; only the fingers' own way down does.
+                const wanted = (contentY * next) - (ay + (panDy || 0));
+                viewport.scrollTop = headroom + Math.max(wanted, Math.min(0, top) - Math.max(0, panDy || 0));
                 notify();
             },
             toggleDoubleTapZoom: function (cx, cy) {
@@ -155,9 +164,9 @@ window.bwViewport = (function () {
                 }
 
                 const sw = viewport.scrollWidth;
-                const sh = viewport.scrollHeight;
+                const sh = viewport.scrollHeight - headroom;
                 viewport.scrollLeft = clamp(xNorm * sw - viewport.clientWidth / 2, 0, sw);
-                viewport.scrollTop = clamp(yNorm * sh - viewport.clientHeight / 2, 0, sh);
+                viewport.scrollTop = headroom + clamp(yNorm * sh - viewport.clientHeight / 2, 0, sh);
                 notify();
             },
         };
@@ -273,9 +282,11 @@ window.bwViewport = (function () {
                     // region sits centred (which, with the box at the region's aspect, is also flush).
                     void viewport.scrollWidth;
                     const sw = viewport.scrollWidth;
-                    const sh = viewport.scrollHeight;
+                    const model = modelOf(viewport);
+                    const above = model ? model.headroom() : 0;
+                    const sh = viewport.scrollHeight - above;
                     viewport.scrollLeft = clamp((fx0 + fw / 2) * sw - viewport.clientWidth / 2, 0, sw);
-                    viewport.scrollTop = clamp((fy0 + fh / 2) * sh - viewport.clientHeight / 2, 0, sh);
+                    viewport.scrollTop = above + clamp((fy0 + fh / 2) * sh - viewport.clientHeight / 2, 0, sh);
                     return;
                 }
 

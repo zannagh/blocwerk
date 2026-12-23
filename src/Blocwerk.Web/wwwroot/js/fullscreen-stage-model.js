@@ -40,8 +40,11 @@ window.bwStageModel = (function () {
          * transform model has no scrollWidth to clamp against, so without this a two-finger scroll
          * or a drag walks the photo out of the stage entirely and nothing brings it back. Larger
          * than the stage: the edges may not come inside it. Smaller (only ever at fit): centred.
+         *
+         * `pulledDown`: how far below that the photo may stand, at most with its top edge in the middle of the stage. A
+         * drag may pull it there, so the magnifier above the finger shows a hold at the very top too; zooming alone does not.
          */
-        function clampPan() {
+        function clampPan(pulledDown) {
             if (worldW < 1 || worldH < 1) {
                 return;
             }
@@ -49,7 +52,14 @@ window.bwStageModel = (function () {
             const cw = worldW * zoom;
             const ch = worldH * zoom;
             panX = cw <= stageW ? (stageW - cw) / 2 : clamp(panX, stageW - cw, 0);
-            panY = ch <= stageH ? (stageH - ch) / 2 : clamp(panY, stageH - ch, 0);
+            const lowest = topAtRest(ch);
+            const room = Math.max(0, Math.min(pulledDown || 0, (stageH / 2) - lowest));
+            panY = clamp(panY, Math.min(lowest, stageH - ch), lowest + room);
+        }
+
+        /** Where the photo's top edge stands, at most, when nobody has pulled it down. */
+        function topAtRest(height) {
+            return Math.max(0, (stageH - height) / 2);
         }
 
         function apply() {
@@ -81,7 +91,7 @@ window.bwStageModel = (function () {
                 apply();
             },
             // A full-screen takeover always owns the gesture; there is nothing behind it to scroll.
-            // Panning at fit is a no-op rather than a page scroll, because clampPan() pins it.
+            // At fit clampPan() leaves only the pull down, for the magnifier.
             capturesPan: function () {
                 return true;
             },
@@ -95,7 +105,7 @@ window.bwStageModel = (function () {
 
                 panX += dx;
                 panY += dy;
-                clampPan();
+                clampPan(stageH);
                 apply();
             },
             // (sx, sy) are STAGE-LOCAL already — the adapter is the only caller and maps them.
@@ -106,10 +116,11 @@ window.bwStageModel = (function () {
 
                 const worldX = (sx - panX) / zoom;
                 const worldY = (sy - panY) / zoom;
+                const pulled = panY - topAtRest(worldH * zoom);
                 zoom = clamp(zoom * factor, ZOOM_MIN, ZOOM_MAX);
                 panX = sx + (panDx || 0) - (worldX * zoom);
                 panY = sy + (panDy || 0) - (worldY * zoom);
-                clampPan();
+                clampPan(zoom > ZOOM_MIN ? Math.max(0, pulled) + Math.max(0, panDy || 0) : 0);
                 apply();
             },
             // Double tap toggles between fit (zoom 1, where the world was sized to the stage) and 2x.

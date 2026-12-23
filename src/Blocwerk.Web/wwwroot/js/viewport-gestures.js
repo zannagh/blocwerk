@@ -96,20 +96,6 @@ window.bwGestures = (function () {
         }
     }
 
-    /**
-     * The part of the page currently on screen, in layout-viewport CSS pixels — the coordinate
-     * space of clientX/clientY and of `position: fixed`. Identical to the layout viewport at page
-     * scale 1; under a pinch-zoomed page it is the smaller, offset visual viewport.
-     */
-    function visibleBox() {
-        const vv = window.visualViewport;
-        if (vv) {
-            return { left: vv.offsetLeft, top: vv.offsetTop, width: vv.width, height: vv.height };
-        }
-
-        return { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
-    }
-
     function touchDistance(touches) {
         const dx = touches[0].clientX - touches[1].clientX;
         const dy = touches[0].clientY - touches[1].clientY;
@@ -373,30 +359,14 @@ window.bwGestures = (function () {
             placeLens(clientX, clientY);
         }
 
-        // Above the finger where there is room; else beside it, on the side with more room (a phone held sideways is
-        // low, and below the finger is the hand); below only on a screen too narrow for that. Same rule as the iPhone app.
-        // Kept inside the VISUAL viewport, not window.innerWidth/innerHeight: the user may have pinch-zoomed the page
-        // itself, and then the two differ. All of it the viewer's way up (asViewed), and turned back at the end.
+        // Straight above the finger, always (D-2026-12-23aa): never beside or below it, and not pushed back in at the
+        // screen's edge, which cuts it off. To see more, the photo is pulled down: the models leave room for that
+        // (viewport.js headroom, fullscreen-stage-model.js). Reckoned the viewer's way up, and turned back at the end.
         function placeLens(clientX, clientY) {
-            const GAP = 24, MARGIN = 4, half = LENS_SIZE / 2;
-            const view = visibleBox();
+            const GAP = 24, half = LENS_SIZE / 2;
             const turned = quarterTurned();
             const finger = asViewed(clientX, clientY);
-            const from = asViewed(turned ? view.left + view.width : view.left, view.top);
-            const left = from.x + MARGIN, right = from.x + (turned ? view.height : view.width) - MARGIN;
-            const top = from.y + MARGIN, bottom = from.y + (turned ? view.width : view.height) - MARGIN;
-            let x = clamp(finger.x, left + half, right - half);
-            let y = finger.y - GAP - half;
-            if (y - half < top) {
-                const toTheLeft = finger.x - left >= right - finger.x;
-                if ((toTheLeft ? finger.x - left : right - finger.x) >= GAP + LENS_SIZE) {
-                    x = toTheLeft ? finger.x - GAP - half : finger.x + GAP + half;
-                    y = clamp(finger.y, top + half, bottom - half);
-                } else {
-                    y = finger.y + GAP + half;
-                }
-            }
-
+            const x = finger.x, y = finger.y - GAP - half;
             const centre = turned ? { x: -y, y: x } : { x: x, y: y };
             lensEl.style.left = (centre.x - half) + 'px';
             lensEl.style.top = (centre.y - half) + 'px';
