@@ -209,7 +209,7 @@ body:has(.oauth-container) { display: flow-root; background: linear-gradient(135
 .member-count { font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px; }
 
 .empty-state p + p { margin-top: 8px; }
-.empty-state p + .btn-primary { margin-top: 16px; }
+.empty-state p + .btn-primary, .empty-state p + .until-live > .btn-primary { margin-top: 16px; }
 .empty-state {
     text-align: center; padding: 48px 20px; color: var(--text-secondary);
     background: var(--bg-surface); border-radius: 12px;
@@ -2527,7 +2527,7 @@ html.bw-compact {
     cursor: pointer;
 }
 
-.apikey-btn:disabled { opacity: 0.5; cursor: default; }
+.apikey-btn[disabled] { opacity: 0.5; cursor: default; }
 .apikey-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .apikey-btn.danger { background: var(--danger, #c62828); border-color: var(--danger, #c62828); color: #fff; }
 .apikey-empty { font-size: 0.85rem; color: var(--text-secondary); }

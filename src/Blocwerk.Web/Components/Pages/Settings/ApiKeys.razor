@@ -19,9 +19,11 @@
     </p>
 
     <div class="apikey-docs-toggle">
-        <button type="button" class="apikey-btn" @onclick="() => showDocs = !showDocs">
-            @(showDocs ? "Hide documentation" : "Documentation")
-        </button>
+        <UntilLive>
+            <button type="button" class="apikey-btn" @onclick="() => showDocs = !showDocs">
+                @(showDocs ? "Hide documentation" : "Documentation")
+            </button>
+        </UntilLive>
     </div>
 
     @if (showDocs)
@@ -52,7 +54,8 @@
         <div class="error-msg">@error</div>
     }
 
-    <section class="apikey-create">
+    @* data-bw-carry: what is entered before the page is live is kept (early-fields.js), over the defaults that come with the keys. *@
+    <section class="apikey-create" data-bw-carry="new-key" data-bw-carry-ready="@(RendererInfo.IsInteractive && keys is not null)">
         <h2>Create a key</h2>
         <div class="form-group">
             <label for="apikey-name">Name</label>
@@ -81,7 +84,7 @@
             </label>
             <p class="hint">@ApiKeyRow.LoggingHint</p>
         </div>
-        <button type="button" class="btn-submit" disabled="@(busy || string.IsNullOrWhiteSpace(name))" @onclick="Create">
+        <button type="button" class="btn-submit" disabled="@(!MayCreate)" @onclick="Create">
             @(busy ? "Working..." : "Create key")
         </button>
     </section>
@@ -98,10 +101,12 @@
         }
         else
         {
-            @foreach (var key in keys)
-            {
-                <ApiKeyRow @key="key.Id" Key="key" Busy="busy" OnRevoke="Revoke" ShowLogging="true" OnLoggingChanged="SetLogging" />
-            }
+            <UntilLive>
+                @foreach (var key in keys)
+                {
+                    <ApiKeyRow @key="key.Id" Key="key" Busy="busy" OnRevoke="Revoke" ShowLogging="true" OnLoggingChanged="SetLogging" />
+                }
+            </UntilLive>
         }
     </section>
 </div>
@@ -119,6 +124,10 @@
     private string copyLabel = "Copy to clipboard";
     private bool busy;
     private bool showDocs;
+
+    // Not before the keys are read: only then is handed over what was entered early, and a right taken away early would
+    // still be on the key.
+    private bool MayCreate => !busy && keys is not null && !string.IsNullOrWhiteSpace(name);
 
     protected override async Task OnInitializedAsync()
     {
@@ -141,7 +150,7 @@
 
     private async Task Create()
     {
-        if (busy || string.IsNullOrWhiteSpace(name))
+        if (!MayCreate)
         {
             return;
         }

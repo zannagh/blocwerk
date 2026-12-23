@@ -22,7 +22,8 @@
 
     <WallBrowseSwitch Gyms="false" />
 
-    <div class="join-section">
+    @* data-bw-carry: what is entered before the page is live is kept (early-fields.js). *@
+    <div class="join-section" data-bw-carry="invite" data-bw-carry-ready="@RendererInfo.IsInteractive">
         <input @bind="_shareToken" placeholder="Paste invite link or token..." class="join-input" />
         <button @onclick="JoinWall" class="btn-join" disabled="@string.IsNullOrWhiteSpace(_shareToken)">Join</button>
     </div>
@@ -38,7 +39,9 @@
             @if (!KioskContext.IsKiosk)
             {
                 <p>You can also log what you climb without a wall, by its grade.</p>
-                <button type="button" class="btn-primary" @onclick="() => logByGrade = true">Log by grade</button>
+                <UntilLive>
+                    <button type="button" class="btn-primary" @onclick="() => logByGrade = true">Log by grade</button>
+                </UntilLive>
             }
         </div>
     }

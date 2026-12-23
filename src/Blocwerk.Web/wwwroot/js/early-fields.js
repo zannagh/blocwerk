@@ -64,6 +64,10 @@
         });
         if (entries.size === 0) {
             observer.disconnect();
+            // An old password field is not kept only because it was the last one in use.
+            if (lastFocused && !lastFocused.isConnected) {
+                lastFocused = null;
+            }
         }
     }
 

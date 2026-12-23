@@ -29,7 +29,8 @@
         <div role="status" style="background:rgba(88,166,255,0.12);color:var(--text);border:1px solid rgba(88,166,255,0.35);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:0.9rem;">@_info</div>
     }
 
-    <div class="password-login">
+    @* data-bw-carry: what is entered before the page is live is kept (early-fields.js). *@
+    <div class="password-login" data-bw-carry="signup" data-bw-carry-ready="@RendererInfo.IsInteractive">
         @if (_step == Step.Details)
         {
             <label class="field-label" for="su-username">Username</label>
@@ -45,8 +46,10 @@
                 <input type="checkbox" @bind="_acceptedTerms" disabled="@_busy" />
                 <span>I agree to the <a href="/terms" target="_blank" rel="noopener">community rules</a>.</span>
             </label>
-            <button type="button" class="provider-button password-submit" @onclick="SendCodeAsync"
-                    disabled="@_busy">@(_busy ? "Sending…" : "Send verification code")</button>
+            <UntilLive>
+                <button type="button" class="provider-button password-submit" @onclick="SendCodeAsync"
+                        disabled="@_busy">@(_busy ? "Sending…" : "Send verification code")</button>
+            </UntilLive>
         }
         else if (_step == Step.Code)
         {
