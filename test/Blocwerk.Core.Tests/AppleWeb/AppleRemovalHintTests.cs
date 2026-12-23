@@ -22,7 +22,7 @@ public sealed class AppleRemovalHintTests : IDisposable
 
         await harness.Links.LinkSubjectAsync(user.Id, "001.sub");
         var said = await RenderAsync(user.Id);
-        Assert.Contains("Apple will still list Blocwerk under your Apple Account afterwards.", said, StringComparison.Ordinal);
+        Assert.Contains("Unlinking or deleting here does not remove Blocwerk from your Apple Account.", said, StringComparison.Ordinal);
         Assert.Contains("href=\"https://support.apple.com/102571\"", said, StringComparison.Ordinal);
 
         await harness.Kept.KeepAsync("001.sub", AppleWebTestKeys.ServicesId, "refresh");
