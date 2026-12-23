@@ -67,7 +67,7 @@ public class PublicWallsPrivacyTextTests
             "The gym's admins and moderators see the same names as everybody else",
             "Only the administrators of this Blocwerk server can look up whose account a comment comes from",
             "says \"Someone\" in place of your name unless you share your info in gyms",
-            "With the answer \"Nothing\" nobody is notified of what you do there",
+            "With the answer \"Nothing\" nobody is notified of your comments and videos there. A vote on a grade is still announced, as from \"Someone\"",
         })
         {
             Assert.Contains(claim, privacy, StringComparison.Ordinal);
