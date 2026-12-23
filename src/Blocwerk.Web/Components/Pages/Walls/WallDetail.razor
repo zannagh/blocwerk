@@ -1528,7 +1528,7 @@ else
 
         // Back from a boulder: the page as it was left renders at once, and the load below refreshes it.
         var restored = !IsPublicGuest && RestoreFromPageMemory();
-        await RefreshRestoredPageAsync(restored, () => LoadWallAndListFiltersAsync(restored));
+        await RefreshPageAsync(restored, () => LoadWallAndListFiltersAsync(restored));
     }
 
     // Navigating from one wall to another keeps this component alive — same route template, new
@@ -1553,6 +1553,9 @@ else
         _unavailable = false;
         _jobsOpen = false;
         _show3D = false;
+
+        // A tap on Edit that still waits was meant for the wall before.
+        _editAfterRefresh = false;
         CloseSearch();
         StateHasChanged();
         await DecideGuestAsync(WallId);
@@ -1746,7 +1749,13 @@ else
 
         _ = InvokeAsync(async () =>
         {
-            await LoadWall();
+            // Asked again: the tap on Edit may have come before this turn.
+            if (_isEditing || _disposed)
+            {
+                return;
+            }
+
+            await RefreshPageAsync(onScreen: true, () => LoadWall());
             if (change.Scope == WallCacheChangeScope.Wall)
             {
                 await OpenJobListForPhotoWorkAsync();
@@ -1974,8 +1983,13 @@ else
         catch (Exception ex)
         {
             Logger.Log(ex is UnauthorizedAccessException ? LogLevel.Debug : LogLevel.Warning, ex, "Could not read the panels of wall {WallId}", WallId);
-            _livePanels = [];
-            panelsReadFor = null;
+
+            // The panels of this wall that were read before stay, and an editor open on one of them with them.
+            if (ex is UnauthorizedAccessException || panelsReadFor != _wall.Id)
+            {
+                _livePanels = [];
+                panelsReadFor = null;
+            }
         }
 
         // Keep the edited-panel selection pointing at a panel that still exists after a reload.
@@ -2159,8 +2173,8 @@ else
 
     private async Task ToggleEditing()
     {
-        // A restored page is on screen while its refresh runs, and that refresh replaces the holds the editor works
-        // on: entering edit mode waits for it (see RefreshRestoredPageAsync).
+        // A page on screen that reloads gets other holds than the editor would work on: entering edit mode waits for
+        // it (see RefreshPageAsync).
         if (!_isEditing && DeferEditUntilRefreshed())
         {
             return;
