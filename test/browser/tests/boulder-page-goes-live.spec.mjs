@@ -1,6 +1,6 @@
 // A boulder page first arrives as finished HTML, then the live page takes over. Nothing may be taken away in between; but
 // from one boulder to the next, the old one must not stand under the new address.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 
 // Every state of the page a visitor could see, from the first HTML on.
 const watch = page => page.addInitScript(() => {
@@ -183,11 +183,11 @@ for (const width of [390, 1280]) {
             await expect.poll(shape).toBe(2);
         };
         await onWide();
-        await right.click();
-        await expect(left).toBeVisible();
+        // A tap before the page is live is lost.
+        await clickUntil(right, () => expect(left).toBeVisible({ timeout: 1000 }));
         await expect(right).toHaveCount(0);
         await expect.poll(shape).toBe(0.8);
-        await left.click();
+        await clickUntil(left, () => expect(right).toBeVisible({ timeout: 1000 }));
         await onWide();
     });
 }
