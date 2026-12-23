@@ -1,0 +1,88 @@
+@* Copyright (c) 2026, zannagh. All rights reserved.
+   See License in the project root for license information.
+
+   "Apple Health" on the Account pane, for somebody whose app sends workout times: withdrawing the consent has to work
+   without the phone. Nothing is shown to anybody else; a wall's tablet never gets here, and the service refuses it. *@
+@using Blocwerk.Core.Services.Health
+@inject IHealthTimeService Health
+@inject ILogger<ProfileHealthCard> Logger
+
+@if (use is not null || done || error is not null)
+{
+    <div class="section profile-section-card" id="apple-health">
+        <h2>Apple Health</h2>
+        @if (use is { } on)
+        {
+            <p class="member-since">
+                On since <LocalTime Value="@on.Since" Format="LocalTimeFormat.Date" />. @Used(on.Activities)
+            </p>
+            <p class="member-since">
+                Switching it off deletes the workout times and the ratings that came from Apple Health. Ratings you gave in
+                Blocwerk and lengths you typed stay. It does not change <em>Save to Health</em>, a switch of its own in the
+                app. <a href="/privacy#apple-health">More about Apple Health</a>
+            </p>
+            <div class="profile-links">
+                <ConfirmAction Label="Switch off and delete" TriggerClass="btn-secondary" Disabled="busy" OnConfirm="SwitchOffAsync"
+                               Question="Switch off Apple Health and delete what came from it?" ConfirmLabel="Switch off and delete" />
+            </div>
+        }
+        else if (done)
+        {
+            <p class="member-since" role="status">Apple Health is off, and what came from it is deleted.</p>
+        }
+        @if (error is not null)
+        {
+            <p class="field-error" role="alert">@error</p>
+        }
+    </div>
+}
+
+@code {
+    private HealthUse? use;
+    private bool busy;
+    private bool done;
+    private string? error;
+
+    /// <inheritdoc/>
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            use = await Health.GetUseAsync();
+        }
+        catch (Exception ex)
+        {
+            // The rest of the pane still works.
+            Logger.LogWarning(ex, "The Apple Health card could not be read");
+            error = "Whether Apple Health is on could not be read. Please reload the page.";
+        }
+    }
+
+    private static string Used(int activities) => activities switch
+    {
+        0 => "No activity uses it.",
+        1 => "1 activity uses it.",
+        _ => $"{activities} activities use it.",
+    };
+
+    private async Task SwitchOffAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Health.SetOptInAsync(false);
+            use = null;
+            done = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Apple Health could not be switched off");
+            error = "That didn't work, and Apple Health is still on. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

@@ -28,8 +28,10 @@ internal sealed class SessionHistoryWorld : IDisposable
 
     public MutableTestClock Clock { get; } = new(Evening);
 
-    public ISessionService Sessions => new SessionService(
-        Harness.DbContextFactory, Harness.CurrentUser, NullLogger<SessionService>.Instance, clock: Clock);
+    public ISessionService Sessions => SessionsFrom(null);
+
+    public ISessionService SessionsFrom(SessionSide? side) => new SessionService(
+        Harness.DbContextFactory, Harness.CurrentUser, NullLogger<SessionService>.Instance, clock: Clock, side: new TestCallerSide(side));
 
     public ProgressionService Progression => new(
         Harness.DbContextFactory, MeProfileControllerTests.RealCurrentUser(Harness, Harness.ActingUser), Harness.WallService, NullLogger<ProgressionService>.Instance);

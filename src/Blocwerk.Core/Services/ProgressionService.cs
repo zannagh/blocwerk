@@ -152,9 +152,11 @@ public partial class ProgressionService : IProgressionService
     private readonly ICurrentUserService _currentUserService;
     private readonly IWallService _wallService;
     private readonly ILogger<ProgressionService> _logger;
+    private readonly IKioskContext? _kiosk;
 
-    public ProgressionService(IDbContextFactory<BlocwerkDbContext> dbContextFactory, ICurrentUserService currentUserService, IWallService wallService, ILogger<ProgressionService> logger)
+    public ProgressionService(IDbContextFactory<BlocwerkDbContext> dbContextFactory, ICurrentUserService currentUserService, IWallService wallService, ILogger<ProgressionService> logger, IKioskContext? kiosk = null)
     {
+        _kiosk = kiosk;
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
         _wallService = wallService;
@@ -607,8 +609,8 @@ public partial class ProgressionService : IProgressionService
                 counts.Pullups(a.Id),
                 WallLabel(a, sections),
                 a.ExternalGym?.Name,
-                a.Effort,
-                Activity.ShownEffortSource(a.Effort, a.EffortSource),
+                ShownEffort(a),
+                Activity.ShownEffortSource(ShownEffort(a), a.EffortSource),
                 a.SessionRating)).ToList();
         }
         catch (Exception ex)
@@ -681,8 +683,8 @@ public partial class ProgressionService : IProgressionService
                 pullups,
                 WallLabel(activity, sections),
                 activity.ExternalGym?.Name,
-                activity.Effort,
-                Activity.ShownEffortSource(activity.Effort, activity.EffortSource),
+                ShownEffort(activity),
+                Activity.ShownEffortSource(ShownEffort(activity), activity.EffortSource),
                 ActivityTimes.Of(activity).Source,
                 activity.SessionRating,
                 days.HasStartTime(activity),

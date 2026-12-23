@@ -67,7 +67,7 @@ internal static partial class ApiDocsData
             [new("since", "query", "Only activities started at or after this time.")],
             null,
             "{\n  \"activities\": [ … ],\n  \"complete\": true\n}",
-            "Device key only. Newest first, at most 1000."),
+            "Device key only. Newest first, at most 1000. sessionEnds names for each session in the activity where it was ended: App, Web or Unknown."),
         new("PUT", "/api/v1/me/activities/{activityId}/time", "Store a workout's start, end and effort on one of your activities.",
             [new("activityId", "path", "One of your activities.")],
             "{\n  \"revision\": 3,\n  \"start\": \"2026-12-02T17:00:00Z\",\n  \"end\": \"2026-12-02T18:30:00Z\",\n  \"effort\": 6\n}",

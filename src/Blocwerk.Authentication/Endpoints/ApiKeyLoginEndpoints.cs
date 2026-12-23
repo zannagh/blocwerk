@@ -48,6 +48,7 @@ public static class ApiKeyLoginEndpoints
 
         // "Is this a session signed in with a key?" for the account-security refusals in Core.
         services.AddScoped<IApiKeySessionContext, ApiKeySessionContext>();
+        services.AddScoped<ICallerSide, CallerSide>();
 
         // Re-checks the key behind a key session on the cookie's own validation. PostConfigure, so it
         // chains after whatever the cookie registration (the kiosk validator) already installed.
