@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Authentication.Services;
 
@@ -18,8 +19,7 @@ namespace Blocwerk.Authentication.Services;
 /// </remarks>
 public sealed class AccountReauthThrottle
 {
-    private const int MaxFailures = 5;
-    private static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
+    private const int MaxFailures = WrongTryLimit.Tries;
 
     private readonly ConcurrentDictionary<(Guid UserId, AccountProof Proof), AccountReauthFailures> failures = new();
 
@@ -33,11 +33,21 @@ public sealed class AccountReauthThrottle
         var now = DateTimeOffset.UtcNow;
         var counted = failures.AddOrUpdate(
             (userId, proof),
-            _ => new AccountReauthFailures(1, now.Add(Window)),
+            _ => new AccountReauthFailures(1, now.Add(WrongTryLimit.Wait)),
             (_, state) => state.WindowEndsAt <= now
-                ? new AccountReauthFailures(1, now.Add(Window))
+                ? new AccountReauthFailures(1, now.Add(WrongTryLimit.Wait))
                 : state with { Count = Math.Min(state.Count, MaxFailures) + 1 });
         return counted.Count <= MaxFailures;
+    }
+
+    /// <summary>Takes back the one count of a try that was right but changed nothing. The other tries stay counted.</summary>
+    public void GiveBack(Guid userId, AccountProof proof = AccountProof.StepUp)
+    {
+        while (failures.TryGetValue((userId, proof), out var state) && state.Count > 0
+               && !failures.TryUpdate((userId, proof), state with { Count = state.Count - 1 }, state))
+        {
+            // Another try was counted in between: read again.
+        }
     }
 
     /// <summary>Clears the window after a right try.</summary>

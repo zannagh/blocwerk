@@ -71,7 +71,7 @@ public partial class AccountController
             Response.Cookies.Delete(RememberedMethodCookie);
         }
 
-        var target = string.IsNullOrEmpty(returnUrl) ? "/walls" : returnUrl;
+        var target = await ByWayOfNoticeAsync(user.Id, string.IsNullOrEmpty(returnUrl) ? "/walls" : returnUrl);
         return LocalRedirect(AppleConfirmationDue(user.Id) ? AppleConfirmPage(target) : target);
     }
 

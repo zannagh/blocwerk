@@ -52,10 +52,7 @@
     [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
 
     // Only a local path comes back; anything else goes to the walls.
-    private string Target =>
-        !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//") && !ReturnUrl.StartsWith("/\\")
-            ? ReturnUrl
-            : "/walls";
+    private string Target => Blocwerk.Authentication.Services.LocalReturnUrl.Or(ReturnUrl, "/walls");
 
     protected override async Task OnInitializedAsync()
     {

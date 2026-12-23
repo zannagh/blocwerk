@@ -27,6 +27,9 @@ public interface IPasswordLoginService
     /// <summary>Whether <paramref name="password"/> is the user's. False for an account without one.</summary>
     Task<bool> IsPasswordAsync(Guid userId, string? password);
 
+    /// <summary>The same for a user the caller has just read, under a lock for example.</summary>
+    bool IsPassword(User user, string? password);
+
     /// <summary>
     /// Finds the single user whose <see cref="User.LoginUsername"/> matches
     /// <paramref name="loginUsername"/> case-insensitively AND who has a non-null

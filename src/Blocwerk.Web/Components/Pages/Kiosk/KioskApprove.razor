@@ -41,7 +41,7 @@
     {
         <div class="kiosk-picker-head">
             <h1>Too many attempts</h1>
-            <p>Too many codes have been tried from this account just now. Wait a moment, then scan
+            <p>Too many codes have been tried from this account just now. Wait a few minutes, then scan
                the tablet's code again.</p>
         </div>
         <a href="/" class="kiosk-row kiosk-row-secondary">Back to Blocwerk</a>
@@ -145,7 +145,7 @@
         // over the live codes. Behind [Authorize] the per-user scope is the one that binds — a
         // guesser needs an account per bucket and every bucket they burn is attributable.
         _throttleScopes = KioskThrottleRegistry.PairingGuessScopes(userId, Code);
-        if (Throttle.IsLocked(_throttleScopes))
+        if (Throttle.TryBegin(_throttleScopes) is not { } attempt)
         {
             _state = PageState.Throttled;
             return;
@@ -156,11 +156,11 @@
         {
             // One message for unknown, expired and already-approved, and one failure counted for all
             // three: which of them it was is exactly what must not leak.
-            Throttle.RegisterFailure(_throttleScopes);
             _state = PageState.Unavailable;
             return;
         }
 
+        Throttle.GiveBack(attempt);
         try
         {
             _walls = await Approver.GetAdministeredWallsAsync();

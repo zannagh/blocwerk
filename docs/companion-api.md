@@ -129,8 +129,8 @@ The app can also sign in with the account's login username (or its confirmed e-m
 | `POST /api/device-link/password` | none; 5 a minute per address, 10 per 15 minutes per account | `{ login, password, totpCode?, device }` | 200 `{ token, keyId, name }` as `/api/device-link/token`; 400 `{ error }`; 429 with `Retry-After`; 403 `{ message }` from a kiosk tablet; 404 when turned off |
 
 - **The web's checks.** The route calls the web form's own checks (`PasswordCredentialCheck`, shared by `/account/password` and `/account/totp/verify`): the same lookup, password verify, lockout and code check. A login is looked up as the login username first and then, with an `@`, as a confirmed e-mail address, case ignored.
-- **Errors.** `invalid_grant` for an unknown login, an account without a password, a wrong password and a locked account, all alike and each spending one password hash, so neither the answer nor its timing tells which accounts exist. `totp_required` only after a right password, when the account has two-factor on: send the same body again with `totpCode`. `invalid_totp` for a wrong code or one already used. `invalid_request` for a missing field, a login over 320 characters, a password over 1024 or a bad device name.
-- **Lockout.** Wrong passwords and wrong codes count together: 5 lock the account for 15 minutes, on the web and here alike, and while it is locked even the right password answers `invalid_grant`. With two-factor on, only a right code clears the count; a right password alone does not.
+- **Errors.** `invalid_grant` for an unknown login, an account without a password, a wrong password and a locked account, all alike and each spending one password hash, so neither the answer nor its timing tells which accounts exist. `totp_required` only after a right password, when the account has two-factor on: send the same body again with `totpCode`, the six digits or a recovery code (16 characters, at most 64 with spaces and dashes; case does not matter). `invalid_totp` for a wrong code or one already used. `last_recovery_code`, with a `message` to show, for the last recovery code: it signs in only on the web, where two-factor can go off in the same step; the code stays and no wrong try is counted. `invalid_request` for a missing field, a login over 320 characters, a password over 1024 or a bad device name.
+- **Lockout.** Wrong passwords and wrong codes count together (a code already used doesn't count, it answers `invalid_totp` until the next one): 5 lock the account for 15 minutes, on the web and here alike, and while it is locked even the right password answers `invalid_grant`. With two-factor on, only a right code clears the count; a right password alone does not.
 - **The key.** It is minted exactly as by the device link's code exchange: a device key named `iPhone: <device>`, an older key of the same name revoked, at most 5 live device keys, idle expiry after 90 days. It is fresh, so the app can link an Apple ID (`POST /api/v1/me/apple`) within the next 15 minutes.
 - **Limits.** 5 attempts a minute per client address and 10 per 15 minutes per account, successes included; both are far tighter than the per-key write bucket. An existing account is counted by its id, so its username and its e-mail share one budget; a login that names no account is counted by its text (trimmed, case ignored). The account lockout stays the cap per account.
 - **Kiosk.** A kiosk tablet gets 403 before the credentials are looked at, so it never counts toward or clears the lockout and never uses up a code.
@@ -651,11 +651,11 @@ Comments, display names, boulder names and custom rules, gallery captions, wall 
 
 ## Sign-in and security
 
-`GET /api/v1/me/security` returns `{ email, emailVerified, hasPassword, loginUsername, totpEnabled, linkedProviders: ["github", "google", …], manageUrl: "/profile?tab=account" }`: the web profile's "Sign-in and security" section, read-only. **Device key only**, sync bucket, `no-store`. It never contains a secret (no password hash, no TOTP secret).
+`GET /api/v1/me/security` returns `{ email, emailVerified, hasPassword, loginUsername, totpEnabled, recoveryCodesLeft, linkedProviders: ["github", "google", …], manageUrl: "/profile?tab=account" }`: the web profile's "Sign-in and security" section, read-only. **Device key only**, sync bucket, `no-store`. It never contains a secret (no password hash, no TOTP secret, no recovery code; `recoveryCodesLeft` is only their number, 0 without two-factor).
 
 **Changes stay on the web, by design.** `ApiKeySessionGuard` refuses every account-security change in a session authenticated by an API key, device keys included. That covers:
 - setting or changing the password;
-- enrolling or disabling two-factor;
+- enrolling or disabling two-factor, making recovery codes;
 - sending or verifying a recovery e-mail code;
 - linking a provider;
 - listing, creating or revoking API keys;

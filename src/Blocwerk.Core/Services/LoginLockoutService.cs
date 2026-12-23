@@ -13,10 +13,9 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public class LoginLockoutService : ILoginLockoutService
 {
-    // Policy: lock after this many consecutive failures, for this long. Small enough to stop an online
+    // Policy: lock after this many consecutive failures, for WrongTryLimit.Wait. Small enough to stop an online
     // brute force of a 6-digit code (or a password) while staying a mild nuisance for a fat-fingering user.
-    private const int MaxFailures = 5;
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+    private const int MaxFailures = WrongTryLimit.Tries;
 
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly ILogger logger;
@@ -31,7 +30,7 @@ public class LoginLockoutService : ILoginLockoutService
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
         var now = DateTimeOffset.UtcNow;
-        DateTimeOffset? until = now.Add(LockoutDuration);
+        DateTimeOffset? until = now.Add(WrongTryLimit.Wait);
 
         // One statement counts and decides. A lockout that has passed starts the count again.
         var counted = await dbContext.Users

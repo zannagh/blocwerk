@@ -3,6 +3,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.SecondFactor;
 using Blocwerk.Core.WallTraining;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -136,6 +137,10 @@ public partial class AccountDeletionService : IAccountDeletionService
         // it changes gets one resync in the transaction instead (FeedAccountRows).
         using var feedScope = FeedScope.BeginAccount("account-erase");
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+
+        // The account's row first, as whatever uses its recovery codes does: the other way round the two would block each
+        // other. If a code was used while this waited, the deletion is refused here, before it erased anything.
+        await SecondFactorRows.LockAsync(db, userId);
 
         // The authoritative decision, re-taken under the transaction against the same rows the
         // transfer is about to write.

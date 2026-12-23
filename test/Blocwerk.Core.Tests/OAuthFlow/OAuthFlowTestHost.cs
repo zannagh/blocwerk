@@ -152,6 +152,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         services.AddSingleton(Substitute.For<IPasswordService>());
         services.AddSingleton(Substitute.For<ILoginLockoutService>());
         services.AddSingleton(Substitute.For<ITotpService>());
+        services.AddSingleton(Substitute.For<IEmailSender>());
+        services.AddSingleton<SecondFactorMail>();
         services.AddSingleton<IAccountReauthTicketStore, AccountReauthTicketStore>();
         services.AddSingleton(OutboundHttp);
         services.AddSingleton<OAuthCodeExchange>();

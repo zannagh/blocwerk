@@ -63,6 +63,7 @@ internal static class AccountMergeRules
         ["HoldProposal.ReviewedByUserId"] = "left: a record of who answered; the answer counts for the wall",
         ["PullupSession.UserId"] = Moved,
         ["PushSubscription.UserId"] = Moved,
+        ["RecoveryCode.UserId"] = "dropped: none there, an account with two-factor is never the one that goes away",
         ["TopLoggerConnection.UserId"] = "dropped: nothing uses the connection for the target",
         ["TrainingAccess.EnabledByUserId"] = "left: a record of the administrator who gave access; the access counts without it",
         ["TrainingAccess.UserId"] = "dropped: only an administrator grants it",

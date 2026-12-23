@@ -102,16 +102,18 @@ public interface ICurrentUserService
     /// <summary>
     /// Confirms a pending TOTP enrolment by verifying <paramref name="code"/> against the stored
     /// (decrypted) secret. On success sets <see cref="Entities.User.TotpEnabled"/> to true and returns
-    /// true; on an invalid code returns false and leaves the enrolment pending. Invalidates the cached
-    /// user on success.
+    /// the ten recovery codes, to be shown this once; on an invalid code returns null and leaves the enrolment
+    /// pending. Invalidates the cached user on success.
     /// </summary>
-    Task<bool> ConfirmTotpAsync(string code);
+    Task<IReadOnlyList<string>?> ConfirmTotpAsync(string code);
 
     /// <summary>
     /// Disables TOTP for the signed-in user after verifying <paramref name="code"/> against their current
-    /// authenticator (step-up re-auth): clears the stored secret and sets
-    /// <see cref="Entities.User.TotpEnabled"/> to false, then returns true. Returns false and changes
-    /// nothing when the code is wrong or TOTP is not enabled. Invalidates the cached user on success.
+    /// authenticator (step-up re-auth), or as one of their recovery codes together with <paramref name="password"/>: clears
+    /// the stored secret and the recovery codes and sets <see cref="Entities.User.TotpEnabled"/> to false, then returns
+    /// true. Returns false and changes nothing when the code or the password is wrong or TOTP is not enabled. A code that
+    /// was used before, or that cannot be one, throws a <see cref="Services.UserFacingException"/> and is no wrong try.
+    /// Invalidates the cached user on success.
     /// </summary>
-    Task<bool> DisableTotpAsync(string code);
+    Task<bool> DisableTotpAsync(string code, string? password = null);
 }

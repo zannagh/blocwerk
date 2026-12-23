@@ -37,6 +37,7 @@ public class StagingAnonymiseTests
         await AssertTrainingAndHealthClearedAsync(db, user);
         Assert.Null(user.TotpSecretProtected);
         Assert.False(user.TotpEnabled);
+        Assert.Equal((null, null), (user.SecondFactorEvent, user.SecondFactorEventAt));
         Assert.Equal("Climber", user.DisplayName);
         Assert.Empty(await db.ApiKeys.ToListAsync());
         Assert.Empty(await db.PushSubscriptions.ToListAsync());
@@ -54,6 +55,7 @@ public class StagingAnonymiseTests
     private static async Task AssertNewCredentialsClearedAsync(BlocwerkDbContext db)
     {
         Assert.Equal(0, await db.Users.IgnoreQueryFilters().CountAsync(u => u.PasswordHash != null));
+        Assert.Empty(await db.RecoveryCodes.ToListAsync());
         Assert.Empty(await db.DeviceLinkCodes.ToListAsync());
         Assert.Empty(await db.WallVisitLinks.IgnoreQueryFilters().ToListAsync());
         Assert.Empty(await db.AppleSignInNonces.ToListAsync());
@@ -65,6 +67,7 @@ public class StagingAnonymiseTests
     private static void SeedNewCredentials(BlocwerkDbContext db, Guid userId, Guid wallId)
     {
         var expires = DateTimeOffset.UtcNow.AddHours(1);
+        db.RecoveryCodes.Add(new RecoveryCode { UserId = userId, CodeHash = "recovery-hash" });
         db.DeviceLinkCodes.Add(new DeviceLinkCode
         {
             UserId = userId, CodeHash = "code-hash", CodeChallenge = "challenge", DeviceName = "iPhone", ExpiresAt = expires,
@@ -123,6 +126,8 @@ public class StagingAnonymiseTests
             PasswordHash = "hash",
             TotpSecretProtected = "secret",
             TotpEnabled = true,
+            SecondFactorEvent = SecondFactorEvent.NewCodes,
+            SecondFactorEventAt = DateTimeOffset.UtcNow,
         };
         var wall = new Wall { Name = "Home", OwnerId = user.Id, ShareToken = "share-me", JoinToken = "join-me" };
         db.Users.Add(user);
