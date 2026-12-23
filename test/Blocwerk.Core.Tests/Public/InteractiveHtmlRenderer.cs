@@ -22,6 +22,16 @@ internal sealed class InteractiveHtmlRenderer(IServiceProvider services, bool in
             return root.ToHtmlString();
         });
 
+    /// <summary>As <see cref="RenderAsync{TPage}"/>, but the page lives on: each call of the answer gives its HTML as it is then.</summary>
+    public Task<Func<string>> RenderLiveAsync<TPage>(Dictionary<string, object?> parameters)
+        where TPage : IComponent =>
+        Dispatcher.InvokeAsync<Func<string>>(async () =>
+        {
+            var root = BeginRenderingComponent(typeof(TPage), ParameterView.FromDictionary(parameters));
+            await root.QuiescenceTask;
+            return () => Dispatcher.InvokeAsync(root.ToHtmlString).GetAwaiter().GetResult();
+        });
+
     protected override IComponent ResolveComponentForRenderMode(
         Type componentType, int? parentComponentId, IComponentActivator componentActivator, IComponentRenderMode renderMode) =>
         componentActivator.CreateInstance(componentType);

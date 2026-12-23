@@ -41,7 +41,7 @@ internal static class SignedOutMarkup
     {
         var url = assetUrl ?? (label => label);
         var scripts = string.Concat(Scripts.Select(s => $"<script src=\"/{WebUtility.HtmlEncode(url(s).TrimStart('/'))}\"></script>\n"));
-        var target = IsLocal(next) ? next : "/";
+        var target = LocalReturnUrl.Or(next, "/");
         var html = WebUtility.HtmlEncode(target);
         var js = JavaScriptEncoder.Default.Encode(target);
         return $$"""
@@ -67,7 +67,4 @@ internal static class SignedOutMarkup
             </html>
             """;
     }
-
-    private static bool IsLocal(string path) =>
-        path.StartsWith('/') && !path.StartsWith("//", StringComparison.Ordinal) && !path.StartsWith("/\\", StringComparison.Ordinal);
 }

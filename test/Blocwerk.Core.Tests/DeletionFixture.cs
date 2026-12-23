@@ -62,6 +62,8 @@ public sealed class DeletionFixture
             TotpSecretProtected = "protected-secret",
             TotpEnabled = true,
             TotpLastUsedStep = 42,
+            SecondFactorEvent = SecondFactorEvent.NewCodes,
+            SecondFactorEventAt = DateTimeOffset.UtcNow,
             FailedAuthCount = 3,
             LockoutUntil = DateTimeOffset.UtcNow.AddMinutes(5),
             AvatarImage = [7, 7, 7],
@@ -118,6 +120,7 @@ public sealed class DeletionFixture
             });
 
             SeedCredentials(db, leaver);
+            db.RecoveryCodes.Add(new RecoveryCode { UserId = leaver.Id, CodeHash = "sha256-recovery" });
             SeedStrangersArtefacts(db);
             SeedPrivateHistory(db, leaver, harness.WallId);
             boulderId = SeedAuthoredContent(db, leaver, harness.WallId);

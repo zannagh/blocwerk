@@ -4,6 +4,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.SecondFactor;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,9 +18,11 @@ namespace Blocwerk.Authentication.Services;
 /// <remarks>
 /// <para>An unknown login, an account without a password, a wrong password and a locked account give the one
 /// <see cref="PasswordCheckOutcome.Failed"/>. Each of them asks the lockout the same question and takes
-/// the time of one password hash (a locked account waits that long instead, so its tries cost the server nothing), so neither the answer nor its time tells which accounts exist. Only the write of the count itself is an
-/// existing account's alone: 2 to 3 ms beside a hash of 40. That stays, because five tries lock the account, too few to
-/// measure it through the internet, and a fixed minimum time would slow everybody down.</para>
+/// the time of one password hash, so neither the answer nor its time tells which accounts exist. Only the write of the count
+/// itself is an existing account's alone: 2 to 3 ms beside a hash of 40. One lockout holds too few tries to
+/// measure that through the internet, but they come back after every wait: over many of them somebody patient could probably
+/// tell that an account exists. Accepted for now: it takes long, locks the account and stands in the log. The same write for
+/// an unknown name would close it; a fixed minimum time would slow everybody down.</para>
 /// <para>The lockout (<see cref="ILoginLockoutService"/>) counts every try before it is compared, passwords and codes
 /// alike. A right password clears it only when no second factor follows; with two-factor on it takes back its own count
 /// and only a right code clears the rest, so knowing the password never resets the count of wrong codes.</para>
@@ -37,19 +40,22 @@ public sealed class PasswordCredentialCheck
     private readonly ILoginLockoutService lockout;
     private readonly ITotpService totp;
     private readonly IDbContextFactory<BlocwerkDbContext> contexts;
+    private readonly RecoveryCodeSignIn recoveryCodes;
 
     public PasswordCredentialCheck(
         IPasswordLoginService logins,
         IPasswordService passwords,
         ILoginLockoutService lockout,
         ITotpService totp,
-        IDbContextFactory<BlocwerkDbContext> contexts)
+        IDbContextFactory<BlocwerkDbContext> contexts,
+        SecondFactorMail mail)
     {
         this.logins = logins;
         this.passwords = passwords;
         this.lockout = lockout;
         this.totp = totp;
         this.contexts = contexts;
+        recoveryCodes = new RecoveryCodeSignIn(contexts, lockout, mail);
     }
 
     private string DummyPasswordHash => dummyPasswordHash ??= passwords.Hash("timing-equaliser-dummy");
@@ -129,13 +135,30 @@ public sealed class PasswordCredentialCheck
     /// <summary>
     /// Checks the second factor of <paramref name="userId"/>, whose password was proven moments ago. Re-reads the
     /// account, so one erased or locked in between does not pass; on success records the used time step and clears the
-    /// lockout in one write.
+    /// lockout in one write. A recovery code goes its own way (<see cref="RecoveryCodeSignIn"/>).
     /// </summary>
     /// <param name="userId">The account.</param>
-    /// <param name="code">The code.</param>
+    /// <param name="code">The authenticator's code, or a recovery code.</param>
     /// <param name="sessionsEndedAt">The account's <see cref="User.SessionsEndedAt"/> in the password step.</param>
-    public async Task<(TotpCheckOutcome Outcome, User? User)> CheckTotpAsync(Guid userId, string? code, DateTimeOffset? sessionsEndedAt)
+    /// <param name="switchOff">The person lost the authenticator: a recovery code also switches two-factor off.</param>
+    public async Task<(TotpCheckOutcome Outcome, User? User)> CheckTotpAsync(
+        Guid userId,
+        string? code,
+        DateTimeOffset? sessionsEndedAt,
+        bool switchOff = false)
     {
+        // The form of the code decides first: a stored secret that cannot be read must not stop a recovery code.
+        if (RecoveryCodeFormat.Read(code) is { } recoveryCode)
+        {
+            return await recoveryCodes.CheckAsync(userId, recoveryCode, sessionsEndedAt, switchOff);
+        }
+
+        // Whoever has lost the authenticator has no code from it, so with the tick six digits are a mistake as well.
+        if (switchOff || RecoveryCodeFormat.ReadAuthenticator(code) is not { } digits)
+        {
+            return (TotpCheckOutcome.Malformed, null);
+        }
+
         var user = await LoadLiveUserAsync(userId);
         if (user is null || !IsSameMoment(user.SessionsEndedAt, sessionsEndedAt) || !user.TotpEnabled || string.IsNullOrEmpty(user.TotpSecretProtected))
         {
@@ -157,19 +180,24 @@ public sealed class PasswordCredentialCheck
             return (TotpCheckOutcome.Refused, null);
         }
 
-        if (!totp.Verify(secret, code ?? string.Empty, out var matchedStep))
+        if (!totp.Verify(secret, digits, out var matchedStep))
         {
             return (TotpCheckOutcome.WrongCode, null);
         }
 
         // A still-valid code whose step was already used (or is older than the last used one) is a replay.
-        return await TryRecordTotpSuccessAsync(userId, matchedStep)
-            ? (TotpCheckOutcome.Passed, user)
-            : (TotpCheckOutcome.Replayed, null);
+        if (await UseUpAsync(user, matchedStep))
+        {
+            return (TotpCheckOutcome.Passed, user);
+        }
+
+        // It was right once, so it is no wrong try; the wrong ones before it stay counted.
+        await lockout.GiveBackAsync(userId);
+        return (TotpCheckOutcome.Replayed, null);
     }
 
     // To the millisecond, which is what the web's pending cookie carries.
-    private static bool IsSameMoment(DateTimeOffset? one, DateTimeOffset? other) =>
+    internal static bool IsSameMoment(DateTimeOffset? one, DateTimeOffset? other) =>
         one?.ToUnixTimeMilliseconds() == other?.ToUnixTimeMilliseconds();
 
     // Erased accounts are filtered out: the two steps can be separate requests, and an account erased in between must
@@ -180,12 +208,11 @@ public sealed class PasswordCredentialCheck
         return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null);
     }
 
-    // The step is stored only when it is newer, in one statement: the same code sent twice at once passes once.
-    private async Task<bool> TryRecordTotpSuccessAsync(Guid userId, long matchedStep)
+    // The check and the write are one statement: the same code sent twice at once signs in once.
+    private async Task<bool> UseUpAsync(User user, long matchedStep)
     {
         await using var db = await contexts.CreateDbContextAsync();
-        return await db.Users
-            .Where(u => u.Id == userId && (u.TotpLastUsedStep == null || u.TotpLastUsedStep < matchedStep))
+        return await AuthenticatorCodeUse.Unused(db, user.Id, user.TotpSecretProtected, matchedStep)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(u => u.TotpLastUsedStep, matchedStep)
                 .SetProperty(u => u.FailedAuthCount, 0)

@@ -57,13 +57,13 @@ public sealed class PostgresProofCountTests
         // Checking a code is over in no time; here it takes long enough for the tries to meet.
         var slow = Substitute.For<ITotpService>();
         slow.Unprotect(Arg.Any<string>()).Returns("secret");
-        slow.Verify(Arg.Any<string>(), Arg.Any<string>()).Returns(_ =>
+        slow.Verify(Arg.Any<string>(), Arg.Any<string>(), out Arg.Any<long>()).Returns(_ =>
         {
             Thread.Sleep(200);
             return false;
         });
 
-        var refusals = await AtOnceAsync(() => Record.ExceptionAsync(() => Page(h, user, slow).DisableTotpAsync("12")));
+        var refusals = await AtOnceAsync(() => Record.ExceptionAsync(() => Page(h, user, slow).DisableTotpAsync("000000")));
 
         // A checked wrong code answers false; one over the limit is refused with a sentence.
         Assert.Equal(5, refusals.Count(e => e is null));
@@ -75,10 +75,11 @@ public sealed class PostgresProofCountTests
     {
         using var h = new WallTestHarness(PostgresTestDatabase.Create());
         var (user, secret) = await AddUserAsync(h, totpOn: true);
-        var code = DevicePasswordSignInTestHost.CodeFor(secret);
 
-        for (var round = 0; round < 2; round++)
+        // A code works once, so the second round proves itself with the next one.
+        foreach (var next in new[] { false, true })
         {
+            var code = DevicePasswordSignInTestHost.CodeFor(secret, next);
             for (var i = 0; i < 4; i++)
             {
                 Assert.False(await Proof(h, user).VerifyAsync("wrong", code));

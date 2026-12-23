@@ -1,6 +1,9 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.SecondFactor;
+
 namespace Blocwerk.Core.Tests.OAuthFlow;
 
 /// <summary>Sign-in and account linking still work end to end, for each of GitHub, Google and Microsoft.</summary>
@@ -31,6 +34,24 @@ public sealed class OAuthRoundTripTests : IAsyncLifetime
 
         Assert.NotEqual("anonymous", account);
         Assert.Equal(account, await host.OwnerOfAsync(provider, $"{provider}-subject"));
+    }
+
+    /// <summary>A provider's sign-in asks for no code, but its owner hears what happened to two-factor all the same.</summary>
+    [Fact]
+    public async Task SigningIn_GoesByWayOfTheTwoFactorNotice()
+    {
+        var account = Guid.Parse(await browser.SignInAsync(host, "github", "me"));
+        await using (var db = host.Db.CreateDbContext())
+        {
+            await SecondFactorRows.NoteAsync(db, account, SecondFactorEvent.SwitchedOff, DateTimeOffset.UtcNow);
+        }
+
+        var state = await browser.BeginLoginAsync("github");
+        var code = host.Providers.Issue("github", "me");
+        await browser.ReturnFromProviderAsync(state, code);
+        var done = await browser.CompleteAsync(state, code);
+
+        Assert.Equal("/account/sign-in-notice?returnUrl=%2Fwalls", done.Headers.Location?.ToString());
     }
 
     [Theory]

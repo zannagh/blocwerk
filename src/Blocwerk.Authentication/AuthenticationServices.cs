@@ -93,6 +93,7 @@ public static class AuthenticationServices
 
         // The password sign-in's checks (lookup, timing equaliser, lockout, code), shared by the web form and the app.
         app.Services.AddScoped<PasswordCredentialCheck>();
+        app.Services.AddSingleton<SecondFactorMail>();
 
         // The asset-cache partition labels' HMAC key (design §6.6): its own secret, protected with the same key ring and
         // kept beside it on the persisted volume. Development keeps it in memory (labels change with each restart).
@@ -112,6 +113,7 @@ public static class AuthenticationServices
         app.Services.AddScoped<IAccountReauthService, AccountReauthService>();
         app.Services.AddScoped<RecoveryEmailService>();
         app.Services.AddScoped<OwnPasswordService>();
+        app.Services.AddScoped<RecoveryCodeService>();
         app.Services.AddSingleton<IAuthorizationHandler, WallGalleryImageHandler>();
         app.Services.AddSingleton<BrowserSessionCheck>();
         app.Services.AddSingleton<SessionRenewal>();

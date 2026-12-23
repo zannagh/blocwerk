@@ -43,7 +43,7 @@ public class PasswordSignInWithoutHashTests
         // No TOTP or cookie collaborator: the refusal must come before any of them is needed.
         return new AccountController(
             null!, null!, null!, null!, null!, null!, new PasswordLoginService(h.DbContextFactory, passwords), passwords,
-            new LoginLockoutService(h.DbContextFactory), null!, null!, null!, new EphemeralDataProtectionProvider(), null!)
+            new LoginLockoutService(h.DbContextFactory), null!, null!, null!, new EphemeralDataProtectionProvider(), null!, null!)
         {
             Url = url,
         };

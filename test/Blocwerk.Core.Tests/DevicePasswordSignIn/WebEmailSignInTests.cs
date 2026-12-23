@@ -143,7 +143,7 @@ public sealed class WebEmailSignInTests
         await using var services = new ServiceCollection().AddSingleton(Substitute.For<IAuthenticationService>()).BuildServiceProvider();
         var controller = new AccountController(
             null!, null!, null!, null!, h.DbContextFactory, null!, new PasswordLoginService(h.DbContextFactory, passwords), passwords,
-            lockout ?? new LoginLockoutService(h.DbContextFactory), new TotpService(protection), null!, null!, protection, null!)
+            lockout ?? new LoginLockoutService(h.DbContextFactory), new TotpService(protection), Substitute.For<IKioskContext>(), null!, protection, null!, null!)
         {
             Url = url,
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = services } },

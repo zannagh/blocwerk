@@ -345,6 +345,7 @@ public static class KioskRestrictions
 
         // Confirming (or removing) an Apple ID linked in the app: a way into the account that outlives the session.
         "Blocwerk.Web.Components.Pages.AppleConfirm",
+        "Blocwerk.Web.Components.Pages.SignInNotice",
 
         // The storage probe fills the device with up to 1.5 GB of test data and may crash the page: a
         // member's own-device diagnostic, not a tablet's. /storage-probe is under no allowed prefix either.

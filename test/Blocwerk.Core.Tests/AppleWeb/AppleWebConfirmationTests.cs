@@ -3,6 +3,8 @@
 
 using Blocwerk.Authentication.Apple;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.SecondFactor;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -78,6 +80,21 @@ public sealed class AppleWebConfirmationTests : IDisposable
         Assert.Equal("/walls", Assert.IsType<LocalRedirectResult>(result).Url);
         await bed.Authentication.Received(1).SignInAsync(
             Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<System.Security.Claims.ClaimsPrincipal>(), Arg.Any<AuthenticationProperties>());
+    }
+
+    /// <summary>What happened to two-factor is told whichever way the owner comes in.</summary>
+    [Fact]
+    public async Task ASignInWithApple_GoesByWayOfTheTwoFactorNotice()
+    {
+        var owner = await bed.Harness.Web.FindOrCreateUserAsync("001.new", null);
+        await using (var db = bed.Harness.Db.CreateDbContext())
+        {
+            await SecondFactorRows.NoteAsync(db, owner!.Id, SecondFactorEvent.SwitchedOff, DateTimeOffset.UtcNow);
+        }
+
+        var (result, _) = await bed.AppleCallbackAsync("001.new");
+
+        Assert.Equal("/account/sign-in-notice?returnUrl=%2Fwalls", Assert.IsType<LocalRedirectResult>(result).Url);
     }
 
     [Fact]

@@ -120,6 +120,9 @@ public partial class AccountDeletionService
         await db.AppleLinks.Where(l => l.UserId == userId).ExecuteDeleteAsync(ct);
         await db.PushSubscriptions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
         await db.DeviceLinkCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
+
+        // The user row stays as a tombstone, so no cascade ever takes them.
+        await db.RecoveryCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
         await db.ApnsDevices.Where(d => d.UserId == userId).ExecuteDeleteAsync(ct);
         await db.GpuRunners.Where(r => r.OwnerUserId == userId).ExecuteDeleteAsync(ct);
     }
@@ -304,6 +307,8 @@ public partial class AccountDeletionService
         user.TotpSecretProtected = null;
         user.TotpEnabled = false;
         user.TotpLastUsedStep = null;
+        user.SecondFactorEvent = null;
+        user.SecondFactorEventAt = null;
 
         user.FailedAuthCount = 0;
         user.LockoutUntil = null;

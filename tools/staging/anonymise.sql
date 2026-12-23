@@ -9,7 +9,8 @@
 --   Users              Email -> user-<id>@staging.invalid; LoginUsername too when it is an address;
 --                      Identifier "{name}__{subject}" of OAuth users -> staging__{subject} (the provider-name part goes, the subject suffix stays: it is the sign-in fallback for accounts without a UserIdentities row,
 --                      see LegacyIdentityResolver); display names
---                      that are addresses -> "User <id8>"; avatars removed; TOTP secret/flag/last step, failed-login
+--                      that are addresses -> "User <id8>"; avatars removed; TOTP secret/flag/last step and the last
+--                      second-factor event with its time, failed-login
 --                      count and lockout reset; PasswordHash -> NULL (no password sign-in on staging: sign in with GitHub,
 --                      Google, Microsoft or Apple only; no reset either, as reset mails would go to @staging.invalid).
 --                      Display names that are not addresses stay. The ghost user (system:*) is left alone, as are local__* identifiers.
@@ -28,6 +29,7 @@
 --   TopLoggerConnections    deleted: encrypted TopLogger access and refresh tokens.
 --   Walls              ShareToken, JoinToken -> NULL: the links grant read access and membership; ChangeJournalEntries of
 --                      walls lose them too.
+--   RecoveryCodes      deleted: hashes of the codes that sign in without the authenticator.
 --   DeviceLinkCodes    deleted: one-time codes an app exchanges for a personal API key.
 --   WallVisitLinks     deleted: visitor links and 3D view links; token hashes and the redemption ids their cookies carry.
 --   GymInvitations     deleted: open invitations to help run a gym; token hashes and who invited.
@@ -49,7 +51,7 @@
 --   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again), and TimeZoneId (hints at where somebody is).
 -- KEPT: OAuth identities, Apple links, walls, panels, photos (bytea), holds, boulders, projects, ticks/attempts, ratings
 -- (effort and session ratings the user chose in Blocwerk included), comments, users, memberships, roles, iPhone scan rows (WallScans) and device write receipts (DeviceWriteReceipts: replay
--- ids and row ids only). The schema has no outbound webhook or notification target tables, nor recovery codes, security
+-- ids and row ids only). The schema has no outbound webhook or notification target tables, nor security
 -- stamps or stored account-link intents (those are cookies). A new table or text/binary column must be handled here or
 -- listed in kept-columns.txt (StagingColumnCoverageTests fails otherwise).
 
@@ -69,6 +71,8 @@ SET "Email"           = CASE WHEN "Email" IS NULL THEN NULL ELSE 'user-' || "Id"
     "TotpSecretProtected" = NULL,
     "TotpEnabled"         = FALSE,
     "TotpLastUsedStep"    = NULL,
+    "SecondFactorEvent"   = NULL,
+    "SecondFactorEventAt" = NULL,
     "FailedAuthCount"     = 0,
     "LockoutUntil"        = NULL,
     "HealthSyncSince"     = NULL,
@@ -105,6 +109,7 @@ DELETE FROM "TrainingBundles";
 DELETE FROM "TrainingProjects";
 DELETE FROM "TrainingExports";
 DELETE FROM "TrainingSplits";
+DELETE FROM "RecoveryCodes";
 DELETE FROM "DeviceLinkCodes";
 DELETE FROM "WallVisitLinks";
 DELETE FROM "GymInvitations";
@@ -144,6 +149,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GpuRunnerFailures', count(*) FROM "GpuRunnerFailures"
     UNION ALL SELECT 'GpuRunners', count(*) FROM "GpuRunners"
     UNION ALL SELECT 'RunnerWakeStates', count(*) FROM "RunnerWakeStates"
+    UNION ALL SELECT 'RecoveryCodes', count(*) FROM "RecoveryCodes"
     UNION ALL SELECT 'DeviceLinkCodes', count(*) FROM "DeviceLinkCodes"
     UNION ALL SELECT 'WallVisitLinks', count(*) FROM "WallVisitLinks"
     UNION ALL SELECT 'GymInvitations', count(*) FROM "GymInvitations"
@@ -165,6 +171,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'Walls with JoinToken', count(*) FROM "Walls" WHERE "JoinToken" IS NOT NULL
     UNION ALL SELECT 'WallMembers with kiosk PIN', count(*) FROM "WallMembers" WHERE "KioskPinHash" IS NOT NULL
     UNION ALL SELECT 'Users with TOTP', count(*) FROM "Users" WHERE "TotpEnabled" OR "TotpSecretProtected" IS NOT NULL
+    UNION ALL SELECT 'Users with a second-factor event', count(*) FROM "Users" WHERE "SecondFactorEvent" IS NOT NULL OR "SecondFactorEventAt" IS NOT NULL
     UNION ALL SELECT 'Users with a real e-mail', count(*) FROM "Users" WHERE "Email" IS NOT NULL AND "Email" NOT LIKE '%@staging.invalid'
 ) t ORDER BY t.name;
 
