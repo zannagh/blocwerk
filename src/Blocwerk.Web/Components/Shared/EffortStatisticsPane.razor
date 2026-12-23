@@ -36,7 +36,9 @@ else if (found is { Activities: > 0 } s && s.Rated + s.HealthRatingsLeftOut > 0)
                 }
                 else
                 {
-                    <button type="button" class="btn-secondary" disabled="@saving" @onclick="CountAsync">Yes, count them</button>
+                    <UntilLive>
+                        <button type="button" class="btn-secondary" disabled="@saving" @onclick="CountAsync">Yes, count them</button>
+                    </UntilLive>
                 }
                 @if (saveFailed)
                 {

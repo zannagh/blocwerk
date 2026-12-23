@@ -22,7 +22,9 @@
                     Its ratings count in your effort statistics since <LocalTime Value="@counted" Format="LocalTimeFormat.Date" />.
                 </p>
                 <div class="profile-links">
-                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="StopCountingAsync">Don't count its ratings</button>
+                    <UntilLive>
+                        <button type="button" class="btn-secondary" disabled="@busy" @onclick="StopCountingAsync">Don't count its ratings</button>
+                    </UntilLive>
                 </div>
             }
             <p class="member-since">
