@@ -2643,8 +2643,6 @@ html.bw-compact {
 }
 .apidocs-note { font-size: 0.74rem; color: var(--text-secondary); line-height: 1.5; margin: 8px 0 0; font-style: italic; }
 
-.profile-links { text-align: center; margin-top: 12px; margin-bottom: 24px; font-size: 0.85rem; }
-
 /* ========== Wall details page (temperature, gallery, wall API keys) ========== */
 
 .wall-panel-head {
@@ -3639,14 +3637,19 @@ a.wall-update-link, a.wall-inventory-link {
 .profile-collapsible[open] > summary::before { transform: rotate(90deg); }
 .profile-collapsible[open] > summary { padding-bottom: 8px; }
 
-/* API keys link styled to match the app's secondary buttons instead of a bare underlined link.
-   Wraps as a row so the moved-off-the-tab-bar entries (Tools, Administration) sit side by side. */
-.profile-links { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Every card of the profile ends alike: below its last thing there is the card's 16px and nothing more. */
+.profile-collapsible[open] { padding-bottom: 16px; }
+.profile-collapsible > :last-child, .profile-section-card > :last-child { margin-bottom: 0; }
+
+/* The buttons at the end of a card, side by side where there is room. A link and a real button look the same. */
+.profile-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; font-size: 0.85rem; }
 .profile-links-even > * { flex: 1 1 220px; }
-.profile-links a.btn-secondary {
+:is(.profile-links, .profile-links > .until-live) > :is(.btn-primary, .btn-secondary) {
     display: inline-block; width: auto; margin-bottom: 0;
     padding: 10px 16px; font-size: 0.95rem; text-decoration: none;
 }
+/* A question in place of the button (ConfirmAction) keeps its own two buttons, alike and full width. */
+.profile-section-card .profile-links .confirm-action { margin: 0; }
 
 /* ============================================================================
    Kiosk mode (Phase 3 UI)
