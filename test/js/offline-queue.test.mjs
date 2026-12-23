@@ -80,6 +80,7 @@ test('an action queued while a flush is running is sent by a second pass, not le
     await settle();
     const release = holdNextRead();
     const running = queue.flush();
+    await settle(); // The flush has asked for the entries by now, and its answer is held.
 
     await queue.enqueue('comment', { boulderId: 'b', text: 'right after load' });
     release();
