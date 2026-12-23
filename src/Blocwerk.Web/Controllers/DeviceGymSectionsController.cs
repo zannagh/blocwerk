@@ -27,11 +27,12 @@ public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulde
     public const string NotFoundMessage = "Section not found.";
 
     /// <summary>The gym's open sections, by name; none is an empty list.</summary>
+    /// <remarks>An app admin is shown a hidden gym, but reads its sections only with a role there: a 404 for them too, not a gym without sections.</remarks>
     [HttpGet]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> List(Guid gymId, CancellationToken ct) =>
         GymAnswers.RunAsync(
-            async () => await gyms.GetAsync(gymId, ct) is null
+            async () => await gyms.GetAsync(gymId, ct) is not { } gym || gym is { IsHidden: true, MyRole: null }
                 ? DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, GymService.NotFoundMessage)
                 : Ok((await boulders.SectionsAsync(gymId, ct)).Select(DeviceGymSection.From)),
             GymAnswers.AccountRefused);

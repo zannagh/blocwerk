@@ -120,9 +120,11 @@ public sealed class DeviceGymSectionsControllerTests
         var w = await SectionKit.WorldAsync(h);
         await GymKit.HideAsync(h, w.GymId);
 
-        var climber = As(h, await GymKit.AccountAsync(h, "climber"));
-        Refused(await climber.List(w.GymId, default), GymService.NotFoundMessage);
-        Refused(await climber.Boulders(w.GymId, w.SectionId), DeviceGymSectionsController.NotFoundMessage);
+        foreach (var who in new[] { await GymKit.AccountAsync(h, "climber"), await GymKit.AccountAsync(h, "root", appAdmin: true) })
+        {
+            Refused(await As(h, who).List(w.GymId, default), GymService.NotFoundMessage);
+            Refused(await As(h, who).Boulders(w.GymId, w.SectionId), DeviceGymSectionsController.NotFoundMessage);
+        }
 
         Assert.Single(Ok<IEnumerable<DeviceGymSection>>(await As(h, w.Moderator).List(w.GymId, default)));
         Assert.Single(Ok<DeviceSectionBoulders>(await As(h, w.Moderator).Boulders(w.GymId, w.SectionId)).Boulders);

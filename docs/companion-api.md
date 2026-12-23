@@ -701,8 +701,9 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 - `holdColor` is a key of the hold palette or `several` for a boulder of more than one colour; `grade` is a Font grade, shown in the profile's scale. Both can be null.
 - `myBest` is the caller's own best result there, `Attempt`, `Send` or `Flash`, or null. The routes name nobody: not who added a boulder and not who climbed it.
 - A boulder that was taken down is answered (`isTakenDown` true) only to the gym's people and to whoever added it.
+- Neither list has a limit today. A later server may answer only the newest boulders of an archive.
 - A closed section is not in the list, but its boulders are still read by its id (`isClosed` true).
-- 404 for a gym that does not exist or is hidden, and for a section that does not exist or is in another gym. A server older than these routes answers 404 too: for a gym that `GET /api/v1/gyms/{g}` knows, that means it has no such route.
+- 404 for a gym that does not exist or is hidden (also for an app admin without a role there), and for a section that does not exist or is in another gym. A server older than these routes answers 404 too: for a gym that `GET /api/v1/gyms/{g}` knows, that means it has no such route.
 
 ### Logging by grade
 

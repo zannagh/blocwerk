@@ -8417,6 +8417,7 @@
     },
     "/api/v1/gyms/{gymId}/sections": {
       "get": {
+        "description": "An app admin is shown a hidden gym, but reads its sections only with a role there: a 404 for them too, not a gym without sections.",
         "parameters": [
           {
             "in": "path",
