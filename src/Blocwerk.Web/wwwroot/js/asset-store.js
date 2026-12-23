@@ -21,6 +21,9 @@ window.bwAssetStore = (function () {
 
     const PROTO = 1;
     const SW_INFO_TIMEOUT_MS = 1500;
+    // For work in the background (the fill, the precache): the browser ends an idle worker after about 30 s, and on a slow
+    // device its next start takes longer than the time above. The same as sw-guard.js's PING_MS.
+    const PATIENT_MS = 4000;
     // Above the worker's own partition lookup timeout (2.5 s), so a slow server still answers in time.
     const REFRESH_TIMEOUT_MS = 3000;
     const VERIFY_WAIT_MS = 3000;
@@ -187,5 +190,5 @@ window.bwAssetStore = (function () {
         }
     }
 
-    return { PROTO, SW_INFO_TIMEOUT_MS, VERIFY_WAIT_MS, askWorker, probeWorker, routes, refreshWorkerPartition, record, verify, reconcile, loadSummary };
+    return { PROTO, SW_INFO_TIMEOUT_MS, PATIENT_MS, VERIFY_WAIT_MS, askWorker, probeWorker, routes, refreshWorkerPartition, record, verify, reconcile, loadSummary };
 })();

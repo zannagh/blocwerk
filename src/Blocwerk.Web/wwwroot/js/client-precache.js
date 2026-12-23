@@ -124,7 +124,7 @@ window.bwClientPrecache = (function (win) {
         if (!(await hasOfflineWalls(cache))) {
             return 'skipped';
         }
-        const info = await store.askWorker(win);
+        const info = await store.askWorker(win, 'sw-info', 'sw-info', store.PATIENT_MS);
         if (!info) {
             suspect();
         }

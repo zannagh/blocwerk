@@ -10,7 +10,7 @@
  * connection came back after a loss (here: the crash always cuts it, and so does every deploy). Then the guard asks, and
  *   - the worker answers: the page takes "do you cache?" from that answer. Where the guard itself had met silence before, or
  *     once per page for the start's and the precache's own question, it also fills at once and the precache runs once more
- *     (`bw:worker-answers`). Not otherwise: the guard waits 4 s and the asset cache 1.5 s, so a worker that needs 2 s is
+ *     (`bw:worker-answers`). Not otherwise: the guard waits 4 s, twice, and the page's start 1.5 s, so a worker that needs 2 s is
  *     silent for the one and there for the other, and would be asked without end. The asking ends until the next sign;
  *   - it does not: ask again after PAUSES_MS, and at once when the page is visible or the device online again. The guard
  *     reloads under its own rules, and here only while nobody uses the page (unused(), below).

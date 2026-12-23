@@ -120,7 +120,7 @@ window.bwAssetCache = (function (win) {
 
     async function fillOnce() {
         // A worker serving another identity's label would store nothing for this page: wait, backing off.
-        const info = await Store().askWorker(win);
+        const info = await Store().askWorker(win, 'sw-info', 'sw-info', Store().PATIENT_MS);
         if (!info) {
             return 'unsure'; // nobody would store what this run downloads
         }

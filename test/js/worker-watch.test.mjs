@@ -184,18 +184,53 @@ test('a worker that answers but never confirms does not get the page to download
     assert.equal(page.cache.state().gaveUp, true);
 });
 
-test('a worker that always needs 2 s: 5 unsure runs, then the page gives up, and nobody asks any more', async () => {
-    const page = await open();
-    page.worker.slowMs = 2000;
+// Everything is missing again, and the wall changed: a fill begins.
+function refill(page) {
+    const before = page.assetFetches().length;
     page.cache.state().env.ledger.assetsOf = async () => [];
     page.cache.manifestChanged(W1);
+    return () => page.assetFetches().length - before;
+}
+
+test('a slow worker gets its fill: one that always needs 2 s, and one that has to start after a rest', async () => {
+    for (const always of [true, false]) {
+        const page = await open();
+        const controller = page.win.navigator.serviceWorker.controller;
+        const plain = controller.postMessage;
+        let asked = 0;
+        controller.postMessage = (message, ports) => {
+            page.worker.slowMs = always || asked === 0 ? 2000 : 0;
+            asked++;
+            plain(message, ports);
+        };
+        const downloads = refill(page);
+        for (let i = 0; i < 5; i++) { await page.settle(); }
+        assert.ok(downloads() > 0, `always: ${always}`);
+        assert.equal(page.cache.state().unsureRuns || 0, 0);
+        assert.equal(watch(page).state().suspected, false);
+    }
+});
+
+test('a page whose worker always needs 2 s fills from its start', async () => {
+    const page = await open({ slowMs: 2000 });
+    for (let i = 0; i < 5; i++) { await page.settle(); }
+    assert.ok(page.assetFetches().length > 0);
+    assert.equal(page.cache.state().capable, true);
+});
+
+test('a worker that misses the fill\'s question and answers the guard\'s second: 5 unsure runs, then the page gives up, and nobody asks any more', async () => {
+    const page = await open();
+    page.worker.silentFor = 2;
+    const downloads = refill(page);
     for (let run = 1; run <= 5; run++) {
         for (let i = 0; i < 4; i++) { await page.settle(); }
         assert.equal(page.cache.state().unsureRuns, run);
         const retry = page.cache.state().retry;
-        if (run < 5) { retry.done = true; retry.fn(); }
+        assert.equal(watch(page).state().suspected, false, 'the guard got its answer');
+        if (run < 5) { page.worker.silentFor = 2; retry.done = true; retry.fn(); }
     }
     assert.equal(page.cache.state().gaveUp, true);
+    assert.equal(downloads(), 0);
     assert.ok(!page.events.includes('bw:worker-answers'));
     const before = asks(page);
     for (let i = 0; i < 8; i++) { await page.settle(); }

@@ -96,6 +96,16 @@ test('an old worker (no client field) or none is left alone; a complete one is n
     assert.deepEqual(done.asked, ['sw-info']);
 });
 
+test('the precache waits as long as the guard for a worker that has to start first', async () => {
+    const page = precachePage();
+    const ask = page.win.bwAssetStore.askWorker;
+    page.win.bwAssetStore.PATIENT_MS = 4000;
+    page.win.bwAssetStore.askWorker = (w, type = 'sw-info', reply = type, ms = 0, ...rest) => (type === 'sw-info' && !(ms >= 4000) ? Promise.resolve(null) : ask(w, type, reply, ms, ...rest));
+    assert.equal(await page.run(), 'complete');
+    assert.match(js('sw-guard.js'), /PING_MS = 4000;/);
+    assert.match(js('asset-store.js'), /PATIENT_MS = 4000;/);
+});
+
 test('a silent worker is reported, and the precache runs once more when it answers', async () => {
     const said = [];
     let info = null;
