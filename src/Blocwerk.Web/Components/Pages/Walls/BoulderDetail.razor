@@ -275,6 +275,10 @@ else
                 @HistoricHoldsMissing were set on holds that aren't on these photos.
             </p>
         }
+        @if (ThenPhotoRemoved)
+        {
+            <p class="boulder-outdated-note" role="status">The photo from then was removed. The holds are where they were.</p>
+        }
         <div class="boulder-view-slot" style="@PhotoShapeStyle">
         @if (_show3D && !_showHistoric)
         {

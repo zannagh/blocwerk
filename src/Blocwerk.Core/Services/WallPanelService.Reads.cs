@@ -107,7 +107,7 @@ public partial class WallPanelService
         var panels = await db.WallPanels
             .AsNoTracking()
             .Where(p => p.WallId == wallId && p.Photo != null && p.Generation <= generation)
-            .Select(p => new { p.Id, p.Col, p.Row, p.Generation, p.PhotoRevision, p.PhotoSha256 })
+            .Select(p => new { p.Id, p.Col, p.Row, p.Generation, p.PhotoRevision, p.PhotoSha256, p.PhotoRemovedAt })
             .ToListAsync(ct);
 
         return panels
@@ -118,7 +118,8 @@ public partial class WallPanelService
             .Select(g => g.OrderByDescending(p => p.Generation).ThenBy(p => p.Id).First())
             .OrderBy(p => p.Row).ThenBy(p => p.Col)
             .Select(p => new WallPanelInfo(
-                p.Id, p.Col, p.Row, true, false, p.Generation, p.Generation < currentGeneration, p.PhotoRevision, ContentHash.ToHex(p.PhotoSha256)))
+                p.Id, p.Col, p.Row, true, false, p.Generation, p.Generation < currentGeneration, p.PhotoRevision, ContentHash.ToHex(p.PhotoSha256))
+            { PhotoRemoved = p.PhotoRemovedAt is not null })
             .ToList();
     }
 

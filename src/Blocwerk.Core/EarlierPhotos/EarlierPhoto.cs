@@ -13,4 +13,14 @@ namespace Blocwerk.Core.EarlierPhotos;
 /// <param name="RemovedAt">When the photo was removed; null while it is still there.</param>
 /// <param name="IsTodays">Whether the same picture is on the wall today, so that it cannot be removed.</param>
 public sealed record EarlierPhoto(
-    EarlierPhotoKind Kind, Guid Id, string Position, int Generation, DateTimeOffset At, string? Sha, DateTimeOffset? RemovedAt, bool IsTodays);
+    EarlierPhotoKind Kind, Guid Id, string Position, int Generation, DateTimeOffset At, string? Sha, DateTimeOffset? RemovedAt, bool IsTodays)
+{
+    /// <summary>Gets when the wall stopped showing it.</summary>
+    public DateTimeOffset Until { get; init; } = At;
+
+    /// <summary>Gets the name of who removed it; null while it is still there.</summary>
+    public string? RemovedBy { get; init; }
+
+    /// <summary>Gets the last moment the wall's latest update can be undone, when removing this photo ends that; else null.</summary>
+    public DateTimeOffset? EndsUndoOf { get; init; }
+}

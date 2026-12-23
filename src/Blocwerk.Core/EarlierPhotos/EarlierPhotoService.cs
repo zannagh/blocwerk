@@ -37,11 +37,14 @@ public sealed class EarlierPhotoService(
         await using var db = await OpenAsync(wallId, ct);
         var rows = await WallPhotoRows.LoadAsync(db, wallId, ct);
         bool Todays(string sha, DateTimeOffset? removedAt) => removedAt is null && rows.SamePicture(sha).Overlaps(rows.Todays);
+        var facts = await EarlierPhotoFacts.LoadAsync(db, wallId, rows, ct);
         var onPanels = rows.Panels.Select(p => p.Sha).ToHashSet(StringComparer.Ordinal);
-        var panels = rows.Panels.Where(p => !rows.LiveIds.Contains(p.Id)).Select(p => new EarlierPhoto(
-            EarlierPhotoKind.Panel, p.Id, PanelPositionName.Describe(p.Col, p.Row), p.Generation, p.At, p.Sha, p.RemovedAt, Todays(p.Sha, p.RemovedAt)));
-        var resets = rows.Resets.Where(r => !onPanels.Contains(r.Sha)).Select(r => new EarlierPhoto(
-            EarlierPhotoKind.Reset, r.Id, PanelPositionName.Describe(0, 0), r.Generation, r.At, r.Sha, r.RemovedAt, Todays(r.Sha, r.RemovedAt)));
+        var panels = rows.Panels.Where(p => !rows.LiveIds.Contains(p.Id)).Select(p => facts.Complete(
+            new EarlierPhoto(EarlierPhotoKind.Panel, p.Id, PanelPositionName.Describe(p.Col, p.Row), p.Generation, p.At, p.Sha, p.RemovedAt, Todays(p.Sha, p.RemovedAt)),
+            facts.UntilOf(p)));
+        var resets = rows.Resets.Where(r => !onPanels.Contains(r.Sha)).Select(r => facts.Complete(
+            new EarlierPhoto(EarlierPhotoKind.Reset, r.Id, PanelPositionName.Describe(0, 0), r.Generation, r.At, r.Sha, r.RemovedAt, Todays(r.Sha, r.RemovedAt)),
+            r.At));
         return panels.Concat(resets)
             .OrderByDescending(p => p.Generation).ThenBy(p => p.Position, StringComparer.Ordinal).ThenBy(p => p.Id)
             .ToList();

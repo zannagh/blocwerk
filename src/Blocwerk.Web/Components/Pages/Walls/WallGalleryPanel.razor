@@ -38,6 +38,11 @@
         <button type="button" class="pager-btn wall-gallery-more" @onclick="LoadMore">Load more</button>
     }
 
+    @if (earlierRemoved is not null)
+    {
+        <EarlierPhotoRemovedNote Removal="earlierRemoved" />
+    }
+
     @if (error != null)
     {
         <div class="error-msg">@error</div>
@@ -76,6 +81,10 @@
                                  OnReported="HideReportedAsync" />
                 </span>
             }
+            @if (Removable(selected) is { } earlier)
+            {
+                <button type="button" class="apikey-btn" @onclick="() => askedEarlier = earlier">Remove</button>
+            }
             @if (CanDelete(selected))
             {
                 @if (confirmingDelete)
@@ -93,6 +102,11 @@
             }
         </div>
     </div>
+}
+
+@if (askedEarlier is { } open)
+{
+    <EarlierPhotoDialog WallId="WallId" Photo="open" OnClose="() => askedEarlier = null" OnRemoved="EarlierRemovedAsync" />
 }
 
 @code {
@@ -159,11 +173,13 @@
         }
     }
 
-    private void Open(int index)
+    private async Task Open(int index)
     {
         selectedIndex = index;
+        earlierRemoved = null;
         confirmingDelete = false;
         focusPending = true;
+        await ReadEarlierAsync();
     }
 
     private Task Close()

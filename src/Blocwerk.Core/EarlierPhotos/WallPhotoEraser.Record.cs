@@ -26,6 +26,7 @@ internal sealed partial class WallPhotoEraser
         {
             WallId = wallId,
             PhotoSha256 = ContentHash.FromHex(s)!,
+            RemovedAt = At,
             RemovedByUserId = db.CurrentUserId,
         }));
         var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.CurrentGeneration).FirstAsync(ct);

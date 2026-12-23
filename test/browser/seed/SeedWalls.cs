@@ -37,6 +37,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>scanReview</b>: a new wall whose 3D model nobody confirmed and whose update waits in the review (<see cref="SeedScanLine.AddScanInReview"/>).</item>
 /// <item><b>updateReview</b>: an ordinary update with old and new photos that waits in the review (<see cref="SeedUpdateReview"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
+/// <item><b>earlier</b>: Enya's wall, the same, for removing its earlier photo.</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
@@ -143,6 +144,9 @@ internal sealed class SeedWalls
         (uma.LoginUsername, uma.PasswordHash) = ("uma", new PasswordService().Hash(SeedSignIn.PasswordToChange));
         var undo = AddWall("Undo", uma, panels: 1, seed: 130);
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
+        var enya = AddUser("enya@browser.test", "Enya");
+        var earlier = AddWall("Earlier photos", enya, panels: 1, seed: 135);
+        SeedUndo.Add(db, earlier.Wall, db.WallPanels.Local.Single(p => p.WallId == earlier.Wall.Id), enya.Id);
         var lou = AddUser("lou@browser.test", "Lou");
         var look = AddWall("Look", lou, panels: 1, seed: 140);
         SeedLookOver.Add(db, look.Wall, db.WallPanels.Local.Single(p => p.WallId == look.Wall.Id), lou.Id);
@@ -224,6 +228,7 @@ internal sealed class SeedWalls
                 ["ola"] = new(ola.Id, ola.DisplayName),
                 ["theo"] = new(theo.Id, theo.DisplayName),
                 ["uma"] = new(uma.Id, uma.DisplayName),
+                ["enya"] = new(enya.Id, enya.DisplayName),
                 ["lou"] = new(lou.Id, lou.DisplayName),
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
@@ -254,6 +259,7 @@ internal sealed class SeedWalls
                 ["model"] = new(model.Wall.Id, model.Shas, null, null, null, null),
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
+                ["earlier"] = new(earlier.Wall.Id, earlier.Shas, null, null, null, null),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
                 ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null, circuit),
                 ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
