@@ -151,7 +151,7 @@ window.bwStageModel = (function () {
         }
 
         return {
-            // For the press-and-hold lens, which reads the photo's screen box itself (viewport-gestures.js).
+            // For the press-and-hold lens, which reads the photo's screen box itself (photo-lens.js).
             quarterTurned: function () {
                 return getRotation() === 90;
             },
