@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -66,35 +67,7 @@ public sealed partial class PushNotificationService : IPushNotificationService
         var existing = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == endpoint);
         if (existing is null)
         {
-            db.PushSubscriptions.Add(new PushSubscription
-            {
-                UserId = userId,
-                Endpoint = endpoint,
-                P256dh = p256dh,
-                Auth = auth,
-                UserAgent = userAgent,
-                CreatedAtUtc = now,
-                LastSeenUtc = now,
-            });
-
-            try
-            {
-                await db.SaveChangesAsync();
-            }
-            catch (DbUpdateException)
-            {
-                // Upsert race: a concurrent save of the same NEW endpoint won the unique index first.
-                // Reload the now-existing row and apply this save as an update instead of surfacing
-                // the exception into the caller's circuit.
-                db.ChangeTracker.Clear();
-                var raced = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == endpoint);
-                if (raced is not null)
-                {
-                    ApplyUpdate(raced, userId, p256dh, auth, userAgent, now);
-                    await db.SaveChangesAsync();
-                }
-            }
-
+            await SaveNewAsync(db, userId, endpoint, p256dh, auth, userAgent, now);
             return;
         }
 
@@ -110,6 +83,24 @@ public sealed partial class PushNotificationService : IPushNotificationService
 
         ApplyUpdate(existing, userId, p256dh, auth, userAgent, now);
         await db.SaveChangesAsync();
+    }
+
+    // Two saves of the same NEW endpoint take turns: the second finds the first one's row and updates it, instead of being
+    // refused by the unique index.
+    private static async Task SaveNewAsync(
+        BlocwerkDbContext db, Guid userId, string endpoint, string p256dh, string auth, string? userAgent, DateTime now)
+    {
+        await using var held = await LimitLock.HoldNameAsync(db, $"push-address:{endpoint}");
+        var row = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == endpoint);
+        if (row is null)
+        {
+            row = new PushSubscription { Endpoint = endpoint, P256dh = p256dh, Auth = auth, CreatedAtUtc = now };
+            db.PushSubscriptions.Add(row);
+        }
+
+        ApplyUpdate(row, userId, p256dh, auth, userAgent, now);
+        await db.SaveChangesAsync();
+        await held.CommitAsync();
     }
 
     // Upsert-by-endpoint deliberately REASSIGNS ownership to the saving user. This is correct for a
