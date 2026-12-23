@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Capture.ScanImport;
 
@@ -27,7 +28,7 @@ public static class ScanPlyHeader
     /// <summary>Checks the file and returns its number of points.</summary>
     /// <param name="path">The PLY file.</param>
     /// <returns>How many points it holds.</returns>
-    /// <exception cref="InvalidOperationException">It is not such a file, or not whole.</exception>
+    /// <exception cref="UserFacingException">It is not such a file, or not whole.</exception>
     public static long Check(string path)
     {
         using var stream = File.OpenRead(path);
@@ -37,7 +38,7 @@ public static class ScanPlyHeader
     /// <summary>Checks an opened file (from its start) and returns its number of points.</summary>
     /// <param name="stream">The file, read from where it is; its length is the file's.</param>
     /// <returns>How many points it holds.</returns>
-    /// <exception cref="InvalidOperationException">It is not such a file, or not whole.</exception>
+    /// <exception cref="UserFacingException">It is not such a file, or not whole.</exception>
     public static long Check(Stream stream)
     {
         var (lines, headerBytes) = ReadHeader(stream);
@@ -114,7 +115,7 @@ public static class ScanPlyHeader
     {
         if (!ok)
         {
-            throw new InvalidOperationException($"The scan's point cloud cannot be used: {problem}.");
+            throw new UserFacingException($"The scan's point cloud cannot be used: {problem}.");
         }
     }
 }
