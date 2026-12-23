@@ -155,6 +155,8 @@ services:
       # is reachable only through its proxy.
       BLOCWERK__PUBLICWALLS__ENABLED: ${PUBLIC_WALLS_ENABLED:-false}
       BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY: ${PUBLIC_WALLS_ALLOW_UNTRUSTED_PROXY:-false}
+      # The new wall editor, until it is on for everybody: wall ids with commas between, or "all". Empty = today's editor.
+      BLOCWERK__NEWEDITORWALLS: ${NEW_EDITOR_WALLS:-}
       # Re-detect in the wall editor (proposals to accept or keep). OFF unless .env says otherwise.
       HOLDDETECTION__REDETECT__ENABLED: ${REDETECT_ENABLED:-false}
       # Hold recognition: queue (here the default: the recognition service below serves it) | queue+fallback (the app
