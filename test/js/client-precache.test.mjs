@@ -96,6 +96,22 @@ test('an old worker (no client field) or none is left alone; a complete one is n
     assert.deepEqual(done.asked, ['sw-info']);
 });
 
+test('a silent worker is reported, and the precache runs once more when it answers', async () => {
+    const said = [];
+    let info = null;
+    const page = precachePage();
+    page.win.bwWorkerWatch = { suspect: (reason, silent) => said.push([reason, silent]) };
+    const ask = page.win.bwAssetStore.askWorker;
+    page.win.bwAssetStore.askWorker = (w, type = 'sw-info', ...rest) => (type === 'sw-info' ? Promise.resolve(info) : ask(w, type, ...rest));
+    assert.equal(await page.run(), 'unsupported');
+    assert.deepEqual(said, [['precache', true]]);
+    info = { proto: 1, type: 'sw-info', client: null };
+    page.win.listeners['bw:worker-answers']();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(await page.win.bwClientPrecache.done, 'complete');
+    assert.equal(said.length, 1);
+});
+
 test('a failed attempt is not retried for 10 minutes, then is', async () => {
     const storage = new Map();
     assert.equal(await precachePage({ storage, answer: { complete: false, version: null } }).run(), 'failed');

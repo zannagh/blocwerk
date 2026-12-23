@@ -1,0 +1,244 @@
+// A page whose worker goes silent in the middle of its life (item 84): worker-watch.js with the real guard and the real
+// asset cache. A slow worker is asked again and the page fills; a lost one makes the page reload while nobody uses it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { KIOSK } from './fixtures/page-sandbox.mjs';
+import { W1, W2, memberPage } from './fixtures/asset-pages.mjs';
+
+const EVER = 1e9;
+const MINUTE = 60 * 1000;
+const asks = page => page.posted.filter(m => m.type === 'sw-info').length;
+const watch = page => page.win.bwWorkerWatch;
+const unusedFor = (page, ms) => { watch(page).state().usedAt = Date.now() - ms; };
+const pauses = page => page.timers.filter(t => !t.done && watch(page).PAUSES_MS.includes(t.ms)).map(t => t.ms);
+
+async function open(more = {}) {
+    const page = memberPage({ user: 'alice', watch: true, ...more });
+    page.win.routes['/alive'] = () => new Response('{}', { status: more.serverDown ? 503 : 200 });
+    const connection = { say: () => undefined };
+    page.win.blocwerkConnection = { subscribe: fn => { connection.say = fn; fn('connected'); } };
+    page.win.document.documentElement = { setAttribute: () => undefined };
+    watch(page).boot();
+    await page.boot();
+    page.dropped = async () => { connection.say('reconnecting'); connection.say('connected'); await page.settle(); await page.settle(); };
+    page.next = async () => { const t = page.timers.find(x => !x.done && watch(page).PAUSES_MS.includes(x.ms) && x === watch(page).state().timer); t.done = true; t.fn(); await page.settle(); await page.settle(); };
+    return page;
+}
+
+// Open and healthy, then the worker is gone, nobody has touched the page for `quiet`, and the connection comes back.
+async function lost(more = {}, quiet = 3 * MINUTE) {
+    const page = await open(more);
+    page.worker.silentFor = EVER;
+    unusedFor(page, quiet);
+    if (more.before) { await more.before(page); }
+    await page.dropped();
+    return page;
+}
+
+test('a worker that misses the first question is asked again: the page fills, and the asking ends', async () => {
+    const page = await open({ swSilentFor: 1 });
+    await page.settle();
+    assert.equal(page.cache.state().capable, true);
+    assert.ok(page.assetFetches().length > 0, 'the fill ran');
+    assert.ok(page.events.includes('bw:worker-answers'), 'the precache hears of it');
+    assert.equal(watch(page).state().suspected, false);
+    assert.equal(watch(page).state().timer, null);
+    assert.equal(page.reloads.length, 0);
+});
+
+test('a healthy page asks as often as without the watch, and once more for each connection that came back', async () => {
+    const without = memberPage({ user: 'alice' });
+    await without.boot();
+    const page = await open();
+    assert.equal(asks(page), asks(without));
+    const filled = page.assetFetches().length;
+    await page.dropped();
+    assert.equal(asks(page), asks(without) + 1);
+    assert.equal(page.assetFetches().length, filled, 'and nothing is filled again');
+    assert.ok(!page.events.includes('bw:worker-answers'));
+});
+
+test('a lost worker: the page reloads once nobody has used it for 2 minutes', async () => {
+    assert.equal((await lost()).reloads.length, 1);
+    const page = await lost({}, MINUTE);
+    assert.equal(page.reloads.length, 0, 'touched a minute ago');
+    assert.deepEqual(pauses(page), [30000]);
+    unusedFor(page, 3 * MINUTE);
+    await page.next();
+    assert.equal(page.reloads.length, 1);
+});
+
+test('while it may not reload it asks after 30 s, 1, 2, 4, 8, then every 15 minutes, one timer at a time', async () => {
+    const page = await lost({}, 0);
+    const seen = [];
+    for (let i = 0; i < 7; i++) {
+        const own = page.timers.filter(t => !t.done && t.fn.toString().includes('ask()'));
+        assert.equal(own.length, 1);
+        seen.push(own[0].ms / MINUTE);
+        watch(page).state().usedAt = Date.now();
+        await page.next();
+    }
+    assert.deepEqual(seen, [0.5, 1, 2, 4, 8, 15, 15]);
+    assert.equal(page.reloads.length, 0);
+});
+
+test('at most 3 reloads in a row without an answer, and an answer sets the count back', async () => {
+    const page = await lost({ before: p => p.session.set('bw-sw-guard-reloads', '3') });
+    assert.equal(page.reloads.length, 0);
+    page.worker.silentFor = 0;
+    await page.next();
+    assert.equal(page.session.get('bw-sw-guard-reloads'), '0');
+    const second = await lost({ before: p => p.session.set('bw-sw-guard-reloads', '2') });
+    assert.equal(second.reloads.length, 1);
+    assert.equal(second.session.get('bw-sw-guard-reloads'), '3');
+});
+
+test('no reload during an upload, a video, a full-screen view, or after a picked file or typed text; it comes after', async () => {
+    const cases = {
+        upload: [p => { p.win.bwEditGuard = { isEditing: () => true }; }, p => { p.win.bwEditGuard = { isEditing: () => false }; }],
+        video: [p => { p.win.document.querySelectorAll = () => [{ paused: false, ended: false }]; }, p => { p.win.document.querySelectorAll = () => [{ paused: true, ended: false }]; }],
+        'full screen': [p => { p.win.bwStage = { isOpen: () => true }; }, p => { p.win.bwStage = { isOpen: () => false }; }],
+        'a picked file': [p => { p.docEvent('change', { target: { type: 'file', value: 'C:\\fakepath\\wall.jpg' } }); unusedFor(p, 5 * MINUTE); }, p => { watch(p).state().keepUntil = Date.now() - 1; }],
+        'typed text': [p => { p.docEvent('input', { target: { type: 'text', value: 'a comment' } }); unusedFor(p, 5 * MINUTE); }, p => { watch(p).state().keepUntil = Date.now() - 1; }],
+    };
+    for (const [name, [begin, finish]] of Object.entries(cases)) {
+        const page = await lost({ before: begin });
+        assert.equal(page.reloads.length, 0, name);
+        finish(page);
+        await page.next();
+        assert.equal(page.reloads.length, 1, `${name}: over`);
+    }
+});
+
+test('somebody who touches the page while the server is asked keeps it', async () => {
+    const page = await open();
+    page.worker.silentFor = EVER;
+    unusedFor(page, 3 * MINUTE);
+    page.win.routes['/alive'] = () => { page.docEvent('pointerdown'); return new Response('{}'); };
+    await page.dropped();
+    assert.equal(page.reloads.length, 0);
+});
+
+test('a wall tablet: 10 minutes, half a minute when it rests, never while somebody is signed in', async () => {
+    const tablet = (more, quiet) => lost({ label: KIOSK, user: '', kioskKey: 'key-1', path: `/walls/${W2}`, ...more }, quiet);
+    assert.equal((await tablet({}, MINUTE)).reloads.length, 1, 'it rests');
+    assert.equal((await tablet({}, 10 * 1000)).reloads.length, 0, 'somebody just touched it');
+    const boulder = { path: `/walls/${W2}/boulders/${W1}` };
+    assert.equal((await tablet(boulder, 5 * MINUTE)).reloads.length, 0, 'a boulder is read from the wall');
+    assert.equal((await tablet(boulder, 11 * MINUTE)).reloads.length, 1);
+    const signedIn = { user: 'alice', before: p => { p.win.document.getElementById = id => (id === 'bw-kiosk-release' ? {} : null); } };
+    assert.equal((await tablet(signedIn, 25 * MINUTE)).reloads.length, 0, 'kiosk-idle.js releases them');
+});
+
+test('back in view after 10 s it asks at once, and does not reload under a finger', async () => {
+    const page = await lost({}, 0);
+    const before = asks(page);
+    unusedFor(page, 5 * MINUTE);
+    page.docEvent('visibilitychange');
+    await page.settle(); await page.settle();
+    assert.ok(asks(page) > before);
+    assert.equal(page.reloads.length, 0);
+});
+
+test('the guard\'s own check needs no unused page, also when it joins one of the watch\'s', async () => {
+    const page = await lost({}, 0);
+    const joined = page.win.bwSwGuard.check(() => false);
+    assert.equal(await page.win.bwSwGuard.check(), 'reloading');
+    assert.equal(await joined, 'reloading');
+    assert.equal(page.reloads.length, 1);
+});
+
+test('5 unsure runs, then the worker answers: the page fills again; not when it was locked in between', async () => {
+    for (const locked of [false, true]) {
+        const page = await lost({}, 0);
+        const s = page.cache.state();
+        s.gaveUp = true;
+        const before = page.assetFetches().length;
+        s.env.ledger.assetsOf = async () => []; // everything is missing again
+        if (locked) { s.stopped = true; s.active = 'none'; }
+        page.worker.silentFor = 0;
+        await page.next();
+        await page.cache.filled();
+        assert.equal(page.assetFetches().length > before, !locked, `locked: ${locked}`);
+        assert.equal(s.gaveUp, locked);
+        assert.equal(watch(page).state().timer, null);
+        assert.equal(page.reloads.length, 0);
+    }
+});
+
+test('a worker that answers but never confirms does not get the page to download again and again', async () => {
+    const page = await open();
+    page.cache.state().gaveUp = true;
+    watch(page).suspect('fill');
+    await page.settle(); await page.settle();
+    assert.equal(page.cache.state().gaveUp, true);
+});
+
+test('locked while the question is on its way: the answer is dropped, and no reload', async () => {
+    for (const silentFor of [0, EVER]) {
+        const page = await lost({}, 0);
+        unusedFor(page, 5 * MINUTE);
+        page.worker.silentFor = silentFor;
+        const s = page.cache.state();
+        s.capable = false;
+        const timer = watch(page).state().timer;
+        timer.done = true;
+        timer.fn();
+        s.stopped = true;
+        s.active = 'none';
+        await page.settle(); await page.settle();
+        assert.equal(s.capable, false);
+        assert.equal(page.reloads.length, 0);
+    }
+});
+
+test('a capable page whose worker is silent downloads nothing', async () => {
+    const page = await open({ swSilentFor: 0 });
+    page.worker.silentFor = EVER;
+    const before = page.assetFetches().length;
+    page.cache.state().env.ledger.assetsOf = async () => [];
+    await page.cache.manifestChanged(W1);
+    await page.settle(); await page.settle();
+    assert.equal(page.assetFetches().length, before);
+    assert.equal(watch(page).state().suspected, true);
+});
+
+test('no controller, no label, an unreachable server: left alone', async () => {
+    const none = await open({ swReply: null });
+    await none.dropped();
+    assert.equal(watch(none).state().suspected, false);
+    const out = await open({ label: 'none' });
+    out.worker.silentFor = EVER;
+    unusedFor(out, 5 * MINUTE);
+    await out.dropped();
+    assert.equal(out.reloads.length, 0);
+    assert.equal((await lost({ serverDown: true })).reloads.length, 0);
+});
+
+test('several signs at once: one question, one timer', async () => {
+    const page = await lost({}, 0);
+    const timers = () => page.timers.filter(t => !t.done && t.fn.toString().includes('ask()')).length;
+    const before = asks(page);
+    page.winEvent('online');
+    watch(page).suspect('fill');
+    watch(page).suspect('storage');
+    await page.settle(); await page.settle();
+    assert.equal(asks(page), before + 2, 'the guard asks twice in one check');
+    assert.equal(timers(), 1);
+});
+
+test('a page that gave up does not fill until the worker answers', async () => {
+    const page = await open();
+    page.cache.state().gaveUp = true;
+    page.cache.state().env.ledger.assetsOf = async () => [];
+    const before = page.assetFetches().length;
+    await page.cache.manifestChanged(W1);
+    await page.settle();
+    assert.equal(page.assetFetches().length, before);
+});
+
+test('storage that fails is a sign too', async () => {
+    const page = await open({ degraded: true });
+    assert.equal(watch(page).state().reason, 'storage');
+    assert.equal(watch(page).state().suspected, false, 'its worker answered');
+});

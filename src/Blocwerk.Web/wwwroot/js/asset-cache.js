@@ -12,6 +12,7 @@
  *   on `asset-cached` / `asset-refused` from the worker: the ledger records the asset / the fill learns of a refusal.
  *   a fill that stopped resumes: on visibilitychange (hidden), on `online` (a network failure), on a timer (another
  *          tab held the lock, or the worker was too slow to confirm).
+ *   a worker that stays silent is worker-watch.js's: it asks again, and reloads the page when the worker is gone.
  *   storage that failed is tried again, and the start with it (asset-retry.js).
  *
  * WALL DATA IS ALWAYS CACHED for the viewer's walls (no setting turns it off). 3D is cached only when the viewer opted
@@ -48,6 +49,7 @@ window.bwAssetCache = (function (win) {
     state.summaryLoaded = new Promise(resolve => { summaryResolve = resolve; });
 
     const now = () => Date.now();
+    const suspect = (reason, silent) => win.bwWorkerWatch && win.bwWorkerWatch.suspect(reason, silent);
     const kiosk = () => KIOSK_LABEL.test(state.active || '');
     const keep3d = () => kiosk() || !!(win.bwPrefs && typeof win.bwPrefs.getCache3d === 'function' && win.bwPrefs.getCache3d() === true);
     // A kiosk keeps the device's image plan (a tablet fills the gallery's 640 grid only); only its 3D ignores them.
@@ -118,7 +120,12 @@ window.bwAssetCache = (function (win) {
 
     async function fillOnce() {
         // A worker serving another identity's label would store nothing for this page: wait, backing off.
-        const served = await Store().workerPartition(win);
+        const info = await Store().askWorker(win);
+        state.unanswered = !info;
+        if (!info) {
+            return 'unsure'; // nobody would store what this run downloads
+        }
+        const served = info.partition; // an older worker answers without it
         if (served && REAL_LABEL.test(served) && served !== state.active) {
             // Have the worker look again; when its fresh label is this page's, fill now instead of after the backoff.
             const refreshed = await Store().refreshWorkerPartition(win);
@@ -145,7 +152,7 @@ window.bwAssetCache = (function (win) {
 
     // One fill at a time; a request during a run reruns once it ends (the plan is rebuilt from the ledger).
     function scheduleFill() {
-        if (!state.capable || !caching() || !state.runner || state.runner.streaming || state.stopped) {
+        if (!state.capable || !caching() || !state.runner || state.runner.streaming || state.stopped || state.gaveUp) {
             return Promise.resolve();
         }
         if (state.filling) {
@@ -164,6 +171,9 @@ window.bwAssetCache = (function (win) {
             } while (state.refill && result === 'done');
             state.filling = null;
             Fill().resumeAfter(win, result, scheduleFill, state);
+            if (result === 'unsure') {
+                suspect('fill', state.unanswered);
+            }
         })();
         return state.filling;
     }
@@ -232,8 +242,12 @@ window.bwAssetCache = (function (win) {
         const known = await dropStaleWalls(await state.env.ledger.wallsOf(state.active));
         await refreshAll([...new Set([state.openWallId, ...(state.summary ? state.summary.walls : []), ...known].filter(Boolean))]);
         await evict();
-        state.capable = await state.probe;
+        const probed = await state.probe;
+        state.capable = probed === true;
         state.runner = createRunner();
+        if (probed === null) {
+            suspect('start', true);
+        }
         // Not awaited: `ready` means "decided and reconciled", not "filled".
         scheduleFill();
     }
@@ -280,12 +294,23 @@ window.bwAssetCache = (function (win) {
         return state.started;
     }
 
+    // A worker that had been silent answers (worker-watch.js, which checked the lock). Never touches the label or the ledger.
+    function workerAnswers(info) {
+        state.capable = Store().routes(info);
+        state.gaveUp = false;
+        state.unsureRuns = 0;
+        win.clearTimeout(state.retry);
+        state.retry = null;
+        return scheduleFill();
+    }
+
     const whenStarted = fn => (state.started || Promise.resolve()).then(() => (caching() ? fn() : undefined));
 
     return {
         boot,
         get ready() { return state.started; },
         state: () => state,
+        workerAnswers,
         // Rule 5's hook for a pushed access.revoked; also the manifest's 404.
         dropWall: wallId => whenStarted(() => dropWall(String(wallId).toLowerCase())),
         // A `wall.manifest` / `wall.resync` for a wall: refetch it and fill what changed.
