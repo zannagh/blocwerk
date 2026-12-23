@@ -3,11 +3,12 @@
 @inject IKioskContext KioskContext
 
 @* The "more" menu on other people's content: Report, and Block when the content has an author. A native details
-   disclosure, so it opens and closes from the keyboard and reads as a button with an expanded state. *@
+   disclosure, so it opens and closes from the keyboard and reads as a button with an expanded state. data-bw-part names
+   whose menu it is: open-parts.js must never open another one's in its place. *@
 
 @if (!KioskContext.IsKiosk)
 {
-<details class="content-menu">
+<details class="content-menu" data-bw-part="@($"menu-{Kind}-{TargetId}")">
     <summary class="content-menu-button" aria-label="@MenuLabel" title="@MenuLabel">&hellip;</summary>
     <div class="content-menu-items" role="group" aria-label="@MenuLabel">
         @if (WallId is not null || Kind != ReportTargetKind.Person)
