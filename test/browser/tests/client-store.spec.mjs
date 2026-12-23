@@ -4,7 +4,7 @@
 // session's locked partition renders only the sign-in prompt and Clear; a ledger upgrade held by an old tab shows
 // "Updating offline data…" with this path's way online; a share link's /v/ reads only its wall and only for its own
 // token, and a tokenless /v/ wipes `anon` (rule 6).
-import { test, expect, signIn, installWorker, partitionOf, settled, ledger, assetKeys } from '../harness/fixtures.mjs';
+import { test, expect, signIn, installWorker, partitionOf, settled, ledger, assetCacheNames } from '../harness/fixtures.mjs';
 import { precacheAsAlice, expectClient } from '../harness/client.mjs';
 
 const store = page => page.locator('.bw-client-store');
@@ -34,8 +34,6 @@ function mineRows(page, partition) {
     }), partition);
 }
 
-const partitionCaches = async (page, label) => Object.keys(await assetKeys(page)).filter(n => n.startsWith(`bw-a1-${label}-`));
-
 test('offline, the client shows the device\'s walls, and its own Clear offline data wipes them: the client then shows nothing', async ({ page, world, server }) => {
     expect(await precacheAsAlice(page, world, server)).toBe('complete');
     const alice = await partitionOf(page);
@@ -43,7 +41,7 @@ test('offline, the client shows the device\'s walls, and its own Clear offline d
     expect(before.walls.length).toBeGreaterThan(0);
     expect(before.walls.some(w => w.data && w.data.wall && w.data.boulders)).toBe(true);
     expect((await mineRows(page, alice)).length).toBeGreaterThan(0);
-    expect(await partitionCaches(page, alice)).not.toEqual([]);
+    expect(await assetCacheNames(page, alice)).not.toEqual([]);
 
     await server.unreachable();
     await expectClient(page, `/walls/${world.walls.alpha.id}`);
@@ -69,7 +67,7 @@ test('offline, the client shows the device\'s walls, and its own Clear offline d
     expect(after.assets).toEqual([]);
     expect(after.meta.activePartition).toBe(alice);
     expect(await mineRows(page, alice)).toEqual([]);
-    expect(await partitionCaches(page, alice)).toEqual([]);
+    expect(await assetCacheNames(page, alice)).toEqual([]);
 
     await page.reload();
     await storeState(page, 'empty');
@@ -98,11 +96,11 @@ test('a cache the browser will not delete: the client says something is left, an
     await expect(alert).toContainText('Please try again');
     await expect(page.getByText('No walls saved on this device', { exact: true })).toBeVisible();
     await expect(page.getByText('Nothing saved')).toHaveCount(0);
-    expect(await partitionCaches(page, alice)).not.toEqual([]);
+    expect(await assetCacheNames(page, alice)).not.toEqual([]);
 
     await page.evaluate(() => { CacheStorage.prototype.delete = window.realDelete; });
     await button.click();
-    await expect.poll(() => partitionCaches(page, alice)).toEqual([]);
+    await expect.poll(() => assetCacheNames(page, alice)).toEqual([]);
     await expect(button).toBeEnabled();
     await expect(alert).toHaveCount(0);
     await storeState(page, 'empty');
@@ -175,7 +173,7 @@ test('a locked partition renders only the sign-in prompt and Clear, and Clear re
     const after = await ledger(page, alice);
     expect(after.walls).toEqual([]);
     expect(after.meta.locked ?? null).toBeNull();
-    expect(await partitionCaches(page, alice)).toEqual([]);
+    expect(await assetCacheNames(page, alice)).toEqual([]);
     expect(await page.evaluate(() => caches.match('/__bw/locked', { cacheName: 'bw-sw-state' }).then(Boolean))).toBe(false);
 });
 
@@ -222,5 +220,5 @@ test('a share link\'s /v/ reads only its wall, and a tokenless /v/ wipes the ano
     await page.goto(`/v/walls/${alpha.id}`);
     await storeState(page, 'empty');
     expect((await ledger(page, 'anon')).walls).toEqual([]);
-    expect(await partitionCaches(page, 'anon')).toEqual([]);
+    expect(await assetCacheNames(page, 'anon')).toEqual([]);
 });

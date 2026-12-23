@@ -217,7 +217,13 @@ export function cacheNames(page) {
     return page.evaluate(() => caches.keys());
 }
 
-/** The `/__bw/` keys (`{sha}[/{width}]`) of every bw-a1 cache, by cache name. */
+/** The names of a partition's bw-a1 caches (of every partition without a label). Opens none, so it can be asked while a clear runs. */
+export const assetCacheNames = async (page, label = '') => (await cacheNames(page)).filter(n => n.startsWith(label ? `bw-a1-${label}-` : 'bw-a1-'));
+
+/**
+ * The `/__bw/` keys (`{sha}[/{width}]`) of every bw-a1 cache, by cache name. It opens each one, and opening a cache that was
+ * deleted a moment ago makes it again, empty: whether a cache is gone is a question for assetCacheNames.
+ */
 export function assetKeys(page) {
     return page.evaluate(async () => {
         const out = {};
