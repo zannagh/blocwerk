@@ -20,12 +20,15 @@ const CRASH_SIGN = /internal error|Indexed Database|database connection is closi
 // Per page: whether its console showed such a sign, and the last reload by its guard that was reported.
 const seen = new WeakMap();
 
-/** Notes the signs of a crash of WebKit in the page's console, for `guardDecided`. */
+/** Notes the signs of a crash of WebKit in the page's console, for `guardDecided` and `actAsAt` (kiosk.mjs). */
 export function watchForCrash(page) {
     const notes = { crashed: false, reload: null };
     seen.set(page, notes);
     page.on('console', message => { notes.crashed ||= CRASH_SIGN.test(message.text()); });
 }
+
+/** Whether the page has shown a sign of a crash of WebKit so far; a new try of a test has a new page. */
+export const crashSeen = page => seen.get(page)?.crashed === true;
 
 /**
  * Waits until the page's own guard (sw-guard.js) has decided about its worker, and for the reload that may follow. A page

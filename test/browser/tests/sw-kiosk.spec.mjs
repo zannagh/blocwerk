@@ -1,15 +1,14 @@
 // Kiosk act-as (PR 2.5 follow-up 1addaf7): a beta-video thumbnail is outside the Kiosk class, so the server sends it
 // no-store and the worker must never put it in the tablet's shared k- partition. Kiosk-class kinds still cache.
 import { test, expect, installWorker, partitionOf, assetKeys, allKeys, assetPath, pageFetch } from '../harness/fixtures.mjs';
-import { registerKiosk, actAs } from '../harness/kiosk.mjs';
+import { registerKiosk, actAsAt } from '../harness/kiosk.mjs';
 
 test.use({ workerOnly: true });
 
 test('a kiosk act-as session is served the video thumbnail but never stores it', async ({ page, world, server }) => {
     const alpha = world.walls.alpha;
     await registerKiosk(page, world.kioskToken);
-    await actAs(page, world.users.carol);
-    await installWorker(page, `/walls/${alpha.id}`);
+    await actAsAt(page, world.users.carol, () => installWorker(page, `/walls/${alpha.id}`));
     await expect(page.locator('body')).toHaveAttribute('data-bw-user', world.users.carol.id);
     const partition = await partitionOf(page);
     expect(partition).toMatch(/^k-[a-z2-7]{20}$/);

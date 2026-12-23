@@ -7,7 +7,7 @@
 // with Save-Data on still precaches the client, 3D code included, with no setting. No kiosk response sets the
 // grade-scale cookie.
 import { test, expect, installWorker, partitionOf, settled, ledger } from '../harness/fixtures.mjs';
-import { registerKiosk, actAs } from '../harness/kiosk.mjs';
+import { registerKiosk, actAsAt } from '../harness/kiosk.mjs';
 import { declareRoutes, precacheOutcome, expectClient, expectOfflinePage, missingDocs, clientRecord, pageVersion, held3d } from '../harness/client.mjs';
 
 const store = page => page.locator('.bw-client-store');
@@ -35,10 +35,8 @@ const allMine = page => page.evaluate(() => new Promise((resolve, reject) => {
 async function precacheKiosk(page, server, token, wallId, { faults = [], member = null, stored = true } = {}) {
     await server.faults([declareRoutes(), ...faults]);
     await registerKiosk(page, token);
-    if (member) {
-        await actAs(page, member);
-    }
-    await installWorker(page, `/walls/${wallId}`);
+    const open = () => installWorker(page, `/walls/${wallId}`);
+    await (member ? actAsAt(page, member, open) : open());
     await settled(page);
     if (stored) {
         const partition = await partitionOf(page);
@@ -222,8 +220,7 @@ test('a kiosk session never sets the grade cookie: one planted before stays unto
     expect(await gradeCookies(context), 'the lookup sees a planted cookie').toEqual(['planted']);
 
     await page.goto(wall);
-    await actAs(page, world.users.carol);
-    await page.goto(wall);
+    await actAsAt(page, world.users.carol, () => page.goto(wall));
     await expect(page.locator('body')).toHaveAttribute('data-bw-user', world.users.carol.id);
     await page.goto(`${wall}/boulders/${world.walls.alpha.boulder}`);
     // Read at the server: the browser shows no Set-Cookie for a page that came through the service worker.
