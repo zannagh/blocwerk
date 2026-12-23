@@ -17,8 +17,8 @@ public partial interface IBoulderService
     /// Sets the hold types a boulder is mainly climbed on (any combination of grips and hooks), or clears them
     /// (<see cref="BoulderHoldType.None"/>) so its holds decide again (<see cref="BoulderHoldTypes.Effective"/>). Allowed
     /// for the same people as editing it: its creator, one of its setters, or an admin or owner of its wall; anybody else
-    /// is refused with an <see cref="InvalidOperationException"/>, as is a type the wall does not have, or newly adding one of
-    /// its own it has hidden (a <see cref="UserFacingException"/>).
+    /// is refused with a <see cref="UserFacingException"/>, as is a type the wall does not have, or newly adding one of
+    /// its own it has hidden.
     /// </summary>
     /// <param name="boulderId">The boulder.</param>
     /// <param name="holdTypes">The types, or none to clear them.</param>
@@ -45,12 +45,12 @@ public partial class BoulderService
             var boulder = await db.Boulders
                               .Include(b => b.Setters)
                               .FirstOrDefaultAsync(b => b.Id == boulderId)
-                          ?? throw new InvalidOperationException("Boulder not found");
+                          ?? throw new UserFacingException("Boulder not found");
 
             if (!await CanManageBoulderAsync(db, boulder, user.Id))
             {
                 _logger.LogWarning("Set hold types denied: user {UserId} may not edit boulder {BoulderId}", user.Id, boulderId);
-                throw new InvalidOperationException(HoldTypeNotAllowedMessage);
+                throw new UserFacingException(HoldTypeNotAllowedMessage);
             }
 
             await WallHoldTypeQueries.EnsureCanAddAsync(db, boulder.WallId, holdTypes, boulder.HoldTypes);

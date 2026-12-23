@@ -1,7 +1,9 @@
+using Blocwerk.Authentication.Endpoints;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Blocwerk.Authentication.Controllers;
 
@@ -12,9 +14,6 @@ namespace Blocwerk.Authentication.Controllers;
 /// </summary>
 public partial class AccountController
 {
-    private const string TotpPendingPurpose = "Blocwerk.TotpPending.v1";
-    private const string TotpPendingCookieName = "bw_totp_pending";
-
     // A small cap so a stolen/guessed 6-digit code can't be brute-forced within the 5-minute window.
     // The counter rides inside the (signed) cookie, so it can't be reset by clearing client state.
     private const int MaxTotpAttempts = 5;
@@ -30,12 +29,13 @@ public partial class AccountController
     /// </summary>
     [HttpPost("/account/totp/verify")]
     [AllowAnonymous]
+    [EnableRateLimiting(WebPasswordSignInRateLimit.Policy)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TotpVerify([FromForm] string? code)
     {
         // Single-use: drop the pending cookie before doing anything so a replay can't reuse it.
         var pending = ReadTotpPending();
-        Response.Cookies.Delete(TotpPendingCookieName, TotpPendingCookieDeleteOptions());
+        Response.Cookies.Delete(Services.TotpPendingCookie.Name, TotpPendingCookieDeleteOptions());
 
         if (pending is null)
         {
@@ -82,29 +82,17 @@ public partial class AccountController
     /// bridges a verified password to the TOTP challenge.
     /// </summary>
     private void IssueTotpPendingCookie(Services.TotpPending pending) => Response.Cookies.Append(
-        TotpPendingCookieName,
+        Services.TotpPendingCookie.Name,
         _totpPendingProtector.Protect(pending.Write(DateTimeOffset.UtcNow.Add(TotpPendingTtl))),
         TotpPendingCookieOptions());
 
     /// <summary>Reads the pending cookie: null when it is absent, tampered, malformed or expired.</summary>
     private Services.TotpPending? ReadTotpPending()
     {
-        if (!Request.Cookies.TryGetValue(TotpPendingCookieName, out var raw) || string.IsNullOrEmpty(raw))
-        {
-            return null;
-        }
+        var pending = Services.TotpPendingCookie.Read(Request, _totpPendingProtector);
 
-        try
-        {
-            var pending = Services.TotpPending.Read(_totpPendingProtector.Unprotect(raw), DateTimeOffset.UtcNow);
-
-            // Only ever honour a local returnUrl — the same guard the password endpoint applies.
-            return pending is { ReturnUrl: { } target } && !Url.IsLocalUrl(target) ? pending with { ReturnUrl = null } : pending;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
+        // Only ever honour a local returnUrl — the same guard the password endpoint applies.
+        return pending is { ReturnUrl: { } target } && !Url.IsLocalUrl(target) ? pending with { ReturnUrl = null } : pending;
     }
 
     // Generic challenge failure: back to the sign-in page, which says to start again. One answer for every cause, so
