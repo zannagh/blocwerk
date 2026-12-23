@@ -909,7 +909,8 @@ public partial class ProgressionService : IProgressionService
     /// the row read as a training-only activity, which it is not. Naming the wall is not an option
     /// (the whole point of the filter is that this context may not see it), so it is named as what it
     /// is: some other wall. An activity with no wall at all still gets null, unless it has climbs
-    /// in a gym's section: <see cref="SectionPlaces"/> names those the reader may read, the others are some other wall too.
+    /// in a gym: <see cref="SectionPlaces"/> names the gyms the reader may read, and climbs in the sections of others are on
+    /// some other wall too.
     /// </remarks>
     private static string? WallLabel(Activity a, IReadOnlyDictionary<Guid, string?> sections)
     {
