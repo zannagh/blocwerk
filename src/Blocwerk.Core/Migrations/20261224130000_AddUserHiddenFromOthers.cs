@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Migrations;
 
 /// <summary>Whether somebody answered that others see nothing of them, on public walls and in gyms. Nobody did yet, so nothing changes for anybody.</summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261223235000_AddUserHiddenFromOthers")]
+[Migration("20261224130000_AddUserHiddenFromOthers")]
 public sealed class AddUserHiddenFromOthers : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
