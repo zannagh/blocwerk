@@ -113,8 +113,12 @@ public sealed class DevicePublicWallControllerTests
 
         Assert.Equal(new PublicWallResponse(true, true, LeaderboardShown: true), Body(await controller.PutLeaderboard(h.WallId, show, default)));
         Assert.True(Body(await controller.Get(h.WallId, default)).LeaderboardShown);
-        Assert.IsType<NotFoundResult>(await Controller(h, PublicWallsSwitch.Off).PutLeaderboard(h.WallId, show, default));
-        Assert.False(Body(await controller.PutLeaderboard(h.WallId, new ShowLeaderboardRequest { Shown = false }, default)).LeaderboardShown);
+        var hide = new ShowLeaderboardRequest { Shown = false };
+        var off = Controller(h, PublicWallsSwitch.Off);
+        Assert.IsType<NotFoundResult>(await off.PutLeaderboard(h.WallId, show, default));
+        Assert.Equal(new PublicWallResponse(true, true, SwitchedOn: false), Body(await off.PutLeaderboard(h.WallId, hide, default)));
+        Body(await controller.PutLeaderboard(h.WallId, show, default));
+        Assert.False(Body(await controller.PutLeaderboard(h.WallId, hide, default)).LeaderboardShown);
 
         h.ActingUser = await h.AddMemberAsync("admin@test", WallRole.Admin);
         Refused(await Controller(h).PutLeaderboard(h.WallId, show, default), 403);

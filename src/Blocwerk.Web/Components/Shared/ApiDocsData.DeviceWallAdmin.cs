@@ -37,7 +37,8 @@ internal static partial class ApiDocsData
             [WallParam],
             "{\n  \"shown\": true\n}",
             "{\n  \"available\": true,\n  \"isPublic\": true,\n  \"switchedOn\": true,\n  \"leaderboardShown\": true\n}",
-            "Device key only; the wall's owner only. Off until the owner switches it on, and off again once the wall is private. 400 for a wall that is not public."),
+            "Device key only; the wall's owner only. Off until the owner switches it on, and off again once the wall is private. "
+            + "shown true is a 400 for a wall that is not public, and a 404 while the server has public walls switched off; shown false works in both cases."),
         new("PUT", "/api/v1/walls/{wallId}/public", "Make the wall public (anyone reads it without an account) or private again.",
             [WallParam],
             "{\n  \"isPublic\": true,\n  \"visitorsSeeTheWall\": true,\n  \"photosLookedOver\": true,\n  \"settersAgreed\": true\n}",
