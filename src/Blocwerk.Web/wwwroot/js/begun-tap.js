@@ -4,7 +4,7 @@
  * So the tap is finished here, from what the pressed button showed, and that late click is not let through, whatever it
  * hits. That holds for every press: one that began on a picture must not end on "Attempt" either.
  *
- * A link is finished the same way: it is followed.
+ * A link is finished the same way: it is followed. So is the line of a part that folds (open-parts.js).
  *
  * One press sends at most once (`done`). It sends nothing if it was not a clean tap (scrolled, cancelled, a second finger,
  * the finger left the button), or if the page or the person has changed under it. As long as what was pressed is still
@@ -30,7 +30,7 @@
     const GRACE_MS = 100;
     // A touch this soon after the page moved may only have stopped it, and the browser makes no click of that.
     const STOPS_SCROLL_MS = 150;
-    // A link can be as wide as the page: a finger that moves this far on it swipes.
+    // A link or such a line can be as wide as the page: a finger that moves this far on it swipes.
     const SWIPES_PX = 10;
     const PRESSABLE = 'button, a, summary, label, input, select, textarea, [role="button"]';
     const ACTION = '[data-bw-action]';
@@ -64,6 +64,10 @@
         if (target && target.matches(ACTION)) {
             const works = !target.hasAttribute('disabled') && event.button === 0;
             return works ? window.blocwerkOfflineActions.prepare(target) : null;
+        }
+        if (target && target.matches('details > summary') && event.button === 0) {
+            const part = target.parentElement;
+            return () => window.blocwerkOpenParts.toggle(part);
         }
         const link = linkOf(target, event);
         const href = link && link.href;
@@ -113,7 +117,7 @@
         if (!press || press.releasedAt !== null || event.pointerId !== press.pointer) {
             return;
         }
-        const swipes = press.target.matches('a') && Math.hypot(event.clientX - press.x, event.clientY - press.y) > SWIPES_PX;
+        const swipes = press.target.matches('a, summary') && Math.hypot(event.clientX - press.x, event.clientY - press.y) > SWIPES_PX;
         if (swipes || !isOn(press.area, event)) {
             press.clean = false;
         }
