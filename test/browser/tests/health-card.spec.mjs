@@ -23,6 +23,7 @@ test('ratings from Apple Health count after a yes, and it is all switched off on
     await page.goto('/profile?tab=account');
     await expect(card(page)).toContainText('Its ratings count in your effort statistics since');
     await expect(card(page)).toContainText('2 activities use it.');
+    await expect(card(page).getByRole('button', { name: "Don't count its ratings" })).toBeEnabled(); // the live page took over
     await card(page).scrollIntoViewIfNeeded();
     await picture('health-on', { screen: true });
     await card(page).getByRole('button', { name: "Don't count its ratings" }).click();
