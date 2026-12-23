@@ -2,6 +2,10 @@
 // meanwhile. When the browser is back, the same page, not a fresh load, shows it, and keeps what somebody was doing in it.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 
+// Once a service worker has taken the page over, WebKit's requests no longer pass page.route: the way back through long
+// polling then slipped through the gate below, and the page was not away at all.
+test.use({ serviceWorkers: 'block' });
+
 test.afterEach(({ page }) => leaveEditors(page));
 
 const status = page => page.evaluate(() => window.blocwerkConnection.status());
