@@ -41,7 +41,8 @@ jobs:
           ${{ fromJSON(github.event_name == 'pull_request' && '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
-            {"project": "webkit", "shard": 1, "shards": 1, "listed": true}
+            {"project": "webkit", "shard": 1, "shards": 2, "listed": true},
+            {"project": "webkit", "shard": 2, "shards": 2, "listed": true}
           ]' || '[
             {"project": "chromium", "shard": 1, "shards": 2},
             {"project": "chromium", "shard": 2, "shards": 2},
