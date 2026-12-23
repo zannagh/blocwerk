@@ -37,8 +37,9 @@ public sealed partial class TrainingBundleService(
     public async Task<int> ConfirmAsync(Guid projectId, int stamp, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var user = await gate.OwnerAsync(db);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
+        await TrainingGate.EnsureEnabledAsync(db, user, ct);
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct)
             ?? throw new TrainingRefusedException("There is no such training photo.");
         EnsureConfirmable(project, stamp);

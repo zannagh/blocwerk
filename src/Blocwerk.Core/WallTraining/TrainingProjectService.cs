@@ -87,10 +87,10 @@ public sealed partial class TrainingProjectService(
     private async Task<bool> DeleteOnceAsync(Guid projectId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var user = await gate.OwnerAsync(db);
 
         // One serializable transaction with the reads: a first confirm committing meanwhile is seen here or fails itself.
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        var user = await gate.OwnerAsync(db);
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
         if (project is null)
         {

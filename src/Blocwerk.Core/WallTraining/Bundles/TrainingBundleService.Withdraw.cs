@@ -15,11 +15,11 @@ public sealed partial class TrainingBundleService
     private async Task<bool> WithdrawOnceAsync(Guid projectId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var user = await gate.OwnerAsync(db);
 
         // In one serializable transaction with the reads, so a confirm committing meanwhile (another tab) either is seen
         // here, its file removed with the rest, or fails itself.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var user = await gate.OwnerAsync(db);
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
         if (project is null)
         {

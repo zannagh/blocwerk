@@ -70,6 +70,8 @@ public sealed partial class WallAccessRequestService(
         catch (DbUpdateException)
         {
             // Two asks at once: the other one won the unique index, and this one is that same open request. Any other failure stays one.
+            // The transaction ends first: the second look takes a connection of its own.
+            await held.RollbackAsync(ct);
             if (!await OpenRequestExistsAsync(wallId, user.Id, ct))
             {
                 throw;
