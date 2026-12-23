@@ -72,7 +72,7 @@ public sealed class DataDocumentService(
     private async Task<IReadOnlyList<string>?> RemovedPhotosAsync(Guid wallId, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        var hashes = await db.WallRemovedPhotos.IgnoreQueryFilters().AsNoTracking()
+        var hashes = await db.WallRemovedPhotos.AsNoTracking()
             .Where(r => r.WallId == wallId
                 && !db.WallPanels.Any(p => p.WallId == wallId && p.PhotoSha256 == r.PhotoSha256)
                 && !db.WallImages.Any(i => i.WallId == wallId && i.Sha256 == r.PhotoSha256))

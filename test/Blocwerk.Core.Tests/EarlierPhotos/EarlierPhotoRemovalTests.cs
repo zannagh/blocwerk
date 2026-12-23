@@ -61,6 +61,46 @@ public class EarlierPhotoRemovalTests
     }
 
     [Fact]
+    public async Task AnotherEarlierPhoto_ThatOnceStoodInItsRow_KeepsEveryCopy()
+    {
+        using var k = new EarlierPhotoKit();
+        await k.SeedAsync();
+        await k.AlsoShowFirstCutAsync();
+        var sha = EarlierPhotoKit.Hex(k.FirstCut);
+        var before = (await k.EverythingAsync()).Where(f => f.Sha == sha).Select(f => f.Place).Order().ToList();
+        Assert.Equal(3, before.Count);
+
+        await k.RemoveAsync();
+
+        Assert.Equal(before, (await k.EverythingAsync()).Where(f => f.Sha == sha).Select(f => f.Place).Order());
+        await using var db = k.H.CreateContext();
+        Assert.Contains(await db.WallCapturePhotos.ToListAsync(), p => p.ContentHash == sha);
+        Assert.Contains(await db.WallScanZooms.ToListAsync(), z => ContentHash.ToHex(z.PhotoSha256) == sha);
+        Assert.DoesNotContain(await db.WallRemovedPhotos.ToListAsync(), p => ContentHash.ToHex(p.PhotoSha256) == sha);
+        Assert.DoesNotContain(await k.EverythingAsync(), f => f.Sha == EarlierPhotoKit.Hex(k.Shown) || f.Sha == EarlierPhotoKit.Hex(k.Original));
+    }
+
+    [Fact]
+    public async Task TheSameFileInTheGallery_GoesToo_AndOtherUploadsStay()
+    {
+        using var k = new EarlierPhotoKit();
+        await k.SeedAsync();
+        await k.UploadAsync(k.Shown);
+        await k.UploadAsync(k.Original, hashed: false);
+        var other = await k.UploadAsync(k.OtherUpload);
+        var unhashed = await k.UploadAsync(k.Side, hashed: false);
+
+        await k.RemoveAsync();
+
+        await using var db = k.H.CreateContext();
+        Assert.Equal(new[] { other, unhashed }.Order(), (await db.WallImages.Select(i => i.Id).ToListAsync()).Order());
+        var unwanted = k.Unwanted.Select(EarlierPhotoKit.Hex).ToHashSet();
+        var left = await k.EverythingAsync();
+        Assert.DoesNotContain(left, f => unwanted.Contains(f.Sha));
+        Assert.Contains(left, f => f.Place.EndsWith(".jpg", StringComparison.Ordinal) && f.Sha == EarlierPhotoKit.Hex(k.Side));
+    }
+
+    [Fact]
     public async Task ItIsRecorded_TheGalleryLeavesItOut_AndASecondRemovalDoesNothing()
     {
         using var k = new EarlierPhotoKit();

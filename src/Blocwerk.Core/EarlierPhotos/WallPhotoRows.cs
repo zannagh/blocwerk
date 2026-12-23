@@ -39,6 +39,11 @@ internal sealed class WallPhotoRows
     /// <summary>Gets the hashes of the photos shown today, and of the originals behind their crops.</summary>
     public HashSet<string> Todays { get; }
 
+    /// <summary>Every hash a row holds, without the ones that go: the photos that stay whole, today's and the other earlier ones.</summary>
+    public HashSet<string> Staying(IReadOnlySet<string> going) =>
+        Panels.SelectMany(p => new[] { p.Sha, p.OriginalSha }).Concat(Resets.Select(r => r.Sha)).Append(WallSha)
+            .OfType<string>().Where(s => !going.Contains(s)).ToHashSet(StringComparer.Ordinal);
+
     public static async Task<WallPhotoRows> LoadAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => w.Id == wallId)

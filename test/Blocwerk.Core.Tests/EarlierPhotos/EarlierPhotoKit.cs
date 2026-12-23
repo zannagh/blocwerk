@@ -31,12 +31,15 @@ internal sealed class EarlierPhotoKit : IDisposable
         var settings = new BlocwerkSettings();
         settings.WallImage.StoragePath = storage;
         Files = new FileSystemCaptureFileStore(settings);
+        Gallery = new FileSystemWallImageStorage(settings);
         Variants = new FileSystemImageVariantCache(settings, NullLogger<FileSystemImageVariantCache>.Instance);
     }
 
     public WallTestHarness H { get; }
 
     public ICaptureFileStore Files { get; }
+
+    public IWallImageStorage Gallery { get; }
 
     public FileSystemImageVariantCache Variants { get; }
 
@@ -77,7 +80,25 @@ internal sealed class EarlierPhotoKit : IDisposable
     public RemovedPhotoFiles ScaledCopies() => new(H.RootContextFactory, Variants);
 
     public EarlierPhotoService Service(IKioskContext? kiosk = null) => new(
-        H.DbContextFactory, H.CurrentUser, Files, ScaledCopies(), NullLogger<EarlierPhotoService>.Instance, kiosk);
+        H.DbContextFactory, H.CurrentUser, Files, ScaledCopies(), new GalleryCopies(Gallery), NullLogger<EarlierPhotoService>.Instance, kiosk);
+
+    /// <summary>An upload in the wall's gallery.</summary>
+    public async Task<Guid> UploadAsync(byte[] photo, bool hashed = true)
+    {
+        var temp = Gallery.CreateTempPath(".jpg");
+        await File.WriteAllBytesAsync(temp, photo);
+        var image = new WallImage
+        {
+            WallId = H.WallId, StoragePath = Gallery.Commit(temp, ".jpg"), ContentType = "image/jpeg", SizeBytes = photo.Length,
+            Sha256 = hashed ? ContentHash.Of(photo) : null,
+        };
+        await ChangeAsync(db =>
+        {
+            db.WallImages.Add(image);
+            return Task.CompletedTask;
+        });
+        return image.Id;
+    }
 
     public Task RemoveAsync() => Service().RemoveAsync(H.WallId, EarlierPhotoKind.Panel, OldPanel);
 
@@ -112,6 +133,22 @@ internal sealed class EarlierPhotoKit : IDisposable
         });
         await AddScaledCopiesAsync();
     }
+
+    /// <summary><see cref="FirstCut"/> as the photo of an even earlier version, with a close-up and an upload of its own.</summary>
+    public Task AlsoShowFirstCutAsync() => ChangeAsync(async db =>
+    {
+        var panel = Guid.NewGuid();
+        db.WallPanels.Add(Panel(panel, H.WallId, 0, 1, FirstCut));
+        db.WallScanZooms.Add(new WallScanZoom
+        {
+            PanelId = panel, PhotoSha256 = ContentHash.Of(FirstCut)!, Width = 90, Height = 50, TileSize = 64, FadeFrom = 1, FadeTo = 2,
+        });
+        db.WallCapturePhotos.Add(new WallCapturePhoto
+        {
+            CaptureId = Capture, Index = 3, ContentHash = Hex(FirstCut), SizeBytes = FirstCut.Length, Width = 90, Height = 50,
+            StoredPath = await Files.SaveAsync(FirstCut, ".jpg", default),
+        });
+    });
 
     /// <summary>Every picture the database and the files still hold, named by where it is.</summary>
     public async Task<List<(string Place, string Sha)>> EverythingAsync()

@@ -9,8 +9,8 @@ namespace Blocwerk.Core.EarlierPhotos;
 
 /// <summary>
 /// Finds the change history's copies of some photos: the photo itself, under its own hash or, when its metadata was removed
-/// in place, under an older one; and every other picture its rows ever held, such as an earlier cut. A copy that another
-/// wall's history shares counts too.
+/// in place, under an older one; and every other picture its rows ever held, such as an earlier cut. Whether a copy
+/// has to stay for another wall is asked before it is changed (<see cref="HistoryOfOtherWalls"/>).
 /// </summary>
 internal sealed class WallPhotoHistory(BlocwerkDbContext db, WallPhotoRows rows, IReadOnlySet<string> shas, CancellationToken ct)
 {

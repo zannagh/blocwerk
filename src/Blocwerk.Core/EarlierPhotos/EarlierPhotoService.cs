@@ -24,13 +24,12 @@ public sealed class EarlierPhotoService(
     ICurrentUserService currentUserService,
     ICaptureFileStore files,
     RemovedPhotoFiles scaledCopies,
+    GalleryCopies gallery,
     ILogger<EarlierPhotoService> logger,
     IKioskContext? kioskContext = null) : IEarlierPhotoService
 {
     /// <summary>The refusal for a photo the wall shows now.</summary>
     public const string TodaysMessage = "The wall shows this photo today, so it cannot be removed. Update the wall with a new photo first.";
-
-    private const string FeedSite = "earlier-photo-removed";
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<EarlierPhoto>> ListAsync(Guid wallId, CancellationToken ct = default)
@@ -55,6 +54,7 @@ public sealed class EarlierPhotoService(
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
         List<Guid> walls;
         List<string> unused;
+        List<string> uploads;
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
             await WallVersionLock.TakeAsync(db, wallId, ct);
@@ -72,6 +72,7 @@ public sealed class EarlierPhotoService(
             }
 
             (walls, var dropped) = await EraseAsync(db, wallId, rows, shas, ct);
+            uploads = await gallery.DropAsync(db, wallId, shas, ct);
             db.ActivityLog.Add(new ActivityLogEntry { WallId = wallId, UserId = db.CurrentUserId, Type = ActivityType.WallPhotoRemoved });
             await db.SaveChangesAsync(ct);
             unused = await UnusedAsync(db, dropped, ct);
@@ -79,7 +80,7 @@ public sealed class EarlierPhotoService(
         }
 
         logger.LogInformation("Earlier photo {Kind} {Id} of wall {WallId} removed by {UserId}", kind, id, wallId, db.CurrentUserId);
-        await DeleteFilesAsync(walls, unused);
+        await DeleteFilesAsync(walls, unused, uploads);
     }
 
     /// <summary>The photo's hash, or null when it is removed already.</summary>
@@ -102,18 +103,21 @@ public sealed class EarlierPhotoService(
     {
         var demos = await db.Walls.IgnoreQueryFilters().Where(w => w.IsDemo && w.DemoSourceWallId == wallId).Select(w => w.Id).ToListAsync(ct);
 
+        var others = new HistoryOfOtherWalls(db, [wallId, .. demos], ct);
+
         // Read before the rows are grey. The demo's copy was cleaned on the way, so a photo with metadata has another hash there.
         var inDemo = demos.Count == 0 ? shas : await WithCleanedAsync(db, rows, shas, ct);
-        var own = new WallPhotoEraser(db, wallId, rows, shas, ct);
-        await own.RunAsync(rows.Todays);
-        await RecordAsync(db, wallId, own.Removed, ct);
+        var own = new WallPhotoEraser(db, wallId, rows, shas, others, ct);
+        await own.RunAsync(rows.Staying(shas));
+        await own.RecordAsync(logger);
         var dropped = own.Files.ToList();
         foreach (var demo in demos)
         {
             await WallVersionLock.TakeAsync(db, demo, ct);
-            var copy = new WallPhotoEraser(db, demo, await WallPhotoRows.LoadAsync(db, demo, ct), inDemo, ct);
-            await copy.RunAsync(rows.Todays);
-            await RecordAsync(db, demo, copy.Removed, ct);
+            var demoRows = await WallPhotoRows.LoadAsync(db, demo, ct);
+            var copy = new WallPhotoEraser(db, demo, demoRows, inDemo, others, ct);
+            await copy.RunAsync(rows.Staying(inDemo).Union(demoRows.Staying(inDemo)).ToHashSet(StringComparer.Ordinal));
+            await copy.RecordAsync(logger);
             dropped.AddRange(copy.Files);
         }
 
@@ -136,25 +140,6 @@ public sealed class EarlierPhotoService(
         return all;
     }
 
-    /// <summary>Keeps the hashes, and tells everybody who has the wall open that its photos changed.</summary>
-    private async Task RecordAsync(BlocwerkDbContext db, Guid wallId, HashSet<string> removed, CancellationToken ct)
-    {
-        var known = (await db.WallRemovedPhotos.IgnoreQueryFilters().Where(p => p.WallId == wallId).Select(p => p.PhotoSha256).ToListAsync(ct))
-            .Select(h => ContentHash.ToHex(h)!).ToHashSet(StringComparer.Ordinal);
-        db.WallRemovedPhotos.AddRange(removed.Where(s => !known.Contains(s)).Select(s => new WallRemovedPhoto
-        {
-            WallId = wallId,
-            PhotoSha256 = ContentHash.FromHex(s)!,
-            RemovedByUserId = db.CurrentUserId,
-        }));
-        var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.CurrentGeneration).FirstAsync(ct);
-        await FeedBulkWrite.AppendAsync(
-            db,
-            FeedSite,
-            [FeedBulkRows.Manifest(wallId, FeedAudience.Wall, actor: null), FeedBulkRows.WallUpdated(wallId, generation, FeedAudience.Wall, actor: null)],
-            logger);
-    }
-
     private static async Task<List<string>> UnusedAsync(BlocwerkDbContext db, List<string> dropped, CancellationToken ct)
     {
         var uploads = await db.WallCapturePhotos.IgnoreQueryFilters()
@@ -163,11 +148,12 @@ public sealed class EarlierPhotoService(
     }
 
     /// <summary>The photo is gone from the database by now: what fails here is tried again by the sweep, not by the person.</summary>
-    private async Task DeleteFilesAsync(List<Guid> walls, List<string> unused)
+    private async Task DeleteFilesAsync(List<Guid> walls, List<string> unused, List<string> uploads)
     {
         try
         {
             unused.ForEach(files.Delete);
+            gallery.DeleteFiles(uploads);
             foreach (var wall in walls)
             {
                 await scaledCopies.DeleteAsync(wall, CancellationToken.None);

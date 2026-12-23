@@ -132,6 +132,7 @@ public class EarlierPhotoRuleTests
         var files = Substitute.For<Core.Capture.ICaptureFileStore>();
         var service = new EarlierPhotoService(
             s.H.DbContextFactory, s.H.CurrentUser, files, new RemovedPhotoFiles(s.H.RootContextFactory, Substitute.For<IImageVariantEraser>()),
+            new GalleryCopies(Substitute.For<IWallImageStorage>()),
             NullLogger<EarlierPhotoService>.Instance);
 
         await service.RemoveAsync(s.WallId, EarlierPhotoKind.Panel, s.CentreId);

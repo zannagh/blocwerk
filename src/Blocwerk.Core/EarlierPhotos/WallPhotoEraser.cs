@@ -11,7 +11,8 @@ namespace Blocwerk.Core.EarlierPhotos;
 /// Puts grey pictures in the place of one wall's copies of some photos, inside the caller's transaction. Every write goes
 /// past the change history on purpose (<c>ExecuteUpdate</c>): a tracked save would store the old photo there once more.
 /// </summary>
-internal sealed class WallPhotoEraser(BlocwerkDbContext db, Guid wallId, WallPhotoRows rows, IReadOnlySet<string> shas, CancellationToken ct)
+internal sealed partial class WallPhotoEraser(
+    BlocwerkDbContext db, Guid wallId, WallPhotoRows rows, IReadOnlySet<string> shas, HistoryOfOtherWalls others, CancellationToken ct)
 {
     private readonly Dictionary<string, byte[]> greys = new(StringComparer.Ordinal);
     private readonly DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -57,9 +58,14 @@ internal sealed class WallPhotoEraser(BlocwerkDbContext db, Guid wallId, WallPho
             return;
         }
 
+        Removed.Add(sha);
+        if (await others.NeedAsync(key, bytes))
+        {
+            return;
+        }
+
         var grey = Grey(sha, bytes);
         await row.ExecuteUpdateAsync(s => s.SetProperty(b => b.Bytes, grey).SetProperty(b => b.Len, grey.LongLength), ct);
-        Removed.Add(sha);
     }
 
     private async Task BlankPanelsAsync()

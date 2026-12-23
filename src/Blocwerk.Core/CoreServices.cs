@@ -275,6 +275,7 @@ public static class CoreServices
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HoldRefinementQueue>());
         builder.Services.AddScoped<IWallPhotoPrivacyService, WallPhotoPrivacyService>();
         builder.Services.AddSingleton<EarlierPhotos.RemovedPhotoFiles>();
+        builder.Services.AddSingleton<EarlierPhotos.GalleryCopies>();
         builder.Services.AddScoped<EarlierPhotos.IEarlierPhotoService, EarlierPhotos.EarlierPhotoService>();
 
         // In-app glyph capture: photos in, 3D model out, computed by the GEOMETRYSERVICE__URL worker.

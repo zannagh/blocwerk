@@ -17,10 +17,9 @@ public sealed class JournallingDbContextFactory(string connectionString, ChangeJ
 {
     public BlocwerkDbContext CreateDbContext()
     {
-        var options = new DbContextOptionsBuilder<BlocwerkDbContext>()
-            .UseSqlite(connectionString)
-            .AddInterceptors(new ChangeJournalInterceptor(journal))
-            .Options;
-        return new SqliteBlocwerkDbContext(options);
+        var options = new DbContextOptionsBuilder<BlocwerkDbContext>().AddInterceptors(new ChangeJournalInterceptor(journal));
+        return connectionString.StartsWith("Host=", StringComparison.OrdinalIgnoreCase)
+            ? new BlocwerkDbContext(options.UseNpgsql(connectionString).Options)
+            : new SqliteBlocwerkDbContext(options.UseSqlite(connectionString).Options);
     }
 }

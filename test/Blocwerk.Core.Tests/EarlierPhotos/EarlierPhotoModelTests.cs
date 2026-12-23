@@ -39,6 +39,7 @@ public class EarlierPhotoModelTests
         var before = await ViewAsync(h);
         var service = new EarlierPhotoService(
             h.DbContextFactory, h.CurrentUser, s.Files, new RemovedPhotoFiles(h.RootContextFactory, Substitute.For<IImageVariantEraser>()),
+            new GalleryCopies(Substitute.For<IWallImageStorage>()),
             NullLogger<EarlierPhotoService>.Instance);
 
         await service.RemoveAsync(h.WallId, EarlierPhotoKind.Panel, old.Id);
