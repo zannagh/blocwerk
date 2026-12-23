@@ -77,16 +77,32 @@ internal static class SeedGym
         });
     }
 
-    /// <summary>Seeds a gym that nobody added a section to yet, for the walk that adds one, fills it and closes it again.</summary>
+    /// <summary>
+    /// Seeds gyms that nobody added a section to yet, for the walk that adds one and fills it (gym-adding). One for each
+    /// browser, width and try: what a try that broke off leaves behind would count in the next one.
+    /// </summary>
     /// <param name="db">The seed's context.</param>
-    /// <param name="ownerId">Who runs it.</param>
-    /// <returns>The gym's id.</returns>
-    public static Guid AddEmpty(BlocwerkDbContext db, Guid ownerId)
+    /// <param name="ownerId">Who runs them.</param>
+    /// <returns>The gyms' ids by "browser-width-try", the first try being 0.</returns>
+    public static Dictionary<string, Guid> AddEmpty(BlocwerkDbContext db, Guid ownerId)
     {
-        var gym = new Gym { Name = "Blockkeller", Address = "Werkstrasse 3, 86150 Augsburg", OwnerId = ownerId };
-        db.Gyms.Add(gym);
-        db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = ownerId, Role = GymRole.Admin });
-        return gym.Id;
+        var ids = new Dictionary<string, Guid>();
+        foreach (var browser in new[] { "chromium", "webkit" })
+        {
+            foreach (var width in new[] { 390, 1280 })
+            {
+                // As many as playwright.config.mjs allows in CI: one try and one retry.
+                for (var attempt = 0; attempt < 2; attempt++)
+                {
+                    var gym = new Gym { Name = "Blockkeller", Address = $"Werkstrasse {ids.Count + 1}, 86150 Augsburg", OwnerId = ownerId };
+                    db.Gyms.Add(gym);
+                    db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = ownerId, Role = GymRole.Admin });
+                    ids.Add($"{browser}-{width}-{attempt}", gym.Id);
+                }
+            }
+        }
+
+        return ids;
     }
 
     // The climber got it on the third go and finds it good; the person who runs the gym rated it too.
