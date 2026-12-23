@@ -6,6 +6,7 @@ using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.AppleWeb;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.Components.Pages.Settings;
 using Microsoft.AspNetCore.Components;
@@ -82,7 +83,8 @@ public sealed class DeleteAccountProofTests
         var people = Substitute.For<ICurrentUserService>();
         people.GetCurrentUserAsync().Returns(user);
         var pages = new Pages();
-        await using var services = new ServiceCollection().AddLogging().AddSingleton(people).AddSingleton(deletion).AddSingleton(reauth)
+        using var apple = new AppleWebHarness();
+        await using var services = new ServiceCollection().AddLogging().AddSingleton(apple.Kept).AddSingleton(people).AddSingleton(deletion).AddSingleton(reauth)
             .AddSingleton(Substitute.For<AuthenticationStateProvider>()).AddSingleton<NavigationManager, SiteNavigation>()
             .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider()).AddSingleton<LogoutTicket>()
             .AddSingleton<IComponentActivator>(pages).BuildServiceProvider();

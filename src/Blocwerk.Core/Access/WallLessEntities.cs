@@ -15,7 +15,7 @@ internal static class WallLessEntities
     {
         // The person's account and sign-in.
         typeof(User), typeof(UserIdentity), typeof(AppleLink), typeof(AppleSignInNonce), typeof(DeviceLinkCode),
-        typeof(EmailVerificationCode), typeof(PushSubscription), typeof(RefreshToken), typeof(RecoveryCode),
+        typeof(EmailVerificationCode), typeof(PushSubscription), typeof(RefreshToken), typeof(RecoveryCode), typeof(AppleGrant),
 
         // Who the person blocked: hidden from them on every wall alike.
         typeof(UserBlock),

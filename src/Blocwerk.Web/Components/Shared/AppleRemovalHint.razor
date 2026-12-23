@@ -1,0 +1,24 @@
+@* For an Apple ID this server cannot withdraw at Apple itself: the person is told where to do it. Nothing otherwise. *@
+@inject Blocwerk.Authentication.Apple.AppleGrantStore Kept
+
+@if (shown)
+{
+    <p class="member-since">
+        Unlinking or deleting here does not remove Blocwerk from your Apple Account.
+        <a href="@HelpUrl" target="_blank" rel="noopener">How to remove it there</a>
+    </p>
+}
+
+@code {
+    /// <summary>Apple's page on taking an app off "Sign in with Apple".</summary>
+    internal const string HelpUrl = "https://support.apple.com/102571";
+
+    private bool shown;
+
+    /// <summary>Gets or sets the signed-in user.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid UserId { get; set; }
+
+    protected override async Task OnParametersSetAsync() => shown = await Kept.IsLeftToThePersonAsync(UserId);
+}

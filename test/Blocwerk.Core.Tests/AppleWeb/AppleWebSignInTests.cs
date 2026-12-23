@@ -41,7 +41,7 @@ public sealed class AppleWebSignInTests : IDisposable
 
         harness.NextIdToken = harness.Apple.IdToken("001.apple.sub", AppleWebSignIn.AuthorizeParameters(rawNonce)["nonce"]);
         Assert.Null(await harness.Web.VerifyAsync("code-1", string.Empty, AppleWebHarness.RedirectUri));
-        Assert.Equal("001.apple.sub", await harness.Web.VerifyAsync("code-1", rawNonce, AppleWebHarness.RedirectUri));
+        Assert.Equal("001.apple.sub", (await harness.Web.VerifyAsync("code-1", rawNonce, AppleWebHarness.RedirectUri))?.Subject);
 
         harness.NextIdToken = null;
         Assert.Null(await harness.Web.VerifyAsync("code-1", rawNonce, AppleWebHarness.RedirectUri));

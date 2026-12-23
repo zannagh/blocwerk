@@ -6,10 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Data;
 
-/// <summary>Model configuration of Sign in with Apple: linked Apple IDs and spent nonces. Strictly additive.</summary>
+/// <summary>Model configuration of Sign in with Apple: linked Apple IDs, the tokens kept for them and spent nonces. Strictly additive.</summary>
 public partial class BlocwerkDbContext
 {
     public DbSet<AppleLink> AppleLinks => Set<AppleLink>();
+
+    public DbSet<AppleGrant> AppleGrants => Set<AppleGrant>();
 
     public DbSet<AppleSignInNonce> AppleSignInNonces => Set<AppleSignInNonce>();
 
@@ -30,6 +32,8 @@ public partial class BlocwerkDbContext
                 .HasForeignKey(l => l.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<AppleGrant>().HasIndex(g => new { g.LinkId, g.ClientId }).IsUnique();
 
         modelBuilder.Entity<AppleSignInNonce>(entity =>
         {

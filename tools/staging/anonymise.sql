@@ -36,6 +36,7 @@
 --   GymBars            deleted: who is barred from which gym, and by whom; so are the entries about it in GymLog (types 7, 8, 13).
 --   GymRequests        deleted: who asked for which gym, with their reasons and the answers.
 --   AppleSignInNonces  deleted: spent Sign in with Apple nonce hashes.
+--   AppleGrants        deleted: encrypted Apple refresh tokens. They are production's: staging must never withdraw them.
 --   AppleLinks         KEPT like UserIdentities (the subject is what Sign in with Apple resolves the account by; no Apple
 --                      token or e-mail is stored); LinkedFrom (a device name, often a person's name) -> NULL.
 --   GpuJobs, RecognitionJobs  ClaimToken -> NULL: the token of the runner process that held the job.
@@ -118,6 +119,7 @@ DELETE FROM "GymBars";
 DELETE FROM "GymLog" WHERE "Type" IN (7, 8, 13);
 DELETE FROM "GymRequests";
 DELETE FROM "AppleSignInNonces";
+DELETE FROM "AppleGrants";
 DELETE FROM "ApnsDevices";
 DELETE FROM "ContentReports";
 DELETE FROM "UserBlocks";
@@ -158,6 +160,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GymLog entries about bars', count(*) FROM "GymLog" WHERE "Type" IN (7, 8, 13)
     UNION ALL SELECT 'GymRequests', count(*) FROM "GymRequests"
     UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"
+    UNION ALL SELECT 'AppleGrants', count(*) FROM "AppleGrants"
     UNION ALL SELECT 'TrainingProjects', count(*) FROM "TrainingProjects"
     UNION ALL SELECT 'TrainingBundles', count(*) FROM "TrainingBundles"
     UNION ALL SELECT 'TrainingExports', count(*) FROM "TrainingExports"

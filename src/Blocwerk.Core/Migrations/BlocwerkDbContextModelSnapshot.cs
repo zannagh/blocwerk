@@ -250,6 +250,44 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("ApnsDevices");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.AppleGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("NextTryAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("OrphanedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Protected")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LinkId", "ClientId")
+                        .IsUnique();
+
+                    b.ToTable("AppleGrants");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.AppleLink", b =>
                 {
                     b.Property<Guid>("Id")

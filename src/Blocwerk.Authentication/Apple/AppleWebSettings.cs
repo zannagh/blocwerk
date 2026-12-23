@@ -51,6 +51,9 @@ public sealed class AppleWebSettings
     /// <summary>Gets Apple's token endpoint.</summary>
     public string TokenUrl { get; init; } = "https://appleid.apple.com/auth/token";
 
+    /// <summary>Gets Apple's endpoint that withdraws a token.</summary>
+    public string RevokeUrl { get; init; } = "https://appleid.apple.com/auth/revoke";
+
     /// <summary>Gets a value indicating whether all four values are present.</summary>
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(PrivateKey)

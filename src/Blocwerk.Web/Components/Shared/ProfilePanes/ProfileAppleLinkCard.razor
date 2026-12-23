@@ -30,6 +30,10 @@
             signed in stay signed in until you revoke their keys. Changing your password or two-factor settings unlinks
             an Apple ID linked later, not the one this account was made with.
         </p>
+        @if (canUnlink)
+        {
+            <AppleRemovalHint UserId="UserId" />
+        }
     }
     else if (AppleWeb.IsEnabled)
     {
