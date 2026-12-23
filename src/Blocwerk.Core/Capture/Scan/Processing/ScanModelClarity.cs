@@ -30,9 +30,11 @@ public static class ScanModelClarity
     {
         var root = JsonNode.Parse(model.Json)!.AsObject();
         var facets = model.Document.Segments.SelectMany(s => s.Facets).Select(f => f.Id).ToList();
+        var noAngle = MainAngle(model.Document) is not (>= -0.5 and <= 90.5);
         if (!IsComplete(root, facets))
         {
-            return [ScanAskReason.ReportIncomplete];
+            // The angle does not stand in the report: whether it is known can be said all the same.
+            return noAngle ? [ScanAskReason.ReportIncomplete, ScanAskReason.Angle] : [ScanAskReason.ReportIncomplete];
         }
 
         var report = ScanCreatedModel.Report(root);
@@ -40,7 +42,7 @@ public static class ScanModelClarity
         Add(asks, ScanAskReason.UnsurePieces, ScanCreatedModel.Items(report, "unsure").Any());
         Add(asks, ScanAskReason.ScanEnds, facets.Any(id => ScanEnd(report, id) >= ScanEndMm));
         Add(asks, ScanAskReason.LeftOut, LeftOut(root).Any(x => x.AreaM2 >= LeftOutM2 && !Harmless.Contains(x.Reason)));
-        Add(asks, ScanAskReason.Angle, MainAngle(model.Document) is not (>= -0.5 and <= 90.5));
+        Add(asks, ScanAskReason.Angle, noAngle);
         Add(asks, ScanAskReason.Warnings, asks.Count == 0 && Warnings(root)!.Count > 0);
         return asks;
     }
