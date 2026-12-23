@@ -44,7 +44,7 @@ public sealed class DeviceGradeVotesController(
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Put(Guid wallId, Guid boulderId, [FromBody] DeviceGradeVoteRequest request, CancellationToken ct) =>
         string.IsNullOrWhiteSpace(request.Grade)
-            ? BadRequestAsync("grade is required.")
+            ? BadRequestAsync(DeviceGradeVoteCheck.GradeMissing)
             : RunAsync(wallId, boulderId, () => votes.CastAsync(boulderId, request.Lap, request.Grade, new GradeSeen(request.SetGradeSeen), ct), ct);
 
     /// <summary>Takes the caller's vote back.</summary>
@@ -58,19 +58,10 @@ public sealed class DeviceGradeVotesController(
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Decide(Guid wallId, Guid boulderId, [FromBody] DeviceGradeDecisionRequest request, CancellationToken ct)
     {
-        var move = request.Action == "move";
-        if ((!move && request.Action != "keep") || move == string.IsNullOrWhiteSpace(request.Grade))
-        {
-            return BadRequestAsync("action must be keep, or move with a grade.");
-        }
-
-        if (request.VotesSeen is not { } seen || seen.Any(v => v?.Grade is null) || seen.DistinctBy(v => v.Grade).Count() != seen.Count)
-        {
-            return BadRequestAsync("votesSeen must list each grade once.");
-        }
-
-        var shown = new GradeSeen(request.SetGradeSeen, seen.ToDictionary(v => v.Grade, v => v.Count));
-        return RunAsync(wallId, boulderId, () => votes.DecideAsync(boulderId, new GradeDecision(request.Grade, request.Lap, shown), ct), ct);
+        var (decision, error) = DeviceGradeVoteCheck.Read(request);
+        return decision is null
+            ? BadRequestAsync(error!)
+            : RunAsync(wallId, boulderId, () => votes.DecideAsync(boulderId, decision, ct), ct);
     }
 
     private static Task<IActionResult> BadRequestAsync(string message) =>

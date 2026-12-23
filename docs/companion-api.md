@@ -643,7 +643,7 @@ A block hides the blocked person's comments, beta videos and activity entries fr
 
 ### Community rules: posting needs the agreement
 
-`POST /api/v1/me/comments`, `POST /api/offline/comments` and `POST /api/v1/walls/{w}/boulders/{b}/beta-videos` refuse an account that has not agreed to the community rules (`termsAcceptedAt` is null in `GET /api/v1/me/account`; agree with `POST /api/v1/me/terms`). The answer is **403** in the usual envelope with a stable `code`:
+`POST /api/v1/me/comments`, `POST /api/offline/comments`, `POST /api/v1/walls/{w}/boulders/{b}/beta-videos` and `POST /api/v1/gyms/{g}/boulders/{b}/beta-videos` refuse an account that has not agreed to the community rules (`termsAcceptedAt` is null in `GET /api/v1/me/account`; agree with `POST /api/v1/me/terms`). The answer is **403** in the usual envelope with a stable `code`:
 
 ```json
 { "message": "Agree to the community rules to post.", "permanent": false, "code": "terms-not-accepted" }
@@ -712,6 +712,26 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 - Neither list has a limit today. A later server may answer only the newest boulders of an archive.
 - A closed section is not in the list, but its boulders are still read by its id (`isClosed` true).
 - 404 for a gym that does not exist or is hidden (also for an app admin without a role there), and for a section that does not exist or is in another gym. A server older than these routes answers 404 too: for a gym that `GET /api/v1/gyms/{g}` knows, that means it has no such route.
+
+### A section's boulder
+
+The web's page of one boulder. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. `{b}` is a boulder of one of the gym's sections. The answer is a 404 (`Boulder not found`) for one that is not there, is another gym's or a wall's, is in a hidden gym the caller has no role in, or was taken down and is neither the gym's to see nor the caller's own. A server older than these routes answers 404 too.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /api/v1/gyms/{g}/boulders/{b}` | none | `{ id, gymId, gymName, sectionId, sectionName, isSectionClosed, name, grade, holdColor, setOn, rule, isArchived, isTakenDown, addedBy, addedByMe, mayTakePart, mayModerate, shownAs, rating: { average, count, mine }, logs: [{ id, type, timestamp, timeIsWallClock, laps }] }` |
+| `GET /api/v1/gyms/{g}/boulders/{b}/comments?limit=` | none | `{ comments: [{ id, boulderId, author: { id, name, hasAvatar, avatarSha }, text, createdAt }], total }`, newest first; `limit` 1 to 500, default 10 |
+| `GET /api/v1/gyms/{g}/boulders/{b}/beta-videos` | none | the list of a wall's boulder (*Gallery and beta videos*), with `note` where others do not see the caller's own clip as expected |
+| `POST /api/v1/gyms/{g}/boulders/{b}/beta-videos?clientRequestId=` | multipart, as for a wall | `{ applied, clientRequestId, result: { videoId } }` |
+| `DELETE /api/v1/gyms/{g}/boulders/{b}/beta-videos/{videoId}` | none | `result: { videoId }`; own clips, any for who moderates there |
+| `GET`, `PUT`, `DELETE /api/v1/gyms/{g}/boulders/{b}/grade-vote`, `POST .../grade-vote/decide` | as under *Grade votes* | `{ laps: [...] }`, as under *Grade votes* |
+
+- **What the caller may do.** `mayTakePart`: log, rate, comment, add a video, vote. It is false for somebody barred from the gym, in a closed section, on a taken down boulder and before the community rules are agreed to. An archived boulder (`isArchived`) is still logged. `mayModerate`: delete anybody's comments and videos there. Reporting the boulder is offered unless it is the caller's own or taken down.
+- **Who is named.** `addedBy` is only somebody who shares their info in gyms. `shownAs` says how others see the caller: `Named`, `MadeUp` or `LeftOut`. `logs` are the caller's own; nobody else's are in any answer. In comments and videos `author.id` and `uploadedByUserId` are set for the caller's own (and a deleted account's) only; who does not share stands under a made-up name, which may differ from one read to the next, and their videos are not listed. Blocked people are left out as on the web.
+- **Playback** is `/api/v1/beta-videos/{id}`, `/thumbnail` and `/hls/`, as for a wall's clips; `thumbnailSha` is null here, use `thumbnailUrl`.
+- **The same routes as for a wall's boulder** take the rest: `POST /api/v1/me/attempts` and `DELETE /api/v1/me/attempts/{id}`, `POST` and `DELETE /api/v1/me/ratings`, `POST /api/v1/me/comments` and `DELETE /api/v1/me/comments/{commentId}` (also anybody's comment for who moderates there), and `POST /api/v1/reports` (`kind` `Boulder`, `Comment` or `BetaVideo`, no `wallId`). The wall routes (`/api/v1/walls/...`) do not answer a section.
+- **Limits** are the web's: 30 comments and 5 videos a person in 24 hours across all sections, unless they run the gym.
+- There is no activity feed of a section's boulder, as on the web.
 
 ### Logging by grade
 
