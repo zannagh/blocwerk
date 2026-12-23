@@ -1,0 +1,549 @@
+## opened
+<div class="panel-stepper" tabindex="0" on:keydown>
+<div class="panel-stepper-head">
+<div>
+<h3 class="panel-overlap-title">
+Confirm overlapping holds
+</h3>
+~
+<p class="hint">
+New panel at (0, 0). Is the numbered hold on the left the same physical hold as the one on the right?
+</p>
+</div>
+~
+<button class="btn-secondary" on:click title="Cancel adding this panel entirely">
+Discard this panel
+</button>
+</div>
+<div class="panel-stepper-bar">
+<span class="panel-stepper-progress">
+1 / 1
+</span>
+~
+<span class="panel-stepper-band high">
+very likely
+</span>
+~
+<span class="panel-proposal-conf">
+95% confident
+</span>
+</div>
+<div class="panel-stepper-pair">
+<figure class="panel-step-view">
+<figcaption class="panel-step-cap">
+<span>
+Existing neighbour
+</span>
+~
+<button type="button" class="panel-step-toggle " on:click title="Hide the overlay to see the photo behind small holds">
+&#x25CF; Hide holds
+</button>
+</figcaption>
+~
+<div class="panel-step-viewport bw-cursor-default">
+<div class="photo-editor">
+<img src="/api/walls/00000000-0000-0000-0000-0000000000a0/panels/00000000-0000-0000-0000-0000000000c1/staged-photo?w=1280" data-bw-res alt="Existing neighbour" class="wall-photo">
+</img>
+<svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
+<circle cx="12.00" cy="23.00" r="2.10" fill="hsla(0, 72%, 48%, 0.28)" stroke="hsl(0, 72%, 48%)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</circle>
+<rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</rect>
+<polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</polygon>
+<path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" pointer-events="none">
+</path>
+~
+<polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</polygon>
+<circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</circle>
+<circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="pointer-events: none">
+</circle>
+</svg>
+<span class="panel-step-badge" style="left:12.00%;top:23.00%;background:hsl(0, 72%, 48%)">
+1
+</span>
+</div>
+</div>
+</figure>
+~
+<figure class="panel-step-view">
+<figcaption class="panel-step-cap">
+<span>
+New panel
+</span>
+~
+<button type="button" class="panel-step-toggle " on:click title="Hide the overlay to see the photo behind small holds">
+&#x25CF; Hide holds
+</button>
+</figcaption>
+~
+<div class="panel-step-viewport bw-cursor-default">
+<div class="photo-editor">
+<img src="/api/walls/00000000-0000-0000-0000-0000000000a0/panels/00000000-0000-0000-0000-0000000000c0/staged-photo?w=1280" data-bw-res alt="New panel" class="wall-photo">
+</img>
+<svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
+<circle cx="12.00" cy="23.00" r="2.10" fill="hsla(0, 72%, 48%, 0.28)" stroke="hsl(0, 72%, 48%)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</circle>
+<rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</rect>
+<polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</polygon>
+<path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" pointer-events="none">
+</path>
+~
+<polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</polygon>
+<circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+</circle>
+<circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="pointer-events: none">
+</circle>
+</svg>
+<span class="panel-step-badge" style="left:12.00%;top:23.00%;background:hsl(0, 72%, 48%)">
+1
+</span>
+</div>
+</div>
+</figure>
+</div>
+<div class="panel-stepper-actions">
+<button class="btn-secondary" on:click disabled title="Previous (&#x2190;)">
+←
+</button>
+~
+<button class="btn-danger-soft" on:click title="Not the same hold (D)">
+Discard match
+</button>
+~
+<button class="btn-primary" on:click title="Same hold (Enter / C)">
+Confirm match
+</button>
+~
+<button class="btn-secondary" on:click title="Same hold, different position (M)">
+Moved hold
+</button>
+~
+<button class="btn-danger-soft" on:click title="This hold was removed from the wall (X / Delete)">
+Delete hold
+</button>
+~
+<button class="btn-secondary" on:click title="Skip (&#x2192;)">
+→
+</button>
+</div>
+~
+<div class="panel-stepper-foot">
+<span class="panel-stepper-legend">
+<kbd>
+Enter
+</kbd>
+/
+<kbd>
+C
+</kbd>
+ confirm · 
+<kbd>
+D
+</kbd>
+ discard · 
+<kbd>
+M
+</kbd>
+ moved · 
+<kbd>
+X
+</kbd>
+ delete · 
+<kbd>
+←
+</kbd>
+/
+<kbd>
+→
+</kbd>
+ step
+</span>
+<button class="btn-link" on:click title="Manually link a neighbour hold to a new-panel hold the matcher missed">
+ Link holds manually
+</button>
+<button class="btn-link" on:click title="Auto-confirm every remaining match at 90% or higher, discard the rest, and finish">
+ Confirm all remaining ≥ 90% (1) 
+</button>
+</div>
+<div class="bigupdate-edit-tools" __internal_stopPropagation_onkeydown>
+<span class="hint">
+ Wrong hold on the new panel? Fix it here: 
+<strong>
++
+</strong>
+ adds a missed hold, the 
+<strong>
+bin
+</strong>
+ deletes a false detection, 
+<strong>
+move
+</strong>
+ drags one into place and the 
+<strong>
+size slider
+</strong>
+ resizes the selected hold. These tools have no keyboard shortcuts here — 
+<kbd>
+C
+</kbd>
+, 
+<kbd>
+D
+</kbd>
+, 
+<kbd>
+M
+</kbd>
+ and 
+<kbd>
+X
+</kbd>
+ stay the review actions above. 
+</span>
+~
+<div class="editor-toolbar hold-touchup-toolbar">
+<div class="toolbar-left">
+<span class="hold-count">
+Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
+</span>
+</div>
+~
+<div class="toolbar-right">
+<button type="button" class="tool-btn " on:click title="Add hold &#x2014; tap the photo (A)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="12" r="10">
+</circle>
+<line x1="12" y1="8" x2="12" y2="16">
+</line>
+<line x1="8" y1="12" x2="16" y2="12">
+</line>
+</svg>
+</button>
+~
+<button type="button" class="tool-btn " on:click title="Select / Move &#x2014; drag a hold (M)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20">
+</path>
+</svg>
+</button>
+~
+<button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M15 3l6 6M18 6l-9 9-4 1 1-4 9-9a2.1 2.1 0 0 1 3 3z">
+</path>
+<path d="M4 20h6">
+</path>
+</svg>
+</button>
+~
+<button type="button" class="tool-btn " on:click title="Delete hold &#x2014; tap a hold (D)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<polyline points="3 6 5 6 21 6">
+</polyline>
+<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+</path>
+</svg>
+</button>
+~
+<span class="toolbar-sep">
+</span>
+~
+<div class="option-group">
+<label for="hold-size-{id 1}">
+Size (new holds):
+</label>
+~
+<button type="button" class="tool-btn size-step " title="Smaller (hold to repeat)" aria-label="Smaller" on:pointerdown on:pointerup on:pointerleave on:pointercancel on:click>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+<line x1="5" y1="12" x2="19" y2="12">
+</line>
+</svg>
+</button>
+~
+<input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (new holds):" on:input on:change>
+</input>
+~
+<button type="button" class="tool-btn size-step " title="Bigger (hold to repeat)" aria-label="Bigger" on:pointerdown on:pointerup on:pointerleave on:pointercancel on:click>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+<line x1="5" y1="12" x2="19" y2="12">
+</line>
+<line x1="12" y1="5" x2="12" y2="19">
+</line>
+</svg>
+</button>
+~
+<span class="hold-count">
+20
+</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+## press "Add hold —"
+- 81: <div class="panel-step-viewport bw-cursor-default">
++ 81: <div class="panel-step-viewport bw-cursor-crosshair">
+- 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
++ 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
+- 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" pointer-events="none">
++ 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" pointer-events="none">
+- 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 97: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 97: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="pointer-events: none">
++ 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="pointer-events: none">
++ 101: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 102: </circle>
++ 103: <circle cx="30.00" cy="70.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 104: </circle>
++ 105: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 106: </polygon>
++ 107: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="transparent" stroke-width="1.000" pointer-events="none">
++ 108: </path>
++ 109: ~
++ 110: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 111: </polygon>
++ 112: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 113: </circle>
+- 213: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
++ 226: Add: tap the photo to place a hold at the size below.
+- 218: <button type="button" class="tool-btn " on:click title="Add hold &#x2014; tap the photo (A)">
++ 231: <button type="button" class="tool-btn active" on:click title="Add hold &#x2014; tap the photo (A)">
+## tap the new photo
++ 101: <circle cx="50.00" cy="50.00" r="2.00" fill="rgba(51,221,102,0.25)" stroke="var(--status-success)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 102: </circle>
++ 116: <circle cx="50.00" cy="50.00" r="2.00" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 117: </circle>
+- 272: Size (new holds):
++ 276: Size (selected):
+- 282: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (new holds):" on:input on:change>
++ 286: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (selected):" on:input on:change>
+## press "Add hold —"
+- 81: <div class="panel-step-viewport bw-cursor-crosshair">
++ 81: <div class="panel-step-viewport bw-cursor-default">
+- 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
++ 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
+- 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" pointer-events="none">
++ 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" pointer-events="none">
+- 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 97: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 97: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="pointer-events: none">
++ 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="pointer-events: none">
+- 103: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 104: </circle>
+- 105: <circle cx="30.00" cy="70.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 106: </circle>
+- 107: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 108: </polygon>
+- 109: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="transparent" stroke-width="1.000" pointer-events="none">
+- 110: </path>
+- 111: ~
+- 112: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 113: </polygon>
+- 114: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 115: </circle>
+- 116: <circle cx="50.00" cy="50.00" r="2.00" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 117: </circle>
+- 230: Add: tap the photo to place a hold at the size below.
++ 215: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
+- 235: <button type="button" class="tool-btn active" on:click title="Add hold &#x2014; tap the photo (A)">
++ 220: <button type="button" class="tool-btn " on:click title="Add hold &#x2014; tap the photo (A)">
+## press "Select / Move —"
+- 82: <div class="photo-editor">
++ 82: <div class="photo-editor" data-hold-drag="true">
+- 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
++ 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
+- 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" pointer-events="none">
++ 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" pointer-events="none">
+- 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 97: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 97: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="pointer-events: none">
++ 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="pointer-events: none">
++ 103: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 104: </circle>
++ 105: <circle cx="30.00" cy="70.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 106: </circle>
++ 107: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 108: </polygon>
++ 109: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="transparent" stroke-width="1.000" pointer-events="none">
++ 110: </path>
++ 111: ~
++ 112: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 113: </polygon>
++ 114: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 115: </circle>
++ 116: <circle cx="50.00" cy="50.00" r="2.00" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 117: </circle>
+- 215: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
++ 230: Move: drag a hold to reposition it.
+- 231: <button type="button" class="tool-btn " on:click title="Select / Move &#x2014; drag a hold (M)">
++ 246: <button type="button" class="tool-btn active" on:click title="Select / Move &#x2014; drag a hold (M)">
+## tap a hold on it
+## press "Select / Move —"
+- 82: <div class="photo-editor" data-hold-drag="true">
++ 82: <div class="photo-editor">
+- 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
++ 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
+- 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" pointer-events="none">
++ 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" pointer-events="none">
+- 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 97: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 97: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="pointer-events: none">
++ 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="pointer-events: none">
+- 103: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 104: </circle>
+- 105: <circle cx="30.00" cy="70.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 106: </circle>
+- 107: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 108: </polygon>
+- 109: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="transparent" stroke-width="1.000" pointer-events="none">
+- 110: </path>
+- 111: ~
+- 112: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 113: </polygon>
+- 114: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 115: </circle>
+- 116: <circle cx="50.00" cy="50.00" r="2.00" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 117: </circle>
+- 230: Move: drag a hold to reposition it.
++ 215: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
+- 246: <button type="button" class="tool-btn active" on:click title="Select / Move &#x2014; drag a hold (M)">
++ 231: <button type="button" class="tool-btn " on:click title="Select / Move &#x2014; drag a hold (M)">
+## press "Pipette —"
+- 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
++ 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
+- 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" pointer-events="none">
++ 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" pointer-events="none">
+- 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 97: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 97: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="pointer-events: none">
++ 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="pointer-events: none">
+- 101: <circle cx="50.00" cy="50.00" r="2.00" fill="rgba(51,221,102,0.25)" stroke="var(--status-success)" stroke-width="0.900" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 101: <circle cx="50.00" cy="50.00" r="2.00" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 103: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 104: </circle>
++ 105: <circle cx="30.00" cy="70.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 106: </circle>
++ 107: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 108: </polygon>
++ 109: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="transparent" stroke-width="1.000" pointer-events="none">
++ 110: </path>
++ 111: ~
++ 112: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 113: </polygon>
++ 114: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 115: </circle>
++ 116: <circle cx="50.00" cy="50.00" r="2.00" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 117: </circle>
+- 215: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
++ 230: Pipette: tap a hold to copy its size, then keep adding.
+- 238: <button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
++ 253: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
+- 261: Size (selected):
++ 276: Size (new holds):
+- 271: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (selected):" on:input on:change>
++ 286: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (new holds):" on:input on:change>
+## tap a hold on it
+- 81: <div class="panel-step-viewport bw-cursor-default">
++ 81: <div class="panel-step-viewport bw-cursor-crosshair">
+- 230: Pipette: tap a hold to copy its size, then keep adding.
++ 230: Add: tap the photo to place a hold at the size below.
+- 235: <button type="button" class="tool-btn " on:click title="Add hold &#x2014; tap the photo (A)">
++ 235: <button type="button" class="tool-btn active" on:click title="Add hold &#x2014; tap the photo (A)">
+- 253: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
++ 253: <button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
+## press "Pipette —"
+- 81: <div class="panel-step-viewport bw-cursor-crosshair">
++ 81: <div class="panel-step-viewport bw-cursor-default">
+- 230: Add: tap the photo to place a hold at the size below.
++ 230: Pipette: tap a hold to copy its size, then keep adding.
+- 235: <button type="button" class="tool-btn active" on:click title="Add hold &#x2014; tap the photo (A)">
++ 235: <button type="button" class="tool-btn " on:click title="Add hold &#x2014; tap the photo (A)">
+- 253: <button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
++ 253: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
+## press "Delete hold —"
+- 230: Pipette: tap a hold to copy its size, then keep adding.
++ 230: Delete: tap a hold to remove it.
+- 253: <button type="button" class="tool-btn active" on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
++ 253: <button type="button" class="tool-btn " on:click title="Pipette &#x2014; tap a hold to copy its size (P)">
+- 262: <button type="button" class="tool-btn " on:click title="Delete hold &#x2014; tap a hold (D)">
++ 262: <button type="button" class="tool-btn active danger" on:click title="Delete hold &#x2014; tap a hold (D)">
+## tap a hold on it
+- 101: <circle cx="50.00" cy="50.00" r="2.00" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 102: </circle>
+- 116: <circle cx="50.00" cy="50.00" r="2.00" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 117: </circle>
+## press "Delete hold —"
+- 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:pointermove on:pointerup on:pointercancel>
++ 85: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click>
+- 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 88: <rect x="27.90" y="67.90" width="4.20" height="4.20" rx="0.3" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 90: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" pointer-events="none">
++ 92: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" pointer-events="none">
+- 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
++ 95: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 97: <circle cx="80.00" cy="10.00" r="2.10" fill="rgba(120,190,255,0.15)" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 98: </circle>
+- 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(120,190,255,0.95)" stroke-width="0.700" style="pointer-events: none">
+- 100: </circle>
+- 101: <circle cx="12.00" cy="23.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 102: </circle>
+- 103: <circle cx="30.00" cy="70.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 97: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="cursor: inherit; pointer-events: none;" on:click __internal_stopPropagation_onclick on:mouseover on:mouseout>
+- 105: <polygon points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 106: </polygon>
+- 107: <path class="hold-pocket" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="transparent" stroke="transparent" stroke-width="1.000" pointer-events="none">
+- 108: </path>
+- 109: ~
+- 110: <polygon class="hold-hit" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 111: </polygon>
+- 112: <circle cx="80.00" cy="10.00" r="2.10" fill="transparent" stroke="transparent" stroke-width="1.000" style="cursor: move; pointer-events: auto;" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 99: <circle cx="80.00" cy="10.00" r="1.05" fill="none" stroke="rgba(150,150,160,0.6)" stroke-width="0.350" style="pointer-events: none">
+- 226: Delete: tap a hold to remove it.
++ 213: Tap a hold to select it, or pick a tool &#x2014; the move tool is what lets you drag holds.
+- 258: <button type="button" class="tool-btn active danger" on:click title="Delete hold &#x2014; tap a hold (D)">
++ 245: <button type="button" class="tool-btn " on:click title="Delete hold &#x2014; tap a hold (D)">
+## drag the size
+- 269: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="20" title="Size (new holds):" on:input on:change>
++ 269: <input id="hold-size-{id 1}" type="range" min="3" max="200" value="60" title="Size (new holds):" on:input on:change>
+- 282: 20
++ 282: 60
+## let the size go
