@@ -20,7 +20,9 @@
         @if (!confirming)
         {
             <div class="profile-links">
-                <button type="button" class="btn-secondary" @onclick="() => confirming = true">Sign out everywhere</button>
+                <UntilLive>
+                    <button type="button" class="btn-secondary" @onclick="() => confirming = true">Sign out everywhere</button>
+                </UntilLive>
             </div>
         }
         else

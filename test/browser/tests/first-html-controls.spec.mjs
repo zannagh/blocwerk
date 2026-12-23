@@ -12,6 +12,7 @@ const ANSWERED = [
     '.comment-input', // carried over, read by its button
     '.boulder-focus-tool', // boulder-focus.js alone
     '[data-bw-carry] input', // carried over: early-fields.js, early-fields-pages.spec.mjs
+    'form[method="post"] button', // a plain form, sent by the browser
 ].join(', ');
 
 const unanswered = page => page.locator('.content').evaluate((content, answered) => {
@@ -25,7 +26,7 @@ const unanswered = page => page.locator('.content').evaluate((content, answered)
 const boulder = (wall, id) => `/walls/${wall}/boulders/${id}`;
 const inGym = (world, rest) => `/gyms/${world.gym.id}/${rest}`;
 const pages = {
-    alice: ({ walls }) => ['/walls', '/gyms', '/settings/api-keys', boulder(walls.alpha.id, walls.alpha.boulder)],
+    alice: ({ walls }) => ['/walls', '/gyms', '/settings/api-keys', '/profile', '/profile?tab=account', boulder(walls.alpha.id, walls.alpha.boulder)],
     erin: ({ social }) => [boulder(social.wallId, social.live), boulder(social.wallId, social.draft), boulder(social.wallId, social.archived)],
     carol: ({ walls }) => ['/activity', boulder(walls.alpha.id, walls.alpha.boulder)],
     noor: ({ walls }) => [boulder(walls.compare.id, '0b1d0000-0000-4000-8000-00000000f402')],
@@ -65,7 +66,8 @@ test('every control of the first HTML is answered or off (share link)', async ({
 const lookDiffers = page => page.evaluate(() => {
     const looks = ['opacity', 'color', 'backgroundColor', 'backgroundImage', 'borderColor', 'boxShadow', 'filter', 'transform', 'webkitTextFillColor'];
     const groups = Array.from(document.querySelectorAll('.until-live:disabled'));
-    const controls = groups.flatMap(g => Array.from(g.querySelectorAll('button, input, select, textarea'))).filter(c => !c.hasAttribute('disabled'));
+    const controls = groups.flatMap(g => Array.from(g.querySelectorAll('button, input, select, textarea')))
+        .filter(c => !c.hasAttribute('disabled') && c.checkVisibility() && c.type !== 'checkbox'); // The browser draws a tick box paler at once.
     const read = () => controls.map(c => { const style = getComputedStyle(c); return looks.map(look => style[look]); });
     const off = read();
     groups.forEach(g => { g.disabled = false; });
@@ -77,11 +79,13 @@ const lookDiffers = page => page.evaluate(() => {
 async function expectLook(page, url) {
     await openFirstHtml(page, url);
     await page.addStyleTag({ content: '* { transition: none !important; }' });
-    if (await page.locator('.until-live:disabled button:not([disabled])').count() === 0) {
+    // Nothing runs in a part that is closed, so nothing there has a look yet.
+    await page.locator('details:has(.until-live)').evaluateAll(all => all.forEach(part => { part.open = true; }));
+    if (await page.locator('.until-live:disabled button:not([disabled]):visible').count() === 0) {
         return;
     }
     await holdAt(page, 600);
-    const dimmed = await page.locator('.until-live:disabled button:not([disabled], .dot)').evaluateAll(all => all.map(b => getComputedStyle(b).opacity));
+    const dimmed = await page.locator('.until-live:disabled button:not([disabled], .dot):visible').evaluateAll(all => all.map(b => getComputedStyle(b).opacity));
     expect.soft([...new Set(dimmed)], url).toEqual(['0.6']);
     await holdAt(page, 100);
     const { count, differ } = await lookDiffers(page);

@@ -8,11 +8,14 @@
 {
     <div class="section profile-section-card" id="gym-sharing-section">
         <h2>Gyms</h2>
-        <label class="checkbox-label">
-            @* @key re-syncs the native checkbox after a failed save. *@
-            <input type="checkbox" checked="@User.SharesInfoInGyms" @onchange="OnToggleAsync" @key="revision" />
-            Allow sharing my info in gyms
-        </label>
+        @* Off until the page is live, not carried over: a switch must not look as if it were saved. *@
+        <UntilLive>
+            <label class="checkbox-label">
+                @* @key re-syncs the native checkbox after a failed save. *@
+                <input type="checkbox" checked="@User.SharesInfoInGyms" @onchange="OnToggleAsync" @key="revision" />
+                Allow sharing my info in gyms
+            </label>
+        </UntilLive>
         <p class="member-since">
             The sections of a gym are open to everybody who is signed in. The setting for public walls does not count there.
             @GymSharingText.Off
