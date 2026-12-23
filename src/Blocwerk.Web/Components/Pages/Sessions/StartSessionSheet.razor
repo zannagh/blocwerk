@@ -1,0 +1,60 @@
+@* What "Start session" asks: on which wall, or in which gym. A wall tablet has walls only. *@
+<Modal Title="@(KioskContext.IsKiosk ? "Which wall are you on?" : "Where are you climbing?")" OnClose="CloseAsync">
+    @if (error is not null)
+    {
+        <p class="start-note" role="alert"><strong>@error</strong> @(SessionState.Current is { } open ? $"{LogByGradeSheet.Note(open)} A new session ends it." : null)</p>
+    }
+    @if (walls is null)
+    {
+        <p class="loading">Loading…</p>
+    }
+    else
+    {
+        @if (walls.Count > 0)
+        {
+            @if (!KioskContext.IsKiosk)
+            {
+                <h4 class="start-title">Your walls</h4>
+            }
+            <div class="wall-pick-list">
+                @foreach (var wall in walls)
+                {
+                    <button type="button" class="wall-pick-item" disabled="@starting" @onclick="() => StartOnWallAsync(wall.Id)">@wall.Name</button>
+                }
+            </div>
+        }
+        else if (gyms.Count == 0)
+        {
+            <p class="empty-day">You're not a member of any wall yet. @(KioskContext.IsKiosk ? "You can still" : "Pick a gym, or") log what you climb by its grade.</p>
+        }
+        @if (gyms.Count > 0)
+        {
+            <div class="start-head">
+                <h4 class="start-title">Gyms you climb in</h4>
+                <a href="@WallBrowse.GymsHref" class="start-more">All gyms &rarr;</a>
+            </div>
+            <div class="wall-pick-list">
+                @foreach (var gym in gyms)
+                {
+                    <button type="button" class="wall-pick-item" disabled="@starting" @onclick="() => StartInGymAsync(gym.Id)">@gym.Name<small class="start-address">@gym.Address</small></button>
+                }
+            </div>
+        }
+        @if (gyms.Count == 0 || walls.Count == 0)
+        {
+            <div class="wall-pick-list start-else">
+                @if (gyms.Count == 0 && !KioskContext.IsKiosk)
+                {
+                    <a href="@WallBrowse.GymsHref" class="wall-pick-item start-link">Find a gym</a>
+                }
+                @if (walls.Count == 0)
+                {
+                    <button type="button" class="wall-pick-item" disabled="@starting" @onclick="OnByGrade">Log by grade</button>
+                }
+            </div>
+        }
+    }
+    <div class="bw-modal-actions">
+        <button type="button" class="btn-secondary" disabled="@starting" @onclick="CloseAsync">Cancel</button>
+    </div>
+</Modal>

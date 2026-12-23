@@ -132,3 +132,36 @@ test('a session on a wall is named, and ended only by starting here', async ({ p
     await button(page, 'End session').click();
     await expect(page).toHaveURL(/\/activity$/);
 });
+
+for (const px of [390, 1280]) {
+    test(`"Start session" offers the gym somebody climbed in, and opens it (${px})`, async ({ page, world }) => {
+        const { gym } = world;
+        const picture = pictures(page, px);
+        await width(page, px);
+        await signIn(page, world.users.pia, '/activity');
+        await begin(page);
+        await openGym(page, gym);
+        await pick(page, '6B', dialog(page));
+        await button(page, 'Climbing now').click();
+        await button(page, 'Send').click();
+        await expect(page.locator('.grade-logged')).toContainText('Logged 6B');
+
+        await page.goto('/activity');
+        await begin(page);
+        await openMenu(page);
+        await menuItem(page, 'Start session').click();
+        await expect(dialog(page)).toContainText('Where are you climbing?');
+        await expect(dialog(page)).toContainText('Your walls');
+        await expect(dialog(page).getByRole('button', { name: 'Wide' })).toBeVisible();
+        await expect(dialog(page)).toContainText('Gyms you climb in');
+        await expect(link(page, 'All gyms →')).toHaveAttribute('href', '/gyms');
+        await picture('start-session', { screen: true });
+        await dialog(page).getByRole('button', { name: gym.name }).click();
+
+        await expect(page).toHaveURL(new RegExp(`/gyms/${gym.id}$`));
+        await expect(page.getByText("You're in a session here.")).toBeVisible();
+        await link(page, 'Go to session').click();
+        await button(page, 'End session').click();
+        await expect(page).toHaveURL(/\/activity$/);
+    });
+}

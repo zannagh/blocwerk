@@ -83,7 +83,7 @@ const PAGES = [
 const DIALOGS = [
     ['score info', () => '/activity', 'erin', page => clickUntil(
         page.getByRole('button', { name: /How the boulder score/ }), () => expect(page.getByRole('dialog')).toBeVisible({ timeout: 1500 }))],
-    ['which wall are you on', () => '/activity', 'erin', async page => {
+    ['where are you climbing', () => '/activity', 'erin', async page => {
         await clickUntil(page.locator('.btn-add-training'), () => expect(page.locator('.training-dropdown')).toBeVisible({ timeout: 1500 }));
         await page.getByRole('button', { name: 'Start session' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();

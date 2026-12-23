@@ -1,0 +1,7 @@
+.start-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.start-title { margin: 6px 0; font-size: 0.95rem; font-weight: 600; color: var(--text-heading); }
+.start-more { padding: 12px 0 12px 12px; font-size: 0.95rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+.start-address { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 0.82rem; font-weight: 500; }
+.start-note { margin: 0 0 12px; color: var(--text-secondary); font-size: 0.95rem; }
+.start-link { display: block; text-decoration: none; }
+.start-else { margin-top: 12px; }
