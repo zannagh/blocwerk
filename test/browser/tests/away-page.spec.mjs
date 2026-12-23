@@ -34,6 +34,8 @@ async function gatedConnection(page) {
             await expect.poll(() => status(page), { timeout: 30000 }).not.toBe('connected');
         },
         restore: async () => {
+            // Away all the time: a page that slipped back in between would prove nothing.
+            expect(await status(page)).not.toBe('connected');
             away = false;
             await page.evaluate(() => window.blocwerkConnection.reconnect());
             await expect.poll(() => status(page), { timeout: 30000 }).toBe('connected');
@@ -105,6 +107,7 @@ test('what changed while the browser was away shows on the same page once it is 
         expect((await sent).ok()).toBe(true);
         await expect(other.locator('.rating-summary')).not.toHaveText(before);
     });
+    expect(await status(page)).not.toBe('connected');
     expect(await summary.innerText()).toBe(before);
 
     await connection.restore();
