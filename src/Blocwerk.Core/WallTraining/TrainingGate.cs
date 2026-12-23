@@ -40,12 +40,20 @@ public sealed class TrainingGate(
     public async Task<User> EnabledOwnerAsync(BlocwerkDbContext db, CancellationToken ct)
     {
         var user = await OwnerAsync(db);
+        await EnsureEnabledAsync(db, user, ct);
+        return user;
+    }
+
+    /// <summary>
+    /// The second half of <see cref="EnabledOwnerAsync"/>, for a transaction: who is signed in may be read on a connection of
+    /// its own, so <see cref="OwnerAsync"/> comes before it begins; that the account is switched on is part of it.
+    /// </summary>
+    public static async Task EnsureEnabledAsync(BlocwerkDbContext db, User user, CancellationToken ct)
+    {
         if (!await db.TrainingAccesses.AnyAsync(a => a.UserId == user.Id, ct))
         {
             throw new UnauthorizedAccessException(NotEnabledMessage);
         }
-
-        return user;
     }
 
     /// <summary>An instance administrator in their own browser session.</summary>
