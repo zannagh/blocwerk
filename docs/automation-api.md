@@ -175,6 +175,7 @@ curl -fsS -X POST -H "$AUTH" -H 'Content-Type: application/json' \
   Cards: `keep`, `remove`, `notSame` (as above). Not found: `stillThere` (kept, confirmed: no look-over question) or `gone`
   (removed, on any panel; its boulders become history). New: `keepNew` or `notAHold`. Left out: `leaveOut` (kept out, its
   look-over finding is stored settled) or `addAsHold`. May have moved: `sameHold`, `moved`, `dismiss`.
+* An item's `firstPhoto` is true for a detection on the first photo of its place: there is no old photo to compare it with.
 * `counts.open` is the number of items that become look-over findings after Apply (unanswered cards, holds not
   found, left-out detections that look like a missed hold, and matches answered `notSame`, whose old hold the look-over still places): the finished run's `lookOver.openFindings` is that number, plus
   any finding the 3D model adds later. `counts.toCheck` counts every unanswered item; `counts.groups` the same per group.
