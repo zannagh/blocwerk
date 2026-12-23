@@ -3,7 +3,7 @@
 // one: the route refuses nobody, a non-member and a kiosk tablet, a tablet stores none, and logout or another user wipes
 // them at once.
 import { test, expect, signIn, installWorker, partitionOf, hasPageModules, settled, pageFetch } from '../harness/fixtures.mjs';
-import { registerKiosk, actAs } from '../harness/kiosk.mjs';
+import { registerKiosk, actAsAt } from '../harness/kiosk.mjs';
 
 const minePath = wallId => `/api/me/walls/${wallId}/mine`;
 
@@ -74,8 +74,7 @@ test('another user signing in on the device wipes the first user\'s marks before
 test('a kiosk tablet acting as a member stores no marks, and the route refuses it', async ({ page, world }) => {
     const alpha = world.walls.alpha;
     await registerKiosk(page, world.kioskToken);
-    await actAs(page, world.users.carol);
-    await installWorker(page, `/walls/${alpha.id}`);
+    await actAsAt(page, world.users.carol, () => installWorker(page, `/walls/${alpha.id}`));
     test.skip(!(await hasPageModules(page)), 'needs the page modules');
     await expect(page.locator('body')).toHaveAttribute('data-bw-user', world.users.carol.id);
     await settled(page);

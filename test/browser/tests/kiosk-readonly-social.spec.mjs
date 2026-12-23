@@ -4,28 +4,9 @@
 // an empty avatar circle. The wall-wide activity card stays members-only. New comments and activity reach it live.
 // Acting as a member, the tablet shows names. Seeded by seed/SeedSocial.cs, on the social wall and its own kiosk key.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { registerKiosk, actAsAt } from '../harness/kiosk.mjs';
 
 const PLACEHOLDER = 'A member';
-
-async function registerKiosk(page, token) {
-    await page.goto('/oauth-select');
-    await page.getByText('Register this device as a wall kiosk').click();
-    await page.getByLabel('Kiosk key').fill(token);
-    await page.getByRole('button', { name: 'Register kiosk' }).click();
-    await page.waitForURL(/\/walls\/[0-9a-f-]{36}/);
-}
-
-// The act-as form POST, as in sw-kiosk.spec.mjs (a member without a PIN gets a confirm form).
-async function actAs(page, user) {
-    await page.goto(`/kiosk/users/${user.id}`);
-    const form = page.locator('form[action="/kiosk/act-as"]').first();
-    await expect(form).toBeAttached();
-    const antiforgery = await form.locator('input[name="__RequestVerificationToken"]').inputValue();
-    const response = await page.request.post('/kiosk/act-as', {
-        form: { userId: user.id, pin: '', __RequestVerificationToken: antiforgery }
-    });
-    expect(response.ok()).toBe(true);
-}
 
 // The boulder page's first interactive render calls blocwerkOfflineActions.registerRefresh (BoulderDetail's
 // OnAfterRenderAsync). Until then the circuit may still replace the prerendered DOM, which throws away whatever was typed
@@ -174,8 +155,7 @@ test('a deleted attempt leaves the activity of the tablet and of the member, liv
 test('a member picked on the tablet deletes their own log from the activity', async ({ page, world }) => {
     await trackInteractive(page.context());
     await registerKiosk(page, world.social.kioskToken);
-    await actAs(page, world.users.cora);
-    await page.goto(boulderUrl(world, world.social.live));
+    await actAsAt(page, world.users.cora, () => page.goto(boulderUrl(world, world.social.live)));
     await whenInteractive(page);
     await page.locator('.attempt-buttons .attempt-btn.send').first().click();
 
@@ -191,8 +171,7 @@ test('a member picked on the tablet deletes their own log from the activity', as
 
 test('acting as a member, the tablet shows the names that member sees', async ({ page, world }) => {
     await registerKiosk(page, world.social.kioskToken);
-    await actAs(page, world.users.cora);
-    await page.goto(boulderUrl(world, world.social.boulder));
+    await actAsAt(page, world.users.cora, () => page.goto(boulderUrl(world, world.social.boulder)));
 
     await expect(commentRow(page, world.social.unconsentedComment).locator('.comment-author')).toHaveText('Dave');
     await expect(page.locator('.activity-feed')).toContainText('Dave flashed this');
