@@ -105,10 +105,17 @@
                 </div>
             </section>
         }
+
+        @if (gym.MyRole is null && !gym.IsHidden)
+        {
+            <p class="hint gym-yours">Is this your gym? <a href="@OwnGymMail(gym.Name)">Write to us</a>, and you can run its page.</p>
+        }
     }
 </div>
 
 @code {
+    private static string OwnGymMail(string gym) => $"mailto:{BlocwerkContact.Email}?subject={Uri.EscapeDataString($"This is my gym: {gym}")}";
+
     private RenderFragment Logger(GymView at) =>
         @<div>
             @if (at.SyncedFromTopLogger)

@@ -1,4 +1,5 @@
 @* Finds a gym and an account, shows both, and hands the gym over after a question that names them. *@
+@using Blocwerk.Core.Gyms
 @if (Error is not null)
 {
     <p class="form-error" role="alert">@Error</p>
@@ -29,9 +30,9 @@
                 <span class="report-status">Hidden</span>
             }
         </div>
-        <div class="hint">@(gym.Maintainer is null ? "Nobody runs it: the account was deleted." : $"Run by {gym.Maintainer}")</div>
+        <div class="hint">@RunBy(gym)</div>
         <div class="report-actions">
-            <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => Pick(gym)">Hand over</button>
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => PickAsync(gym)">Hand over</button>
             <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => SetHiddenAsync(gym)">@(gym.IsHidden ? "Show" : "Hide")</button>
         </div>
     </div>
@@ -56,8 +57,28 @@
                 <strong>@person.Name</strong>
                 <span class="hint">here since <LocalTime Value="@person.CreatedAt" Format="LocalTimeFormat.Date" /></span>
             </div>
-            <ConfirmAction Label="@($"Hand over to {person.Name}")" ConfirmLabel="Hand over" Disabled="busy" OnConfirm="() => HandOverAsync(picked, person)"
-                           Question="@($"Hand {picked.Name} over to {person.Name}? They run it from then on. Whoever runs it now stays one of its admins, and each wall stays with its owner.")" />
+            <ConfirmAction Label="@($"Hand over to {person.Name}")" ConfirmLabel="Hand over" Disabled="busy" OnConfirm="() => HandOverAsync(picked, person)" OnCancel="() => Alone = false"
+                           Question="@Question(picked, person)">
+                <label class="checkbox-label">
+                    <input type="checkbox" checked="@Alone" disabled="@busy" @onchange="e => Alone = e.Value is true" />
+                    Take the role from everybody else
+                </label>
+            </ConfirmAction>
         </div>
+    }
+    <h3 class="gym-log-title">What was done in @picked.Name</h3>
+    @if (Log is { Count: 0 })
+    {
+        <p class="empty-msg">Nothing yet.</p>
+    }
+    else
+    {
+        <ul class="gym-log-list">
+            @foreach (var entry in Log ?? [])
+            {
+                <li @key="entry.Id"><span class="hint"><LocalTime Value="@entry.At" Format="LocalTimeFormat.Date" /></span> @GymLogText.Of(entry)</li>
+            }
+        </ul>
+        <p class="hint">The latest @GymHandOverService.LogLimit at most, without the single boulders that were marked as gone.</p>
     }
 }

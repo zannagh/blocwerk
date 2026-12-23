@@ -27,6 +27,8 @@ public sealed class GymHandOverTests
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.GymsAsync("Block"));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.PeopleAsync("sam"));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.HandOverAsync(gymId, who.Id));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.HandOverAsync(gymId, who.Id, alone: true));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.LogAsync(gymId));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SetHiddenAsync(gymId, true));
         }
 
@@ -67,7 +69,7 @@ public sealed class GymHandOverTests
         var panel = kit.The<GymHandOver>();
         panel.GymName = "Block";
         await panel.FindGymsAsync();
-        panel.Pick(Assert.Single(panel.Found!));
+        await panel.PickAsync(Assert.Single(panel.Found!));
         panel.Account = "ben";
         await panel.FindPeopleAsync();
         await panel.HandOverAsync(panel.Picked!, Assert.Single(panel.People!));
@@ -88,8 +90,7 @@ public sealed class GymHandOverTests
             await db.SaveChangesAsync();
         }
 
-        panel.Pick(panel.Found![0]);
-        await panel.FindPeopleAsync();
+        await panel.PickAsync(panel.Found![0]);
         Assert.Equal("Only the app's admins can hand a gym over.", panel.Error);
         Assert.Null(panel.Found);
         Assert.Null(panel.Picked);

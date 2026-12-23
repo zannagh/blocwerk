@@ -1,8 +1,8 @@
 // A gym's sections from the first one on: who runs the gym adds a section and many boulders in a row, lets climbers do the
 // same, a climber adds one and marks others as gone, and the gym brings them back. At the end the section is closed and the
 // switch is off, so the next run finds an empty gym again. BW_PICTURES names a folder that gets a picture of each step.
-import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { pictures } from '../harness/pictures.mjs';
 
 const soon = { timeout: 1000 };
 
@@ -135,6 +135,8 @@ for (const width of [390, 1280]) {
         // Reset and closed.
         await page.goto(section);
         await expect(rows).toHaveCount(4);
+        // What is unfolded before the page is live folds again when it is.
+        await expect(page.locator('#section-rename')).toBeEnabled();
         await clickUntil(page.getByText('Change this section'), () => expect(button('This section was reset')).toBeVisible(soon));
         await shot('19-change-the-section');
         await clickUntil(button('This section was reset'), () => expect(button('All of them are gone')).toBeVisible(soon));
@@ -167,34 +169,4 @@ async function setSwitch(page, admin, gym, on) {
         await page.reload();
         expect(await box.isChecked()).toBe(on);
     }).toPass({ timeout: 30000 });
-}
-
-// A picture of the whole page, light and dark, and with `screen` also one of what is on the screen without scrolling. Each
-// time nothing may be wider than the screen.
-function pictures(page, width) {
-    return async (name, { screen = false } = {}) => {
-        const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(wide, `${name} does not scroll sideways`).toBeLessThanOrEqual(0);
-        const folder = process.env.BW_PICTURES;
-        if (!folder) {
-            return;
-        }
-
-        await page.waitForTimeout(1500);
-        for (const colorScheme of ['dark', 'light']) {
-            await page.emulateMedia({ colorScheme });
-
-            // The buttons fade from one scheme to the other.
-            await page.waitForTimeout(400);
-            if (screen) {
-                await page.screenshot({ path: path.join(folder, `${name}-screen-${width}-${colorScheme}.png`) });
-            }
-
-            const height = await page.evaluate(() => document.documentElement.scrollHeight);
-            await page.setViewportSize({ width, height: Math.max(844, height) });
-            await page.waitForTimeout(300);
-            await page.screenshot({ path: path.join(folder, `${name}-${width}-${colorScheme}.png`) });
-            await page.setViewportSize({ width, height: 844 });
-        }
-    };
 }

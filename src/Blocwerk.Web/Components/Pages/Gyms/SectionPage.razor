@@ -35,7 +35,7 @@
         }
         @if (section.IsArchived)
         {
-            <p class="section-note" role="status">This section is closed. Its boulders stay here to look at.</p>
+            <p class="section-note" role="status">This section is closed.@(section.Boulders.Count > 0 ? " Its boulders stay here to look at." : null)</p>
         }
 
         @if (section.MayAdd && !Archive)
