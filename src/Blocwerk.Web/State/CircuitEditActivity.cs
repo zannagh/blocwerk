@@ -49,6 +49,10 @@ public sealed class CircuitEditActivity : IDisposable
     public IDisposable BeginWallEdit(Guid wallId, Guid? userId, DateTimeOffset? nowOverride = null) =>
         Begin(EditKind.WallEdit, wallId, userId, nowOverride);
 
+    /// <summary>Marks a hangboard session as not saved yet; dispose the result to clear it.</summary>
+    public IDisposable BeginHangboard(Guid? userId, DateTimeOffset? nowOverride = null) =>
+        Begin(EditKind.Hangboard, null, userId, nowOverride);
+
     /// <summary>
     /// Re-stamps every lease this circuit holds, proving to the registry that the circuit is still
     /// connected. Called from <see cref="EditActivityCircuitHandler"/> on its heartbeat — and only
