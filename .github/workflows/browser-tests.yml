@@ -75,6 +75,8 @@ jobs:
         env:
           POSTGRES_PASSWORD: blocwerk
           POSTGRES_DB: bw_browser_ci
+          # The app's pool alone may take 100, Postgres's default for the whole server: the health check needs room beside it.
+          POSTGRES_INITDB_ARGS: -c max_connections=200
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s

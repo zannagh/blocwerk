@@ -113,7 +113,8 @@ async function startPostgres(kills) {
     const password = randomBytes(12).toString('hex');
     const database = `bw_browser_${id}`;
     run('docker', ['run', '-d', '--rm', '--name', name, '-e', `POSTGRES_PASSWORD=${password}`, '-e', `POSTGRES_DB=${database}`,
-        '-p', '127.0.0.1::5432', 'postgres:17']);
+        // Room beside the app's pool, which alone may take 100, Postgres's default for the whole server (CI sets the same).
+        '-p', '127.0.0.1::5432', 'postgres:17', '-c', 'max_connections=200']);
     const stop = () => { try { run('docker', ['rm', '-f', name]); } catch (e) { /* already gone */ } };
     kills.push(stop);
     try {
