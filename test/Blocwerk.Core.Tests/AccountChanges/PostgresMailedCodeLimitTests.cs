@@ -45,10 +45,7 @@ public sealed class PostgresMailedCodeLimitTests
     public async Task WhileAMailIsOnItsWay_AnotherAskIsAnsweredAtOnce()
     {
         using var h = new WallTestHarness(PostgresTestDatabase.Create());
-        var sending = new TaskCompletionSource();
-        var sent = new TaskCompletionSource();
-        mail.WhenForAnyArgs(m => m.SendAsync(default!, default!, default!, default!, default)).Do(_ => sending.TrySetResult());
-        mail.SendAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(sent.Task);
+        var (sending, sent) = HoldTheMail();
 
         var first = Task.Run(() => AskAsync(h));
         await sending.Task.WaitAsync(TimeSpan.FromSeconds(30));
@@ -72,10 +69,7 @@ public sealed class PostgresMailedCodeLimitTests
             await db.EmailVerificationCodes.ExecuteUpdateAsync(s => s.SetProperty(c => c.CreatedUtc, DateTimeOffset.UtcNow.AddMinutes(-2)));
         }
 
-        var sending = new TaskCompletionSource();
-        var sent = new TaskCompletionSource();
-        mail.WhenForAnyArgs(m => m.SendAsync(default!, default!, default!, default!, default)).Do(_ => sending.TrySetResult());
-        mail.SendAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(sent.Task);
+        var (sending, sent) = HoldTheMail();
         var second = Task.Run(() => AskAsync(h));
         await sending.Task.WaitAsync(TimeSpan.FromSeconds(30));
 
@@ -119,6 +113,19 @@ public sealed class PostgresMailedCodeLimitTests
         Assert.Equal(EmailVerificationStatus.Success, await AskAsync(h));
         await using var after = h.CreateContext();
         Assert.Equal([false, true], await after.EmailVerificationCodes.OrderBy(c => c.CreatedUtc).Select(c => c.ConsumedUtc == null).ToListAsync());
+    }
+
+    // Sending completes once a mail is really on its way: a When/Do would already run while the answer is set up here.
+    private (TaskCompletionSource Sending, TaskCompletionSource Sent) HoldTheMail()
+    {
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        mail.SendAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(_ =>
+        {
+            sending.TrySetResult();
+            return sent.Task;
+        });
+        return (sending, sent);
     }
 
     private async Task<EmailVerificationStatus> AskAsync(WallTestHarness h) =>
