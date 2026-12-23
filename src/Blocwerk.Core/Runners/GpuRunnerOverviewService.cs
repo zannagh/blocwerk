@@ -47,7 +47,8 @@ public sealed partial class GpuRunnerOverviewService(
         var jobs = await ProgressAsync(visible, ct);
         var failed = await FailedJobsAsync(db, ids, now, ct);
         var rows = GpuRunnerOverviewComposer.Compose(viewer, runners, held, jobs, failed, now - queue.Options.OnlineWindow);
-        return new GpuRunnerOverview(now, viewer.IsAppAdmin, rows);
+        var removed = GpuRunnerOverviewComposer.Removed(viewer, runners, failed);
+        return new GpuRunnerOverview(now, viewer.IsAppAdmin, rows) { Removed = removed };
     }
 
     /// <summary>The acting user's scope; a kiosk is refused.</summary>
