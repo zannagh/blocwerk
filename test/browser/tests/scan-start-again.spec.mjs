@@ -29,19 +29,19 @@ test('a wall that has only its first scan is started again', async ({ page, worl
     const s = section(page);
     await expect(s).toBeVisible();
     const hint = await s.locator('.hint').boundingBox();
-    const button = await s.getByRole('button', { name: 'Throw this scan away and start again' }).boundingBox();
+    const button = await s.getByRole('button', { name: 'Empty this wall and start again' }).boundingBox();
     expect(button.y - (hint.y + hint.height)).toBeGreaterThanOrEqual(8);
     await pictures(page, 'offer', s);
 
-    await s.getByRole('button', { name: 'Throw this scan away and start again' }).click();
-    await expect(s).toContainText('The wall loses its 3D model, 1 photo and 4 holds. Changes you made to its holds are lost too.');
+    await s.getByRole('button', { name: 'Empty this wall and start again' }).click();
+    await expect(s).toContainText('Empty this wall? It loses its 3D model, 1 photo and 4 holds. Changes you made to its holds are lost too.');
     await expect(s).toContainText('This cannot be undone.');
     await pictures(page, 'question', s);
     await s.getByRole('button', { name: 'Cancel' }).click();
-    await expect(s.getByRole('button', { name: 'Throw it away' })).toHaveCount(0);
+    await expect(s.getByRole('button', { name: 'Empty the wall' })).toHaveCount(0);
 
-    await s.getByRole('button', { name: 'Throw this scan away and start again' }).click();
-    await s.getByRole('button', { name: 'Throw it away' }).click();
+    await s.getByRole('button', { name: 'Empty this wall and start again' }).click();
+    await s.getByRole('button', { name: 'Empty the wall' }).click();
     await expect(s).toHaveCount(0);
 
     // The page was not loaded again: the line comes by itself.

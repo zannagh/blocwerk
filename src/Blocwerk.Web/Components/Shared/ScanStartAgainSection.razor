@@ -1,4 +1,4 @@
-@* "Throw this scan away and start again": for a wall that has only its first scan and no boulder yet. Shows nothing when it
+@* "Empty this wall and start again": for a wall that has only its first scan and no boulder yet. Shows nothing when it
    is not offered; the service checks everything again. *@
 
 @if (offer is { } o)
@@ -6,8 +6,8 @@
 <section class="glyph-settings" aria-labelledby="start-again-title">
     <h3 class="glyph-heading" id="start-again-title">Start this wall again</h3>
     <p class="hint">
-        Did the scan go wrong, or are the photos on the wrong panels? While nobody has set a boulder here, you can throw the scan
-        away and start again. The scan is kept: process it once more, or upload a new one.
+        Did the scan go wrong, or are the photos on the wrong panels? While nobody has set a boulder here, you can empty the
+        wall and start again. The scan is kept: process it once more, or upload a new one.
     </p>
     @if (failure is not null)
     {
@@ -20,7 +20,7 @@
     else
     {
         <div class="start-again-action">
-            <ConfirmAction Label="Throw this scan away and start again" ConfirmLabel="Throw it away" Disabled="@busy"
+            <ConfirmAction Label="Empty this wall and start again" ConfirmLabel="Empty the wall" Disabled="@busy"
                            Question="@Question(o)" OnConfirm="StartAgainAsync" />
         </div>
     }

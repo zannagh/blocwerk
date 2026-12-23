@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
 
-/// <summary>"Throw this scan away and start again" on a wall whose only content is its first scan.</summary>
+/// <summary>"Empty this wall and start again" on a wall whose only content is its first scan.</summary>
 public sealed class ScanStartAgainTests
 {
     [Fact]

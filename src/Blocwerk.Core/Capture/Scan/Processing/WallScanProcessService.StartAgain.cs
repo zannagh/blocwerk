@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
-/// "Throw this scan away and start again": a wall whose only content is its first scan goes back to a wall without anything,
+/// "Empty this wall and start again": a wall whose only content is its first scan goes back to a wall without anything,
 /// as long as nobody has set a boulder on it. The scan keeps its result, so it can be tried again, also with other photos.
 /// </summary>
 public sealed partial class WallScanProcessService

@@ -3,7 +3,7 @@
 
 namespace Blocwerk.Core.Capture.Scan.Processing;
 
-/// <summary>What "Throw this scan away and start again" would take back from a wall.</summary>
+/// <summary>What "Empty this wall and start again" would take back from a wall.</summary>
 /// <param name="ScanId">The scan that made the wall.</param>
 /// <param name="Panels">The panels with a photo.</param>
 /// <param name="Holds">The holds.</param>
