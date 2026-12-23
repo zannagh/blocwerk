@@ -166,6 +166,11 @@ public sealed class ScanCreateProposalTests : IDisposable
     [InlineData("edge-facet", "names the facet \"9\"")]
     [InlineData("unsure-id", "has the id of another facet")]
     [InlineData("no-facets", "is not usable")]
+    [InlineData("unsure-facet-text", "has no facet with a usable id")]
+    [InlineData("unsure-facet-number", "has no facet with a usable id")]
+    [InlineData("quality-text", "is not usable")]
+    [InlineData("checks-number", "is not usable")]
+    [InlineData("scan-text", "quality.scan is not an object")]
     public async Task ABadModelUploadedByHand_Answers422WithTheReason_AndLeavesTheScanAsItWas(string spoil, string reason)
     {
         using var h = new WallTestHarness();
@@ -311,6 +316,11 @@ public sealed class ScanCreateProposalTests : IDisposable
                 case "edge-kind": scan["edges"]![0]!["kind"] = "cliff"; break;
                 case "edge-facet": scan["edges"]![0]!["facet"] = "9"; break;
                 case "unsure-id": scan["unsure"]![0]!["facet"]!["id"] = "0"; break;
+                case "unsure-facet-text": scan["unsure"]![0]!["facet"] = "7"; break;
+                case "unsure-facet-number": scan["unsure"]![0]!["facet"] = 7; break;
+                case "quality-text": root["quality"] = "good"; break;
+                case "checks-number": root["quality"]!["checks"] = 1; break;
+                case "scan-text": root["quality"]!["scan"] = "good"; break;
                 default: root["segments"] = new System.Text.Json.Nodes.JsonArray(); break;
             }
         }));

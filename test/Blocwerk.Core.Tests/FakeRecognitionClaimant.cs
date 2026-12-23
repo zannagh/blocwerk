@@ -64,8 +64,8 @@ internal sealed class FakeRecognitionClaimant(RecognitionFixture f, GpuRunner po
     public Task<RunnerJobOutcome> CompleteAsync(RecognitionJob job, string resultJson) =>
         f.Queue.ResultAsync(pod, job.Id, resultJson, CancellationToken.None);
 
-    public Task<RunnerJobOutcome> FailAsync(RecognitionJob job, string reason) =>
-        f.Queue.FailAsync(pod, job.Id, new RunnerFailure(reason, Retryable: false), CancellationToken.None);
+    public Task<RunnerJobOutcome> FailAsync(RecognitionJob job, string reason, bool retryable = false) =>
+        f.Queue.FailAsync(pod, job.Id, new RunnerFailure(reason, retryable), CancellationToken.None);
 
     /// <summary>A <c>detect-holds@2</c> result for <c>p01.jpg</c> (100 × 100) with <paramref name="count"/> boxes in a row.</summary>
     public static string Boxes(int count)
