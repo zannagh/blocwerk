@@ -82,12 +82,14 @@ What the app logs, how long it is kept and how to read it. Everything is bounded
 - Circuit lifecycle at Information, a few lines per circuit: `Circuit <id8> opened (phone|tablet|desktop|kiosk)`, `connected`,
   `connection down ... after N s up`, `reconnected ... after N ms down, reconnect K`, `closed ... after N s, K reconnects,
   closed while connected|disconnected`. Phone reconnect churn shows as many down/reconnected pairs on one circuit id.
-- The framework's `CircuitRegistry` at Debug (evictions, reconnect attempts, disconnects that became permanent), the rest of
-  `Microsoft.AspNetCore.Components.Server.Circuits` at Warning (that namespace logs per render batch at Debug).
+- The framework's `Microsoft.AspNetCore.Components.Server.Circuits` at Warning (that namespace logs per render batch at Debug).
+  `LOG_LEVEL_CIRCUIT_REGISTRY=Debug` adds its lines on evictions, reconnect attempts and permanent disconnects.
 - Warnings: `Slow request: <method> <path> -> <status> in N ms` (over 1 s; websockets, `/_blazor` and uploads over 1 MB are
   left out) and `Slow database command: N ms: <sql>` (over 500 ms; SQL text only, never parameter values).
 - Levels come from `Logging__LogLevel__<Category>` (compose passes `LOG_LEVEL` and `LOG_LEVEL_CIRCUIT_REGISTRY` from `.env`; any
-  other category can be added to the compose `environment`). Defaults live in `LoggingLevels.cs`.
+  other category can be added to the compose `environment`). Defaults live in `LoggingLevels.cs`, with
+  a short list of framework categories that never log below Information, whatever is set (their Debug lines hold what visitors
+  send).
 
 **Retention** (about two days, size-bounded): docker's `json-file` driver rotates by size, not by age, so the limits are sized
 from the measured volume (app about 25 KB/h without circuit logs; postgres 4 KB/h, wall-geometry 7 KB/h, splat-cpu 5 KB/h):
