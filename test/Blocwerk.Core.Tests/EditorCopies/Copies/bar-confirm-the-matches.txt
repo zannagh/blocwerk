@@ -491,6 +491,7 @@ script: bwViewport.fitBox({element}, True)
 - 168: <button type="button" class="tool-btn " on:click title="Delete hold &#x2014; tap a hold (D)">
 + 168: <button type="button" class="tool-btn active danger" on:click title="Delete hold &#x2014; tap a hold (D)">
 ## tap a hold on it
+> OnDeleteHold 00000000-0000-0000-0000-000000000025
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, True)
 ## press "Delete hold —"
@@ -594,5 +595,6 @@ script: bwViewport.fitBox({element}, True)
 - 205: 21
 + 205: 45
 ## let its size go
+> OnHoldGeometryChanged {HoldId=00000000-0000-0000-0000-000000000025 Radius=0.045 X=0.8 Y=0.1}
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, True)

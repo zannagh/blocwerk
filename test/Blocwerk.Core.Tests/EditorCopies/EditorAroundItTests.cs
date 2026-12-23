@@ -58,7 +58,7 @@ public sealed class EditorAroundItTests : EditorCopyTests
     }
 
     [Fact]
-    public async Task KeysArePressed()
+    public async Task KeysArePressed_AndThePageIsLeft()
     {
         await using var copy = await EditorPlaces.PanelAsync();
         foreach (var key in new[] { "p", "3", "]", "[" })
@@ -77,6 +77,7 @@ public sealed class EditorAroundItTests : EditorCopyTests
         await copy.KeyAsync("+");
         await copy.KeyAsync("0");
         await copy.KeyAsync("ctrl+s");
+        await copy.CloseAsync();
         copy.AssertMatches("use-keys");
     }
 

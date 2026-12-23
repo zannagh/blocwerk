@@ -722,3 +722,7 @@ keys: a m s p e n d b t u g k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 429: Discard
 - 430: </button>
 - 434: </div>
+## closed
+script: wallHoldDrag.unregister("{id 1}")
+script: wallShapeDrag.unregister("{id 1}")
+script: wallPullDrag.unregister("{id 1}")

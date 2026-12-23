@@ -50,6 +50,8 @@ public sealed class TouchupBarTests : EditorCopyTests
             [nameof(CarryoverStepper.OldHolds)] = EditorWall.PanelHolds(),
             [nameof(CarryoverStepper.NewHolds)] = EditorWall.PanelHolds(NewHolds),
             [nameof(CarryoverStepper.AddStagedHold)] = Add(copy),
+            [nameof(CarryoverStepper.OnHoldGeometryChanged)] = copy.Host<PanelImageView.HoldGeometry>("OnHoldGeometryChanged", g => PlainText.Of(g)),
+            [nameof(CarryoverStepper.OnDeleteHold)] = copy.Host<Guid>("OnDeleteHold"),
         });
         await EveryToolAsync(copy);
         copy.AssertMatches("bar-carryover-one-by-one");
@@ -67,6 +69,8 @@ public sealed class TouchupBarTests : EditorCopyTests
             [nameof(CrossGenLinkTool.Links)] = new Dictionary<Guid, Guid> { [EditorWall.Circle] = FirstNew },
             [nameof(CrossGenLinkTool.AttentionOldIds)] = new List<Guid> { EditorWall.Foot },
             [nameof(CrossGenLinkTool.AddStagedHold)] = Add(copy),
+            [nameof(CrossGenLinkTool.OnHoldGeometryChanged)] = copy.Host<PanelImageView.HoldGeometry>("OnHoldGeometryChanged", g => PlainText.Of(g)),
+            [nameof(CrossGenLinkTool.OnDeleteHold)] = copy.Host<Guid>("OnDeleteHold"),
         });
         await EveryToolAsync(copy);
         copy.AssertMatches("bar-confirm-the-matches");

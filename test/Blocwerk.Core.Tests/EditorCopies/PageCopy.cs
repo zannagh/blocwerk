@@ -115,6 +115,14 @@ internal sealed class PageCopy : IAsyncDisposable
         await WriteAsync(step);
     }
 
+    /// <summary>Leaves the page: writes down what it still calls while it closes, such as taking back what it registered.</summary>
+    public async Task CloseAsync()
+    {
+        await renderer.DisposeAsync();
+        written.Add("## closed");
+        WriteCalls();
+    }
+
     /// <summary>Compares everything written so far with the stored copy <paramref name="name"/>.</summary>
     public void AssertMatches(string name, [CallerFilePath] string source = "")
     {
@@ -152,8 +160,7 @@ internal sealed class PageCopy : IAsyncDisposable
         written.Add($"## {step}");
         written.AddRange(handedOver);
         handedOver.Clear();
-        written.AddRange(services.TakeCalls().Select(c => "service: " + text.Steady(c)));
-        written.AddRange(browser.TakeCalls().Select(c => "script: " + text.Steady(c)));
+        WriteCalls();
         if (browser.Keys != keys)
         {
             keys = browser.Keys;
@@ -162,5 +169,11 @@ internal sealed class PageCopy : IAsyncDisposable
 
         written.AddRange(shown.Count == 0 ? lines : CopyText.Changes(shown, lines));
         shown = lines;
+    }
+
+    private void WriteCalls()
+    {
+        written.AddRange(services.TakeCalls().Select(c => "service: " + text.Steady(c)));
+        written.AddRange(browser.TakeCalls().Select(c => "script: " + text.Steady(c)));
     }
 }

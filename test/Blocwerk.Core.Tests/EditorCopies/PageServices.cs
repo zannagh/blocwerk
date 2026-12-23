@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.RegularExpressions;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
@@ -15,8 +16,8 @@ namespace Blocwerk.Core.Tests.EditorCopies;
 /// <summary>What the editor's pages ask for. A service of ours that a test did not name is a substitute that knows nothing.</summary>
 internal sealed class PageServices : IServiceProvider, IAsyncDisposable
 {
-    // How a method that only reads begins; the last three are properties and events.
-    private static readonly string[] Questions = ["Get", "Is", "Can", "Has", "List", "Peek", "Find", "get_", "add_", "remove_"];
+    // How a method that only reads begins: a whole word, so "Can" does not hide a Cancel. The last three are properties and events.
+    private static readonly Regex Question = new("^((Get|Is|Can|Has|List|Peek|Find)(?![a-z])|get_|add_|remove_)");
 
     private readonly Dictionary<Type, object> substitutes = [];
     private readonly Dictionary<object, int> callsTaken = new(ReferenceEqualityComparer.Instance);
@@ -54,7 +55,7 @@ internal sealed class PageServices : IServiceProvider, IAsyncDisposable
         {
             var received = service.ReceivedCalls().ToList();
             taken.AddRange(received.Skip(callsTaken.GetValueOrDefault(service))
-                .Where(c => !Questions.Any(q => c.GetMethodInfo().Name.StartsWith(q, StringComparison.Ordinal)))
+                .Where(c => !Question.IsMatch(c.GetMethodInfo().Name))
                 .Select(c => PlainText.Call($"{name}.{c.GetMethodInfo().Name}", c.GetArguments())));
             callsTaken[service] = received.Count;
         }
