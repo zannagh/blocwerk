@@ -35,6 +35,17 @@ public class DiscardedDetectionAnswerTests
     }
 
     [Fact]
+    public async Task AnInstallationAdministrator_WhoIsNoMember_ReadsTheList()
+    {
+        using var s = await DiscardedScenario.ApplyAsync((HoldColorScenario.GreenSpot, 0.97, SeenOnNeighbourPanel));
+        s.Harness.ActingUser = await LookOverFixture.AddInstallationAdminAsync(s.Harness);
+
+        var card = Assert.Single(await s.LookOver().ListAsync(s.WallId));
+
+        Assert.Equal((LookOverFindingKind.DiscardedDetection, LookOverFindingStatus.Open), (card.Kind, card.Status));
+    }
+
+    [Fact]
     public async Task TheCards_ComeLikelyMissedFirst_AndDuplicatesAreBehindTheirOwnChip()
     {
         using var s = await DiscardedScenario.ApplyAsync(

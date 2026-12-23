@@ -24,7 +24,7 @@ public sealed partial class WallLookOverService
                 && db.WallUpdateSessions.Any(s => s.Id == r.UpdateSessionId && s.StagedGeneration == 1 && s.Status == Enums.WallUpdateSessionStatus.Promoted))
             .ToListAsync(ct);
         return runs.Any(r => RefreshTimeline.Summary(r)?.AppliedByItself == true)
-            ? await (await LiveWallHolds.QueryAsync(db, wallId)).CountAsync(ct)
+            ? await LiveWallHolds.Query(db, wallId, 1, await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct)).CountAsync(ct) // An installation admin need not be a member.
             : null;
     }
 }
