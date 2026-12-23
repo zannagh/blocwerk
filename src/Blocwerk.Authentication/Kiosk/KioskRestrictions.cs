@@ -194,6 +194,7 @@ public static class KioskRestrictions
         // Static assets from wwwroot, plus the operational endpoints that never carry identity.
         "/css",
         "/js",
+        "/fonts",
         "/icons",
 
         // Vendored libraries under wwwroot/lib: three.js and spark for the 3D view (an allowed kiosk

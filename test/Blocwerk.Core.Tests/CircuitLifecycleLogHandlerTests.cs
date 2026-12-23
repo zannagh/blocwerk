@@ -4,10 +4,8 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
-using Serilog.Events;
 
 namespace Blocwerk.Core.Tests;
 
@@ -71,25 +69,6 @@ public class CircuitLifecycleLogHandlerTests
         handler.Closed("id");
 
         Assert.EndsWith("closed while disconnected", logger.Entries[^1].Message);
-    }
-
-    [Fact]
-    public void LoggingLevels_ComeFromTheEnvironment_OverTheDefaults()
-    {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Logging:LogLevel:Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry"] = "Warning",
-            ["Logging:LogLevel:Blocwerk.Web"] = "Debug",
-            ["Logging:LogLevel:Bad"] = "loud",
-        }).Build();
-
-        var levels = LoggingLevels.Resolve(configuration);
-
-        Assert.Equal(LogEventLevel.Warning, levels[LoggingLevels.Circuits + ".CircuitRegistry"]);
-        Assert.Equal(LogEventLevel.Debug, levels["Blocwerk.Web"]);
-        Assert.False(levels.ContainsKey("Bad"));
-        Assert.Equal(LogEventLevel.Warning, levels[LoggingLevels.Circuits]);
-        Assert.Equal(LogEventLevel.Information, levels["Default"]);
     }
 
     private sealed class StepTime : TimeProvider

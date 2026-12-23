@@ -18,7 +18,8 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>Decides the interactive public audience and projects only the fields its components can use.</summary>
 public sealed partial class PublicGuestReader(
-    PublicOnlyDbContextFactory reads, RootDbContextFactory root, ICurrentUserService current, IKioskContext kiosk, IGuestReadBudget? budget = null)
+    PublicOnlyDbContextFactory reads, RootDbContextFactory root, ICurrentUserService current, IKioskContext kiosk, IGuestReadBudget? budget = null,
+    Wall3DViewCache? photoCache = null)
 {
     private static readonly TimeSpan Keep = TimeSpan.FromMinutes(1);
 
@@ -216,6 +217,7 @@ public sealed partial class PublicGuestReader(
         var page = new PublicGuestPage(
             wall, covers.GetValueOrDefault(wallId), panels, links, styles, types, products, wall.Boulders.ToDictionary(b => b.Id, b => cast.Byline(state.Credits.People.GetValueOrDefault(b.Id) ?? [], cast.IsTelling(b.Name, b.CustomRule))), Schematic(wall, json, null, links))
         {
+            PhotoAspects = await PhotoShapeReader.ReadAsync(db, wallId, panels.ConvertAll(p => p.Id), photoCache, ct),
             People = await PublicGuestPeople.LoadAsync(people, wallId, cast, shown, ct),
             Leaderboard = state.Leaderboard ? await BoardAsync(people, wallId, cast, ct) : null,
         };

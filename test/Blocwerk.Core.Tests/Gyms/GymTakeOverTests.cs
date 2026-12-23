@@ -118,15 +118,23 @@ public sealed class GymTakeOverTests
         await panel.PickAsync(panel.Found!.Single());
         Assert.Empty(panel.Log!);
         var person = new GymHandOverPerson(ben.Id, "ben", DateTimeOffset.UtcNow);
-        Assert.False(panel.Alone);
+        Assert.Null(panel.AloneFor);
         Assert.Contains("stays one of its admins", panel.Question(panel.Picked!, person), StringComparison.Ordinal);
-        panel.Alone = true;
-        Assert.Contains("Everybody else who runs it or helps loses their role and is told", panel.Question(panel.Picked!, person), StringComparison.Ordinal);
+
+        // Chosen for one person: neither the question about another nor the one after a failure starts with it.
+        var gone = new GymHandOverPerson(Guid.NewGuid(), "gone", DateTimeOffset.UtcNow);
+        panel.AloneFor = gone.Id;
+        Assert.Contains("Everybody else who runs it or helps loses their role", panel.Question(panel.Picked!, gone), StringComparison.Ordinal);
+        Assert.Contains("stays one of its admins", panel.Question(panel.Picked!, person), StringComparison.Ordinal);
+        await panel.HandOverAsync(panel.Picked!, gone);
+        Assert.NotNull(panel.Error);
+        Assert.Contains("stays one of its admins", panel.Question(panel.Picked!, gone), StringComparison.Ordinal);
+        panel.AloneFor = person.Id;
 
         await panel.HandOverAsync(panel.Picked!, person);
 
-        Assert.Equal("ben runs Blockhaus now. 2 others lost their role and are told.", panel.Done);
-        Assert.False(panel.Alone);
+        Assert.Equal("ben runs Blockhaus now. 2 others lost their role. They get a notification if they have them on.", panel.Done);
+        Assert.Null(panel.AloneFor);
         Assert.Equal([(ben.Id, GymRole.Admin)], await GymKit.RolesAsync(h, gymId));
         await panel.PickAsync(panel.Found!.Single());
         var said = panel.Log!.Select(GymLogText.Of).ToList();
