@@ -20,7 +20,9 @@ async function open(more = {}) {
     page.win.blocwerkConnection = { subscribe: fn => { connection.say = fn; fn('connected'); } };
     page.win.document.documentElement = { setAttribute: () => undefined };
     watch(page).boot();
+    if (more.beforeBoot) { more.beforeBoot(page); }
     await page.boot();
+    page.connection = status => connection.say(status);
     page.dropped = async () => { connection.say('reconnecting'); connection.say('connected'); await page.settle(); await page.settle(); };
     page.next = async () => { const t = page.timers.find(x => !x.done && watch(page).PAUSES_MS.includes(x.ms) && x === watch(page).state().timer); t.done = true; t.fn(); await page.settle(); await page.settle(); };
     return page;
@@ -314,4 +316,54 @@ test('storage that fails is a sign too', async () => {
     const page = await open({ degraded: true });
     assert.equal(watch(page).state().reason, 'storage');
     assert.equal(watch(page).state().suspected, false, 'its worker answered');
+});
+
+// On a first visit the page asks before there is a worker. It takes the page over during the start, or after it.
+for (const during of [true, false]) {
+    test(`a first visit is no silent worker: nothing is downloaded, also not after an outage (worker comes ${during ? 'during' : 'after'} the start)`, async () => {
+        const page = await open({
+            swLater: true,
+            beforeBoot: p => {
+                const plain = p.win.fetch;
+                p.win.fetch = (url, init) => {
+                    if (during && String(url).includes('cache-summary')) { p.takeOver(); }
+                    return plain(url, init);
+                };
+            },
+        });
+        if (!during) { page.takeOver(); }
+        for (let i = 0; i < 4; i++) { await page.settle(); }
+        assert.ok(page.win.navigator.serviceWorker.controller, 'the worker is there');
+        assert.equal(page.assetFetches().length, 0);
+        assert.ok(!page.events.includes('bw:worker-answers'));
+        await page.dropped();
+        for (let i = 0; i < 4; i++) { await page.settle(); }
+        assert.equal(page.assetFetches().length, 0, 'after an outage');
+    });
+}
+
+test('an outage asks nothing while it lasts, and a fill after the healing does not announce the walls again', async () => {
+    const page = await open();
+    const shown = [];
+    page.win.bwStatus = { show: kind => { shown.push(kind); return true; } };
+    await page.win.bwAssetReport.readiness.check();
+    assert.deepEqual(shown, ['offline-ready']);
+
+    const before = asks(page);
+    page.worker.silentFor = EVER;
+    unusedFor(page, 0);
+    page.connection('reconnecting');
+    await page.settle(); await page.settle();
+    assert.equal(asks(page), before);
+    assert.equal(watch(page).state().timer, null);
+
+    page.connection('connected');
+    await page.settle(); await page.settle();
+    page.worker.silentFor = 0;
+    const downloads = refill(page);
+    await page.next();
+    await page.cache.filled();
+    assert.ok(downloads() > 0, 'it healed and filled');
+    await page.win.bwAssetReport.readiness.check();
+    assert.deepEqual(shown, ['offline-ready']);
 });

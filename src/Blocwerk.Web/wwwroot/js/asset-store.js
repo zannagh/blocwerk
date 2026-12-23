@@ -65,9 +65,10 @@ window.bwAssetStore = (function () {
         return !!version && Number(version[1]) >= MIN_ROUTING_SHELL;
     }
 
-    /** Does the worker cache for this page? null when nobody answered. */
+    /** Does the worker cache for this page? null when it did not answer, false when the page has none to ask (a first visit). */
     function probeWorker(win) {
-        return askWorker(win).then(info => (info ? routes(info) : null));
+        const asked = !!(win.navigator.serviceWorker && win.navigator.serviceWorker.controller);
+        return askWorker(win).then(info => (info ? routes(info) : (asked ? null : false)));
     }
 
     /**

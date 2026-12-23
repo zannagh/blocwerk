@@ -243,6 +243,7 @@ window.bwAssetCache = (function (win) {
         await evict();
         const probed = await state.probe;
         state.capable = probed === true;
+        state.nextLoad = probed === false;
         state.runner = createRunner();
         if (probed === null) {
             suspect('start', true);
@@ -294,8 +295,12 @@ window.bwAssetCache = (function (win) {
     }
 
     // The worker answers (worker-watch.js, which checked the lock). `again`: it had been lost, so what the page gave up
-    // starts afresh; otherwise the count and the backoff stay. Never touches the label or the ledger.
+    // starts afresh; otherwise the count and the backoff stay. Never touches the label or the ledger. A page that began
+    // without such a worker (a first visit) lost nothing: it fills from its next load, however often it is asked.
     function workerAnswers(info, again) {
+        if (state.nextLoad) {
+            return Promise.resolve();
+        }
         const before = state.capable;
         state.capable = Store().routes(info);
         if (!again) {
