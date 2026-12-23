@@ -44,7 +44,7 @@
                                     }
                                     else
                                     {
-                                        <button class="dropdown-item" @onclick="OpenWallPicker">Start session</button>
+                                        <button class="dropdown-item" @onclick="OpenStart">Start session</button>
                                     }
                                     @if (!KioskContext.IsKiosk)
                                     {
@@ -345,19 +345,9 @@
         <Blocwerk.Web.Components.Pages.Sessions.LogByGradeSheet OnClose="() => _showLogByGrade = false" />
     }
 
-    @if (_showWallPicker)
+    @if (_showStart)
     {
-        <Modal Title="Which wall are you on?" OnClose="() => _showWallPicker = false">
-                <WallPicker OnPick="StartSession">
-                    <Empty>
-                        <p class="empty-day">You're not a member of any wall yet. You can still log what you climb by its grade.</p>
-                        <button type="button" class="wall-pick-item" @onclick="OpenLogByGrade">Log by grade</button>
-                    </Empty>
-                </WallPicker>
-                <div class="bw-modal-actions">
-                    <button class="btn-secondary" @onclick="() => _showWallPicker = false">Cancel</button>
-                </div>
-        </Modal>
+        <Blocwerk.Web.Components.Pages.Sessions.StartSessionSheet OnClose="() => _showStart = false" OnByGrade="OpenLogByGrade" />
     }
 </div>
 
@@ -368,7 +358,7 @@
     private List<DayActivity>? _grid;
     private List<int> _years = [];
     private int _selectedYear;
-    private bool _showWallPicker;
+    private bool _showStart;
     private bool _showLogByGrade;
     private bool _showScoreInfo;
     private int _weekCount;
@@ -406,24 +396,17 @@
 
     private Task GoToActivities() => _carousel?.GoToPageAsync(1) ?? Task.CompletedTask;
 
-    private void OpenWallPicker()
+    private void OpenStart()
     {
         _showTrainingMenu = false;
-        _showWallPicker = true;
+        _showStart = true;
     }
 
     private void OpenLogByGrade()
     {
         _showTrainingMenu = false;
-        _showWallPicker = false;
+        _showStart = false;
         _showLogByGrade = true;
-    }
-
-    private async Task StartSession(Guid wallId)
-    {
-        _showWallPicker = false;
-        await SessionState.StartAsync(wallId);
-        Navigation.NavigateTo($"/walls/{wallId}?view=boulders");
     }
 
     private async Task EndSession()

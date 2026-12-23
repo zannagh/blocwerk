@@ -4,7 +4,7 @@
 
 @* Asked when a grade is tapped in a gym and no session is open there: start one now, in place of the one it names, or add
    one that is over. A start changes SessionState, and the page takes the sheet away. *@
-<Modal Title="@GymName" OnClose="OnClose">
+<Modal Title="@GymName" OnClose="CloseAsync">
     @if (error is not null)
     {
         <p class="gym-sheet-note" role="alert"><strong>@error</strong></p>
@@ -15,7 +15,7 @@
         <a href="@PastSessionPage.Href(GymId, Grade)" class="wall-pick-item gym-sheet-link">Log a past session</a>
     </div>
     <div class="bw-modal-actions">
-        <button type="button" class="btn-secondary" @onclick="OnClose">Cancel</button>
+        <button type="button" class="btn-secondary" disabled="@starting" @onclick="CloseAsync">Cancel</button>
     </div>
 </Modal>
 
@@ -42,6 +42,9 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     protected override void OnInitialized() => open = SessionState.Current;
+
+    // Not while a start is on its way: it would go on behind a sheet that looks cancelled.
+    internal Task CloseAsync() => starting ? Task.CompletedTask : OnClose.InvokeAsync();
 
     internal async Task StartAsync()
     {

@@ -32,6 +32,13 @@ public interface IGymService
     /// </summary>
     Task<IReadOnlyList<GymView>> MineAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// The gyms the caller climbed in, the one of their latest climb first, at most <paramref name="limit"/>: by their own
+    /// climbs alone, logged by grade, on a boulder there or imported from TopLogger. Never a hidden gym, for its maintainers
+    /// either: no session starts there. Empty for nobody signed in.
+    /// </summary>
+    Task<IReadOnlyList<GymView>> ClimbedInAsync(int limit, CancellationToken ct = default);
+
     /// <summary>One page of the gyms that are not hidden, by name.</summary>
     Task<GymPage> ListAsync(int page, int limit, CancellationToken ct = default);
 
