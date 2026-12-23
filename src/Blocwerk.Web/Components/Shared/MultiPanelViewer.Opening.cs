@@ -47,7 +47,6 @@ public partial class MultiPanelViewer
             _fitBoxForPanelId = null;
         }
 
-        _recenterPending |= (panel.Col, panel.Row) != (shown.Col, shown.Row);
         _panel = panel;
         UseHolds(panel, holds);
 
