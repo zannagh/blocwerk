@@ -17,6 +17,7 @@ public class HangboardSession : ITrainingSession
 
     public double AdditionalWeightKg { get; set; }
 
+    /// <summary>The time hung in all sets together, not per set.</summary>
     public TimeSpan Duration { get; set; }
 
     public int Sets { get; set; } = 1;

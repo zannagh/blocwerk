@@ -92,30 +92,30 @@ internal static partial class ApiDocsData
             new ApiEndpointDoc(
                 "GET",
                 "/api/v1/me/training",
-                "Recent hangboard and pull-up work, newest first.",
+                "Recent hangboard and pull-up work, newest first. durationSeconds and repetitions are totals over all sets.",
                 new[] { new ApiParamDoc("activities", "query", "How many activities to expand (default 20, max 100).") },
                 null,
                 "{\n  \"hangboard\": [\n    {\n      \"id\": \"<guid>\",\n      \"edgeSizeMm\": 20,"
-                    + "\n      \"additionalWeightKg\": 10,\n      \"durationSeconds\": 7,\n      \"sets\": 5,"
+                    + "\n      \"additionalWeightKg\": 10,\n      \"durationSeconds\": 35,\n      \"sets\": 5,"
                     + "\n      \"timestamp\": \"...\",\n      \"notes\": null\n    }\n  ],"
-                    + "\n  \"pullups\": [\n    {\n      \"id\": \"<guid>\",\n      \"repetitions\": 8,"
+                    + "\n  \"pullups\": [\n    {\n      \"id\": \"<guid>\",\n      \"repetitions\": 32,"
                     + "\n      \"additionalWeightKg\": 0,\n      \"sets\": 4,\n      \"timestamp\": \"...\","
                     + "\n      \"notes\": null\n    }\n  ]\n}"),
             new ApiEndpointDoc(
                 "POST",
                 "/api/v1/me/training/hangboard",
-                "Records a hangboard session.",
+                "Records a hangboard session. durationSeconds is the total over all sets, not per set: 5 sets of 7 seconds are 35.",
                 None,
                 "{\n  \"edgeSizeMm\": 20,\n  \"additionalWeightKg\": 10,"
-                    + "\n  \"durationSeconds\": 7,\n  \"sets\": 5,\n  \"notes\": null\n}",
+                    + "\n  \"durationSeconds\": 35,\n  \"sets\": 5,\n  \"notes\": null\n}",
                 "// one hangboard item, as under GET /training",
                 "edgeSizeMm, durationSeconds and sets must be positive."),
             new ApiEndpointDoc(
                 "POST",
                 "/api/v1/me/training/pullups",
-                "Records a pull-up session.",
+                "Records a pull-up session. repetitions is the total over all sets, not per set: 4 sets of 8 are 32.",
                 None,
-                "{\n  \"repetitions\": 8,\n  \"additionalWeightKg\": 0,\n  \"sets\": 4,\n  \"notes\": null\n}",
+                "{\n  \"repetitions\": 32,\n  \"additionalWeightKg\": 0,\n  \"sets\": 4,\n  \"notes\": null\n}",
                 "// one pullup item, as under GET /training",
                 "repetitions and sets must be positive."),
             new ApiEndpointDoc(

@@ -13,6 +13,7 @@ public class PullupSession : ITrainingSession
     [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;
 
+    /// <summary>The repetitions of all sets together, not per set.</summary>
     public int Repetitions { get; set; }
 
     public double AdditionalWeightKg { get; set; }

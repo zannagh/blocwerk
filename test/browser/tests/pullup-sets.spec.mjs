@@ -36,6 +36,15 @@ test('a reload between two sets of pull-ups loses none, and Finish ends the sess
     await page.reload();
     await expect(button(page, 'Add Rep')).toBeEnabled();
     await expect(cards(page)).toHaveCount(0);
+
+    // Its page says the total as a total: 6 reps, not 2 sets of 6.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/activity?view=list');
+    const all = page.locator('.section').filter({ has: page.getByRole('heading', { name: 'All activities' }) });
+    await all.locator('.activity-row').first().click();
+    const pullups = page.locator('.activity-detail .summary-row').filter({ hasText: 'reps' });
+    await expect(pullups.first()).toHaveText(/2 sets, 6 reps in all\s*\+2[.,]5 kg/);
+    await pictures(page, 390)('pullups-activity');
 });
 
 test('Discard asks, and then deletes the saved pull-ups', async ({ page, world }) => {
