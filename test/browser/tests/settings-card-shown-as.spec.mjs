@@ -25,6 +25,12 @@ for (const width of [390, 1280]) {
         const card = await open(page, world.users.nils, '#public-sharing-section');
         const picture = pictures(page, width);
 
+        const stays = card.locator('summary', { hasText: 'What stays the same' });
+        await stays.click();
+        await expect(card).toContainText('Unless your answer is “My name”, we take your name out');
+        await picture('shown-as-stays-the-same');
+        await stays.click();
+
         // A run before this one may have stopped halfway.
         if (await answer(card, 'nothing').isChecked()) {
             await save(card, 'madeUp');
@@ -73,6 +79,8 @@ test('after the own name there is no made-up one, by keyboard', async ({ page, w
 
     await expect(answer(card, 'madeUp')).toBeDisabled();
     await expect(card).toContainText('Not possible any more: others have seen your name with your comments.');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await pictures(page, 390)('shown-as-made-up-refused');
     await page.reload();
     await expect(answer(card, 'nothing')).toBeEnabled();
     await expect(answer(card, 'name')).toBeChecked();

@@ -67,6 +67,23 @@ public sealed class ShownInGymsTests
         Assert.Equal((false, sharedBefore, true, false), await StoredAsync(h, to.Id));
     }
 
+    [Fact]
+    public async Task TwoAccountsBecomeOne_AndWhoStoppedSharingWithTheOldSwitch_CountsAsNothing()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync();
+        var (from, to) = (await h.AddMemberAsync("from@test", WallRole.Member), await h.AddMemberAsync("to@test", WallRole.Member));
+        var old = MeProfileControllerTests.RealCurrentUser(h, from);
+        await old.SetSharesInfoInGymsAsync(true);
+        await old.SetSharesInfoInGymsAsync(false);
+        Assert.Equal((false, true, false, false), await StoredAsync(h, from.Id));
+        await AnswerAsync(h, to, ShownAs.Name);
+
+        await new AccountMergeService(h.DbContextFactory, NullLogger<AccountMergeService>.Instance).MergeUsersAsync(from.Id, to.Id);
+
+        Assert.Equal((false, true, true, false), await StoredAsync(h, to.Id));
+    }
+
     private static Task AnswerAsync(WallTestHarness h, User who, ShownAs answer) =>
         MeProfileControllerTests.RealCurrentUser(h, who).SetShownInGymsAsync(answer);
 

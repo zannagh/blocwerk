@@ -67,6 +67,7 @@ public class PublicWallsPrivacyTextTests
             "The gym's admins and moderators see the same names as everybody else",
             "Only the administrators of this Blocwerk server can look up whose account a comment comes from",
             "says \"Someone\" in place of your name unless you share your info in gyms",
+            "With the answer \"Nothing\" nobody is notified of what you do there",
         })
         {
             Assert.Contains(claim, privacy, StringComparison.Ordinal);
@@ -136,6 +137,18 @@ public class PublicWallsPrivacyTextTests
             PublicWallPoints.VisitorsSee,
             StringComparison.Ordinal);
         Assert.Contains("everyone else appears under a made-up name, with the text of their comments", PublicWallPoints.MembersKnow, StringComparison.Ordinal);
+    }
+
+    /// <summary>Who does not share is not always there under a made-up name: "Nothing" is an answer, too.</summary>
+    [Fact]
+    public void EveryPromiseOfAMadeUpName_SaysThatSomeAreNotShownAtAll()
+    {
+        var card = Normalised(Read("Pages", "Walls", "PublicWallCard.razor"));
+        foreach (var text in new[] { GuestNote.MadeUpNames, GuestNote.Scores, PublicWallPoints.MembersKnow, card })
+        {
+            Assert.Contains("made-up name", text, StringComparison.Ordinal);
+            Assert.Contains("or not at all if they chose that", text, StringComparison.Ordinal);
+        }
     }
 
     [Theory]

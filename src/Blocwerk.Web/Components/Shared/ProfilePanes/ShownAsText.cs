@@ -45,7 +45,7 @@ public sealed record ShownAsText(
             + "write from now on.",
         "Visitors then know which comments and climbs are yours. You can’t go back to a made-up name after that, only to “Nothing”.",
         [
-            "If somebody else writes your name in a comment, we take it out for visitors where we recognise it.",
+            "Unless your answer is “My name”, we take your name out of other people’s comments for visitors, where we recognise it.",
             "A boulder’s name and its rules stay as they were written, also with your name in them.",
             "Photos of the wall stay public, also with you in them. They are not part of this setting.",
         ]);

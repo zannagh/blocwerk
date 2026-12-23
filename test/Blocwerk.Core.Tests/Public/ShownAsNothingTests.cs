@@ -181,6 +181,26 @@ public sealed class ShownAsNothingTests
         Assert.Equal((false, sharedBefore, true), await StoredAsync(h, to.Id));
     }
 
+    /// <summary>Who shared and stopped has the answer "nothing" without a stored one; their comments must not get the other account's name.</summary>
+    [Fact]
+    public async Task TwoAccountsBecomeOne_AndWhoStoppedSharingWithTheOldSwitch_CountsAsNothing()
+    {
+        using var w = await WorldAsync();
+        var h = w.Harness;
+        await w.CommentAsync(w.Hidden, "my words");
+        var from = MeProfileControllerTests.RealCurrentUser(h, w.Hidden);
+        await from.SetSharesInfoOnPublicWallsAsync(true);
+        await from.SetSharesInfoOnPublicWallsAsync(false);
+        Assert.Equal((false, true, false), await StoredAsync(h, w.Hidden.Id));
+        var to = await h.AddMemberAsync("to@test", WallRole.Member);
+        await AnswerAsync(w, to, ShownAs.Name);
+
+        await new AccountMergeService(h.DbContextFactory, NullLogger<AccountMergeService>.Instance).MergeUsersAsync(w.Hidden.Id, to.Id);
+
+        Assert.Equal((false, true, true), await StoredAsync(h, to.Id));
+        Assert.Empty((await GuestKit.BoulderAsync(w)).Comments);
+    }
+
     [Fact]
     public async Task AnErasure_ClearsTheAnswer()
     {

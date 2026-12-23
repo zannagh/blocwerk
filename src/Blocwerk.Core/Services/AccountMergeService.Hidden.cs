@@ -2,6 +2,8 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Public;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -11,13 +13,15 @@ public partial class AccountMergeService
 {
     /// <summary>
     /// "Nothing" on either account holds for the surviving one, also over a name it shares: the comments of who objected
-    /// would stand under a name otherwise. Read after the rows are locked, as the session's end.
+    /// would stand under a name otherwise. Who shared once and stopped has that answer without a stored one
+    /// (<see cref="OwnSharingAnswer"/>). That is asked of the source alone: the target has taken over the source's
+    /// "shared before" by now, and stays "nothing" by itself once it stopped. Read after the rows are locked, as the session's end.
     /// </summary>
     private static async Task KeepHiddenAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
-        var both = db.Users.Where(u => u.Id == sourceUserId || u.Id == targetUserId);
+        var source = await db.Users.AsNoTracking().SingleAsync(u => u.Id == sourceUserId);
         var target = db.Users.Where(u => u.Id == targetUserId);
-        if (await both.AnyAsync(u => u.HiddenOnPublicWalls))
+        if (OwnSharingAnswer.OnPublicWalls(source) == ShownAs.Nothing || await target.AnyAsync(u => u.HiddenOnPublicWalls))
         {
             await target.ExecuteUpdateAsync(s => s
                 .SetProperty(u => u.HiddenOnPublicWalls, true)
@@ -25,7 +29,7 @@ public partial class AccountMergeService
                 .SetProperty(u => u.SharesInfoOnPublicWalls, false));
         }
 
-        if (await both.AnyAsync(u => u.HiddenInGyms))
+        if (OwnSharingAnswer.InGyms(source) == ShownAs.Nothing || await target.AnyAsync(u => u.HiddenInGyms))
         {
             await target.ExecuteUpdateAsync(s => s
                 .SetProperty(u => u.HiddenInGyms, true)

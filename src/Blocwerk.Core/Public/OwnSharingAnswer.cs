@@ -8,9 +8,9 @@ using Blocwerk.Core.Gyms;
 namespace Blocwerk.Core.Public;
 
 /// <summary>
-/// A person's own answers, for their own settings and nothing else. What others are shown is asked of the database
-/// (<see cref="PublicSharingConsent"/>, <see cref="GymSharingConsent"/>): a <see cref="User"/> somebody holds may be old, and
-/// it does not know the hidden list.
+/// A person's own answers, for their own settings and for joining two of their accounts, and nothing else. What others are
+/// shown is asked of the database (<see cref="PublicSharingConsent"/>, <see cref="GymSharingConsent"/>): a <see cref="User"/>
+/// somebody holds may be old, and it does not know the hidden list.
 /// </summary>
 public static class OwnSharingAnswer
 {
