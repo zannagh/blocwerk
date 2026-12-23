@@ -79,6 +79,27 @@ public class PublicWallsPrivacyTextTests
         Assert.EndsWith("The beta videos you uploaded there are shown to you alone;", GymSharingText.NeverShared, StringComparison.Ordinal);
     }
 
+    /// <summary>Whoever objects, or takes back a yes, picks "Nothing": nobody has to show their name for a moment first.</summary>
+    [Fact]
+    public void ThePrivacyPage_NamesNothing_AsTheWayToObjectAndToWithdraw_ForBothPlaces()
+    {
+        var page = Normalised(Read("Pages", "Privacy.razor"));
+
+        foreach (var claim in new[]
+        {
+            "You withdraw it by picking \"Nothing\", or with the switch in the app",
+            "which you withdraw by picking \"Nothing\"",
+            "<strong>pick \"Nothing\"</strong> under Profile &rarr; Account, \"Public walls\"",
+            "you can object:</strong> pick \"Nothing\" under Profile &rarr; Account, \"Gyms\"",
+        })
+        {
+            Assert.Contains(claim, page, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("on and off again", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("switching the setting off", page, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ThePrivacyPage_HasThePublicWallsSection_WithWhatVisitorsSee()
     {
