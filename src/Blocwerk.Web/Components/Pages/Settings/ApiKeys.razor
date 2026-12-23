@@ -84,7 +84,7 @@
             </label>
             <p class="hint">@ApiKeyRow.LoggingHint</p>
         </div>
-        <button type="button" class="btn-submit" disabled="@(busy || string.IsNullOrWhiteSpace(name))" @onclick="Create">
+        <button type="button" class="btn-submit" disabled="@(!MayCreate)" @onclick="Create">
             @(busy ? "Working..." : "Create key")
         </button>
     </section>
@@ -125,6 +125,10 @@
     private bool busy;
     private bool showDocs;
 
+    // Not before the keys are read: only then is handed over what was entered early, and a right taken away early would
+    // still be on the key.
+    private bool MayCreate => !busy && keys is not null && !string.IsNullOrWhiteSpace(name);
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -146,7 +150,7 @@
 
     private async Task Create()
     {
-        if (busy || string.IsNullOrWhiteSpace(name))
+        if (!MayCreate)
         {
             return;
         }

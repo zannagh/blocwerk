@@ -11,7 +11,7 @@ const ANSWERED = [
     '.attempt-section select', // the laps, read by the logging buttons and carried over
     '.comment-input', // carried over, read by its button
     '.boulder-focus-tool', // boulder-focus.js alone
-    '[data-bw-carry] input', // carried over: early-fields.js, early-forms.spec.mjs
+    '[data-bw-carry] input', // carried over: early-fields.js, early-fields-pages.spec.mjs
 ].join(', ');
 
 const unanswered = page => page.locator('.content').evaluate((content, answered) => {
