@@ -86,7 +86,7 @@ public sealed class ModelCheckDrawingTests
 
         Assert.Equal(
             ["Main surface: the scan stops along 2.6 m of its edge; the wall may go on there.", "Surface 9: unknown."],
-            ModelCheckWords.Warnings(proposal));
+            ModelCheckWords.Warnings(proposal, []));
     }
 
     [Fact]

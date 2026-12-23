@@ -36,6 +36,31 @@ public static partial class ModelCheckWords
         _ => "This scan has no 3D model to check.",
     };
 
+    /// <summary>What the page says first: whether something is asked, or may be missing. It claims to be sure only when the scan's report is.</summary>
+    /// <param name="proposal">The model.</param>
+    /// <param name="doubts">What the scan's report leaves open.</param>
+    /// <returns>One or two sentences.</returns>
+    public static string Intro(ScanModelProposal proposal, IReadOnlyCollection<ScanAskReason> doubts) =>
+        proposal.Unsure.Count > 0 ? "The scan found these surfaces. It is not sure about the numbered pieces: say which belong to the wall."
+        : doubts.Any(d => d is ScanAskReason.ReportIncomplete or ScanAskReason.ScanEnds or ScanAskReason.LeftOut or ScanAskReason.Warnings)
+            ? "The scan found these surfaces, but it may not show all of the wall. Compare them with the real one."
+        : doubts.Contains(ScanAskReason.Angle) ? "The scan found these surfaces, but not the wall's angle."
+        : "The scan found these surfaces and is sure about all of them.";
+
+    /// <summary>What still needs an answer.</summary>
+    /// <param name="pieces">How many pieces.</param>
+    /// <param name="angle">Whether the angle does.</param>
+    /// <returns>A sentence; null when nothing does.</returns>
+    public static string? StillOpen(int pieces, bool angle) => (pieces, angle) switch
+    {
+        (0, false) => null,
+        (0, true) => "The angle still needs your answer.",
+        (1, false) => "1 piece still needs your answer.",
+        (_, false) => $"{pieces} pieces still need your answer.",
+        (1, true) => "1 piece and the angle still need your answer.",
+        _ => $"{pieces} pieces and the angle still need your answer.",
+    };
+
     /// <summary>A surface's own size, "3.60 × 2.80 m".</summary>
     /// <param name="facet">The surface.</param>
     /// <returns>Width and height.</returns>
@@ -65,17 +90,22 @@ public static partial class ModelCheckWords
 
     /// <summary>
     /// The scan's own warnings as sentences, its numbered surfaces by their names. Those about unsure pieces are left out:
-    /// each piece has its question.
+    /// each piece has its question. The scan warns of nothing it left out, so that is said here.
     /// </summary>
     /// <param name="proposal">The model.</param>
+    /// <param name="doubts">What the scan's report leaves open.</param>
     /// <returns>The sentences.</returns>
-    public static IEnumerable<string> Warnings(ScanModelProposal proposal) => proposal.Warnings
+    public static IEnumerable<string> Warnings(ScanModelProposal proposal, IReadOnlyCollection<ScanAskReason> doubts) => proposal.Warnings
         .Where(w => !string.IsNullOrWhiteSpace(w) && !w.StartsWith("not sure if wall", StringComparison.OrdinalIgnoreCase))
         .Select(w =>
         {
             var named = NumberedSurface().Replace(w.Trim(), m => proposal.Facets.FirstOrDefault(f => f.Id == m.Groups["id"].Value)?.Name ?? m.Value);
             return $"{char.ToUpperInvariant(named[0])}{named[1..].TrimEnd('.')}.";
-        });
+        })
+        .Concat(doubts.Contains(ScanAskReason.LeftOut)
+            ? ["The scan left out a larger surface near the wall. If the wall goes on there, drop this model and scan again."] : Array.Empty<string>())
+        .Concat(doubts.Contains(ScanAskReason.ReportIncomplete)
+            ? ["The scan does not say what it left out. If a part of the wall is missing here, drop this model and scan again."] : Array.Empty<string>());
 
     /// <summary>The picture in words.</summary>
     /// <param name="proposal">The model.</param>

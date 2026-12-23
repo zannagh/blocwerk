@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Refresh;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,6 +39,7 @@ public sealed partial class WallScanProcessService
                 State = await db.WallGeometryModels.AnyAsync(m => m.WallId == wallId && m.IsActive, ct) ? ScanModelCheckState.WallHasOther : state,
                 FirstContent = await WallFirstSetup.IsFirstSetupAsync(db, wallId),
                 OpenUpdate = await HasOpenUpdateAsync(db, wallId, ct),
+                Doubts = ScanModelClarity.ReasonsToAsk(new ScanCreatedModel(model.Json, WallGeometryDocument.Parse(model.Json))),
                 Proposal = ScanModelProposal.From(scanId, job.Id, model.Id, model.Json),
             };
         }

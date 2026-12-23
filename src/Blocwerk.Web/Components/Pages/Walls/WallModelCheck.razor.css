@@ -78,6 +78,11 @@
 .model-check ::deep .angle-set output { min-width: 3.2rem; color: var(--text-heading); font: 700 1.5rem var(--font-display); text-align: center; }
 .model-check ::deep .check-angle input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
 
+.model-check ::deep .check-angle-card { scroll-margin: calc(var(--topbar-h, 56px) + 12px) 0 calc(var(--bottomnav-h, 0px) + 16px); }
+.model-check ::deep .check-angle-card.is-missing { border-color: var(--warning-text); }
+.model-check ::deep .check-keep-angle { width: auto; min-height: 44px; margin: 8px 0 0; padding: 8px 20px; font-size: 1rem; }
+.model-check ::deep .check-angle-card > .check-missing { margin-top: 6px; }
+
 .check-facts { margin: 0; padding-left: 18px; font-size: 0.92rem; }
 .check-facts li + li { margin-top: 2px; }
 .model-check .check-warning { margin-top: 8px; color: var(--warning-text); font-size: 0.9rem; }
@@ -93,7 +98,7 @@
 /* On a phone the picture stays in view while the pieces below it are answered; not on a low screen, where it would fill it. */
 @media (max-width: 899px) and (min-height: 700px) {
     .model-check ::deep .check-picture { position: sticky; top: var(--topbar-h, 56px); z-index: 3; box-shadow: 0 6px 14px -8px var(--shadow-lg); }
-    .model-check ::deep .piece { scroll-margin-top: calc(var(--topbar-h, 56px) + 290px); }
+    .model-check ::deep .piece, .model-check ::deep .check-angle-card { scroll-margin-top: calc(var(--topbar-h, 56px) + 290px); }
 }
 
 @media (min-width: 900px) {

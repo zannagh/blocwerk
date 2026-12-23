@@ -48,6 +48,23 @@ public sealed class ModelCheckAnswersTests
     }
 
     [Fact]
+    public void AnAngleTheScanDidNotFind_IsOpen_AndSentAlsoWhenItIsWhatTheSliderBeganWith()
+    {
+        var proposal = ModelCheckProposals.With() with { AngleDeg = 0 };
+        var answers = new ModelCheckAnswers(proposal, askAngle: true, startAngle: 25);
+        var untouched = new ModelCheckAnswers(proposal, askAngle: true, startAngle: 25);
+        Assert.True(untouched.Read(answers.Write()));
+        Assert.True(answers.AngleOpen && untouched.AngleOpen);
+
+        answers.Turn(25);
+
+        Assert.Equal((false, 25), (answers.AngleOpen, answers.ToConfirmation().AngleDeg));
+        Assert.True(untouched.Read(answers.Write()));
+        Assert.Equal((false, 25), (untouched.AngleOpen, untouched.Angle));
+        Assert.False(new ModelCheckAnswers(proposal).Read(new ModelCheckAnswers(proposal, askAngle: true).Write()));
+    }
+
+    [Fact]
     public void KeptAnswers_ComeBack()
     {
         var proposal = ModelCheckProposals.With(ModelCheckProposals.Piece("u0"), ModelCheckProposals.Piece("u1"), ModelCheckProposals.Piece("u2"));

@@ -128,6 +128,18 @@ for (const px of [390, 1280]) {
         await expect(page.locator('.piece')).toHaveCount(0);
         await picture('sure');
 
+        await page.goto(address(wallOf(world, 'angle')));
+        await ready(page);
+        await expect(page.locator('.check-intro')).toContainText('may not show all of the wall');
+        await expect(angle(page)).toHaveText('?');
+        await looksRight(page).click();
+        await expect(page.locator('#check-angle')).toContainText('Set the angle or keep it.');
+        await expect(page.getByRole('slider')).toBeFocused();
+        await expect(page.locator('#check-angle')).toBeInViewport({ ratio: 1 });
+        await picture('angle', { screen: true });
+        await page.getByRole('button', { name: 'Keep 40°' }).click();
+        await expect(angle(page)).toHaveText('40°');
+
         await page.goto(address(wallOf(world, 'content')));
         await ready(page);
         await expect(page.locator('.check-finish')).toContainText('You check it before it changes anything.');

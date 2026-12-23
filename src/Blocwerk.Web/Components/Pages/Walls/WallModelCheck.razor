@@ -4,7 +4,7 @@
 @using Blocwerk.Core.Capture.Scan.Processing
 @using Blocwerk.Web.Components.Shared.ModelCheck
 @* A wall's first 3D model from a scan, for its admins to confirm or drop: which of the pieces the scan is not sure of
-   belong to the wall, and the wall's angle. A clear scan goes on by itself and never comes here. Whatever is hidden here is
+   belong to the wall, and the wall's angle. A clear first scan of an empty wall goes on by itself without this page. Whatever is hidden here is
    only looks; the service decides at every call. *@
 
 <PageTitle>Check the 3D model - Blocwerk</PageTitle>
@@ -27,9 +27,7 @@
         <a href="/walls/@WallId" class="back-link">&larr; Back to the wall</a>
         <h1>@check.WallName: is this the wall?</h1>
         <p class="check-sub check-intro">
-            @(proposal.Unsure.Count > 0
-                ? "The scan found these surfaces. It is not sure about the numbered pieces: say which belong to the wall."
-                : "The scan found these surfaces and is sure about all of them.")
+            @ModelCheckWords.Intro(proposal, Doubts)
         </p>
         @if (notice is not null)
         {
@@ -49,7 +47,7 @@
                     {
                         <ModelCheckPieces Proposal="proposal" Answers="given" Missing="missing" OnAnswered="KeepAsync" OnNow="id => now = id" />
                     }
-                    <ModelCheckAngle Answers="given" Measured="proposal.AngleDeg" WallAngle="check.WallAngle" OnSet="KeepAsync" />
+                    <ModelCheckAngle Answers="given" Measured="proposal.AngleDeg" WallAngle="check.WallAngle" Missing="missing" OnSet="KeepAsync" />
                     <section class="check-card">
                         <h2>What the scan is sure about</h2>
                         <ul class="check-facts">
@@ -58,7 +56,7 @@
                                 <li>@ModelCheckWords.Surface(facet)</li>
                             }
                         </ul>
-                        @foreach (var warning in ModelCheckWords.Warnings(proposal))
+                        @foreach (var warning in ModelCheckWords.Warnings(proposal, Doubts))
                         {
                             <p class="check-warning">@warning</p>
                         }
@@ -70,7 +68,7 @@
                                 ? "Then Blocwerk looks for the holds, which takes some minutes."
                                 : "Then an update of the wall is prepared, which takes some minutes. You check it before it changes anything.")
                         </p>
-                        <p class="check-missing" role="status">@StillOpen(given.Open.Count)</p>
+                        <p class="check-missing" role="status">@ModelCheckWords.StillOpen(given.Open.Count, given.AngleOpen)</p>
                         <ModelCheckDrop Busy="busy" OnDrop="DropAsync">
                             <button type="button" class="btn-primary" disabled="@busy" @onclick="ConfirmAsync">Looks right</button>
                         </ModelCheckDrop>

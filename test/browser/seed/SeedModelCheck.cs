@@ -41,12 +41,14 @@ internal static class SeedModelCheck
             {"reason": "not joined to the wall", "areaM2": 2.7,
              "facet": {"id": "u2", "origin": [150.0, -1700.0, 2850.0], "u": [1.0, 0.0, 0.0], "v": [0.0, -0.8, 0.6], "normal": [0.0, 0.6, 0.8],
                        "measuredAngleDeg": 53.0, "yawDeg": 0.0, "extentMm": {"aMin": 0.0, "aMax": 3400.0, "bMin": 0.0, "bMax": 800.0}, "markerIds": []}}],
-           "edges": [{"facet": "0", "fromMm": [3600.0, 2800.0], "toMm": [0.0, 2800.0], "kind": "coverageEnd", "sure": false, "neighbour": null}],
+           "edges": [{"facet": "0", "fromMm": [3600.0, 2800.0], "toMm": [0.0, 2800.0], "kind": "coverageEnd", "sure": false, "neighbour": null},
+                     {"facet": "1", "fromMm": [0.0, 0.0], "toMm": [3600.0, 0.0], "kind": "plainSurface", "sure": true, "neighbour": null},
+                     {"facet": "2", "fromMm": [0.0, 0.0], "toMm": [1200.0, 0.0], "kind": "plainSurface", "sure": true, "neighbour": null}],
            "leftOut": [{"reason": "floor or mat", "areaM2": 9.1}]}}}
         """;
 
-    /// <summary>A scan of <paramref name="wall"/> whose model waits; answers the scan. <paramref name="sure"/>: without a doubtful piece.</summary>
-    public static Guid Add(BlocwerkDbContext db, ICaptureFileStore files, Wall wall, Guid ownerId, bool sure = false)
+    /// <summary>A scan of <paramref name="wall"/> whose model waits; answers the scan. <paramref name="doubt"/>: "sure" is without any, "angle" without a measured angle and with a larger surface left out.</summary>
+    public static Guid Add(BlocwerkDbContext db, ICaptureFileStore files, Wall wall, Guid ownerId, string? doubt = null)
     {
         wall.Angle = 40;
         var scan = new WallCapture
@@ -68,7 +70,7 @@ internal static class SeedModelCheck
             },
             new WallGeometryModel
             {
-                WallId = wall.Id, Json = sure ? WithoutDoubt() : Model, Source = ScanResultImporter.ProposalSource(job.Id), CreatedByUserId = ownerId,
+                WallId = wall.Id, Json = doubt switch { "sure" => WithoutDoubt(), "angle" => WithoutAngle(), _ => Model }, Source = ScanResultImporter.ProposalSource(job.Id), CreatedByUserId = ownerId,
                 IsActive = false, FrameSource = WallGeometryFrameSource.Features,
             });
         return scan.Id;
@@ -88,7 +90,18 @@ internal static class SeedModelCheck
     private static string WithoutDoubt()
     {
         var root = JsonNode.Parse(Model)!;
-        (root["quality"]!["scan"]!["unsure"], root["quality"]!["scan"]!["edges"], root["quality"]!["checks"]!["warnings"]) = (new JsonArray(), new JsonArray(), new JsonArray());
+        var end = root["quality"]!["scan"]!["edges"]![0]!;
+        (end["kind"], end["sure"]) = ("plainSurface", true);
+        (root["quality"]!["scan"]!["unsure"], root["quality"]!["checks"]!["warnings"]) = (new JsonArray(), new JsonArray());
+        return root.ToJsonString();
+    }
+
+    private static string WithoutAngle()
+    {
+        var root = JsonNode.Parse(WithoutDoubt())!;
+        var main = root["segments"]![0]!;
+        (main["measuredAngleDeg"], main["facets"]![0]!["measuredAngleDeg"]) = (null, null);
+        root["quality"]!["scan"]!["leftOut"]!.AsArray().Add(new JsonObject { ["reason"] = "clutter", ["areaM2"] = 1.2 });
         return root.ToJsonString();
     }
 }

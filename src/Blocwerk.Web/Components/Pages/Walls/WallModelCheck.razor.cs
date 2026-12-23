@@ -47,6 +47,8 @@ public partial class WallModelCheck : IAsyncDisposable
     [Inject]
     private ILogger<WallModelCheck> Logger { get; set; } = default!;
 
+    private IReadOnlyList<ScanAskReason> Doubts => check?.Doubts ?? [];
+
     /// <summary>The page's address.</summary>
     /// <param name="wallId">The wall.</param>
     /// <param name="scanId">The scan whose model waits.</param>
@@ -94,13 +96,6 @@ public partial class WallModelCheck : IAsyncDisposable
         }
     }
 
-    private static string? StillOpen(int pieces) => pieces switch
-    {
-        0 => null,
-        1 => "1 piece still needs your answer.",
-        _ => $"{pieces} pieces still need your answer.",
-    };
-
     private async Task LoadAsync()
     {
         try
@@ -123,7 +118,7 @@ public partial class WallModelCheck : IAsyncDisposable
 
         if (check?.Proposal is { } proposal && answers?.ModelId != proposal.ModelId)
         {
-            (answers, now) = (new ModelCheckAnswers(proposal), null);
+            (answers, now) = (new ModelCheckAnswers(proposal, Doubts.Contains(ScanAskReason.Angle), check.WallAngle), null);
         }
     }
 
@@ -147,6 +142,13 @@ public partial class WallModelCheck : IAsyncDisposable
         {
             missing = true;
             await ShowPieceAsync(first.Id);
+            return;
+        }
+
+        if (given.AngleOpen)
+        {
+            missing = true;
+            await CallAsync<object?>("showPiece", ModelCheckAngle.Anchor);
             return;
         }
 
