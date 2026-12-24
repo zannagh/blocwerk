@@ -63,6 +63,8 @@ internal static class SeedLargeWall
         var radius = 0.007 + (random.NextDouble() * 0.009);
         return new Hold
         {
+            // Rising with the hold's number and not random: every run has the holds in the same order.
+            Id = new Guid(i + 1, 0, 0, new byte[8]),
             WallId = wallId, WallPanelId = panel.Id, Generation = panel.Generation,
             X = 0.025 + (i % Columns * 0.0305) + (random.NextDouble() * 0.006),
             Y = 0.025 + (i / Columns * 0.039) + (random.NextDouble() * 0.006),

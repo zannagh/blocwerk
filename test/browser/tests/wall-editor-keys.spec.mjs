@@ -81,7 +81,7 @@ function checks(page, isNew) {
             }
 
             await press(n);
-            await expect(page.locator(`.shape-stroke-tools button[title$="(${n})"]`)).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.locator(`.shape-stroke-tools button[title$="(${n})"]`)).toHaveClass(/active/);
         };
     }
 
@@ -127,9 +127,9 @@ function checks(page, isNew) {
     all.Esc = async () => {
         await press('w');
         await page.locator('.editing [data-pull-dot]').first().dispatchEvent('click');
-        await expect(page.locator('.editing [data-pull-chosen]')).toHaveCount(1);
+        await expect(page.locator('.editing .hold-pull-dot.chosen')).toHaveCount(1);
         await press('Escape');
-        await expect(page.locator('.editing [data-pull-chosen]')).toHaveCount(0);
+        await expect(page.locator('.editing .hold-pull-dot.chosen')).toHaveCount(0);
     };
     all['Ctrl+S'] = async () => {
         await press('m');
