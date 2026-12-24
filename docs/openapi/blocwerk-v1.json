@@ -2348,6 +2348,19 @@
         ],
         "type": "object"
       },
+      "DeviceRedetectAvailableResponse": {
+        "description": "Whether the hold editor offers re-detect.",
+        "properties": {
+          "available": {
+            "description": "Whether re-detect is switched on for this installation.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "type": "object"
+      },
       "DeviceRedetectDetection": {
         "description": "One fresh detection of a re-detect plan, as its proposals' cards draw it.",
         "properties": {
@@ -18590,6 +18603,64 @@
       }
     },
     "/api/v1/walls/{wallId}/panels/{panelId}/redetect": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRedetectAvailableResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Whether re-detect is switched on for this installation, so an editor offers it only where it runs.",
+        "tags": [
+          "DevicePanelRedetect"
+        ]
+      },
       "post": {
         "parameters": [
           {
