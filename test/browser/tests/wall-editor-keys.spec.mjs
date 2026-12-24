@@ -101,6 +101,10 @@ function checks(page, isNew) {
     const highlighted = key => () => page.locator('.editing .wall-dark').evaluate((c, k) => (c.getAttribute('data-highlight') || '').includes(k), key);
     all.u = () => changesASwitch(page, 'u', isNew ? highlighted('u1') : () => button(page, 'u').getAttribute('aria-pressed'));
     all.i = async () => {
+        if (isNew) {
+            return changesASwitch(page, 'i', highlighted('nc'));
+        }
+
         // Off, no colour, no colour or grip, and off again.
         const on = page.getByTitle('Highlight incomplete holds', { exact: true });
         for (const pressed of ['true', 'true', 'false']) {
