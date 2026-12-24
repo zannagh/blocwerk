@@ -77,8 +77,14 @@
 .wall-layers small { display: block; color: var(--text-secondary); }
 .wall-layers b { margin-left: auto; font-variant-numeric: tabular-nums; }
 
+/* On a phone the toolbar lies over the lower part of the page, and the photo grows when a step zooms in: the card stays above
+   the toolbar, over the photo. wall-highlight.js knows the toolbar's height. */
+@media (max-width: 720px) {
+    .wall-walk { position: sticky; bottom: var(--walk-bottom, 8px); flex: none; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+}
+
 /* From the tablet up the photo is as high as the window lets it be: there they lie on it, so switching a highlight on
-   never resizes it. On a phone there is room above and below the photo, and the photo is too small to be covered. */
+   never resizes it. On a phone the chips stand above the photo. */
 @media (min-width: 721px) {
     .wall-highlight { height: 0; gap: 0; }
     .wall-chips { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }

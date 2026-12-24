@@ -14,6 +14,9 @@ window.bwWallHighlight = (function () {
     const NAMES = { new: 'new', moved: 'moved', changed: 'changed', lost: 'not found' };
     /** The walk goes along rows of this height, there and back, in the overlay's 0..100 units. */
     const ROW = 11;
+    /** Where the toolbar is fixed over the page's lower part, as in wall-editor-new.css. */
+    const PHONE = window.matchMedia('(max-width: 720px)');
+    const GAP = 8;
 
     const canvasOf = bar => bar.stage.querySelector('.wall-dark');
     const holdOf = (bar, id) => bar.stage.querySelector('svg.hold-overlay [data-hold="' + id + '"]');
@@ -52,6 +55,29 @@ window.bwWallHighlight = (function () {
         if (walk) {
             walk.hidden = !on;
             tell(bar, walk, now);
+            keepInSight(bar, walk);
+        }
+    }
+
+    /**
+     * On a phone the card stays right above the toolbar, whose height changes with the tool and the picked hold. After a
+     * step the hold is brought between the top of the page and the card, if it is not there: the photo is higher than that.
+     */
+    function keepInSight(bar, walk) {
+        const page = bar.stage.closest('.wall-page'), tools = bar.stage.parentElement.querySelector('.bw-toolbar');
+        if (!PHONE.matches || walk.hidden || !page || !tools) {
+            return;
+        }
+
+        const box = page.getBoundingClientRect(), covered = Math.max(0, box.bottom - tools.getBoundingClientRect().top);
+        // A sticky element keeps clear of the scroller's padding by itself, and the page has one for the toolbar.
+        walk.style.setProperty('--walk-bottom', (covered + GAP - parseFloat(getComputedStyle(page).paddingBottom)) + 'px');
+        const hold = bar.stepped && holdOf(bar, bar.current)?.getBoundingClientRect();
+        if (hold) {
+            const top = box.top + GAP, bottom = walk.getBoundingClientRect().top - GAP;
+            if (hold.top < top || hold.bottom > bottom) {
+                page.scrollTop += ((hold.top + hold.bottom) - (top + bottom)) / 2;
+            }
         }
     }
 
@@ -99,12 +125,13 @@ window.bwWallHighlight = (function () {
         bar.current = place.id;
         const zoom = Math.min(6, Math.max(2, 24 / Math.max(place.size, 0.8)));
         window.bwViewport.centerOn(bar.stage.querySelector('.photo-viewport'), place.x / 100, place.y / 100, zoom);
+        bar.stepped = true;
         show(bar);
         bar.server.invokeMethodAsync('WalkTo', place.id).catch(() => { /* the connection is away: the photo moved all the same */ });
     }
 
     function choose(bar, on, only) {
-        [bar.on, bar.only, bar.at, bar.current] = [on, only, -1, null];
+        [bar.on, bar.only, bar.at, bar.current, bar.stepped] = [on, only, -1, null, false];
         show(bar);
     }
 
@@ -133,11 +160,13 @@ window.bwWallHighlight = (function () {
             return;
         }
 
-        const bar = { root: root, stage: stage, server: server, on: false, only: null, at: -1, current: null, subject: root.dataset.subject };
+        const bar = { root: root, stage: stage, server: server, on: false, only: null, at: -1, current: null, stepped: false, subject: root.dataset.subject };
         bars.set(root, bar);
         // On the stage, in the capture phase: a hold's own click handler may end the event.
         const click = e => root.isConnected ? onClick(bar, e) : stage.removeEventListener('click', click, true);
         stage.addEventListener('click', click, true);
+        // Whoever moves the photo or the page by hand has it their way until the next step.
+        stage.addEventListener('pointerdown', () => { bar.stepped = false; }, true);
         root.addEventListener('change', e => {
             if (e.target.type === 'radio') {
                 choose(bar, e.target.value !== '', null);
@@ -153,6 +182,12 @@ window.bwWallHighlight = (function () {
         const canvas = canvasOf(bar);
         if (canvas) {
             new MutationObserver(() => show(bar)).observe(canvas, { attributes: true, attributeFilter: ['data-kinds'] });
+        }
+
+        const walk = stage.querySelector('.wall-walk'), tools = stage.parentElement.querySelector('.bw-toolbar');
+        if (walk && tools) {
+            // The picked hold's options make the toolbar higher a moment after the step.
+            new ResizeObserver(() => keepInSight(bar, walk)).observe(tools);
         }
 
         show(bar);
