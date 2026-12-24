@@ -88,15 +88,18 @@ public partial class WallPhotoEditor
         ClearMergeSplitState(mode);
     }
 
+    // Called before something changes, and once at the start of a drag: the change is then a step of the history.
     private void TakeSnapshot()
     {
-        if (_snapshotHolds != null) return;
-        _snapshotHolds = Holds.Select(h => h.Clone()).ToList();
+        EnsureSnapshot();
+        OpenHistoryStep();
     }
+
+    private void EnsureSnapshot() => _snapshotHolds ??= Holds.Select(h => h.Clone()).ToList();
 
     private void TrackUpdate(Hold hold)
     {
-        TakeSnapshot();
+        EnsureSnapshot();      // not TakeSnapshot: the edit is under way, and this must not cut it in two
         if (!_addedHolds.Contains(hold))
             _updatedHoldIds.Add(hold.Id);
     }
@@ -117,6 +120,7 @@ public partial class WallPhotoEditor
         _markChangedHoldIds.Clear();
         _snapshotHolds = null;
         _selectedHoldId = null;
+        EndHistory();
     }
 
     private async Task OnRedetect() { _isDetecting = true; StateHasChanged(); await OnRedetectRequested.InvokeAsync(); _isDetecting = false; }

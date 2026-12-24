@@ -190,6 +190,7 @@ public partial class WallPhotoEditor
     private Task TellRestructuredAsync()
     {
         ForgetShownUsage();
+        EndHistory();
         return OnHoldsRestructured.InvokeAsync();
     }
 

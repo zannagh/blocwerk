@@ -30,6 +30,7 @@ public partial class WallPhotoEditor
             return false;
         }
 
+        CloseHistoryStep();
         _isSavingBatch = true;
         try
         {
@@ -82,6 +83,7 @@ public partial class WallPhotoEditor
                 _snapshotHolds = SnapshotOfTheRest();
             }
 
+            EndHistory();
             return true;
         }
         finally

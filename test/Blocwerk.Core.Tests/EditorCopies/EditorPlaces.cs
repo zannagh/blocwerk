@@ -23,8 +23,8 @@ namespace Blocwerk.Core.Tests.EditorCopies;
 internal static class EditorPlaces
 {
     /// <summary>The editor of one panel of a big wall.</summary>
-    public static Task<PageCopy> PanelAsync() =>
-        PageCopy.OpenAsync<WallPhotoEditor>(copy => Panel(copy, EditorWall.Panel, EditorWall.Holds()), WithMergeSplit);
+    public static Task<PageCopy> PanelAsync(Action<IServiceCollection>? more = null) =>
+        PageCopy.OpenAsync<WallPhotoEditor>(copy => Panel(copy, EditorWall.Panel, EditorWall.Holds()), WithMergeSplit + more);
 
     /// <summary>What the page gives the editor of the panel <paramref name="panel"/>.</summary>
     public static Dictionary<string, object?> Panel(PageCopy copy, Guid panel, List<Hold> holds) =>
@@ -46,7 +46,7 @@ internal static class EditorPlaces
         }.With(WallCallbacks(copy));
 
     /// <summary>The wall with one photo: edited by who may, looked at by everybody. An admin may change the border, also while only looking.</summary>
-    public static Task<PageCopy> SinglePhotoAsync(bool editing, bool admin, string? shareToken = null) => PageCopy.OpenAsync<WallPhotoEditor>(
+    public static Task<PageCopy> SinglePhotoAsync(bool editing, bool admin, string? shareToken = null, Action<IServiceCollection>? more = null) => PageCopy.OpenAsync<WallPhotoEditor>(
         copy => new Dictionary<string, object?>
         {
             [nameof(WallPhotoEditor.WallId)] = EditorWall.WallId,
@@ -59,7 +59,7 @@ internal static class EditorPlaces
             [nameof(WallPhotoEditor.BottomToolbar)] = editing,
             [nameof(WallPhotoEditor.OnBorderChanged)] = Border(copy),
         }.With(WallCallbacks(copy, usage: shareToken is null)),
-        WithMergeSplit);
+        WithMergeSplit + more);
 
     /// <summary>The border of the wall, in the wall's settings.</summary>
     public static Task<PageCopy> BorderOnlyAsync() => PageCopy.OpenAsync<WallPhotoEditor>(copy => new Dictionary<string, object?>

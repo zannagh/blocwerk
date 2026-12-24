@@ -24,7 +24,10 @@ public partial class WallPhotoEditor
     {
         if (hold.ShapePoints == null)
         {
+            // Choosing the hold gives it an outline to tilt: no edit of its own.
+            CloseHistoryStep();
             hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
+            editHistory?.Accept(hold);
         }
         _shapeTiltSnapshot = hold.ShapePoints.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList();
         _shapeTiltHolesSnapshot = ShapePoint.CloneRings(hold.ShapeHoles);
@@ -41,16 +44,17 @@ public partial class WallPhotoEditor
         if (!CanEdit || _mode != HoldTouchupTool.ShapeTilt) return;
         if (_shapeTiltSnapshot == null) CaptureShapeTiltSnapshot(hold);
         var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
+        TakeSnapshot();      // before the drag counts as active, which keeps the step open
         _shapeTiltDragging = true;
         _shapeTiltDragStartX = pos.X;
         _shapeTiltDragStartY = pos.Y;
-        TakeSnapshot();
     }
 
     private void ApplyShapeTilt()
     {
         var hold = Holds.FirstOrDefault(h => h.Id == _shapeTiltHoldId);
         if (hold == null || _shapeTiltSnapshot == null || hold.ShapePoints == null) return;
+        EnsureSnapshot();      // new holds handed in during the drag have dropped it
         var cax = Math.Cos(_shapeTiltAngleX); var sax = Math.Sin(_shapeTiltAngleX);
         var cay = Math.Cos(_shapeTiltAngleY); var say = Math.Sin(_shapeTiltAngleY);
         var count = Math.Min(_shapeTiltSnapshot.Count, hold.ShapePoints.Count);
@@ -76,6 +80,7 @@ public partial class WallPhotoEditor
     {
         var hold = Holds.FirstOrDefault(h => h.Id == _shapeTiltHoldId);
         if (hold == null || _shapeTiltSnapshot == null || hold.ShapePoints == null) return;
+        TakeSnapshot();
         for (var i = 0; i < _shapeTiltSnapshot.Count && i < hold.ShapePoints.Count; i++)
         {
             hold.ShapePoints[i].Dx = _shapeTiltSnapshot[i].Dx;

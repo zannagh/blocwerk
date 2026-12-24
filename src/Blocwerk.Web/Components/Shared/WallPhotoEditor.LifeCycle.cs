@@ -59,6 +59,7 @@ public partial class WallPhotoEditor
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        CloseHistoryStep();
         await TellUnsavedAsync();
 
         // The dispatcher is global and last-registered wins, so only an editable instance may claim
@@ -205,6 +206,7 @@ public partial class WallPhotoEditor
             SetMode(_modeBeforeUsage);      // today's usage view was on while the wall was only looked at; here it has no button
         }
 
+        EndHistoryIfHoldsWereReplaced();
         ApplyInitialShapeEdit();
 
         // Reset the per-panel edit tracking whenever the parent re-scopes this editor to a
@@ -222,6 +224,7 @@ public partial class WallPhotoEditor
             _markChangedHoldIds.Clear();
             _snapshotHolds = null;
             _selectedHoldId = null;
+            EndHistory();
         }
     }
 }

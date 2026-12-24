@@ -32,6 +32,7 @@ public partial class WallPhotoEditor
 
         // Counted as an edit from the start, so Save hands the outline back even if it is taken as is.
         _updatedHoldIds.Add(id);
+        EndHistory();      // the history starts from here
         _pendingShapeFocus = true;
     }
 
