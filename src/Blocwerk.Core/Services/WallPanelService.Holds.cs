@@ -35,6 +35,7 @@ public partial class WallPanelService
         string? name = null,
         bool isOnKickboard = false)
     {
+        HoldNameTooLongException.ThrowIfTooLong(name);
         var user = await currentUserService.GetCurrentUserAsync();
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;

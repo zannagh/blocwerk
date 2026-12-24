@@ -2105,6 +2105,16 @@
               "array"
             ]
           },
+          "refused": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Holds left out because of what was sent for them, each with the reason: an added one by its clientId, an updated one\nby its id. The rest of the batch went on. Sent again as they are, they are refused again.",
+            "type": [
+              "null",
+              "object"
+            ]
+          },
           "retired": {
             "description": "The boulders the deletions retired.",
             "items": {
@@ -18634,7 +18644,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
+                  "$ref": "#/components/schemas/DevicePanelHoldBatchFailed"
                 }
               }
             },
@@ -18681,7 +18691,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks write the same state again, and deleted ids that no hold has any more count as done. An update\nwith an `expectedRevision` the hold has moved past is not written when it would change the hold: the rest of\nthe batch is saved and the answer is 409 with those holds in `saved.stale` and their state in `current`\n(a resend of an update that landed changes nothing, so it is done, not stale).",
+        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks write the same state again, and deleted ids that no hold has any more count as done. An update\nwith an `expectedRevision` the hold has moved past is not written when it would change the hold: the rest of\nthe batch is saved and the answer is 409 with those holds in `saved.stale` and their state in `current`\n(a resend of an update that landed changes nothing, so it is done, not stale). A hold whose name is too long is left\nout in the same way: the rest is saved, and the answer is 400 (409 when others were stale) with the reason in\n`message` and the hold in `saved.refused`.",
         "tags": [
           "DevicePanelHolds"
         ]

@@ -68,6 +68,12 @@ public sealed partial class DevicePanelHoldsController(
     public const string StaleHolds =
         "Some holds changed since the app read them and were not updated (saved.stale; their current state is in current). The rest of the batch was saved.";
 
+    /// <summary>The reason of an update left out because it stacks its hold on an added one that was refused.</summary>
+    public const string BaseRefused = "A hold mounted on one that was not saved was left out too.";
+
+    /// <summary>What follows the reasons in the answer when holds were refused.</summary>
+    public const string RestSaved = "Everything else was saved.";
+
     /// <summary>The answer when a hold in updated was deleted while the batch was saved (what was saved before it stays).</summary>
     public const string HoldGone = "A hold in updated was deleted while the batch was saved. Load the panel's holds again.";
 
@@ -111,12 +117,14 @@ public sealed partial class DevicePanelHoldsController(
     /// updates and marks write the same state again, and deleted ids that no hold has any more count as done. An update
     /// with an <c>expectedRevision</c> the hold has moved past is not written when it would change the hold: the rest of
     /// the batch is saved and the answer is 409 with those holds in <c>saved.stale</c> and their state in <c>current</c>
-    /// (a resend of an update that landed changes nothing, so it is done, not stale).
+    /// (a resend of an update that landed changes nothing, so it is done, not stale). A hold whose name is too long is left
+    /// out in the same way: the rest is saved, and the answer is 400 (409 when others were stale) with the reason in
+    /// <c>message</c> and the hold in <c>saved.refused</c>.
     /// </summary>
     [HttpPost("batch")]
     [DeviceKeyWriteRateLimit]
     [ProducesResponseType<DevicePanelHoldBatchResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status409Conflict)]
@@ -179,9 +187,15 @@ public sealed partial class DevicePanelHoldsController(
         }
 
         var after = await ReadHoldsAsync(wallId, panelId);
-        return done.Stale.Count == 0
-            ? Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after))
-            : StatusCode(StatusCodes.Status409Conflict, new DevicePanelHoldBatchFailed(StaleHolds, done, [.. after.Where(h => done.Stale.Contains(h.Id))]));
+        var reasons = string.Join(' ', done.Refused.Values.Distinct());
+        return done switch
+        {
+            { Stale.Count: > 0 } => StatusCode(
+                StatusCodes.Status409Conflict,
+                new DevicePanelHoldBatchFailed($"{reasons} {StaleHolds}".TrimStart(), done, [.. after.Where(h => done.Stale.Contains(h.Id))])),
+            { Refused.Count: > 0 } => BadRequest(new DevicePanelHoldBatchFailed($"{reasons} {RestSaved}", done)),
+            _ => Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after)),
+        };
     }
 
     /// <summary>

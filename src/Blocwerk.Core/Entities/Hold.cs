@@ -11,6 +11,9 @@ namespace Blocwerk.Core.Entities;
 /// </summary>
 public partial class Hold
 {
+    /// <summary>The longest <see cref="Name"/> the database takes.</summary>
+    public const int MaxNameLength = 64;
+
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -54,7 +57,7 @@ public partial class Hold
     /// </summary>
     public List<List<ShapePoint>>? ShapeHoles { get; set; }
 
-    [MaxLength(64)]
+    [MaxLength(MaxNameLength)]
     public string? Name { get; set; }
 
     [MaxLength(32)]
