@@ -35,6 +35,8 @@ internal static class WallEditWords
         [{ Before: null, After: { } added }] => $"adding {NameOr(added, "a hold")}",
         [{ Before: { } removed, After: null }] => $"deleting {NameOr(removed, "a hold")}",
         [{ Before: { } from, After: { } to }] => OfOne(from, to),
+        // What was put on a new hold is on the wall itself once that hold is deleted.
+        _ when step.Changes.FirstOrDefault(c => c.After is null) is { Before: { } removed } => $"deleting {NameOr(removed, "a hold")}",
         _ => $"moving {step.Changes.Count} holds",
     };
 
