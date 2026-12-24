@@ -6,7 +6,7 @@ import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtu
 const EDITORS = [
     // The border is edited on a wall without panels only: EditorKeysTests.cs presses its key. A panel has no border to show,
     // and only today's editor has a button for it all the same.
-    { name: "today's editor", user: 'pam', wall: 'busy', without: ['b'] },
+    { name: "today's editor", user: 'pam', wall: 'busy', without: ['b', 'Ctrl+Z', 'Ctrl+Shift+Z'] },
     { name: 'the new editor', user: 'wes', wall: 'large', without: ['b', 'o'] },
 ];
 
@@ -142,6 +142,25 @@ function checks(page, isNew) {
 
             await expect(page.locator('.editing .hold-pull-dot.chosen')).toHaveCount(0, { timeout: 2000 });
         }).toPass();
+    };
+    // The slider that made the edit still has the focus: the keys count there too.
+    const undone = () => expect(page.locator('.batch-save')).toHaveCount(0);
+    all['Ctrl+Z'] = async () => {
+        await press('m');
+        await tapAHold(page);
+        const size = page.locator('.option-group', { hasText: 'Size:' }).locator('input[type="range"]');
+        await size.focus();
+        await size.press('ArrowRight');
+        await expect(page.locator('.batch-save')).toBeVisible();
+        await press('Control+z');
+        await undone();
+    };
+    all['Ctrl+Shift+Z'] = async () => {
+        await press('Control+Shift+z');
+        await expect(page.locator('.batch-save')).toBeVisible();
+        await press('Control+z');
+        await undone();
+        await tapAHold(page);
     };
     all['Ctrl+S'] = async () => {
         await press('m');

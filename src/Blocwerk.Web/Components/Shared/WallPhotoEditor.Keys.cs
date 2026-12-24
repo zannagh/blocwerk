@@ -48,6 +48,13 @@ public partial class WallPhotoEditor
             keys.Add("ctrl+s");
         }
 
+        // Always in the new face, also with nothing to undo: Safari would bring back a closed tab instead.
+        if (UndoOffered)
+        {
+            keys.Add("ctrl+z");
+            keys.Add("ctrl+shift+z");
+        }
+
         // After the discard removal below, cancelling a sub-mode is the ONLY thing Escape does.
         if (HasCancellableSubMode())
         {
@@ -163,6 +170,12 @@ public partial class WallPhotoEditor
                 break;
             case "ctrl+s" when CanEdit && _pendingChanges > 0:
                 await SaveChanges();
+                break;
+            case "ctrl+z" when UndoOffered:
+                await UndoAsync();
+                break;
+            case "ctrl+shift+z" when UndoOffered:
+                await RedoAsync();
                 break;
             case "+":
             case "-":

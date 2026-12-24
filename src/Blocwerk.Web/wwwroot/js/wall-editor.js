@@ -43,6 +43,27 @@ window.wallEditor = {
     },
 
     /**
+     * Moves the photo so that this place of it (0..1) is in the middle, unless it can be seen already. On a phone the
+     * tool's options can lie over the lower part of the photo.
+     */
+    showPlace: function (viewport, x, y) {
+        const photo = viewport && viewport.querySelector('img.wall-photo');
+        if (!photo) {
+            return;
+        }
+
+        const MARGIN = 24;
+        const p = photo.getBoundingClientRect(), box = viewport.getBoundingClientRect();
+        const at = { x: p.left + (x * p.width), y: p.top + (y * p.height) };
+        const options = viewport.closest('.editor-shell')?.querySelector('.bw-toolbar')?.getBoundingClientRect();
+        const covers = options && options.top > box.top && options.left < box.right && options.right > box.left;
+        const bottom = covers ? Math.min(box.bottom, options.top) : box.bottom;
+        if (at.x < box.left + MARGIN || at.x > box.right - MARGIN || at.y < box.top + MARGIN || at.y > bottom - MARGIN) {
+            window.bwViewport.centerOn(viewport, x, y);
+        }
+    },
+
+    /**
      * Scrolls an element into view unless it is already fully on screen. On a phone the carryover
      * review's photo panes sit BELOW the "possibly moved" list, so re-centring them on a tapped pair
      * is invisible until the page is scrolled to them.

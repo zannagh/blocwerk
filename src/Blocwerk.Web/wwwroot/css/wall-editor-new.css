@@ -78,6 +78,15 @@
 }
 .wall-walk-boulders .usage-list { justify-content: center; }
 
+/* What was undone, for a moment. */
+.wall-said { position: relative; z-index: 3; height: 0; pointer-events: none; }
+.wall-said > p {
+    position: absolute; left: 12px; bottom: 12px; margin: 0; box-sizing: border-box; max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 12px;
+    background: rgba(18, 18, 30, 0.9); color: #fff; font-size: 0.875rem; animation: wall-said 4s forwards;
+}
+.wall-walk:not([hidden]) ~ .wall-said > p { bottom: 80px; }
+@keyframes wall-said { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
 .wall-layers {
     display: grid; gap: 4px; padding: 8px; background: var(--bg-surface); color: var(--text);
     border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 24px -8px var(--shadow-lg);

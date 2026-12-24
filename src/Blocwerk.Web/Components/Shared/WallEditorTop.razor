@@ -1,4 +1,4 @@
-@* The wall editor's top row on a phone: leave, which photo, more, save. Undo and redo get the room in the middle. *@
+@* The wall editor's top row on a phone: leave, which photo, undo, redo, more, save. *@
 <div class="wall-top">
     <button type="button" class="wall-top-button" title="Leave the editor" aria-label="Leave the editor" @onclick="OnLeave">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -9,13 +9,15 @@
             <button type="button" class="wall-top-button" title="Photo before" aria-label="Photo before" disabled="@(!Page.CanStep)" @onclick="() => Page.Step.InvokeAsync(-1)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
-            <span>@Page.Photo of @Page.Photos</span>
+            <span>@Page.Photo<span class="wall-top-of"> of </span>@Page.Photos</span>
             <button type="button" class="wall-top-button" title="Photo after" aria-label="Photo after" disabled="@(!Page.CanStep)" @onclick="() => Page.Step.InvokeAsync(1)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             </button>
         </div>
     }
     <span class="wall-top-room"></span>
+    <button type="button" class="wall-top-button" title="Undo" aria-label="Undo" disabled="@(!CanUndo)" @onclick="OnUndo">@WallUndoIcons.Undo</button>
+    <button type="button" class="wall-top-button" title="Redo" aria-label="Redo" disabled="@(!CanRedo)" @onclick="OnRedo">@WallUndoIcons.Redo</button>
     <button type="button" class="wall-top-button" title="More" aria-label="More" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
     </button>
@@ -31,6 +33,18 @@
 
     /// <summary>Whether they are being saved.</summary>
     [Parameter] public bool Saving { get; set; }
+
+    /// <summary>Whether there is an edit to take back.</summary>
+    [Parameter] public bool CanUndo { get; set; }
+
+    /// <summary>Whether there is an edit to do again.</summary>
+    [Parameter] public bool CanRedo { get; set; }
+
+    /// <summary>Undo was pressed.</summary>
+    [Parameter] public EventCallback OnUndo { get; set; }
+
+    /// <summary>Redo was pressed.</summary>
+    [Parameter] public EventCallback OnRedo { get; set; }
 
     /// <summary>Whether More is open.</summary>
     [Parameter] public bool MoreOpen { get; set; }

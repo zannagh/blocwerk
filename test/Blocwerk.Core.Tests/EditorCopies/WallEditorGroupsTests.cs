@@ -18,7 +18,7 @@ public sealed class WallEditorGroupsTests
             .GetProperty("Toolbar", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(copy.Component)!;
         var controls = toolbar.Groups.SelectMany(g => g.Items).ToList();
 
-        string[] places = [.. WallEditorGroups.Bar.SelectMany(g => g.Items), .. WallEditorGroups.More, .. WallEditorGroups.Layers];
+        string[] places = [.. WallEditorGroups.Bar.SelectMany(g => g.Items), .. WallEditorGroups.Top, .. WallEditorGroups.More, .. WallEditorGroups.Layers];
         Assert.Equal(controls.Select(i => i.Id).Order(StringComparer.Ordinal), places.Order(StringComparer.Ordinal));
 
         // The bar only picks tools; a command or a switch in it would do nothing.
