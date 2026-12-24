@@ -20,12 +20,14 @@ public sealed class GuestRealContentTests
     public async Task OnePersonHasOneName_AsSetterCommenterAndClimber_OnTheWallAndOnTheBoulder()
     {
         using var w = await WorldAsync();
-        var reader = GuestKit.Reader(w);
+        var reader = GuestKit.Reader(w, visit: new GuestVisit(_ => 0));
 
         var wall = await reader.ReadAsync(w.Harness.WallId);
         var boulder = await reader.BoulderAsync(w.Harness.WallId, w.BoulderId);
         var back = await reader.ReadAsync(w.Harness.WallId);
-        var stranger = await GuestKit.Reader(w).ReadAsync(w.Harness.WallId);
+
+        // Names are drawn anew for every visit. Drawn at random two visits can meet the same one, so these draw apart.
+        var stranger = await GuestKit.Reader(w, visit: new GuestVisit(count => count - 1)).ReadAsync(w.Harness.WallId);
 
         var name = Assert.Single(boulder!.Comments).Author.Name;
         Assert.Equal(name, wall!.Credits[w.BoulderId]);

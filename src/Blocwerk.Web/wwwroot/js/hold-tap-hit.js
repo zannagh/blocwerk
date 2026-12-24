@@ -4,7 +4,8 @@
  *
  * An item's `s` is the position of the hold it sits ON (a hold on a volume); a hold on the wall has
  * none. Holds that sit on a hold are in front of it: under a finger the front-most one is met first,
- * then the hold it sits on. Two holds that merely overlap have no order, so the smaller one wins.
+ * then the hold it sits on. Of two holds that merely overlap the smaller one wins, and of two of one size
+ * the later in the list: that is the one drawn on top (HoldStackOrder.BackToFront).
  */
 (function () {
     'use strict';
@@ -99,7 +100,7 @@
     function front(items, hits) {
         let best = hits[0];
         hits.forEach(function (h) {
-            if (h.area < best.area) {
+            if (h.area <= best.area) {
                 best = h;
             }
         });

@@ -12,8 +12,10 @@ namespace Blocwerk.Core.Public;
 /// <summary>The people of the page: who they are to this visit, and what makes an open page read again.</summary>
 public sealed partial class PublicGuestReader
 {
-    // The names this visit was given. Pages render on the server's side of one connection, so they keep them together.
-    private readonly GuestVisit visit = new();
+    /// <summary>
+    /// Gets the names this visit was given. Pages render on the server's side of one connection, so they keep them together.
+    /// </summary>
+    internal GuestVisit Visit { get; init; } = new();
 
     // What is behind the open page, so that it notices when some of it goes.
     private GuestShownRows wallRows = new();

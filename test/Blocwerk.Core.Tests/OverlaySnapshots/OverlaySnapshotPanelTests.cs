@@ -109,7 +109,7 @@ public class OverlaySnapshotPanelTests
             : (BoulderHoldColors.Fill(HoldType.Normal), BoulderHoldColors.Normal);
 
     // BoulderDetail.LoadPanelData's grouping: a hold on a live panel stays there, one with no panel id goes to the
-    // centre panel, and each panel's holds come bases first.
+    // centre panel, and each panel's holds come larger ones and bases first.
     private static Dictionary<Guid, IReadOnlyList<PanelHold>> GroupLikeBoulderDetail(List<Hold> holds, IReadOnlyList<WallPanelInfo> live)
     {
         var liveIds = live.Select(p => p.Id).ToHashSet();
@@ -125,6 +125,7 @@ public class OverlaySnapshotPanelTests
                         h.Id, h.X, h.Y, h.Radius, h.Color, h.Category, h.ShapePoints, h.IsVirtual, h.ShapeHoles,
                         h.KeptUnconfirmedGeneration is not null, h.StackedOnHoldId)),
                     p => p.Id,
-                    p => p.StackedOn));
+                    p => p.StackedOn,
+                    HoldBoxArea.Of));
     }
 }

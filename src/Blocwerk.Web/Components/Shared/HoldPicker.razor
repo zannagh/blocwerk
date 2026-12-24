@@ -74,8 +74,8 @@
         <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none"
              @onclick="OnSvgClick"
              style="cursor: @(_placingVirtual ? "crosshair" : "default");">
-            @* A base before what sits on it: the upper hold is drawn last, so it is the one a tap meets first. *@
-            @foreach (var hold in HoldStackOrder.BackToFront(AllHolds, h => h.Id, h => h.StackedOnHoldId))
+            @* The larger first, and a base before what sits on it: what is drawn last is what a tap meets first. *@
+            @foreach (var hold in HoldStackOrder.BackToFront(AllHolds, h => h.Id, h => h.StackedOnHoldId, HoldBoxArea.Of))
             {
                 var selection = SelectedEntryFor(hold.Id);
                 var isSelected = selection != null;

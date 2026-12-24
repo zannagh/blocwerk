@@ -137,7 +137,7 @@ public sealed partial class PublicGuestReader(
 
         await using var people = root.CreateDbContext();
         var rows = new GuestShownRows();
-        var cast = visit.Meet(await GuestPeopleQueries.LoadAsync(people, wallId, viewer, ct));
+        var cast = Visit.Meet(await GuestPeopleQueries.LoadAsync(people, wallId, viewer, ct));
         var content = await PublicGuestBoulder.LoadAsync(people, wallId, boulderId, cast, rows, ct);
         boulderRows = rows;
         return content;
@@ -212,7 +212,7 @@ public sealed partial class PublicGuestReader(
             .Select(m => m.Json).FirstOrDefaultAsync(ct);
         await using var people = root.CreateDbContext();
         var products = await ProductsAsync(people, wall.Holds, ct);
-        var cast = visit.Meet(state.People);
+        var cast = Visit.Meet(state.People);
         var shown = new GuestShownRows();
         var page = new PublicGuestPage(
             wall, covers.GetValueOrDefault(wallId), panels, links, styles, types, products, wall.Boulders.ToDictionary(b => b.Id, b => cast.Byline(state.Credits.People.GetValueOrDefault(b.Id) ?? [], cast.IsTelling(b.Name, b.CustomRule))), Schematic(wall, json, null, links))

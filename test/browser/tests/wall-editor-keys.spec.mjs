@@ -134,8 +134,14 @@ function checks(page, isNew) {
         await press('w');
         await page.locator('.editing [data-pull-dot]').first().dispatchEvent('click');
         await expect(page.locator('.editing .hold-pull-dot.chosen')).toHaveCount(1);
-        await press('Escape');
-        await expect(page.locator('.editing .hold-pull-dot.chosen')).toHaveCount(0);
+        // Again until it is let go: the editor takes the key only a moment after the dot is drawn.
+        await expect(async () => {
+            if (await page.locator('.editing .hold-pull-dot.chosen').count() > 0) {
+                await press('Escape');
+            }
+
+            await expect(page.locator('.editing .hold-pull-dot.chosen')).toHaveCount(0, { timeout: 2000 });
+        }).toPass();
     };
     all['Ctrl+S'] = async () => {
         await press('m');

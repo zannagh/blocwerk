@@ -1067,7 +1067,7 @@ else
                 @if (_items.Count == 0)
                 {
                     <div class="empty-boulders">
-                        <p>No boulders yet. @(_holds.Count > 0 ? "Create your first boulder!" : "Add holds to the wall first.")</p>
+                        <p>No boulders yet. @FirstBoulderAdvice</p>
                     </div>
                 }
                 else if (ActiveBoulders.Count == 0 && ArchivedBoulders.Count == 0)

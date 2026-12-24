@@ -14,6 +14,16 @@ public sealed class GuestVisit
     private readonly Dictionary<Guid, string> names = [];
     private readonly HashSet<string> taken = new(StringComparer.Ordinal);
     private readonly HashSet<Guid> named = [];
+    private readonly Func<int, int>? draw;
+
+    /// <summary>Initializes a new instance of the <see cref="GuestVisit"/> class, which draws its names at random.</summary>
+    public GuestVisit()
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="GuestVisit"/> class with names a test can foresee.</summary>
+    /// <param name="draw">Draws a number below the given one.</param>
+    internal GuestVisit(Func<int, int> draw) => this.draw = draw;
 
     /// <summary>
     /// Settles how each person appears. Somebody this visit has seen by their real name is left out once they stop
@@ -52,7 +62,7 @@ public sealed class GuestVisit
             return name;
         }
 
-        if (GuestNamePool.Pick(real, taken) is not { } picked)
+        if (GuestNamePool.Pick(real, taken, draw) is not { } picked)
         {
             return null;
         }

@@ -121,6 +121,7 @@ jobs:
         tests/wall-editor-log
         tests/wall-highlight
         tests/wall-missing
+        tests/wall-overlap-order
         tests/wall-phone-
         tests/wall-save-gone-hold
         tests/wall-shape-

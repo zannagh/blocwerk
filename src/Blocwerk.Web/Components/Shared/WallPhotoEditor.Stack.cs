@@ -30,7 +30,7 @@ public partial class WallPhotoEditor
     /// <summary>Offered where a save can write it: the same editors that can reset an outline.</summary>
     private bool CanStack => CanResetToCircle;
 
-    /// <summary>The working copy with every base before what sits on it: the order the overlay draws in.</summary>
+    /// <summary>The working copy in the order the overlay draws in: larger ones first, a base before what sits on it.</summary>
     private List<Hold> HoldsBackToFront => StackMemo().Order;
 
     private static string StackLabel(Hold hold)
@@ -46,12 +46,12 @@ public partial class WallPhotoEditor
     /// <summary>Hold id to the id of the hold it sits on. Read-only: it is shared between calls until a hold changes.</summary>
     private Dictionary<Guid, Guid?> StackMap() => StackMemo().On;
 
-    /// <summary>The stack map and the drawing order, computed again only when a hold or a base changed.</summary>
+    /// <summary>The stack map and the drawing order, computed again only when a hold or a base changed, and after a save.</summary>
     private HoldStackMemo StackMemo()
     {
         if (stackMemo is null || !stackMemo.Matches(Holds))
         {
-            stackMemo = HoldStackMemo.For(Holds);
+            stackMemo = HoldStackMemo.For(Holds, _addedHolds);
         }
 
         return stackMemo;

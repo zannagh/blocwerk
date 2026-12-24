@@ -208,7 +208,7 @@ public partial class WallPanelService
             .Select(h => new PanelHold(
                 h.Id, h.X, h.Y, h.Radius, h.Color, h.Category, h.ShapePoints, h.IsVirtual, h.ShapeHoles, h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId, h.PullDx, h.PullDy, h.SqueezeDx, h.SqueezeDy))
             .ToListAsync();
-        return HoldStackOrder.BackToFront(holds, h => h.Id, h => h.StackedOn);
+        return HoldStackOrder.BackToFront(holds, h => h.Id, h => h.StackedOn, HoldBoxArea.Of);
     }
 
     /// <inheritdoc/>
