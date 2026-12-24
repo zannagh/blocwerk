@@ -9,7 +9,8 @@ namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
 /// Stands beside the wall editor while it is open. As long as it has unsaved changes, leaving asks first: the editor's
-/// cross (<see cref="MayLeaveAsync"/>), a link and the browser's back button here, a reload or a closed tab by the browser itself.
+/// cross (<see cref="MayLeaveAsync"/>), a link and the back button (leave-guard.js), a navigation the server starts (the
+/// lock), and a reload or a closed tab, where the browser itself asks.
 /// </summary>
 public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
 {
@@ -17,6 +18,7 @@ public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
 
     private bool unsaved;
     private TaskCompletionSource<bool>? question;
+    private DotNetObjectReference<UnsavedHoldsGuard>? self;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
@@ -47,8 +49,13 @@ public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
 
         unsaved = now;
         StateHasChanged();
-        await GuardTabAsync(now);
+        await TellBrowserAsync(now);
     }
+
+    /// <summary>A link or the back button was pressed, from leave-guard.js.</summary>
+    /// <returns>Whether the page may be left.</returns>
+    [JSInvokable]
+    public Task<bool> AskToLeave() => MayLeaveAsync();
 
     /// <summary>Asks if there is something to lose.</summary>
     /// <returns>Whether the editor may be left.</returns>
@@ -61,8 +68,10 @@ public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
         if (unsaved)
         {
             unsaved = false;
-            await GuardTabAsync(false);
+            await TellBrowserAsync(false);
         }
+
+        self?.Dispose();
 
         GC.SuppressFinalize(this);
     }
@@ -76,13 +85,17 @@ public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
         {
             if (IsForcedSignOut(to, context.IsNavigationIntercepted))
             {
-                await GuardTabAsync(false);     // it loads the page anew, and the browser would ask
+                await TellBrowserAsync(false);      // it loads the page anew, and the browser would ask
             }
 
             return;
         }
 
-        if (!await AskAsync(context.CancellationToken))
+        if (await AskAsync(context.CancellationToken))
+        {
+            await TellBrowserAsync(false);
+        }
+        else
         {
             context.PreventNavigation();
         }
@@ -107,12 +120,20 @@ public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
 
     private void Answer(bool leave) => question?.TrySetResult(leave);
 
-    private async Task GuardTabAsync(bool on)
+    private async Task TellBrowserAsync(bool hold)
     {
         try
         {
-            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/unsaved-guard.js");
-            await module.InvokeVoidAsync("guard", on);
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/leave-guard.js");
+            if (hold)
+            {
+                self ??= DotNetObjectReference.Create(this);
+                await module.InvokeVoidAsync("hold", self);
+            }
+            else
+            {
+                await module.InvokeVoidAsync("letGo");
+            }
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
         {
