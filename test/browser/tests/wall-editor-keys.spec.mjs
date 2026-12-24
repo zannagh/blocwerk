@@ -101,6 +101,10 @@ function checks(page, isNew) {
     const highlighted = key => () => page.locator('.editing .wall-dark').evaluate((c, k) => (c.getAttribute('data-highlight') || '').includes(k), key);
     all.u = () => changesASwitch(page, 'u', isNew ? highlighted('u1') : () => button(page, 'u').getAttribute('aria-pressed'));
     all.i = async () => {
+        if (isNew) {
+            return changesASwitch(page, 'i', highlighted('nc'));
+        }
+
         // Off, no colour, no colour or grip, and off again.
         const on = page.getByTitle('Highlight incomplete holds', { exact: true });
         for (const pressed of ['true', 'true', 'false']) {
@@ -140,8 +144,14 @@ function checks(page, isNew) {
         for (let i = 0; i < 2; i++) {
             await page.locator('.bw-toolbar-row .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
             await expect(page.locator('.batch-save')).toBeVisible();
-            await press('Control+s');
-            await expect(page.locator('.batch-save')).toHaveCount(0);
+            // Again until it is saved: the editor takes the key only a moment after the button is drawn.
+            await expect(async () => {
+                if (await page.locator('.batch-save').count() > 0) {
+                    await press('Control+s');
+                }
+
+                await expect(page.locator('.batch-save')).toHaveCount(0, { timeout: 2000 });
+            }).toPass();
             if (!await page.locator('.bw-toolbar-row .opt-btn').filter({ hasText: /^Hand$/ }).isVisible()) {
                 await tapAHold(page);
             }

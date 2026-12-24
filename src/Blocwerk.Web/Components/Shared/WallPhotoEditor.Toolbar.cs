@@ -50,13 +50,13 @@ public partial class WallPhotoEditor
                     new ToolbarItem
                     {
                         Id = "show-incomplete", Kind = ToolbarItemKind.Toggle, Label = "Highlight incomplete holds",
-                        Icon = IconIncomplete, Visible = () => CanEdit, IsOn = () => _showIncomplete,
+                        Icon = IconIncomplete, Visible = () => CanEdit && !HasNewFace, IsOn = () => _showIncomplete,
                         OnInvoke = EventCallback.Factory.Create(this, ToggleIncompleteCriteria),
                     },
                     new ToolbarItem
                     {
                         Id = "show-suggested", Kind = ToolbarItemKind.Toggle, Label = "Show suggested-colour marks",
-                        Icon = IconSuggested, Visible = () => CanEdit && SuggestedCount > 0, IsOn = () => _showSuggested,
+                        Icon = IconSuggested, Visible = () => CanEdit && SuggestedCount > 0 && !HasNewFace, IsOn = () => _showSuggested,
                         Badge = () => SuggestedBadge,
                         OnInvoke = EventCallback.Factory.Create(this, ToggleShowSuggested),
                     },

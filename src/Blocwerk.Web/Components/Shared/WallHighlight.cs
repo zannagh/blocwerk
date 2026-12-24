@@ -24,9 +24,17 @@ public sealed record WallHighlight(string Key, string Name, string About, string
     /// <summary>What the walk says while the holds are not known yet; null once they are.</summary>
     public string? Pending { get; init; }
 
+    /// <summary>
+    /// What is true of a hold once it was answered, for a highlight that is one question per hold: its walk goes on to the next
+    /// hold by itself then. Null: the walk waits for the arrow.
+    /// </summary>
+    public string? Answered { get; init; }
+
     /// <summary>How many holds it makes bright when it is chosen; null while that is not known.</summary>
-    public int? Count => Pending is null ? Chips.Where(c => !c.StartsOff).Sum(c => c.Holds.Count) : null;
+    public int? Count => IsCounted ? Chips.Where(c => !c.StartsOff).Sum(c => c.Count) : null;
 
     /// <summary>Whether it is known that there is nothing to choose.</summary>
-    public bool IsEmpty => Pending is null && Chips.All(c => c.Holds.Count == 0);
+    public bool IsEmpty => IsCounted && Chips.All(c => c.Count == 0);
+
+    private bool IsCounted => Pending is null || Chips.All(c => c.Total is not null);
 }

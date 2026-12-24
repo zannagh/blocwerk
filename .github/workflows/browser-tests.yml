@@ -120,6 +120,7 @@ jobs:
         tests/wall-editor-leave
         tests/wall-editor-log
         tests/wall-highlight
+        tests/wall-missing
         tests/wall-phone-
         tests/wall-save-gone-hold
         tests/wall-shape-
