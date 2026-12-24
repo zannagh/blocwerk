@@ -3,17 +3,19 @@
 
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Blocwerk.Web.Controllers;
 
-/// <summary>Reading a gym's sections and their boulders in the companion app (<see cref="ISectionBoulderService"/>).</summary>
+/// <summary>Reading a gym's sections and their boulders in the companion app (<see cref="ISectionBoulderService"/>).
+/// Writing is <see cref="DeviceGymSectionWritesController"/> and <see cref="DeviceGymBoulderAddController"/>.</summary>
 /// <remarks>
 /// A linked device key only, never cached, counted in the key's sync limit. The service decides who reads: everybody signed
 /// in while the gym is not hidden, and always the people who run it. Refusals answer as <see cref="GymAnswers"/> says;
-/// a 403 here is an account that is suspended or was deleted.
+/// a 403 here is an account that is suspended or was deleted, or, for the closed sections, somebody who does not run the gym.
 /// </remarks>
 [ApiController]
 [Route("api/v1/gyms/{gymId:guid}/sections")]
@@ -46,4 +48,31 @@ public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulde
                 ? Ok(DeviceSectionBoulders.From(section))
                 : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, NotFoundMessage),
             GymAnswers.AccountRefused);
+
+    /// <summary>The gym's closed sections, by name, for the people who run it; anybody else is refused.</summary>
+    [HttpGet("closed")]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<DeviceSectionName>>(StatusCodes.Status200OK)]
+    public Task<IActionResult> Closed(Guid gymId, [FromServices] IGymSectionService sections, CancellationToken ct = default) =>
+        GymAnswers.RunAsync(
+            async () => await gyms.GetAsync(gymId, ct) is not { } gym || gym is { IsHidden: true, MyRole: null }
+                ? DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, GymService.NotFoundMessage)
+                : Ok((await sections.ListAsync(gymId, ct)).Where(s => s.IsArchived).Select(s => new DeviceSectionName(s.Id, s.Name)).ToList()),
+            GymSectionService.NotAllowed);
+
+    /// <summary>Boulders there now that could be the one about to be added: the same colour, at most one grade away.</summary>
+    [HttpGet("{sectionId:guid}/boulders/similar")]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<DeviceSectionBoulder>>(StatusCodes.Status200OK)]
+    public Task<IActionResult> Similar(
+        Guid gymId, Guid sectionId, [FromQuery] string? grade = null, [FromQuery] string? holdColor = null, CancellationToken ct = default) =>
+        DeviceGymSectionCall.RunAsync(
+            boulders,
+            gymId,
+            sectionId,
+            GymAnswers.AccountRefused,
+            async section => Ok((await boulders.SimilarAsync(sectionId, grade ?? string.Empty, holdColor ?? string.Empty, ct))
+                .Select(b => DeviceSectionBoulder.From(b, section.Mine.TryGetValue(b.Id, out var best) ? best : (AttemptType?)null))
+                .ToList()),
+            ct);
 }

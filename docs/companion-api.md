@@ -713,7 +713,15 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | `DELETE /api/v1/gyms/{g}/members/{userId}` | the gym's admins, or the person themselves | none | 204. The owner cannot be removed (400). |
 | `GET /api/v1/gyms/{g}/walls` | any signed-in account | none | `[{ id, name, photoSha256 }]`: every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has public walls switched on, the others that are not being updated. |
 | `GET /api/v1/gyms/{g}/sections` | any signed-in account | none | `[{ id, name, boulderCount, lastSet, holdColors }]`: the gym's open sections by name, an empty list when it has none. `boulderCount` is what the next route lists for the same caller, `lastSet` the latest day one of them was set (`2026-12-20`) or null, `holdColors` the keys of the colours there. |
-| `GET /api/v1/gyms/{g}/sections/{s}/boulders?archived=` | any signed-in account | none | `{ id, name, isClosed, hasArchive, boulders }`: the boulders there now, the latest set first and those without a day last; with `archived=true` those that stood there before. `boulders`: `[{ id, name, grade, holdColor, setOn, rule, isTakenDown, myBest }]`. |
+| `GET /api/v1/gyms/{g}/sections/{s}/boulders?archived=` | any signed-in account | none | `{ id, name, isClosed, hasArchive, boulders, mayAdd, mayManage, lastReset: { at, boulders }\|null }`: the boulders there now, the latest set first and those without a day last; with `archived=true` those that stood there before. `boulders`: `[{ id, name, grade, holdColor, setOn, rule, isTakenDown, myBest }]`. |
+| `GET /api/v1/gyms/{g}/sections/closed` | the gym's admins and moderators | none | `[{ id, name }]`: the closed sections, by name. |
+| `GET /api/v1/gyms/{g}/sections/{s}/boulders/similar?grade=&holdColor=` | any signed-in account | none | `boulders` in the list's shape: those there now of that colour and at most one grade away, to look at before adding the same one twice. Empty for a grade or colour that is not known. |
+| `POST /api/v1/gyms/{g}/sections/{s}/boulders` | who may add (`mayAdd`) | `{ clientRequestId?, grade, holdColor, name?, setOn?, rule? }` | the boulder, in the list's shape |
+| `POST /api/v1/gyms/{g}/sections` | the gym's admins and moderators | `{ name }` | `{ id, name }` |
+| `PUT /api/v1/gyms/{g}/sections/{s}` | the gym's admins and moderators | `{ name }` | 204 |
+| `POST /api/v1/gyms/{g}/sections/{s}/close`, `.../open` | the gym's admins and moderators | none | 204 |
+| `POST /api/v1/gyms/{g}/sections/{s}/reset` | the gym's admins and moderators | none | `{ archived }`: every boulder there went to the archive. |
+| `POST /api/v1/gyms/{g}/sections/{s}/undo-reset` | the gym's admins and moderators | `{ at }` | `{ broughtBack, left }`; `left` did not fit. `at` is `lastReset.at`, sent back exactly as it was answered. |
 
 **Sections.** A section is a part of a gym with the boulders the gym set there; it is no wall and has no photo. Everybody signed in reads the sections of a gym that is not hidden, the gym's admins and moderators always.
 
@@ -721,7 +729,10 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 - `myBest` is the caller's own best result there, `Attempt`, `Send` or `Flash`, or null. The routes name nobody: not who added a boulder and not who climbed it.
 - A boulder that was taken down is answered (`isTakenDown` true) only to the gym's people and to whoever added it.
 - Neither list has a limit today. A later server may answer only the newest boulders of an archive.
-- A closed section is not in the list, but its boulders are still read by its id (`isClosed` true).
+- A closed section is not in the list, but its boulders are still read by its id (`isClosed` true). The gym's people find it in `sections/closed`.
+- **What the app offers** comes from this answer: `mayAdd` for adding a boulder; `mayManage` for renaming, closing, opening, resetting and adding sections and for the closed ones; `lastReset` for undoing a reset (null when there is none, it is more than 7 days old, the section is closed or the caller does not run the gym). A server older than the write routes sends none of `mayAdd`, `mayManage` and `lastReset` and answers 404 on them: offer nothing.
+- **Adding** takes `grade` (a Font or V grade) and `holdColor`; `name`, `setOn` (not in the future) and `rule` are optional. The same `clientRequestId` from the same user answers the boulder already added and adds none, also when two sends arrive at once (a 409 if the first is still running after a few seconds: retry). The empty id, or one used for another write, is a 400. A day's limit and a section's limit apply, as on the web (400).
+- **Refusals of the writes** are `{ message }`: 400 with the reason, 403 without the role (with `code` `terms-not-accepted` before the agreement to the community rules), 404 as for reading.
 - 404 for a gym that does not exist or is hidden (also for an app admin without a role there), and for a section that does not exist or is in another gym. A server older than these routes answers 404 too: for a gym that `GET /api/v1/gyms/{g}` knows, that means it has no such route.
 
 ### A section's boulder
@@ -730,7 +741,11 @@ The web's page of one boulder. **Device key only**, `no-store`; reads count in t
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET /api/v1/gyms/{g}/boulders/{b}` | none | `{ id, gymId, gymName, sectionId, sectionName, isSectionClosed, name, grade, holdColor, setOn, rule, isArchived, isTakenDown, addedBy, addedByMe, mayTakePart, mayModerate, shownAs, rating: { average, count, mine }, logs: [{ id, type, timestamp, timeIsWallClock, laps }] }` |
+| `GET /api/v1/gyms/{g}/boulders/{b}` | none | `{ id, gymId, gymName, sectionId, sectionName, isSectionClosed, name, grade, holdColor, setOn, rule, isArchived, isTakenDown, addedBy, addedByMe, mayTakePart, mayModerate, shownAs, rating: { average, count, mine }, logs: [{ id, type, timestamp, timeIsWallClock, laps }], mayEdit, mayGrade, mayArchive, mayBringBack, goneBySamePerson }` |
+| `PUT /api/v1/gyms/{g}/boulders/{b}` | `{ grade?, holdColor, name?, setOn?, rule? }` | the boulder, in the shape of a section's list. The body is the whole boulder: `name`, `setOn` or `rule` left out is cleared, `grade` left out stays. |
+| `POST /api/v1/gyms/{g}/boulders/{b}/archive` | none | 204; it stands there no more |
+| `POST /api/v1/gyms/{g}/boulders/{b}/bring-back` | none | 204 |
+| `POST /api/v1/gyms/{g}/boulders/{b}/bring-back-all` | none | `{ broughtBack, left }` |
 | `GET /api/v1/gyms/{g}/boulders/{b}/comments?limit=` | none | `{ comments: [{ id, boulderId, author: { id, name, hasAvatar, avatarSha }, text, createdAt }], total }`, newest first; `limit` 1 to 500, default 10 |
 | `GET /api/v1/gyms/{g}/boulders/{b}/beta-videos` | none | the list of a wall's boulder (*Gallery and beta videos*), with `note` where others do not see the caller's own clip as expected |
 | `POST /api/v1/gyms/{g}/boulders/{b}/beta-videos?clientRequestId=` | multipart, as for a wall | `{ applied, clientRequestId, result: { videoId } }` |
@@ -738,6 +753,7 @@ The web's page of one boulder. **Device key only**, `no-store`; reads count in t
 | `GET`, `PUT`, `DELETE /api/v1/gyms/{g}/boulders/{b}/grade-vote`, `POST .../grade-vote/decide` | as under *Grade votes* | `{ laps: [...] }`, as under *Grade votes* |
 
 - **What the caller may do.** `mayTakePart`: log, rate, comment, add a video, vote. It is false for somebody barred from the gym, in a closed section, on a taken down boulder and before the community rules are agreed to. An archived boulder (`isArchived`) is still logged. `mayModerate`: delete anybody's comments and videos there. Reporting the boulder is offered unless it is the caller's own or taken down.
+- **Changing it** is offered by this answer: `mayEdit` for `PUT`; `mayGrade` for the grade in it (another grade from anybody else is a 400 with the reason); `mayArchive` and `mayBringBack` for those two; `goneBySamePerson` above 0 for `bring-back-all`, the number it is about (the gym's people only, and it names nobody). A server older than these routes sends none of these fields and answers 404 on the routes: offer nothing. 403 `{ message }` without the role.
 - **Who is named.** `addedBy` is only somebody who shares their info in gyms. `shownAs` says how others see the caller: `Named`, `MadeUp` or `LeftOut`. `logs` are the caller's own; nobody else's are in any answer. In comments and videos `author.id` and `uploadedByUserId` are set for the caller's own (and a deleted account's) only; who does not share stands under a made-up name, which may differ from one read to the next, and their videos are not listed. Blocked people are left out as on the web.
 - **Playback** is `/api/v1/beta-videos/{id}`, `/thumbnail` and `/hls/`, as for a wall's clips; `thumbnailSha` is null here, use `thumbnailUrl`.
 - **The same routes as for a wall's boulder** take the rest: `POST /api/v1/me/attempts` and `DELETE /api/v1/me/attempts/{id}`, `POST` and `DELETE /api/v1/me/ratings`, `POST /api/v1/me/comments` and `DELETE /api/v1/me/comments/{commentId}` (also anybody's comment for who moderates there), and `POST /api/v1/reports` (`kind` `Boulder`, `Comment` or `BetaVideo`, no `wallId`). The wall routes (`/api/v1/walls/...`) do not answer a section.
