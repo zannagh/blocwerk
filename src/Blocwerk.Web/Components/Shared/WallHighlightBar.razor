@@ -10,6 +10,7 @@
     @if (LayersOpen)
     {
         <div class="wall-layers" role="group" aria-label="Layers">
+            <WallEditorSheetHead Title="Layers" OnClose="OnClose" />
             @if (Offered)
             {
             <fieldset>
@@ -66,6 +67,9 @@
 
     /// <summary>The panel's switches for what is drawn on the photo.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The cross of the Layers panel was pressed; there is one on a phone.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
 
     /// <summary>The walk came to this hold.</summary>
     [Parameter] public EventCallback<Guid> OnWalk { get; set; }

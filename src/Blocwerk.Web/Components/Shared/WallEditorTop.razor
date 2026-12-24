@@ -1,0 +1,46 @@
+@* The wall editor's top row on a phone: leave, which photo, more, save. Undo and redo get the room in the middle. *@
+<div class="wall-top">
+    <button type="button" class="wall-top-button" title="Leave the editor" aria-label="Leave the editor" @onclick="OnLeave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    @if (Page.Photos > 1)
+    {
+        <div class="wall-top-photo" role="group" aria-label="Photo of the wall">
+            <button type="button" class="wall-top-button" title="Photo before" aria-label="Photo before" disabled="@(!Page.CanStep)" @onclick="() => Page.Step.InvokeAsync(-1)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <span>@Page.Photo of @Page.Photos</span>
+            <button type="button" class="wall-top-button" title="Photo after" aria-label="Photo after" disabled="@(!Page.CanStep)" @onclick="() => Page.Step.InvokeAsync(1)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+        </div>
+    }
+    <span class="wall-top-room"></span>
+    <button type="button" class="wall-top-button" title="More" aria-label="More" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
+    </button>
+    <button type="button" class="wall-top-save" disabled="@(Unsaved == 0 || Saving)" @onclick="OnSave">@(Unsaved == 0 ? "Saved" : $"Save {Unsaved}")</button>
+</div>
+
+@code {
+    /// <summary>The page around the editor.</summary>
+    [Parameter, EditorRequired] public WallEditorPage Page { get; set; } = default!;
+
+    /// <summary>How many changes are not saved.</summary>
+    [Parameter] public int Unsaved { get; set; }
+
+    /// <summary>Whether they are being saved.</summary>
+    [Parameter] public bool Saving { get; set; }
+
+    /// <summary>Whether More is open.</summary>
+    [Parameter] public bool MoreOpen { get; set; }
+
+    /// <summary>Leave was pressed.</summary>
+    [Parameter] public EventCallback OnLeave { get; set; }
+
+    /// <summary>More was pressed.</summary>
+    [Parameter] public EventCallback OnMore { get; set; }
+
+    /// <summary>Save was pressed.</summary>
+    [Parameter] public EventCallback OnSave { get; set; }
+}

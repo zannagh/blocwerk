@@ -670,6 +670,7 @@ else
                             }
                             <WallPhotoEditor WallId="_wall.Id"
                                              @ref="_panelEditor"
+                                             Page="PanelEditorPage"
                                              ResetToken="_editingPanel?.Id"
                                              PhotoUrlOverride="@EditingPanelPhotoUrl"
                                              Holds="_editingPanelHolds"
@@ -717,6 +718,7 @@ else
                             <WallPhotoEditor WallId="_wall.Id"
                                              Holds="_holds"
                                              PhotoUrlOverride="@GuestPhoto"
+                                             Page="SinglePhotoEditorPage"
                                              ShowKeptHolds="_showKeptHolds"
                                              BorderPoints="_borderPoints"
                                              CanEdit="_canEditHolds && _isEditing"
