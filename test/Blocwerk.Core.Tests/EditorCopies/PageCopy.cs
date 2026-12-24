@@ -42,10 +42,10 @@ internal sealed class PageCopy : IAsyncDisposable
 
     /// <summary>Opens <typeparamref name="T"/>; <paramref name="parameters"/> gets this copy, to write down what the page hands over.</summary>
     public static async Task<PageCopy> OpenAsync<T>(
-        Func<PageCopy, Dictionary<string, object?>> parameters, Action<IServiceCollection>? more = null)
+        Func<PageCopy, Dictionary<string, object?>> parameters, Action<IServiceCollection>? more = null, bool phone = false)
         where T : IComponent
     {
-        var browser = new PageBrowser();
+        var browser = new PageBrowser { IsPhone = phone };
         var copy = new PageCopy(browser, await PageServices.CreateAsync(browser, more));
         copy.component = typeof(T);
         await copy.renderer.OpenAsync<OverlaySnapshotHost>(copy.Given(parameters(copy)));

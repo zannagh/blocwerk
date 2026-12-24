@@ -39,6 +39,12 @@ public partial class WallPhotoEditor
         {
             var opened = !filledScreen;
             filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef);
+            if (filledScreen && opened && (phoneMenu is not null || layersOpen))
+            {
+                (phoneMenu, layersOpen) = (null, false);        // left open by the visit before
+                StateHasChanged();
+            }
+
             if (filledScreen && (opened || _mode == HoldTouchupTool.None) && !_showUsage)
             {
                 tools.SetTool(HoldTouchupTool.Move);

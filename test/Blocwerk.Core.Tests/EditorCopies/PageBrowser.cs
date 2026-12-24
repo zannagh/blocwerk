@@ -18,6 +18,9 @@ internal sealed class PageBrowser : IJSRuntime, IJSObjectReference
     private readonly List<string> calls = [];
     private readonly List<object> pages = [];
 
+    /// <summary>Whether the screen is as narrow as a phone's, as wall-phone.js would say.</summary>
+    public bool IsPhone { get; init; }
+
     /// <summary>The keys the page claims, as it last said.</summary>
     public string Keys { get; private set; } = string.Empty;
 
@@ -61,6 +64,8 @@ internal sealed class PageBrowser : IJSRuntime, IJSObjectReference
                 return new(JsonSerializer.Deserialize<TValue>(place)!);
             case "import":
                 return new((TValue)(object)this);
+            case "bwWallPhone.open":
+                return new((TValue)(object)IsPhone);
             case "confirm":
                 return new((TValue)(object)true);
             case "bwKeys.register" or "bwKeys.setKeys":

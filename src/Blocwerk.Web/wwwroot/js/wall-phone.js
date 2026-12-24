@@ -111,16 +111,21 @@ window.bwWallPhone = (function () {
 
     /** Answers whether this is a phone; the photo may still be loading. */
     function open(viewport) {
-        if (!viewport || !viewport.closest || !PHONE.matches) {
+        if (!viewport || !viewport.closest) {
             return false;
         }
 
-        watchOptions(viewport);
+        watchOptions(viewport);                 // on every screen: a phone held sideways is turned upright later
+        if (!PHONE.matches) {
+            return false;
+        }
+
         const img = viewport.querySelector('img.wall-photo');
         if (img && img.complete && img.naturalWidth > 0) {
             fill(viewport);
         } else if (img) {
-            img.addEventListener('load', () => fill(viewport), { once: true });
+            // Not when somebody was faster than the photo and has zoomed.
+            img.addEventListener('load', () => viewport._bwModel?.getZoom() > 1.01 || fill(viewport), { once: true });
         }
 
         return true;
