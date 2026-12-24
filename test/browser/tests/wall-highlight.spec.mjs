@@ -7,6 +7,7 @@ test.afterEach(({ page }) => leaveEditors(page));
 const canvas = page => page.locator('.editing .wall-dark');
 const chip = (page, kind) => page.locator(`.wall-chip[data-only="${kind}"]`);
 const walk = page => page.locator('.wall-walk');
+const place = page => walk(page).locator('b');           // compared whole: '18 of 20' contains '8 of 20'
 const kindsOf = page => canvas(page).evaluate(c => JSON.parse(c.dataset.kinds));
 
 const openEditor = async (page, world, size) => {
@@ -59,18 +60,18 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
         await page.getByTitle('Layers and highlights').click();
         await expect(page.locator('.wall-layers')).toHaveCount(0);
         await page.getByTitle('Next hold').click();
-        await expect(walk(page)).toContainText('1 of 20');
+        await expect(place(page)).toHaveText('1 of 20');
         await expect(walk(page)).toContainText('Moved 6 cm');
         const picked = page.locator('.editing svg.hold-overlay > [data-hold][stroke="#ffffff"]').first();
         await expect(picked).toBeVisible();
         const id = await picked.getAttribute('data-hold');
         expect(kinds.moved).toContain(id);
         await page.getByTitle('Next hold').click();
-        await expect(walk(page)).toContainText('2 of 20');
+        await expect(place(page)).toHaveText('2 of 20');
         await expect(page.locator(`.editing svg.hold-overlay [data-hold="${id}"][stroke="#ffffff"]`)).toHaveCount(0);
         await page.getByTitle('Previous hold').click();
         await page.getByTitle('Previous hold').click();
-        await expect(walk(page)).toContainText('20 of 20');
+        await expect(place(page)).toHaveText('20 of 20');
 
         await page.getByRole('button', { name: 'Stop highlighting' }).click();
         await expect(canvas(page)).not.toHaveAttribute('data-highlight');
@@ -90,7 +91,7 @@ test('a step brings the hold to the middle, and a tapped hold is where the walk 
         await page.getByTitle('Next hold').click();         // to the middle of the wall: a hold at its edge cannot be centred
     }
 
-    await expect(walk(page)).toContainText('8 of 20');
+    await expect(place(page)).toHaveText('8 of 20');
     const at = page.locator('.editing svg.hold-overlay > [data-hold][stroke="#ffffff"]').first();
     await expect(at).toBeVisible();
     const id = await at.getAttribute('data-hold');
@@ -100,8 +101,8 @@ test('a step brings the hold to the middle, and a tapped hold is where the walk 
     await page.locator('.editing .photo-viewport').evaluate(v => v._bwModel.centerOn(0.5, 0.5, 1));
     const other = moved.find(m => m !== id);
     await page.locator(`.editing svg.hold-overlay > [data-hold="${other}"]`).first().dispatchEvent('click');
-    await expect(walk(page)).not.toContainText('8 of 20');
-    await expect(walk(page)).toContainText('of 20');
+    await expect(place(page)).not.toHaveText('8 of 20');
+    await expect(place(page)).toHaveText(/^\d+ of 20$/);
 });
 
 test('the usage of the holds takes the photo over, and gives it back', async ({ page, world }) => {
