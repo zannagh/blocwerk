@@ -692,7 +692,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 368: </div>
 + 369: <div class="option-group">
 + 370: <label>
-+ 371: Sub-type:
++ 371: Grip type:
 + 372: </label>
 + 373: ~
 + 374: <select class="color-select" value="none" on:change>
@@ -844,7 +844,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 571: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="65.50" cy="48.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 581: Save Changes (1)
 + 581: Save Changes (3)
-## set Sub-type to jug
+## set Grip type to jug
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 374: <select class="color-select" value="none" on:change>
 + 374: <select class="color-select" value="Jug" on:change>
@@ -921,7 +921,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 368: </div>
 - 369: <div class="option-group">
 - 370: <label>
-- 371: Sub-type:
+- 371: Grip type:
 - 372: </label>
 - 373: ~
 - 374: <select class="color-select" value="Jug" on:change>

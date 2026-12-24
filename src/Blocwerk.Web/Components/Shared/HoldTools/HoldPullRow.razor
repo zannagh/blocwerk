@@ -4,8 +4,8 @@
 @namespace Blocwerk.Web.Components.Shared.HoldTools
 
 <div class="option-group" role="group" aria-label="What to draw">
-    <button type="button" class="opt-btn @(Squeeze ? string.Empty : "active")" aria-pressed="@(!Squeeze)" @onclick="() => OnSqueezeMode.InvokeAsync(false)">Pull</button>
-    <button type="button" class="opt-btn @(Squeeze ? "active" : string.Empty)" aria-pressed="@Squeeze" @onclick="() => OnSqueezeMode.InvokeAsync(true)">Squeeze</button>
+    <button type="button" class="opt-btn @(Squeeze ? string.Empty : "active")" aria-pressed="@(Squeeze ? "false" : "true")" @onclick="() => OnSqueezeMode.InvokeAsync(false)">Pull</button>
+    <button type="button" class="opt-btn @(Squeeze ? "active" : string.Empty)" aria-pressed="@(Squeeze ? "true" : "false")" @onclick="() => OnSqueezeMode.InvokeAsync(true)">Squeeze</button>
 </div>
 @if (Squeeze)
 {

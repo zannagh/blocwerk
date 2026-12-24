@@ -606,7 +606,7 @@
             <div class="option-group"><label class="cb-label"><input type="checkbox" checked="@sel.IsOnKickboard" @onchange="() => ToggleKickboard(sel)" /> @KickboardWord</label></div>
             @if (sel.Category == HoldCategory.Hand)
             {
-                <div class="option-group"><label>Sub-type:</label>
+                <div class="option-group"><label>Grip type:</label>
                     <select class="color-select" value="@(sel.HandType?.ToString() ?? "none")" @onchange="e => OnSelectedHandTypeChange(sel, e)">
                         <option value="none">—</option>
                         @foreach (var t in _handTypes) { <option value="@t">@t</option> }

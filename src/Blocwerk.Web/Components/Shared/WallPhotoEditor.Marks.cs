@@ -83,7 +83,7 @@ public partial class WallPhotoEditor
     // what the overlay is able to detect.
     private string IncompleteHint => HoldCompleteness.Describe(_incompleteCriteria);
 
-    // Off -> colour -> colour + sub-type -> off.
+    // Off -> colour -> colour + grip type -> off.
     private void CycleIncompleteCriteria()
     {
         _incompleteCriteria = HoldCompleteness.Next(_incompleteCriteria);

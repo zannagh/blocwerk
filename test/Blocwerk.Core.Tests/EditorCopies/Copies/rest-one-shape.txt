@@ -293,15 +293,15 @@ Points: 8
 </label>
 ~
 <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-<button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
+<button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 Points
 </button>
 ~
-<button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+<button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 Eraser
 </button>
 ~
-<button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
+<button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 Brush
 </button>
 </div>
@@ -433,7 +433,7 @@ keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 script: bwPrefs.setWallView("n0.b1.c1.i1.s1.tShape")
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 21: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
-+ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set. Press again to include hand holds with no sub-type. Type and material cannot be checked &#x2014; every hold gets one by default. Tap a badged hold in Select / Move to fill it in.">
++ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set. Press again to include hand holds with no grip type. Type and material cannot be checked &#x2014; every hold gets one by default. Tap a badged hold in Select / Move to fill it in.">
 - 39: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Highlight incomplete holds" on:click>
 + 39: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Highlight incomplete holds" on:click>
 - 312: <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000003" cx="42.87" cy="32.87" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
@@ -443,8 +443,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## press "Highlight incomplete holds"
 script: bwPrefs.setWallView("n0.b1.c1.i3.s1.tShape")
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set. Press again to include hand holds with no sub-type. Type and material cannot be checked &#x2014; every hold gets one by default. Tap a badged hold in Select / Move to fill it in.">
-+ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no sub-type. Nothing ever stamps a sub-type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
+- 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set. Press again to include hand holds with no grip type. Type and material cannot be checked &#x2014; every hold gets one by default. Tap a badged hold in Select / Move to fill it in.">
++ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no grip type. Nothing ever stamps a grip type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
 ## press "Show wall border (O)"
 script: bwPrefs.setWallView("n0.b0.c1.i3.s1.tShape")
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
@@ -554,15 +554,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 341:  Kickboard
 - 284: ~
 - 285: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-- 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
+- 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 - 287: Points
 - 288: </button>
 - 289: ~
-- 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+- 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 - 291: Eraser
 - 292: </button>
 - 293: ~
-- 294: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
+- 294: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 - 295: Brush
 - 296: </button>
 - 304: <div class="photo-viewport bw-cursor-default">
@@ -724,7 +724,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 274: </div>
 + 275: <div class="option-group">
 + 276: <label>
-+ 277: Sub-type:
++ 277: Grip type:
 + 278: </label>
 + 279: ~
 + 280: <select class="color-select" value="none" on:change>
@@ -871,7 +871,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 274: </div>
 - 275: <div class="option-group">
 - 276: <label>
-- 277: Sub-type:
+- 277: Grip type:
 - 278: </label>
 - 279: ~
 - 280: <select class="color-select" value="none" on:change>
@@ -1029,15 +1029,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 283: </label>
 + 284: ~
 + 285: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-+ 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
++ 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 + 287: Points
 + 288: </button>
 + 289: ~
-+ 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
++ 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 + 291: Eraser
 + 292: </button>
 + 293: ~
-+ 294: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
++ 294: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 + 295: Brush
 + 296: </button>
 + 300: </div>
@@ -1100,15 +1100,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 283: </label>
 - 284: ~
 - 285: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-- 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
+- 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 - 287: Points
 - 288: </button>
 - 289: ~
-- 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+- 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 - 291: Eraser
 - 292: </button>
 - 293: ~
-- 294: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
+- 294: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 - 295: Brush
 - 296: </button>
 - 299: </div>
@@ -1271,8 +1271,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 267: <button class="opt-btn " title="Hand or foot." on:click>
 + 268: Type
 + 269: </button>
-+ 270: <button class="opt-btn " title="The hand sub-type (crimp, jug, sloper &#x2026;)." on:click>
-+ 271: Sub-type
++ 270: <button class="opt-btn " title="The grip type (crimp, jug, sloper &#x2026;)." on:click>
++ 271: Grip type
 + 272: </button>
 + 273: <button class="opt-btn " title="Kickboard" on:click>
 + 274: Kickboard
@@ -1313,8 +1313,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 267: <button class="opt-btn " title="Hand or foot." on:click>
 - 268: Type
 - 269: </button>
-- 270: <button class="opt-btn " title="The hand sub-type (crimp, jug, sloper &#x2026;)." on:click>
-- 271: Sub-type
+- 270: <button class="opt-btn " title="The grip type (crimp, jug, sloper &#x2026;)." on:click>
+- 271: Grip type
 - 272: </button>
 - 273: <button class="opt-btn " title="Kickboard" on:click>
 - 274: Kickboard
@@ -1396,7 +1396,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 19: 1H / 0F
 - 20: </span>
-- 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no sub-type. Nothing ever stamps a sub-type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
+- 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no grip type. Nothing ever stamps a grip type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
 - 22: 1 ?
 + 19: 0H / 0F
 - 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
@@ -1427,7 +1427,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 19: 0H / 0F
 + 19: 1H / 0F
-+ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no sub-type. Nothing ever stamps a sub-type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
++ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no grip type. Nothing ever stamps a grip type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
 + 22: 1 ?
 + 23: </span>
 + 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
@@ -1484,11 +1484,11 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 177: <button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
 + 177: <button type="button" class="tb-btn tb-tool is-active" title="Pull direction (W)" on:click>
 + 254: <div class="option-group" role="group" aria-label="What to draw">
-+ 255: <button type="button" class="opt-btn active" aria-pressed on:click>
++ 255: <button type="button" class="opt-btn active" aria-pressed="true" on:click>
 + 256: Pull
 + 257: </button>
 + 258: ~
-+ 259: <button type="button" class="opt-btn " on:click>
++ 259: <button type="button" class="opt-btn " aria-pressed="false" on:click>
 + 260: Squeeze
 + 261: </button>
 + 262: </div>
@@ -1519,11 +1519,11 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 177: <button type="button" class="tb-btn tb-tool is-active" title="Pull direction (W)" on:click>
 + 177: <button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
 - 254: <div class="option-group" role="group" aria-label="What to draw">
-- 255: <button type="button" class="opt-btn active" aria-pressed on:click>
+- 255: <button type="button" class="opt-btn active" aria-pressed="true" on:click>
 - 256: Pull
 - 257: </button>
 - 258: ~
-- 259: <button type="button" class="opt-btn " on:click>
+- 259: <button type="button" class="opt-btn " aria-pressed="false" on:click>
 - 260: Squeeze
 - 261: </button>
 - 262: </div>

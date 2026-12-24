@@ -7,9 +7,9 @@ namespace Blocwerk.Core.Tests;
 /// <summary>
 /// Covers the "missing information" predicate behind the wall editor's <kbd>i</kbd> overlay.
 /// The overlay must not lie: it may only report fields that can actually be told apart from a
-/// never-touched default, which is colour and (on hand holds only) the grip sub-type. And it must be
+/// never-touched default, which is colour and (on hand holds only) the grip type. And it must be
 /// USEFUL, which is why the criteria are chosen rather than fixed — nothing ever stamps a grip
-/// sub-type, so folding it in unconditionally badged nearly every hand hold on a mature wall.
+/// grip type, so folding it in unconditionally badged nearly every hand hold on a mature wall.
 /// </summary>
 public class HoldCompletenessTests
 {
@@ -113,7 +113,7 @@ public class HoldCompletenessTests
         Assert.Equal(2, HoldCompleteness.CountIncomplete(holds, Both));
     }
 
-    // The default is colour ALONE. A hand hold with no sub-type is extremely common — nothing stamps
+    // The default is colour ALONE. A hand hold with no grip type is extremely common — nothing stamps
     // one — so badging it by default made the overlay a sea of "?" that could never be worked down.
     [Fact]
     public void Default_ReportsMissingColourOnly()

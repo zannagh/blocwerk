@@ -490,15 +490,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 377: </label>
 + 378: ~
 + 379: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-+ 380: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
++ 380: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 + 381: Points
 + 382: </button>
 + 383: ~
-+ 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
++ 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 + 385: Eraser
 + 386: </button>
 + 387: ~
-+ 388: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
++ 388: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 + 389: Brush
 + 390: </button>
 + 392: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>
@@ -600,15 +600,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 377: </label>
 - 378: ~
 - 379: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-- 380: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
+- 380: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 - 381: Points
 - 382: </button>
 - 383: ~
-- 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+- 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 - 385: Eraser
 - 386: </button>
 - 387: ~
-- 388: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
+- 388: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 - 389: Brush
 - 390: </button>
 - 392: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>

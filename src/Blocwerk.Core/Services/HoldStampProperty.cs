@@ -32,7 +32,7 @@ public enum HoldStampProperty
     /// <summary>Hand or foot.</summary>
     Category = 8,
 
-    /// <summary>The hand sub-type (crimp, jug, sloper …).</summary>
+    /// <summary>The grip type (crimp, jug, sloper …).</summary>
     HandType = 16,
 
     /// <summary>Whether the hold sits on the kickboard.</summary>
