@@ -9,14 +9,18 @@ const source = readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/prefs.js'
 const WALL = '11111111-1111-1111-1111-111111111111';
 const BOULDER = '22222222-2222-2222-2222-222222222222';
 
-// Loads prefs.js on a page at `path` + `search`, with the cookies `had`, and returns every cookie it wrote.
-function visit(path, search = '', had = '') {
+const ALICE = 'u-abcdefghijklmnopqrst';
+
+// Loads prefs.js on a page at `path` + `search` of the account `partition` (the bw-partition meta; null: none), and returns
+// every last-page cookie it wrote.
+function visit(path, search = '', partition = ALICE) {
     const cookies = [];
     const document = {
         readyState: 'complete',
-        get cookie() { return had; },
+        get cookie() { return ''; },
         set cookie(value) { cookies.push(value); },
         addEventListener() { },
+        querySelector: selector => selector === 'meta[name="bw-partition"]' && partition !== null ? { getAttribute: () => partition } : null,
     };
     const window = { addEventListener() { } };
     const location = { pathname: path, search, protocol: 'http:' };
@@ -27,7 +31,7 @@ function visit(path, search = '', had = '') {
 // The address remembered on that page, or null.
 function lastPage(path, search = '') {
     const written = visit(path, search)[0];
-    return written ? decodeURIComponent(written.split(';')[0].slice('blocwerk-last-page='.length)) : null;
+    return written ? decodeURIComponent(written.split(';')[0].slice('blocwerk-last-page='.length)).slice(`${ALICE}:`.length) : null;
 }
 
 test('a boulder opened from a hold type list resumes on that list', () => {
@@ -80,15 +84,13 @@ test('of the query only what the pages themselves use is remembered', () => {
     assert.equal(lastPage(`/walls/${WALL}`, '?view=boulders&token=secret'), `/walls/${WALL}?view=boulders`);
 });
 
-test('a remembered address that may not be reopened is cleared, on any page', () => {
-    for (const old of ['/visit/aToken123', '/signing-in?code=c', '/walls?token=secret', '%']) {
-        const written = visit('/about', '', `a=b; blocwerk-last-page=${old === '%' ? '%' : encodeURIComponent(old)}`);
-        assert.equal(written.length, 1, old);
-        assert.match(written[0], /^blocwerk-last-page=;path=\/;max-age=0/);
+test('nothing is remembered on a page that belongs to no signed-in account', () => {
+    for (const partition of ['anon', 'none', 'k-abcdefghijklmnopqrst', 'unknown', 'offline', '', null]) {
+        assert.deepEqual(visit(`/walls/${WALL}`, '', partition), [], String(partition));
     }
 });
 
-test('a remembered address that may be reopened stays', () => {
-    assert.deepEqual(visit('/about', '', `blocwerk-last-page=${encodeURIComponent(`/walls/${WALL}?view=boulders`)}`), []);
-    assert.deepEqual(visit('/about'), []);
+test('the address is kept with the account it belongs to', () => {
+    const [written] = visit('/walls', '', 'u-bbbbbbbbbbbbbbbbbbbb');
+    assert.match(written, /^blocwerk-last-page=u-bbbbbbbbbbbbbbbbbbbb%3A%2Fwalls;path=\/;max-age=31536000;SameSite=Lax$/);
 });

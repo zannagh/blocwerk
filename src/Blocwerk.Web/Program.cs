@@ -413,6 +413,9 @@ public static class Program
         // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
         app.UseMiddleware<Access.AnonymousRequestMiddleware>();
 
+        // The remembered last page leaves a browser that is not (or no longer) signed in to its account.
+        app.UseMiddleware<LastPageCookieMiddleware>();
+
         // Secondary wall pages keep the static fallback for signed-out visitors.
         app.UseMiddleware<Access.PublicWallRedirect>();
 
