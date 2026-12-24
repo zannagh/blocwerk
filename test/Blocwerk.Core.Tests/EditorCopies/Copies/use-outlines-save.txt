@@ -6,7 +6,7 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top docked-bottom">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -528,7 +528,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## drag a point
 = True
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 425: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray pointer-events="none">
 - 426: </path>
 - 427: ~
@@ -779,7 +779,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 458: ~
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
 + 351: <button class="opt-btn" on:click>
 + 352: Reset shape
 + 353: </button>
@@ -810,7 +810,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 365: <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
 ## press "Select / Move"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 129: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
 + 129: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
 - 205: <button type="button" class="tb-btn tb-tool is-active" title="Tilt hold shape (T)" on:click>
@@ -1033,7 +1033,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
     Color="green" Generation=2 Id=00000000-0000-0000-0000-000000000004 Radius=0.021 ShapePoints=[0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.6 Y=0.5
     Color="wood-medium" Generation=2 Id=00000000-0000-0000-0000-00000000000b Material=Wood Radius=0.021 ShapePoints=[0.02004,0 0.013426,0.014742 -0.001055,0.020785 -0.014812,0.014632 -0.019829,0 -0.013278,-0.01458 0.00105,-0.020679 0.014869,-0.014689] WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.75 Y=0.6
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 507: <span class="option-hint">
 - 508: Save changes first to mark this hold changed / unchanged.
 - 509: </span>

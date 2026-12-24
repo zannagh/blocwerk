@@ -116,11 +116,13 @@ jobs:
         tests/update-ready
         tests/update-review-cards
         tests/wall-dark-layer
+        tests/wall-editor-keys
         tests/wall-editor-leave
         tests/wall-editor-log
         tests/wall-highlight
         tests/wall-missing
         tests/wall-phone-
+        tests/wall-save-gone-hold
         tests/wall-shape-
         tests/wall-usage
         tests/wall-walk-card

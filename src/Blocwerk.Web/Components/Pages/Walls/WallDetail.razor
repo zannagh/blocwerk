@@ -1929,50 +1929,6 @@ else
         }
     }
 
-    private async Task OnBatchSave(WallPhotoEditor.BatchChanges changes)
-    {
-        var savedIds = new Dictionary<Guid, Guid>();
-        foreach (var hold in changes.Added)
-        {
-            var saved = await WallService.AddHoldAsync(WallId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, material: hold.Material, handType: hold.HandType, pull: hold.GetPull(), productId: hold.HoldProductId, squeeze: hold.GetSqueeze(),
-                shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold), name: hold.Name, isOnKickboard: hold.IsOnKickboard);
-            savedIds[hold.Id] = saved.Id;
-            var local = _holds.FirstOrDefault(h => h.Id == hold.Id);
-            if (local != null) local.Id = saved.Id;
-        }
-
-        foreach (var hold in changes.Updated)
-        {
-            // A move or a resize is a CORRECTION of where we think the hold is, not a claim that the
-            // physical hold changed — nudging a circle onto its hold, or growing it to cover the whole
-            // volume, used to retire every live boulder that used it (IsHistoric = true). "Physically
-            // changed" is a deliberate assertion now, made with the Mark-as-changed button in the Move
-            // tool's options and applied below, exactly as the per-panel editor has always done it.
-            await WallService.UpdateHoldAsync(hold.Id, HoldEdit.FromEditorState(
-                hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.IsOnKickboard, hold.ShapePoints, hold.Name, hold.Material, hold.HandType,
-                flagBouldersOnMove: false, colorStillProposed: hold.HasProposedColor,
-                resetToCircle: changes.ResetToCircle.Contains(hold.Id),
-                shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
-                stackedOn: StackedOnFor(hold, changes, savedIds),
-                pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull()),
-                product: FieldUpdate<Guid?>.Set(hold.HoldProductId),
-                squeeze: FieldUpdate<ShapePoint?>.Set(hold.GetSqueeze())));
-        }
-
-        foreach (var holdId in changes.MarkedChanged)
-        {
-            await WallService.MarkHoldModifiedAsync(holdId);
-        }
-
-        foreach (var holdId in changes.Deleted)
-        {
-            _lastBatchRetired.AddRange(await WallService.DeleteHoldRetiringAsync(holdId));
-            _holds.RemoveAll(h => h.Id == holdId);
-        }
-
-        await ShowToast($"Saved {changes.Added.Count + changes.Updated.Count + changes.Deleted.Count} changes");
-    }
-
     /// <summary>
     /// Loads the wall's live panels for the multi-image viewer. Every wall is a big wall now (a
     /// centre panel at 0,0). A failed read (e.g. an anonymous share viewer who can't enumerate
@@ -2085,80 +2041,6 @@ else
 
         var next = ((idx + delta) % _livePanels.Count + _livePanels.Count) % _livePanels.Count;
         await SelectEditingPanel(_livePanels[next]);
-    }
-
-    /// <summary>
-    /// What a batch save writes as the hold a hold sits on: nothing unless the editor changed it, and a base that
-    /// was added in the same batch under the id it was saved with.
-    /// </summary>
-    private static FieldUpdate<Guid?> StackedOnFor(Hold hold, WallPhotoEditor.BatchChanges changes, Dictionary<Guid, Guid> savedIds)
-    {
-        if (!changes.Restacked.Contains(hold.Id))
-        {
-            return FieldUpdate<Guid?>.Keep;
-        }
-
-        return FieldUpdate<Guid?>.Set(hold.StackedOnHoldId is { } on && savedIds.TryGetValue(on, out var saved) ? saved : hold.StackedOnHoldId);
-    }
-
-    /// <summary>
-    /// Batch-saves per-panel hold edits. Mirrors <see cref="OnBatchSave"/>, except added holds go
-    /// through <c>AddPanelHoldAsync</c> so they stay parented to the edited panel; updates and
-    /// deletes reuse the by-id wall APIs (which preserve <c>WallPanelId</c>).
-    /// </summary>
-    private async Task OnPanelBatchSave(WallPhotoEditor.BatchChanges changes)
-    {
-        if (_editingPanel is null)
-        {
-            return;
-        }
-
-        var savedIds = new Dictionary<Guid, Guid>();
-        foreach (var hold in changes.Added)
-        {
-            var savedId = await WallPanelService.AddPanelHoldAsync(
-                WallId, _editingPanel.Id, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType, hold.GetPull(), hold.HoldProductId, hold.GetSqueeze(),
-                shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold), name: hold.Name, isOnKickboard: hold.IsOnKickboard);
-            savedIds[hold.Id] = savedId;
-            var local = _editingPanelHolds.FirstOrDefault(h => h.Id == hold.Id);
-            if (local != null)
-            {
-                local.Id = savedId;
-            }
-        }
-
-        foreach (var hold in changes.Updated)
-        {
-            // Per-panel edit: a hold's position shifts by parallax between panel photos, so a move must
-            // not auto-flag boulders. "Changed" is a manual per-hold decision here (Mark modified /
-            // Mark unchanged), surfaced by the panel editor's change-review overlay.
-            await WallService.UpdateHoldAsync(hold.Id, HoldEdit.FromEditorState(
-                hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.IsOnKickboard, hold.ShapePoints, hold.Name, hold.Material, hold.HandType,
-                flagBouldersOnMove: false, colorStillProposed: hold.HasProposedColor,
-                resetToCircle: changes.ResetToCircle.Contains(hold.Id),
-                shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
-                stackedOn: StackedOnFor(hold, changes, savedIds),
-                pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull()),
-                product: FieldUpdate<Guid?>.Set(hold.HoldProductId),
-                squeeze: FieldUpdate<ShapePoint?>.Set(hold.GetSqueeze())));
-        }
-
-        // Drafted "Mark changed" decisions arrive ONLY here when a batch handler is attached (the
-        // editor's immediate OnMarkHoldModified path is its no-handler fallback), so skipping this list
-        // silently dropped every mark made in the per-panel editor. Geometry first: the flag describes
-        // the hold as saved — same order as OnBatchSave.
-        foreach (var holdId in changes.MarkedChanged)
-        {
-            await WallService.MarkHoldModifiedAsync(holdId);
-        }
-
-        foreach (var holdId in changes.Deleted)
-        {
-            _lastBatchRetired.AddRange(await WallService.DeleteHoldRetiringAsync(holdId));
-        }
-
-        await LoadEditingPanelHolds();
-        await ShowToast($"Saved {changes.Added.Count + changes.Updated.Count + changes.Deleted.Count} changes");
     }
 
     private void OnWallAngleInput(ChangeEventArgs e)
@@ -2640,12 +2522,15 @@ else
         }
     }
 
-    private async Task ShowToast(string message)
+    private async Task ShowToast(string message, int milliseconds = 2500)
     {
         _toast = message;
         StateHasChanged();
-        await Task.Delay(2500);
-        _toast = null;
-        StateHasChanged();
+        await Task.Delay(milliseconds);
+        if (ReferenceEquals(_toast, message))
+        {
+            _toast = null;
+            StateHasChanged();
+        }
     }
 }

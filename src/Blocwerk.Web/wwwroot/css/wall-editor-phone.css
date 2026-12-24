@@ -6,11 +6,11 @@
 @media (max-width: 720px) {
     .app-shell {
         --wall-inset-top: env(safe-area-inset-top, 0px); --wall-inset-right: env(safe-area-inset-right, 0px);
-        --wall-inset-bottom: env(safe-area-inset-bottom, 0px); --wall-inset-left: env(safe-area-inset-left, 0px);
+        --wall-inset-bottom: max(0px, calc(var(--bw-safe-bottom) - var(--bw-banner-h, 0px))); --wall-inset-left: env(safe-area-inset-left, 0px);
     }
     .editor-shell.wall-phone {
         --options-low: 58px;
-        position: fixed; inset: 0 0 var(--bw-banner-h, 0px); z-index: 60; overflow: hidden;
+        position: fixed; inset: 0 0 var(--bw-dock-lift); z-index: 60; overflow: hidden;
         display: grid; grid-template: "top" calc(48px + var(--wall-inset-top)) "photo" minmax(0, 1fr) "options" var(--options-low) "tools" auto / minmax(0, 1fr);
         padding: 0 var(--wall-inset-right) 0 var(--wall-inset-left);
         background: var(--bg-surface); color: var(--text); -webkit-user-select: none; user-select: none;
@@ -20,7 +20,7 @@
     .wall-page:has(.wall-phone) { overflow: hidden; }
     /* Connection notes: under the top row, off the controls. */
     .app-shell:has(.wall-phone) .bw-conn-pill { bottom: auto; top: calc(56px + var(--wall-inset-top)); }
-    .app-shell:has(.wall-phone) :is(.toast-msg, .error-toast) { bottom: calc(150px + var(--wall-inset-bottom)); pointer-events: none; }
+    .app-shell:has(.wall-phone) :is(.toast-msg, .error-toast) { bottom: calc(150px + var(--wall-inset-bottom) + var(--bw-dock-lift)); pointer-events: none; }
 
     .wall-top {
         grid-area: top; display: flex; align-items: center; gap: 2px; padding: var(--wall-inset-top) 4px 0;
