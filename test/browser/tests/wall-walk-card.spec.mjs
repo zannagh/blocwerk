@@ -3,7 +3,7 @@
 // scrolls a button into view before it clicks it (and the whole page sideways with it, in Chromium), which no person does.
 // BW_PICTURES names a folder that gets the pictures, light and dark.
 import path from 'node:path';
-import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, leaveEditors, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { openPhoneEditor, showChanges } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
@@ -117,6 +117,19 @@ test('options that are lower for less than a frame do not leave the card under t
     });
     await expect(page.locator('.wall-walk b')).toHaveText(`2 of ${TOTAL}`);
     await expectInSight(page, true, 'after the second step');
+});
+
+test('opened sideways and turned upright, the card is in sight too', async ({ page, world }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
+    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
+    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.editing .editor-shell')).toBeVisible({ timeout: 1500 }));
+    await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await showChanges(page);
+    await page.locator('.wall-chip[data-only="moved"]').evaluate(chip => chip.click());
+    await step(page, 'Next hold', 1, 1);
+    await expectInSight(page, true, 'after the turn');
 });
 
 test('a photo moved by hand stays where it was put', async ({ page, world }) => {
