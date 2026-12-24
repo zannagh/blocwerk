@@ -68,12 +68,12 @@ public partial class WallPhotoEditor
     }
 
     // Only the new face has undo and redo: today's editor records nothing.
-    private void OpenHistoryStep()
+    private void OpenHistoryStep(bool slider = false)
     {
         if (HasNewFace)
         {
             CloseHistoryStep();
-            EditHistory.Open(Holds, _snapshotHolds ?? [], EditLists);
+            EditHistory.Open(Holds, _snapshotHolds ?? [], EditLists, slider);
         }
     }
 
@@ -137,8 +137,7 @@ public partial class WallPhotoEditor
             CancelStackPick();
         }
 
-        var cut = splitTool.HoldId ?? mergeTool.FirstId;
-        if (cut != StillThere(cut))
+        if (new[] { splitTool.HoldId, mergeTool.FirstId, mergeTool.SecondId }.Any(id => id != StillThere(id)))
         {
             ClearMergeSplitState(HoldTouchupTool.None);
         }

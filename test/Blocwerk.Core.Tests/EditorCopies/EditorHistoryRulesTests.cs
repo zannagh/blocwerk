@@ -65,12 +65,64 @@ public sealed class EditorHistoryRulesTests : EditorCopyTests
     {
         await using var editor = await SelectedAsync(EditorWall.Circle);
         await editor.MoveAsync(EditorWall.Circle, 0.02, 0.02);
-        editor.Wait();
+        editor.Blink();
         await editor.MoveAsync(EditorWall.Circle, 0.02, 0.02);
 
         Assert.True(await editor.UndoAsync());
         Assert.True(await editor.UndoAsync());
         Assert.False(editor.Editor.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async Task QuickStrokesAndPointsOnOneHoldAreEachAStep()
+    {
+        await using var editor = await HistoryEditor.PanelAsync();
+        await editor.Copy.PressAsync("Edit hold shape");
+        await editor.Copy.TapAsync(EditorWall.Outline);
+        await editor.ShapeAsync(EditorWall.Outline, "brush", EditorWall.Octagon(0.05));
+        editor.Blink();
+        await editor.ShapeAsync(EditorWall.Outline, "brush", EditorWall.Octagon(0.06));
+        editor.Blink();
+        await editor.Copy.PressAsync("Add a point");
+        editor.Blink();
+        await editor.Copy.PressAsync("Add a point");
+
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.True(await editor.UndoAsync());
+        }
+
+        Assert.False(await editor.CanUndoAsync());
+        Assert.False(editor.Editor.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async Task TheSliderSoonAfterAnotherEditIsAStepOfItsOwn()
+    {
+        await using var editor = await SelectedAsync(EditorWall.Circle);
+        await editor.MoveAsync(EditorWall.Circle, 0.02, 0.02);
+        editor.Blink();
+        await editor.ResizeAsync(30);
+
+        Assert.True(await editor.UndoAsync());
+        Assert.True(await editor.CanUndoAsync());
+    }
+
+    [Fact]
+    public async Task UndoingTheMergeToolsSecondPick_LetsGoOfBoth()
+    {
+        await using var editor = await HistoryEditor.PanelAsync();
+        var before = editor.Editor.Holds.Select(h => h.Id).ToHashSet();
+        await editor.Copy.PressAsync("Add hold");
+        await editor.TapPhotoAsync(250, 400);
+        var added = editor.Editor.Holds.Single(h => !before.Contains(h.Id)).Id;
+        await editor.Copy.PressAsync("Merge two holds");
+        await editor.Copy.TapAsync(EditorWall.Circle);
+        await editor.Copy.TapAsync(added);
+
+        Assert.True(await editor.UndoAsync());
+
+        Assert.DoesNotContain(editor.Copy.Page.Elements, e => e["stroke"] == "#ffd700");
     }
 
     [Fact]

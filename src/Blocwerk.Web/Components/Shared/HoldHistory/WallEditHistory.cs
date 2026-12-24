@@ -19,18 +19,20 @@ internal sealed class WallEditHistory(TimeProvider clock)
     private readonly List<WallEditStep> done = [];
     private readonly Stack<WallEditStep> undone = new();
     private KnownHolds? known;
-    private DateTimeOffset? lastChange;
+    private DateTimeOffset? lastSlide;
     private bool open;
+    private bool slider;
 
     public bool CanUndo => done.Count > 0;
 
     public bool CanRedo => undone.Count > 0;
 
-    /// <summary>Something changes now.</summary>
-    public void Open(List<Hold> holds, List<Hold> snapshot, EditLists lists)
+    /// <summary>Something changes now; <paramref name="bySlider"/> when it may be the same step as the change just before.</summary>
+    public void Open(List<Hold> holds, List<Hold> snapshot, EditLists lists, bool bySlider = false)
     {
         known ??= KnownHolds.Of(holds, snapshot, lists);
         open = true;
+        slider = bySlider;
     }
 
     /// <summary>The change is made: it is a step, if anything differs.</summary>
@@ -84,7 +86,7 @@ internal sealed class WallEditHistory(TimeProvider clock)
         done.Clear();
         undone.Clear();
         known = null;
-        lastChange = null;
+        lastSlide = null;
         open = false;
     }
 
@@ -94,21 +96,21 @@ internal sealed class WallEditHistory(TimeProvider clock)
         known?.Advance(holds, lists);
 
         // The next edit is a step of its own, however soon it comes.
-        lastChange = null;
+        lastSlide = null;
     }
 
     private void Add(WallEditStep step)
     {
         var now = clock.GetUtcNow();
-        var soon = lastChange is { } last && now - last < CoalesceWithin;
-        lastChange = now;
+        var soon = slider && lastSlide is { } last && now - last < CoalesceWithin;
+        lastSlide = slider ? now : null;
         undone.Clear();
         if (soon && done.Count > 0 && done[^1].MergedWith(step) is { } merged)
         {
             if (merged.IsEmpty)
             {
                 done.RemoveAt(done.Count - 1);
-                lastChange = null;
+                lastSlide = null;
             }
             else
             {

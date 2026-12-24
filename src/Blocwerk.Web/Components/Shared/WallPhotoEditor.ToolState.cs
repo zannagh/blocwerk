@@ -89,10 +89,11 @@ public partial class WallPhotoEditor
     }
 
     // Called before something changes, and once at the start of a drag: the change is then a step of the history.
-    private void TakeSnapshot()
+    // A slider says so: it changes something again and again on its way, which is one step.
+    private void TakeSnapshot(bool slider = false)
     {
         EnsureSnapshot();
-        OpenHistoryStep();
+        OpenHistoryStep(slider);
     }
 
     private void EnsureSnapshot() => _snapshotHolds ??= Holds.Select(h => h.Clone()).ToList();

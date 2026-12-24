@@ -50,7 +50,7 @@ public partial class WallPhotoEditor
         _selectedRadius = val / 1000.0;
         var hold = Holds.FirstOrDefault(h => h.Id == _selectedHoldId);
         if (hold == null) return;
-        TakeSnapshot();
+        TakeSnapshot(slider: true);
         hold.Radius = _selectedRadius;
         if (hold.ShapePoints != null) hold.ShapePoints = ShapePoint.DefaultOctagon(_selectedRadius);
         DropPocketHoles(hold);

@@ -91,6 +91,11 @@ public partial class WallPhotoEditor
     private async Task RequestDeleteAsync(Guid holdId)
     {
         await EnsureHoldUsageAsync();
+        if (HoldById(holdId) is null)
+        {
+            return;     // undone or deleted meanwhile
+        }
+
         if (UsageFor(holdId).Any(u => !u.IsHistoric))
         {
             pendingDeleteHoldId = holdId;
