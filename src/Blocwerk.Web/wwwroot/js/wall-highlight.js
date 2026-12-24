@@ -79,13 +79,7 @@ window.bwWallHighlight = (function () {
             return;
         }
 
-        const left = view.scrollHeight - view.clientHeight - view.scrollTop;
-        if (by > left) {
-            // Room below the photo; the next zoom takes it away again (viewport.js).
-            photo.style.marginBottom = ((parseFloat(photo.style.marginBottom) || 0) + by - left) + 'px';
-        }
-
-        view.scrollTop += by;
+        window.bwWallPhone.shift(view, by);
     }
 
     /** The two lines between previous and next. */

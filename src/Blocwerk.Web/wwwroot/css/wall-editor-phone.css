@@ -1,7 +1,7 @@
 /* The new wall editor on a phone: one layer over the whole screen with four rows (top row, photo, options, tools). The
    photo has what the other three leave, and whatever opens lies on it: nothing changes its size or place.
    WallPhotoEditor.Phone.cs, wall-phone.js. Nothing in here may match an element of today's editor. */
-.wall-top, .wall-tools, .wall-floats, .wall-sheet, .wall-sheet-head, .wall-phone-only { display: none; }
+.wall-top, .wall-tools, .wall-floats, .wall-sheet, .wall-sheet-head, .wall-phone-only, .wall-hold-top, .wall-hold-name { display: none; }
 
 @media (max-width: 720px) {
     .app-shell {
@@ -53,6 +53,7 @@
     .wall-phone .bw-toolbar.docked-bottom {
         grid-area: options; align-self: end; position: relative; inset: auto; z-index: 6; display: block;
         padding: 0; max-height: none; overflow: visible; background: var(--bg-surface); border-top: 1px solid var(--border);
+        transform: translateY(calc(-1 * var(--keyboard, 0px)));             /* wall-keyboard.js */
     }
     .wall-phone .bw-toolbar .editor-toolbar { display: none; }
     .wall-phone .bw-toolbar.docked-bottom .bw-toolbar-row {
@@ -82,6 +83,43 @@
     }
     .wall-phone .option-bar input[type=range] { width: 110px; height: 44px; }
     .wall-phone .option-bar input[type=checkbox] { width: 20px; height: 20px; }
+
+    /* The picked hold's card: today's fields, one per line below what WallHoldCard.razor adds, and only while More is open. */
+    .wall-phone .bw-toolbar.docked-bottom .bw-toolbar-row:has(.wall-hold-card) { max-height: min(50dvh, 420px, var(--seen, 100dvh) - 60px); }
+    .wall-phone .bw-toolbar:has(.wall-hold-card) { border-radius: 18px 18px 0 0; box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.35); }
+    .wall-phone .bw-toolbar-row:has(.wall-hold-card) { border-radius: inherit; }
+    .wall-phone .wall-hold-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; padding: 0 12px; }
+    .wall-hold-card:not(.is-open) > :not(.wall-hold-top, .option-hint),
+    .wall-hold-card.is-picking > :not(.hold-stack-controls),
+    .wall-hold-card > .opt-btn.danger, .wall-hold-card > .opt-btn.danger ~ .opt-btn { display: none !important; }
+    .wall-hold-card > .option-hint { padding: 0 0 8px; }
+    .wall-hold-top { display: block; position: sticky; top: 0; z-index: 1; background: var(--bg-surface); padding: 6px 0; }
+    .wall-hold-head { display: flex; align-items: center; gap: 10px; padding: 2px 0 6px; }
+    .wall-hold-picture { width: 48px; height: 48px; flex: none; border-radius: 10px; background: #16162a; }
+    .wall-hold-head > div { flex: 1; min-width: 0; line-height: 1.3; }
+    .wall-hold-head b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-heading); font-size: 1rem; }
+    .wall-hold-head span { display: block; color: var(--text-secondary); font-size: 0.8125rem; }
+    .wall-hold-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .wall-phone .bw-toolbar-row-inner .wall-hold-acts .opt-btn { padding: 0 2px; }
+    .wall-hold-acts .opt-btn:disabled { opacity: 0.5; }
+    /* The walk's card says already which hold it is: only the buttons are left, in the height the options have anyway. */
+    .wall-phone:has(.wall-walk:not([hidden])) .wall-hold-head { display: none; }
+
+    .wall-hold-card > :is(.option-group, .wall-hold-name) {
+        display: grid; grid-template-columns: 6.25rem repeat(3, auto) minmax(0, 1fr); align-items: center; gap: 6px; padding: 5px 0;
+        border-top: 1px solid var(--border);
+    }
+    .wall-hold-card > .wall-hold-name { grid-template-columns: 6.25rem minmax(0, 1fr); }
+    .wall-hold-name > span { color: var(--text-secondary); font: 400 0.8125rem var(--font-body); }
+    .wall-hold-card > .option-group:has(> :is(select, input, .cb-label)) { grid-template-columns: 6.25rem minmax(0, 1fr) auto; }
+    .wall-phone .wall-hold-card :is(.color-select, .name-input) { width: 100%; box-sizing: border-box; }
+    .wall-phone .wall-hold-card input[type=range] { width: 100%; }
+    .wall-hold-card > .option-group > .cb-label { grid-column: 1 / -1; display: flex; flex-direction: row-reverse; justify-content: space-between; }
+    .wall-hold-card .color-dot { width: 22px; height: 22px; }
+    .wall-hold-card > .opt-btn { margin: 6px 0; }
+    .wall-hold-card > :is(.hold-product-picker, .hold-stack-controls) { display: flex; flex-wrap: wrap; }
+    .wall-hold-card > .hold-product-picker > .option-label, .wall-hold-card .hold-stack-pair > label { min-width: 6.25rem; }
+
     .wall-phone .color-swatch { width: 36px; height: 36px; margin: 4px; border-color: var(--border); }
     .wall-phone .color-swatch.active { border-color: var(--bg-surface); box-shadow: 0 0 0 3px var(--accent); }
     .wall-phone .usage-chip { min-height: 44px; border-color: var(--border); background: none; color: var(--text); font-size: 0.8125rem; }
@@ -130,6 +168,7 @@
     .wall-sheet-head { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; }
     .wall-sheet-head b { margin: 0; font: 700 1.1rem var(--font-display, var(--font-body)); color: var(--text-heading); }
     .wall-phone .wall-phone-only { display: block; }
+    .wall-phone .wall-wide-only { display: none; }
     .wall-row {
         display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 4px 8px; border: 0; border-radius: 9px;
         background: none; color: var(--text); font: 600 0.95rem var(--font-body); text-align: left; cursor: pointer;

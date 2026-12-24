@@ -126,6 +126,7 @@ public partial class WallPhotoEditor
 
             await FocusInitialShapeHoldAsync();
             await FocusRequestedHoldAsync();
+            await LoadCardUsageAsync();
         }
         catch (JSException ex)
         {

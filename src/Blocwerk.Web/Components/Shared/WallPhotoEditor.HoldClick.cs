@@ -69,13 +69,7 @@ public partial class WallPhotoEditor
                 await RequestDeleteAsync(hold.Id);
                 return;
             case HoldTouchupTool.Shape:
-                _shapeEditHoldId = hold.Id;
-                if (hold.ShapePoints == null)
-                {
-                    TakeSnapshot();
-                    hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
-                    _updatedHoldIds.Add(hold.Id);
-                }
+                BeginShapeEdit(hold);
                 return;
             case HoldTouchupTool.Name:
                 _namingHoldId = hold.Id;
@@ -106,6 +100,17 @@ public partial class WallPhotoEditor
             case HoldTouchupTool.MergeHolds or HoldTouchupTool.SplitHold:
                 await OnMergeSplitHoldClickAsync(hold);
                 return;
+        }
+    }
+
+    private void BeginShapeEdit(Hold hold)
+    {
+        _shapeEditHoldId = hold.Id;
+        if (hold.ShapePoints == null)
+        {
+            TakeSnapshot();
+            hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
+            _updatedHoldIds.Add(hold.Id);
         }
     }
 }

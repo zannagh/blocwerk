@@ -6,7 +6,11 @@ window.bwWallPhone = (function () {
     'use strict';
 
     const PHONE = window.matchMedia('(max-width: 720px)');
+    /** --options-low in wall-editor-phone.css: what the options have without covering the photo. */
+    const LOW = 58;
     const heights = new WeakSet();
+    /** How far uncover() has moved a photo. */
+    const lifts = new WeakMap();
 
     /** The photo as high as its box, its middle in the middle; one that is higher than that at full width stays so. */
     function fill(viewport) {
@@ -25,7 +29,84 @@ window.bwWallPhone = (function () {
         }
 
         heights.add(options);
-        new ResizeObserver(() => shell.style.setProperty('--options-h', options.offsetHeight + 'px')).observe(options);
+        new ResizeObserver(() => {
+            shell.style.setProperty('--options-h', options.offsetHeight + 'px');
+            uncover(viewport, options);
+        }).observe(options);
+        window.bwWallKeyboard.watch(shell);
+    }
+
+    /** Moves the photo up by this much; where it has no more of itself below, there is room, until the next zoom (viewport.js). */
+    function shift(viewport, by) {
+        const photo = viewport.firstElementChild, left = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+        if (by > left) {
+            photo.style.marginBottom = ((parseFloat(photo.style.marginBottom) || 0) + by - left) + 'px';
+        }
+
+        viewport.scrollTop += by;
+    }
+
+    /**
+     * A picked hold that the grown options cover comes up to just above them, and the photo goes back when they are low
+     * again, unless somebody has moved it meanwhile. During the walk wall-highlight.js has the photo.
+     */
+    function uncover(viewport, options) {
+        const last = lifts.get(viewport), photo = viewport.firstElementChild;
+        lifts.delete(viewport);
+        if (last && Math.abs(viewport.scrollTop - last.at) < 2 && photo.style.marginBottom === last.room) {
+            viewport.scrollTop -= last.by;
+            photo.style.marginBottom = last.before;
+        }
+
+        const stage = viewport.parentElement, walk = stage.querySelector('.wall-walk');
+        const hold = PHONE.matches && walk?.hidden !== false && viewport.querySelector('svg.hold-overlay > [data-hold][stroke="#ffffff"]');
+        const h = hold && hold.getBoundingClientRect(), box = viewport.getBoundingClientRect();
+        const edge = box.bottom - Math.max(0, options.offsetHeight - LOW) - 10;
+        if (!h || h.bottom <= edge || h.top >= box.bottom || h.right <= box.left || h.left >= box.right) {
+            return;
+        }
+
+        const before = photo.style.marginBottom, was = viewport.scrollTop;
+        shift(viewport, Math.max(0, Math.min(h.bottom - edge, h.top - box.top - 10)));
+        lifts.set(viewport, { by: viewport.scrollTop - was, at: viewport.scrollTop, before: before, room: photo.style.marginBottom });
+    }
+
+    /** The picked hold, cut out of the photo with a little around it, on its card's canvas. */
+    function picture(canvas, id) {
+        const editor = canvas && canvas.closest && canvas.offsetParent && canvas.closest('.wall-phone');
+        const img = editor && editor.querySelector('img.wall-photo');
+        const hold = editor && editor.querySelector('svg.hold-overlay > [data-hold="' + id + '"]');
+        if (!img || !hold || !img.naturalWidth) {
+            return;
+        }
+
+        // The overlay is 100 by 100 over the whole photo, whatever the photo's shape.
+        const b = hold.getBBox(), g = canvas.getContext('2d'), size = canvas.width;
+        const sx = img.naturalWidth / 100, sy = img.naturalHeight / 100;
+        const k = size / (Math.max(b.width * sx, b.height * sy, 1) * 1.3);
+        const line = new Path2D(), shape = pathOf(hold);
+        const place = new DOMMatrix([k * sx, 0, 0, k * sy,
+            (size / 2) - ((b.x + (b.width / 2)) * sx * k), (size / 2) - ((b.y + (b.height / 2)) * sy * k)]);
+        line.addPath(shape, place);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.fillStyle = '#16162a';
+        g.fillRect(0, 0, size, size);
+        g.drawImage(img, place.e, place.f, img.naturalWidth * k, img.naturalHeight * k);
+        g.lineWidth = 3;
+        g.strokeStyle = '#fff';
+        g.stroke(line);
+    }
+
+    function pathOf(hold) {
+        const path = new Path2D(hold.getAttribute('d') || undefined), b = hold.getBBox();
+        if (hold.points) {
+            [...hold.points].forEach((p, i) => (i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y)));
+            path.closePath();
+        } else if (!hold.getAttribute('d')) {
+            path.ellipse(b.x + (b.width / 2), b.y + (b.height / 2), b.width / 2, b.height / 2, 0, 0, 2 * Math.PI);
+        }
+
+        return path;
     }
 
     /** Answers whether this is a phone; the photo may still be loading. */
@@ -57,5 +138,5 @@ window.bwWallPhone = (function () {
         }
     });
 
-    return { open: open };
+    return { open: open, shift: shift, picture: picture };
 })();

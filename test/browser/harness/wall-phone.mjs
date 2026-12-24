@@ -42,6 +42,25 @@ export async function pickFrom(page, group, label) {
     await expect(sheet(page)).toHaveCount(0);
 }
 
+/** The card of a picked hold, and its button for all fields. */
+export const card = page => page.locator('.wall-hold-card');
+export const cardButton = (page, name) => card(page).locator('.wall-hold-acts').getByRole('button', { name, exact: true });
+
+/** The n-th hold as a tap picks it, without scrolling to it. */
+export async function pickHold(page, n) {
+    await page.locator('.editing svg.hold-overlay > [data-hold]').nth(n).dispatchEvent('click');
+    await expect(card(page)).toBeVisible();
+}
+
+/** A change to the picked hold: a hand hold becomes a foot hold, or the other way round. */
+export async function changeType(page) {
+    if (await cardButton(page, 'More').count()) {
+        await cardButton(page, 'More').click();
+    }
+
+    await card(page).locator('.opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
+}
+
 export async function showChanges(page) {
     await layersButton(page).click();
     await page.getByRole('radio', { name: 'Changes' }).check();

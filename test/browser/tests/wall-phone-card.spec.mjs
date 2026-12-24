@@ -1,0 +1,150 @@
+// The card of a picked hold in the new wall editor on a phone, on Wes's Large wall: what is mostly done is at hand, the rest
+// is under More, a name that was typed is never lost, and neither the card nor the keyboard hides the hold for good.
+import path from 'node:path';
+import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
+import { openPhoneEditor, card, cardButton, pickHold, photo, showChanges, wrongPlaces } from '../harness/wall-phone.mjs';
+
+test.afterEach(({ page }) => leaveEditors(page));
+
+const PHONE = { width: 390, height: 844 };
+const title = page => card(page).locator('.wall-hold-head b');
+const nameField = page => card(page).getByRole('textbox', { name: 'Name' });
+const row = page => page.locator('.bw-toolbar-row');
+const height = locator => locator.evaluate(e => e.getBoundingClientRect().height);
+const save = page => page.locator('.wall-top-save');
+
+test('the card says which hold it is, and shows all fields only when asked', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONE);
+    await pickHold(page, 300);
+    await expect(card(page).locator('.wall-hold-head span')).toHaveText(/boulder/);
+    const colours = await card(page).locator('canvas').evaluate(c => {
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set();
+        for (let i = 0; i < d.length; i += 4) {
+            seen.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+        }
+
+        return seen.size;
+    });
+    expect(colours, 'the picture has more than one colour').toBeGreaterThan(3);
+    await expect(card(page).locator('select').first()).toBeHidden();
+    expect(await height(row(page))).toBeLessThan(150);
+
+    await cardButton(page, 'More').click();
+    await expect(nameField(page)).toBeVisible();
+    await expect(card(page).locator('select').last()).toBeAttached();
+    await expect(card(page).getByRole('button', { name: 'Del', exact: true })).toBeHidden();
+    await pickHold(page, 310);
+    await expect(nameField(page), 'open from hold to hold').toBeVisible();
+    await card(page).getByRole('button', { name: 'Let go of this hold' }).click();
+    await expect(card(page)).toHaveCount(0);
+    await pickHold(page, 300);
+    await expect(nameField(page), 'closed for the next one').toBeHidden();
+});
+
+test('a name counts with the next touch, whatever is touched', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONE);
+    await pickHold(page, 300);
+    await cardButton(page, 'More').click();
+    await nameField(page).fill('Big one');
+    // As Safari does it on a phone: the touch leaves the field focused, so no change is told by itself.
+    await page.locator('.editing .photo-viewport').dispatchEvent('pointerdown', { pointerId: 5, pointerType: 'touch', isPrimary: true });
+    await expect(title(page)).toHaveText('Big one');
+    await expect(save(page)).toHaveText('Save 1');
+    await pickHold(page, 310);
+    await expect(title(page)).not.toHaveText('Big one');
+    await expect(nameField(page)).not.toHaveValue('Big one');
+    await pickHold(page, 300);
+    await expect(nameField(page)).toHaveValue('Big one');
+    await nameField(page).fill('Big two');
+    await nameField(page).press('Enter');
+    await expect(title(page)).toHaveText('Big two');
+});
+
+test('Shape goes on with the same hold, and Remove takes it off', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONE);
+    const holds = page.locator('.editing svg.hold-overlay > [data-hold]');
+    const id = await holds.nth(300).getAttribute('data-hold');
+    await pickHold(page, 300);
+    await cardButton(page, 'Shape').click();
+    await expect(page.locator('.wall-tool[data-group="Shape"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${id}"][stroke="#ffffff"]`)).toBeAttached();
+    await page.locator('.wall-tool[data-group="Select"]').click();
+    await pickHold(page, 300);
+    await cardButton(page, 'Remove').click();
+    const sure = page.getByRole('button', { name: 'Delete on save' });
+    await expect.poll(async () => await sure.count() + (await card(page).count() ? 0 : 1)).toBeGreaterThan(0);
+    if (await sure.count()) {
+        await sure.click();
+    }
+
+    await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]`)).toHaveCount(0);
+    await expect(save(page)).toHaveText(/^Save \d/);
+});
+
+test('a hold the card would cover comes up, and the photo goes back afterwards', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONE);
+    await page.waitForTimeout(1000);
+    const before = await photo(page);
+    const low = await page.locator('.editing svg.hold-overlay > [data-hold]').evaluateAll(all => {
+        const v = document.querySelector('.editing .photo-viewport').getBoundingClientRect();
+        return all.findIndex(e => {
+            const r = e.getBoundingClientRect();
+            return r.bottom > v.bottom - 40 && r.bottom < v.bottom && r.left > v.left && r.right < v.right;
+        });
+    });
+    expect(low, 'a hold at the lower edge of the screen').toBeGreaterThan(-1);
+    const overlap = () => page.evaluate(() => {
+        const h = document.querySelector('.editing svg.hold-overlay > [data-hold][stroke="#ffffff"]').getBoundingClientRect();
+        return Math.round(h.bottom - document.querySelector('.bw-toolbar').getBoundingClientRect().top);
+    });
+    await pickHold(page, low);
+    await expect.poll(overlap).toBeLessThan(0);
+    await cardButton(page, 'More').click();
+    await expect(nameField(page)).toBeVisible();
+    await expect.poll(overlap).toBeLessThan(0);
+    await card(page).getByRole('button', { name: 'Let go of this hold' }).click();
+    await expect(card(page)).toHaveCount(0);
+    await expect.poll(() => photo(page)).toEqual(before);
+});
+
+test('during the walk the picked hold takes no more of the photo than the options have', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONE);
+    const empty = await height(page.locator('.bw-toolbar'));
+    await showChanges(page);
+    await page.getByTitle('Next hold').click();
+    await expect(cardButton(page, 'Changed')).toBeVisible();
+    await expect(card(page).locator('.wall-hold-head')).toBeHidden();
+    expect(await height(page.locator('.bw-toolbar'))).toBe(empty);
+});
+
+test('the card stands on the keyboard with the field in sight, and the photo stays', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONE);
+    await pickHold(page, 300);
+    await cardButton(page, 'More').click();
+    await page.waitForTimeout(500);
+    const before = await photo(page), KEYBOARD = 336;
+    const keyboard = high => page.evaluate(h => {
+        Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => innerHeight - h });
+        window.visualViewport.dispatchEvent(new Event('resize'));
+    }, high);
+    await nameField(page).focus();
+    await keyboard(KEYBOARD);
+    const place = () => page.evaluate(() => {
+        const of = css => document.querySelector(css).getBoundingClientRect();
+        return { card: of('.bw-toolbar'), field: of('.wall-hold-name input'), top: of('.wall-top').bottom };
+    });
+    await expect.poll(async () => Math.round((await place()).card.bottom)).toBe(PHONE.height - KEYBOARD);
+    const { card: c, field, top } = await place();
+    expect(c.top).toBeGreaterThanOrEqual(top);
+    expect(field.top).toBeGreaterThan(c.top);
+    expect(field.bottom).toBeLessThanOrEqual(c.bottom);
+    expect(await photo(page)).toEqual(before);
+    if (process.env.BW_PICTURES) {
+        await page.screenshot({ path: path.join(process.env.BW_PICTURES, `keyboard-${test.info().project.name}.png`) });
+    }
+
+    await nameField(page).blur();
+    await keyboard(0);
+    await expect.poll(async () => Math.round((await place()).card.bottom)).toBeGreaterThan(PHONE.height - 80);
+    expect(await wrongPlaces(page)).toEqual([]);
+});

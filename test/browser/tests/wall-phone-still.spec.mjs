@@ -1,7 +1,7 @@
 // The new wall editor on a phone, on Wes's Large wall: nothing that opens, closes or is picked changes the size or the
 // place of the photo, nor what of it is shown.
 import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
-import { GROUPS, openPhoneEditor, photo, tool, layersButton, openGroup, pickFrom, closeMenu } from '../harness/wall-phone.mjs';
+import { GROUPS, openPhoneEditor, photo, tool, layersButton, openGroup, pickFrom, closeMenu, pickHold, changeType } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -65,11 +65,9 @@ test('the photo stays where it is while tools are picked, a hold is changed and 
     }
 
     await tool(page, 'Select').click();
-    await page.locator('.editing svg.hold-overlay > [data-hold]').nth(300).dispatchEvent('click');
-    await expect(page.locator('.bw-toolbar').getByRole('button', { name: 'Foot' })).toBeVisible();
+    await pickHold(page, 300);
     await still('a hold picked');
-    const other = page.locator('.bw-toolbar .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ });
-    await other.click();
+    await changeType(page);
     await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
     await still('a change');
     await page.getByRole('button', { name: 'More', exact: true }).click();
