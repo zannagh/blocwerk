@@ -8,7 +8,7 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Browser.Seed;
 
 /// <summary>
-/// The Busy wall (Pam's), which only the wall editor's pull-direction spec and laps.spec open: a panel crowded with
+/// The Busy wall (Pam's), which only the wall editor's pull-direction spec and the laps specs open: a panel crowded with
 /// holds, as a real home wall is. Fixed layout, no randomness: a grid with a small offset per row, every fourth hold without a colour,
 /// every third with a pull direction, every seventh a foot, every fifth with a traced octagon outline. The spec finds
 /// holds by their order on the overlay, so nothing here may move without the spec moving with it.
@@ -17,8 +17,10 @@ internal static class SeedBusyWall
 {
     private static readonly string[] Colors = ["yellow", "red", "blue", "green", "orange", "purple", "black", "white"];
 
-    public static void Add(BlocwerkDbContext db, Guid wallId, WallPanel panel)
+    public static void Add(BlocwerkDbContext db, Wall wall, WallPanel panel)
     {
+        // The wall is at its panel's version: holds ahead of the wall are not current, and no boulder can be saved with them.
+        wall.CurrentGeneration = panel.Generation;
         var i = 0;
         for (var row = 0; row < 7; row++)
         {
@@ -27,7 +29,7 @@ internal static class SeedBusyWall
                 var radius = 0.018 + (0.004 * ((i * 7) % 4));
                 var hold = new Hold
                 {
-                    WallId = wallId, WallPanelId = panel.Id, Generation = panel.Generation,
+                    WallId = wall.Id, WallPanelId = panel.Id, Generation = panel.Generation,
                     X = 0.07 + (col * 0.095) + (row % 2 * 0.03), Y = 0.08 + (row * 0.13) + (col % 3 * 0.012),
                     Radius = radius,
                     Color = i % 4 == 3 ? null : Colors[i % Colors.Length],
@@ -45,13 +47,13 @@ internal static class SeedBusyWall
         }
     }
 
-    /// <summary>The wall's one boulder, a circuit for laps.spec: one lap 5, two 6A, three 6B.</summary>
-    public static Guid AddCircuit(BlocwerkDbContext db, Guid wallId, Guid ownerId)
+    /// <summary>The wall's one seeded boulder, a circuit for laps.spec: one lap 5, two 6A, three 6B.</summary>
+    public static Guid AddCircuit(BlocwerkDbContext db, Wall wall, Guid ownerId)
     {
         var circuit = new Boulder
         {
-            WallId = wallId, Name = "Round the wall", Grade = "5", LapGrades = ["6A", "6B"], CreatedByUserId = ownerId,
-            PublishedAt = DateTimeOffset.UtcNow,
+            WallId = wall.Id, Name = "Round the wall", Grade = "5", LapGrades = ["6A", "6B"], CreatedByUserId = ownerId,
+            PublishedAt = DateTimeOffset.UtcNow, Generation = wall.CurrentGeneration,
         };
         db.Boulders.Add(circuit);
         return circuit.Id;

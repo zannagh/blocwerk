@@ -42,7 +42,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>foreign</b>: another one of Enya's like it, for the administrator who is no member.</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
-/// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
+/// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions and for circuits (<see cref="SeedBusyWall"/>).</item>
 /// <item><b>large</b>: Wes's wall of 800 holds, the only one with the new wall editor (<see cref="SeedLargeWall"/>).</item>
 /// <item><b>Runner shed</b>: Rudi's wall without photos, whose training failed on one of his 3D runners (<see cref="SeedRunners"/>).</item>
 /// </list>
@@ -160,9 +160,9 @@ internal sealed class SeedWalls
         SeedLookOver.Add(db, look.Wall, db.WallPanels.Local.Single(p => p.WallId == look.Wall.Id), lou.Id);
         var pam = AddUser("pam@browser.test", "Pam");
         var busy = AddWall("Busy", pam, panels: 1, seed: 160);
-        SeedBusyWall.Add(db, busy.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == busy.Wall.Id));
+        SeedBusyWall.Add(db, busy.Wall, db.WallPanels.Local.Single(p => p.WallId == busy.Wall.Id));
         SeedSignIn.Add(db);
-        var circuit = SeedBusyWall.AddCircuit(db, busy.Wall.Id, pam.Id);
+        var circuit = SeedBusyWall.AddCircuit(db, busy.Wall, pam.Id);
         var (tara, tess) = SeedWallTraining();
         await SeedTraining.AddAsync(db, settings, tess.Id);
         var quinn = AddUser("quinn@browser.test", "Quinn");
