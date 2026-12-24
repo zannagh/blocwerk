@@ -114,3 +114,29 @@ test('the usage of the holds takes the photo over, and gives it back', async ({ 
     await page.getByTitle('Show which holds a boulder uses (U)').click();
     await expect(canvas(page)).toHaveAttribute('data-highlight', 'new moved changed lost');
 });
+
+for (const colorScheme of ['light', 'dark']) {
+    test(`on a phone the pressed chip stands out from the card behind it (${colorScheme})`, async ({ page, world }) => {
+        await page.emulateMedia({ colorScheme });
+        await openEditor(page, world, { width: 390, height: 844 });
+        await openLayers(page);
+        await page.getByRole('radio', { name: 'Changes' }).check();
+        await chip(page, 'moved').click();
+        await expect(chip(page, 'moved')).toHaveAttribute('aria-pressed', 'true');
+        const { edge, fill } = await chip(page, 'moved').evaluate(e => {
+            const light = colour => {
+                const [r, g, b] = colour.match(/[\d.]+/g).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+                return (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
+            };
+            const own = getComputedStyle(e), card = light(getComputedStyle(e.closest('.wall-detail-card')).backgroundColor);
+            const contrast = colour => (Math.max(light(colour), card) + 0.05) / (Math.min(light(colour), card) + 0.05);
+            return { edge: contrast(own.borderTopColor), fill: contrast(own.backgroundColor) };
+        });
+        // WCAG asks 3:1 for the outline of a control; its edge or its fill has to reach that.
+        expect(Math.max(edge, fill), `edge ${edge.toFixed(1)}, fill ${fill.toFixed(1)}`).toBeGreaterThanOrEqual(3);
+        if (process.env.BW_PICTURES) {
+            await page.screenshot({ path: `${process.env.BW_PICTURES}/chip-${test.info().project.name}-${colorScheme}.png` });
+            console.log(`${test.info().project.name} ${colorScheme}: edge ${edge.toFixed(1)}, fill ${fill.toFixed(1)}`);
+        }
+    });
+}
