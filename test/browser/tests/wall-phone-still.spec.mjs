@@ -65,7 +65,14 @@ test('the photo stays where it is while tools are picked, a hold is changed and 
     }
 
     await tool(page, 'Select').click();
-    await pickHold(page, 300);
+    // One in the upper half: a hold the card would cover comes up on purpose (wall-phone-card.spec.mjs).
+    await pickHold(page, await page.locator('.editing svg.hold-overlay').evaluate(svg => {
+        const v = document.querySelector('.editing .photo-viewport').getBoundingClientRect();
+        return [...svg.querySelectorAll(':scope > [data-hold]')].find(e => {
+            const r = e.getBoundingClientRect();
+            return r.top > v.top + 60 && r.bottom < v.top + (v.height / 2) && r.left > v.left && r.right < v.right;
+        }).dataset.hold;
+    }));
     await still('a hold picked');
     await changeType(page);
     await expect(page.locator('.wall-top-save')).toHaveText('Save 1');

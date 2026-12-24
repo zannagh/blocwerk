@@ -379,7 +379,7 @@
                        OnMore="() => holdCardOpen = !holdCardOpen" OnName="name => RenameHold(sel, name)" />;
 
     private RenderFragment KickboardWord => HasPhoneFace
-        ? @<text><span class="wall-wide-only">KB</span><span class="wall-phone-only">Kickboard</span></text>
+        ? @<text><span class="wall-wide-only">KB</span><span class="wall-phone-only">Kickboard:</span></text>
         : @<text>KB</text>;
 
     private RenderFragment StatusRow => @<text>

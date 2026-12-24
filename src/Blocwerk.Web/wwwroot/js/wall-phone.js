@@ -11,6 +11,48 @@ window.bwWallPhone = (function () {
     const heights = new WeakSet();
     /** How far uncover() has moved a photo. */
     const lifts = new WeakMap();
+    /** The fingers on the photo, and what waits until they are off it and the click of a tap has met its hold. */
+    const fingers = new Set();
+    const CLICK_MS = 300;
+    let waiting = null, clickDue = 0;
+
+    /**
+     * A hold is picked when the finger comes down, so its card comes while the finger is still there. The photo must not
+     * move then: a drag measures from where the photo was at the press (wall-hold-drag.js), and the click would meet another hold.
+     */
+    function whenReleased(act) {
+        waiting = act;
+        if (!fingers.size && !clickDue) {
+            release();
+        }
+    }
+
+    function release() {
+        clearTimeout(clickDue);
+        clickDue = 0;
+        const act = waiting;
+        if (act && !fingers.size) {
+            waiting = null;
+            act();
+        }
+    }
+
+    document.addEventListener('pointerdown', e => {
+        if (e.isPrimary) {
+            fingers.clear();                    // one whose end was never told
+        }
+
+        if (e.target.closest && e.target.closest('.wall-phone .editor-stage')) {
+            fingers.add(e.pointerId);
+        }
+    }, true);
+    ['pointerup', 'pointercancel'].forEach(name => window.addEventListener(name, e => {
+        if (fingers.delete(e.pointerId) && !fingers.size) {
+            clearTimeout(clickDue);
+            clickDue = setTimeout(release, CLICK_MS);
+        }
+    }, true));
+    window.addEventListener('click', () => clickDue && setTimeout(release, 0));
 
     /** The photo as high as its box, its middle in the middle; one that is higher than that at full width stays so. */
     function fill(viewport) {
@@ -31,7 +73,7 @@ window.bwWallPhone = (function () {
         heights.add(options);
         new ResizeObserver(() => {
             shell.style.setProperty('--options-h', options.offsetHeight + 'px');
-            uncover(viewport, options);
+            whenReleased(() => uncover(viewport, options));
         }).observe(options);
         window.bwWallKeyboard.watch(shell);
     }

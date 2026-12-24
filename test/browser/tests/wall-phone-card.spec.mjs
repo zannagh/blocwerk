@@ -125,6 +125,39 @@ test('a hold the card would cover comes up, and the photo goes back afterwards',
     await expect.poll(() => photo(page)).toEqual(before);
 });
 
+test('a low hold pressed by an unsteady finger moves only as far as the finger, and the photo waits for its release', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONE);
+    await page.waitForTimeout(1000);
+    const at = await page.evaluate(() => {
+        const v = document.querySelector('.editing .photo-viewport').getBoundingClientRect();
+        for (const e of document.querySelectorAll('.editing svg.hold-overlay > [data-hold]')) {
+            const r = e.getBoundingClientRect(), x = r.x + (r.width / 2), y = r.y + (r.height / 2);
+            if (r.bottom > v.bottom - 60 && r.bottom < v.bottom && document.elementFromPoint(x, y)?.dataset.hold === e.dataset.hold) {
+                return { id: e.dataset.hold, x, y };
+            }
+        }
+
+        return null;
+    });
+    expect(at, 'a hold at the lower edge that a finger meets').not.toBeNull();
+    const place = () => page.locator(`.editing svg.hold-overlay > [data-hold="${at.id}"]`).first().evaluate(e => {
+        const r = e.getBoundingClientRect(), i = document.querySelector('.editing img.wall-photo').getBoundingClientRect();
+        return { inPhoto: r.y - i.y, bottom: r.bottom };
+    });
+    const before = await place(), shown = await photo(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await expect(card(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await photo(page), 'the finger is still down').toEqual(shown);
+    await page.mouse.move(at.x, at.y - 4, { steps: 2 });
+    await page.mouse.up();
+    await expect(save(page)).toHaveText('Save 1');
+    await expect.poll(async () => (await place()).bottom).toBeLessThan(await page.locator('.bw-toolbar').evaluate(e => e.getBoundingClientRect().top));
+    expect(Math.abs((await place()).inPhoto - before.inPhoto + 4)).toBeLessThan(2);
+    await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${at.id}"][stroke="#ffffff"]`).first()).toBeAttached();
+});
+
 test('during the walk the picked hold takes no more of the photo than the options have', async ({ page, world }) => {
     await openPhoneEditor(page, world, PHONE);
     const empty = await height(page.locator('.bw-toolbar'));
