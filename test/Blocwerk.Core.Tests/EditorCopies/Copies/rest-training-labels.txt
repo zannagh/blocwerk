@@ -6,7 +6,7 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 <div class="training-editor" b-y87l0zks0x>
 <div class="layer-switch" role="tablist" aria-label="What to label" b-y87l0zks0x>
 <button type="button" role="tab" aria-selected="true" on:click b-y87l0zks0x>
@@ -1011,7 +1011,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 263: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 256: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 256: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 273: <div class="batch-bar">
@@ -1073,7 +1073,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 233: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Discard"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 226: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 226: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 243: <div class="batch-bar">
@@ -1187,7 +1187,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 216: <div class="photo-viewport bw-cursor-help">
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 + 210: <div class="option-group">
 + 211: <input type="text" class="name-input" placeholder="Hold name..." maxlength="64" value on:input>
 + 212: </input>
@@ -1204,7 +1204,7 @@ keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 + 238: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Name hold (N)"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 139: <button type="button" class="tb-btn tb-tool is-active" title="Name hold (N)" on:click>
 + 139: <button type="button" class="tb-btn tb-tool" title="Name hold (N)" on:click>
 - 208: Click a hold to name it.
@@ -1245,7 +1245,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 233: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 33: 3H / 1F
 + 33: 2H / 1F
 - 36: 2 ?
@@ -1281,7 +1281,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 229: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Discard"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 33: 2H / 1F
 + 33: 3H / 1F
 - 36: 1 ?
@@ -1309,7 +1309,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 216: <div class="photo-viewport bw-cursor-pointer">
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 + 210: <button class="opt-btn" on:click>
 + 211: Reset shape
 + 212: </button>
@@ -1320,7 +1320,7 @@ keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 + 245: ~
 ## press "Tilt hold shape (T)"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 163: <button type="button" class="tb-btn tb-tool is-active" title="Tilt hold shape (T)" on:click>
 + 163: <button type="button" class="tb-btn tb-tool" title="Tilt hold shape (T)" on:click>
 - 208: Click a hold to select, then drag the violet handle to tilt its polygon outline in X/Y.
@@ -1347,7 +1347,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 216: <div class="photo-viewport bw-cursor-pointer">
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 - 207: <span class="option-hint hold-action-what" b-0ycd5wycie>
 - 208: Tap two holds that are really one hold. They become one: the outlines are joined, the boulders, stacked holds, history and panel links of the one that goes move to the one that stays.
 + 207: <span class="option-hint">
@@ -1364,7 +1364,7 @@ keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 + 234: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#ffd700" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Merge two holds into one (F)"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 178: <button type="button" class="tb-btn tb-tool is-active" title="Merge two holds into one (F)" on:click>
 + 178: <button type="button" class="tb-btn tb-tool" title="Merge two holds into one (F)" on:click>
 - 208: Now tap the hold that belongs to 
@@ -1395,7 +1395,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: import("/js/hold-split-line.js")
 script: arm({element}, {WallPhotoEditor}, [[48 35] [47.26947 37.01495] [45 38] [42.879 37.01495] [41.79 35] [42.58206 32.98505] [45 32] [47.26947 32.98505]])
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 - 207: <span class="option-hint hold-action-what" b-0ycd5wycie>
 - 208: Tap the hold to cut in two, then draw a line across it with a finger, pen or the mouse.
 + 207: <span class="option-hint" b-wd1m2aba2u>
@@ -1411,7 +1411,7 @@ keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 ## press "Split a hold in two (V)"
 script: disarm({element})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 190: <button type="button" class="tb-btn tb-tool is-active" title="Split a hold in two (V)" on:click>
 + 190: <button type="button" class="tb-btn tb-tool" title="Split a hold in two (V)" on:click>
 - 207: <span class="option-hint" b-wd1m2aba2u>

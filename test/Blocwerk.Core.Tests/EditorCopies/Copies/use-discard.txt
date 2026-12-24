@@ -6,7 +6,7 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top docked-bottom">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -514,7 +514,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 439: <circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 44: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show suggested-colour marks" on:click>
 - 45: <span class="tb-icon">
 - 46: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
@@ -615,7 +615,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 382: Save Changes (2)
 ## tap hold that boulders use
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
 - 327: <span class="option-hint hold-action-what" b-0ycd5wycie>
 - 328: Tap a hold to delete it. Delete removes a hold from the wall when you save. Boulders using it become historic. Discard takes it back until you save.
 + 327: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="&#x201C;Start&#x201D; disappears from the wall when you save. 2 boulders (Morning Light, Side Door) become historic when you save. Discard takes it back until you save. After saving it cannot be undone." on:keydown b-0ycd5wycie>
@@ -654,7 +654,7 @@ keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 + 373: </foreignObject>
 ## press "Delete on save"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 7: 10H / 1F
 + 7: 9H / 1F
 - 327: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="&#x201C;Start&#x201D; disappears from the wall when you save. 2 boulders (Morning Light, Side Door) become historic when you save. Discard takes it back until you save. After saving it cannot be undone." on:keydown b-0ycd5wycie>
@@ -901,7 +901,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 537: Save Changes (4)
 ## press "Discard"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 7: 9H / 1F
 + 7: 11H / 1F
 + 9: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">

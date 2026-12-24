@@ -6,7 +6,7 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top docked-bottom">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -624,7 +624,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## drag a hold
 = True
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 500: <button class="opt-btn" title="Flag this hold as changed so boulders using it are flagged for review." on:click>
 - 501: Mark changed
 - 502: </button>
@@ -657,7 +657,7 @@ keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
   Updated: 
     Color="red" Generation=2 HandType=Jug Id=00000000-0000-0000-0000-000000000001 Material=PU Name="Start" Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.14 Y=0.26
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 500: <span class="option-hint">
 - 501: Save changes first to mark this hold changed / unchanged.
 - 502: </span>
@@ -715,7 +715,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## drag a hold
 = True
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 500: <button class="opt-btn" title="Flag this hold as changed so boulders using it are flagged for review." on:click>
 - 501: Mark changed
 - 502: </button>
@@ -739,7 +739,7 @@ keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 + 582: </div>
 ## another panel, with the move not saved
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 7: 11H / 1F
 - 8: </span>
 - 9: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
@@ -1080,7 +1080,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## drag a hold
 = True
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 468: <button class="opt-btn" title="Flag this hold as changed so boulders using it are flagged for review." on:click>
 - 469: Mark changed
 - 470: </button>
@@ -1111,7 +1111,7 @@ keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
   Updated: 
     Category=Foot Color="yellow" Generation=2 Id=00000000-0000-0000-0000-000000000002 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.32 Y=0.73
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 468: <span class="option-hint">
 - 469: Save changes first to mark this hold changed / unchanged.
 - 470: </span>
