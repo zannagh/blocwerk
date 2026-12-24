@@ -1,8 +1,15 @@
 /*
- * Asks before the tab is closed or reloaded while answers of the wall update's review are still on their way (or
- * could not be saved): they live only in this tab until the server has them.
+ * Asks before the tab is closed or reloaded while there is something to lose: answers of the wall update's review that
+ * are still on their way (or could not be saved), or hold changes in the wall editor that are not saved. Once the session
+ * with the server is over they are lost already, and a reload is the way out.
  */
+const over = () => window.blocwerkConnection?.status() === 'rejected' || !!window.blocwerkCircuitFailed?.();
+
 const ask = (e) => {
+    if (over()) {
+        return undefined;
+    }
+
     e.preventDefault();
     e.returnValue = '';
     return '';

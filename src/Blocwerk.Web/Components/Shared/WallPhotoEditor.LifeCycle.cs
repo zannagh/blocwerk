@@ -59,6 +59,8 @@ public partial class WallPhotoEditor
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await TellUnsavedAsync();
+
         // The dispatcher is global and last-registered wins, so only an editable instance may claim
         // these letters: WallDetail renders a read-only border-only editor alongside the editing one,
         // and CanEdit flips at runtime when the page enters/leaves edit mode. Hence this lives here

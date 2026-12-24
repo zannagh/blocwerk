@@ -614,6 +614,10 @@ else
                                 }
                             </button>
                         }
+                        @if (_isEditing)
+                        {
+                            <UnsavedHoldsGuard @ref="unsavedHolds" />
+                        }
                         @if (_canEditHolds)
                         {
                             <EditorWatch WallId="_wall.Id" Editing="_isEditing" />
@@ -685,6 +689,7 @@ else
                                              CarriedHoldIds="_editingPanelCarriedHoldIds"
                                              HoldMoves="editingPanelMoves"
                                              OnBatchSave="OnPanelBatchSave"
+                                             OnUnsavedChanged="OnUnsavedHolds"
                                              OnRedetectRequested="OnRedetectPanel"
                                              OnMarkHoldModified="OnMarkHoldModified"
                                              OnMakeHoldActual="OnMakeHoldActual"
@@ -728,6 +733,7 @@ else
                                              BottomToolbar="_isEditing"
                                              ShareToken="@ShareToken"
                                              OnBatchSave="OnBatchSave"
+                                             OnUnsavedChanged="OnUnsavedHolds"
                                              OnBorderChanged="OnBorderChanged"
                                              OnMarkHoldModified="OnMarkHoldModified"
                                              OnMakeHoldActual="OnMakeHoldActual"
@@ -2182,6 +2188,11 @@ else
         // A page on screen that reloads gets other holds than the editor would work on: entering edit mode waits for
         // it (see RefreshPageAsync).
         if (!_isEditing && DeferEditUntilRefreshed())
+        {
+            return;
+        }
+
+        if (_isEditing && !await MayLeaveEditorAsync())
         {
             return;
         }

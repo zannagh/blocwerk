@@ -1,0 +1,16 @@
+@* Asks before hold changes that are not saved are thrown away by leaving the wall editor (UnsavedHoldsGuard.razor.cs). The
+   words are those of the step to another photo. *@
+@if (unsaved)
+{
+    <NavigationLock OnBeforeInternalNavigation="OnLeavingPageAsync" />
+}
+@if (question is not null)
+{
+    <Modal AriaLabel="Discard unsaved hold changes?" OnClose="() => Answer(false)">
+        <p class="staged-hint">Unsaved hold changes will be discarded. Leave anyway?</p>
+        <div class="staged-actions">
+            <button class="btn-primary" data-leave-anyway @onclick="() => Answer(true)">Discard &amp; leave</button>
+            <button class="btn-secondary" @onclick="() => Answer(false)">Cancel</button>
+        </div>
+    </Modal>
+}

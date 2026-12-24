@@ -64,6 +64,7 @@ for (const size of [{ width: 402, height: 874 }, { width: 874, height: 402 }]) {
         // Two holds in the working copy only (never saved): one to put on the other.
         const photo = page.locator('.editing .photo-viewport');
         const add = page.getByTitle('Add hold (A)');
+        await expect(add).not.toHaveClass(/is-active/);         // so until the browser has said that no tool is stored
         await add.click();
         await expect(add).toHaveClass(/is-active/);
         for (const [i, x] of [0.3, 0.7].entries()) {
