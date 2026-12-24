@@ -419,7 +419,7 @@ public sealed class DevicePanelHoldsControllerTests
     {
         var h = f.Harness;
         var journal = AutomationApiFixture.Journal(h);
-        var journalled = new JournalledDbContextFactory(h, journal);
+        var journalled = new JournallingDbContextFactory(h.DbContextFactory.ConnectionString, journal);
         IWallPanelService panelService = new WallPanelService(
             journalled, h.CurrentUser, h.HoldDetection, Substitute.For<IHoldOverlapMatcher>(), NullLogger<WallPanelService>.Instance);
         IWallService wallService = new WallService(journalled, h.CurrentUser, h.HoldDetection, h.ActivityLog, NullLogger<WallService>.Instance);

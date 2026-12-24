@@ -32,6 +32,18 @@ public sealed class DevicePanelHoldAdd
     /// <summary>The outline (offsets from the centre), or null for a circle.</summary>
     public List<ShapePoint>? ShapePoints { get; set; }
 
+    /// <summary>
+    /// For a smooth outline, the points the user placed, sent together with the outline: as with an update, three or more
+    /// are stored and the stored outline is the curve through them. Without an outline they are ignored.
+    /// </summary>
+    public List<ShapePoint>? ShapeControlPoints { get; set; }
+
+    /// <summary>The name, if any.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>True for a hold on the kickboard; left out, it is not.</summary>
+    public bool? IsOnKickboard { get; set; }
+
     /// <summary>The material, if known.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter<HoldMaterial>))]
     public HoldMaterial? Material { get; set; }

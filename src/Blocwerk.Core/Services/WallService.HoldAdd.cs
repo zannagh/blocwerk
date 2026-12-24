@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Detection.Outlines;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldStacks;
@@ -13,7 +14,7 @@ namespace Blocwerk.Core.Services;
 
 public partial class WallService
 {
-    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null)
+    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null, List<ShapePoint>? shapeControlPoints = null, string? name = null, bool isOnKickboard = false)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.AddHold", wallId);
         try
@@ -57,11 +58,13 @@ public partial class WallService
                 Material = material,
                 Category = category,
                 HandType = handType,
-                ShapePoints = shapePoints,
+                Name = name,
+                IsOnKickboard = isOnKickboard,
                 IsAutoDetected = false,
                 IsVirtual = isVirtual,
                 Generation = targetGen,
             };
+            HoldOutlineSpline.Store(hold, shapePoints, shapeControlPoints);
             hold.SetPull(pull);
             hold.SetSqueeze(squeeze);
             hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, productId);
