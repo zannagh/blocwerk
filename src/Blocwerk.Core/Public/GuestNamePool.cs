@@ -34,8 +34,9 @@ public static class GuestNamePool
     /// <summary>A random name whose parts are no part of a real name, and that nobody else has.</summary>
     /// <param name="real">The folded parts of every real name around the wall (<see cref="NameFolding"/>).</param>
     /// <param name="taken">The names already given in this visit; the pick is added.</param>
+    /// <param name="draw">Draws a number below the given one; a test hands in its own.</param>
     /// <returns>The name, or null when none is free: the person is then left out, sooner than shown under a taken name.</returns>
-    public static string? Pick(IReadOnlySet<string> real, ISet<string> taken)
+    public static string? Pick(IReadOnlySet<string> real, ISet<string> taken, Func<int, int>? draw = null)
     {
         var first = First.Where(n => !Touches(n, real)).ToList();
         var last = Last.Where(n => !Touches(n, real)).ToList();
@@ -49,7 +50,7 @@ public static class GuestNamePool
         var used = taken.Select(n => n.Split(' ')[0]).ToHashSet(StringComparer.Ordinal);
         var fresh = free.Where(n => !used.Contains(n.Split(' ')[0])).ToList();
         var from = fresh.Count > 0 ? fresh : free;
-        var name = from[RandomNumberGenerator.GetInt32(from.Count)];
+        var name = from[(draw ?? RandomNumberGenerator.GetInt32)(from.Count)];
         taken.Add(name);
         return name;
     }

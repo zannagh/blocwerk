@@ -15,11 +15,14 @@ namespace Blocwerk.Core.Tests.Public;
 /// <summary>Visits of a public wall for the guest content tests.</summary>
 internal static class GuestKit
 {
-    public static PublicGuestReader Reader(VisitorContentWorld w, ICurrentUserService? user = null) => new(
+    public static PublicGuestReader Reader(VisitorContentWorld w, ICurrentUserService? user = null, GuestVisit? visit = null) => new(
         new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, PublicWallsSwitch.On),
         w.Harness.RootContextFactory,
         user ?? VisitorContentWorld.Nobody(),
-        Substitute.For<IKioskContext>());
+        Substitute.For<IKioskContext>())
+    {
+        Visit = visit ?? new GuestVisit(),
+    };
 
     /// <summary>From when on comments of people who do not share are shown; the migration writes it in the app.</summary>
     public static async Task ShowCommentsFromAsync(VisitorContentWorld w, DateTimeOffset from, bool told = true)
