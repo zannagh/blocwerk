@@ -4,13 +4,16 @@ import { test, expect, signIn } from '../harness/fixtures.mjs';
 
 test.use({ phone: 'iPhone 13 Mini' });
 
-// The form is usable once its circuit answers: a menu that opens proves it.
-async function chooseHold(page, hold, role) {
+// The form is usable once its circuit answers: a menu that opens proves it. Until then the page may draw the form anew,
+// for a moment without any hold, so every try looks for the hold again. A menu that opened late is not tapped away.
+async function chooseHold(page, nearest, role) {
     const menu = page.locator('.classify-root');
     await expect(async () => {
-        await hold.click({ timeout: 2000 });
+        if (!await menu.isVisible()) {
+            await page.locator(`.photo-picker svg.hold-overlay [data-hold="${await nearest()}"]`).click({ timeout: 2000 });
+        }
         await expect(menu).toBeVisible({ timeout: 2000 });
-    }).toPass();
+    }).toPass({ timeout: 30000 });
     await menu.locator('.classify-text', { hasText: role }).click();
     await expect(menu).toHaveCount(0);
 }
@@ -33,7 +36,7 @@ test('a circuit of three graded laps is published, and shows its laps and its ra
         return all.reduce((best, e) => off(e) < off(best) ? e : best).getAttribute('data-hold');
     }, x);
     for (const [x, role] of [[30, 'Start'], [50, 'Middle'], [70, 'Top']]) {
-        await chooseHold(page, page.locator(`.photo-picker svg.hold-overlay [data-hold="${await nearest(x)}"]`), role);
+        await chooseHold(page, () => nearest(x), role);
     }
 
     await expect(publish).toHaveText('Publish (3 holds)');
