@@ -23,7 +23,7 @@ public partial class WallPhotoEditor
     // below, mirroring each button's own gate.
     private static readonly string[] AlwaysShortcutKeys =
     [
-        "a", "m", "s", "p", "e", "n", "d", "b", "t", "u", "k", "j", "c", "x",
+        "a", "m", "s", "p", "e", "n", "d", "b", "t", "u", "k", "j", "c", "x", "w",
         "l", "o", "r", "i",
         "f", "v",
         "1", "2", "3", "4", "5", "6", "7", "8", "9", "[", "]",

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Telemetry;
@@ -24,7 +25,7 @@ public partial class WallService
             if (hold == null)
             {
                 _logger.LogWarning("Hold {HoldId} not found for mark-modified by {UserId}", holdId, user.Id);
-                throw new InvalidOperationException("Hold not found");
+                throw new HoldGoneException(holdId);
             }
 
             await WallAdminGuard.EnsureWallEditorAsync(db, hold.WallId, user.Id, CancellationToken.None);
@@ -54,7 +55,7 @@ public partial class WallService
                 b.NeedsReview = true;
             }
 
-            await db.SaveChangesAsync();
+            await HoldRevision.SaveUnlessGoneAsync(db, holdId);
             BlocwerkMetrics.RecordHoldUpdated(hold.WallId, "modified");
             await _activityLogService.LogAsync(hold.WallId, null, ActivityType.HoldMarkedModified,
                 $"{affectedBoulders.Count} boulder(s) flagged for review");

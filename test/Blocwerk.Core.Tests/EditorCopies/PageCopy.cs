@@ -37,6 +37,9 @@ internal sealed class PageCopy : IAsyncDisposable
     /// <summary>The page as it is now.</summary>
     public LivePage Page { get; private set; } = new(string.Empty, []);
 
+    /// <summary>The keys the page claims from the browser now.</summary>
+    public IReadOnlyList<string> Keys => browser.Keys.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
     /// <summary>The rendered component.</summary>
     public object Component { get; private set; } = null!;
 

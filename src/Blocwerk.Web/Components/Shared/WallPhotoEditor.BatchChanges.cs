@@ -33,5 +33,11 @@ public partial class WallPhotoEditor
         /// then keeps every change pending, and the pre-deploy flush reports it as not saved. Wall hosts never set it.
         /// </summary>
         public bool Rejected { get; set; }
+
+        /// <summary>Set by a wall host: what was saved, what was gone and what stays to be saved. Null means all was saved.</summary>
+        internal HoldBatchOutcome? Outcome { get; set; }
+
+        /// <summary>The names of the named holds in the batch, the deleted ones too.</summary>
+        internal IReadOnlyDictionary<Guid, string> Names { get; init; } = new Dictionary<Guid, string>();
     }
 }
