@@ -13,9 +13,6 @@ namespace Blocwerk.Core.Services;
 /// <summary>Sessions a client keeps itself and saves as they stand, after every set.</summary>
 public partial class TrainingService
 {
-    /// <summary>The kind of the receipt a thrown away key leaves; swept with the other receipts after 30 days.</summary>
-    private const string ThrownAwayKind = "training-thrown-away";
-
     /// <inheritdoc/>
     public Task<HangboardSession?> SaveHangboardTotalsAsync(HangboardTotals totals) =>
         SaveTotalsAsync("Training.SaveHangboardTotals", totals);
@@ -29,9 +26,6 @@ public partial class TrainingService
 
     /// <inheritdoc/>
     public Task ThrowAwayPullupsAsync(Guid key) => ThrowAwayAsync<PullupSession>("Training.ThrowAwayPullups", key);
-
-    private static Task<bool> IsThrownAwayAsync(BlocwerkDbContext db, Guid userId, Guid key) =>
-        db.DeviceWriteReceipts.AnyAsync(r => r.UserId == userId && r.ClientRequestId == key && r.Kind == ThrownAwayKind);
 
     private static async Task<TSession?> OverwriteAsync<TSession>(BlocwerkDbContext db, Guid userId, TrainingTotals<TSession> totals)
         where TSession : class, ITrainingSession, new()
@@ -117,7 +111,7 @@ public partial class TrainingService
         totals = totals with { StartedAt = first, LastSetAt = last };
 
         await using var db = await _dbContextFactory.CreateDbContextAsync();
-        if (await IsThrownAwayAsync(db, userId, totals.Key))
+        if (await ThrownAwayTraining.IsMarkedAsync(db, userId, totals.Key))
         {
             return null;
         }
@@ -128,7 +122,7 @@ public partial class TrainingService
         await transaction.CommitAsync();
 
         // Thrown away while this was being saved: that looked for a session before this one was there to be found.
-        if (await IsThrownAwayAsync(db, userId, totals.Key))
+        if (await ThrownAwayTraining.IsMarkedAsync(db, userId, totals.Key))
         {
             await RemoveSessionAsync<TSession>(userId, session.Id);
             return null;
@@ -145,7 +139,7 @@ public partial class TrainingService
         var user = await _currentUserService.GetCurrentUserAsync();
         await using (var db = await _dbContextFactory.CreateDbContextAsync())
         {
-            db.DeviceWriteReceipts.Add(new DeviceWriteReceipt { UserId = user.Id, ClientRequestId = key, Kind = ThrownAwayKind, SubjectId = key });
+            await ThrownAwayTraining.MarkAsync(db, user.Id, [key]);
             try
             {
                 await db.SaveChangesAsync();
