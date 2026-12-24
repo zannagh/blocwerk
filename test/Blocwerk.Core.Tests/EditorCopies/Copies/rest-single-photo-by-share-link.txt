@@ -36,7 +36,7 @@ Show hold names
 <div class="bw-toolbar-row-inner">
 <div class="option-bar">
 <span class="option-hint">
-Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+Tap a hold to see its name.
 </span>
 </div>
 </div>

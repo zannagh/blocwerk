@@ -45,8 +45,6 @@ public partial class WallPhotoEditor
     /// </summary>
     [Parameter] public string? PhotoUrlOverride { get; set; }
 
-    /// <summary>Set for a guest of a public wall, who is offered no editing: the idle hint then names no tools.</summary>
-    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? Guest { get; set; }
     [Parameter] public EventCallback<Hold> OnHoldAdded { get; set; }
     [Parameter] public EventCallback<Hold> OnHoldUpdated { get; set; }
     [Parameter] public EventCallback<Guid> OnHoldDeleted { get; set; }

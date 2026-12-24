@@ -105,6 +105,22 @@ public sealed partial class GuestWallDemoTests
     }
 
     [Fact]
+    public async Task AWallWithoutBoulders_DoesNotAskAGuestToCreateOne()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.Boulders.ExecuteDeleteAsync();
+        }
+
+        var html = (await GuestPageRenderTests.RenderAsync<WallDetail>(w, VisitorContentWorld.Nobody(), GuestPageRenderTests.Route(w), query: "?style=all&view=boulders")).Html;
+
+        Assert.Contains("No boulders yet.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Create your first boulder", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Add holds to the wall first", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TwoWallsWithDifferentMemberCounts_DoNotTellHowManyThereAre()
     {
         using var small = await VisitorContentWorld.CreateAsync();

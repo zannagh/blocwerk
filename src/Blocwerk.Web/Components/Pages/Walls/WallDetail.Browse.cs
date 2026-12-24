@@ -49,6 +49,11 @@ public partial class WallDetail
     // The "+ New" button's rule, as the list head applies it.
     private bool ShowNewBoulderLink => _holds.Count > 0 && !_isGuest && (!_isAnonymous || _canCreateAnonymously);
 
+    /// <summary>What to do about an empty list, for those who can do it: nobody else is told to.</summary>
+    private string? FirstBoulderAdvice => ShowNewBoulderLink ? "Create your first boulder!"
+        : _holds.Count == 0 && _canEditHolds ? "Add holds to the wall first."
+        : null;
+
     private bool ShowBrowseCards => Browsing.Level != BoulderBrowseLevel.List;
 
     // A list level shows its list; the landing carries the whole list under its cards only on the desktop tier, and

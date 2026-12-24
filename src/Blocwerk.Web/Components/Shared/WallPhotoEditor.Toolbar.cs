@@ -151,6 +151,9 @@ public partial class WallPhotoEditor
 
     private bool BorderToolAvailable => CanEditShape && (BorderOnly || CanEdit);
 
+    /// <summary>Whether the toolbar shows a tool that changes the wall. The hints speak of editing only then, whoever is looking.</summary>
+    private bool AnyToolAvailable => HoldToolsAvailable || BorderToolAvailable;
+
     private bool BorderToggleAvailable => (CanEdit && !BorderOnly && !HoldsOnly) || (BorderOnly && CanEditShape);
 
     private string? ChangedBadge

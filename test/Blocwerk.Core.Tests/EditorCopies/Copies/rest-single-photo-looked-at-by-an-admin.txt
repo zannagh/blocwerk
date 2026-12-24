@@ -53,7 +53,7 @@ Show which holds a boulder uses
 <div class="bw-toolbar-row-inner">
 <div class="option-bar">
 <span class="option-hint">
-Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+Tap a hold to see its name.
 </span>
 </div>
 </div>
@@ -145,7 +145,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 24: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show which holds a boulder uses (U)" on:click>
 + 24: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show which holds a boulder uses (U)" on:click>
-- 48: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 48: Tap a hold to see its name.
 + 48:  Tap a hold to see which boulders use it. 
 + 49: <strong>
 + 50: 3
@@ -213,7 +213,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 54: 9
 + 49: This hold
 - 56:  free. 
-+ 51:  is not used by any boulder — safe to change or remove.
++ 51:  is not used by any boulder.
 - 92: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,120,120,0.15)" stroke="rgba(255,255,255,0.35)" stroke-width="0.2" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 87: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(120,120,120,0.15)" stroke="#ffffff" stroke-width="0.6" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 ## press "Show which holds a boulder uses (U)"
@@ -223,8 +223,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 48: <strong>
 - 49: This hold
 - 50: </strong>
-- 51:  is not used by any boulder — safe to change or remove.
-+ 48: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 51:  is not used by any boulder.
++ 48: Tap a hold to see its name.
 - 67: <circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(76,175,80,0.55)" stroke="#4CAF50" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 68: </circle>
 - 69: <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000001">

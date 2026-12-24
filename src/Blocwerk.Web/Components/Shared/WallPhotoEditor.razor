@@ -402,7 +402,7 @@
         }
         else
         {
-            <span class="option-hint">@(Guest is null ? "Pick a tool to edit the wall — or tap a hold to see its name." : "Tap a hold to see its name.")</span>
+            <span class="option-hint">@(AnyToolAvailable ? "Pick a tool to edit the wall — or tap a hold to see its name." : "Tap a hold to see its name.")</span>
         }
     </div>;
 
@@ -425,9 +425,13 @@
         {
             var picked = Holds.FirstOrDefault(h => h.Id == pickedId);
             var refs = UsageFor(pickedId);
-            @if (refs.Count == 0)
+            @if (refs.Count == 0 && HoldToolsAvailable)
             {
                 <span class="option-hint"><strong>@(picked?.Name ?? "This hold")</strong> is not used by any boulder — safe to change or remove.</span>
+            }
+            else if (refs.Count == 0)
+            {
+                <span class="option-hint"><strong>@(picked?.Name ?? "This hold")</strong> is not used by any boulder.</span>
             }
             else
             {
