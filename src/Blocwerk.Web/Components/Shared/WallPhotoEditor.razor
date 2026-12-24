@@ -320,7 +320,13 @@
     @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
     private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Highlights="Highlights" /> : null;
 
-    private RenderFragment? HighlightWalk => HasNewFace && ChangeReview ? @<WallHighlightWalk /> : null;
+    private RenderFragment? HighlightWalk => !HasNewFace || !(ChangeReview || UsageOffered) ? null :
+        @<WallHighlightWalk>
+            @if (usageHighlighted && !filledScreen && Holds.FirstOrDefault(h => h.Id == _selectedHoldId) is { } sel && ShownUsageOf(sel).Count > 0)
+            {
+                <div class="wall-walk-boulders"><HoldBoulderList WallId="WallId" Boulders="ShownUsageOf(sel)" /></div>
+            }
+        </WallHighlightWalk>;
 
     private RenderFragment? HighlightBar => !HasNewFace ? null :
         @<WallHighlightBar @ref="highlightBar" OnChosen="OnHighlightChosenAsync" Highlights="Highlights" Notes="HighlightNotes" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
@@ -364,7 +370,7 @@
                        Suggested="@(sel.HasProposedColor ? ColorName(sel) : null)" SuggestedColor="@GetCssColor(sel.Color)" OnKeep="() => ConfirmProposedColor(sel)"
                        OnMore="() => holdCardOpen = !holdCardOpen" OnName="name => RenameHold(sel, name)" />;
 
-    private RenderFragment? BouldersOf(Hold sel) => !HasNewFace || !ListsBoulders(sel) ? null :
+    private RenderFragment? BouldersOf(Hold sel) => !filledScreen || ShownUsageOf(sel).Count == 0 ? null :
         @<div class="option-group wall-hold-boulders"><label>Boulders:</label><HoldBoulderList WallId="WallId" Boulders="ShownUsageOf(sel)" /></div>;
 
     private RenderFragment KickboardWord => HasPhoneFace

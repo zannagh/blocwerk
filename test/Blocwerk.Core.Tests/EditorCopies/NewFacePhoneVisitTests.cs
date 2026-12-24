@@ -17,13 +17,8 @@ public sealed class NewFacePhoneVisitTests
     [InlineData("Layers and highlights", "wall-layers")]
     public async Task AMenuLeftOpen_IsClosedAtTheNextVisit(string button, string menu)
     {
-        await using var copy = await PageCopy.OpenAsync<WallPhotoEditor>(
-            c => Wall(c, editing: true),
-            services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
-                .Build())),
-            phone: true);
-        await copy.FireAsync($"open {button}", "click", p => p.Find("click", e => e.Tag == "button" && e["aria-label"] == button), new MouseEventArgs());
+        await using var copy = await OpenAsync(editing: true);
+        await TapAsync(copy, button);
         Assert.Contains(copy.Page.Elements, e => e["class"] == menu);
 
         await copy.GiveAsync("leave", Wall(copy, editing: false));
@@ -32,6 +27,46 @@ public sealed class NewFacePhoneVisitTests
         Assert.Contains(copy.Page.Elements, e => e["class"] == "wall-top");
         Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == menu);
     }
+
+    [Theory]
+    [InlineData("More", "wall-sheet")]
+    [InlineData("Layers and highlights", "wall-layers")]
+    public async Task AMenuOpenedRightAway_StaysOpen(string button, string menu)
+    {
+        await using var copy = await OpenAsync(editing: false);
+        var tapped = false;
+        copy.WhilePhoneIsAsked(async () =>
+        {
+            await TapAsync(copy, button);
+            tapped = true;
+        });
+
+        await copy.GiveAsync("edit", Wall(copy, editing: true));
+
+        Assert.True(tapped);
+        Assert.Contains(copy.Page.Elements, e => e["class"] == menu);
+    }
+
+    [Fact]
+    public async Task AToolPickedRightAway_StaysPicked()
+    {
+        await using var copy = await OpenAsync(editing: false);
+        copy.WhilePhoneIsAsked(() => copy.FireAsync("pick Shape", "click", p => p.Find("click", e => e["data-group"] == "Shape"), new MouseEventArgs()));
+
+        await copy.GiveAsync("edit", Wall(copy, editing: true));
+
+        Assert.Equal("true", Assert.Single(copy.Page.Elements, e => e["data-group"] == "Shape")["aria-pressed"]);
+    }
+
+    private static Task<PageCopy> OpenAsync(bool editing) => PageCopy.OpenAsync<WallPhotoEditor>(
+        c => Wall(c, editing),
+        services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
+            .Build())),
+        phone: true);
+
+    private static Task TapAsync(PageCopy copy, string button) =>
+        copy.FireAsync($"open {button}", "click", p => p.Find("click", e => e.Tag == "button" && e["aria-label"] == button), new MouseEventArgs());
 
     private static Dictionary<string, object?> Wall(PageCopy copy, bool editing)
     {

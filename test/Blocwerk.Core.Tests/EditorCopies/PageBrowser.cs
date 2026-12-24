@@ -21,6 +21,9 @@ internal sealed class PageBrowser : IJSRuntime, IJSObjectReference
     /// <summary>Whether the screen is as narrow as a phone's, as wall-phone.js would say.</summary>
     public bool IsPhone { get; init; }
 
+    /// <summary>What happens while the page waits for the answer whether it is a phone. Once.</summary>
+    public Func<Task>? WhilePhoneIsAsked { get; set; }
+
     /// <summary>The keys the page claims, as it last said.</summary>
     public string Keys { get; private set; } = string.Empty;
 
@@ -65,7 +68,7 @@ internal sealed class PageBrowser : IJSRuntime, IJSObjectReference
             case "import":
                 return new((TValue)(object)this);
             case "bwWallPhone.open":
-                return new((TValue)(object)IsPhone);
+                return PhoneAsync<TValue>();
             case "confirm":
                 return new((TValue)(object)true);
             case "bwKeys.register" or "bwKeys.setKeys":
@@ -82,6 +85,17 @@ internal sealed class PageBrowser : IJSRuntime, IJSObjectReference
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private async ValueTask<TValue> PhoneAsync<TValue>()
+    {
+        if (WhilePhoneIsAsked is { } meanwhile)
+        {
+            WhilePhoneIsAsked = null;
+            await meanwhile();
+        }
+
+        return (TValue)(object)IsPhone;
+    }
 
     private static double Photo(object? pixels) => Convert.ToDouble(pixels, CultureInfo.InvariantCulture) / PhotoPixels;
 }

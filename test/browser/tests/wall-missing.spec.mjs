@@ -42,7 +42,8 @@ test('a suggested colour is kept with one press, and the walk goes on', async ({
     await expect(walk(page)).toContainText(`1 of ${count}`);
     await expect(walk(page)).toContainText(/Suggested: \w+/);
     await expect(card(page).getByRole('button', { name: 'Keep' })).toBeVisible();
-    expect(await wrongPlaces(page)).toEqual([]);
+    // The walk is above the grown card one frame later.
+    await expect.poll(() => wrongPlaces(page)).toEqual([]);
     await card(page).getByRole('button', { name: 'Keep' }).click();
     await expect.poll(async () => (await kinds(page)).sc.length).toBe(count - 1);
     await expect(page.locator('.wall-top-save')).toHaveText('Save 1');

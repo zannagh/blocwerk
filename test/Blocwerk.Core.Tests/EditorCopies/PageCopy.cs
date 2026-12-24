@@ -115,6 +115,13 @@ internal sealed class PageCopy : IAsyncDisposable
         await WriteAsync(step);
     }
 
+    /// <summary>Does <paramref name="what"/> the next time the page waits for the browser to say whether it is a phone.</summary>
+    public void WhilePhoneIsAsked(Func<Task> what) => browser.WhilePhoneIsAsked = async () =>
+    {
+        await WriteAsync("asks for the phone");
+        await what();
+    };
+
     /// <summary>Leaves the page: writes down what it still calls while it closes, such as taking back what it registered.</summary>
     public async Task CloseAsync()
     {

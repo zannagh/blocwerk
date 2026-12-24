@@ -23,7 +23,11 @@ export async function openPhoneEditor(page, world, size) {
 export const tool = (page, group) => page.locator(`.wall-tool[data-group="${group}"]`);
 export const sheet = page => page.locator('.wall-sheet');
 export const layersButton = page => page.locator('.wall-float[aria-label="Layers and highlights"]');
-export const closeMenu = page => page.locator('.wall-sheet, .wall-layers').getByRole('button', { name: 'Close' }).click();
+export async function closeMenu(page) {
+    const menu = page.locator('.wall-sheet, .wall-layers');
+    await menu.getByRole('button', { name: 'Close' }).click();
+    await expect(menu).toHaveCount(0);
+}
 
 /** The relatives of a tool: a tap on it picks it, one more opens them. */
 export async function openGroup(page, group) {

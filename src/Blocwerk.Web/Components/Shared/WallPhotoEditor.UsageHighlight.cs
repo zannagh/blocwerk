@@ -30,9 +30,6 @@ public partial class WallPhotoEditor
     private List<HoldUsageRef> ShownUsageOf(Hold hold) =>
         shownUsage is not null && shownUsage.TryGetValue(hold.Id, out var boulders) ? boulders : [];
 
-    /// <summary>Whether the options name the picked hold's boulders: on a phone under More, elsewhere with the highlight.</summary>
-    private bool ListsBoulders(Hold hold) => (filledScreen || usageHighlighted) && ShownUsageOf(hold).Count > 0;
-
     /// <summary>Another highlight is on.</summary>
     private async Task ShownUsageForHighlightAsync()
     {
