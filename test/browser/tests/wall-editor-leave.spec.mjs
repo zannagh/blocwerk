@@ -116,6 +116,29 @@ test('a link followed in spite of it goes there, and back leads to the wall in o
     await expect(page).toHaveURL(/\/walls\/?$/);
 });
 
+test('a link followed right after the changes were discarded stays where it leads', async ({ page, world }) => {
+    const wall = world.walls.alpha;
+    await openEditor(page, world.users.alice, wall);
+    await change(page);
+    // In the page, so that nothing lies between the two. afterEach asks whether the editor's session has ended.
+    await page.evaluate(() => new Promise(done => {
+        new MutationObserver((_, seen) => {
+            if (!document.querySelector('.batch-save')) {
+                seen.disconnect();
+                const link = document.createElement('a');
+                link.href = '/activity';
+                document.body.append(link);
+                setTimeout(() => { link.click(); link.remove(); done(); }, 0);
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+        document.querySelector('.batch-discard').click();
+    }));
+    await expect(page).toHaveURL(/\/activity/);
+    await page.waitForTimeout(700);
+    await expect(page).toHaveURL(/\/activity/);
+    await expect(toolbar(page)).toHaveCount(0);
+});
+
 test('the cross leaves once the changes are discarded in the question', async ({ page, world }) => {
     await openEditor(page, world.users.alice, world.walls.alpha);
     await change(page);
