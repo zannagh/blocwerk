@@ -19,12 +19,18 @@ let asking = false;
 /** The path the second entry stands for, or null when there is none. */
 let entry = null;
 let stepped = null;
+/** Ends the wait for an answer that cannot come any more. */
+let giveUp = null;
 let queue = Promise.resolve();
 
 const pushEntry = () => {
-    history.pushState(history.state, '', location.href);
+    // The mark: after a reload the script starts anew, and this entry is still there.
+    history.pushState({ ...history.state, bwUnsaved: true }, '', location.href);
     entry = location.pathname;
 };
+
+/** The session with the server is over, and the changes with it. */
+const isOver = () => !!window.blocwerkCircuitFailed?.() || window.blocwerkConnection?.status() === 'rejected';
 
 /** Takes the second entry away again, unless the page is another one by now. */
 async function dropEntry() {
@@ -42,22 +48,19 @@ async function dropEntry() {
 
 /** Whether the page may be left. Without a connection the page cannot show its question, so the browser does. */
 async function mayLeave() {
-    if (window.blocwerkCircuitFailed?.() || window.blocwerkConnection?.status() === 'rejected') {
-        return true;        // the changes are gone already
-    }
-
     if (window.blocwerkConnection && !window.blocwerkConnection.isUp()) {
         return window.confirm(QUESTION);
     }
 
     asking = true;
-    try {
-        return await page.invokeMethodAsync('AskToLeave');
-    } catch {
-        return window.confirm(QUESTION);
-    } finally {
-        asking = false;
+    const over = new Promise(done => { giveUp = () => done('over'); });
+    const answer = await Promise.race([page.invokeMethodAsync('AskToLeave').catch(() => 'failed'), over]);
+    if (answer === 'over') {
+        return false;       // forget() has cleared the rest
     }
+
+    asking = false;
+    return answer === 'failed' ? window.confirm(QUESTION) : answer;
 }
 
 async function onClick(e) {
@@ -74,7 +77,7 @@ async function onClick(e) {
 
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (!asking && await mayLeave()) {
+    if (isOver() || (!asking && await mayLeave())) {
         await letGo();
         if (link.isConnected) {
             link.click();
@@ -102,7 +105,11 @@ async function onPopState(e) {
     }
 
     pushEntry();
-    if (!asking && await mayLeave()) {
+    if (history.length <= 2) {
+        return;             // the first page of its tab: there is none to go back to, and nothing is lost
+    }
+
+    if (isOver() || (!asking && await mayLeave())) {
         on = false;
         guard(false);
         entry = null;
@@ -119,11 +126,26 @@ export function hold(helper) {
     window.addEventListener('popstate', onPopState, true);
     queue = queue.then(() => {
         if (on && entry === null) {
-            pushEntry();
+            if (history.state?.bwUnsaved) {
+                entry = location.pathname;
+            } else {
+                pushEntry();
+            }
         }
     });
     return queue;
 }
+
+/** The session is another one from now on: its editor is closed, and an open question is gone with the old one. */
+function forget() {
+    giveUp?.();
+    giveUp = null;
+    asking = false;
+    page = null;
+    return letGo();
+}
+
+window.addEventListener('bw-circuit-closed', forget);
 
 /** Nothing can be lost any more, or it was agreed to. */
 export function letGo() {

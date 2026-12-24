@@ -314,6 +314,7 @@
             // the circuit first starts.
             circuitHandlers: [{
                 onCircuitClosed: function () {
+                    window.dispatchEvent(new Event('bw-circuit-closed'));       // leave-guard.js
                     if (window.bwScrollKeeper) {
                         window.bwScrollKeeper.keep();
                     }
