@@ -86,6 +86,7 @@ jobs:
         tests/harness-
         tests/health-card
         tests/hold-tap
+        tests/install-hint
         tests/kiosk-
         tests/laps
         tests/ledger-upgrade
