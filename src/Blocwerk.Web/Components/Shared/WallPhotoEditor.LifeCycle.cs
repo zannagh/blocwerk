@@ -196,9 +196,13 @@ public partial class WallPhotoEditor
             SetMode(HoldTouchupTool.Border);
         }
 
-        if (!HasNewFace && usageHighlighted)
+        if (!HasNewFace)
         {
-            (usageHighlighted, shownUsage) = (false, null);      // the next visit begins without a highlight
+            (usageHighlighted, shownUsage, shownUsageAsked) = (false, null, false);      // the next visit begins without a highlight
+        }
+        else if (_showUsage)
+        {
+            SetMode(_modeBeforeUsage);      // today's usage view was on while the wall was only looked at; here it has no button
         }
 
         ApplyInitialShapeEdit();
@@ -209,6 +213,7 @@ public partial class WallPhotoEditor
         if (ResetToken != _lastResetToken)
         {
             _lastResetToken = ResetToken;
+            ForgetShownUsage();
             _addedHolds.Clear();
             _updatedHoldIds.Clear();
             circleResetIds.Clear();

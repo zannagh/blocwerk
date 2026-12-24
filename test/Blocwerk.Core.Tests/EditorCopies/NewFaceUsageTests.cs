@@ -64,6 +64,7 @@ public sealed class NewFaceUsageTests
 
         await copy.PressAsync("Edit hold shape");
         Assert.Equal(EditorWall.Circle, Assert.Single(Kinds(copy)["u2"]));      // a tool in the hand changes nothing
+        Assert.Equal(1, asked);
 
         await copy.ScriptAsync("usage off", nameof(WallHighlightBar.Choose), new object?[] { null });
         Assert.Empty(Named(copy));
@@ -84,6 +85,38 @@ public sealed class NewFaceUsageTests
         Assert.Null(Pending(copy));
     }
 
+    [Fact]
+    public async Task ASave_ReadsTheBouldersAgain()
+    {
+        await using var copy = await OpenAsync();
+        await copy.ScriptAsync("usage on", nameof(WallHighlightBar.Choose), WallUsageHighlight.Key);
+        await copy.PressAsync("Select / Move");
+        await copy.TapAsync(EditorWall.Circle);
+        await copy.PressAsync("Foot");
+        Assert.Equal(1, asked);
+
+        await copy.PressAsync("Save Changes");
+
+        Assert.Equal(2, asked);
+        Assert.Equal(EditorWall.Circle, Assert.Single(Kinds(copy)["u2"]));
+    }
+
+    [Fact]
+    public async Task TodaysUsageView_IsLetGoWhenTheNewFaceBegins()
+    {
+        await using var copy = await OpenAsync(editing: false);
+        await copy.PressAsync("Show which holds a boulder uses");
+        await copy.GiveAsync("edit", Given(copy, editing: true));
+
+        await copy.PressAsync("Select / Move");
+        await copy.GiveAsync("look", Given(copy, editing: false));
+        await copy.PressAsync("Show which holds a boulder uses");
+        await copy.GiveAsync("edit again", Given(copy, editing: true));
+        await copy.TapAsync(EditorWall.Circle);
+
+        Assert.NotNull(copy.Page.Button("Foot"));      // the picked hold's options
+    }
+
     private static HoldUsageRef Boulder(int i) => new(EditorWall.Id(0xB1 + i), $"Boulder {i}", "6B", HoldType.Normal, default, false, false);
 
     private static LiveElement Layer(PageCopy copy) => Assert.Single(copy.Page.Elements, e => e["class"] == "wall-dark");
@@ -96,20 +129,23 @@ public sealed class NewFaceUsageTests
         .Parse(Assert.Single(copy.Page.Elements, e => e["class"] == "wall-highlight")["data-highlights"]).RootElement.EnumerateArray()
         .Single(h => h.GetProperty("key").GetString() == WallUsageHighlight.Key).GetProperty("pending").GetString();
 
-    private Task<PageCopy> OpenAsync() => PageCopy.OpenAsync<WallPhotoEditor>(
-        copy =>
+    private Dictionary<string, object?> Given(PageCopy copy, bool editing)
+    {
+        var given = EditorPlaces.Panel(copy, EditorWall.Panel, EditorWall.Holds());
+        given[nameof(WallPhotoEditor.CanEdit)] = editing;
+        given[nameof(WallPhotoEditor.ShowKeptHolds)] = false;
+        given[nameof(WallPhotoEditor.OnRequestHoldUsage)] = (Func<Task<Dictionary<Guid, List<HoldUsageRef>>>>)(() =>
         {
-            var given = EditorPlaces.Panel(copy, EditorWall.Panel, EditorWall.Holds());
-            given[nameof(WallPhotoEditor.ShowKeptHolds)] = false;
-            given[nameof(WallPhotoEditor.OnRequestHoldUsage)] = (Func<Task<Dictionary<Guid, List<HoldUsageRef>>>>)(() =>
-            {
-                asked++;
-                return fails
-                    ? throw new InvalidOperationException("no database")
-                    : Task.FromResult(new Dictionary<Guid, List<HoldUsageRef>> { [EditorWall.Circle] = [Boulder(0), Boulder(1)], [EditorWall.Kept] = [Boulder(0)] });
-            });
-            return given;
-        },
+            asked++;
+            return fails
+                ? throw new InvalidOperationException("no database")
+                : Task.FromResult(new Dictionary<Guid, List<HoldUsageRef>> { [EditorWall.Circle] = [Boulder(0), Boulder(1)], [EditorWall.Kept] = [Boulder(0)] });
+        });
+        return given;
+    }
+
+    private Task<PageCopy> OpenAsync(bool editing = true) => PageCopy.OpenAsync<WallPhotoEditor>(
+        copy => Given(copy, editing),
         services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
             .Build())));

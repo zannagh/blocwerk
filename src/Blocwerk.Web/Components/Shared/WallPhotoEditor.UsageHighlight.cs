@@ -56,7 +56,8 @@ public partial class WallPhotoEditor
         (shownUsageAsked, shownUsageFailed) = (true, false);
         try
         {
-            shownUsage = await OnRequestHoldUsage();
+            var read = await OnRequestHoldUsage();
+            shownUsage = usageHighlighted || filledScreen ? read : null;      // turned off meanwhile: nobody shows it
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

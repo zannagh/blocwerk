@@ -121,6 +121,7 @@ jobs:
         tests/wall-highlight
         tests/wall-phone-
         tests/wall-shape-
+        tests/wall-usage
         tests/wall-walk-card
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
