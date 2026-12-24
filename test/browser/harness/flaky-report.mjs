@@ -5,7 +5,8 @@
  * reloaded it) in a `::notice::`: those tests pass at once, so only the count shows when it gets more frequent. A page
  * reloaded by its own guard ('[guard reload]' lines) is counted the same way, but without a sign of a crash of WebKit it
  * is a `::warning::`: that may be the app's fault. A '[member lost]' line (kiosk.mjs: the crash took the member a tablet
- * acted as, and the setup acted as them once more) is a `::notice::` too.
+ * acted as, and the setup acted as them once more) is a `::notice::` too, and so is a '[page lost]' line (the same file: the
+ * crash failed the opening of a page on the tablet, which was opened once more).
  * Exits 0 either way: a flaky test is a warning, not a failure.
  * Usage: node harness/flaky-report.mjs <results.json>
  */
@@ -22,14 +23,16 @@ const lost = [];
 const guardAfterCrash = [];
 const guardWithoutSign = [];
 const memberLost = [];
-// These specs lose their worker or their member on purpose.
-const LOSE_ON_PURPOSE = ['harness-worker-lost.spec.mjs', 'harness-member-lost.spec.mjs'];
+const pageLost = [];
+// These specs lose their worker, their member or their page on purpose.
+const LOSE_ON_PURPOSE = ['harness-worker-lost.spec.mjs', 'harness-member-lost.spec.mjs', 'harness-page-lost.spec.mjs'];
 
 const MARKERS = [
     ['[worker lost]', lost],
     ['[guard reload] after a crash', guardAfterCrash],
     ['[guard reload] no crash sign', guardWithoutSign],
-    ['[member lost]', memberLost]
+    ['[member lost]', memberLost],
+    ['[page lost]', pageLost]
 ];
 
 const summary = list => `${list.reduce((sum, l) => sum + l.times, 0)} time(s) in ${list.length} test(s): ${list.map(l => l.at).join(', ')}`;
@@ -73,6 +76,9 @@ if (guardAfterCrash.length > 0) {
 }
 if (memberLost.length > 0) {
     console.log(`::notice title=Member on a tablet lost in a crash of WebKit::${summary(memberLost)}`);
+}
+if (pageLost.length > 0) {
+    console.log(`::notice title=Page on a tablet lost in a crash of WebKit::${summary(pageLost)}`);
 }
 if (guardWithoutSign.length > 0) {
     console.log(`::warning title=Page reloaded by its guard WITHOUT a sign of a crash::${summary(guardWithoutSign)}`);

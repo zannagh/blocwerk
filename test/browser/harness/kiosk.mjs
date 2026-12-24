@@ -1,6 +1,6 @@
 // The kiosk steps the browser tests share: registering the context as the seeded wall's tablet, and acting as a member.
 import { expect, test } from './fixtures.mjs';
-import { crashSeen } from './worker.mjs';
+import { crashSeen, isCrash } from './worker.mjs';
 
 export async function registerKiosk(page, token) {
     await page.goto('/oauth-select');
@@ -8,6 +8,23 @@ export async function registerKiosk(page, token) {
     await page.getByLabel('Kiosk key').fill(token);
     await page.getByRole('button', { name: 'Register kiosk' }).click();
     await page.waitForURL(/\/walls\/[0-9a-f-]{36}/);
+}
+
+/**
+ * Opens a page on the resting tablet. When WebKit's networking process crashes right then, the navigation itself fails with
+ * its internal error. The tablet's own cookie is a lasting one and survives, so the page is opened once more, only in WebKit
+ * and only after that error; the log says so (flaky-report.mjs counts it).
+ */
+export async function openOnTablet(page, url) {
+    try {
+        await page.goto(url);
+    } catch (e) {
+        if (test.info().project.name !== 'webkit' || !isCrash(e)) {
+            throw e;
+        }
+        console.log(`[page lost] a crash of WebKit, opening the page once more: ${url}`);
+        await page.goto(url);
+    }
 }
 
 // The act-as form POST, with the antiforgery token of the member's own kiosk page (a member without a PIN gets a

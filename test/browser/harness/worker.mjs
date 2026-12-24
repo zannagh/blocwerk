@@ -34,6 +34,9 @@ export function watchForCrash(page) {
     });
 }
 
+/** Whether a navigation failed by WebKit's crash itself, not by an answer of the app's. */
+export const isCrash = error => CRASH_SIGN.test(error.message);
+
 /** Whether the page has shown a sure sign of a crash of WebKit so far; a new try of a test has a new page. */
 export const crashSeen = page => seen.get(page)?.crashed === true;
 
