@@ -1,5 +1,6 @@
 // An iPhone's Safari tab that holds saved walls: no banner says that Safari may clear them. The walls list still offers to
-// install the app and says how, also to somebody who closed the banner of earlier versions.
+// install the app and says how, also to somebody who closed the banner of earlier versions. So does the profile's
+// "Offline storage".
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { installWorker } from '../harness/worker.mjs';
 
@@ -45,4 +46,14 @@ test('the walls list still says how to install the app, also after the old banne
     await clickUntil(offer.getByRole('button', { name: 'Install', exact: true }),
         () => expect(offer).toContainText('tap Share, then "Add to Home Screen"', { timeout: 1500 }));
     await expect.poll(() => page.evaluate(key => localStorage.getItem(key), old), { message: 'the old answer is cleared' }).toBeNull();
+});
+
+test('the profile offers the app for offline use, and says nothing of Safari clearing walls', async ({ page, world }) => {
+    await openWithSavedWalls(page, world);
+    await page.goto('/profile?tab=account');
+    const card = page.locator('#offline-storage');
+    await expect(card.locator('.offline-storage-nudge'))
+        .toHaveText('Install Blocwerk as an app for the best offline use. In Safari: tap Share, then "Add to Home Screen".');
+    await expect(card).toContainText("Storage isn't persistent in a Safari tab.");
+    await expect(card).not.toContainText('Safari may clear');
 });
