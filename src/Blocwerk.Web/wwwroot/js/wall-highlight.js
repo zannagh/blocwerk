@@ -1,17 +1,16 @@
 /*
- * The highlight "Changes" of the new wall editor (WallHighlightBar.razor, WallHighlightWalk.razor): its chips, its entry in
- * the Layers panel, and the walk through the highlighted holds.
+ * The highlights of the new wall editor (WallHighlightBar.razor, WallHighlightWalk.razor): their entries in the Layers
+ * panel, the chips of the one that is on, and the walk through its holds. Which there are, with their chips and words,
+ * stands in the bar's data-highlights.
  *
- * What is highlighted is known only here: it is written to the dark layer's data-highlight and never sent. Which hold is of
- * which kind comes from the dark layer's data-kinds, and is read again whenever the server changes it. Only a step of the
+ * What is highlighted is known only here: it is written to the dark layer's data-highlight and never sent. Which holds a
+ * chip has comes from the dark layer's data-kinds, and is read again whenever the server changes it. Only a step of the
  * walk is told to the server, which selects the hold.
  */
 window.bwWallHighlight = (function () {
     'use strict';
 
     const bars = new WeakMap();
-    const SAYS = { new: 'New since the last update', moved: 'Moved', changed: 'Marked as changed', lost: 'Not found by the last update' };
-    const NAMES = { new: 'new', moved: 'moved', changed: 'changed', lost: 'not found' };
     /** The walk goes along rows of this height, there and back, in the overlay's 0..100 units. */
     const ROW = 11;
     /** Where the chips, the card and the options lie on the photo, as in wall-editor-phone.css. */
@@ -21,19 +20,23 @@ window.bwWallHighlight = (function () {
     const canvasOf = bar => bar.stage.querySelector('.wall-dark');
     const holdOf = (bar, id) => bar.stage.querySelector('svg.hold-overlay [data-hold="' + id + '"]');
 
-    /** The kinds that are bright now, and their holds. */
+    /** The highlight that is on, as the server describes it. Another photo may not offer it. */
+    const chosen = bar => bar.on ? JSON.parse(bar.root.dataset.highlights || '[]').find(h => h.key === bar.on) : undefined;
+
+    /** The chips that are bright now, and their holds. */
     function shown(bar) {
         const canvas = canvasOf(bar);
         const all = canvas ? JSON.parse(canvas.getAttribute('data-kinds') || '{}') : {};
-        const kinds = Object.keys(all).filter(kind => all[kind].length > 0);
+        const highlight = chosen(bar);
+        const kinds = (highlight ? highlight.chips : []).map(chip => chip.key).filter(kind => (all[kind] || []).length > 0);
         if (bar.only && !kinds.includes(bar.only)) {
             bar.only = null;                    // its last hold is settled
         }
 
-        const lit = !bar.on || bar.root.dataset.paused ? [] : bar.only ? [bar.only] : kinds;
+        const lit = bar.root.dataset.paused ? [] : bar.only ? [bar.only] : kinds;
         const kindOf = new Map();
         lit.forEach(kind => all[kind].forEach(id => kindOf.set(id, kind)));
-        return { lit: lit, kindOf: kindOf };
+        return { highlight: highlight, lit: lit, kindOf: kindOf };
     }
 
     function show(bar) {
@@ -46,11 +49,17 @@ window.bwWallHighlight = (function () {
             }
         }
 
-        const on = bar.on && !bar.root.dataset.paused;
-        bar.root.querySelector('.wall-chips').hidden = !on;
-        bar.root.querySelectorAll('[data-only]').forEach(chip =>
-            chip.setAttribute('aria-pressed', String(chip.dataset.only === bar.only)));
-        bar.root.querySelectorAll('input[type=radio]').forEach(radio => { radio.checked = (radio.value !== '') === bar.on; });
+        const on = !!now.highlight && !bar.root.dataset.paused, chips = bar.root.querySelector('.wall-chips');
+        chips.hidden = !on;
+        if (on) {
+            chips.setAttribute('aria-label', now.highlight.name);
+        }
+
+        chips.querySelectorAll('[data-only]').forEach(chip => {
+            chip.hidden = on && !now.highlight.chips.some(c => c.key === chip.dataset.only);
+            chip.setAttribute('aria-pressed', String(chip.dataset.only === bar.only));
+        });
+        bar.root.querySelectorAll('input[type=radio]').forEach(radio => { radio.checked = radio.value === (now.highlight ? now.highlight.key : ''); });
         const walk = bar.stage.querySelector('.wall-walk');
         if (walk) {
             walk.hidden = !on;
@@ -85,9 +94,10 @@ window.bwWallHighlight = (function () {
     /** The two lines between previous and next. */
     function tell(bar, walk, now) {
         const count = now.kindOf.size, kind = now.kindOf.get(bar.current);
-        const what = bar.only ? NAMES[bar.only] : 'changed';
+        const chip = key => now.highlight.chips.find(c => c.key === key);
+        const what = !now.highlight ? '' : bar.only ? chip(bar.only).word : now.highlight.word;
         const first = kind ? (bar.at + 1) + ' of ' + count : count + (count === 1 ? ' hold ' : ' holds ') + what;
-        const second = kind ? JSON.parse(bar.root.dataset.notes || '{}')[bar.current] || SAYS[kind]
+        const second = kind ? JSON.parse(bar.root.dataset.notes || '{}')[bar.current] || chip(kind).says
             : count ? 'Go through them one by one' : 'Nothing is left to look at';
         const [b, span] = [walk.querySelector('b'), walk.querySelector('span')];
         if (b.textContent !== first || span.textContent !== second) {
@@ -141,9 +151,9 @@ window.bwWallHighlight = (function () {
         if (button && button.dataset.step) {
             step(bar, Number(button.dataset.step));
         } else if (button && button.dataset.only) {
-            choose(bar, true, bar.only === button.dataset.only ? null : button.dataset.only);
+            choose(bar, bar.on, bar.only === button.dataset.only ? null : button.dataset.only);
         } else if (button) {
-            choose(bar, false, null);
+            choose(bar, null, null);
         } else if (bar.on) {
             // A tap on a highlighted hold: the walk goes on from there.
             const id = e.target.closest('svg.hold-overlay [data-hold]')?.dataset.hold;
@@ -161,7 +171,7 @@ window.bwWallHighlight = (function () {
             return;
         }
 
-        const bar = { root: root, stage: stage, server: server, on: false, only: null, at: -1, current: null, stepped: false, subject: root.dataset.subject };
+        const bar = { root: root, stage: stage, server: server, on: null, only: null, at: -1, current: null, stepped: false, subject: root.dataset.subject };
         bars.set(root, bar);
         // On the stage, in the capture phase: a hold's own click handler may end the event.
         const click = e => root.isConnected ? onClick(bar, e) : stage.removeEventListener('click', click, true);
@@ -170,7 +180,7 @@ window.bwWallHighlight = (function () {
         stage.addEventListener('pointerdown', () => { bar.stepped = false; }, true);
         root.addEventListener('change', e => {
             if (e.target.type === 'radio') {
-                choose(bar, e.target.value !== '', null);
+                choose(bar, e.target.value || null, null);
             }
         });
         new MutationObserver(() => {
@@ -179,7 +189,7 @@ window.bwWallHighlight = (function () {
             }
 
             show(bar);
-        }).observe(root, { childList: true, attributes: true, attributeFilter: ['data-paused', 'data-subject', 'data-notes'] });
+        }).observe(root, { childList: true, attributes: true, attributeFilter: ['data-paused', 'data-subject', 'data-highlights', 'data-notes'] });
         const canvas = canvasOf(bar);
         if (canvas) {
             new MutationObserver(() => show(bar)).observe(canvas, { attributes: true, attributeFilter: ['data-kinds'] });

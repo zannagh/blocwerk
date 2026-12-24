@@ -35,7 +35,7 @@
    themes, because the photo is. */
 .wall-highlight { position: relative; z-index: 4; display: flex; flex-direction: column; gap: 6px; }
 .wall-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
-.wall-chips[hidden], .wall-walk[hidden] { display: none; }
+.wall-chips[hidden], .wall-chip[hidden], .wall-walk[hidden] { display: none; }
 .wall-chip {
     display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px 0 9px; border-radius: 20px;
     border: 1.5px solid rgba(255, 255, 255, 0.28); background: rgba(18, 18, 30, 0.9); color: #fff;
@@ -47,10 +47,6 @@
 .wall-chip-sign svg { width: 13px; height: 13px; }
 .wall-chip-stop { padding: 0; width: 44px; justify-content: center; }
 .wall-chip-stop svg { width: 18px; height: 18px; }
-[data-only="new"] .wall-chip-sign { background: #4be394; }
-[data-only="moved"] .wall-chip-sign { background: #7cbcff; }
-[data-only="changed"] .wall-chip-sign { background: #ffc94d; }
-[data-only="lost"] .wall-chip-sign { background: #fff; }
 
 .wall-walk {
     position: relative; z-index: 3; display: flex; align-items: center; gap: 4px; margin: 8px auto 0; padding: 6px; width: min(470px, 100%);
