@@ -33,7 +33,8 @@ jobs:
     # Each engine is split by test file (Playwright --shard); every job starts its own app, Postgres and seeded world.
     # A PR runs everything in Chromium, and in WebKit the specs where Safari really differs (WEBKIT_ON_PRS below): the
     # service worker, the offline client and its stores, the kiosk, logging laps, adding in a gym, signing in and out, what a
-    # tap does while a page goes live, a tap on a hold, and the tests of the harness itself. Any other run takes both engines in full.
+    # tap does while a page goes live, a tap on a hold, the magnifier and what is
+    # drawn on a zoomed photo, and the tests of the harness itself. Any other run takes both engines in full.
     strategy:
       fail-fast: false
       matrix:
@@ -88,6 +89,8 @@ jobs:
         tests/kiosk-
         tests/laps
         tests/ledger-upgrade
+        tests/lens-above
+        tests/lens-landscape
         tests/linked-accounts
         tests/logout
         tests/mine-store
@@ -100,6 +103,7 @@ jobs:
         tests/pullup-
         tests/scan-goes-live
         tests/scan-review-model
+        tests/scan-zoom-overlay
         tests/second-factor
         tests/settings-card
         tests/sign-in-ways
@@ -109,6 +113,7 @@ jobs:
         tests/taps-while-
         tests/update-ready
         tests/update-review-cards
+        tests/wall-dark-layer
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
     services:
