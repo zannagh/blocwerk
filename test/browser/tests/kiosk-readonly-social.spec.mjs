@@ -4,7 +4,7 @@
 // an empty avatar circle. The wall-wide activity card stays members-only. New comments and activity reach it live.
 // Acting as a member, the tablet shows names. Seeded by seed/SeedSocial.cs, on the social wall and its own kiosk key.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
-import { registerKiosk, actAsAt } from '../harness/kiosk.mjs';
+import { openOnTablet, registerKiosk, actAsAt } from '../harness/kiosk.mjs';
 
 const PLACEHOLDER = 'A member';
 
@@ -52,7 +52,7 @@ const commentRow = (page, text) => page.locator('.comments-section .comment-row'
 
 test('the resting kiosk gets no wall-wide activity card', async ({ page, world }) => {
     await registerKiosk(page, world.social.kioskToken);
-    await page.goto(`/walls/${world.social.wallId}`);
+    await openOnTablet(page, `/walls/${world.social.wallId}`);
 
     const card = page.locator('.settings-card').filter({ has: page.locator('h2', { hasText: 'Activity' }) });
     await expect(card).toContainText("Sign in to see this wall's activity.");
@@ -61,7 +61,7 @@ test('the resting kiosk gets no wall-wide activity card', async ({ page, world }
 
 test('the resting kiosk reads a boulder read-only, naming consenting members and the setter only', async ({ page, world }) => {
     await registerKiosk(page, world.social.kioskToken);
-    await page.goto(boulderUrl(world, world.social.boulder));
+    await openOnTablet(page, boulderUrl(world, world.social.boulder));
 
     const comments = page.locator('.comments-section');
     await expect(comments.locator('.comment-input')).toHaveCount(0);
@@ -87,7 +87,7 @@ test('the resting kiosk reads a boulder read-only, naming consenting members and
 test('the resting kiosk gets new comments and activity live, still without the name', async ({ page, browser, baseURL, world }) => {
     await trackInteractive(page.context());
     await registerKiosk(page, world.social.kioskToken);
-    await page.goto(boulderUrl(world, world.social.live));
+    await openOnTablet(page, boulderUrl(world, world.social.live));
     await whenInteractive(page); // subscribed to the feed before Dave writes
 
     // Dave comments from his own phone; the tablet's circuit gets the comment and the activity entry from the feed.
@@ -117,7 +117,7 @@ test('the resting kiosk gets new comments and activity live, still without the n
 test('a deleted attempt leaves the activity of the tablet and of the member, live and on reload', async ({ page, browser, baseURL, world }) => {
     await trackInteractive(page.context());
     await registerKiosk(page, world.social.kioskToken);
-    await page.goto(boulderUrl(world, world.social.live));
+    await openOnTablet(page, boulderUrl(world, world.social.live));
     const tablet = page.locator('.activity-feed');
     await whenInteractive(page);
 
@@ -185,7 +185,7 @@ test('acting as a member, the tablet shows the names that member sees', async ({
 
 test('the resting kiosk reads nothing of an archived boulder', async ({ page, world }) => {
     await registerKiosk(page, world.social.kioskToken);
-    await page.goto(boulderUrl(world, world.social.archived));
+    await openOnTablet(page, boulderUrl(world, world.social.archived));
 
     await expect(page.locator('.comments-section')).toContainText('No comments yet.');
     await expect(page.locator('.comments-section')).not.toContainText('Old beta');

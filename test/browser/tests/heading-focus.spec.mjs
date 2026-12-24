@@ -1,6 +1,6 @@
 // A page's heading gets the focus by script, for screen readers: no ring. What a person reaches with Tab keeps its ring.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
-import { registerKiosk } from '../harness/kiosk.mjs';
+import { openOnTablet, registerKiosk } from '../harness/kiosk.mjs';
 import { openFirstHtml } from '../harness/going-live.mjs';
 
 const focused = page => page.evaluate(() => {
@@ -22,7 +22,7 @@ test('the heading of a page that is not live yet has the focus and no ring', asy
 
 test("the wall tablet's 'Ready?' has no frame", async ({ page, world }) => {
     await registerKiosk(page, world.social.kioskToken);
-    await page.goto(`/kiosk/users/${world.users.cora.id}`);
+    await openOnTablet(page, `/kiosk/users/${world.users.cora.id}`);
     await expect(page.getByRole('heading', { name: 'Ready?' })).toBeVisible();
     await expect.poll(() => focused(page)).toEqual({ tag: 'H1', ring: false });
 });
