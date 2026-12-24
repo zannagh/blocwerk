@@ -1,5 +1,6 @@
-// Two people edit one wall. One deletes holds the other has changed, marked and deleted: the other's Save says so, saves
-// everything else and leaves the editor open. In today's editor (Alice's Alpha wall) and in the new one (Wes's Large wall).
+// Two editors are open on one wall. In one, holds are deleted that the other has changed and deleted: the other's Save says
+// so, saves everything else and leaves the editor open. In today's editor (Pam's Busy wall) and in the new one (Wes's Large
+// wall). The marks, which a panel's editor does not save this way, are in HoldBatchSaverTests.cs.
 import { test, expect, signIn, clickUntil, leaveEditors, leaveCircuit } from '../harness/fixtures.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
@@ -57,17 +58,17 @@ const remove = async (page, holds) => {
 
 const kind = (page, name) => page.locator('.bw-toolbar-row .opt-btn').filter({ hasText: new RegExp(`^${name}$`) });
 
-for (const [face, user, wall] of [["today's editor", 'alice', 'alpha'], ['the new editor', 'wes', 'large']]) {
+for (const [face, user, wall] of [["today's editor", 'pam', 'busy'], ['the new editor', 'wes', 'large']]) {
     test(`${face}: holds somebody else removed do not keep the rest from being saved`, async ({ page, world }) => {
         test.slow();
         const place = world.walls[wall];
         await signIn(page, world.users[user], '/walls');
         await openEditor(page, place);
-        const [changed, marked, deleted, kept] = await addHolds(page, 4);
+        const [changed, deleted, kept] = await addHolds(page, 3);
 
         const other = await page.context().newPage();
         await openEditor(other, place);
-        await remove(other, [changed, marked, deleted]);
+        await remove(other, [changed, deleted]);
         await save(other);
         await expect(unsaved(other)).toHaveCount(0);
         await leaveCircuit(other);
@@ -77,20 +78,18 @@ for (const [face, user, wall] of [["today's editor", 'alice', 'alpha'], ['the ne
         await pick(page, 'Select / Move (M)');
         await tap(page, changed);
         await kind(page, 'Foot').click();
-        await tap(page, marked);
-        await page.getByTitle(/^Flag this hold as changed/).click();
         await tap(page, kept);
         await kind(page, 'Foot').click();
         await remove(page, [deleted]);
-        await expect(unsaved(page)).toContainText('(4)');
+        await expect(unsaved(page)).toContainText('(3)');
         await save(page);
 
         await expect(page.locator('.toast-msg')).toContainText(
-            '3 holds without a name were removed by someone else meanwhile, so your changes to them are gone.');
+            'Saved 1 changes. 2 holds without a name were removed by someone else meanwhile, so your changes to them are gone.');
         await expect(unsaved(page)).toHaveCount(0);
         const left = await ids(page);
         expect(left).toContain(kept);
-        expect(left.filter(id => [changed, marked, deleted].includes(id))).toEqual([]);
+        expect(left.filter(id => [changed, deleted].includes(id))).toEqual([]);
 
         // The change to the hold that is still there was saved, and the editor goes on.
         await openEditor(page, place);
