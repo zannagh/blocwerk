@@ -1,0 +1,52 @@
+// The cookie note, not answered yet, while a wall is edited on a phone: it lies at the bottom of the screen and the editor's
+// tools stand on it, in today's editor and in the new one, with a home indicator and without. OK gives the room back.
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+
+const EDITORS = [
+    { name: "today's editor", user: 'alice', wall: 'alpha', tools: '.bw-toolbar.docked-bottom' },
+    { name: 'the new editor', user: 'wes', wall: 'large', tools: '.wall-tools' },
+];
+
+test.afterEach(({ page }) => leaveEditors(page));
+
+/** Where the note and the tools are, from the bottom of the screen, and which of the tools a finger does not meet. */
+const places = (page, tools) => page.evaluate(selector => {
+    const note = document.querySelector('.bw-consent')?.getBoundingClientRect();
+    const bar = document.querySelector(selector), r = bar.getBoundingClientRect();
+    const covered = [...bar.querySelectorAll('button')].filter(b => {
+        const at = b.getBoundingClientRect(), y = at.y + (at.height / 2);
+        return b.checkVisibility() && y < r.bottom && y > r.top && !b.contains(document.elementFromPoint(at.x + (at.width / 2), y));
+    });
+    return {
+        noteBottom: note ? Math.round(innerHeight - note.bottom) : null,
+        // The script rounds the note's height up: less than a pixel is no gap.
+        betweenThem: note ? Math.floor(note.top - r.bottom + 0.01) : null,
+        toolsBottom: Math.round(innerHeight - r.bottom),
+        padding: parseFloat(getComputedStyle(bar).paddingBottom),
+        covered: covered.map(b => (b.getAttribute('aria-label') || b.title || b.textContent).trim()),
+    };
+}, tools);
+
+for (const { name, user, wall, tools } of EDITORS) {
+    test(`the cookie note covers none of the tools of ${name} on a phone`, async ({ page, world }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await signIn(page, world.users[user], `/walls/${world.walls[wall].id}`);
+        const note = page.locator('.bw-consent');
+        await expect(note).toBeVisible();
+        await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator(tools)).toBeVisible({ timeout: 1500 }));
+
+        // Playwright has no home indicator: its height is given through the token that carries it.
+        for (const indicator of [0, 34]) {
+            await page.evaluate(px => document.documentElement.style.setProperty('--bw-safe-bottom', `${px}px`), indicator);
+            // Polled: bottom-banners.js measures the note a moment after it appears.
+            await expect.soft.poll(() => places(page, tools), { message: `an indicator of ${indicator} px`, timeout: 5000 })
+                .toMatchObject({ noteBottom: 8 + indicator, betweenThem: 0, covered: [] });
+            expect.soft((await places(page, tools)).padding, 'the tools keep no room for an indicator below the note').toBeLessThanOrEqual(8);
+        }
+
+        await note.getByRole('button', { name: 'OK' }).click();
+        await expect(note).toBeHidden();
+        await expect.poll(() => places(page, tools)).toMatchObject({ toolsBottom: 0, covered: [] });
+        expect((await places(page, tools)).padding, 'without the note the tools keep clear of the indicator').toBeGreaterThanOrEqual(34);
+    });
+}
