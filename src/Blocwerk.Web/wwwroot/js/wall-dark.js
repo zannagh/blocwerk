@@ -84,24 +84,19 @@ window.bwWallDark = (function () {
     }
 
     /** How much of the photo is scrolled out to the left and above; the photo may stand inside the scrolled area with a margin. */
-    function hiddenPart(layer) {
-        const v = layer.viewport, p = layer.photo, inside = p.offsetParent === v;
+    function hiddenPart(v, p) {
+        const inside = p.offsetParent === v;
         return [
             Math.max(0, v.scrollLeft - p.offsetLeft + (inside ? 0 : v.offsetLeft + v.clientLeft)),
             Math.max(0, v.scrollTop - p.offsetTop + (inside ? 0 : v.offsetTop + v.clientTop)),
         ];
     }
 
-    function draw(layer) {
-        const canvas = layer.canvas;
-        canvas.hidden = !layer.lit;
-        if (!layer.lit) {
-            return;
-        }
-
-        const [left, top] = hiddenPart(layer);
-        const full = { w: layer.photo.offsetWidth, h: layer.photo.offsetHeight };
-        const w = Math.min(layer.viewport.clientWidth, full.w), h = Math.min(layer.viewport.clientHeight, full.h);
+    /** Lays a canvas over the visible part of the photo; answers its place and size, and the photo's, in css pixels. */
+    function fit(canvas, viewport, photo) {
+        const [left, top] = hiddenPart(viewport, photo);
+        const full = { w: photo.offsetWidth, h: photo.offsetHeight };
+        const w = Math.min(viewport.clientWidth, full.w), h = Math.min(viewport.clientHeight, full.h);
         const ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);
         const pw = Math.round(w * ratio), ph = Math.round(h * ratio);
         if (canvas.width !== pw || canvas.height !== ph) {
@@ -112,6 +107,17 @@ window.bwWallDark = (function () {
         }
 
         canvas.style.transform = 'translate(' + left + 'px, ' + top + 'px)';
+        return { left: left, top: top, full: full, w: w, h: h, ratio: ratio };
+    }
+
+    function draw(layer) {
+        const canvas = layer.canvas;
+        canvas.hidden = !layer.lit;
+        if (!layer.lit) {
+            return;
+        }
+
+        const { left, top, full, w, h, ratio } = fit(canvas, layer.viewport, layer.photo), pw = canvas.width, ph = canvas.height;
         const g = canvas.getContext('2d');
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = 'source-over';
@@ -231,5 +237,5 @@ window.bwWallDark = (function () {
         soon(layer, true);
     }
 
-    return { attach: attach };
+    return { attach: attach, fit: fit };
 })();

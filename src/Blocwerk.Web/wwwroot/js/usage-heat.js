@@ -107,6 +107,10 @@
             }
 
             draw();
+            const numbers = viewport.querySelector('canvas.heat-numbers');
+            if (numbers) {
+                window.bwHeatNumbers.show(numbers, holds);
+            }
         },
 
         /** The same for the wall editor, which has the canvas itself. */

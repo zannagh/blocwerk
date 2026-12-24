@@ -131,7 +131,7 @@
         };
         svg.querySelectorAll(SHAPES).forEach(function (shape) {
             const style = getComputedStyle(shape), mark = markStyle(shape, style, svg);
-            if (mark && !shape.closest('.heat-badge') && shape.getScreenCTM()) {
+            if (mark && shape.getScreenCTM()) {
                 mark.rings = sample(shape, back.multiply(shape.getScreenCTM())).map(function (ring) { return ring.map(toPhoto); });
                 marks.push(mark);
             }

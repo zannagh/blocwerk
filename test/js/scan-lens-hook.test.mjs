@@ -21,12 +21,11 @@ function matrix(a, b, c, d, e, f) {
 }
 
 /** A drawn shape: closed rings walked like getPointAtLength walks a path; a new ring is a move, of no length. */
-function shape(rings, style, inBadge = false) {
+function shape(rings, style) {
     const segments = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]]));
     const lengths = segments.map(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]));
     return {
         style,
-        closest: () => (inBadge ? {} : null),
         getScreenCTM: () => SCREEN,
         getTotalLength: () => lengths.reduce((x, y) => x + y, 0),
         getPointAtLength: at => {
@@ -217,7 +216,6 @@ test('the marks are read from the overlay into photo pixels of a cropped panel, 
     const outer = [[10, 10], [20, 10], [20, 20], [10, 20]], hole = [[14, 14], [16, 14], [16, 16], [14, 16]];
     const { p, editor } = overlayPage([
         shape([outer, hole], SHINE),
-        shape([outer], { ...SHINE, filter: 'none' }, true),          // a heat badge: not a mark
         shape([outer], { ...SHINE, stroke: 'none', filter: 'none' }), // draws nothing
     ]);
     const marks = p.lens.marksOf(editor, { width: 4000, height: 3000, crop: [0.5, 0.25, 0.5, 0.5] });

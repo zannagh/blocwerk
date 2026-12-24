@@ -17,8 +17,7 @@
 
         @* The wall view draws no hold until it is tapped (OutlinesOnDemand; the tapped one is
            outlined in the browser, on the viewer's hold-tap layer) unless "Show all holds" is on. A boulder's
-           own holds, and the not-found holds an editor asked to see, are drawn either way. The
-           heat map's count badges do not depend on it. *@
+           own holds, and the not-found holds an editor asked to see, are drawn either way. *@
         var drawn = isHi || h.Kept || DrawsEveryHold;
         var fill = FillOf(h, isHi);
         var stroke = StrokeOf(h, isHi);
@@ -47,18 +46,6 @@
             <HoldShape @key="h.Id" X="h.X" Y="h.Y" Radius="h.Radius" ShapePoints="h.Shape" ShapeHoles="h.Holes"
                        Foot="isFoot" FootScale="HoldShape.FullFoot"
                        Fill="@fill" Stroke="@stroke" StrokeWidth="@sw" Dash="@dash" Kept="h.Kept" />
-        }
-
-        @if (UsageCount(h.Id) is > 0 and var usageCount)
-        {
-            var r = h.Radius * 100;
-            @* The whitespace between the circle and the text is rendered: the text line keeps the indentation it had
-               in MultiPanelViewer, so the markup stays byte for byte what the Server drew before (the overlay snapshots). *@
-            <g class="heat-badge" pointer-events="none">
-                <circle cx="@HoldShapeMarkup.F(h.X * 100 + r * 0.85)" cy="@HoldShapeMarkup.F(h.Y * 100 - r * 0.85)" r="1.4" />
-                                    <text x="@HoldShapeMarkup.F(h.X * 100 + r * 0.85)" y="@HoldShapeMarkup.F(h.Y * 100 - r * 0.85)"
-                                          text-anchor="middle" dominant-baseline="central">@usageCount</text>
-            </g>
         }
     }
 </svg>
