@@ -7,7 +7,7 @@
  *
  * The holds are read from the overlay's own elements ([data-hold]), with the translate a running drag puts on them.
  * Which hold is of which kind stands in data-kinds, how a kind is marked in data-looks, the kinds that stay
- * bright in data-highlight, apart by spaces. Their outlines and signs are drawn here too (wall-dark-marks.js).
+ * bright in data-highlight and those that keep a faint outline in data-quiet, apart by spaces. Their outlines and signs are drawn here too (wall-dark-marks.js).
  */
 window.bwWallDark = (function () {
     'use strict';
@@ -52,16 +52,20 @@ window.bwWallDark = (function () {
     }
 
     function read(layer) {
-        const kinds = layer.canvas.getAttribute('data-highlight');
+        const words = name => (layer.canvas.getAttribute(name) || '').split(' ').filter(Boolean);
+        const kinds = words('data-highlight'), quiet = words('data-quiet');
         layer.lit = null;
-        if (!kinds) {
+        if (!kinds.length && !quiet.length) {
             return;
         }
 
-        const all = JSON.parse(layer.canvas.getAttribute('data-kinds') || '{}'), lookOf = new Map();
-        const looks = JSON.parse(layer.canvas.getAttribute('data-looks') || '{}');
-        kinds.split(' ').forEach(kind => (all[kind] || []).forEach(id => lookOf.set(id, looks[kind])));
-        layer.lit = Array.from(shapesOf(layer.svg, lookOf), ([id, el]) => ({ el: el, look: lookOf.get(id), path: pathOf(el), box: el.getBBox() }));
+        const json = name => JSON.parse(layer.canvas.getAttribute(name) || '{}');
+        const all = json('data-kinds'), looks = json('data-looks'), numbers = json('data-numbers'), markOf = new Map();
+        const mark = isQuiet => kind => (all[kind] || []).forEach((id, i) =>
+            markOf.set(id, { look: looks[kind], number: isQuiet || !numbers[kind] ? null : numbers[kind][i], quiet: isQuiet }));
+        kinds.forEach(mark(false));
+        quiet.forEach(mark(true));
+        layer.lit = Array.from(shapesOf(layer.svg, markOf), ([id, el]) => ({ ...markOf.get(id), el: el, path: pathOf(el), box: el.getBBox() }));
     }
 
     /** The translate(x y) of a running drag, in the overlay's units. */
@@ -111,11 +115,14 @@ window.bwWallDark = (function () {
         const sx = full.w / 100 * ratio, sy = full.h / 100 * ratio;
         const places = layer.lit.map(hold => {
             const [dx, dy] = shift(hold.el), x = dx * sx - left * ratio, y = dy * sy - top * ratio;
-            g.setTransform(sx, 0, 0, sy, x, y);
-            g.fill(hold.path, 'evenodd');
+            if (!hold.quiet) {
+                g.setTransform(sx, 0, 0, sy, x, y);
+                g.fill(hold.path, 'evenodd');
+            }
+
             const b = hold.box;
             return {
-                look: hold.look, path: hold.path, move: [sx, 0, 0, sy, x, y],
+                look: hold.look, number: hold.number, quiet: hold.quiet, path: hold.path, move: [sx, 0, 0, sy, x, y],
                 x: (b.x * sx + x) / ratio, y: (b.y * sy + y) / ratio, w: b.width * sx / ratio, h: b.height * sy / ratio,
             };
         });
@@ -126,16 +133,31 @@ window.bwWallDark = (function () {
     function drawMarks(g, places, ratio, w, h) {
         g.globalCompositeOperation = 'source-over';
         g.setTransform(1, 0, 0, 1, 0, 0);
+        const faint = new Map();
         for (const p of places) {
-            if (p.x < w && p.y < h && p.x + p.w > 0 && p.y + p.h > 0) {
+            if (p.quiet) {
+                faint.set(p.look, faint.get(p.look) || new Path2D());
+                faint.get(p.look).addPath(p.path, new DOMMatrix(p.move));
+            }
+        }
+
+        faint.forEach((path, look) => window.bwWallMarks.faint(g, path, look, ratio));
+        for (const p of places) {
+            if (!p.quiet && p.x < w && p.y < h && p.x + p.w > 0 && p.y + p.h > 0) {
                 // In canvas pixels: the overlay's units are wider than high, and so would be the line.
                 const path = new Path2D();
                 path.addPath(p.path, new DOMMatrix(p.move));
+                if (p.look.painted) {
+                    window.bwWallMarks.paint(g, path, p.look);
+                }
+
                 window.bwWallMarks.outline(g, path, p.look, ratio, Math.min(p.w, p.h) < 14);
             }
         }
 
-        window.bwWallMarks.signs(g, places, ratio, w, h);
+        const bright = places.filter(p => !p.quiet);
+        window.bwWallMarks.signs(g, bright, ratio, w, h);
+        window.bwWallMarks.numbers(g, bright, ratio, w, h);
     }
 
     /** At most one drawing per frame, however many holds changed. */
@@ -192,7 +214,7 @@ window.bwWallDark = (function () {
                 soon(layer, again);
             }
         });
-        layer.changes.observe(canvas, { attributes: true, attributeFilter: ['data-highlight', 'data-kinds', 'data-looks'] });
+        layer.changes.observe(canvas, { attributes: true, attributeFilter: ['data-highlight', 'data-quiet', 'data-kinds', 'data-looks', 'data-numbers'] });
         layer.changes.observe(layer.svg, {
             subtree: true, childList: true, attributes: true,
             attributeFilter: ['transform', 'points', 'd', 'cx', 'cy', 'r', 'x', 'y', 'width', 'height', 'data-hold']

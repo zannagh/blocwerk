@@ -153,7 +153,7 @@ public partial class WallPhotoEditor
         switch (key)
         {
             case "u" when OnRequestHoldUsage != null:
-                await ToggleUsageMode();
+                await (HasNewFace ? ToggleUsageHighlightAsync() : ToggleUsageMode());
                 break;
             case "r" when CanEdit && !BorderOnly && OnRedetectRequested.HasDelegate && !_isDetecting:
                 await OnRedetect();

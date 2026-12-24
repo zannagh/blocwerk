@@ -45,7 +45,7 @@ public partial class WallPhotoEditor
                 StateHasChanged();
             }
 
-            if (filledScreen && (opened || _mode == HoldTouchupTool.None) && !_showUsage)
+            if (filledScreen && (opened || _mode == HoldTouchupTool.None))
             {
                 tools.SetTool(HoldTouchupTool.Move);
                 ClearToolState(HoldTouchupTool.Move);
@@ -76,11 +76,5 @@ public partial class WallPhotoEditor
     {
         phoneMenu = null;
         layersOpen = !layersOpen;
-    }
-
-    private Task UsageFromLayers()
-    {
-        layersOpen = false;
-        return ToggleUsageMode();
     }
 }

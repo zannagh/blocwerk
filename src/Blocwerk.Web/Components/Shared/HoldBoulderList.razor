@@ -1,0 +1,29 @@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.Services
+<div class="usage-list">
+    @foreach (var r in Boulders)
+    {
+        <a class="usage-chip" href="/walls/@WallId/boulders/@r.BoulderId">
+            <span class="usage-dot @DotClass(r.Type)"></span>
+            @r.Name
+            @if (!string.IsNullOrEmpty(r.Grade)) { <span class="usage-grade">@r.Grade</span> }
+            @if (r.IsDraft) { <span class="usage-flag">draft</span> }
+            @if (r.IsHistoric) { <span class="usage-flag">historic</span> }
+        </a>
+    }
+</div>
+
+@code {
+    /// <summary>The wall of the boulders.</summary>
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>The boulders that use a hold.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<HoldUsageRef> Boulders { get; set; } = default!;
+
+    private static string DotClass(HoldType type) => type switch
+    {
+        HoldType.Start => "start",
+        HoldType.Top => "top",
+        _ => "normal",
+    };
+}

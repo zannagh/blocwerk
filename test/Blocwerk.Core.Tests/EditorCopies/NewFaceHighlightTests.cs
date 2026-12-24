@@ -37,7 +37,7 @@ public sealed class NewFaceHighlightTests
         await using var copy = await OpenAsync();
 
         var looks = JsonDocument.Parse(Only(copy, "wall-dark")["data-looks"]).RootElement;
-        var highlight = Assert.Single(JsonDocument.Parse(Only(copy, "wall-highlight")["data-highlights"]).RootElement.EnumerateArray());
+        var highlight = JsonDocument.Parse(Only(copy, "wall-highlight")["data-highlights"]).RootElement.EnumerateArray().First();
         Assert.Equal(("changes", "Changes", "changed"), (Text(highlight, "key"), Text(highlight, "name"), Text(highlight, "word")));
         var chips = highlight.GetProperty("chips").EnumerateArray().ToList();
         Assert.Equal(["new", "moved", "changed", "lost"], chips.Select(c => Text(c, "key")));

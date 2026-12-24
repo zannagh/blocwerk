@@ -126,7 +126,7 @@ public partial class WallPhotoEditor
 
             await FocusInitialShapeHoldAsync();
             await FocusRequestedHoldAsync();
-            await LoadCardUsageAsync();
+            await LoadShownUsageAsync();
         }
         catch (JSException ex)
         {
@@ -194,6 +194,11 @@ public partial class WallPhotoEditor
         if (BorderOnly)
         {
             SetMode(HoldTouchupTool.Border);
+        }
+
+        if (!HasNewFace && usageHighlighted)
+        {
+            (usageHighlighted, shownUsage) = (false, null);      // the next visit begins without a highlight
         }
 
         ApplyInitialShapeEdit();

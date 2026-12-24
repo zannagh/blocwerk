@@ -116,16 +116,6 @@ test('a step brings the hold to the middle, and a tapped hold is where the walk 
     await expect(place(page)).toHaveText(/^\d+ of 20$/);
 });
 
-test('the usage of the holds takes the photo over, and gives it back', async ({ page, world }) => {
-    await openEditor(page, world, { width: 1280, height: 900 });
-    await openLayers(page);
-    await page.getByRole('radio', { name: 'Changes' }).check();
-    await page.getByTitle('Show which holds a boulder uses (U)').click();
-    await expect(canvas(page)).not.toHaveAttribute('data-highlight');
-    await page.getByTitle('Show which holds a boulder uses (U)').click();
-    await expect(canvas(page)).toHaveAttribute('data-highlight', 'new moved changed lost');
-});
-
 for (const colorScheme of ['light', 'dark']) {
     test(`on a phone the pressed chip stands out from the others and from the dark photo (${colorScheme})`, async ({ page, world }) => {
         await page.emulateMedia({ colorScheme });

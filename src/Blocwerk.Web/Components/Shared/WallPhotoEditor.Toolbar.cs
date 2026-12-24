@@ -77,7 +77,7 @@ public partial class WallPhotoEditor
                     new ToolbarItem
                     {
                         Id = "usage", Kind = ToolbarItemKind.Toggle, Label = "Show which holds a boulder uses",
-                        ShortcutKey = "U", Icon = IconUsage, Visible = () => OnRequestHoldUsage != null,
+                        ShortcutKey = "U", Icon = IconUsage, Visible = () => OnRequestHoldUsage != null && !HasNewFace,
                         IsOn = () => _showUsage, Row = RowUsage,
                         OnInvoke = EventCallback.Factory.Create(this, ToggleUsageMode),
                     },

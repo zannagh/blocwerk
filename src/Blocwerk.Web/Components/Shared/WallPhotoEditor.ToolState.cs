@@ -52,7 +52,7 @@ public partial class WallPhotoEditor
         _showUsage = false;
         _usageHoldId = null;
         _holdUsage = null;
-        ForgetCardUsage();
+        ForgetShownUsage();
         pendingDeleteHoldId = null;
         if (mode != HoldTouchupTool.ShapeTilt)
         {

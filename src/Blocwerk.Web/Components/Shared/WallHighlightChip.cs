@@ -10,4 +10,11 @@ namespace Blocwerk.Web.Components.Shared;
 /// <param name="Says">The walk's line about one of them, where the hold has no note of its own.</param>
 /// <param name="Look">How it is drawn, on the photo and on the button.</param>
 /// <param name="Holds">The holds.</param>
-public sealed record WallHighlightChip(string Key, string Name, string Word, string Says, WallHighlightLook Look, IReadOnlyList<Guid> Holds);
+public sealed record WallHighlightChip(string Key, string Name, string Word, string Says, WallHighlightLook Look, IReadOnlyList<Guid> Holds)
+{
+    /// <summary>Its holds stay dark, with their outline only, until the chip is pressed.</summary>
+    public bool StartsOff { get; init; }
+
+    /// <summary>A number per hold, in the order of <see cref="Holds"/>: written on the hold where it fits, and for "{0}" in <see cref="Says"/>.</summary>
+    public IReadOnlyList<int>? Numbers { get; init; }
+}

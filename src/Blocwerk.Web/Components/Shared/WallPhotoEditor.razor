@@ -323,7 +323,7 @@
     private RenderFragment? HighlightWalk => HasNewFace && ChangeReview ? @<WallHighlightWalk /> : null;
 
     private RenderFragment? HighlightBar => !HasNewFace ? null :
-        @<WallHighlightBar Highlights="Highlights" Notes="HighlightNotes" Paused="_showUsage" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
+        @<WallHighlightBar @ref="highlightBar" OnChosen="OnHighlightChosenAsync" Highlights="Highlights" Notes="HighlightNotes" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
             @PhoneLayers
             <WallLayerSwitch Name="Hold names" On="_showNames" OnToggle="ToggleShowNames" />
             @if (BorderToggleAvailable && BorderPoints.Count >= 3)
@@ -366,10 +366,6 @@
             {
                 <WallLayerSwitch Name="Suggested colours" On="_showSuggested" Count="SuggestedCount" OnToggle="ToggleShowSuggested" />
             }
-            @if (OnRequestHoldUsage != null)
-            {
-                <WallLayerSwitch Name="Which boulders use a hold" On="_showUsage" OnToggle="UsageFromLayers" />
-            }
         </div>;
 
     private RenderFragment? HoldCard(Hold sel) => !HasPhoneFace ? null :
@@ -377,6 +373,9 @@
                        Changed="IsMarkedChanged(sel)" CanMark="!ChangeReview || _pendingChanges == 0"
                        OnLetGo="LetGo" OnShape="() => EditShapeOf(sel)" OnChanged="() => ToggleChangedAsync(sel)" OnRemove="DeleteSelected"
                        OnMore="() => holdCardOpen = !holdCardOpen" OnName="name => RenameHold(sel, name)" />;
+
+    private RenderFragment? BouldersOf(Hold sel) => !HasNewFace || !ListsBoulders(sel) ? null :
+        @<div class="option-group wall-hold-boulders"><label>Boulders:</label><HoldBoulderList WallId="WallId" Boulders="ShownUsageOf(sel)" /></div>;
 
     private RenderFragment KickboardWord => HasPhoneFace
         ? @<text><span class="wall-wide-only">KB</span><span class="wall-phone-only">Kickboard:</span></text>
@@ -427,18 +426,7 @@
             else
             {
                 <span class="option-hint"><strong>@(picked?.Name ?? "This hold")</strong> is used by @refs.Count boulder@(refs.Count == 1 ? "" : "s"):</span>
-                <div class="usage-list">
-                    @foreach (var r in refs)
-                    {
-                        <a class="usage-chip" href="/walls/@WallId/boulders/@r.BoulderId">
-                            <span class="usage-dot @UsageDotClass(r.Type)"></span>
-                            @r.Name
-                            @if (!string.IsNullOrEmpty(r.Grade)) { <span class="usage-grade">@r.Grade</span> }
-                            @if (r.IsDraft) { <span class="usage-flag">draft</span> }
-                            @if (r.IsHistoric) { <span class="usage-flag">historic</span> }
-                        </a>
-                    }
-                </div>
+                <HoldBoulderList WallId="WallId" Boulders="refs" />
             }
         }
         else
@@ -599,7 +587,7 @@
         }
         else
         {
-            @HoldCard(sel)<div class="option-group"><label>Type:</label>
+            @HoldCard(sel)@BouldersOf(sel)<div class="option-group"><label>Type:</label>
                 <button class="opt-btn @(sel.Category == HoldCategory.Hand ? "active" : "")" @onclick="() => SetSelectedCategory(HoldCategory.Hand)">Hand</button>
                 <button class="opt-btn foot @(sel.Category == HoldCategory.Foot ? "active" : "")" @onclick="() => SetSelectedCategory(HoldCategory.Foot)">Foot</button>
             </div>
