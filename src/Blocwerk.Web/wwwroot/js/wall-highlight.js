@@ -60,8 +60,9 @@ window.bwWallHighlight = (function () {
     }
 
     /**
-     * On a phone, after a step: the hold is brought between the chips and the card if it is not there, beyond the photo's
-     * lower edge too. The card moves up when the picked hold's options need more lines, a moment after the step.
+     * On a phone, after a step: the hold comes to the middle between the chips and the card. One near the wall's edge only as
+     * far as the photo reaches: the photo's edge stays at the chips or the card, so there is never more emptiness than under
+     * them. The card moves up when the picked hold's options need more lines, a moment after the step.
      */
     function keepInSight(bar, walk) {
         const hold = PHONE.matches && bar.stepped && !walk.hidden && holdOf(bar, bar.current)?.getBoundingClientRect();
@@ -72,11 +73,13 @@ window.bwWallHighlight = (function () {
         const view = bar.stage.querySelector('.photo-viewport'), photo = view.firstElementChild;
         const top = Math.max(view.getBoundingClientRect().top, bar.root.querySelector('.wall-chips').getBoundingClientRect().bottom) + GAP;
         const bottom = walk.getBoundingClientRect().top - GAP;
-        if (hold.top >= top && hold.bottom <= bottom) {
+        const wall = photo.getBoundingClientRect(), middle = ((hold.top + hold.bottom) - (top + bottom)) / 2;
+        const by = Math.max(wall.top - top, Math.min(wall.bottom - bottom, middle));
+        if (Math.abs(by) < 1) {
             return;
         }
 
-        const by = ((hold.top + hold.bottom) - (top + bottom)) / 2, left = view.scrollHeight - view.clientHeight - view.scrollTop;
+        const left = view.scrollHeight - view.clientHeight - view.scrollTop;
         if (by > left) {
             // Room below the photo; the next zoom takes it away again (viewport.js).
             photo.style.marginBottom = ((parseFloat(photo.style.marginBottom) || 0) + by - left) + 'px';

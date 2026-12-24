@@ -45,6 +45,14 @@ const wrong = (page, picked) => page.evaluate(wanted => {
             found.push('no hold is picked');
         } else if (h.top < chips.bottom || h.bottom > c.top || h.left < v.left - 1 || h.right > v.right + 1) {
             found.push(`the hold is not in sight: ${h.top} to ${h.bottom}, chips to ${chips.bottom}, card from ${c.top}`);
+        } else {
+            // In the middle of what is seen of the photo, or as near as the photo's own edge lets it.
+            const wall = document.querySelector('.editing img.wall-photo').getBoundingClientRect(), gap = 8;
+            const off = (h.top + h.bottom - chips.bottom - c.top) / 2;
+            const atEdge = off < 0 ? Math.abs(wall.top - chips.bottom - gap) < 2 : Math.abs(wall.bottom - c.top + gap) < 2;
+            if (wall.top > chips.bottom + gap + 2 || wall.bottom < c.top - gap - 2 || (Math.abs(off) > 2 && !atEdge)) {
+                found.push(`the hold is ${off} off the middle, the photo from ${wall.top} to ${wall.bottom}, chips to ${chips.bottom}, card from ${c.top}`);
+            }
         }
     }
 

@@ -110,6 +110,21 @@ test('every tool is reached from the bar, and the bar says which one is in use',
     }
 });
 
+test('every visit to the editor begins with the first tool of each group', async ({ page, world }) => {
+    await openPhoneEditor(page, world, { width: 390, height: 844 });
+    const words = () => page.locator('.wall-tool').allInnerTexts();
+    const first = ['Select', 'Add', 'Shape', 'Colour', 'Mark'];
+    expect((await words()).map(w => w.trim())).toEqual(first);
+    await pickFrom(page, 'Shape', 'Merge two holds into one');
+    await pickFrom(page, 'Colour', 'Pipette');
+    await expect(tool(page, 'Shape')).toContainText('Merge');
+    await page.getByRole('button', { name: 'Leave the editor' }).click();
+    await expect(page.locator('.wall-top')).toHaveCount(0);
+    await page.getByTitle('Edit wall').click();
+    await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
+    expect((await words()).map(w => w.trim())).toEqual(first);
+});
+
 test('the cross asks before it drops a change', async ({ page, world }) => {
     await openPhoneEditor(page, world, { width: 390, height: 844 });
     await page.locator('.editing svg.hold-overlay > [data-hold]').nth(300).dispatchEvent('click');
