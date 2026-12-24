@@ -40,8 +40,11 @@ public abstract class TrainingTotalsRequest
             return "revision must be positive.";
         }
 
-        return last < DateTimeOffset.UnixEpoch || first < DateTimeOffset.UnixEpoch || last - first > LongestSession
-            ? "startedAt and lastSetAt must be the times of the first and the last set, at most 24 hours apart."
-            : null;
+        if (last < DateTimeOffset.UnixEpoch || first < DateTimeOffset.UnixEpoch)
+        {
+            return "The date of its sets cannot be right.";
+        }
+
+        return last - first > LongestSession ? "Its first and last set must be at most 24 hours apart." : null;
     }
 }

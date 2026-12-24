@@ -37,19 +37,19 @@ public sealed class TrainingByKeyControllerTests
             return body;
         }
 
-        Action<HangboardTotalsRequest>[] wrong =
+        (Action<HangboardTotalsRequest> Change, string Why)[] wrong =
         [
-            b => b.Revision = 0,
-            b => b.Sets = 0,
-            b => b.EdgeSizeMm = 0,
-            b => b.DurationSeconds = 0,
-            b => b.DurationSeconds = 1e300,
-            b => b.LastSetAt = default(DateTimeOffset),
-            b => (b.StartedAt, b.LastSetAt) = (now.AddHours(-25), now),
+            (b => b.Revision = 0, "revision must be positive."),
+            (b => b.Sets = 0, "There is no finished set in it."),
+            (b => b.EdgeSizeMm = 0, "The edge must be at least 1 mm deep."),
+            (b => b.DurationSeconds = 0, "The hanging time must be more than 0 seconds."),
+            (b => b.DurationSeconds = 1e300, "The hanging time must be at most 24 hours."),
+            (b => b.LastSetAt = default(DateTimeOffset), "The date of its sets cannot be right."),
+            (b => (b.StartedAt, b.LastSetAt) = (now.AddHours(-25), now), "Its first and last set must be at most 24 hours apart."),
         ];
-        foreach (var change in wrong)
+        foreach (var (change, why) in wrong)
         {
-            Assert.IsType<BadRequestObjectResult>(await api.SaveHangboard(Guid.NewGuid(), Body(change)));
+            Assert.Equal(why, Why(await api.SaveHangboard(Guid.NewGuid(), Body(change))));
         }
 
         Assert.IsType<BadRequestObjectResult>(await api.SaveHangboard(Guid.Empty, Body(_ => { })));
@@ -57,6 +57,22 @@ public sealed class TrainingByKeyControllerTests
         Assert.Empty(await HangboardSetKit.RowsAsync(h));
         Assert.IsType<OkObjectResult>(await api.SaveHangboard(Guid.NewGuid(), Body(_ => { })));
     }
+
+    [Fact]
+    public async Task APullupBodyThatIsNoSession_IsRefusedInPlainWords()
+    {
+        using var h = await HarnessAsync();
+        var api = new MeTrainingByKeyController(HangboardSetKit.Service(h));
+
+        var noSet = new PullupTotalsRequest { Revision = 1, Repetitions = 5, Sets = 0 };
+        var noPullup = new PullupTotalsRequest { Revision = 1, Repetitions = 0, Sets = 1 };
+
+        Assert.Equal("There is no finished set in it.", Why(await api.SavePullups(Guid.NewGuid(), noSet)));
+        Assert.Equal("There is no pull-up in it.", Why(await api.SavePullups(Guid.NewGuid(), noPullup)));
+    }
+
+    private static string Why(IActionResult answer) =>
+        Assert.IsType<ApiErrorResponse>(Assert.IsType<BadRequestObjectResult>(answer).Value).Message;
 
     private static async Task<WallTestHarness> HarnessAsync()
     {

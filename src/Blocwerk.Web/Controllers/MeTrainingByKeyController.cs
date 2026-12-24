@@ -32,9 +32,11 @@ public sealed class MeTrainingByKeyController(ITrainingService training) : Contr
     [HttpPut("hangboard/by-key/{key:guid}")]
     public async Task<IActionResult> SaveHangboard(Guid key, [FromBody] HangboardTotalsRequest request)
     {
-        if (request.EdgeSizeMm <= 0 || request.Sets <= 0 || request.DurationSeconds is not (> 0 and <= SecondsOfADay))
+        var wrong = TrainingRefusals.Hangboard(request.EdgeSizeMm, request.DurationSeconds, request.Sets)
+            ?? (request.DurationSeconds > SecondsOfADay ? "The hanging time must be at most 24 hours." : null);
+        if (wrong is not null)
         {
-            return Refused("edgeSizeMm, durationSeconds (at most 86400) and sets must be positive.");
+            return Refused(wrong);
         }
 
         if (Refusal(key, request, out var first, out var last) is { } refusal)
@@ -60,9 +62,9 @@ public sealed class MeTrainingByKeyController(ITrainingService training) : Contr
     [HttpPut("pullups/by-key/{key:guid}")]
     public async Task<IActionResult> SavePullups(Guid key, [FromBody] PullupTotalsRequest request)
     {
-        if (request.Repetitions <= 0 || request.Sets <= 0)
+        if (TrainingRefusals.Pullups(request.Repetitions, request.Sets) is { } wrong)
         {
-            return Refused("repetitions and sets must be positive.");
+            return Refused(wrong);
         }
 
         if (Refusal(key, request, out var first, out var last) is { } refusal)
