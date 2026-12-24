@@ -45,7 +45,7 @@ test('the card says which hold it is, and shows all fields only when asked', asy
 
 test('a name counts with the next touch, whatever is touched', async ({ page, world }) => {
     await openPhoneEditor(page, world, PHONE);
-    await pickHold(page, 300);
+    const other = await pickHold(page, 310), named = await pickHold(page, 300);
     await cardButton(page, 'More').click();
     await nameField(page).fill('Big one');
     // As Safari does it on a phone: the touch leaves the field focused, so no change is told by itself.
@@ -55,10 +55,10 @@ test('a name counts with the next touch, whatever is touched', async ({ page, wo
 
     await expect(title(page)).toHaveText('Big one');
     await expect(save(page)).toHaveText('Save 1');
-    await pickHold(page, 310);
+    await pickHold(page, other);
     await expect(title(page)).not.toHaveText('Big one');
     await expect(nameField(page)).not.toHaveValue('Big one');
-    await pickHold(page, 300);
+    await pickHold(page, named);
     await expect(nameField(page)).toHaveValue('Big one');
     await nameField(page).fill('Big two');
     await nameField(page).press('Enter');
@@ -67,14 +67,12 @@ test('a name counts with the next touch, whatever is touched', async ({ page, wo
 
 test('Shape goes on with the same hold, and Remove takes it off', async ({ page, world }) => {
     await openPhoneEditor(page, world, PHONE);
-    const holds = page.locator('.editing svg.hold-overlay > [data-hold]');
-    const id = await holds.nth(300).getAttribute('data-hold');
-    await pickHold(page, 300);
+    const id = await pickHold(page, 300);
     await cardButton(page, 'Shape').click();
     await expect(page.locator('.wall-tool[data-group="Shape"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${id}"][stroke="#ffffff"]`)).toBeAttached();
     await page.locator('.wall-tool[data-group="Select"]').click();
-    await pickHold(page, 300);
+    await pickHold(page, id);
     await cardButton(page, 'Remove').click();
     const sure = page.getByRole('button', { name: 'Delete on save' });
     await expect.poll(async () => await sure.count() + (await card(page).count() ? 0 : 1)).toBeGreaterThan(0);
@@ -84,6 +82,21 @@ test('Shape goes on with the same hold, and Remove takes it off', async ({ page,
 
     await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]`)).toHaveCount(0);
     await expect(save(page)).toHaveText(/^Save \d/);
+});
+
+test('while the hold it sits on is asked for, the card makes room for the photo', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONE);
+    const lower = await pickHold(page, 310), upper = await pickHold(page, 300);
+    await cardButton(page, 'More').click();
+    await card(page).getByRole('button', { name: 'Put on another hold' }).click();
+    await expect(card(page).locator('.wall-hold-top')).toBeHidden();
+    await expect(card(page).getByRole('button', { name: 'Cancel' })).toBeVisible();
+    expect(await height(row(page))).toBeLessThan(150);
+    expect(await wrongPlaces(page)).toEqual([]);
+    await page.locator(`.editing svg.hold-overlay > [data-hold="${lower}"]`).first().dispatchEvent('click');
+    await expect(card(page).locator('.wall-hold-head span')).toHaveText(/sits on/i);
+    await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${upper}"][stroke="#ffffff"]`).first()).toBeAttached();
+    await expect(nameField(page), 'as open as before').toBeVisible();
 });
 
 test('a hold the card would cover comes up, and the photo goes back afterwards', async ({ page, world }) => {

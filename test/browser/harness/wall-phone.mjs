@@ -46,10 +46,17 @@ export async function pickFrom(page, group, label) {
 export const card = page => page.locator('.wall-hold-card');
 export const cardButton = (page, name) => card(page).locator('.wall-hold-acts').getByRole('button', { name, exact: true });
 
-/** The n-th hold as a tap picks it, without scrolling to it. */
-export async function pickHold(page, n) {
-    await page.locator('.editing svg.hold-overlay > [data-hold]').nth(n).dispatchEvent('click');
+/**
+ * A hold as a tap picks it, without scrolling to it; answers its id. By its id, or by a number, which means another hold
+ * once marks or names were added: a hold's marks have its id too, after its outline.
+ */
+export async function pickHold(page, which) {
+    const all = page.locator('.editing svg.hold-overlay > [data-hold]');
+    const id = typeof which === 'string' ? which : await all.nth(which).getAttribute('data-hold');
+    await page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]`).first().dispatchEvent('click');
+    await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${id}"][stroke="#ffffff"]`).first()).toBeAttached();
     await expect(card(page)).toBeVisible();
+    return id;
 }
 
 /** A change to the picked hold: a hand hold becomes a foot hold, or the other way round. */
