@@ -30,6 +30,7 @@ test('on a phone the holds have the colour of their step, and the chips narrow t
     expect((await read(page, 'data-kinds')).u0, 'nothing is sent before it is chosen').toEqual([]);
     await usageOnPhone(page);
     await expect(canvas(page)).toHaveAttribute('data-quiet', 'u0');
+    await expect(page.locator('.wall-chips-legend')).toBeVisible();
     const kinds = await read(page, 'data-kinds'), numbers = await read(page, 'data-numbers');
     for (const [key, [from, to]] of Object.entries(STEPS)) {
         expect(numbers[key].length).toBe(kinds[key].length);
@@ -67,6 +68,7 @@ test('the tool stays in the hand, and the card names the boulders', async ({ pag
     const hold = (await read(page, 'data-kinds')).u2[0], count = (await read(page, 'data-numbers')).u2[0];
     await pickHold(page, hold);
     await expect(card(page)).toContainText(`Used by ${count} boulders`);
+    await expect(page.locator('.wall-chips-legend')).toBeHidden();
     await expect(card(page).locator('.usage-chip').first()).toBeHidden();
     await cardButton(page, 'More').click();
     await expect(card(page).locator('.usage-chip')).toHaveCount(count);
