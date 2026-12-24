@@ -88,20 +88,40 @@ public class EditorRenderCacheTests
     [Fact]
     public void StackMemo_IsReused_UntilAHoldOrABaseChanges()
     {
-        var a = new Hold { Id = Guid.NewGuid() };
-        var b = new Hold { Id = Guid.NewGuid(), StackedOnHoldId = null };
+        var a = new Hold { Id = Guid.NewGuid(), Radius = 0.01 };
+        var b = new Hold { Id = Guid.NewGuid(), Radius = 0.02 };
         var holds = new List<Hold> { b, a };
-        var memo = HoldStackMemo.For(holds);
+        var memo = HoldStackMemo.For(holds, []);
 
         Assert.True(memo.Matches(holds));
         Assert.Equal([b, a], memo.Order);
 
         b.StackedOnHoldId = a.Id;
         Assert.False(memo.Matches(holds));
-        Assert.Equal([a, b], HoldStackMemo.For(holds).Order);
+        Assert.Equal([a, b], HoldStackMemo.For(holds, []).Order);
 
         var replaced = new List<Hold> { new() { Id = b.Id, StackedOnHoldId = a.Id }, a };
-        Assert.False(HoldStackMemo.For(holds).Matches(replaced));
+        Assert.False(HoldStackMemo.For(holds, []).Matches(replaced));
+    }
+
+    [Fact]
+    public void StackMemo_AResizeKeepsTheOrder_AndANewHoldIsInFrontUntilItIsSaved()
+    {
+        var small = new Hold { Radius = 0.01 };
+        var large = new Hold { Radius = 0.03 };
+        var holds = new List<Hold> { small, large };
+        var memo = HoldStackMemo.For(holds, []);
+        Assert.Equal([large, small], memo.Order);
+
+        small.Radius = 0.05;
+        Assert.True(memo.Matches(holds));
+
+        small.Radius = 0.01;
+        var first = new Hold { Radius = 0.04 };
+        var second = new Hold { Radius = 0.06 };
+        holds.AddRange([first, second]);
+        Assert.Equal([large, small, first, second], HoldStackMemo.For(holds, [first, second]).Order);
+        Assert.Equal([second, first, large, small], HoldStackMemo.For(holds, []).Order);
     }
 
     private static HoldShapeLook Look(EventCallback<MouseEventArgs> click) =>

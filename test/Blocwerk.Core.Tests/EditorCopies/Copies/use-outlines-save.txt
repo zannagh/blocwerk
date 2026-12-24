@@ -380,10 +380,11 @@ Tap a hold
 </img>
 ~
 <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
-<circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-</circle>
-<rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-</rect>
+<path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray pointer-events="none">
+</path>
+~
+<polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</polygon>
 <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </polygon>
 <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
@@ -398,16 +399,17 @@ Suggested colour, not confirmed yet
 ?
 </text>
 </g>
-<path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray pointer-events="none">
-</path>
-~
-<polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-</polygon>
+<circle data-hold="00000000-0000-0000-0000-000000000001" cx="12.00" cy="23.00" r="2.10" fill="rgba(204,51,51,0.45)" stroke="#cc3333" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<rect data-hold="00000000-0000-0000-0000-000000000002" x="28.53" y="68.53" width="2.94" height="2.94" rx="0.3" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</rect>
 <circle data-hold="00000000-0000-0000-0000-000000000005" cx="80.00" cy="10.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
 <circle data-hold="00000000-0000-0000-0000-000000000006" cx="82.00" cy="12.00" r="2.10" fill="rgba(136,51,187,0.45)" stroke="#c86dff" stroke-width="0.25" stroke-dasharray="0.6 0.4" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
 <circle data-hold="00000000-0000-0000-0000-000000000007" cx="70.00" cy="80.00" r="2.10" fill="rgba(221,136,0,0.45)" stroke="#dd8800" stroke-width="0.25" stroke-dasharray="0.9 0.7" stroke-opacity="0.55" fill-opacity="0.2" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</circle>
+<circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
 <circle data-hold="00000000-0000-0000-0000-000000000009" cx="90.00" cy="90.00" r="2.10" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
@@ -425,8 +427,6 @@ Suggested colour, not confirmed yet
 <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
 <circle data-hold="00000000-0000-0000-0000-00000000000c" cx="35.00" cy="15.00" r="2.10" fill="rgba(224,85,144,0.45)" stroke="#e05590" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-</circle>
-<circle data-hold="00000000-0000-0000-0000-000000000008" data-hold-on="00000000-0000-0000-0000-000000000004" cx="60.50" cy="50.50" r="2.10" fill="rgba(238,238,238,0.45)" stroke="#eeeeee" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 </circle>
 ~
 </svg>
@@ -500,10 +500,10 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 398: </div>
 - 366: <div class="photo-editor" data-hold-drag-key="{id 1}">
 + 402: <div class="photo-editor" data-shape-tool="handles" data-hold-drag-key="{id 1}">
-- 389: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray pointer-events="none">
-+ 425: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray pointer-events="none">
-- 392: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 428: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 371: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray pointer-events="none">
++ 407: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray pointer-events="none">
+- 374: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 410: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 + 455: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.04,0 0.03026,0.026866 0,0.04 -0.02828,0.026866 -0.0428,0 -0.032239,-0.026866 0,-0.04 0.03026,-0.026866" data-shape-radius="14">
 + 456: <circle data-shape-handle="0" cx="64.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 457: </circle>
@@ -529,11 +529,11 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 = True
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
-- 425: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray pointer-events="none">
-- 426: </path>
-- 427: ~
-- 428: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 425: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 407: <path class="hold-pocket" data-hold="00000000-0000-0000-0000-000000000004" d="M64.00,50.00 L63.03,52.69 L60.00,54.00 L57.17,52.69 L55.72,50.00 L56.78,47.31 L60.00,46.00 L63.03,47.31 Z M61.20,50.00 L60.91,50.81 L60.00,51.20 L59.15,50.81 L58.72,50.00 L59.03,49.19 L60.00,48.80 L60.91,49.19 Z" fill-rule="evenodd" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray pointer-events="none">
+- 408: </path>
+- 409: ~
+- 410: <polygon class="hold-hit" data-hold="00000000-0000-0000-0000-000000000004" points="64.00,50.00 63.03,52.69 60.00,54.00 57.17,52.69 55.72,50.00 56.78,47.31 60.00,46.00 63.03,47.31" fill="transparent" stroke="transparent" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 407: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 455: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.04,0 0.03026,0.026866 0,0.04 -0.02828,0.026866 -0.0428,0 -0.032239,-0.026866 0,-0.04 0.03026,-0.026866" data-shape-radius="14">
 - 456: <circle data-shape-handle="0" cx="64.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 452: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 0,-0.05 0.037835,-0.033592" data-shape-radius="14">
@@ -571,8 +571,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 361: Points: 8
 + 361: Points: 9
-- 428: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 428: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 410: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 410: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 455: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 0,-0.05 0.037835,-0.033592" data-shape-radius="14">
 + 455: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05 0.037835,-0.033592" data-shape-radius="14">
 - 468: <circle data-shape-handle="6" cx="60.00" cy="45.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
@@ -585,30 +585,30 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 361: Points: 9
 + 361: Points: 8
-- 428: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 428: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 410: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00 63.78,46.64" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 410: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 455: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05 0.037835,-0.033592" data-shape-radius="14">
 + 455: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05" data-shape-radius="14">
 - 472: <circle data-shape-handle="8" cx="63.78" cy="46.64" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 - 473: </circle>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 414: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 414: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 416: <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
-- 417: <title>
-- 418: Suggested colour, not confirmed yet
-- 419: </title>
-- 420: ~
-- 421: <circle cx="47.192" cy="37.192" r="1" fill="#0D47A1" stroke="white" stroke-width="0.18">
-- 422: </circle>
-- 423: ~
-- 424: <text x="47.192" y="37.192" text-anchor="middle" dominant-baseline="central" font-size="1.45" font-weight="700" fill="white" stroke="#1a1a1a" stroke-width="0.27" paint-order="stroke">
-- 425: ?
-- 426: </text>
-- 427: </g>
-- 428: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 416: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 410: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 410: <polygon data-hold="00000000-0000-0000-0000-000000000004" points="65.00,50.00 63.78,53.36 60.00,55.00 56.46,53.36 54.65,50.00 55.97,46.64 57.98,45.82 60.00,45.00" fill="rgba(51,170,68,0.45)" stroke="#33aa44" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 412: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 412: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 414: <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
+- 415: <title>
+- 416: Suggested colour, not confirmed yet
+- 417: </title>
+- 418: ~
+- 419: <circle cx="47.192" cy="37.192" r="1" fill="#0D47A1" stroke="white" stroke-width="0.18">
+- 420: </circle>
+- 421: ~
+- 422: <text x="47.192" y="37.192" text-anchor="middle" dominant-baseline="central" font-size="1.45" font-weight="700" fill="white" stroke="#1a1a1a" stroke-width="0.27" paint-order="stroke">
+- 423: ?
+- 424: </text>
+- 425: </g>
 - 455: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000004" data-shape-cx="0.6" data-shape-cy="0.5" data-shape-points="0.05,0 0.037835,0.033592 0,0.05 -0.03536,0.033592 -0.0535,0 -0.04031,-0.033592 -0.020155,-0.041796 0,-0.05" data-shape-radius="14">
 - 456: <circle data-shape-handle="0" cx="65.00" cy="50.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
 + 443: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
@@ -631,8 +631,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 374: <input type="checkbox" on:change>
 + 374: <input type="checkbox" checked on:change>
-- 414: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 414: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 412: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 412: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 443: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
 + 443: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
 - 472: Save Changes (1)
@@ -758,20 +758,20 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 415: <div class="photo-editor" data-shape-tool="brush" data-hold-drag-key="{id 1}">
 + 357: <div class="photo-viewport bw-cursor-pointer">
 + 358: <div class="photo-editor" data-hold-drag-key="{id 1}">
-- 424: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 367: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 369: <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
-+ 370: <title>
-+ 371: Suggested colour, not confirmed yet
-+ 372: </title>
-+ 373: ~
-+ 374: <circle cx="47.192" cy="37.192" r="1" fill="#0D47A1" stroke="white" stroke-width="0.18">
-+ 375: </circle>
-+ 376: ~
-+ 377: <text x="47.192" y="37.192" text-anchor="middle" dominant-baseline="central" font-size="1.45" font-weight="700" fill="white" stroke="#1a1a1a" stroke-width="0.27" paint-order="stroke">
-+ 378: ?
-+ 379: </text>
-+ 380: </g>
+- 422: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 365: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 367: <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
++ 368: <title>
++ 369: Suggested colour, not confirmed yet
++ 370: </title>
++ 371: ~
++ 372: <circle cx="47.192" cy="37.192" r="1" fill="#0D47A1" stroke="white" stroke-width="0.18">
++ 373: </circle>
++ 374: ~
++ 375: <text x="47.192" y="37.192" text-anchor="middle" dominant-baseline="central" font-size="1.45" font-weight="700" fill="white" stroke="#1a1a1a" stroke-width="0.27" paint-order="stroke">
++ 376: ?
++ 377: </text>
++ 378: </g>
 - 453: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14" pointer-events="none">
 - 454: </g>
 - 456: <g class="shape-live" pointer-events="none">
@@ -783,10 +783,10 @@ keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 351: <button class="opt-btn" on:click>
 + 352: Reset shape
 + 353: </button>
-- 402: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 403: </circle>
-+ 405: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.10,60.00 76.48,61.48 75.00,62.10 73.52,61.48 72.90,60.00 73.52,58.51 75.00,57.90 76.48,58.51" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 406: </polygon>
+- 404: <circle data-hold="00000000-0000-0000-0000-00000000000b" cx="75.00" cy="60.00" r="2.10" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 405: </circle>
++ 407: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.10,60.00 76.48,61.48 75.00,62.10 73.52,61.48 72.90,60.00 73.52,58.51 75.00,57.90 76.48,58.51" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 408: </polygon>
 + 411: <line x1="75.00" y1="60.00" x2="78.60" y2="56.40" stroke="#9b59ff" stroke-width="0.25" stroke-dasharray="0.4 0.3" style="pointer-events: none">
 + 412: </line>
 + 414: <circle cx="78.60" cy="56.40" r="1.40" fill="#9b59ff" stroke="#fff" stroke-width="0.30" style="cursor: grab" title="Drag to tilt polygon" on:mousedown __internal_stopPropagation_onmousedown>
@@ -800,8 +800,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## drag it
 script: wallEditor.getRelativePosition({element}, 800, 570)
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 405: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.10,60.00 76.48,61.48 75.00,62.10 73.52,61.48 72.90,60.00 73.52,58.51 75.00,57.90 76.48,58.51" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 405: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.00,60.00 76.34,61.47 74.89,62.08 73.52,61.46 73.02,60.00 73.67,58.54 75.10,57.93 76.49,58.53" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 407: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.10,60.00 76.48,61.48 75.00,62.10 73.52,61.48 72.90,60.00 73.52,58.51 75.00,57.90 76.48,58.51" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 407: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.00,60.00 76.34,61.47 74.89,62.08 73.52,61.46 73.02,60.00 73.67,58.54 75.10,57.93 76.49,58.53" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
 - 424: Save Changes (2)
 + 424: Save Changes (3)
 ## let it go
@@ -995,31 +995,31 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 514: </div>
 + 515: </div>
 + 516: </div>
-- 367: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-+ 529: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 369: <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
-- 370: <title>
-- 371: Suggested colour, not confirmed yet
-- 372: </title>
-- 373: ~
-- 374: <circle cx="47.192" cy="37.192" r="1" fill="#0D47A1" stroke="white" stroke-width="0.18">
-- 375: </circle>
-- 376: ~
-- 377: <text x="47.192" y="37.192" text-anchor="middle" dominant-baseline="central" font-size="1.45" font-weight="700" fill="white" stroke="#1a1a1a" stroke-width="0.27" paint-order="stroke">
-- 378: ?
-- 379: </text>
-- 380: </g>
+- 365: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(51,102,221,0.45)" stroke="#3366dd" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 527: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 367: <g pointer-events="none" data-hold="00000000-0000-0000-0000-000000000003" class="hold-suggested-color">
+- 368: <title>
+- 369: Suggested colour, not confirmed yet
+- 370: </title>
+- 371: ~
+- 372: <circle cx="47.192" cy="37.192" r="1" fill="#0D47A1" stroke="white" stroke-width="0.18">
+- 373: </circle>
+- 374: ~
+- 375: <text x="47.192" y="37.192" text-anchor="middle" dominant-baseline="central" font-size="1.45" font-weight="700" fill="white" stroke="#1a1a1a" stroke-width="0.27" paint-order="stroke">
+- 376: ?
+- 377: </text>
+- 378: </g>
 ## press "Replace this hold's outline"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 491: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>
 - 492: Reset shape to circle
 - 493: </button>
-- 529: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
-- 530: </polygon>
-+ 526: <circle data-hold="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 527: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.99,35.17 47.98,35.35 47.95,35.53 47.91,35.71 47.87,35.89 47.81,36.07 47.74,36.25 47.67,36.42 47.58,36.59 47.48,36.74 47.38,36.88 47.27,37.02 47.13,37.15 46.98,37.27 46.81,37.40 46.62,37.51 46.43,37.61 46.23,37.71 46.02,37.79 45.81,37.87 45.60,37.92 45.39,37.97 45.19,37.99 45.00,38.00 44.82,37.99 44.63,37.96 44.44,37.91 44.25,37.85 44.06,37.78 43.87,37.69 43.69,37.60 43.51,37.49 43.34,37.38 43.17,37.26 43.02,37.14 42.88,37.02 42.75,36.88 42.62,36.74 42.49,36.58 42.37,36.42 42.26,36.25 42.15,36.08 42.06,35.90 41.97,35.71 41.90,35.53 41.85,35.35 41.81,35.17 41.79,35.00 41.79,34.83 41.80,34.65 41.83,34.48 41.87,34.29 41.92,34.11 41.99,33.93 42.06,33.75 42.15,33.58 42.25,33.41 42.35,33.26 42.46,33.12 42.58,32.98 42.73,32.85 42.89,32.72 43.08,32.60 43.27,32.49 43.48,32.38 43.70,32.29 43.92,32.20 44.14,32.13 44.36,32.07 44.58,32.03 44.80,32.01 45.00,32.00 45.20,32.01 45.40,32.04 45.61,32.08 45.82,32.14 46.03,32.21 46.24,32.30 46.44,32.39 46.63,32.49 46.81,32.61 46.98,32.73 47.13,32.85 47.27,32.98 47.38,33.12 47.48,33.26 47.58,33.41 47.67,33.58 47.74,33.75 47.81,33.93 47.87,34.11 47.91,34.29 47.95,34.47 47.98,34.65 47.99,34.83" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 528: </polygon>
++ 524: <circle data-hold="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 525: </circle>
++ 526: <circle data-hold="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
 + 527: </circle>
-+ 528: <circle data-hold="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
-+ 529: </circle>
 ## press "Save Changes"
 > OnBatchSave 
   Added: 
@@ -1040,6 +1040,18 @@ keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 + 507: <button class="opt-btn" title="Flag this hold as changed so boulders using it are flagged for review." on:click>
 + 508: Mark changed
 + 509: </button>
+- 524: <circle data-hold="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 525: </circle>
+- 526: <circle data-hold="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
+- 527: </circle>
++ 528: <circle data-hold="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="2.10" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 529: </circle>
++ 530: <circle data-hold="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="2.60" fill="none" stroke="white" stroke-width="0.15" stroke-dasharray="0.5 0.3" style="pointer-events: none">
++ 531: </circle>
+- 553: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.00,60.00 76.34,61.47 74.89,62.08 73.52,61.46 73.02,60.00 73.67,58.54 75.10,57.93 76.49,58.53" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 554: </polygon>
++ 555: <polygon data-hold="00000000-0000-0000-0000-00000000000b" points="77.00,60.00 76.34,61.47 74.89,62.08 73.52,61.46 73.02,60.00 73.67,58.54 75.10,57.93 76.49,58.53" fill="rgba(160,112,60,0.45)" stroke="#a0703c" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 556: </polygon>
 - 563: <div class="batch-bar">
 - 564: <button class="batch-save" on:click>
 - 565: Save Changes (3)

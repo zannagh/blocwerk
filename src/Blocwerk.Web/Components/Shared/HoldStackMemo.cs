@@ -11,7 +11,8 @@ namespace Blocwerk.Web.Components.Shared;
 /// The wall editor's stack map and drawing order for one state of its working copy. The editor renders on every
 /// state change; rebuilding both for hundreds of holds each time is waste when no hold was added, removed,
 /// replaced or put on another one. <see cref="Matches"/> compares the hold objects themselves and their bases,
-/// exactly, so a Discard (fresh objects) or a restack always builds them again.
+/// exactly, so a Discard (fresh objects) or a restack always builds them again. A new size alone does not: a hold keeps
+/// its place while it is resized or painted.
 /// </summary>
 internal sealed class HoldStackMemo
 {
@@ -29,16 +30,21 @@ internal sealed class HoldStackMemo
     /// <summary>Gets hold id to the id of the hold it sits on.</summary>
     public Dictionary<Guid, Guid?> On { get; }
 
-    /// <summary>Gets the holds with every base before what sits on it.</summary>
+    /// <summary>Gets the holds back to front (<see cref="HoldStackOrder.BackToFront"/>).</summary>
     public List<Hold> Order { get; }
 
     /// <summary>Builds both for the holds as they are now.</summary>
     /// <param name="current">The working copy.</param>
+    /// <param name="added">Those placed here and not saved yet: in front of the others, the last one on top.</param>
     /// <returns>The memo.</returns>
-    public static HoldStackMemo For(IReadOnlyList<Hold> current)
+    public static HoldStackMemo For(IReadOnlyList<Hold> current, IReadOnlyList<Hold> added)
     {
         var on = current.GroupBy(h => h.Id).ToDictionary(g => g.Key, g => g.First().StackedOnHoldId);
-        var order = HoldStackOrder.BackToFront(current, h => h.Id, h => h.StackedOnHoldId);
+        var fresh = added.Select((h, i) => (h.Id, i)).ToDictionary(e => e.Id, e => e.i);
+
+        // Smaller than any size there is, and smaller still the later it was placed.
+        double Size(Hold hold) => fresh.TryGetValue(hold.Id, out var place) ? -1 - place : HoldBoxArea.Of(hold);
+        var order = HoldStackOrder.BackToFront(current, h => h.Id, h => h.StackedOnHoldId, Size);
         return new HoldStackMemo([.. current], on, order);
     }
 

@@ -551,7 +551,7 @@ else
                dedicated orange footholds) are drawn here. *@
             @* _renderHolds, not the boulder's raw holds: in the historic view they are the SAME
                holds translated to the generation on screen. *@
-            @foreach (var bh in HoldStackOrder.BackToFront(_renderHolds, bh => bh.HoldId, bh => bh.Hold.StackedOnHoldId))
+            @foreach (var bh in HoldStackOrder.BackToFront(_renderHolds, bh => bh.HoldId, bh => bh.Hold.StackedOnHoldId, bh => HoldBoxArea.Of(bh.Hold)))
             {
                 @* The same glowing, unfilled, lightly rounded outline as MultiPanelViewer draws a boulder's
                    holds in; dashed for a virtual hold or one the last update did not find. Foot is

@@ -30,8 +30,8 @@ namespace Blocwerk.Core.Services;
 /// </param>
 /// <param name="StackedOn">
 /// The hold of the same photo this one sits on (<see cref="Entities.Hold.StackedOnHoldId"/>), or null for a hold on the
-/// wall. A list of a panel's holds comes with every base before what sits on it, so an overlay draws the upper hold
-/// last and a tap meets it first.
+/// wall. A list of a panel's holds comes larger ones first and with every base before what sits on it
+/// (<see cref="HoldStacks.HoldStackOrder"/>), so an overlay draws the upper hold last and a tap meets it first.
 /// </param>
 /// <param name="PullDx">The pull direction across the photo (<see cref="Entities.Hold.PullDx"/>), or null for none.</param>
 /// <param name="PullDy">The pull direction down the photo (<see cref="Entities.Hold.PullDy"/>), or null for none.</param>

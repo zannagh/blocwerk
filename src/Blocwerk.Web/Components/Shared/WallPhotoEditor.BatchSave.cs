@@ -67,6 +67,7 @@ public partial class WallPhotoEditor
             }
 
             _addedHolds.RemoveAll(added.Contains);
+            stackMemo = null; // what is saved is drawn in its place by size
             _updatedHoldIds.ExceptWith(touched);
             circleResetIds.ExceptWith(touched);
             restackedIds.ExceptWith(touched);

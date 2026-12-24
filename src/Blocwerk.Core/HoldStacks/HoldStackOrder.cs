@@ -43,26 +43,41 @@ public static class HoldStackOrder
     public static bool WouldLoop(IReadOnlyDictionary<Guid, Guid?> on, Guid upper, Guid lower) =>
         upper == lower || Below(on, lower).Contains(upper);
 
-    /// <summary>The holds with every base before what sits on it; otherwise in the order given.</summary>
+    /// <summary>
+    /// The holds of one photo, larger ones first, so that a small hold is never out of reach under a large one; a base
+    /// comes before what sits on it, whatever their sizes. Two of one size go by id: every read draws them the same.
+    /// </summary>
     /// <typeparam name="T">A hold.</typeparam>
     /// <param name="holds">The holds of one photo.</param>
     /// <param name="id">A hold's id.</param>
     /// <param name="stackedOn">The id of the hold it sits on.</param>
+    /// <param name="size">How large it is (<see cref="HoldBoxArea"/>).</param>
     /// <returns>The holds back to front.</returns>
-    public static List<T> BackToFront<T>(IEnumerable<T> holds, Func<T, Guid> id, Func<T, Guid?> stackedOn)
+    public static List<T> BackToFront<T>(IEnumerable<T> holds, Func<T, Guid> id, Func<T, Guid?> stackedOn, Func<T, double> size)
     {
-        var list = holds as IReadOnlyList<T> ?? [.. holds];
-        if (!list.Any(h => stackedOn(h) is not null))
+        var bySize = holds.Select(h => (Hold: h, Size: size(h))).OrderByDescending(e => e.Size).ThenBy(e => id(e.Hold)).Select(e => e.Hold).ToList();
+        if (!bySize.Any(h => stackedOn(h) is not null))
         {
-            return [.. list];
+            return bySize;
         }
 
         var on = new Dictionary<Guid, Guid?>();
-        foreach (var hold in list)
+        foreach (var hold in bySize)
         {
             on[id(hold)] = stackedOn(hold);
         }
 
-        return [.. list.Select((h, i) => (Hold: h, Index: i, Depth: Below(on, id(h)).Count)).OrderBy(e => e.Depth).ThenBy(e => e.Index).Select(e => e.Hold)];
+        var byId = bySize.ToLookup(id);
+        var placed = new HashSet<Guid>();
+        var order = new List<T>(bySize.Count);
+        foreach (var next in bySize.Select(id))
+        {
+            foreach (var hold in Enumerable.Reverse(Below(on, next)).Append(next).Where(placed.Add))
+            {
+                order.AddRange(byId[hold]);
+            }
+        }
+
+        return order;
     }
 }
