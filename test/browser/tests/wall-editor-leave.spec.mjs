@@ -19,8 +19,9 @@ const openEditor = async (page, user, wall) => {
     await clickUntil(page.getByTitle('Edit wall'), () => expect(toolbar(page)).toBeVisible({ timeout: 1500 }));
 };
 
-/** A new hold in the working copy only; no test here saves it. */
+/** A new hold in the working copy only; no test here saves it. The browser guards it once it has the second entry. */
 const change = async page => {
+    const entries = await page.evaluate(() => history.length);
     const add = page.getByTitle('Add hold (A)');
     await add.click();
     await expect(add).toHaveClass(/is-active/);
@@ -29,6 +30,7 @@ const change = async page => {
         svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: b.x + (b.width * 0.5), clientY: b.y + (b.height * 0.5) }));
     });
     await expect(unsaved(page)).toContainText('(1)');
+    await expect.poll(() => page.evaluate(() => history.length)).toBe(entries + 1);
 };
 
 const still = async (page, wall) => {

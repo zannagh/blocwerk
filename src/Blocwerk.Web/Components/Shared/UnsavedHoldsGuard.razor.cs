@@ -19,6 +19,7 @@ public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
     private bool unsaved;
     private TaskCompletionSource<bool>? question;
     private DotNetObjectReference<UnsavedHoldsGuard>? self;
+    private Task<IJSObjectReference>? loading;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
@@ -71,12 +72,34 @@ public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
             await TellBrowserAsync(false);
         }
 
+        if (loading is not null)
+        {
+            await TryAsync(async () => await (await loading).DisposeAsync());
+        }
+
         self?.Dispose();
 
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Fetches the script while there is nothing to lose yet: the first change is guarded at once.</summary>
+    /// <param name="firstRender">Whether the editor has just opened.</param>
+    /// <returns>A task.</returns>
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? TryAsync(LoadAsync) : Task.CompletedTask;
+
     private static bool IsForcedSignOut(Uri to, bool byLink) => !byLink && to.AbsolutePath == SignOutPath;
+
+    private static async Task TryAsync(Func<Task> call)
+    {
+        try
+        {
+            await call();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
+        {
+            // The browser is gone, or does not ask.
+        }
+    }
 
     private async Task OnLeavingPageAsync(LocationChangingContext context)
     {
@@ -120,24 +143,28 @@ public partial class UnsavedHoldsGuard : ComponentBase, IAsyncDisposable
 
     private void Answer(bool leave) => question?.TrySetResult(leave);
 
-    private async Task TellBrowserAsync(bool hold)
+    /// <summary>The script; a fetch that failed is tried again.</summary>
+    private Task<IJSObjectReference> LoadAsync()
     {
-        try
+        if (loading is null || loading.IsFaulted || loading.IsCanceled)
         {
-            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/leave-guard.js");
-            if (hold)
-            {
-                self ??= DotNetObjectReference.Create(this);
-                await module.InvokeVoidAsync("hold", self);
-            }
-            else
-            {
-                await module.InvokeVoidAsync("letGo");
-            }
+            loading = JS.InvokeAsync<IJSObjectReference>("import", "/js/leave-guard.js").AsTask();
         }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or InvalidOperationException)
-        {
-            // The browser is gone, or does not ask.
-        }
+
+        return loading;
     }
+
+    private Task TellBrowserAsync(bool hold) => TryAsync(async () =>
+    {
+        var module = await LoadAsync();
+        if (hold)
+        {
+            self ??= DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("hold", self);
+        }
+        else
+        {
+            await module.InvokeVoidAsync("letGo");
+        }
+    });
 }
