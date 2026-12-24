@@ -181,6 +181,7 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/walls/{wallId:guid}/grade-disputes"),
         ("GET", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/holds"),
         ("POST", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/holds/batch"),
+        ("GET", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/redetect"),
         ("POST", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/redetect"),
         ("GET", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/redetect/{planId:guid}"),
         ("POST", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/redetect/{planId:guid}/apply"),

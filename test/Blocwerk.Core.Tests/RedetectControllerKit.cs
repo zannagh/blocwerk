@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -90,8 +91,9 @@ internal static class RedetectControllerKit
         return user;
     }
 
-    internal static DevicePanelRedetectController Controller(PanelCropFixture f, RedetectPlanStore store, RedetectPlanRunner runner) =>
-        new(RedetectRun.Service(f.Harness), runner, store, f.Harness.DbContextFactory, f.Harness.CurrentUser)
+    internal static DevicePanelRedetectController Controller(
+        PanelCropFixture f, RedetectPlanStore store, RedetectPlanRunner runner, BlocwerkSettings? settings = null) =>
+        new(RedetectRun.Service(f.Harness), runner, store, f.Harness.DbContextFactory, f.Harness.CurrentUser, settings ?? new BlocwerkSettings())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },
         };

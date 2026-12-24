@@ -16,6 +16,12 @@ internal static partial class ApiDocsData
 
     private static ApiEndpointDoc[] DeviceRedetectEndpoints =>
     [
+        new("GET", "/api/v1/walls/{wallId}/panels/{panelId}/redetect", "Whether re-detect is switched on for this installation.",
+            [WallParam, RedetectPanelParam],
+            null,
+            "{\n  \"available\": true\n}",
+            RedetectNotes + " Sync rate limit. Ask before offering re-detect: where it is false, starting one only answers a Failed "
+                + "plan. 404 { message } for a panel that is not the wall's."),
         new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/redetect", "Start re-detecting the panel photo; poll the plan it answers.",
             [WallParam, RedetectPanelParam],
             null,
