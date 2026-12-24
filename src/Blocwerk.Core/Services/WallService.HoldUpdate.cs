@@ -19,6 +19,7 @@ public partial class WallService
         using var op = BlocwerkMetrics.TimeOperation("Wall.UpdateHold");
         try
         {
+            HoldNameTooLongException.ThrowIfTooLong(edit.Name.Or(null));
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
