@@ -16,10 +16,15 @@ public partial class WallPhotoEditor
         if (_namingHoldId == null) return;
         var hold = Holds.FirstOrDefault(h => h.Id == _namingHoldId);
         if (hold == null) return;
-        TakeSnapshot();
-        hold.Name = string.IsNullOrWhiteSpace(_nameInput) ? null : _nameInput.Trim();
-        _updatedHoldIds.Add(hold.Id);
+        SetHoldName(hold, _nameInput);
         _namingHoldId = null;
+    }
+
+    private void SetHoldName(Hold hold, string? name)
+    {
+        TakeSnapshot();
+        hold.Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        _updatedHoldIds.Add(hold.Id);
     }
 
     private bool CanResetToCircle => CanEdit && !InitialShapeEditHoldId.HasValue

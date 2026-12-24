@@ -372,6 +372,16 @@
             }
         </div>;
 
+    private RenderFragment? HoldCard(Hold sel) => !HasPhoneFace ? null :
+        @<WallHoldCard HoldId="sel.Id" Name="@sel.Name" About="@AboutHold(sel)" Open="holdCardOpen"
+                       Changed="IsMarkedChanged(sel)" CanMark="!ChangeReview || _pendingChanges == 0"
+                       OnLetGo="LetGo" OnShape="() => EditShapeOf(sel)" OnChanged="() => ToggleChangedAsync(sel)" OnRemove="DeleteSelected"
+                       OnMore="() => holdCardOpen = !holdCardOpen" OnName="name => RenameHold(sel, name)" />;
+
+    private RenderFragment KickboardWord => HasPhoneFace
+        ? @<text><span class="wall-wide-only">KB</span><span class="wall-phone-only">Kickboard:</span></text>
+        : @<text>KB</text>;
+
     private RenderFragment StatusRow => @<text>
         <span class="hold-count">@Holds.Count(h => h.Category == HoldCategory.Hand)H / @Holds.Count(h => h.Category == HoldCategory.Foot)F</span>
         @if (CanEdit && IncompleteCount > 0)
@@ -574,7 +584,7 @@
         }
     </div>;
 
-    private RenderFragment RowMove => @<div class="option-bar">
+    private RenderFragment RowMove => @<div class="option-bar@(HoldCardClass)">
         @{
             var sel = _selectedHoldId is { } selId ? Holds.FirstOrDefault(h => h.Id == selId) : null;
         }
@@ -589,11 +599,11 @@
         }
         else
         {
-            <div class="option-group"><label>Type:</label>
+            @HoldCard(sel)<div class="option-group"><label>Type:</label>
                 <button class="opt-btn @(sel.Category == HoldCategory.Hand ? "active" : "")" @onclick="() => SetSelectedCategory(HoldCategory.Hand)">Hand</button>
                 <button class="opt-btn foot @(sel.Category == HoldCategory.Foot ? "active" : "")" @onclick="() => SetSelectedCategory(HoldCategory.Foot)">Foot</button>
             </div>
-            <div class="option-group"><label class="cb-label"><input type="checkbox" checked="@sel.IsOnKickboard" @onchange="() => ToggleKickboard(sel)" /> KB</label></div>
+            <div class="option-group"><label class="cb-label"><input type="checkbox" checked="@sel.IsOnKickboard" @onchange="() => ToggleKickboard(sel)" /> @KickboardWord</label></div>
             @if (sel.Category == HoldCategory.Hand)
             {
                 <div class="option-group"><label>Sub-type:</label>

@@ -40,7 +40,6 @@ public partial class WallPhotoEditor
     private double[]? _frame;
     private string? _fitKey;
     private readonly ViewportZoomState _zoomState;
-    private Guid? _selectedHoldId;
     private Guid? _shapeEditHoldId;
     private double _selectedRadius = 0.015;
     private HoldTouchupTool _mode => tools.Tool;

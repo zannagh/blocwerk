@@ -4,7 +4,7 @@
 import path from 'node:path';
 import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
 import {
-    PHONES, GROUPS, openPhoneEditor, tool, sheet, layersButton, openGroup, pickFrom, closeMenu, showChanges, wrongPlaces,
+    PHONES, GROUPS, openPhoneEditor, tool, sheet, layersButton, openGroup, pickFrom, closeMenu, showChanges, wrongPlaces, cardButton, pickHold, changeType,
 } from '../harness/wall-phone.mjs';
 import { press, touch } from '../harness/lens.mjs';
 
@@ -19,8 +19,9 @@ const picture = async (page, name) => {
 };
 
 const fits = async (page, what) => {
+    // Settled: WebKit draws a few frames a second here, and what lies above the options follows them with the next one.
     await page.waitForTimeout(200);
-    expect.soft(await wrongPlaces(page), what).toEqual([]);
+    await expect.soft.poll(() => wrongPlaces(page), { message: what, timeout: 3000 }).toEqual([]);
 };
 
 /** Through everything that opens; `name` begins the pictures' names. */
@@ -40,6 +41,7 @@ const walkThrough = async (page, name) => {
         for (const [label] of tools) {
             await pickFrom(page, group, label);
             await fits(page, label);
+            await picture(page, `${name}-tool-${label.split(' ')[0]}`);
         }
     }
 
@@ -54,9 +56,18 @@ const walkThrough = async (page, name) => {
     await picture(page, `${name}-5-changes`);
     await page.getByTitle('Next hold').click();
     await expect(page.locator('.wall-walk b')).toHaveText(/^1 of/);
-    await expect(page.locator('.bw-toolbar').getByRole('button', { name: 'Foot' })).toBeVisible();
-    await fits(page, 'a picked hold');
-    await picture(page, `${name}-6-picked`);
+    await expect(cardButton(page, 'More')).toBeVisible();
+    await fits(page, 'a hold of the walk');
+    await picture(page, `${name}-6-walk`);
+    await page.getByRole('button', { name: 'Stop highlighting' }).click();
+    await fits(page, 'its card');
+    await picture(page, `${name}-7-card`);
+    await cardButton(page, 'More').click();
+    await expect(cardButton(page, 'Less')).toBeVisible();
+    await fits(page, 'all its fields');
+    await picture(page, `${name}-8-fields`);
+    await page.locator('.bw-toolbar-row').evaluate(e => { e.scrollTop = e.scrollHeight; });
+    await picture(page, `${name}-9-last-fields`);
 };
 
 for (const size of PHONES) {
@@ -127,8 +138,8 @@ test('every visit to the editor begins with the first tool of each group', async
 
 test('the cross asks before it drops a change', async ({ page, world }) => {
     await openPhoneEditor(page, world, { width: 390, height: 844 });
-    await page.locator('.editing svg.hold-overlay > [data-hold]:not([pointer-events="none"])').nth(300).dispatchEvent('click');
-    await page.locator('.bw-toolbar .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
+    await pickHold(page, 300);
+    await changeType(page);
     await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
     const question = page.getByRole('dialog', { name: 'Discard unsaved hold changes?' });
     await page.getByRole('button', { name: 'Leave the editor' }).click();

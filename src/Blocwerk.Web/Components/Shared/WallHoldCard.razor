@@ -1,0 +1,81 @@
+@inject IJSRuntime JS
+@* What a picked hold is and what is mostly done with it, on a phone: its picture from the photo, its name, a line about it,
+   and four buttons. The other fields follow it in the options row (WallPhotoEditor.razor) and are shown while More is open.
+   wall-editor-phone.css shows it up to 720 px only. *@
+<div class="wall-hold-top">
+    <div class="wall-hold-head">
+        <canvas class="wall-hold-picture" width="108" height="108" aria-hidden="true" @ref="picture"></canvas>
+        <div>
+            <b>@(string.IsNullOrWhiteSpace(Name) ? "Hold without a name" : Name)</b>
+            <span>@About</span>
+        </div>
+        <button type="button" class="wall-top-button" title="Let go of this hold" aria-label="Let go of this hold" @onclick="OnLetGo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+    </div>
+    <div class="wall-hold-acts">
+        <button type="button" class="opt-btn" @onclick="OnShape">Shape</button>
+        <button type="button" class="opt-btn @(Changed ? "active" : null)" aria-pressed="@(Changed ? "true" : "false")" disabled="@(!CanMark)" @onclick="OnChanged">Changed</button>
+        <button type="button" class="opt-btn danger" @onclick="OnRemove">Remove</button>
+        <button type="button" class="opt-btn" aria-expanded="@(Open ? "true" : "false")" @onclick="OnMore">@(Open ? "Less" : "More")</button>
+    </div>
+</div>
+<label class="wall-hold-name" @key="HoldId">
+    <span>Name:</span>
+    <input type="text" class="name-input" value="@Name" maxlength="64" placeholder="No name" autocomplete="off" enterkeyhint="done"
+           @onchange="e => OnName.InvokeAsync(e.Value?.ToString())" />
+</label>
+
+@code {
+    private ElementReference picture;
+
+    /// <summary>The hold, as <c>data-hold</c> has it on the photo.</summary>
+    [Parameter, EditorRequired] public Guid HoldId { get; set; }
+
+    /// <summary>Its name, if it has one.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>The line below the name.</summary>
+    [Parameter] public string? About { get; set; }
+
+    /// <summary>Whether the hold counts as changed, or will with the next save.</summary>
+    [Parameter] public bool Changed { get; set; }
+
+    /// <summary>Whether that can be said now.</summary>
+    [Parameter] public bool CanMark { get; set; }
+
+    /// <summary>Whether all fields are shown.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>The cross was pressed.</summary>
+    [Parameter] public EventCallback OnLetGo { get; set; }
+
+    /// <summary>The outline is to be edited.</summary>
+    [Parameter] public EventCallback OnShape { get; set; }
+
+    /// <summary>The hold was changed on the wall, or was not after all.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The hold is to be deleted.</summary>
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    /// <summary>The fields are to be shown, or hidden again.</summary>
+    [Parameter] public EventCallback OnMore { get; set; }
+
+    /// <summary>Another name was typed.</summary>
+    [Parameter] public EventCallback<string?> OnName { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            // Each time: the hold may have been moved, or have another outline.
+            await JS.InvokeVoidAsync("bwWallPhone.picture", picture, HoldId);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // Only the picture is missing then; the next render tries again.
+        }
+    }
+}

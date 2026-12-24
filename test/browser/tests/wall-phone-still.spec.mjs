@@ -1,7 +1,7 @@
 // The new wall editor on a phone, on Wes's Large wall: nothing that opens, closes or is picked changes the size or the
 // place of the photo, nor what of it is shown.
 import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
-import { GROUPS, openPhoneEditor, photo, tool, layersButton, openGroup, pickFrom, closeMenu } from '../harness/wall-phone.mjs';
+import { GROUPS, openPhoneEditor, photo, tool, layersButton, openGroup, pickFrom, closeMenu, pickHold, changeType } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -65,11 +65,16 @@ test('the photo stays where it is while tools are picked, a hold is changed and 
     }
 
     await tool(page, 'Select').click();
-    await page.locator('.editing svg.hold-overlay > [data-hold]:not([pointer-events="none"])').nth(300).dispatchEvent('click');
-    await expect(page.locator('.bw-toolbar').getByRole('button', { name: 'Foot' })).toBeVisible();
+    // One in the upper half: a hold the card would cover comes up on purpose (wall-phone-card.spec.mjs).
+    await pickHold(page, await page.locator('.editing svg.hold-overlay').evaluate(svg => {
+        const v = document.querySelector('.editing .photo-viewport').getBoundingClientRect();
+        return [...svg.querySelectorAll(':scope > [data-hold]')].find(e => {
+            const r = e.getBoundingClientRect();
+            return r.top > v.top + 60 && r.bottom < v.top + (v.height / 2) && r.left > v.left && r.right < v.right;
+        }).dataset.hold;
+    }));
     await still('a hold picked');
-    const other = page.locator('.bw-toolbar .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ });
-    await other.click();
+    await changeType(page);
     await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
     await still('a change');
     await page.getByRole('button', { name: 'More', exact: true }).click();

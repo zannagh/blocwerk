@@ -42,6 +42,32 @@ export async function pickFrom(page, group, label) {
     await expect(sheet(page)).toHaveCount(0);
 }
 
+/** The card of a picked hold, and its button for all fields. */
+export const card = page => page.locator('.wall-hold-card');
+export const cardButton = (page, name) => card(page).locator('.wall-hold-acts').getByRole('button', { name, exact: true });
+
+/**
+ * A hold as a tap picks it, without scrolling to it; answers its id. By its id, or by a number, which means another hold
+ * once marks or names were added: a hold's marks have its id too, after its outline.
+ */
+export async function pickHold(page, which) {
+    const all = page.locator('.editing svg.hold-overlay > [data-hold]');
+    const id = typeof which === 'string' ? which : await all.nth(which).getAttribute('data-hold');
+    await page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]:not([pointer-events="none"])`).first().dispatchEvent('click');
+    await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${id}"][stroke="#ffffff"]`).first()).toBeAttached();
+    await expect(card(page)).toBeVisible();
+    return id;
+}
+
+/** A change to the picked hold: a hand hold becomes a foot hold, or the other way round. */
+export async function changeType(page) {
+    if (await cardButton(page, 'More').count()) {
+        await cardButton(page, 'More').click();
+    }
+
+    await card(page).locator('.opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
+}
+
 export async function showChanges(page) {
     await layersButton(page).click();
     await page.getByRole('radio', { name: 'Changes' }).check();
