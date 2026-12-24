@@ -196,8 +196,12 @@ public partial class TrainingService
         return session;
     }
 
-    /// <summary>Removes the session, and its activity when nothing else is in it.</summary>
-    private async Task<bool> RemoveSessionAsync<TSession>(Guid userId, Guid sessionId)
+    /// <summary>Removes the session, and its activity when nothing else is in it. Its key stays marked.</summary>
+    private Task<bool> RemoveSessionAsync<TSession>(Guid userId, Guid sessionId)
+        where TSession : class, ITrainingSession =>
+        ThrownAwayTraining.DeleteAsync(() => RemoveSessionOnceAsync<TSession>(userId, sessionId));
+
+    private async Task<bool> RemoveSessionOnceAsync<TSession>(Guid userId, Guid sessionId)
         where TSession : class, ITrainingSession
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync();
@@ -214,6 +218,7 @@ public partial class TrainingService
             return false;
         }
 
+        await ThrownAwayTraining.MarkAsync(db, userId, [session.ClientRequestId]);
         db.Set<TSession>().Remove(session);
         await db.SaveChangesAsync();
         if (activityId is { } emptied)

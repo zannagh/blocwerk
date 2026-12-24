@@ -35,26 +35,7 @@ public sealed class ActivityDeletionService(
         try
         {
             var user = await currentUser.GetCurrentUserAsync();
-            await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-            db.CurrentUserId = user.Id;
-            await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-            // Takes the row first, so what is in the activity cannot change while it is collected: a row logged meanwhile
-            // is deleted here too, or fails, and is never left detached.
-            if (await ActivityLock.OwnAsync(db, activityId, user.Id, ct) is not { } activity)
-            {
-                return false;
-            }
-
-            await RemoveAttemptsAsync(db, activityId, user.Id, ct);
-            await RemoveTrainingAsync(db, activityId, user.Id, ct);
-            await RemoveImportedAsync(db, activityId, user.Id, ct);
-            db.Activities.Remove(activity);
-            await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-
-            logger.LogInformation("Activity {ActivityId} deleted by {UserId}", activityId, user.Id);
-            return true;
+            return await ThrownAwayTraining.DeleteAsync(() => DeleteOnceAsync(activityId, user.Id, ct));
         }
         catch (Exception ex)
         {
@@ -75,10 +56,12 @@ public sealed class ActivityDeletionService(
 
     private static async Task RemoveTrainingAsync(BlocwerkDbContext db, Guid activityId, Guid userId, CancellationToken ct)
     {
-        db.HangboardSessions.RemoveRange(
-            await db.HangboardSessions.Where(h => h.ActivityId == activityId && h.UserId == userId).ToListAsync(ct));
-        db.PullupSessions.RemoveRange(
-            await db.PullupSessions.Where(p => p.ActivityId == activityId && p.UserId == userId).ToListAsync(ct));
+        var hangboard = await db.HangboardSessions.Where(h => h.ActivityId == activityId && h.UserId == userId).ToListAsync(ct);
+        var pullups = await db.PullupSessions.Where(p => p.ActivityId == activityId && p.UserId == userId).ToListAsync(ct);
+        await ThrownAwayTraining.MarkAsync(
+            db, userId, hangboard.Select(h => h.ClientRequestId).Concat(pullups.Select(p => p.ClientRequestId)), ct);
+        db.HangboardSessions.RemoveRange(hangboard);
+        db.PullupSessions.RemoveRange(pullups);
         db.ClimbingSessions.RemoveRange(
             await db.ClimbingSessions.Where(s => s.ActivityId == activityId && s.UserId == userId).ToListAsync(ct));
         db.GymAscents.RemoveRange(
@@ -99,5 +82,29 @@ public sealed class ActivityDeletionService(
 
         // Imported ascents have no feed mapper: the user's devices are told coarsely, as the import tells them.
         db.WallChanges.Add(FeedBulkRows.TicksResync(userId));
+    }
+
+    private async Task<bool> DeleteOnceAsync(Guid activityId, Guid userId, CancellationToken ct)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        db.CurrentUserId = userId;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // Takes the row first, so what is in the activity cannot change while it is collected: a row logged meanwhile
+        // is deleted here too, or fails, and is never left detached.
+        if (await ActivityLock.OwnAsync(db, activityId, userId, ct) is not { } activity)
+        {
+            return false;
+        }
+
+        await RemoveAttemptsAsync(db, activityId, userId, ct);
+        await RemoveTrainingAsync(db, activityId, userId, ct);
+        await RemoveImportedAsync(db, activityId, userId, ct);
+        db.Activities.Remove(activity);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        logger.LogInformation("Activity {ActivityId} deleted by {UserId}", activityId, userId);
+        return true;
     }
 }
