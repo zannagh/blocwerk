@@ -127,7 +127,7 @@ test('every visit to the editor begins with the first tool of each group', async
 
 test('the cross asks before it drops a change', async ({ page, world }) => {
     await openPhoneEditor(page, world, { width: 390, height: 844 });
-    await page.locator('.editing svg.hold-overlay > [data-hold]').nth(300).dispatchEvent('click');
+    await page.locator('.editing svg.hold-overlay > [data-hold]:not([pointer-events="none"])').nth(300).dispatchEvent('click');
     await page.locator('.bw-toolbar .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
     await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
     const question = page.getByRole('dialog', { name: 'Discard unsaved hold changes?' });

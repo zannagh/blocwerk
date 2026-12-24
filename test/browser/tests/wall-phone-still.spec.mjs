@@ -65,7 +65,7 @@ test('the photo stays where it is while tools are picked, a hold is changed and 
     }
 
     await tool(page, 'Select').click();
-    await page.locator('.editing svg.hold-overlay > [data-hold]').nth(300).dispatchEvent('click');
+    await page.locator('.editing svg.hold-overlay > [data-hold]:not([pointer-events="none"])').nth(300).dispatchEvent('click');
     await expect(page.locator('.bw-toolbar').getByRole('button', { name: 'Foot' })).toBeVisible();
     await still('a hold picked');
     const other = page.locator('.bw-toolbar .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ });
