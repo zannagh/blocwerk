@@ -23,6 +23,8 @@ const openEditor = async (page, user, wall) => {
 const change = async page => {
     const entries = await page.evaluate(() => history.length);
     const add = page.getByTitle('Add hold (A)');
+    // The editor opens with this tool until the browser has said that none is stored; a click before that puts it away.
+    await expect(add).not.toHaveClass(/is-active/);
     await add.click();
     await expect(add).toHaveClass(/is-active/);
     await page.locator('.editing svg.hold-overlay').evaluate(svg => {
