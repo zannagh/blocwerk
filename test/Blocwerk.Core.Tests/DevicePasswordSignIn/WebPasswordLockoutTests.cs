@@ -61,6 +61,8 @@ public sealed class WebPasswordLockoutTests
             Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<System.Security.Claims.ClaimsPrincipal>(),
             Arg.Is<AuthenticationProperties>(p => p.IsPersistent == keep && p.ExpiresUtc.HasValue == keep));
         Assert.Equal(!keep, controller.Response.Headers.SetCookie.Any(c => c!.StartsWith("bw_login_method=", StringComparison.Ordinal)));
+        var returning = Assert.Single(controller.Response.Headers.SetCookie, c => c!.StartsWith("blocwerk-returning=", StringComparison.Ordinal));
+        Assert.Equal(keep, returning!.StartsWith("blocwerk-returning=1;", StringComparison.Ordinal));
     }
 
     [Theory]

@@ -96,7 +96,6 @@ public partial class AccountController
         // The exact user id as the "uid" claim, as a password sign-in: the session resolves by id, never through the
         // UserIdentities lookup an Apple ID is not part of.
         await UserCookieSignIn.SignInAsync(HttpContext, user, persistent);
-        TrackProviderUsageAndMaybeRemember(AppleWebSettings.Provider, persistent);
 
         var returnUrl = TempData["ReturnUrl"] as string ?? "/walls";
         return LocalRedirect(await ByWayOfNoticeAsync(user.Id, Url.IsLocalUrl(returnUrl) ? returnUrl : "/walls"));
