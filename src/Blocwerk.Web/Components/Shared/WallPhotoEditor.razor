@@ -203,16 +203,16 @@
                colour, amber while the missing-information overlay is on and looks for this hold. Never a ring around
                the hold: on a crowded wall those hid the holds around them. Layered over whatever the current tool
                draws with pointer-events off, so the hold stays tappable and editable in place. *@
-            @if (HoldCompleteness.IsIncomplete(hold, _incompleteCriteria) || HoldCompleteness.MissingColor(hold))
+            @if (HoldCompleteness.IsIncomplete(hold, MarkedCriteria) || HoldCompleteness.MissingColor(hold))
             {
                 var markShape = hold.ShapePoints.AsDocumentRing();
                 <HoldMissingMark HoldId="hold.Id" X="hold.X" Y="hold.Y" Radius="r / 100" Foot="isFoot && markShape is null" Shape="markShape"
-                                 Scale="HandleScale" Strong="HoldCompleteness.IsIncomplete(hold, _incompleteCriteria)" />
+                                 Scale="HandleScale" Strong="HoldCompleteness.IsIncomplete(hold, MarkedCriteria)" />
             }
 
             @* Off the hold in hand: its option bar already says "Suggested" with a Keep button, and the
                mark would only sit on the outline being edited. *@
-            @if (_showSuggested && !(isSelected || isShapeEditing))
+            @if ((_showSuggested || HasNewFace) && !(isSelected || isShapeEditing))
             {
                 <SuggestedColorBadge Hold="hold" R="r" Scale="HandleScale" BrowserSized="HasNewFace" />
             }
@@ -320,7 +320,7 @@
     @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
     private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Highlights="Highlights" /> : null;
 
-    private RenderFragment? HighlightWalk => !HasNewFace || !(ChangeReview || UsageOffered) ? null :
+    private RenderFragment? HighlightWalk => !HasNewFace ? null :
         @<WallHighlightWalk>
             @if (usageHighlighted && !filledScreen && Holds.FirstOrDefault(h => h.Id == _selectedHoldId) is { } sel && ShownUsageOf(sel).Count > 0)
             {
@@ -330,7 +330,6 @@
 
     private RenderFragment? HighlightBar => !HasNewFace ? null :
         @<WallHighlightBar @ref="highlightBar" OnChosen="OnHighlightChosenAsync" Highlights="Highlights" Notes="HighlightNotes" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
-            @PhoneLayers
             <WallLayerSwitch Name="Hold names" On="_showNames" OnToggle="ToggleShowNames" />
             @if (BorderToggleAvailable && BorderPoints.Count >= 3)
             {
@@ -364,21 +363,16 @@
         <WallEditorMenus Open="@phoneMenu" Spec="Toolbar" Page="Page!" Tool="_mode" CanDiscard="_pendingChanges > 0"
                          OnPick="PickOnPhone" OnDiscard="DiscardChanges" OnClose="() => phoneMenu = null" /></text>;
 
-    @* The toolbar has these on a wider screen. *@
-    private RenderFragment? PhoneLayers => !HasPhoneFace ? null :
-        @<div class="wall-phone-only">
-            <WallLayerSwitch @key="_incompleteCriteria" Name="@(_showIncomplete ? $"Missing details: {IncompleteHint}" : "Missing details")" On="_showIncomplete" Count="IncompleteCount" OnToggle="ToggleIncompleteCriteria" />
-            @if (SuggestedCount > 0)
-            {
-                <WallLayerSwitch Name="Suggested colours" On="_showSuggested" Count="SuggestedCount" OnToggle="ToggleShowSuggested" />
-            }
-        </div>;
-
     private RenderFragment? HoldCard(Hold sel) => !HasPhoneFace ? null :
         @<WallHoldCard HoldId="sel.Id" Name="@sel.Name" About="@AboutHold(sel)" Open="holdCardOpen"
                        Changed="IsMarkedChanged(sel)" CanMark="!ChangeReview || _pendingChanges == 0"
                        OnLetGo="LetGo" OnShape="() => EditShapeOf(sel)" OnChanged="() => ToggleChangedAsync(sel)" OnRemove="DeleteSelected"
+                       Question="ColorQuestion(sel)"
                        OnMore="() => holdCardOpen = !holdCardOpen" OnName="name => RenameHold(sel, name)" />;
+
+    @* Also of a hold the walk comes back to, so that a wrong press is mended there. *@
+    private RenderFragment? ColorQuestion(Hold sel) => !sel.HasProposedColor && chosenHighlight != WallDetailsHighlights.SuggestedKey ? null :
+        @<WallHoldColorQuestion Hold="sel" OnColor="e => OnSelectedColorChange(sel, e)" OnKeep="() => ConfirmProposedColor(sel)" />;
 
     private RenderFragment? BouldersOf(Hold sel) => !filledScreen || ShownUsageOf(sel).Count == 0 ? null :
         @<div class="option-group wall-hold-boulders"><label>Boulders:</label><HoldBoulderList WallId="WallId" Boulders="ShownUsageOf(sel)" /></div>;
@@ -614,7 +608,7 @@
                 </select>
             </div>
             <div class="option-group"><label>Color:</label>
-                <select class="color-select" value="@(sel.Color ?? "none")" @onchange="OnSelectedColorChange">
+                <select class="color-select" value="@(sel.Color ?? "none")" @onchange="e => OnSelectedColorChange(sel, e)">
                     <option value="none">No color</option>
                     @foreach (var c in HoldPalette.ColorsFor(sel.Material)) { <option value="@c.Key">@c.DisplayName</option> }
                 </select>

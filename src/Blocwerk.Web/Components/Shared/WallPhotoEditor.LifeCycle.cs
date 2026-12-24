@@ -198,7 +198,7 @@ public partial class WallPhotoEditor
 
         if (!HasNewFace)
         {
-            (usageHighlighted, shownUsage, shownUsageAsked) = (false, null, false);      // the next visit begins without a highlight
+            (chosenHighlight, shownUsage, shownUsageAsked) = (null, null, false);      // the next visit begins without a highlight
         }
         else if (_showUsage)
         {

@@ -68,7 +68,10 @@ public partial class WallPhotoEditor
     // under the ACTIVE criteria while the overlay is on, and under the default (colour) while it is
     // off, so the badge still tells the owner there is something to find.
     private int IncompleteCount => HoldCompleteness.CountIncomplete(
-        Holds, _showIncomplete ? _incompleteCriteria : HoldCompleteness.Default);
+        Holds, MarkedCriteria == HoldCompletenessCriteria.None ? HoldCompleteness.Default : MarkedCriteria);
+
+    /// <summary>The holds whose dot is loud. In the new face none: it has a highlight for them.</summary>
+    private HoldCompletenessCriteria MarkedCriteria => HasNewFace ? HoldCompletenessCriteria.None : _incompleteCriteria;
 
     // Holds whose colour is only the detection's suggestion (the "?" marks). The toggle carries the
     // count whether the marks are shown or hidden, so hiding them never hides that there is
@@ -81,7 +84,7 @@ public partial class WallPhotoEditor
 
     // One wording for the toggle, the count badge and the help page, so none of them can overstate
     // what the overlay is able to detect.
-    private string IncompleteHint => HoldCompleteness.Describe(_incompleteCriteria);
+    private string IncompleteHint => HasNewFace ? "Holds without a colour. The key I highlights them." : HoldCompleteness.Describe(_incompleteCriteria);
 
     // Off -> colour -> colour + grip type -> off.
     private void CycleIncompleteCriteria()

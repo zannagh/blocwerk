@@ -15,6 +15,12 @@ public sealed record WallHighlightChip(string Key, string Name, string Word, str
     /// <summary>Its holds stay dark, with their outline only, until the chip is pressed.</summary>
     public bool StartsOff { get; init; }
 
+    /// <summary>How many holds it has, where that is known before they are sent.</summary>
+    public int? Total { get; init; }
+
+    /// <summary>How many holds it has, as far as is known.</summary>
+    public int Count => Total ?? Holds.Count;
+
     /// <summary>A number per hold, in the order of <see cref="Holds"/>: written on the hold where it fits, and for "{0}" in <see cref="Says"/>.</summary>
     public IReadOnlyList<int>? Numbers { get; init; }
 }

@@ -1,0 +1,26 @@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Holds
+@* The colour of the picked hold on its card, on a phone: a suggested one is kept with one press, or another one chosen. *@
+<div class="wall-hold-suggested">
+    <span class="color-dot" style="background: @HoldPalette.Hex(Hold.Color)" aria-hidden="true"></span>
+    <span>@(Hold.HasProposedColor ? "Suggested:" : "Colour:")</span>
+    <select class="color-select" aria-label="Colour of this hold" value="@(Hold.Color ?? "none")" @onchange="OnColor">
+        <option value="none">No color</option>
+        @foreach (var c in HoldPalette.ColorsFor(Hold.Material)) { <option value="@c.Key">@c.DisplayName</option> }
+    </select>
+    @if (Hold.HasProposedColor)
+    {
+        <button type="button" class="opt-btn" @onclick="OnKeep">Keep</button>
+    }
+</div>
+
+@code {
+    /// <summary>The picked hold.</summary>
+    [Parameter, EditorRequired] public Hold Hold { get; set; } = default!;
+
+    /// <summary>Another colour was chosen.</summary>
+    [Parameter] public EventCallback<ChangeEventArgs> OnColor { get; set; }
+
+    /// <summary>The suggested colour is right.</summary>
+    [Parameter] public EventCallback OnKeep { get; set; }
+}
