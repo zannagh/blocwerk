@@ -68,8 +68,8 @@ public partial class WallPhotoEditor
     private WallViewPreference _savedViewPreference = WallViewPreference.Default;
 
     // Overlay (not a mode): badges holds that still miss information. See HoldCompleteness. The
-    // criteria are chosen rather than fixed — the I key cycles off / colour / colour + sub-type —
-    // because "missing a sub-type" is true of nearly every hand hold on a mature wall and would
+    // criteria are chosen rather than fixed — the I key cycles off / colour / colour + grip type —
+    // because "missing a grip type" is true of nearly every hand hold on a mature wall and would
     // otherwise badge the whole overlay into uselessness.
     private HoldCompletenessCriteria _incompleteCriteria = HoldCompletenessCriteria.None;
     private bool _showIncomplete => _incompleteCriteria != HoldCompletenessCriteria.None;

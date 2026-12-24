@@ -482,15 +482,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 377: </label>
 + 378: ~
 + 379: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-+ 380: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
++ 380: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 + 381: Points
 + 382: </button>
 + 383: ~
-+ 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
++ 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 + 385: Eraser
 + 386: </button>
 + 387: ~
-+ 388: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
++ 388: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 + 389: Brush
 + 390: </button>
 + 392: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>
@@ -639,10 +639,10 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 472: Save Changes (2)
 ## press "Eraser"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 380: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
-+ 380: <button class="opt-btn " title="Drag the outline&#x27;s points (1)" on:click>
-- 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
-+ 384: <button class="opt-btn active" title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed on:click>
+- 380: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
++ 380: <button class="opt-btn " title="Drag the outline&#x27;s points (1)" aria-pressed="false" on:click>
+- 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
++ 384: <button class="opt-btn active" title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="true" on:click>
 - 392: <span class="option-hint shape-stroke-refusal" role="status">
 - 393: The outline would cross itself.
 - 394: </span>
@@ -660,10 +660,10 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 448: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-smooth="true" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14" pointer-events="none">
 ## press "Brush"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-- 384: <button class="opt-btn active" title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed on:click>
-+ 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
-- 388: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
-+ 388: <button class="opt-btn active" title="Paint to add area to the outline (3)" aria-pressed on:click>
+- 384: <button class="opt-btn active" title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="true" on:click>
++ 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
+- 388: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
++ 388: <button class="opt-btn active" title="Paint to add area to the outline (3)" aria-pressed="true" on:click>
 + 392: <label class="cb-label" title="Paint to cut area out of the outline instead of adding it">
 + 393: <input type="checkbox" on:change>
 + 394: </input>
@@ -724,15 +724,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 377: </label>
 - 378: ~
 - 379: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-- 380: <button class="opt-btn " title="Drag the outline&#x27;s points (1)" on:click>
+- 380: <button class="opt-btn " title="Drag the outline&#x27;s points (1)" aria-pressed="false" on:click>
 - 381: Points
 - 382: </button>
 - 383: ~
-- 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+- 384: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 - 385: Eraser
 - 386: </button>
 - 387: ~
-- 388: <button class="opt-btn active" title="Paint to add area to the outline (3)" aria-pressed on:click>
+- 388: <button class="opt-btn active" title="Paint to add area to the outline (3)" aria-pressed="true" on:click>
 - 389: Brush
 - 390: </button>
 - 392: <label class="cb-label" title="Paint to cut area out of the outline instead of adding it">
@@ -854,7 +854,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 368: </div>
 + 369: <div class="option-group">
 + 370: <label>
-+ 371: Sub-type:
++ 371: Grip type:
 + 372: </label>
 + 373: ~
 + 374: <select class="color-select" value="none" on:change>
