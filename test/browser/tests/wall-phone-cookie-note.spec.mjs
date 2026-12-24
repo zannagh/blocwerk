@@ -1,6 +1,7 @@
 // The cookie note, not answered yet, while a wall is edited on a phone: it lies at the bottom of the screen and the editor's
 // tools stand on it, in today's editor and in the new one, with a home indicator and without. OK gives the room back.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { switchOnTess } from '../harness/wall-training.mjs';
 
 const EDITORS = [
     { name: "today's editor", user: 'alice', wall: 'alpha', tools: '.bw-toolbar.docked-bottom' },
@@ -50,3 +51,29 @@ for (const { name, user, wall, tools } of EDITORS) {
         expect((await places(page, tools)).padding, 'without the note the tools keep clear of the indicator').toBeGreaterThanOrEqual(34);
     });
 }
+
+test("the last button of a training photo's page can be pressed above the docked tools, with the note and without", async ({ page, world }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: 'Seeded photo' }).click();
+    await expect(page.locator('.bw-toolbar.docked-bottom')).toBeVisible();
+    const note = page.locator('.bw-consent');
+    await expect(note).toBeVisible();
+    for (const shown of [true, false]) {
+        if (!shown) {
+            await note.getByRole('button', { name: 'OK' }).click();
+            await expect(note).toHaveCount(0);
+        }
+
+        // Above the tools, and not in a gap somewhere below them.
+        await expect.poll(() => page.evaluate(() => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            const last = [...document.querySelectorAll('.wall-training button')].at(-1).getBoundingClientRect();
+            return document.querySelector('.bw-toolbar.docked-bottom').getBoundingClientRect().top - last.bottom;
+        }), { message: `room above the tools, note ${shown ? 'shown' : 'answered'}` }).toBeGreaterThan(8);
+        await page.getByRole('button', { name: 'Delete project' }).click({ timeout: 5000 });
+        await page.getByRole('button', { name: 'Cancel', exact: true }).click({ timeout: 5000 });
+        await expect(page.getByRole('button', { name: 'Delete project' })).toBeVisible();
+    }
+});

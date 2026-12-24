@@ -652,6 +652,12 @@ body.bw-tabbar-collapsed .tabbar-restore { display: flex; }
 .app-shell:has(.bw-toolbar.docked-bottom) .wall-page {
     padding-bottom: calc(var(--bw-dock-clear, 180px) + env(safe-area-inset-bottom) + var(--bw-banner-h, 0px));
 }
+/* A page that is no wall page (Wall Training) keeps the same room, so that its last buttons come up above the tools. */
+@media (max-width: 720px) {
+    .app-shell:has(.bw-toolbar.docked-bottom) .content:not(:has(.wall-page)) {
+        padding-bottom: calc(var(--bw-dock-clear, 180px) + var(--bw-safe-bottom) + var(--bw-banner-h, 0px));
+    }
+}
 /* Keep a small floor so (de)selecting a hold doesn't jump the layout, and leave room above the
    fixed toolbar when a control is scrolled into view. */
 .app-shell:has(.bw-toolbar.docked-bottom) .editor-bottom {
