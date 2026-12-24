@@ -9,7 +9,7 @@ test.afterEach(({ page }) => leaveEditors(page));
 
 /** The lines of the log that hold `text`. */
 const lines = text => fs.readFileSync(path.join(outDir, 'app.log'), 'utf8').split('\n').filter(line => line.includes(text));
-const vanished = (face, wall) => lines(`The page of the ${face} wall editor on wall ${wall.id} was gone`).length;
+const vanished = (face, wall) => lines(`The page of the ${face} wall editor on wall "${wall.id}" was gone`).length;
 
 const openEditor = async (page, user, wall) => {
     await signIn(page, user, `/walls/${wall.id}`);
@@ -33,7 +33,7 @@ for (const [face, user, wall] of [['old', 'alice', 'alpha'], ['new', 'wes', 'lar
             return [lines(`${mark} thrown`).length, lines(`${mark} rejected`).length];
         }).toEqual([1, 1]);
         for (const line of lines(mark)) {
-            expect(line).toContain(`A script failed in the ${face} wall editor on wall ${place.id}: `);
+            expect(line).toContain(`A script failed in the ${face} wall editor on wall "${place.id}": `);
             expect(line).not.toMatch(/Anna|somekey/);
         }
 
@@ -43,8 +43,8 @@ for (const [face, user, wall] of [['old', 'alice', 'alpha'], ['new', 'wes', 'lar
         await expect.poll(() => page.evaluate(() => sessionStorage.getItem('bwEditorOpen'))).toBe(place.id);
         expect(vanished(face, place)).toBe(known);
 
-        // A tab the browser ends says no goodbye: what the tab had stored is still there at the next load.
-        await page.evaluate(id => window.addEventListener('pagehide', () => sessionStorage.setItem('bwEditorOpen', id)), place.id);
+        // A tab the browser ends says no goodbye: what it had stored is still there when the page loads again.
+        await page.addInitScript(id => sessionStorage.setItem('bwEditorOpen', id), place.id);
         await page.reload();
         await expect.poll(() => vanished(face, place)).toBe(known + 1);
     });
