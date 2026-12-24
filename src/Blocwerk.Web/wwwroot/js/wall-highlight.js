@@ -14,6 +14,9 @@ window.bwWallHighlight = (function () {
     const NAMES = { new: 'new', moved: 'moved', changed: 'changed', lost: 'not found' };
     /** The walk goes along rows of this height, there and back, in the overlay's 0..100 units. */
     const ROW = 11;
+    /** Where the chips, the card and the options lie on the photo, as in wall-editor-phone.css. */
+    const PHONE = window.matchMedia('(max-width: 720px)');
+    const GAP = 8;
 
     const canvasOf = bar => bar.stage.querySelector('.wall-dark');
     const holdOf = (bar, id) => bar.stage.querySelector('svg.hold-overlay [data-hold="' + id + '"]');
@@ -52,7 +55,34 @@ window.bwWallHighlight = (function () {
         if (walk) {
             walk.hidden = !on;
             tell(bar, walk, now);
+            keepInSight(bar, walk);
         }
+    }
+
+    /**
+     * On a phone, after a step: the hold is brought between the chips and the card if it is not there, beyond the photo's
+     * lower edge too. The card moves up when the picked hold's options need more lines, a moment after the step.
+     */
+    function keepInSight(bar, walk) {
+        const hold = PHONE.matches && bar.stepped && !walk.hidden && holdOf(bar, bar.current)?.getBoundingClientRect();
+        if (!hold) {
+            return;
+        }
+
+        const view = bar.stage.querySelector('.photo-viewport'), photo = view.firstElementChild;
+        const top = Math.max(view.getBoundingClientRect().top, bar.root.querySelector('.wall-chips').getBoundingClientRect().bottom) + GAP;
+        const bottom = walk.getBoundingClientRect().top - GAP;
+        if (hold.top >= top && hold.bottom <= bottom) {
+            return;
+        }
+
+        const by = ((hold.top + hold.bottom) - (top + bottom)) / 2, left = view.scrollHeight - view.clientHeight - view.scrollTop;
+        if (by > left) {
+            // Room below the photo; the next zoom takes it away again (viewport.js).
+            photo.style.marginBottom = ((parseFloat(photo.style.marginBottom) || 0) + by - left) + 'px';
+        }
+
+        view.scrollTop += by;
     }
 
     /** The two lines between previous and next. */
@@ -99,12 +129,13 @@ window.bwWallHighlight = (function () {
         bar.current = place.id;
         const zoom = Math.min(6, Math.max(2, 24 / Math.max(place.size, 0.8)));
         window.bwViewport.centerOn(bar.stage.querySelector('.photo-viewport'), place.x / 100, place.y / 100, zoom);
+        bar.stepped = true;
         show(bar);
         bar.server.invokeMethodAsync('WalkTo', place.id).catch(() => { /* the connection is away: the photo moved all the same */ });
     }
 
     function choose(bar, on, only) {
-        [bar.on, bar.only, bar.at, bar.current] = [on, only, -1, null];
+        [bar.on, bar.only, bar.at, bar.current, bar.stepped] = [on, only, -1, null, false];
         show(bar);
     }
 
@@ -133,11 +164,13 @@ window.bwWallHighlight = (function () {
             return;
         }
 
-        const bar = { root: root, stage: stage, server: server, on: false, only: null, at: -1, current: null, subject: root.dataset.subject };
+        const bar = { root: root, stage: stage, server: server, on: false, only: null, at: -1, current: null, stepped: false, subject: root.dataset.subject };
         bars.set(root, bar);
         // On the stage, in the capture phase: a hold's own click handler may end the event.
         const click = e => root.isConnected ? onClick(bar, e) : stage.removeEventListener('click', click, true);
         stage.addEventListener('click', click, true);
+        // Whoever moves the photo by hand has it their way until the next step.
+        stage.addEventListener('pointerdown', () => { bar.stepped = false; }, true);
         root.addEventListener('change', e => {
             if (e.target.type === 'radio') {
                 choose(bar, e.target.value !== '', null);
@@ -153,6 +186,12 @@ window.bwWallHighlight = (function () {
         const canvas = canvasOf(bar);
         if (canvas) {
             new MutationObserver(() => show(bar)).observe(canvas, { attributes: true, attributeFilter: ['data-kinds'] });
+        }
+
+        const walk = stage.querySelector('.wall-walk'), tools = stage.parentElement.querySelector('.bw-toolbar');
+        if (walk && tools) {
+            // A frame later: the card has its new place then (wall-phone.js writes --options-h for the same change).
+            new ResizeObserver(() => requestAnimationFrame(() => keepInSight(bar, walk))).observe(tools);
         }
 
         show(bar);

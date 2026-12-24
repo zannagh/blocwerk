@@ -18,7 +18,6 @@ public partial class WallPhotoEditor
     public WallEditorPage? Page { get; set; }
 
     private string? phoneMenu;
-    private bool leaveAsked;
     private bool filledScreen;
 
     private bool HasPhoneFace => HasNewFace && Page is not null;
@@ -70,22 +69,5 @@ public partial class WallPhotoEditor
     {
         layersOpen = false;
         return ToggleUsageMode();
-    }
-
-    private Task LeaveAsync()
-    {
-        if (HasUnsavedChanges)
-        {
-            leaveAsked = true;
-            return Task.CompletedTask;
-        }
-
-        return Page!.Close.InvokeAsync();
-    }
-
-    private async Task LeaveAnywayAsync()
-    {
-        leaveAsked = false;
-        await Page!.Close.InvokeAsync();
     }
 }

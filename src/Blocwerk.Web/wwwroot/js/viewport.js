@@ -106,6 +106,7 @@ window.bwViewport = (function () {
         function makeHeadroom(el) {
             headroom = 0;
             el.style.marginTop = '';
+            el.style.marginBottom = '';
             const spare = fillsPhone() ? viewport.clientHeight - el.offsetHeight : 0;
             if (spare > 1) {
                 // Lower than its box: in the middle of it.

@@ -1,6 +1,6 @@
 @using Blocwerk.Web.Components.Shared.Toolbar
-@* The five tools at the lower edge of the screen, on a phone. Each shows the tool of its group in use, or used last; a tap
-   on the active one opens its relatives. *@
+@* The five tools at the lower edge of the screen, on a phone. Each shows the tool of its group in use, or used last, and the
+   group's name until then; a tap on the active one opens its relatives. *@
 <nav class="wall-tools" aria-label="Tools">
     @foreach (var (name, ids) in WallEditorGroups.Bar)
     {
@@ -11,12 +11,13 @@
         }
 
         var active = items.FirstOrDefault(i => i.Tool == Tool);
-        var shown = active ?? items.FirstOrDefault(i => lastUsed.Contains(i.Id)) ?? items[0];
+        var used = active ?? items.FirstOrDefault(i => lastUsed.Contains(i.Id));
+        var shown = used ?? items[0];
         <button type="button" class="wall-tool" @key="name" data-group="@name" aria-pressed="@(active is null ? "false" : "true")"
                 aria-expanded="@(items.Count < 2 ? null : OpenGroup == name ? "true" : "false")" title="@Hint(shown, items.Count, active)"
                 @onclick="() => PressAsync(name, shown, items.Count, active is not null)">
             <span class="wall-tool-sign" aria-hidden="true">@shown.Icon</span>
-            <span>@WallEditorGroups.ShortName(shown)</span>
+            <span>@(used is null ? name : WallEditorGroups.ShortName(used))</span>
             @if (items.Count > 1)
             {
                 <i aria-hidden="true"></i>

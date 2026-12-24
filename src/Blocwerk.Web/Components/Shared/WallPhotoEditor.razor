@@ -343,20 +343,10 @@
     @* The phone's parts of the new face (WallPhotoEditor.Phone.cs, wall-editor-phone.css). *@
     private RenderFragment? PhoneTop => !HasPhoneFace ? null :
         @<WallEditorTop Page="Page!" Unsaved="_pendingChanges" Saving="_isSavingBatch" MoreOpen="phoneMenu == WallEditorMenus.MoreMenu"
-                        OnLeave="LeaveAsync" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="SaveChanges" />;
+                        OnLeave="Page!.Close" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="SaveChanges" />;
 
     private RenderFragment? PhoneTools => !HasPhoneFace ? null :
-        @<text><WallEditorTools Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PickOnPhone" OnGroup="ToggleMenu" />
-        @if (leaveAsked)
-        {
-            <Modal Title="Leave without saving?" OnClose="() => leaveAsked = false">
-                <p class="staged-hint">@(_pendingChanges == 1 ? "1 change is" : $"{_pendingChanges} changes are") not saved.</p>
-                <div class="staged-actions">
-                    <button class="btn-primary" @onclick="LeaveAnywayAsync">Discard and leave</button>
-                    <button class="btn-secondary" @onclick="() => leaveAsked = false">Keep editing</button>
-                </div>
-            </Modal>
-        }</text>;
+        @<WallEditorTools Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PickOnPhone" OnGroup="ToggleMenu" />;
 
     private RenderFragment? PhoneOnPhoto => !HasPhoneFace ? null :
         @<text><div class="wall-floats">
