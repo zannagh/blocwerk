@@ -6,7 +6,8 @@
 window.bwEditorWatch = (function () {
     'use strict';
 
-    /** In sessionStorage: this tab has an editor open and on screen. A page that goes in an orderly way takes it away. */
+    /** In sessionStorage: this tab has an editor open and on screen. A page that goes in an orderly way takes it away; a
+     *  duplicated tab gets a copy of it, which looks like a crash. */
     const OPEN = 'bwEditorOpen';
     /** A script that fails in every frame says so this often, then no more. */
     const MOST = 10;
@@ -71,17 +72,16 @@ window.bwEditorWatch = (function () {
                 // No storage.
             }
 
-            if (lost) {
-                mark(false);
-            }
-
+            // The page's session may be a new one with the editor closed; one that is open says so right after this.
+            wall = null;
+            mark(false);
             return lost;
         },
         /** The editor of this wall is open; null: closed. */
         editing: function (id) {
             wall = id;
             told.clear();
-            mark(!!id);
+            mark(!!id && document.visibilityState === 'visible');
         }
     };
 })();

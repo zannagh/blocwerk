@@ -54,6 +54,16 @@ test('a script that keeps failing stops telling', () => {
     assert.equal(it.sent.length, 10);
 });
 
+test('a new session of the same page begins with the editor closed', () => {
+    const it = tab();
+    it.load();
+    it.watch.editing('wall');
+    assert.equal(it.watch.start({ invokeMethodAsync: async (...told) => { it.sent.push(told); } }), null);
+    it.fire('error', { message: 'elsewhere' });
+    assert.deepEqual(it.sent, []);
+    assert.equal(it.load(), null);
+});
+
 test('a page that vanished with the editor open is known at the next load, once', () => {
     const it = tab();
     assert.equal(it.load(), null);
@@ -70,6 +80,12 @@ test('a page that was left, closed or put away in the background did not vanish'
         end(it);
         assert.equal(it.load(), null);
     }
+
+    const hidden = tab();
+    hidden.load();
+    hidden.show(false);
+    hidden.watch.editing('wall');       // the answer to Edit comes when the phone is put away already
+    assert.equal(hidden.load(), null);
 
     const back = tab();
     back.load();

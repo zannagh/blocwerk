@@ -39,11 +39,12 @@ public static partial class BrowserErrorText
     [GeneratedRegex(@"[a-z][a-z0-9+.-]*:(//|[^\s'""]*,)[^\s'""]*|(?<![\w.])/[^\s'""]+", RegexOptions.IgnoreCase)]
     private static partial Regex Address();
 
-    // An opening quote without its end (the text was cut) takes the rest with it.
-    [GeneratedRegex(@"[""“`][^""”`]*([""”`]|$)")]
+    // To the last quote of the line: what a browser quotes can have quotes of its own. Without an end, the rest goes.
+    [GeneratedRegex(@"[""“`](.*[""”`]|.*$)")]
     private static partial Regex DoubleQuoted();
 
-    [GeneratedRegex(@"(?<!\w)'[^']*('|$)")]
+    // An apostrophe inside a word is no end.
+    [GeneratedRegex(@"(?<!\w)'(.*?'(?!\w)|.*$)")]
     private static partial Regex SingleQuoted();
 
     [GeneratedRegex(@"^'[A-Za-z_$][A-Za-z_$.()]{0,60}'$")]

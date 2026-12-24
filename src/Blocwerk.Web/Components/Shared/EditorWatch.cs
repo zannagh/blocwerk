@@ -78,7 +78,7 @@ public sealed class EditorWatch : ComponentBase, IAsyncDisposable
                 if (Guid.TryParse(await JS.InvokeAsync<string?>("bwEditorWatch.start", self), out var lost))
                 {
                     Logger.LogError(
-                        "The page of the {Face} wall editor on wall {WallId} was gone without having been left: a crash of the browser's tab, or its memory ran out",
+                        "The page of the {Face} wall editor on wall {WallId} was gone without having been left: the browser's tab crashed or its memory ran out; may also be a duplicated tab",
                         Settings.NewEditorWalls.Has(lost) ? "new" : "old",
                         lost);
                 }

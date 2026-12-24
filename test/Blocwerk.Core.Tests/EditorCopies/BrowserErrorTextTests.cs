@@ -18,6 +18,8 @@ public sealed class BrowserErrorTextTests
 
     [Theory]
     [InlineData("SyntaxError: Unexpected token 'A', \"Anna Example\" is not valid JSON", "Anna")]
+    [InlineData("Unexpected token 'o', \"[{\"n\":\"Anna\"},oops]\" is not valid JSON", "Anna")]
+    [InlineData("'Anna O'Brien' is not a valid selector", "Brien")]
     [InlineData("JSON Parse error: Unexpected identifier \"Anna", "Anna")]
     [InlineData("'[data-name=\"Anna Example\"]' is not a valid selector", "Anna")]
     [InlineData("Failed to fetch https://host.example/v/s3cretKey?token=abc", "s3cretKey")]
