@@ -75,6 +75,12 @@ window.bwWallPhone = (function () {
             shell.style.setProperty('--options-h', options.offsetHeight + 'px');
             whenReleased(() => uncover(viewport, options));
         }).observe(options);
+        // With large letters the walk's card has more lines; the round buttons are above it.
+        const walk = shell.querySelector('.wall-walk');
+        if (walk) {
+            new ResizeObserver(() => shell.style.setProperty('--walk-h', walk.offsetHeight + 'px')).observe(walk);
+        }
+
         window.bwWallKeyboard.watch(shell);
     }
 

@@ -76,15 +76,17 @@ public sealed class NewFaceHighlightTests
         {
             var hold = holds.Single(h => h.Id == EditorWall.Changed);
             (hold.Color, hold.ProposedColor) = ("red", "red");
-        });
+        }, phone: true);
         await copy.ScriptAsync("suggested on", nameof(WallHighlightBar.Choose), WallDetailsHighlights.SuggestedKey);
         Assert.Contains(EditorWall.Changed, Kind(copy, "sc"));
         Assert.Contains("Suggested: Red", Only(copy, "wall-highlight")["data-notes"], StringComparison.Ordinal);
 
         await copy.ScriptAsync("walk", nameof(WallHighlightBar.WalkTo), EditorWall.Changed.ToString());
+        Assert.Contains("Suggested:", Only(copy, "wall-hold-suggested").Text, StringComparison.Ordinal);
         await copy.PressAsync("Keep");
 
         Assert.DoesNotContain(EditorWall.Changed, Kind(copy, "sc"));
+        Assert.Contains("Colour:", Only(copy, "wall-hold-suggested").Text, StringComparison.Ordinal);     // the way back: another one can be chosen
     }
 
     [Fact]
@@ -139,7 +141,7 @@ public sealed class NewFaceHighlightTests
 
     private static LiveElement Only(PageCopy copy, string cssClass) => Assert.Single(copy.Page.Elements, e => e["class"] == cssClass);
 
-    private static Task<PageCopy> OpenAsync(Action<List<Hold>>? change = null) => PageCopy.OpenAsync<WallPhotoEditor>(
+    private static Task<PageCopy> OpenAsync(Action<List<Hold>>? change = null, bool phone = false) => PageCopy.OpenAsync<WallPhotoEditor>(
         copy =>
         {
             var holds = EditorWall.Holds();
@@ -147,6 +149,11 @@ public sealed class NewFaceHighlightTests
             change?.Invoke(holds);
             var given = EditorPlaces.Panel(copy, EditorWall.Panel, holds);
             given[nameof(WallPhotoEditor.ShowKeptHolds)] = false;
+            if (phone)
+            {
+                given[nameof(WallPhotoEditor.Page)] = new WallEditorPage(1, 1, false, copy.Host("Close"), copy.Host<int>("Step"), default);
+            }
+
             given[nameof(WallPhotoEditor.OnRequestHoldUsage)] = (Func<Task<Dictionary<Guid, List<HoldUsageRef>>>>)(() =>
                 Task.FromResult(new Dictionary<Guid, List<HoldUsageRef>> { [EditorWall.Kept] = [new(EditorWall.Id(0xB1), "Morning Light", "6B", HoldType.Normal, default, false, false)] }));
             given[nameof(WallPhotoEditor.HoldMoves)] = new Dictionary<Guid, CarriedMove?>

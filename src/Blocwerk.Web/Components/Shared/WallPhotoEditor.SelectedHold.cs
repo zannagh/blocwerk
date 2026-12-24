@@ -94,6 +94,11 @@ public partial class WallPhotoEditor
     // The detection's colour is right: the hold keeps it and stops being marked as suggested.
     private void ConfirmProposedColor(Hold h)
     {
+        if (!h.HasProposedColor)
+        {
+            return;     // a second press before the walk went on
+        }
+
         TakeSnapshot();
         h.ProposedColor = null;
         _updatedHoldIds.Add(h.Id);

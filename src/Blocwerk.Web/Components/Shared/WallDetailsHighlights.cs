@@ -61,7 +61,7 @@ public static class WallDetailsHighlights
         "with a suggested colour",
         [Chip("sc", "Suggested", "with a suggested colour", "Its colour is only suggested", new("#5be0d8", [6, 3], QuestionMark), holds.Where(SuggestedColorBadge.Shows), isOn)])
     {
-        OnDemand = true, Pending = isOn ? null : "One moment",
+        OnDemand = true, Pending = isOn ? null : "One moment", Answered = "Its colour is confirmed",
     };
 
     private static WallHighlightChip Chip(string key, string name, string word, string says, WallHighlightLook look, IEnumerable<Hold> holds, bool isOn)

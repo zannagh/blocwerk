@@ -320,7 +320,7 @@
     @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
     private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Highlights="Highlights" /> : null;
 
-    private RenderFragment? HighlightWalk => !HasNewFace || !(ChangeReview || UsageOffered) ? null :
+    private RenderFragment? HighlightWalk => !HasNewFace ? null :
         @<WallHighlightWalk>
             @if (usageHighlighted && !filledScreen && Holds.FirstOrDefault(h => h.Id == _selectedHoldId) is { } sel && ShownUsageOf(sel).Count > 0)
             {
@@ -367,8 +367,12 @@
         @<WallHoldCard HoldId="sel.Id" Name="@sel.Name" About="@AboutHold(sel)" Open="holdCardOpen"
                        Changed="IsMarkedChanged(sel)" CanMark="!ChangeReview || _pendingChanges == 0"
                        OnLetGo="LetGo" OnShape="() => EditShapeOf(sel)" OnChanged="() => ToggleChangedAsync(sel)" OnRemove="DeleteSelected"
-                       Suggested="@(sel.HasProposedColor ? ColorName(sel) : null)" SuggestedColor="@GetCssColor(sel.Color)" OnKeep="() => ConfirmProposedColor(sel)"
+                       Question="ColorQuestion(sel)"
                        OnMore="() => holdCardOpen = !holdCardOpen" OnName="name => RenameHold(sel, name)" />;
+
+    @* Also of a hold the walk comes back to, so that a wrong press is mended there. *@
+    private RenderFragment? ColorQuestion(Hold sel) => !sel.HasProposedColor && chosenHighlight != WallDetailsHighlights.SuggestedKey ? null :
+        @<WallHoldColorQuestion Hold="sel" OnColor="OnSelectedColorChange" OnKeep="() => ConfirmProposedColor(sel)" />;
 
     private RenderFragment? BouldersOf(Hold sel) => !filledScreen || ShownUsageOf(sel).Count == 0 ? null :
         @<div class="option-group wall-hold-boulders"><label>Boulders:</label><HoldBoulderList WallId="WallId" Boulders="ShownUsageOf(sel)" /></div>;

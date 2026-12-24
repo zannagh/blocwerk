@@ -79,7 +79,7 @@
 
     private string HighlightsJson => JsonSerializer.Serialize(Highlights.Select(h => new
     {
-        key = h.Key, name = h.Name, word = h.Word, legend = h.Legend, onDemand = h.OnDemand, pending = h.Pending,
+        key = h.Key, name = h.Name, word = h.Word, legend = h.Legend, onDemand = h.OnDemand, pending = h.Pending, answered = h.Answered,
         chips = h.Chips.Select(c => new { key = c.Key, word = c.Word, says = c.Says, off = c.StartsOff }),
     }));
 
