@@ -134,8 +134,12 @@ test('the storage notice: shown to a member of 3 walls with 3D, dismissed per us
 
     const other = memberPage({ label: USER_B, swReply: 'none', summary: { wallsWith3d: 3, walls: [W1] } });
     other.storage.set(`blocwerk-cache-notice:high-storage:${USER_A}`, '1');
+    // What remembered the dismissal of a notice that is gone is cleared, for this user only.
+    other.storage.set(`blocwerk-cache-notice:install-ios:${USER_A}`, '1');
+    other.storage.set(`blocwerk-cache-notice:install-ios:${USER_B}`, '1');
     other.cache.boot();
     assert.equal((await other.win.bwAssetNotice.current()).kind, 'high-storage');
+    assert.deepEqual([...other.storage.keys()].filter(k => k.includes('install-ios')), [`blocwerk-cache-notice:install-ios:${USER_A}`]);
 });
 
 test('a fill stopped by a hidden page resumes when it is visible again', async () => {

@@ -294,14 +294,11 @@ test('the share token comes from the /shared/ segment or ?token=', () => {
 });
 
 test('the high-storage notice shows from 3 walls with 3D, for signed-in users who keep 3D and did not dismiss it', () => {
-    const facts = (more = {}) => Object.assign({ partition: USER_A, summary: { wallsWith3d: 3 }, keep3d: true, ios: false, standalone: false, cachedWalls: 1, installShowing: false, dismissed: () => false }, more);
+    const facts = (more = {}) => Object.assign({ partition: USER_A, summary: { wallsWith3d: 3 }, keep3d: true, dismissed: () => false }, more);
     assert.equal(Notice.decide(facts()).kind, 'high-storage');
     assert.equal(Notice.decide(facts({ summary: { wallsWith3d: 2 } })), null);
     assert.equal(Notice.decide(facts({ keep3d: false })), null);
     assert.equal(Notice.decide(facts({ dismissed: k => k === 'high-storage' })), null);
     assert.equal(Notice.decide(facts({ partition: KIOSK })), null);
     assert.equal(Notice.decide(facts({ partition: 'anon' })), null);
-    assert.equal(Notice.decide(facts({ summary: { wallsWith3d: 0 }, ios: true })).kind, 'install-ios');
-    assert.equal(Notice.decide(facts({ summary: { wallsWith3d: 0 }, ios: true, standalone: true })), null);
-    assert.equal(Notice.decide(facts({ summary: { wallsWith3d: 0 }, ios: true, installShowing: true })), null);
 });

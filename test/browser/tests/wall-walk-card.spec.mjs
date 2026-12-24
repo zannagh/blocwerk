@@ -78,7 +78,7 @@ const picture = async (page, name) => {
     }
 
     for (const colorScheme of ['light', 'dark']) {
-        await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), colorScheme);
+        await page.emulateMedia({ colorScheme });
         await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(process.env.BW_PICTURES, `${name}-${test.info().project.name}-${colorScheme}.png`) });
     }
