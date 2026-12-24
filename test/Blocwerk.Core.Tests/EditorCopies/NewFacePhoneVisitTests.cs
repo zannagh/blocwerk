@@ -58,6 +58,22 @@ public sealed class NewFacePhoneVisitTests
         Assert.Equal("true", Assert.Single(copy.Page.Elements, e => e["data-group"] == "Shape")["aria-pressed"]);
     }
 
+    [Fact]
+    public async Task TheBar_ForgetsTheToolOfTheVisitBefore()
+    {
+        await using var copy = await OpenAsync(editing: true);
+        await copy.PressAsync("Pipette");
+        Assert.Contains("Copy look", Colour(copy), StringComparison.Ordinal);
+
+        await copy.GiveAsync("leave", Wall(copy, editing: false));
+        copy.WhilePhoneIsAsked(async () => await Task.Yield());      // an answer at once would draw the page only once
+        await copy.GiveAsync("edit again", Wall(copy, editing: true));
+
+        Assert.Equal("Colour", Colour(copy).Trim());
+    }
+
+    private static string Colour(PageCopy copy) => Assert.Single(copy.Page.Elements, e => e["data-group"] == "Colour").Text;
+
     private static Task<PageCopy> OpenAsync(bool editing) => PageCopy.OpenAsync<WallPhotoEditor>(
         c => Wall(c, editing),
         services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
