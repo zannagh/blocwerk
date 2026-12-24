@@ -62,7 +62,7 @@
     .wall-phone .bw-toolbar-row-inner { min-height: calc(var(--options-low) - 1px); }
     .wall-phone .option-bar { background: none; color: var(--text); padding: 6px 10px; gap: 6px 10px; }
     .wall-phone .option-bar :is(label, .option-label, .option-hint, .cb-label, .hold-count) { color: var(--text-secondary); font-size: 0.8125rem; font-style: normal; }
-    .wall-phone .option-bar .cb-label { min-height: 44px; }
+    .wall-phone .option-bar .cb-label { min-height: 44px; min-width: 44px; }
     .wall-phone .option-bar .option-hint.error { color: var(--accent); }
     .wall-phone .bw-toolbar-row-inner .opt-btn {
         min-height: 44px; min-width: 44px; padding: 0 11px; border: 1px solid var(--border); border-radius: 10px; color: var(--text);
