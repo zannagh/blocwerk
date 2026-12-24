@@ -41,7 +41,7 @@ public partial class WallPhotoEditor
             filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef);
 
             // Whatever was touched while the browser answered stays: a menu that was opened, a tool that was picked.
-            var toSelect = filledScreen && ((opened && _mode == held) || _mode == HoldTouchupTool.None) && !_showUsage;
+            var toSelect = filledScreen && ((opened && _mode == held) || _mode == HoldTouchupTool.None);
             if (toSelect)
             {
                 tools.SetTool(HoldTouchupTool.Move);
@@ -78,11 +78,5 @@ public partial class WallPhotoEditor
     {
         phoneMenu = null;
         layersOpen = !layersOpen;
-    }
-
-    private Task UsageFromLayers()
-    {
-        layersOpen = false;
-        return ToggleUsageMode();
     }
 }

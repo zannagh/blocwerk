@@ -123,6 +123,7 @@ jobs:
         tests/wall-phone-
         tests/wall-save-gone-hold
         tests/wall-shape-
+        tests/wall-usage
         tests/wall-walk-card
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble

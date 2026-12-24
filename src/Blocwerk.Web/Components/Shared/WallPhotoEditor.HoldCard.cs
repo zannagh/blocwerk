@@ -2,8 +2,6 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
-using Blocwerk.Core.Services;
-using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -17,11 +15,6 @@ public partial class WallPhotoEditor
 
     /// <summary>Whether the card shows all fields. It stays so from hold to hold, until none is picked.</summary>
     private bool holdCardOpen;
-
-    /// <summary>Which boulders use which hold, for the card's line. Its own copy: a delete asks for the newest.</summary>
-    private Dictionary<Guid, List<HoldUsageRef>>? cardUsage;
-
-    private bool cardUsageAsked;
 
     private Guid? _selectedHoldId
     {
@@ -48,9 +41,9 @@ public partial class WallPhotoEditor
     private string AboutHold(Hold hold)
     {
         var parts = new List<string>();
-        if (cardUsage is not null)
+        if (shownUsage is not null)
         {
-            var boulders = cardUsage.TryGetValue(hold.Id, out var refs) ? refs.Count : 0;
+            var boulders = ShownUsageOf(hold).Count;
             parts.Add(boulders switch { 0 => "no boulder uses it", 1 => "used by 1 boulder", _ => $"used by {boulders} boulders" });
         }
 
@@ -90,31 +83,5 @@ public partial class WallPhotoEditor
         {
             SetHoldName(hold, name);
         }
-    }
-
-    /// <summary>Once for all holds, when the first is picked on a phone. The card does without when it cannot be read.</summary>
-    private async Task LoadCardUsageAsync()
-    {
-        if (!filledScreen || cardUsageAsked || _selectedHoldId is null || OnRequestHoldUsage is null)
-        {
-            return;
-        }
-
-        cardUsageAsked = true;
-        try
-        {
-            cardUsage = await OnRequestHoldUsage();
-            StateHasChanged();
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            Logger.LogWarning(ex, "The boulders of the picked hold could not be read");
-        }
-    }
-
-    private void ForgetCardUsage()
-    {
-        cardUsage = null;
-        cardUsageAsked = false;
     }
 }

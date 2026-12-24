@@ -122,6 +122,15 @@ test('the wall editor on 800 holds', async ({ browser, baseURL, world, profile }
         say('a highlight', await traffic(() => canvas.evaluate(c => c.setAttribute('data-highlight', 'new moved changed lost'))));
         say('pinch, with a highlight', await frames(page));
         await canvas.evaluate(c => c.removeAttribute('data-highlight'));
+        // Every hold is painted by itself, and its holds come from the server.
+        const lit = () => canvas.evaluate(c => !!c.getAttribute('data-highlight'));
+        say('usage on', await traffic(async () => {
+            await page.keyboard.press('u');
+            await expect.poll(lit).toBe(true);
+        }));
+        say('pinch, with the usage', await frames(page));
+        await page.keyboard.press('u');
+        await expect.poll(lit).toBe(false);
     }
 
     // By its key: on a phone the new editor has the tool behind another one.

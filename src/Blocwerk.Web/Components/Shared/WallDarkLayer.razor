@@ -6,9 +6,10 @@
    outlines, handles and the selection stay bright. A canvas the size of the screen, not an SVG mask: with 800 holds the
    mask took 72 ms per frame of a pinch in WebKit, the canvas 15.
    The outlines are read from the overlay's own elements, so a hold being dragged keeps its hole and nothing is sent
-   twice. data-kinds has the holds of each chip, data-looks how they are marked; data-highlight names the chips that stay
-   bright, apart by spaces, and wall-highlight.js sets it in the browser. *@
-<canvas @ref="canvas" class="wall-dark" data-kinds="@KindsJson" data-looks="@LooksJson" aria-hidden="true"></canvas>
+   twice. data-kinds has the holds of each chip, data-looks how they are marked, data-numbers what is written on them;
+   data-highlight names the chips that stay bright, data-quiet those with only a faint outline, both apart by spaces and
+   set in the browser by wall-highlight.js. *@
+<canvas @ref="canvas" class="wall-dark" data-kinds="@KindsJson" data-looks="@LooksJson" data-numbers="@NumbersJson" aria-hidden="true"></canvas>
 
 @code {
     private bool failureLogged;
@@ -23,7 +24,11 @@
 
     private string LooksJson => JsonSerializer.Serialize(Chips.ToDictionary(
         c => c.Key,
-        c => new { color = c.Look.Color, dash = c.Look.Dash, sign = c.Look.Sign }));
+        c => new { color = c.Look.Color, dash = c.Look.Dash, sign = c.Look.Sign, painted = c.Look.Painted }));
+
+    private string? NumbersJson => Chips.Any(c => c.Numbers is { Count: > 0 })
+        ? JsonSerializer.Serialize(Chips.Where(c => c.Numbers is not null).ToDictionary(c => c.Key, c => c.Numbers))
+        : null;
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)

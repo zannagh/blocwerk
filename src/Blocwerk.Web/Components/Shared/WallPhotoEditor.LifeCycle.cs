@@ -126,7 +126,7 @@ public partial class WallPhotoEditor
 
             await FocusInitialShapeHoldAsync();
             await FocusRequestedHoldAsync();
-            await LoadCardUsageAsync();
+            await LoadShownUsageAsync();
         }
         catch (JSException ex)
         {
@@ -196,6 +196,15 @@ public partial class WallPhotoEditor
             SetMode(HoldTouchupTool.Border);
         }
 
+        if (!HasNewFace)
+        {
+            (usageHighlighted, shownUsage, shownUsageAsked) = (false, null, false);      // the next visit begins without a highlight
+        }
+        else if (_showUsage)
+        {
+            SetMode(_modeBeforeUsage);      // today's usage view was on while the wall was only looked at; here it has no button
+        }
+
         ApplyInitialShapeEdit();
 
         // Reset the per-panel edit tracking whenever the parent re-scopes this editor to a
@@ -204,6 +213,7 @@ public partial class WallPhotoEditor
         if (ResetToken != _lastResetToken)
         {
             _lastResetToken = ResetToken;
+            ForgetShownUsage();
             _addedHolds.Clear();
             _updatedHoldIds.Clear();
             circleResetIds.Clear();

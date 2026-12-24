@@ -10,7 +10,8 @@ namespace Blocwerk.Browser.Seed;
 /// <summary>
 /// The Large wall (Wes's), for the new wall editor and its speed: 800 holds, 600 of them with an outline of 40 points,
 /// every ninth marked as changed, every fifth without a colour, some with a suggested one, every third with a pull
-/// direction. The last update left 20 moved holds, some new ones and 16 it did not find. Among the changed ones are a hold that sits on another, two that overlap, and one with a hole. The harness
+/// direction. The last update left 20 moved holds, some new ones and 16 it did not find. Among the changed ones are a hold that sits on another, two that overlap, and one with a hole. A third of
+/// the holds is used by one to eight boulders. The harness
 /// switches the new editor on for this wall only.
 /// </summary>
 internal static class SeedLargeWall
@@ -18,6 +19,7 @@ internal static class SeedLargeWall
     private const int Columns = 32;
     private const int Rows = 25;
     private const int OutlinePoints = 40;
+    private const int Boulders = 30;
 
     // Row and column of the three special places, in the middle of the wall.
     private const int Base = (8 * Columns) + 10;
@@ -26,7 +28,7 @@ internal static class SeedLargeWall
 
     private static readonly string[] Colors = ["yellow", "red", "blue", "green", "orange", "purple", "black", "white"];
 
-    public static void Add(BlocwerkDbContext db, Guid wallId, WallPanel panel)
+    public static void Add(BlocwerkDbContext db, Guid wallId, WallPanel panel, Guid setterId)
     {
         var random = new Random(7);
         var holds = Enumerable.Range(0, Columns * Rows).Select(i => Hold(wallId, panel, i, random)).ToList();
@@ -44,6 +46,23 @@ internal static class SeedLargeWall
 
         db.Holds.AddRange(holds);
         db.HoldGenerationLinks.AddRange(holds.Where((h, i) => !IsNew(h, i)).Select(h => Carried(wallId, h, holds.IndexOf(h))));
+        AddBoulders(db, wallId, panel, holds, setterId);
+    }
+
+    /// <summary>Every third hold is used by 0 to 8 of them, one after the other, so the last steps of the usage colours have holds too.</summary>
+    private static void AddBoulders(BlocwerkDbContext db, Guid wallId, WallPanel panel, List<Hold> holds, Guid setterId)
+    {
+        var boulders = Enumerable.Range(1, Boulders)
+            .Select(n => new Boulder { WallId = wallId, Name = $"Large {n}", Grade = "6A", CreatedByUserId = setterId, Generation = panel.Generation })
+            .ToList();
+        db.Boulders.AddRange(boulders);
+        for (var i = 2; i < holds.Count; i += 3)
+        {
+            for (var n = 0; n < i / 3 % 9; n++)
+            {
+                db.BoulderHolds.Add(new BoulderHold { BoulderId = boulders[(i + n) % Boulders].Id, HoldId = holds[i].Id });
+            }
+        }
     }
 
     private static bool IsMoved(int i) => i % 40 == 4;

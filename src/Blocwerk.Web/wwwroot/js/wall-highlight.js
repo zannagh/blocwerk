@@ -3,9 +3,9 @@
  * panel, the chips of the one that is on, and the walk through its holds. Which there are, with their chips and words,
  * stands in the bar's data-highlights.
  *
- * What is highlighted is known only here: it is written to the dark layer's data-highlight and never sent. Which holds a
- * chip has comes from the dark layer's data-kinds, and is read again whenever the server changes it. Only a step of the
- * walk is told to the server, which selects the hold.
+ * What is highlighted is known only here: it is written to the dark layer's data-highlight and data-quiet. Which holds a
+ * chip has comes from the dark layer's data-kinds, and is read again whenever the server changes it. The server is told
+ * of a step of the walk, which selects the hold, and of a highlight whose holds it sends on demand; of no other.
  */
 window.bwWallHighlight = (function () {
     'use strict';
@@ -21,38 +21,46 @@ window.bwWallHighlight = (function () {
     const holdOf = (bar, id) => bar.stage.querySelector('svg.hold-overlay [data-hold="' + id + '"]');
 
     /** The highlight that is on, as the server describes it. Another photo may not offer it. */
-    const chosen = bar => bar.on ? JSON.parse(bar.root.dataset.highlights || '[]').find(h => h.key === bar.on) : undefined;
+    const named = (bar, key) => key ? JSON.parse(bar.root.dataset.highlights || '[]').find(h => h.key === key) : undefined;
 
     /** The chips that are bright now, and their holds. */
     function shown(bar) {
         const canvas = canvasOf(bar);
         const all = canvas ? JSON.parse(canvas.getAttribute('data-kinds') || '{}') : {};
-        const highlight = chosen(bar);
-        const kinds = (highlight ? highlight.chips : []).map(chip => chip.key).filter(kind => (all[kind] || []).length > 0);
+        const highlight = named(bar, bar.on);
+        const chips = (highlight ? highlight.chips : []).filter(chip => (all[chip.key] || []).length > 0), kinds = chips.map(chip => chip.key);
         if (bar.only && !kinds.includes(bar.only)) {
             bar.only = null;                    // its last hold is settled
         }
 
-        const lit = bar.root.dataset.paused ? [] : bar.only ? [bar.only] : kinds;
+        const lit = bar.only ? [bar.only] : chips.filter(chip => !chip.off).map(chip => chip.key);
+        const quiet = bar.only ? [] : chips.filter(chip => chip.off).map(chip => chip.key);
         const kindOf = new Map();
         lit.forEach(kind => all[kind].forEach(id => kindOf.set(id, kind)));
-        return { highlight: highlight, lit: lit, kindOf: kindOf };
+        return { highlight: highlight, lit: lit, quiet: quiet, kindOf: kindOf };
+    }
+
+    function write(canvas, name, value) {
+        if (canvas && (canvas.getAttribute(name) || '') !== value) {
+            if (value) {
+                canvas.setAttribute(name, value);
+            } else {
+                canvas.removeAttribute(name);
+            }
+        }
     }
 
     function show(bar) {
-        const now = shown(bar), canvas = canvasOf(bar), value = now.lit.join(' ');
-        if (canvas && (canvas.getAttribute('data-highlight') || '') !== value) {
-            if (value) {
-                canvas.setAttribute('data-highlight', value);
-            } else {
-                canvas.removeAttribute('data-highlight');
-            }
-        }
-
-        const on = !!now.highlight && !bar.root.dataset.paused, chips = bar.root.querySelector('.wall-chips');
+        const now = shown(bar), canvas = canvasOf(bar);
+        write(canvas, 'data-highlight', now.lit.join(' '));
+        write(canvas, 'data-quiet', now.quiet.join(' '));
+        const on = !!now.highlight, chips = bar.root.querySelector('.wall-chips');
         chips.hidden = !on;
         if (on) {
             chips.setAttribute('aria-label', now.highlight.name);
+            const legend = chips.querySelector('.wall-chips-legend');
+            legend.hidden = !now.highlight.legend || !!now.highlight.pending;
+            legend.textContent = now.highlight.legend || '';
         }
 
         chips.querySelectorAll('[data-only]').forEach(chip => {
@@ -91,13 +99,21 @@ window.bwWallHighlight = (function () {
         window.bwWallPhone.shift(view, by);
     }
 
+    /** What is known about the hold the walk is at, or what is true of every hold of its chip. */
+    function lineAbout(bar, chip) {
+        const canvas = canvasOf(bar), list = name => JSON.parse(canvas.getAttribute(name) || '{}')[chip.key] || [];
+        return JSON.parse(bar.root.dataset.notes || '{}')[bar.current]
+            || chip.says.replace('{0}', () => list('data-numbers')[list('data-kinds').indexOf(bar.current)]);
+    }
+
     /** The two lines between previous and next. */
     function tell(bar, walk, now) {
         const count = now.kindOf.size, kind = now.kindOf.get(bar.current);
         const chip = key => now.highlight.chips.find(c => c.key === key);
         const what = !now.highlight ? '' : bar.only ? chip(bar.only).word : now.highlight.word;
-        const first = kind ? (bar.at + 1) + ' of ' + count : count + (count === 1 ? ' hold ' : ' holds ') + what;
-        const second = kind ? JSON.parse(bar.root.dataset.notes || '{}')[bar.current] || chip(kind).says
+        const pending = now.highlight && now.highlight.pending;
+        const first = pending ? now.highlight.name : kind ? (bar.at + 1) + ' of ' + count : count + (count === 1 ? ' hold ' : ' holds ') + what;
+        const second = pending ? pending : kind ? lineAbout(bar, chip(kind))
             : count ? 'Go through them one by one' : 'Nothing is left to look at';
         const [b, span] = [walk.querySelector('b'), walk.querySelector('span')];
         if (b.textContent !== first || span.textContent !== second) {
@@ -142,8 +158,26 @@ window.bwWallHighlight = (function () {
     }
 
     function choose(bar, on, only) {
+        const asks = [bar.on, on].some(key => named(bar, key)?.onDemand) && bar.on !== on;
         [bar.on, bar.only, bar.at, bar.current, bar.stepped] = [on, only, -1, null, false];
         show(bar);
+        if (asks) {
+            // The connection is away: nothing would come. The holds of the highlight before stay as they are until the next one.
+            bar.server.invokeMethodAsync('Choose', on).catch(() => {
+                if (on && bar.on === on) {
+                    bar.on = null;
+                    show(bar);
+                }
+            });
+        }
+    }
+
+    /** A key turns a highlight on, or off. */
+    function toggle(root, key) {
+        const bar = bars.get(root);
+        if (bar) {
+            choose(bar, bar.on === key ? null : key, null);
+        }
     }
 
     function onClick(bar, e) {
@@ -189,10 +223,10 @@ window.bwWallHighlight = (function () {
             }
 
             show(bar);
-        }).observe(root, { childList: true, attributes: true, attributeFilter: ['data-paused', 'data-subject', 'data-highlights', 'data-notes'] });
+        }).observe(root, { childList: true, attributes: true, attributeFilter: ['data-subject', 'data-highlights', 'data-notes'] });
         const canvas = canvasOf(bar);
         if (canvas) {
-            new MutationObserver(() => show(bar)).observe(canvas, { attributes: true, attributeFilter: ['data-kinds'] });
+            new MutationObserver(() => show(bar)).observe(canvas, { attributes: true, attributeFilter: ['data-kinds', 'data-numbers'] });
         }
 
         const walk = stage.querySelector('.wall-walk'), tools = stage.parentElement.querySelector('.bw-toolbar');
@@ -204,5 +238,5 @@ window.bwWallHighlight = (function () {
         show(bar);
     }
 
-    return { attach: attach };
+    return { attach: attach, toggle: toggle };
 })();

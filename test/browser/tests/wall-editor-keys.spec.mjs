@@ -97,7 +97,9 @@ function checks(page, isNew) {
         await layers.click();
     };
     all.o = () => changesASwitch(page, 'o', () => button(page, 'o').getAttribute('aria-pressed'));
-    all.u = () => changesASwitch(page, 'u', () => button(page, 'u').getAttribute('aria-pressed'));
+    // In the new editor it is a highlight.
+    const highlighted = key => () => page.locator('.editing .wall-dark').evaluate((c, k) => (c.getAttribute('data-highlight') || '').includes(k), key);
+    all.u = () => changesASwitch(page, 'u', isNew ? highlighted('u1') : () => button(page, 'u').getAttribute('aria-pressed'));
     all.i = async () => {
         // Off, no colour, no colour or grip, and off again.
         const on = page.getByTitle('Highlight incomplete holds', { exact: true });

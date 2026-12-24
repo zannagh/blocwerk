@@ -21,13 +21,13 @@
 
 /* Under a highlight the holds' own colours step back: the dark layer draws the outlines of the highlighted ones. What a
    tool has picked keeps its line (the strokes WallPhotoEditor.razor gives a picked hold). */
-.wall-dark[data-highlight] ~ .hold-overlay :is(polygon, path, rect, circle)[data-hold]:not([stroke="#ffffff"], [stroke="#ffd700"], [stroke="#33dd66"], [stroke="#ff5566"], [stroke="#38e1c6"], [stroke="#ff8a3d"]) {
+.wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay :is(polygon, path, rect, circle)[data-hold]:not([stroke="#ffffff"], [stroke="#ffd700"], [stroke="#33dd66"], [stroke="#ff5566"], [stroke="#38e1c6"], [stroke="#ff8a3d"]) {
     fill: transparent; stroke: transparent;
 }
 /* The hold in hand: a line as thin at 12x as at 1x, and the hold stays visible inside it. */
 .wall-dark ~ .hold-overlay [data-hold][stroke="#ffffff"] { stroke-width: max(0.04px, calc(0.4px / var(--mark-zoom, 1))); }
-.wall-dark[data-highlight] ~ .hold-overlay [data-hold][stroke="#ffffff"] { fill: transparent; }
-.wall-dark[data-highlight] ~ .hold-overlay :is(.hold-missing-mark, .hold-suggested-color) { display: none; }
+.wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay [data-hold][stroke="#ffffff"] { fill: transparent; }
+.wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay :is(.hold-missing-mark, .hold-suggested-color) { display: none; }
 /* Holds the last update did not find: on the page, but there only for the highlight that names them. */
 .wall-dark:not([data-highlight~="lost"]) ~ .hold-overlay [data-aside] { display: none; }
 
@@ -45,6 +45,14 @@
 .wall-chip:focus-visible, .wall-walk button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .wall-chip-sign { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #12121c; border: 1px solid rgba(10, 10, 20, 0.5); }
 .wall-chip-sign svg { width: 13px; height: 13px; }
+.wall-chip-sign.is-patch { border-radius: 5px; }
+.wall-chip-sign.is-dashed { border: 2px dashed currentColor; color: inherit; background: none; }
+/* How many holds: apart from the chip's name, which can be a number too. */
+.wall-chip b { padding: 1px 6px; border-radius: 9px; background: rgba(255, 255, 255, 0.2); font-weight: 500; }
+.wall-chip[aria-pressed="true"] b { background: rgba(20, 20, 31, 0.12); }
+/* After the cross where there is room, else on a line of its own; the round buttons of a phone stay free. */
+.wall-chips-legend { align-self: center; max-width: calc(100% - 64px); box-sizing: border-box; padding: 4px 10px; border-radius: 13px; background: rgba(18, 18, 30, 0.9); font-size: 0.8125rem; color: #fff; }
+.wall-chips-legend[hidden] { display: none; }
 .wall-chip-stop { padding: 0; width: 44px; justify-content: center; }
 .wall-chip-stop svg { width: 18px; height: 18px; }
 
@@ -54,11 +62,17 @@
 }
 .wall-walk > div { flex: 1; min-width: 0; text-align: center; line-height: 1.25; }
 .wall-walk b { display: block; color: var(--text-heading); font-variant-numeric: tabular-nums; }
-.wall-walk span { font-size: 0.8125rem; color: var(--text-secondary); }
+.wall-walk > [aria-live] span { font-size: 0.8125rem; color: var(--text-secondary); }
 .wall-walk button { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
 .wall-walk button:hover { background: var(--bg-surface-alt); }
 .wall-walk button:disabled { opacity: 0.4; cursor: default; }
 .wall-walk svg { width: 22px; height: 22px; }
+/* The boulders of the picked hold: on the photo, because in the options they would make the photo smaller. */
+.wall-walk > .wall-walk-boulders {
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: 100%;
+    max-height: 82px; overflow-y: auto; padding: 8px; border-radius: 14px; background: rgba(18, 18, 30, 0.9);
+}
+.wall-walk-boulders .usage-list { justify-content: center; }
 
 .wall-layers {
     display: grid; gap: 4px; padding: 8px; background: var(--bg-surface); color: var(--text);

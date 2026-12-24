@@ -15,6 +15,18 @@ namespace Blocwerk.Web.Components.Shared;
 /// <param name="Chips">Its chips, in their order. A key is of one highlight only.</param>
 public sealed record WallHighlight(string Key, string Name, string About, string Nothing, string Word, IReadOnlyList<WallHighlightChip> Chips)
 {
-    /// <summary>How many holds it has.</summary>
-    public int Count => Chips.Sum(c => c.Holds.Count);
+    /// <summary>A line under the chips where their words need one.</summary>
+    public string? Legend { get; init; }
+
+    /// <summary>Its holds are sent only while it is on: the browser says so when it is chosen.</summary>
+    public bool OnDemand { get; init; }
+
+    /// <summary>What the walk says while the holds are not known yet; null once they are.</summary>
+    public string? Pending { get; init; }
+
+    /// <summary>How many holds it makes bright when it is chosen; null while that is not known.</summary>
+    public int? Count => Pending is null ? Chips.Where(c => !c.StartsOff).Sum(c => c.Holds.Count) : null;
+
+    /// <summary>Whether it is known that there is nothing to choose.</summary>
+    public bool IsEmpty => Pending is null && Chips.All(c => c.Holds.Count == 0);
 }

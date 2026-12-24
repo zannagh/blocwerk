@@ -38,11 +38,14 @@ public partial class WallPhotoEditor
     };
 
     /// <summary>
-    /// What can be highlighted. The changes only on a panel: elsewhere there is no update to look back on. Every kind is in
-    /// it, also with no hold.
+    /// What can be highlighted. The changes only on a panel: elsewhere there is no update to look back on. A chip is in it
+    /// also with no hold.
     /// </summary>
     private IReadOnlyList<WallHighlight> Highlights =>
-        ChangeReview ? [WallChangesHighlight.Of(Holds.ToLookup(KindOf, h => h.Id))] : [];
+    [
+        .. ChangeReview ? [WallChangesHighlight.Of(Holds.ToLookup(KindOf, h => h.Id))] : Array.Empty<WallHighlight>(),
+        .. UsageOffered ? [UsageHighlight] : Array.Empty<WallHighlight>(),
+    ];
 
     /// <summary>The moved holds' lines; the other kinds say the same of each of their holds.</summary>
     private Dictionary<Guid, string> HighlightNotes => Holds

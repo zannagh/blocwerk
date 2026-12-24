@@ -116,7 +116,7 @@ test('every tool is reached from the bar, and the bar says which one is in use',
 
     await closeMenu(page);
     await layersButton(page).click();
-    for (const label of ['Hold names', 'Missing details', 'Suggested colours', 'Which boulders use a hold', 'Pull directions']) {
+    for (const label of ['Hold names', 'Missing details', 'Suggested colours', 'Usage', 'Pull directions']) {
         await expect(page.locator('.wall-layers label').filter({ hasText: label })).toBeVisible();
     }
 });

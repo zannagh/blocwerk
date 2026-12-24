@@ -6,7 +6,7 @@
 @* The chips of the highlights and, while it is open, the Layers panel. Which highlight is on lives in the browser
    (wall-highlight.js): choosing one sends nothing. This component says which there are and what is known about their holds;
    the script shows and hides the chips, so nothing here renders `hidden` or `aria-pressed` twice. *@
-<div class="wall-highlight" @ref="root" data-paused="@(Paused ? "true" : null)" data-subject="@Subject" data-highlights="@HighlightsJson" data-notes="@NotesJson">
+<div class="wall-highlight" @ref="root" data-subject="@Subject" data-highlights="@HighlightsJson" data-notes="@NotesJson">
     @if (LayersOpen)
     {
         <div class="wall-layers" role="group" aria-label="Layers">
@@ -19,8 +19,8 @@
                 @foreach (var highlight in Highlights)
                 {
                     <label @key="highlight.Key">
-                        <input type="radio" name="wall-highlight" value="@highlight.Key" disabled="@(highlight.Count == 0)" />
-                        <span>@highlight.Name <small>@(highlight.Count == 0 ? highlight.Nothing : highlight.About)</small></span>
+                        <input type="radio" name="wall-highlight" value="@highlight.Key" disabled="@highlight.IsEmpty" />
+                        <span>@highlight.Name <small>@(highlight.IsEmpty ? highlight.Nothing : highlight.About)</small></span>
                         <b>@highlight.Count</b>
                     </label>
                 }
@@ -35,13 +35,14 @@
     <div class="wall-chips" role="group" hidden>
         @foreach (var chip in Highlights.SelectMany(h => h.Chips).Where(c => c.Holds.Count > 0))
         {
-            <button type="button" class="wall-chip" data-only="@chip.Key" @key="chip.Key" title="@($"Show only these {chip.Holds.Count}, or all again")">
-                <span class="wall-chip-sign" style="background: @chip.Look.Color" aria-hidden="true">@Sign(chip.Look)</span>@chip.Name <b>@chip.Holds.Count</b>
+            <button type="button" class="wall-chip" data-only="@chip.Key" @key="chip.Key" title="@($"Holds {chip.Word}: show only these {chip.Holds.Count}, or all again")">
+                <span class="@SignClass(chip.Look)" style="@(chip.Look.Painted || chip.Look.Sign.Length > 0 ? $"background: {chip.Look.Color}" : null)" aria-hidden="true">@Sign(chip.Look)</span>@chip.Name <b>@chip.Holds.Count</b>
             </button>
         }
         <button type="button" class="wall-chip wall-chip-stop" data-stop aria-label="Stop highlighting" title="Stop highlighting">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
+        <span class="wall-chips-legend" hidden></span>
     </div>
 </div>
 
@@ -55,9 +56,6 @@
 
     /// <summary>The line about a hold where it says more than its chip does.</summary>
     [Parameter] public IReadOnlyDictionary<Guid, string> Notes { get; set; } = new Dictionary<Guid, string>();
-
-    /// <summary>Another view has the photo, such as the usage of the holds: nothing is highlighted meanwhile.</summary>
-    [Parameter] public bool Paused { get; set; }
 
     /// <summary>The photo being edited: on another one the walk starts anew.</summary>
     [Parameter] public Guid? Subject { get; set; }
@@ -74,16 +72,37 @@
     /// <summary>The walk came to this hold.</summary>
     [Parameter] public EventCallback<Guid> OnWalk { get; set; }
 
+    /// <summary>A highlight whose holds are sent on demand was turned on; null: it was turned off.</summary>
+    [Parameter] public EventCallback<string?> OnChosen { get; set; }
+
     private string NotesJson => JsonSerializer.Serialize(Notes);
 
     private string HighlightsJson => JsonSerializer.Serialize(Highlights.Select(h => new
     {
-        key = h.Key, name = h.Name, word = h.Word, chips = h.Chips.Select(c => new { key = c.Key, word = c.Word, says = c.Says }),
+        key = h.Key, name = h.Name, word = h.Word, legend = h.Legend, onDemand = h.OnDemand, pending = h.Pending,
+        chips = h.Chips.Select(c => new { key = c.Key, word = c.Word, says = c.Says, off = c.StartsOff }),
     }));
 
     /// <summary>A step of the walk, from wall-highlight.js.</summary>
     [JSInvokable]
     public Task WalkTo(string holdId) => Guid.TryParse(holdId, out var id) ? OnWalk.InvokeAsync(id) : Task.CompletedTask;
+
+    /// <summary>A highlight was turned on or off, from wall-highlight.js.</summary>
+    [JSInvokable]
+    public Task Choose(string? key) => OnChosen.InvokeAsync(key);
+
+    /// <summary>Turns a highlight on, or off when it is on; the browser decides which of the two.</summary>
+    public async Task ToggleAsync(string key)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("bwWallHighlight.toggle", root, key);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // The page is going, or its script did not load; the attaching logs that.
+        }
+    }
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -113,7 +132,10 @@
         return ValueTask.CompletedTask;
     }
 
-    private static MarkupString Sign(WallHighlightLook look) => new(
+    private static string SignClass(WallHighlightLook look) =>
+        look.Sign.Length > 0 ? "wall-chip-sign" : look.Painted ? "wall-chip-sign is-patch" : "wall-chip-sign is-patch is-dashed";
+
+    private static MarkupString? Sign(WallHighlightLook look) => look.Sign.Length == 0 ? null : new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\""
         + look.Sign + "\" /></svg>");
 }

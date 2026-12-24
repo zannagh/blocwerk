@@ -215,7 +215,7 @@ internal sealed class SeedWalls
 
         // At its panel's version, as Busy: a hold added in the editor is otherwise saved for a version nobody sees.
         large.Wall.CurrentGeneration = largePanel.Generation;
-        SeedLargeWall.Add(db, large.Wall.Id, largePanel);
+        SeedLargeWall.Add(db, large.Wall.Id, largePanel, wes.Id);
         var rudi = AddUser("rudi@browser.test", "Rudi");
         SeedRunners.Add(db, AddWall("Runner shed", rudi, panels: 0, seed: 0).Wall, rudi.Id);
         await db.SaveChangesAsync();
