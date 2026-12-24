@@ -624,7 +624,8 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
 | `POST /api/v1/admin/users/{userId}/suspend`, `/unsuspend` | app admins | 204 |
 
 - **Filing.**
-  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder`, `Person` or `Gym`; `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
+  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder`, `Person`, `AccessRequest` or `Gym`; `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
+  - `AccessRequest` is a request to join a public wall that still waits, reported by the wall's admins; `targetId` is the request's id. Removing it (`…/remove`) declines the request.
   - `wallId` is required for a `Person` (a wall you share with them) and ignored otherwise. `note` is at most 500 characters.
   - The server keeps a snapshot of the text (comment, clip file name, photo caption, boulder name and rule, display name), so the report reads the same after an edit or a removal.
   - Reporting the same thing again while your report is open answers that report.

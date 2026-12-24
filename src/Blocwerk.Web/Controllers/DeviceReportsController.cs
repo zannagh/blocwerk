@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// The app's "Report" action on a comment, beta video, gallery photo, boulder or person (<see cref="IContentReportService"/>).
+/// The app's "Report" action on a comment, beta video, gallery photo, boulder, person, request to join a wall or gym (<see cref="IContentReportService"/>).
 /// The report reaches the wall's admins and the app admins; the person reported is never told who reported them.
 /// </summary>
 /// <remarks>
@@ -38,7 +38,7 @@ public sealed class DeviceReportsController(IContentReportService reports) : Con
         {
             return DeviceWallRefusal.Refused(
                 StatusCodes.Status400BadRequest,
-                "kind (Comment, BetaVideo, GalleryImage, Boulder, Person, Gym), targetId and reason (Offensive, Sexual, Violence, Spam, PrivateData, Other) are required.");
+                "kind (Comment, BetaVideo, GalleryImage, Boulder, Person, AccessRequest, Gym), targetId and reason (Offensive, Sexual, Violence, Spam, PrivateData, Other) are required.");
         }
 
         return await ModerationAnswers.RunAsync(async () =>
