@@ -10,3 +10,13 @@
     content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 2px dashed var(--accent); z-index: 1;
 }
 .vote-column.set .vote-label { color: var(--accent); }
+/* The average, what an ascent counts as now: a solid line between the columns, its grade above the counts. */
+.vote-bars.averaged { margin-top: 2.2rem; }
+.vote-average {
+    position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; z-index: 2;
+    background: var(--text-heading); box-shadow: 0 0 0 2px var(--bg-surface);
+}
+.vote-average b {
+    position: absolute; bottom: calc(100% + 1.5rem); left: 50%; transform: translateX(-50%); white-space: nowrap;
+    font-size: 0.75rem; color: var(--text-heading);
+}

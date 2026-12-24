@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,7 @@ namespace Blocwerk.Web.Controllers;
 [DeviceKeyOnly]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
-public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulderService boulders) : ControllerBase
+public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulderService boulders, IGradeDisputeReader disputes) : ControllerBase
 {
     /// <summary>The message of a 404 for a section that is not there, is another gym's or is not for the caller: all alike.</summary>
     public const string NotFoundMessage = "Section not found.";
@@ -75,4 +76,18 @@ public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulde
                 .Select(b => DeviceSectionBoulder.From(b, section.Mine.TryGetValue(b.Id, out var best) ? best : (AttemptType?)null))
                 .ToList()),
             ct);
+
+    /// <summary>
+    /// The disputed grades of a section's boulders, those that stood there before included, for the same readers as the
+    /// section's boulders. A wall has its own route.
+    /// </summary>
+    [HttpGet("{sectionId:guid}/grade-disputes")]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGradeDisputes>(StatusCodes.Status200OK)]
+    public Task<IActionResult> GradeDisputes(Guid gymId, Guid sectionId, CancellationToken ct) =>
+        GymAnswers.RunAsync(
+            async () => await boulders.ListAsync(sectionId, archived: false, ct) is { } section && section.GymId == gymId
+                ? Ok(DeviceGradeDisputes.From(await disputes.ForWallAsync(sectionId, ct)))
+                : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, NotFoundMessage),
+            GymAnswers.AccountRefused);
 }

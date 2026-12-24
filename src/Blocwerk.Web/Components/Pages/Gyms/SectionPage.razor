@@ -62,7 +62,7 @@
             <div class="section-boulders">
                 @foreach (var boulder in set)
                 {
-                    <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="preferFont" Mine="@(section.Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
+                    <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="preferFont" Marks="marks" Mine="@(section.Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
                 }
             </div>
         }

@@ -1067,7 +1067,7 @@ else
                 {
                     @foreach (var item in ActiveBoulders)
                     {
-                        <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
+                        <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" Marks="gradeMarks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
                                      CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
                                      IsWallAdmin="_isAdmin"
                                      ShowArchiveAction="true" ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
@@ -1080,7 +1080,7 @@ else
                             <summary class="archive-summary">Archive (@ArchivedBoulders.Count)</summary>
                             @foreach (var item in ArchivedBoulders)
                             {
-                                <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
+                                <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" Marks="gradeMarks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
                                              CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
                                              IsWallAdmin="_isAdmin"
                                              ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"

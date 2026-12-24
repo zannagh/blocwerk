@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json.Serialization;
+
 namespace Blocwerk.Core.Grades;
 
 /// <summary>One grade of a boulder and what climbers say about it; a circuit has one per graded number of laps.</summary>
@@ -15,6 +17,10 @@ namespace Blocwerk.Core.Grades;
 /// <param name="Above">The next harder one, or null.</param>
 /// <param name="CanVote">Whether they may vote: a member who logged it and did not set it.</param>
 /// <param name="CanDecide">Whether they decide on the grade.</param>
+/// <param name="Average">
+/// What the climb counts as while disputed, for the web's mark; null for a read-only guest. Not part of the app's answer,
+/// which reads <c>grade-disputes</c>.
+/// </param>
 public sealed record GradeVoteBlock(
     int Lap,
     string? SetGrade,
@@ -26,4 +32,5 @@ public sealed record GradeVoteBlock(
     GradeLabel? Below,
     GradeLabel? Above,
     bool CanVote,
-    bool CanDecide);
+    bool CanDecide,
+    [property: JsonIgnore] GradeAverage? Average = null);

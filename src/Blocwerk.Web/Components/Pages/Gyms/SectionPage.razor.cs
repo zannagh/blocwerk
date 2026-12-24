@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Microsoft.AspNetCore.Components;
 
@@ -19,6 +20,7 @@ public partial class SectionPage
     private string gymName = string.Empty;
     private bool preferFont = true;
     private bool loading = true;
+    private GradeMarks marks = GradeMarks.None;
 
     /// <summary>Gets or sets the gym of the route.</summary>
     [Parameter]
@@ -34,6 +36,12 @@ public partial class SectionPage
 
     [Inject]
     private ISectionBoulderService Boulders { get; set; } = null!;
+
+    [Inject]
+    private IGradeDisputeReader Disputes { get; set; } = null!;
+
+    [Inject]
+    private ILogger<SectionPage> Logger { get; set; } = null!;
 
     [Inject]
     private IGymService Gyms { get; set; } = null!;
@@ -58,7 +66,7 @@ public partial class SectionPage
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
-        (section, shown, loading) = (null, [], true);
+        (section, shown, marks, loading) = (null, [], GradeMarks.None, true);
         await ReadAsync();
         loading = false;
     }
@@ -79,12 +87,26 @@ public partial class SectionPage
                 gymName = (await Gyms.GetAsync(GymId))?.Name ?? "Gym";
                 preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
                 (section, shown) = (found, found.Boulders);
+                await ReadMarksAsync();
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
         {
             // A suspended account, or a gym hidden between the reads: a missing section, as for anybody it is hidden from.
             section = null;
+        }
+    }
+
+    // An extra on the rows: without it the section still stands.
+    private async Task ReadMarksAsync()
+    {
+        try
+        {
+            marks = GradeMarks.Of(await Disputes.ForWallAsync(SectionId));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the disputed grades of section {SectionId}", SectionId);
         }
     }
 }

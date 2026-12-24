@@ -7,4 +7,5 @@ namespace Blocwerk.Web.Components.Shared;
 /// <param name="Label">The grade in the reader's scale.</param>
 /// <param name="Count">How many say so, the setter's grade counted as one.</param>
 /// <param name="IsSet">Whether it is the set grade.</param>
-public sealed record GradeVoteColumn(string Label, int Count, bool IsSet);
+/// <param name="Score">The grade in points, which places the average between the columns.</param>
+public sealed record GradeVoteColumn(string Label, int Count, bool IsSet, int Score = 0);

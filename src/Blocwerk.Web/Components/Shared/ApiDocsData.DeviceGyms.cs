@@ -85,6 +85,12 @@ internal static partial class ApiDocsData
             GymNotes + " grade, holdColor, setOn and rule can be null. myBest is your own best result, Attempt, Send or Flash, or null; nobody else is named. "
             + "holdColor is a colour of the holds, or several. A closed section is not in the list but still answers here. 404 for a section of another gym. "
             + "mayAdd, mayManage and lastReset say what to offer; a server without them has none of the write routes."),
+        new("GET", "/api/v1/gyms/{gymId}/sections/{sectionId}/grade-disputes", "Which grades of the section's boulders are disputed, for a mark in lists.",
+            [GymParam, new("sectionId", "path", "A section of the gym.")],
+            null,
+            "{\n  \"disputes\": [ { \"boulderId\": \"<guid>\", \"lap\": 1, \"grade\": \"6C\" } ]\n}",
+            GymNotes + " For a gym's section; a wall's boulders are answered by /api/v1/walls/{wallId}/grade-disputes. Same readers and 404s as the section's "
+            + "boulders. grade is what an ascent counts as now, null while that is still the set grade."),
         new("GET", "/api/v1/gyms/{gymId}/boulders/{boulderId}", "A section's boulder as its web page shows it to you.", SectionBoulderParams, null,
             "{\n  \"id\": \"<guid>\", \"gymId\": \"<guid>\", \"gymName\": \"Blockhaus\", \"sectionId\": \"<guid>\", \"sectionName\": \"Cave\",\n"
             + "  \"isSectionClosed\": false, \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\", \"rule\": null,\n"

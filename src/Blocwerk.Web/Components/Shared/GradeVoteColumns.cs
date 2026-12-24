@@ -23,8 +23,32 @@ public static class GradeVoteColumns
         return votes
             .GroupBy(v => v.Label)
             .OrderBy(g => g.Min(v => GradeScoring.GetScore(v.Grade, isFlash: false)))
-            .Select(g => new GradeVoteColumn(g.Key, g.Sum(v => v.Count), g.Key == block.SetLabel))
+            .Select(g => new GradeVoteColumn(
+                g.Key,
+                g.Sum(v => v.Count),
+                g.Key == block.SetLabel,
+                g.Min(v => GradeScoring.GetScore(v.Grade, isFlash: false))))
             .ToList();
+    }
+
+    /// <summary>Where a score stands among the columns: after which one, and how far towards the next (0 to 1).</summary>
+    /// <param name="columns">The columns, easiest first.</param>
+    /// <param name="score">The score.</param>
+    /// <returns>The column's index and the share of the way.</returns>
+    public static (int Column, double Towards) Place(IReadOnlyList<GradeVoteColumn> columns, int score)
+    {
+        var at = 0;
+        while (at < columns.Count - 1 && columns[at + 1].Score <= score)
+        {
+            at++;
+        }
+
+        if (at == columns.Count - 1 || score <= columns[at].Score)
+        {
+            return (at, 0);
+        }
+
+        return (at, (double)(score - columns[at].Score) / (columns[at + 1].Score - columns[at].Score));
     }
 
     /// <summary>The columns in words, for a screen reader.</summary>
