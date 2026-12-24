@@ -119,7 +119,7 @@ test('the wall editor on 800 holds', async ({ browser, baseURL, world, profile }
     say('pinch, marks as they are', await frames(page));
     say('a zoom to 12x', await traffic(() => viewport.evaluate(v => v._bwModel.centerOn(0.5, 0.5, 12))));
     if (isNew) {
-        say('a highlight', await traffic(() => canvas.evaluate(c => c.setAttribute('data-highlight', 'changed'))));
+        say('a highlight', await traffic(() => canvas.evaluate(c => c.setAttribute('data-highlight', 'new moved changed lost'))));
         say('pinch, with a highlight', await frames(page));
         await canvas.evaluate(c => c.removeAttribute('data-highlight'));
     }

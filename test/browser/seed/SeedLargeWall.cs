@@ -10,7 +10,7 @@ namespace Blocwerk.Browser.Seed;
 /// <summary>
 /// The Large wall (Wes's), for the new wall editor and its speed: 800 holds, 600 of them with an outline of 40 points,
 /// every ninth marked as changed, every fifth without a colour, some with a suggested one, every third with a pull
-/// direction. Among the changed ones are a hold that sits on another, two that overlap, and one with a hole. The harness
+/// direction. The last update left 20 moved holds, some new ones and 16 it did not find. Among the changed ones are a hold that sits on another, two that overlap, and one with a hole. The harness
 /// switches the new editor on for this wall only.
 /// </summary>
 internal static class SeedLargeWall
@@ -43,7 +43,20 @@ internal static class SeedLargeWall
         }
 
         db.Holds.AddRange(holds);
+        db.HoldGenerationLinks.AddRange(holds.Where((h, i) => !IsNew(h, i)).Select(h => Carried(wallId, h, holds.IndexOf(h))));
     }
+
+    private static bool IsMoved(int i) => i % 40 == 4;
+
+    private static bool IsNew(Hold hold, int i) => i % 16 == 7 && !hold.NeedsReview && hold.KeptUnconfirmedGeneration is null;
+
+    /// <summary>The hold's line back to the generation before; its predecessor is gone, which the line outlives.</summary>
+    private static HoldGenerationLink Carried(Guid wallId, Hold hold, int i) => new()
+    {
+        WallId = wallId, NewHoldId = hold.Id, FromGeneration = hold.Generation - 1, ToGeneration = hold.Generation,
+        MoveDistanceMm = IsMoved(i) ? 60 : null,
+        MoveOutcome = IsMoved(i) ? HoldMoveOutcome.Kept : null,
+    };
 
     private static Hold Hold(Guid wallId, WallPanel panel, int i, Random random)
     {
@@ -57,7 +70,8 @@ internal static class SeedLargeWall
             Color = i % 5 == 0 ? null : Colors[i % Colors.Length],
             Category = i % 7 == 6 ? HoldCategory.Foot : HoldCategory.Hand,
             ProposedColor = i % 8 == 5 ? Colors[5] : null,
-            NeedsReview = i % 9 == 0,
+            NeedsReview = i % 9 == 0 || IsMoved(i),
+            KeptUnconfirmedGeneration = i % 50 == 21 ? panel.Generation : null,
             PullDx = i % 3 == 0 ? 0 : null,
             PullDy = i % 3 == 0 ? 0.03 : null,
             ShapePoints = i % 4 == 3 ? null : Outline(radius, random),

@@ -6,7 +6,8 @@
  * scrollLeft/scrollTop, and the browser reports both (resize, scroll) before it paints.
  *
  * The holds are read from the overlay's own elements ([data-hold]), with the translate a running drag puts on them.
- * Which hold is of which kind stands in data-kinds, the kind that stays bright in data-highlight.
+ * Which hold is of which kind stands in data-kinds, the kinds that stay bright in data-highlight, apart by
+ * spaces. Their outlines and signs are drawn here too (wall-dark-marks.js).
  */
 window.bwWallDark = (function () {
     'use strict';
@@ -47,18 +48,19 @@ window.bwWallDark = (function () {
             }
         }
 
-        return found.values();
+        return found;
     }
 
     function read(layer) {
-        const kind = layer.canvas.getAttribute('data-highlight');
+        const kinds = layer.canvas.getAttribute('data-highlight');
         layer.lit = null;
-        if (!kind) {
+        if (!kinds) {
             return;
         }
 
-        const ids = new Set(JSON.parse(layer.canvas.getAttribute('data-kinds') || '{}')[kind] || []);
-        layer.lit = Array.from(shapesOf(layer.svg, ids), el => ({ el: el, path: pathOf(el) }));
+        const all = JSON.parse(layer.canvas.getAttribute('data-kinds') || '{}'), kindOf = new Map();
+        kinds.split(' ').forEach(kind => (all[kind] || []).forEach(id => kindOf.set(id, kind)));
+        layer.lit = Array.from(shapesOf(layer.svg, kindOf), ([id, el]) => ({ el: el, kind: kindOf.get(id), path: pathOf(el), box: el.getBBox() }));
     }
 
     /** The translate(x y) of a running drag, in the overlay's units. */
@@ -106,11 +108,33 @@ window.bwWallDark = (function () {
         g.globalCompositeOperation = 'destination-out';
         g.fillStyle = '#000';
         const sx = full.w / 100 * ratio, sy = full.h / 100 * ratio;
-        for (const hold of layer.lit) {
-            const [dx, dy] = shift(hold.el);
-            g.setTransform(sx, 0, 0, sy, dx * sx - left * ratio, dy * sy - top * ratio);
+        const places = layer.lit.map(hold => {
+            const [dx, dy] = shift(hold.el), x = dx * sx - left * ratio, y = dy * sy - top * ratio;
+            g.setTransform(sx, 0, 0, sy, x, y);
             g.fill(hold.path, 'evenodd');
+            const b = hold.box;
+            return {
+                kind: hold.kind, path: hold.path, move: [sx, 0, 0, sy, x, y],
+                x: (b.x * sx + x) / ratio, y: (b.y * sy + y) / ratio, w: b.width * sx / ratio, h: b.height * sy / ratio,
+            };
+        });
+        drawMarks(g, places, ratio, w, h);
+    }
+
+    /** The outlines and signs over the finished dark: after the last hole, or a neighbour's would cut into them. */
+    function drawMarks(g, places, ratio, w, h) {
+        g.globalCompositeOperation = 'source-over';
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        for (const p of places) {
+            if (p.x < w && p.y < h && p.x + p.w > 0 && p.y + p.h > 0) {
+                // In canvas pixels: the overlay's units are wider than high, and so would be the line.
+                const path = new Path2D();
+                path.addPath(p.path, new DOMMatrix(p.move));
+                window.bwWallMarks.outline(g, path, p.kind, ratio, Math.min(p.w, p.h) < 14);
+            }
         }
+
+        window.bwWallMarks.signs(g, places, ratio, w, h);
     }
 
     /** At most one drawing per frame, however many holds changed. */

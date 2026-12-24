@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 
@@ -94,10 +95,13 @@ public partial class WallPhotoEditor
     [Parameter] public bool ChangeReview { get; set; }
 
     // The ids of the loaded holds that CONTINUE an earlier hold — the panel's cross-generation lineage,
-    // read server-side in one batched query (IWallPanelService.GetCarriedHoldIdsAsync) and handed down,
+    // read server-side in one batched query (IWallPanelService.GetCarriedHoldsAsync) and handed down,
     // because nothing on a Hold entity records it. Empty by default so every call site that does not
     // supply it keeps its previous behaviour.
     [Parameter] public IReadOnlySet<Guid> CarriedHoldIds { get; set; } = new HashSet<Guid>();
+
+    /// <summary>The moves the last update measured, by hold; from the same read. Only the new face shows them.</summary>
+    [Parameter] public IReadOnlyDictionary<Guid, CarriedMove?> HoldMoves { get; set; } = new Dictionary<Guid, CarriedMove?>();
 
     /// <summary>
     /// Changes whenever the parent re-scopes this editor to a different subject (e.g. a big wall

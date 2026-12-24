@@ -1,0 +1,162 @@
+/*
+ * The highlight "Changes" of the new wall editor (WallHighlightBar.razor, WallHighlightWalk.razor): its chips, its entry in
+ * the Layers panel, and the walk through the highlighted holds.
+ *
+ * What is highlighted is known only here: it is written to the dark layer's data-highlight and never sent. Which hold is of
+ * which kind comes from the dark layer's data-kinds, and is read again whenever the server changes it. Only a step of the
+ * walk is told to the server, which selects the hold.
+ */
+window.bwWallHighlight = (function () {
+    'use strict';
+
+    const bars = new WeakMap();
+    const SAYS = { new: 'New since the last update', moved: 'Moved', changed: 'Marked as changed', lost: 'Not found by the last update' };
+    const NAMES = { new: 'new', moved: 'moved', changed: 'changed', lost: 'not found' };
+    /** The walk goes along rows of this height, there and back, in the overlay's 0..100 units. */
+    const ROW = 11;
+
+    const canvasOf = bar => bar.stage.querySelector('.wall-dark');
+    const holdOf = (bar, id) => bar.stage.querySelector('svg.hold-overlay [data-hold="' + id + '"]');
+
+    /** The kinds that are bright now, and their holds. */
+    function shown(bar) {
+        const canvas = canvasOf(bar);
+        const all = canvas ? JSON.parse(canvas.getAttribute('data-kinds') || '{}') : {};
+        const kinds = Object.keys(all).filter(kind => all[kind].length > 0);
+        if (bar.only && !kinds.includes(bar.only)) {
+            bar.only = null;                    // its last hold is settled
+        }
+
+        const lit = !bar.on || bar.root.dataset.paused ? [] : bar.only ? [bar.only] : kinds;
+        const kindOf = new Map();
+        lit.forEach(kind => all[kind].forEach(id => kindOf.set(id, kind)));
+        return { lit: lit, kindOf: kindOf };
+    }
+
+    function show(bar) {
+        const now = shown(bar), canvas = canvasOf(bar), value = now.lit.join(' ');
+        if (canvas && (canvas.getAttribute('data-highlight') || '') !== value) {
+            if (value) {
+                canvas.setAttribute('data-highlight', value);
+            } else {
+                canvas.removeAttribute('data-highlight');
+            }
+        }
+
+        const on = bar.on && !bar.root.dataset.paused;
+        bar.root.querySelector('.wall-chips').hidden = !on;
+        bar.root.querySelectorAll('[data-only]').forEach(chip =>
+            chip.setAttribute('aria-pressed', String(chip.dataset.only === bar.only)));
+        bar.root.querySelectorAll('input[type=radio]').forEach(radio => { radio.checked = (radio.value !== '') === bar.on; });
+        const walk = bar.stage.querySelector('.wall-walk');
+        if (walk) {
+            walk.hidden = !on;
+            tell(bar, walk, now);
+        }
+    }
+
+    /** The two lines between previous and next. */
+    function tell(bar, walk, now) {
+        const count = now.kindOf.size, kind = now.kindOf.get(bar.current);
+        const what = bar.only ? NAMES[bar.only] : 'changed';
+        const first = kind ? (bar.at + 1) + ' of ' + count : count + (count === 1 ? ' hold ' : ' holds ') + what;
+        const second = kind ? JSON.parse(bar.root.dataset.notes || '{}')[bar.current] || SAYS[kind]
+            : count ? 'Go through them one by one' : 'Nothing is left to look at';
+        const [b, span] = [walk.querySelector('b'), walk.querySelector('span')];
+        if (b.textContent !== first || span.textContent !== second) {
+            b.textContent = first;
+            span.textContent = second;
+        }
+
+        walk.querySelectorAll('[data-step]').forEach(button => { button.disabled = count === 0; });
+    }
+
+    /** The highlighted holds in the order of the walk, with their boxes in the overlay's units. */
+    function order(bar) {
+        const places = [];
+        for (const id of shown(bar).kindOf.keys()) {
+            const box = holdOf(bar, id)?.getBBox();
+            if (box) {
+                const x = box.x + (box.width / 2), y = box.y + (box.height / 2);
+                places.push({ id: id, x: x, y: y, size: Math.max(box.width, box.height), row: Math.floor(y / ROW) });
+            }
+        }
+
+        return places.sort((a, b) => a.row - b.row || (a.row % 2 ? b.x - a.x : a.x - b.x));
+    }
+
+    function step(bar, way) {
+        const places = order(bar), n = places.length;
+        if (!n) {
+            return;
+        }
+
+        const i = places.findIndex(p => p.id === bar.current);
+        // A hold that was settled is gone from the row: the one after it has its place now.
+        const next = i >= 0 ? i + way : bar.at < 0 ? (way > 0 ? 0 : -1) : way > 0 ? bar.at : bar.at - 1;
+        bar.at = ((next % n) + n) % n;
+        const place = places[bar.at];
+        bar.current = place.id;
+        const zoom = Math.min(6, Math.max(2, 24 / Math.max(place.size, 0.8)));
+        window.bwViewport.centerOn(bar.stage.querySelector('.photo-viewport'), place.x / 100, place.y / 100, zoom);
+        show(bar);
+        bar.server.invokeMethodAsync('WalkTo', place.id).catch(() => { /* the connection is away: the photo moved all the same */ });
+    }
+
+    function choose(bar, on, only) {
+        [bar.on, bar.only, bar.at, bar.current] = [on, only, -1, null];
+        show(bar);
+    }
+
+    function onClick(bar, e) {
+        const button = e.target.closest('[data-only], [data-stop], [data-step]');
+        if (button && button.dataset.step) {
+            step(bar, Number(button.dataset.step));
+        } else if (button && button.dataset.only) {
+            choose(bar, true, bar.only === button.dataset.only ? null : button.dataset.only);
+        } else if (button) {
+            choose(bar, false, null);
+        } else if (bar.on) {
+            // A tap on a highlighted hold: the walk goes on from there.
+            const id = e.target.closest('svg.hold-overlay [data-hold]')?.dataset.hold;
+            const i = id ? order(bar).findIndex(p => p.id === id) : -1;
+            if (i >= 0) {
+                [bar.at, bar.current] = [i, id];
+                show(bar);
+            }
+        }
+    }
+
+    function attach(root, server) {
+        const stage = root && root.closest && root.closest('.editor-stage');
+        if (!stage || bars.has(root)) {
+            return;
+        }
+
+        const bar = { root: root, stage: stage, server: server, on: false, only: null, at: -1, current: null, subject: root.dataset.subject };
+        bars.set(root, bar);
+        // On the stage, in the capture phase: a hold's own click handler may end the event.
+        const click = e => root.isConnected ? onClick(bar, e) : stage.removeEventListener('click', click, true);
+        stage.addEventListener('click', click, true);
+        root.addEventListener('change', e => {
+            if (e.target.type === 'radio') {
+                choose(bar, e.target.value !== '', null);
+            }
+        });
+        new MutationObserver(() => {
+            if (bar.subject !== root.dataset.subject) {
+                [bar.subject, bar.at, bar.current] = [root.dataset.subject, -1, null];
+            }
+
+            show(bar);
+        }).observe(root, { childList: true, attributes: true, attributeFilter: ['data-paused', 'data-subject', 'data-notes'] });
+        const canvas = canvasOf(bar);
+        if (canvas) {
+            new MutationObserver(() => show(bar)).observe(canvas, { attributes: true, attributeFilter: ['data-kinds'] });
+        }
+
+        show(bar);
+    }
+
+    return { attach: attach };
+})();

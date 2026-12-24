@@ -1,6 +1,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.Services.PanelCrop;
 using Microsoft.EntityFrameworkCore;
@@ -250,7 +251,7 @@ public partial class WallPanelService
     }
 
     /// <inheritdoc/>
-    public async Task<HashSet<Guid>> GetCarriedHoldIdsAsync(Guid wallId, IReadOnlyCollection<Guid> holdIds)
+    public async Task<Dictionary<Guid, CarriedMove?>> GetCarriedHoldsAsync(Guid wallId, IReadOnlyCollection<Guid> holdIds)
     {
         if (holdIds.Count == 0)
         {
@@ -267,12 +268,19 @@ public partial class WallPanelService
         // caller cannot see yields no link rows and therefore an empty set.
         var ids = holdIds as ICollection<Guid> ?? [.. holdIds];
 
-        return await db.HoldGenerationLinks
+        var links = await db.HoldGenerationLinks
             .AsNoTracking()
             .Where(l => l.WallId == wallId && l.NewHoldId != null && ids.Contains(l.NewHoldId.Value))
-            .Select(l => l.NewHoldId!.Value)
-            .Distinct()
-            .ToHashSetAsync();
+            .Select(l => new { Id = l.NewHoldId!.Value, l.MoveDistanceMm, l.MoveRotationDeg, l.MoveOutcome })
+            .ToListAsync();
+
+        // Two holds that became one leave two links: the farthest real move is the one to tell.
+        return links.GroupBy(l => l.Id).ToDictionary(
+            g => g.Key,
+            g => g.Where(l => l.MoveDistanceMm is not null && l.MoveOutcome is not null)
+                .Select(l => new CarriedMove(l.MoveDistanceMm!.Value, l.MoveRotationDeg, l.MoveOutcome!.Value))
+                .OrderByDescending(m => m.IsMove).ThenByDescending(m => m.DistanceMm)
+                .FirstOrDefault());
     }
 
     /// <inheritdoc/>

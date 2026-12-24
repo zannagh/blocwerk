@@ -1,23 +1,21 @@
 @using System.Text.Json
+@using Blocwerk.Core.Enums
 @inject IJSRuntime JS
 
 @* Darkens the photo except for the highlighted holds (wall-dark.js). It stands between the photo and the overlay, so
    outlines, handles and the selection stay bright. A canvas the size of the screen, not an SVG mask: with 800 holds the
    mask took 72 ms per frame of a pinch in WebKit, the canvas 15.
    The outlines are read from the overlay's own elements, so a hold being dragged keeps its hole and nothing is sent
-   twice. data-highlight names the kind that stays bright; setting it in the browser is enough. *@
-<canvas @ref="canvas" class="wall-dark" data-kinds="@KindsJson" data-highlight="@Highlight" aria-hidden="true"></canvas>
+   twice. data-highlight names the kinds that stay bright, apart by spaces; wall-highlight.js sets it in the browser. *@
+<canvas @ref="canvas" class="wall-dark" data-kinds="@KindsJson" aria-hidden="true"></canvas>
 
 @code {
     private ElementReference canvas;
 
     /// <summary>The holds of each kind a highlight can name.</summary>
-    [Parameter, EditorRequired] public IReadOnlyDictionary<string, IReadOnlyList<Guid>> Kinds { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<HoldChangeKind, IReadOnlyList<Guid>> Kinds { get; set; } = default!;
 
-    /// <summary>The kind that stays bright; null darkens nothing.</summary>
-    [Parameter] public string? Highlight { get; set; }
-
-    private string KindsJson => JsonSerializer.Serialize(Kinds);
+    private string KindsJson => JsonSerializer.Serialize(Kinds.ToDictionary(k => WallHighlightBar.Key(k.Key), k => k.Value));
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)

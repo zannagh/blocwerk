@@ -1,0 +1,115 @@
+// The new wall editor's highlight "Changes" on Wes's Large wall: chosen in the Layers panel, narrowed by a chip, walked
+// through hold by hold. Choosing sends nothing to the server; only a step does, which selects the hold there.
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+
+test.afterEach(({ page }) => leaveEditors(page));
+
+const canvas = page => page.locator('.editing .wall-dark');
+const chip = (page, kind) => page.locator(`.wall-chip[data-only="${kind}"]`);
+const walk = page => page.locator('.wall-walk');
+const kindsOf = page => canvas(page).evaluate(c => JSON.parse(c.dataset.kinds));
+
+const openEditor = async (page, world, size) => {
+    const sent = [];
+    page.on('websocket', ws => ws.on('framesent', f => f.payload.length > 3 && sent.push(f.payload.length)));     // without pings
+    await page.setViewportSize(size);
+    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
+    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    return sent;
+};
+
+const openLayers = async page => {
+    await page.getByTitle('Layers and highlights').click();
+    await expect(page.locator('.wall-layers')).toBeVisible();
+};
+
+/** How far the middle of a hold is from the middle of the photo's box, as a share of the box. */
+const offCentre = (page, id) => page.locator('.editing .photo-viewport').evaluate((v, hold) => {
+    const r = v.querySelector(`svg.hold-overlay [data-hold="${hold}"]`).getBoundingClientRect(), b = v.getBoundingClientRect();
+    return Math.max(Math.abs(r.x + (r.width / 2) - b.x - (b.width / 2)) / b.width, Math.abs(r.y + (r.height / 2) - b.y - (b.height / 2)) / b.height);
+}, id);
+
+for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    test(`the changes are highlighted, narrowed and walked through (${size.width}px)`, async ({ page, world }) => {
+        const sent = await openEditor(page, world, size);
+        const kinds = await kindsOf(page);
+        expect(kinds.moved).toHaveLength(20);
+        expect(kinds.lost).toHaveLength(16);
+        const total = Object.values(kinds).flat().length;
+        const lost = page.locator(`.editing svg.hold-overlay [data-aside][data-hold="${kinds.lost[0]}"]`).first();
+        await expect(lost).toBeHidden();
+        await expect(chip(page, 'new')).toBeHidden();
+
+        await openLayers(page);
+        await page.waitForTimeout(500);
+        const before = sent.length;
+        await page.getByRole('radio', { name: 'Changes' }).check();
+        await expect(canvas(page)).toHaveAttribute('data-highlight', 'new moved changed lost');
+        await expect(lost).toBeVisible();
+        await expect(walk(page)).toContainText(`${total} holds changed`);
+        await chip(page, 'moved').click();
+        await expect(canvas(page)).toHaveAttribute('data-highlight', 'moved');
+        await expect(chip(page, 'moved')).toHaveAttribute('aria-pressed', 'true');
+        await expect(walk(page)).toContainText('20 holds moved');
+        await expect(lost).toBeHidden();
+        await page.waitForTimeout(500);
+        expect(sent.slice(before), 'a highlight is the browser\'s own').toEqual([]);
+
+        await page.getByTitle('Layers and highlights').click();
+        await expect(page.locator('.wall-layers')).toHaveCount(0);
+        await page.getByTitle('Next hold').click();
+        await expect(walk(page)).toContainText('1 of 20');
+        await expect(walk(page)).toContainText('Moved 6 cm');
+        const picked = page.locator('.editing svg.hold-overlay > [data-hold][stroke="#ffffff"]').first();
+        await expect(picked).toBeVisible();
+        const id = await picked.getAttribute('data-hold');
+        expect(kinds.moved).toContain(id);
+        await page.getByTitle('Next hold').click();
+        await expect(walk(page)).toContainText('2 of 20');
+        await expect(page.locator(`.editing svg.hold-overlay [data-hold="${id}"][stroke="#ffffff"]`)).toHaveCount(0);
+        await page.getByTitle('Previous hold').click();
+        await page.getByTitle('Previous hold').click();
+        await expect(walk(page)).toContainText('20 of 20');
+
+        await page.getByRole('button', { name: 'Stop highlighting' }).click();
+        await expect(canvas(page)).not.toHaveAttribute('data-highlight');
+        await expect(walk(page)).toBeHidden();
+        expect(await page.evaluate(() => document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth)).toBeLessThanOrEqual(1);
+    });
+}
+
+test('a step brings the hold to the middle, and a tapped hold is where the walk goes on', async ({ page, world }) => {
+    await openEditor(page, world, { width: 1280, height: 900 });
+    const { moved } = await kindsOf(page);
+    await openLayers(page);
+    await page.getByRole('radio', { name: 'Changes' }).check();
+    await page.getByTitle('Layers and highlights').click();
+    await chip(page, 'moved').click();
+    for (let i = 0; i < 8; i++) {
+        await page.getByTitle('Next hold').click();         // to the middle of the wall: a hold at its edge cannot be centred
+    }
+
+    await expect(walk(page)).toContainText('8 of 20');
+    const at = page.locator('.editing svg.hold-overlay > [data-hold][stroke="#ffffff"]').first();
+    await expect(at).toBeVisible();
+    const id = await at.getAttribute('data-hold');
+    expect(moved).toContain(id);
+    await expect(async () => expect(await offCentre(page, id)).toBeLessThan(0.5)).toPass({ timeout: 5000 });
+
+    await page.locator('.editing .photo-viewport').evaluate(v => v._bwModel.centerOn(0.5, 0.5, 1));
+    const other = moved.find(m => m !== id);
+    await page.locator(`.editing svg.hold-overlay > [data-hold="${other}"]`).first().dispatchEvent('click');
+    await expect(walk(page)).not.toContainText('8 of 20');
+    await expect(walk(page)).toContainText('of 20');
+});
+
+test('the usage of the holds takes the photo over, and gives it back', async ({ page, world }) => {
+    await openEditor(page, world, { width: 1280, height: 900 });
+    await openLayers(page);
+    await page.getByRole('radio', { name: 'Changes' }).check();
+    await page.getByTitle('Show which holds a boulder uses (U)').click();
+    await expect(canvas(page)).not.toHaveAttribute('data-highlight');
+    await page.getByTitle('Show which holds a boulder uses (U)').click();
+    await expect(canvas(page)).toHaveAttribute('data-highlight', 'new moved changed lost');
+});

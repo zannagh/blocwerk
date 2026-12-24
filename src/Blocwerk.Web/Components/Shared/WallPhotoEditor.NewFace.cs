@@ -22,14 +22,4 @@ public partial class WallPhotoEditor
 
     /// <summary>The same for a handle's radius, as an addition to its style; nothing today, where the attribute has it.</summary>
     private string? HandleRadius(double units) => HasNewFace ? $"; r: {BrowserSize.Length(units)}" : null;
-
-    /// <summary>
-    /// What a highlight can leave bright. A hold is new only on a panel with a history
-    /// (<see cref="CarriedHoldIds"/>); new holds are not asked about, so they are never also changed.
-    /// </summary>
-    private IReadOnlyDictionary<string, IReadOnlyList<Guid>> HighlightKinds => new Dictionary<string, IReadOnlyList<Guid>>
-    {
-        ["new"] = CarriedHoldIds.Count == 0 ? [] : [.. Holds.Where(IsNewThisGeneration).Select(h => h.Id)],
-        ["changed"] = [.. Holds.Where(h => h.NeedsReview && !IsNewThisGeneration(h)).Select(h => h.Id)],
-    };
 }

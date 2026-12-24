@@ -26,7 +26,7 @@ public sealed class EditorPlaceParametersTests
             editors[1],
             "WallId=_wall.Id", "ResetToken=_editingPanel?.Id", "PhotoUrlOverride=@EditingPanelPhotoUrl", "Holds=_editingPanelHolds",
             "ShowKeptHolds=_showKeptHolds", "BorderPoints=new List<ShapePoint>()", "CanEdit=true", "BottomToolbar=true",
-            "ChangeReview=true", "CarriedHoldIds=_editingPanelCarriedHoldIds", "OnBatchSave=OnPanelBatchSave",
+            "ChangeReview=true", "CarriedHoldIds=_editingPanelCarriedHoldIds", "HoldMoves=editingPanelMoves", "OnBatchSave=OnPanelBatchSave",
             "OnRedetectRequested=OnRedetectPanel", "OnMarkHoldModified=OnMarkHoldModified", "OnMakeHoldActual=OnMakeHoldActual",
             "OnMergeVirtualHold=OnMergeVirtualHold", "OnJoinVirtualHolds=OnJoinVirtualHolds", "OnHoldsRestructured=OnHoldsRestructured",
             "OnRestoreUnchangedHold=OnRestoreUnchangedHold", "HasMultiplePanels=_livePanels.Count >= 2", "OnLinkPanels=OpenLinkTool",

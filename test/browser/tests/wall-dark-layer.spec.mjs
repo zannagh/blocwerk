@@ -48,6 +48,12 @@ const zoomTo = (page, id, zoom) => page.locator('.editing .photo-viewport').eval
 
 const DARK = 158;   // 0.62 of 255
 
+/** None of these is dark. Nearly all are clear; over a few lies the outline or the sign of a neighbour. */
+const expectBright = seen => {
+    expect(seen).not.toContain(DARK);
+    expect(seen.filter(d => d === 0).length / seen.length).toBeGreaterThan(0.8);
+};
+
 test('a highlight darkens everything but its holds, at every zoom', async ({ page, world }) => {
     await openEditor(page, world.users.wes, world.walls.large);
     const holds = await holdsOf(page);
@@ -61,9 +67,9 @@ test('a highlight darkens everything but its holds, at every zoom', async ({ pag
         await zoomTo(page, holds.upper, zoom);
         await expect(async () => {
             const [upper, base] = await darkness(page, [holds.upper, holds.base]);
-            expect([upper, base]).toEqual([0, 0]);      // one sits on the other: the overlap stays bright
+            expect([upper, base]).not.toContain(DARK);      // one sits on the other: the overlap stays bright
             const seen = (await darkness(page, holds.changed.filter(id => id !== holds.pocket))).filter(d => d !== null);
-            expect(new Set(seen)).toEqual(new Set([0]));
+            expectBright(seen);
         }).toPass({ timeout: 5000 });
     }
 
@@ -104,7 +110,7 @@ test('it stays on the photo that is pulled down, and the marks keep their size',
             expect(top, 'the photo is pulled down').toBeGreaterThan(0.1);
             expect(off, 'the dark begins where the photo does').toBeLessThan(2);
             const lit = (await darkness(page, holds.changed.filter(id => id !== holds.pocket))).filter(d => d !== null);
-            expect(new Set(lit)).toEqual(new Set([0]));
+            expectBright(lit);
             const others = (await darkness(page, holds.others)).filter(d => d !== null);
             expect(others.filter(d => d === DARK).length / others.length).toBeGreaterThan(0.9);
             expect(await view.evaluate(v => v.firstElementChild.style.getPropertyValue('--mark-zoom'))).toBe(String(zoom));
