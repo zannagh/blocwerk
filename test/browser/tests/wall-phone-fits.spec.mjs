@@ -110,6 +110,23 @@ test('every tool is reached from the bar, and the bar says which one is in use',
     }
 });
 
+test('the cross asks before it drops a change', async ({ page, world }) => {
+    await openPhoneEditor(page, world, { width: 390, height: 844 });
+    await page.locator('.editing svg.hold-overlay > [data-hold]').nth(300).dispatchEvent('click');
+    await page.locator('.bw-toolbar .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
+    await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
+    const question = page.getByRole('dialog', { name: 'Discard unsaved hold changes?' });
+    await page.getByRole('button', { name: 'Leave the editor' }).click();
+    await picture(page, 'leave');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
+    await page.getByRole('button', { name: 'Leave the editor' }).click();
+    await question.getByRole('button', { name: 'Discard & leave' }).click();
+    await expect(page.locator('.wall-top')).toHaveCount(0);
+    await expect(page.getByTitle('Edit wall')).toBeVisible();
+});
+
 test('the magnifier lies over the chips and the round buttons', async ({ page, world }) => {
     await openPhoneEditor(page, world, { width: 390, height: 844 });
     await showChanges(page);

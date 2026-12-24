@@ -20,9 +20,18 @@ const openEditor = async (page, world, size) => {
     return sent;
 };
 
+/** In the toolbar, or on a phone the round button on the photo, which is away while the panel is open. */
+const layersButton = page => page.locator('[title="Layers and highlights"], .wall-float[aria-label="Layers and highlights"]').filter({ visible: true });
+
 const openLayers = async page => {
-    await page.getByTitle('Layers and highlights').click();
+    await layersButton(page).click();
     await expect(page.locator('.wall-layers')).toBeVisible();
+};
+
+const closeLayers = async page => {
+    const cross = page.locator('.wall-layers').getByRole('button', { name: 'Close' });
+    await (await cross.isVisible() ? cross : layersButton(page)).click();
+    await expect(page.locator('.wall-layers')).toHaveCount(0);
 };
 
 /** How far the middle of a hold is from the middle of the photo's box, as a share of the box. */
@@ -57,8 +66,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
         await page.waitForTimeout(500);
         expect(sent.slice(before), 'a highlight is the browser\'s own').toEqual([]);
 
-        await page.getByTitle('Layers and highlights').click();
-        await expect(page.locator('.wall-layers')).toHaveCount(0);
+        await closeLayers(page);
         await page.getByTitle('Next hold').click();
         await expect(place(page)).toHaveText('1 of 20');
         await expect(walk(page)).toContainText('Moved 6 cm');
@@ -116,27 +124,24 @@ test('the usage of the holds takes the photo over, and gives it back', async ({ 
 });
 
 for (const colorScheme of ['light', 'dark']) {
-    test(`on a phone the pressed chip stands out from the card behind it (${colorScheme})`, async ({ page, world }) => {
+    test(`on a phone the pressed chip stands out from the others and from the dark photo (${colorScheme})`, async ({ page, world }) => {
         await page.emulateMedia({ colorScheme });
         await openEditor(page, world, { width: 390, height: 844 });
         await openLayers(page);
         await page.getByRole('radio', { name: 'Changes' }).check();
+        await closeLayers(page);
         await chip(page, 'moved').click();
         await expect(chip(page, 'moved')).toHaveAttribute('aria-pressed', 'true');
-        const { edge, fill } = await chip(page, 'moved').evaluate(e => {
+        const contrast = await chip(page, 'moved').evaluate(e => {
             const light = colour => {
                 const [r, g, b] = colour.match(/[\d.]+/g).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
                 return (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
             };
-            const own = getComputedStyle(e), card = light(getComputedStyle(e.closest('.wall-detail-card')).backgroundColor);
-            const contrast = colour => (Math.max(light(colour), card) + 0.05) / (Math.min(light(colour), card) + 0.05);
-            return { edge: contrast(own.borderTopColor), fill: contrast(own.backgroundColor) };
+            const own = light(getComputedStyle(e).backgroundColor), other = light(getComputedStyle(document.querySelector('.wall-chip[data-only="new"]')).backgroundColor);
+            // The brightest the photo can be under the dark layer: white with 0.62 of black over it.
+            return [other, light('rgb(97, 97, 97)')].map(l => (Math.max(own, l) + 0.05) / (Math.min(own, l) + 0.05));
         });
-        // WCAG asks 3:1 for the outline of a control; its edge or its fill has to reach that.
-        expect(Math.max(edge, fill), `edge ${edge.toFixed(1)}, fill ${fill.toFixed(1)}`).toBeGreaterThanOrEqual(3);
-        if (process.env.BW_PICTURES) {
-            await page.screenshot({ path: `${process.env.BW_PICTURES}/chip-${test.info().project.name}-${colorScheme}.png` });
-            console.log(`${test.info().project.name} ${colorScheme}: edge ${edge.toFixed(1)}, fill ${fill.toFixed(1)}`);
-        }
+        // WCAG asks 3:1 for the outline of a control.
+        expect(Math.min(...contrast), contrast.join()).toBeGreaterThanOrEqual(3);
     });
 }

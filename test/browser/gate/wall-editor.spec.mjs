@@ -124,11 +124,12 @@ test('the wall editor on 800 holds', async ({ browser, baseURL, world, profile }
         await canvas.evaluate(c => c.removeAttribute('data-highlight'));
     }
 
-    await page.getByTitle('Pull direction (W)').click();
+    // By its key: on a phone the new editor has the tool behind another one.
+    await page.keyboard.press('w');
     await expect(page.locator('.editing .hold-pull-dot').first()).toBeAttached();
     say('pinch, Pull tool', await frames(page));
 
-    await page.getByTitle('Select / Move (M)').click();
+    await page.keyboard.press('m');
     await expect(page.locator('.editing .photo-editor[data-hold-drag]')).toBeVisible();
     await viewport.evaluate(v => v._bwModel.centerOn(0.5, 0.5, 5));
     await page.waitForTimeout(800);
