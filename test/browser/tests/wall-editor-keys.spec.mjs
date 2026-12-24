@@ -1,0 +1,193 @@
+// The wall editor's keys, in today's editor (Pam's Busy wall) and in the new one (Wes's Large wall): every key the help
+// page lists is pressed and does what it says there, and every key a tool's button names is on the help page. The keys are
+// read from that page, so a new row without a check here fails. The update wizard's keys, on the same page, are not its subject.
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+
+const EDITORS = [
+    // The border is edited on a wall without panels only: EditorKeysTests.cs presses its key. A panel has no border to show,
+    // and only today's editor has a button for it all the same.
+    { name: "today's editor", user: 'pam', wall: 'busy', without: ['b'] },
+    { name: 'the new editor', user: 'wes', wall: 'large', without: ['b', 'o'] },
+];
+
+const TOOLS = ['a', 'm', 's', 'p', 'e', 'n', 'd', 't', 'w', 'k', 'j', 'c', 'x', 'f', 'v'];
+
+test.afterEach(({ page }) => leaveEditors(page));
+
+/** The editor's keys as the help page lists them; one that belongs to a tool has its name in front: "Paint 3". */
+async function keysOfTheHelpPage(page) {
+    await page.goto('/help/keyboard');
+    return page.locator('.keyshort-section').filter({ has: page.getByRole('heading', { name: 'Wall editor', exact: true }) })
+        .locator('.keyshort-row').evaluateAll(rows => rows.flatMap(row => {
+            const keys = [...row.querySelectorAll('dt kbd')].map(k => k.textContent.trim());
+            const tool = /(\w+) tool only/.exec(row.querySelector('dd').textContent)?.[1];
+            const all = row.querySelector('dt .keyshort-plus') ? [keys.join('+')]
+                : row.querySelector('dt').textContent.includes('–')
+                    ? Array.from({ length: Number(keys[1]) - Number(keys[0]) + 1 }, (_, i) => String(Number(keys[0]) + i))
+                    : keys;
+            return all.map(k => (tool ? `${tool} ${k}` : k));
+        }));
+}
+
+const button = (page, key) => page.locator(`.bw-toolbar button[title$="(${key.toUpperCase()})"]`);
+const swatch = (page, i) => page.locator('.bw-toolbar-row .color-swatch').nth(i);
+const zoom = page => page.locator('.editing .photo-viewport').evaluate(v =>
+    Number(v.firstElementChild.style.getPropertyValue('--zoom') || 1));
+const tapAHold = page => page.locator('.editing svg.hold-overlay > [data-hold]').first().dispatchEvent('click');
+
+async function changesASwitch(page, key, on) {
+    const before = await on();
+    await page.keyboard.press(key);
+    await expect.poll(on, { message: key }).not.toBe(before);
+    await page.keyboard.press(key);
+    await expect.poll(on, { message: `${key} again` }).toBe(before);
+}
+
+/** Every key with its check, in the order they are pressed. */
+function checks(page, isNew) {
+    const press = key => page.keyboard.press(key);
+    const all = {};
+    for (const key of TOOLS) {
+        all[key] = async () => {
+            await expect(button(page, key)).not.toHaveClass(/is-active/);
+            await press(key);
+            await expect(button(page, key), key).toHaveClass(/is-active/);
+        };
+    }
+
+    for (let n = 1; n <= 9; n++) {
+        all[`Paint ${n}`] = async () => {
+            await press('p');
+            await press(String(n));
+            await expect(swatch(page, n - 1), `colour ${n}`).toHaveClass(/active/);
+        };
+    }
+
+    all['Paint ['] = async () => {
+        await press('2');
+        await press('[');
+        await expect(swatch(page, 0)).toHaveClass(/active/);
+    };
+    all['Paint ]'] = async () => {
+        await press(']');
+        await expect(swatch(page, 1)).toHaveClass(/active/);
+    };
+    for (const n of ['2', '3', '1']) {
+        all[`Shape ${n}`] = async () => {
+            if (!await page.locator('.shape-stroke-tools').isVisible()) {
+                await press('s');
+                await tapAHold(page);
+                await expect(page.locator('.shape-stroke-tools')).toBeVisible();
+            }
+
+            await press(n);
+            await expect(page.locator(`.shape-stroke-tools button[title$="(${n})"]`)).toHaveAttribute('aria-pressed', 'true');
+        };
+    }
+
+    all.l = async () => {
+        if (!isNew) {
+            return changesASwitch(page, 'l', () => button(page, 'l').getAttribute('aria-pressed'));
+        }
+
+        // The new editor has this switch in its layers.
+        const layers = page.locator('.bw-toolbar button[title="Layers and highlights"]');
+        await layers.click();
+        await changesASwitch(page, 'l', () => page.getByRole('checkbox', { name: 'Hold names' }).isChecked());
+        await layers.click();
+    };
+    all.o = () => changesASwitch(page, 'o', () => button(page, 'o').getAttribute('aria-pressed'));
+    all.u = () => changesASwitch(page, 'u', () => button(page, 'u').getAttribute('aria-pressed'));
+    all.i = async () => {
+        // Off, no colour, no colour or grip, and off again.
+        const on = page.getByTitle('Highlight incomplete holds', { exact: true });
+        for (const pressed of ['true', 'true', 'false']) {
+            await press('i');
+            await expect(on).toHaveAttribute('aria-pressed', pressed);
+        }
+    };
+    all.r = async () => {
+        await press('r');
+        await expect(page.locator('.toast-msg')).toContainText('Re-detect is switched off');
+    };
+    all['+'] = async () => {
+        await press('+');
+        await expect.poll(() => zoom(page)).toBeGreaterThan(1.2);
+        await press('+');
+        await expect.poll(() => zoom(page)).toBeGreaterThan(1.5);
+    };
+    all['-'] = async () => {
+        await press('-');
+        await expect.poll(() => zoom(page)).toBeLessThan(1.3);
+    };
+    all['0'] = async () => {
+        await press('0');
+        await expect.poll(() => zoom(page)).toBe(1);
+    };
+    all.Esc = async () => {
+        await press('w');
+        await page.locator('.editing [data-pull-dot]').first().dispatchEvent('click');
+        await expect(page.locator('.editing [data-pull-chosen]')).toHaveCount(1);
+        await press('Escape');
+        await expect(page.locator('.editing [data-pull-chosen]')).toHaveCount(0);
+    };
+    all['Ctrl+S'] = async () => {
+        await press('m');
+        await tapAHold(page);
+        // Twice, so that the wall is as it was for the other specs.
+        for (let i = 0; i < 2; i++) {
+            await page.locator('.bw-toolbar-row .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
+            await expect(page.locator('.batch-save')).toBeVisible();
+            await press('Control+s');
+            await expect(page.locator('.batch-save')).toHaveCount(0);
+            if (!await page.locator('.bw-toolbar-row .opt-btn').filter({ hasText: /^Hand$/ }).isVisible()) {
+                await tapAHold(page);
+            }
+        }
+    };
+    return all;
+}
+
+for (const { name, user, wall, without } of EDITORS) {
+    test(`every key of the help page works in ${name}`, async ({ page, world }) => {
+        test.slow();
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await signIn(page, world.users[user], '/walls');
+        const listed = await keysOfTheHelpPage(page);
+        await page.goto(`/walls/${world.walls[wall].id}`);
+        await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+        const consent = page.locator('.bw-consent button');
+        if (await consent.isVisible()) {
+            await consent.click();
+        }
+
+        const named = await page.locator('.bw-toolbar button[title]').evaluateAll(all =>
+            all.map(b => /\(([A-Z])\)$/.exec(b.title)?.[1].toLowerCase()).filter(Boolean));
+        expect(named).toContain('w');
+        expect(named.filter(k => !listed.includes(k)), 'keys on buttons that the help page does not list').toEqual([]);
+
+        const all = checks(page, await page.locator('.editing .wall-dark').count() > 0);
+        expect([...listed].sort(), 'the keys of the help page, and those pressed here').toEqual([...Object.keys(all), 'b'].sort());
+        for (const [key, check] of Object.entries(all).filter(([k]) => !without.includes(k))) {
+            await test.step(key, check);
+        }
+    });
+}
+
+test('the arrows page through the wall, and ? opens the help page in a new tab', async ({ page, world }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}`);
+    const at = () => page.locator('.carousel-dots .dot').evaluateAll(dots => dots.findIndex(d => d.classList.contains('active')));
+    await expect.poll(at).toBeGreaterThan(0);
+    const first = await at();
+    await expect(async () => {
+        await page.keyboard.press('ArrowLeft');
+        await expect.poll(at, { timeout: 1500 }).toBeLessThan(first);
+    }).toPass();
+    const left = await at();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(at).toBe(left + 1);
+
+    const [help] = await Promise.all([page.context().waitForEvent('page'), page.keyboard.press('?')]);
+    await expect(help).toHaveURL(/\/help\/keyboard$/);
+});

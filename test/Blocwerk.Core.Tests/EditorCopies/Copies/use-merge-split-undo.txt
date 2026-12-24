@@ -6,7 +6,7 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top docked-bottom">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -460,7 +460,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 357: <div class="photo-viewport bw-cursor-pointer">
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 - 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
 - 349: Tap two holds that are really one hold. They become one: the outlines are joined, the boulders, stacked holds, history and panel links of the one that goes move to the one that stays.
 + 348: <span class="option-hint">
@@ -542,7 +542,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 > OnHoldsRestructured
 service: IHoldMergeSplitService.MergeAsync(00000000-0000-0000-0000-0000000000a0, 00000000-0000-0000-0000-000000000001, 00000000-0000-0000-0000-000000000003)
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 348: <div class="hold-action-confirm is-neutral is-compact" role="group" aria-label="Start stays and takes in the blue hold: one hold with both outlines, joined across the gap between them. -1 boulders move over; 1 boulder used both and is flagged for review. Undo is offered right after." on:keydown b-0ycd5wycie>
 - 349: <p class="hold-action-text" b-0ycd5wycie>
 - 350: <span class="hold-action-holds" b-0ycd5wycie>
@@ -606,7 +606,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: import("/js/hold-split-line.js")
 script: arm({element}, {WallPhotoEditor}, [[48 35] [47.26947 37.01495] [45 38] [42.879 37.01495] [41.79 35] [42.58206 32.98505] [45 32] [47.26947 32.98505]])
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
 - 348: <span class="option-hint hold-action-what" b-0ycd5wycie>
 - 349: Tap the hold to cut in two, then draw a line across it with a finger, pen or the mouse.
 + 348: <span class="option-hint" b-wd1m2aba2u>
@@ -727,7 +727,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 service: IHoldMergeSplitService.SplitAsync(00000000-0000-0000-0000-0000000000a0, 00000000-0000-0000-0000-000000000003, [{X=0.45 Y=0.3} {X=0.45 Y=0.4}], [00000000-0000-0000-0000-0000000000b1], -)
 script: disarm({element})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 348: <span class="split-prompt" b-wd1m2aba2u>
 - 349: <div class="hold-action-confirm is-neutral is-compact" role="group" aria-label="The blue hold becomes two holds: green keeps it and its history, orange is a new hold of the same colour. Its boulder moves to the new orange hold. You can undo it." on:keydown b-0ycd5wycie>
 - 350: <p class="hold-action-text" b-0ycd5wycie>
