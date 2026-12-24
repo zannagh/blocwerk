@@ -1,4 +1,5 @@
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Detection.Outlines;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
@@ -29,7 +30,10 @@ public partial class WallPanelService
         HoldHandType? handType = null,
         ShapePoint? pull = null,
         Guid? productId = null,
-        ShapePoint? squeeze = null)
+        ShapePoint? squeeze = null,
+        List<ShapePoint>? shapeControlPoints = null,
+        string? name = null,
+        bool isOnKickboard = false)
     {
         var user = await currentUserService.GetCurrentUserAsync();
         await using var db = await dbContextFactory.CreateDbContextAsync();
@@ -68,13 +72,15 @@ public partial class WallPanelService
             Y = Math.Clamp(y, 0, 1),
             Radius = Math.Clamp(radius, 0.003, 0.2),
             Color = color,
-            ShapePoints = shapePoints,
+            Name = name,
+            IsOnKickboard = isOnKickboard,
             Material = material,
             HandType = handType,
             Generation = generation,
             IsAutoDetected = false,
             NeedsReview = true,
         };
+        HoldOutlineSpline.Store(hold, shapePoints, shapeControlPoints);
         hold.SetPull(pull);
         hold.SetSqueeze(squeeze);
         hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, productId);

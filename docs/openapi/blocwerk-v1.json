@@ -1966,6 +1966,13 @@
               }
             ]
           },
+          "isOnKickboard": {
+            "description": "True for a hold on the kickboard; left out, it is not.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "material": {
             "oneOf": [
               {
@@ -1977,6 +1984,13 @@
               }
             ]
           },
+          "name": {
+            "description": "The name, if any.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "radius": {
             "description": "Radius in photo widths.",
             "format": "double",
@@ -1984,6 +1998,16 @@
             "type": [
               "number",
               "string"
+            ]
+          },
+          "shapeControlPoints": {
+            "description": "For a smooth outline, the points the user placed, sent together with the outline: as with an update, three or more\nare stored and the stored outline is the curve through them. Without an outline they are ignored.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
             ]
           },
           "shapePoints": {
