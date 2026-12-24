@@ -15,6 +15,7 @@ Send it as `Authorization: Bearer <token>`.
 | What | Call |
 |---|---|
 | Find the gym once and keep its `id` | `GET /api/v1/gyms/search?name=&town=` |
+| Or take one of the gyms you climbed in last | `GET /api/v1/gyms/climbed-in?limit=` |
 | Log a climb | `POST /api/v1/gyms/{gymId}/ascents` with `{ grade, type, loggedAt, clientRequestId }` |
 | What is already there | `GET /api/v1/gyms/{gymId}/ascents?page=&limit=`, or `GET /api/v1/me/gym-ascents?page=&limit=` for all of them, those without a gym included |
 | Take one back | `DELETE /api/v1/gyms/{gymId}/ascents/{id}`, or `DELETE /api/v1/me/gym-ascents/{id}` |

@@ -709,13 +709,14 @@ The rule exists so that a leaked key can never become a permanent takeover: a ne
 
 ## Gyms
 
-A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. An app admin adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, except finding a gym (the first three routes) and the climbs and past sessions under *Logging by grade*, which also take a personal key its owner allowed to log climbs ([logging-from-outside.md](logging-from-outside.md)); `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
+A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. An app admin adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, except finding a gym (the first four routes) and the climbs and past sessions under *Logging by grade*, which also take a personal key its owner allowed to log climbs ([logging-from-outside.md](logging-from-outside.md)); `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
 | `GET /api/v1/gyms?page=&limit=` | any signed-in account | none | `{ gyms: [gym], nextPage }`, by name; `limit` 1 to 50 (default 20), `page` 0 to 19; `nextPage` is null on the last page. Hidden gyms are never listed. |
 | `GET /api/v1/gyms/search?name=&town=` | any signed-in account | none | `[gym]`, at most 50: the duplicate check before adding one. `name` (two characters or more) is looked for in the name, `town` (optional) in the address; case is ignored. |
 | `GET /api/v1/gyms/{g}` | any signed-in account | none | `gym`: `{ id, name, kind: "Gym"\|"Crag", address, latitude, longitude, externalGymId, isHidden, isOwner, myRole: "Admin"\|"Moderator"\|null, syncedFromTopLogger }`. A hidden gym is read by its maintainers and app admins only. |
+| `GET /api/v1/gyms/climbed-in?limit=` | any signed-in account | none | `{ gyms: [gym] }`: the gyms the caller climbs in, by their own climbs (by grade, on a boulder of a section or wall there, or imported from TopLogger), the latest first; `limit` 1 to 50 (default 5). Hidden gyms are left out; an empty list without any. A server older than this route answers 404. |
 | `POST /api/v1/gyms` | app admins | `{ name, address, latitude?, longitude?, kind?, externalGymId? }` | 201 `gym`. `name` at most 256 characters, `address` at most 512; coordinates only together; `kind` is `Gym` (a crag is refused for now); the word filter applies. 403 `terms_not_accepted` before the agreement to the community rules. |
 | `PUT /api/v1/gyms/{g}` | the gym's admins | as `POST`, the whole gym | `gym` |
 | `GET /api/v1/gyms/{g}/members` | the gym's admins and moderators | none | `[{ userId, name, role, isOwner }]` |
