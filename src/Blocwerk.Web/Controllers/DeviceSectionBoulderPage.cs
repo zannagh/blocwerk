@@ -1,0 +1,42 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
+
+namespace Blocwerk.Web.Controllers;
+
+/// <summary>One boulder of a gym's section as the companion app reads it: what the web's page shows the same reader.</summary>
+/// <param name="Id">The boulder.</param>
+/// <param name="GymId">The gym.</param>
+/// <param name="GymName">The gym's name.</param>
+/// <param name="SectionId">The section.</param>
+/// <param name="SectionName">The section's name.</param>
+/// <param name="IsSectionClosed">Whether the section is closed: read, and nothing more.</param>
+/// <param name="Name">The boulder's name, or its colour's.</param>
+/// <param name="Grade">Its grade as a Font label, or null; the app shows it in the scale of the profile.</param>
+/// <param name="HoldColor">The key of its hold colour (<see cref="SectionColors.Keys"/>), or null.</param>
+/// <param name="SetOn">The day it was set, or null.</param>
+/// <param name="Rule">Its own rule, or null.</param>
+/// <param name="IsArchived">Whether it stands there no more; it can still be logged.</param>
+/// <param name="IsTakenDown">Whether it was taken down: only the gym's people and whoever added it are answered it.</param>
+/// <param name="AddedBy">Who added it, only somebody who shares their info in gyms; null otherwise and for the caller's own.</param>
+/// <param name="AddedByMe">Whether the caller added it.</param>
+/// <param name="MayTakePart">Whether the caller may log, rate, comment and add videos now.</param>
+/// <param name="MayModerate">Whether the caller may delete anybody's comments and videos there.</param>
+/// <param name="ShownAs">How others see the caller there: <c>MadeUp</c>, <c>Named</c> or <c>LeftOut</c>.</param>
+/// <param name="Rating">The stars.</param>
+/// <param name="Logs">The caller's own logs, newest first. Nobody else's are in any answer.</param>
+public sealed record DeviceSectionBoulderPage(
+    Guid Id, Guid GymId, string GymName, Guid SectionId, string SectionName, bool IsSectionClosed, string Name, string? Grade,
+    string? HoldColor, DateOnly? SetOn, string? Rule, bool IsArchived, bool IsTakenDown, string? AddedBy, bool AddedByMe,
+    bool MayTakePart, bool MayModerate, string ShownAs, DeviceSectionRating Rating, IReadOnlyList<DeviceSectionLog> Logs)
+{
+    /// <summary>The app's shape of <paramref name="detail"/>.</summary>
+    public static DeviceSectionBoulderPage From(
+        SectionBoulderDetail detail, string gymName, RatingInfo rating, IReadOnlyList<DeviceSectionLog> logs) => new(
+        detail.Boulder.Id, detail.GymId, gymName, detail.SectionId, detail.SectionName, detail.SectionIsArchived, detail.Boulder.Name,
+        detail.Boulder.Grade, detail.Boulder.HoldColor, detail.Boulder.SetOn, detail.Boulder.Rule, detail.Boulder.IsArchived,
+        detail.Boulder.IsTakenDown, detail.AddedBy, detail.AddedByReader, detail.MayTakePart, detail.MayModerate,
+        detail.ReaderNaming.ToString(), new DeviceSectionRating(rating.Average, rating.Count, rating.MyRating), logs);
+}

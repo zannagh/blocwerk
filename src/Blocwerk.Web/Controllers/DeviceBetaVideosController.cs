@@ -10,7 +10,6 @@ using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.DeviceWrites;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Blocwerk.Web.Controllers;
@@ -95,48 +94,22 @@ public sealed class DeviceBetaVideosController : ControllerBase
         [FromServices] ILoggerFactory loggers,
         CancellationToken ct)
     {
-        if (clientRequestId == Guid.Empty)
-        {
-            return OfflineActionRunner.Permanent(ClientRequestIds.EmptyMessage);
-        }
-
-        var cap = Math.Min(MaxUploadBytes, settings.BetaVideo.MaxUploadBytes);
-        if (SizeRefusal(Request.ContentLength, cap) is { } tooBig)
-        {
-            return tooBig;
-        }
-
-        Guid userId;
-        try
-        {
-            if (!await OnWallAsync(wallId, boulderId))
-            {
-                return DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found");
-            }
-
-            userId = (await currentUser.GetCurrentUserAsync()).Id;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return DeviceWriteAnswers.Refused(StatusCodes.Status401Unauthorized, "Your session has expired. Sign in to sync.");
-        }
-
-        var claim = await receipts.ClaimAsync(userId, clientRequestId, ReceiptKind, boulderId, ct);
-        if (claim.State == DeviceWriteClaimState.Replay)
-        {
-            return OfflineActionRunner.Applied(clientRequestId, new { videoId = claim.SubjectId });
-        }
-
-        if (DeviceWriteAnswers.Refusal(claim) is { } refused)
-        {
-            return refused;
-        }
-
-        // A hard deadline, so a receipt is never taken over while its upload may still be running.
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(DeviceWriteReceiptService.RequestTimeout);
-        var result = await BetaVideoUploadEndpoint.UploadAsync(boulderId, HttpContext, videos, storage, quota, cap, loggers, deadline.Token);
-        return await AnswerAsync(result, userId, clientRequestId, ct);
+        return await DeviceBetaVideoUpload.RunAsync(
+            HttpContext,
+            boulderId,
+            clientRequestId,
+            async () => await OnWallAsync(wallId, boulderId)
+                ? null
+                : DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found"),
+            DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found"),
+            videos,
+            currentUser,
+            receipts,
+            storage,
+            quota,
+            settings,
+            loggers,
+            ct);
     }
 
     /// <summary>Deletes one of the caller's own clips, as the web's delete button does.</summary>
@@ -170,16 +143,7 @@ public sealed class DeviceBetaVideosController : ControllerBase
         }
     }
 
-    // A missing Content-Length (411) or one over the cap (413), refused before a byte is read.
-    private static IActionResult? SizeRefusal(long? contentLength, long cap) => contentLength switch
-    {
-        null => DeviceWriteAnswers.Refused(StatusCodes.Status411LengthRequired, "Send the clip with a Content-Length."),
-        > 0 and var length when length > cap =>
-            DeviceWriteAnswers.Refused(StatusCodes.Status413PayloadTooLarge, $"Clips must not exceed {cap >> 20} MB."),
-        _ => null,
-    };
-
-    private static DeviceBetaVideoResponse ToResponse(BetaVideoInfo v, Guid me) => new(
+    internal static DeviceBetaVideoResponse ToResponse(BetaVideoInfo v, Guid me) => new(
         v.Id,
         v.UploadedByUserId,
         v.UploaderName,
@@ -192,32 +156,6 @@ public sealed class DeviceBetaVideosController : ControllerBase
         v.HasHls ? $"/api/v1/beta-videos/{v.Id}/hls/master.m3u8" : null,
         v.HasThumbnail ? $"/api/v1/beta-videos/{v.Id}/thumbnail" : null,
         v.UploadedByUserId == me);
-
-    // The web upload's own answers, in the queue's envelope; the receipt is completed or released to match.
-    private async Task<IActionResult> AnswerAsync(IResult result, Guid userId, Guid? clientRequestId, CancellationToken ct)
-    {
-        if (result is Ok<BetaVideoInfo> { Value: { } info })
-        {
-            await receipts.CompleteAsync(userId, clientRequestId, info.Id, ct);
-            return OfflineActionRunner.Applied(clientRequestId, new { videoId = info.Id });
-        }
-
-        await receipts.ReleaseAsync(userId, clientRequestId);
-        return result switch
-        {
-            JsonHttpResult<ApiErrorResponse> { StatusCode: StatusCodes.Status403Forbidden, Value: { Code: TermsNotAcceptedException.Code } } =>
-                OfflineActionRunner.TermsRefusal(),
-            JsonHttpResult<ApiErrorResponse> { StatusCode: StatusCodes.Status403Forbidden, Value: { } guest } =>
-                OfflineActionRunner.Error(StatusCodes.Status403Forbidden, guest.Message, permanent: true),
-            BadRequest<string> bad => DeviceWriteAnswers.Refused(StatusCodes.Status400BadRequest, bad.Value ?? "Bad upload."),
-            UnauthorizedHttpResult => DeviceWriteAnswers.Refused(StatusCodes.Status401Unauthorized, "Your session has expired. Sign in to sync."),
-            ForbidHttpResult => DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found"),
-
-            // The quota frees up only as old uploads age out; the queue drops the entry and shows the message.
-            Conflict<string> full => OfflineActionRunner.Error(StatusCodes.Status409Conflict, full.Value ?? "Beta video quota reached.", permanent: true),
-            _ => OfflineActionRunner.Error(StatusCodes.Status500InternalServerError, "The upload could not be processed.", permanent: false),
-        };
-    }
 
     // The boulder is on this wall and the caller may see it (a member; the web page's own read).
     private async Task<bool> OnWallAsync(Guid wallId, Guid boulderId) =>

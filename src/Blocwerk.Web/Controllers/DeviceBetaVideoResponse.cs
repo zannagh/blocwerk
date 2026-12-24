@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json.Serialization;
+
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>One beta clip of a boulder for the companion app: what the web carousel shows, plus where to play it.</summary>
@@ -16,6 +18,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="HlsUrl">The adaptive ladder's master playlist, or null when the clip has none (play <see cref="VideoUrl"/>).</param>
 /// <param name="ThumbnailUrl">The poster frame, or null when there is none.</param>
 /// <param name="Mine">True for the caller's own clip, which they may delete.</param>
+/// <param name="Note">What the web's player says under the caller's own clip that others do not see as they would expect, or null. Gym sections only.</param>
 public sealed record DeviceBetaVideoResponse(
     Guid Id,
     Guid UploadedByUserId,
@@ -28,4 +31,5 @@ public sealed record DeviceBetaVideoResponse(
     string VideoUrl,
     string? HlsUrl,
     string? ThumbnailUrl,
-    bool Mine);
+    bool Mine,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Note = null);
