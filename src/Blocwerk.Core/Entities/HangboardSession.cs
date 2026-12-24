@@ -36,6 +36,9 @@ public class HangboardSession : ITrainingSession
     /// </summary>
     public Guid? ClientRequestId { get; set; }
 
+    /// <summary>The number the client gave the state saved last; 0 when it numbers none. A lower one is an earlier state.</summary>
+    public int Revision { get; set; }
+
     [ForeignKey(nameof(ActivityId))]
     public Activity? Activity { get; set; }
 }

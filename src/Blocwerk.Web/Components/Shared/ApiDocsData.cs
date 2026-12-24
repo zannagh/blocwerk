@@ -33,8 +33,8 @@ internal static partial class ApiDocsData
         "Acts as you: logs sessions and attempts, records training, reads your progression. "
             + "Every route lives under /api/v1/me/ and needs a personal (User-scoped) key.",
         "User key",
-        new[]
-        {
+        (ApiEndpointDoc[])
+        [
             new ApiEndpointDoc(
                 "GET",
                 "/api/v1/me/attempts",
@@ -134,6 +134,7 @@ internal static partial class ApiDocsData
                 null,
                 null,
                 "204 No Content."),
+            .. TrainingByKeyEndpoints,
             new ApiEndpointDoc(
                 "GET",
                 "/api/v1/me/progression",
@@ -186,7 +187,7 @@ internal static partial class ApiDocsData
                 new[] { new ApiParamDoc("year", "path", "1900 to next year; 400 otherwise.") },
                 null,
                 "[\n  { \"date\": \"2018-12-30\", \"intensity\": 0 }\n]"),
-        });
+        ]);
 
     private static ApiSurfaceDoc WallSurface => new(
         "Wall API",

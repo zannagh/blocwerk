@@ -3845,6 +3845,73 @@
         ],
         "type": "object"
       },
+      "HangboardTotalsRequest": {
+        "description": "Body of `PUT /api/v1/me/training/hangboard/by-key/{key}`: the session with all sets so far.",
+        "properties": {
+          "additionalWeightKg": {
+            "description": "The added weight of the whole session.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "durationSeconds": {
+            "description": "The seconds hung in all sets together, not per set; at most a day.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "edgeSizeMm": {
+            "description": "The edge of the whole session.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "lastSetAt": {
+            "description": "When the last set was finished; omitted means now, and so does a time still to come.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "description": "Counts up with every change of the session (a set, the weight), from 1. A state with a number that is not higher than\nthe saved one's changes nothing, so an earlier send that arrives late does no harm.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sets": {
+            "description": "How many sets are finished so far.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "description": "When the first set was finished; omitted means with the last.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "HealthOptInRequest": {
         "description": "Body of `PUT /api/v1/me/health` and `PUT /api/v1/me/health/ratings-count`.",
         "properties": {
@@ -5493,6 +5560,64 @@
         "required": [
           "asOf"
         ],
+        "type": "object"
+      },
+      "PullupTotalsRequest": {
+        "description": "Body of `PUT /api/v1/me/training/pullups/by-key/{key}`: the session with all sets so far.",
+        "properties": {
+          "additionalWeightKg": {
+            "description": "The added weight of the whole session.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "lastSetAt": {
+            "description": "When the last set was finished; omitted means now, and so does a time still to come.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "repetitions": {
+            "description": "The repetitions of all sets together, not per set.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "revision": {
+            "description": "Counts up with every change of the session (a set, the weight), from 1. A state with a number that is not higher than\nthe saved one's changes nothing, so an earlier send that arrives late does no harm.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sets": {
+            "description": "How many sets are finished so far.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "description": "When the first set was finished; omitted means with the last.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
         "type": "object"
       },
       "RedetectEarlier": {
@@ -10769,6 +10894,78 @@
         ]
       }
     },
+    "/api/v1/me/training/hangboard/by-key/{key}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Throws a hangboard session away, whether any of it was saved or not.",
+        "tags": [
+          "MeTraining"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/HangboardTotalsRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HangboardTotalsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HangboardTotalsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Saves a hangboard session with all its sets so far. The same state again, or an earlier one that arrives late,\nchanges nothing and answers the session as saved; 410 once it was thrown away.",
+        "tags": [
+          "MeTraining"
+        ]
+      }
+    },
     "/api/v1/me/training/hangboard/{id}": {
       "delete": {
         "parameters": [
@@ -10825,6 +11022,78 @@
             "description": "OK"
           }
         },
+        "tags": [
+          "MeTraining"
+        ]
+      }
+    },
+    "/api/v1/me/training/pullups/by-key/{key}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Throws a pull-up session away, whether any of it was saved or not.",
+        "tags": [
+          "MeTraining"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullupTotalsRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullupTotalsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullupTotalsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Saves a pull-up session with all its sets so far, by the rules of the hangboard route.",
         "tags": [
           "MeTraining"
         ]

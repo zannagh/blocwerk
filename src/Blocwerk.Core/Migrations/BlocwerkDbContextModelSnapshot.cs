@@ -2103,6 +2103,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
 
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Sets")
                         .HasColumnType("integer");
 
@@ -2804,6 +2807,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(512)");
 
                     b.Property<int>("Repetitions")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Revision")
                         .HasColumnType("integer");
 
                     b.Property<int>("Sets")
