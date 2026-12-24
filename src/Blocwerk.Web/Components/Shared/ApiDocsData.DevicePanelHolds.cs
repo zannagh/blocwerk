@@ -18,8 +18,9 @@ internal static partial class ApiDocsData
             null,
             "[\n  {\n    \"id\": \"<guid>\",\n    \"x\": 0.41,\n    \"y\": 0.62,\n    \"radius\": 0.012,\n    \"shapePoints\": [ { \"dx\": 0.01, \"dy\": 0 }, … ],"
                 + "\n    \"color\": \"purple\",\n    \"hasProposedColor\": false,\n    \"category\": \"Hand\",\n    \"material\": null,\n    \"handType\": \"Crimp\","
-                + "\n    \"needsReview\": false,\n    \"stackedOnHoldId\": null,\n    \"revision\": 3,\n    \"pull\": { \"dx\": 0, \"dy\": 0.03 },\n    \"productId\": null,\n    \"squeeze\": null,\n    …\n  }\n]",
-            PanelHoldNotes),
+                + "\n    \"needsReview\": false,\n    \"stackedOnHoldId\": null,\n    \"revision\": 3,\n    \"pull\": { \"dx\": 0, \"dy\": 0.03 },\n    \"productId\": null,\n    \"squeeze\": null,"
+                + "\n    \"change\": { \"kind\": \"Moved\", \"text\": \"Moved 6 cm\" },\n    …\n  }\n]",
+            PanelHoldNotes + " change: what the last wall update did to the hold (New, Moved, Changed or NotFound) with a line to show, or null."),
         new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/holds/batch", "Save the hold editor's changes: added, updated, marked changed, deleted, in that order.",
             [WallParam, EditedPanelParam],
             "{\n  \"added\": [ { \"clientId\": \"<guid>\", \"x\": 0.2, \"y\": 0.2, \"radius\": 0.02, \"color\": \"blue\", \"category\": \"Foot\" } ],"
