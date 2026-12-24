@@ -69,6 +69,7 @@ public sealed class WallPhotoEditorFlushTests
         services.AddSingleton<Microsoft.EntityFrameworkCore.IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext>>(
             new TestDbContextFactory(TestDbContextFactory.IsolatedDatabase()));
         services.AddSingleton<KeyboardShortcutGate>();
+        services.AddSingleton(new Blocwerk.Core.Configuration.BlocwerkSettings());
         services.AddSingleton<NavigationManager>(new FixedNavigation());
         services.AddSingleton<ILogger<WallPhotoEditor>>(NullLogger<WallPhotoEditor>.Instance);
         return services.BuildServiceProvider();

@@ -31,6 +31,8 @@ window.bwViewport = (function () {
     // editor's drag handles stop shrinking past the old cap.
     const SCROLL_ZOOM_MAX = 12.0;
     const DOUBLE_TAP_ZOOM = 2.5;
+    /** How long a zoom rests before the marks take their size again. */
+    const MARKS_AFTER_MS = 120;
 
     /**
      * Scroll model. `viewport` scrolls; its content element is widened by the
@@ -42,7 +44,29 @@ window.bwViewport = (function () {
         // Room above the photo, px, only while zoomed in: its top edge can be pulled down to the middle of the view, so the
         // magnifier, which stands above the finger, shows a hold at the very top too. Not at fit, where the page scrolls.
         let headroom = 0;
-        const notify = makeNotifier(dotnet, 'SetZoomFromJs', function () { return [zoom]; });
+        const send = makeNotifier(dotnet, 'SetZoomFromJs', function () { return [zoom]; });
+        let markTimer = 0;
+        // The new wall editor sizes its marks and handles in css from --mark-zoom, so its server has nothing to do after
+        // a zoom. Written once the gesture rests, not per frame: with 800 holds that doubled the time of every frame.
+        // The attribute is asked for each time: the same element shows the wall before and after editing.
+        const inBrowser = function () { return viewport.hasAttribute('data-zoom-in-browser'); };
+        // The zoom each side heard last: whoever takes over when the wall is opened for editing, or closed, may be behind.
+        const told = { css: 1, server: 1 };
+        const notify = function () {
+            told[inBrowser() ? 'css' : 'server'] = zoom;
+            if (!inBrowser()) {
+                send();
+                return;
+            }
+
+            clearTimeout(markTimer);
+            markTimer = setTimeout(function () {
+                const el = viewport.firstElementChild;
+                if (el) {
+                    el.style.setProperty('--mark-zoom', zoom);
+                }
+            }, MARKS_AFTER_MS);
+        };
 
         // A re-render can swap the content element (photo <-> map). A fresh element
         // starts at `--zoom: 1`, so adopt that as the truth rather than scaling from
@@ -123,6 +147,12 @@ window.bwViewport = (function () {
 
         return {
             getZoom: function () { return zoom; },
+            // After a render: tells the side now in charge of the marks the zoom, if the other one was told last.
+            catchUp: function () {
+                if (told[inBrowser() ? 'css' : 'server'] !== zoom) {
+                    notify();
+                }
+            },
             headroom: function () {
                 syncContent();
                 return headroom;
@@ -233,7 +263,12 @@ window.bwViewport = (function () {
             // reports as an *unhandled circuit error* and tears the whole circuit down, which the
             // user sees as "something went wrong — Reload". If it is not a live element there is
             // nothing to attach to, so bail quietly.
-            if (!viewport || !viewport.style || viewport._bwModel) {
+            if (!viewport || !viewport.style) {
+                return;
+            }
+
+            if (viewport._bwModel) {
+                viewport._bwModel.catchUp();
                 return;
             }
 

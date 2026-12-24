@@ -108,6 +108,12 @@ public class BlocwerkSettings
     public PublicWallsSettings PublicWalls { get; private set; } = PublicWallsSettings.Off;
 
     /// <summary>
+    /// The walls whose editor has the new face (<c>Blocwerk:NewEditorWalls</c>, env <c>BLOCWERK__NEWEDITORWALLS</c>);
+    /// none by default. See <see cref="NewWallEditorWalls"/>.
+    /// </summary>
+    public NewWallEditorWalls NewEditorWalls { get; private set; } = NewWallEditorWalls.None;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="BlocwerkSettings"/> class.
     /// </summary>
     [System.Text.Json.Serialization.JsonConstructor]
@@ -165,6 +171,8 @@ public class BlocwerkSettings
         };
 
         PublicWalls = PublicWallsSettings.Read(section, Server.TrustedProxies);
+
+        NewEditorWalls = NewWallEditorWalls.Read(section);
 
         Postgres = new PostgresSettings
         {

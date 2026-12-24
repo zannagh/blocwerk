@@ -36,6 +36,7 @@ internal sealed class PageServices : IServiceProvider, IAsyncDisposable
         services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
         services.AddSingleton<IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext>>(new TestDbContextFactory(TestDbContextFactory.IsolatedDatabase()));
         services.AddSingleton<KeyboardShortcutGate>();
+        services.AddSingleton(new Blocwerk.Core.Configuration.BlocwerkSettings());
         services.AddSingleton<NavigationManager>(new PageAddress());
         more?.Invoke(services);
         var provider = services.BuildServiceProvider();

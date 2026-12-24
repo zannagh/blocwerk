@@ -114,5 +114,6 @@ public partial class WallPhotoEditor
     // ballooning when zoomed in.
     // The upper clamp must track SCROLL_ZOOM_MAX in wwwroot/js/viewport.js (12.0); otherwise the
     // handles stop shrinking at the old 6x cap and are oversized for the rest of the range.
-    private double HandleScale => 1.0 / Math.Clamp(_zoom, 0.5, 12.0);
+    // The new face leaves the zoom to css (BrowserSize) and always renders the size at zoom 1.
+    private double HandleScale => HasNewFace ? 1.0 : 1.0 / Math.Clamp(_zoom, 0.5, 12.0);
 }

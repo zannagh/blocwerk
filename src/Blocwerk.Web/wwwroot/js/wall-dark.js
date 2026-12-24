@@ -1,0 +1,179 @@
+/*
+ * The dark layer of the new wall editor (WallDarkLayer.razor): everything but the highlighted holds goes dark.
+ *
+ * One canvas the size of the visible part of the photo, moved along with the scroll position, so its cost does not grow
+ * with the zoom. It is redrawn in the same frame as whatever changed: viewport.js zooms by the layer's width and pans by
+ * scrollLeft/scrollTop, and the browser reports both (resize, scroll) before it paints.
+ *
+ * The holds are read from the overlay's own elements ([data-hold]), with the translate a running drag puts on them.
+ * Which hold is of which kind stands in data-kinds, the kind that stays bright in data-highlight.
+ */
+window.bwWallDark = (function () {
+    'use strict';
+
+    const DARK = 'rgba(0, 0, 0, 0.62)';
+    /** Sharper than this shows no difference on a dark layer, and a phone with ratio 3 would fill twice the pixels. */
+    const MAX_RATIO = 2;
+    const layers = new WeakMap();
+
+    const number = (el, name) => parseFloat(el.getAttribute(name)) || 0;
+
+    /** One hold's shape as a path in the overlay's 0..100 units, from the element HoldShape drew for it. */
+    function pathOf(el) {
+        const path = new Path2D();
+        if (el.tagName === 'path') {
+            path.addPath(new Path2D(el.getAttribute('d')));
+        } else if (el.tagName === 'polygon') {
+            path.addPath(new Path2D('M' + el.getAttribute('points') + 'Z'));
+        } else if (el.tagName === 'rect') {
+            path.rect(number(el, 'x'), number(el, 'y'), number(el, 'width'), number(el, 'height'));
+        } else {
+            path.arc(number(el, 'cx'), number(el, 'cy'), number(el, 'r'), 0, 2 * Math.PI);
+        }
+
+        return path;
+    }
+
+    /**
+     * The element that draws a hold: the first one with its id. The marks and names that carry the id too come after it,
+     * and a hold with a hole draws its visible path before the solid one that takes the taps.
+     */
+    function shapesOf(svg, ids) {
+        const found = new Map();
+        for (const el of svg.querySelectorAll('[data-hold]')) {
+            const id = el.getAttribute('data-hold');
+            if (ids.has(id) && !found.has(id)) {
+                found.set(id, el);
+            }
+        }
+
+        return found.values();
+    }
+
+    function read(layer) {
+        const kind = layer.canvas.getAttribute('data-highlight');
+        layer.lit = null;
+        if (!kind) {
+            return;
+        }
+
+        const ids = new Set(JSON.parse(layer.canvas.getAttribute('data-kinds') || '{}')[kind] || []);
+        layer.lit = Array.from(shapesOf(layer.svg, ids), el => ({ el: el, path: pathOf(el) }));
+    }
+
+    /** The translate(x y) of a running drag, in the overlay's units. */
+    function shift(el) {
+        const match = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(el.getAttribute('transform') || '');
+        return match ? [parseFloat(match[1]), parseFloat(match[2])] : [0, 0];
+    }
+
+    /** How much of the photo is scrolled out to the left and above; the photo may stand inside the scrolled area with a margin. */
+    function hiddenPart(layer) {
+        const v = layer.viewport, p = layer.photo, inside = p.offsetParent === v;
+        return [
+            Math.max(0, v.scrollLeft - p.offsetLeft + (inside ? 0 : v.offsetLeft + v.clientLeft)),
+            Math.max(0, v.scrollTop - p.offsetTop + (inside ? 0 : v.offsetTop + v.clientTop)),
+        ];
+    }
+
+    function draw(layer) {
+        const canvas = layer.canvas;
+        canvas.hidden = !layer.lit;
+        if (!layer.lit) {
+            return;
+        }
+
+        const [left, top] = hiddenPart(layer);
+        const full = { w: layer.photo.offsetWidth, h: layer.photo.offsetHeight };
+        const w = Math.min(layer.viewport.clientWidth, full.w), h = Math.min(layer.viewport.clientHeight, full.h);
+        const ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);
+        const pw = Math.round(w * ratio), ph = Math.round(h * ratio);
+        if (canvas.width !== pw || canvas.height !== ph) {
+            canvas.width = pw;
+            canvas.height = ph;
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+        }
+
+        canvas.style.transform = 'translate(' + left + 'px, ' + top + 'px)';
+        const g = canvas.getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'source-over';
+        g.clearRect(0, 0, pw, ph);
+        g.fillStyle = DARK;
+        g.fillRect(0, 0, pw, ph);
+        // Each hold is cut out by itself: where two of them overlap, one joined even-odd outline would go dark again.
+        g.globalCompositeOperation = 'destination-out';
+        g.fillStyle = '#000';
+        const sx = full.w / 100 * ratio, sy = full.h / 100 * ratio;
+        for (const hold of layer.lit) {
+            const [dx, dy] = shift(hold.el);
+            g.setTransform(sx, 0, 0, sy, dx * sx - left * ratio, dy * sy - top * ratio);
+            g.fill(hold.path, 'evenodd');
+        }
+    }
+
+    /** At most one drawing per frame, however many holds changed. */
+    function soon(layer, again) {
+        layer.stale = layer.stale || again;
+        if (!layer.frame) {
+            layer.frame = requestAnimationFrame(function () {
+                layer.frame = 0;
+                if (!layer.canvas.isConnected) {
+                    detach(layer);
+                    return;
+                }
+
+                if (layer.stale) {
+                    layer.stale = false;
+                    read(layer);
+                }
+
+                draw(layer);
+            });
+        }
+    }
+
+    function detach(layer) {
+        layer.viewport.removeEventListener('scroll', layer.onView);
+        layer.sizes.disconnect();
+        layer.changes.disconnect();
+        layers.delete(layer.canvas);
+    }
+
+    function attach(canvas) {
+        const photo = canvas && canvas.closest('.photo-editor');
+        if (!photo || layers.has(canvas)) {
+            return;
+        }
+
+        const layer = { canvas: canvas, photo: photo, viewport: photo.parentElement, svg: photo.querySelector('svg.hold-overlay'), lit: null, frame: 0, stale: false };
+        layers.set(canvas, layer);
+        layer.onView = function () {
+            if (canvas.isConnected) {
+                draw(layer);
+            } else {
+                detach(layer);
+            }
+        };
+        layer.viewport.addEventListener('scroll', layer.onView, { passive: true });
+        layer.sizes = new ResizeObserver(layer.onView);
+        layer.sizes.observe(photo);
+        layer.sizes.observe(layer.viewport);
+        layer.changes = new MutationObserver(function (records) {
+            // A drag only writes transforms: the shapes stay as they were read.
+            const again = records.some(r => r.attributeName !== 'transform');
+            if (again || layer.lit) {
+                soon(layer, again);
+            }
+        });
+        layer.changes.observe(canvas, { attributes: true, attributeFilter: ['data-highlight', 'data-kinds'] });
+        layer.changes.observe(layer.svg, {
+            subtree: true, childList: true, attributes: true,
+            attributeFilter: ['transform', 'points', 'd', 'cx', 'cy', 'r', 'x', 'y', 'width', 'height', 'data-hold']
+        });
+        soon(layer, true);
+    }
+
+    return { attach: attach };
+})();

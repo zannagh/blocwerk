@@ -24,13 +24,13 @@
    element (touch-action, --fit-aspect, --crop-scale, aspect-ratio) and Blazor rewrites the whole
    style attribute whenever its value changes, wiping them — the box then resizes and the browser
    clamps scrollLeft/scrollTop, i.e. the view pans by itself. Never reintroduce an inline style here. *@
-<div class="photo-viewport@(_frame != null ? " bw-framed" : string.Empty) @CursorClassForMode()" @ref="_viewportRef">
+<div class="photo-viewport@(_frame != null ? " bw-framed" : string.Empty) @CursorClassForMode()" data-zoom-in-browser="@(HasNewFace ? "true" : null)" @ref="_viewportRef">
 <div class="photo-editor" @ref="_containerRef"
      data-hold-drag="@(CanEdit && _mode == HoldTouchupTool.Move ? "true" : null)"
      data-hold-squeeze="@(CanEdit && _mode == HoldTouchupTool.Pull && squeezeMode ? "true" : null)"
      data-shape-tool="@ShapeToolAttribute"
      data-hold-drag-key="@holdDragKey">
-    <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />
+    <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />@DarkLayer
     @* Moving a HOLD never comes through here: wall-hold-drag.js runs that drag in the browser and
        calls CommitHoldMove once on release, and the Shape tool's points, eraser and brush run in
        wall-shape-drag.js the same way (CommitShapeEdit). The pointer events below serve the handle drags (border,
@@ -117,7 +117,7 @@
             if (isShapeEditing)
             {
                 // Thin with the zoom like the handles: at 12x a fixed 0.4 is a band ~30px wide that hides the edge being edited.
-                sw = F(Math.Max(0.4 * HandleScale, 0.04));
+                sw = HasNewFace ? $"max(0.04px, {BrowserSize.Length(0.4)})" : F(Math.Max(0.4 * HandleScale, 0.04));
             }
             var dash = "";
             if (hold.IsVirtual && !(isSelected || isShapeEditing || isNaming) && !isMakeActualPick && !isMarkUnchangedPick
@@ -204,7 +204,7 @@
                mark would only sit on the outline being edited. *@
             @if (_showSuggested && !(isSelected || isShapeEditing))
             {
-                <SuggestedColorBadge Hold="hold" R="r" Scale="HandleScale" />
+                <SuggestedColorBadge Hold="hold" R="r" Scale="HandleScale" BrowserSized="HasNewFace" />
             }
 
             @if (isSelected && hold.ShapePoints == null)
@@ -237,8 +237,8 @@
                 var idx = i;
                 var bp = BorderPoints[idx];
                 <circle cx="@F(bp.Dx * 100)" cy="@F(bp.Dy * 100)" r="@F(1.2 * HandleScale)"
-                        fill="#FF9800" stroke="white" stroke-width="@F(0.3 * HandleScale)"
-                        style="cursor: grab"
+                        fill="#FF9800" stroke="white" stroke-width="@HandleStroke(0.3)"
+                        style="cursor: grab@(HandleRadius(1.2))"
                         @onmousedown="() => StartBorderDrag(idx)"
                         @onmousedown:stopPropagation="true" />
             }
@@ -248,7 +248,7 @@
         {
             @* Dragged, erased and painted in the browser (wall-shape-drag.js), committed once via CommitShapeEdit. *@
             <ShapeEditHandles Hold="sh" Points="editPoints" Smooth="HoldOutlineSpline.IsSmooth(sh)" Tool="shapeStrokeTool"
-                              HandleRadius="_shapePointRadius * HandleScale" StrokeWidth="0.25 * HandleScale"
+                              HandleRadius="_shapePointRadius * HandleScale" StrokeWidth="0.25 * HandleScale" BrowserSized="HasNewFace"
                               RadiusPx="shapeStrokeRadiusPx" Subtract="shapeBrushSubtract" />
         }
 
@@ -259,9 +259,9 @@
             {
                 var hcx = th.X + th.Radius + 0.015;
                 var hcy = th.Y - th.Radius - 0.015;
-                <line x1="@F(th.X * 100)" y1="@F(th.Y * 100)" x2="@F(hcx * 100)" y2="@F(hcy * 100)" stroke="#9b59ff" stroke-width="@F(0.25 * HandleScale)" stroke-dasharray="0.4 0.3" style="pointer-events: none" />
-                <circle cx="@F(hcx * 100)" cy="@F(hcy * 100)" r="@F(1.4 * HandleScale)" fill="#9b59ff" stroke="#fff" stroke-width="@F(0.3 * HandleScale)"
-                        style="cursor: grab" title="Drag to tilt polygon"
+                <line x1="@F(th.X * 100)" y1="@F(th.Y * 100)" x2="@F(hcx * 100)" y2="@F(hcy * 100)" stroke="#9b59ff" stroke-width="@HandleStroke(0.25)" stroke-dasharray="0.4 0.3" style="pointer-events: none" />
+                <circle cx="@F(hcx * 100)" cy="@F(hcy * 100)" r="@F(1.4 * HandleScale)" fill="#9b59ff" stroke="#fff" stroke-width="@HandleStroke(0.3)"
+                        style="cursor: grab@(HandleRadius(1.4))" title="Drag to tilt polygon"
                         @onmousedown="(e) => StartShapeTiltDrag(e, th)" @onmousedown:stopPropagation="true" />
             }
         }
@@ -306,6 +306,9 @@
     // here. The toolbar owns the TOOL — which one is picked and what that excludes — and nothing
     // else. Two earlier attempts copied the rows into the toolbar instead and had to rebuild the
     // state machine around them; that copy is what drifted.
+
+    @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
+    private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Kinds="HighlightKinds" /> : null;
 
     private RenderFragment StatusRow => @<text>
         <span class="hold-count">@Holds.Count(h => h.Category == HoldCategory.Hand)H / @Holds.Count(h => h.Category == HoldCategory.Foot)F</span>

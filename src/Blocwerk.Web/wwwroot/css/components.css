@@ -163,6 +163,9 @@
 /* --crop-scale (default 1) is written by JS (viewport.js fitBox) when the view is framed to the
    wall region: it widens the shared content layer so the region fills the box, composing with
    --zoom in the same calc. Both custom properties are JS-owned; Razor renders no width. */
+/* Only the element viewport.js writes it on reads --zoom. Inherited, every step of a pinch made the browser check the
+   styles of all holds and marks inside: 43 ms per frame with 800 holds and the Pull tool, 5 without. */
+@property --zoom { syntax: "*"; inherits: false; }
 .photo-editor { position: relative; overflow: hidden; user-select: none;
     -webkit-touch-callout: none; -webkit-user-select: none;
     width: calc(var(--zoom, 1) * var(--crop-scale, 1) * 100%); min-width: 100%; }

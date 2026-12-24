@@ -12,9 +12,9 @@
 <g class="hold-pull-marks">
     @foreach (var mark in Marks)
     {
-        if (mark.Id != ChosenId && Notch(mark) is { } points)
+        if (mark.Id != ChosenId && Notch(mark) is { } notch)
         {
-            <polygon class="hold-pull-notch" points="@points" pointer-events="none" />
+            <polygon class="hold-pull-notch" points="@notch.Points" style="@notch.At" pointer-events="none" />
         }
     }
 
@@ -45,7 +45,7 @@
                     <circle class="hold-pull-dot@(mark.Id == ChosenId ? " chosen" : string.Empty)" cx="@cx" cy="@cy" r="@F(0.42 * Scale)"
                             pointer-events="none" />
                     <circle data-pull-dot="@mark.Id" cx="@cx" cy="@cy" r="@F(HitRadius(mark))" fill="transparent"
-                            style="cursor: grab" @onclick="DotClick(mark.Id)" @onclick:stopPropagation="true">
+                            style="cursor: grab@(BrowserSized ? $"; --room: {BrowserSize.N(Room(mark))}px" : null)" @onclick="DotClick(mark.Id)" @onclick:stopPropagation="true">
                         <title>Drag to set the pull direction</title>
                     </circle>
                 </g>
@@ -69,10 +69,13 @@
     /// <summary>True to draw the centre dots a direction is dragged from (Pull, not Squeeze).</summary>
     [Parameter] public bool Dots { get; set; }
 
+    /// <summary>The browser keeps the marks' size on screen (<see cref="BrowserSize"/>, wall-editor-new.css); Scale is 1 then.</summary>
+    [Parameter] public bool BrowserSized { get; set; }
+
     /// <summary>The click callback of a hold, by id: a tap on its dot is a tap on the hold.</summary>
     [Parameter, EditorRequired] public Func<Guid, EventCallback<MouseEventArgs>> DotClick { get; set; } = default!;
 
-    private string? Notch(HoldPullMark mark)
+    private (string Points, string? At)? Notch(HoldPullMark mark)
     {
         if (mark.Pull is not { } p)
         {
@@ -86,13 +89,18 @@
         }
 
         var reach = HoldOutlineReach.Along(mark.Shape, mark.Radius, mark.Foot, p.Dx / length, p.Dy / length);
-        return HoldPullGeometry.Notch(mark.X, mark.Y, reach, p.Dx, p.Dy, 0.9 * Scale);
+        var at = BrowserSized
+            ? BrowserSize.At((mark.X + (p.Dx / length * reach)) * 100, (mark.Y + (p.Dy / length * reach)) * 100)
+            : null;
+        return HoldPullGeometry.Notch(mark.X, mark.Y, reach, p.Dx, p.Dy, 0.9 * Scale) is { } points ? (points, at) : null;
     }
 
     // A finger-sized target where the hold leaves room for one, never wider than most of the hold, so it does not
     // cover a neighbour; never smaller than the dot itself.
     private double HitRadius(HoldPullMark mark) =>
-        Math.Max(Math.Min(1.6 * Scale, mark.Radius * 100 * 0.85), 0.9 * Scale);
+        Math.Max(Math.Min(1.6 * Scale, Room(mark)), 0.9 * Scale);
+
+    private static double Room(HoldPullMark mark) => mark.Radius * 100 * 0.85;
 
     private static string F(double value) => HoldShapeMarkup.F(value);
 }
