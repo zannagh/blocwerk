@@ -3,7 +3,7 @@
 // BW_PICTURES names a folder that gets the pictures.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { openPhoneEditor, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
+import { openPhoneEditor, card, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -31,6 +31,20 @@ const lookAway = (page, id) => outline(page, id).evaluate(e => {
     window.bwViewport.centerOn(view, r.x < p.x + (p.width / 2) ? 1 : 0, r.y < p.y + (p.height / 2) ? 1 : 0, 6);
 });
 
+/** Puts the photo steps of WallEditorTop.razor into the row, as a wall with two photos has them: how far it is too wide, and what is too small. */
+const fullRow = page => page.locator('.wall-top').evaluate(row => {
+    const photo = document.createElement('div'), button = '<button type="button" class="wall-top-button"><svg viewBox="0 0 24 24"></svg></button>';
+    photo.className = 'wall-top-photo';
+    photo.innerHTML = `${button}<span>1<span class="wall-top-of"> of </span>2</span>${button}`;
+    row.firstElementChild.after(photo);
+    const save = row.querySelector('.wall-top-save'), text = save.textContent;
+    save.textContent = 'Save 12';
+    const right = Math.max(...[...row.children].map(e => e.getBoundingClientRect().right));
+    const small = [...row.querySelectorAll('button')].map(b => b.getBoundingClientRect()).filter(r => r.width < 43.5 || r.height < 43.5).map(r => r.width);
+    save.textContent = text;
+    return { over: Math.max(0, Math.round(right - innerWidth)), small };
+});
+
 for (const width of [375, 390]) {
     test(`on a phone ${width} wide: back, again and back, and leaving asks nothing`, async ({ page, world }) => {
         await openPhoneEditor(page, world, { width, height: 667 });
@@ -40,7 +54,16 @@ for (const width of [375, 390]) {
         await pickHold(page, 300);
         await changeType(page);
         await expect(save).toHaveText('Save 1');
+        // Without the card, whose scrolled fields are not the subject here.
+        await card(page).getByRole('button', { name: 'Let go of this hold' }).click();
+        await expect(card(page)).toHaveCount(0);
+        await page.waitForTimeout(500);
         await expect.poll(() => wrongPlaces(page), { timeout: 3000 }).toEqual([]);
+        await picture(page, `phone-${width}-before`);
+        // This wall has one photo. The fullest row has the way to the other photos too, and two digits at Save.
+        expect(await fullRow(page), 'the row with the photos').toEqual({ over: 0, small: [] });
+        await picture(page, `phone-${width}-photos`);
+        await page.locator('.wall-top-photo').evaluate(e => e.remove());
 
         const before = await photo(page);
         await undo(page).click();
