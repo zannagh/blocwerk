@@ -614,6 +614,10 @@ else
                                 }
                             </button>
                         }
+                        @if (_canEditHolds)
+                        {
+                            <EditorWatch WallId="_wall.Id" Editing="_isEditing" />
+                        }
                         @if (_show3D && !_isEditing)
                         {
                             <Wall3DInline WallId="_wall.Id" ShareToken="@ShareToken" Tools="ViewToggle" />

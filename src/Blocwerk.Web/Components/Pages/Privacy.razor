@@ -731,7 +731,8 @@
         </li>
         <li>
             <strong>Technical notes</strong> &mdash; the app's own files, which account the copies belong to, how much 3D detail
-            this device manages, where you had scrolled to and when a page last reloaded itself
+            this device manages, where you had scrolled to, when a page last reloaded itself and, while you edit a wall, which
+            one: if the page crashes, the next wall page you open in this tab tells our server
         </li>
         <li><strong>Test data</strong> &mdash; only from the storage diagnostics page, which sends its results to our server log</li>
     </ul>
@@ -744,7 +745,9 @@
     <p>
         Application and access logs record requests with the client IP address and the path (headers and
         query strings are dropped), user and wall identifiers alongside errors and administrative actions,
-        and refused or rate-limited requests; the IP address is what rate limiting and refusals work on. Logs
+        and refused or rate-limited requests; the IP address is what rate limiting and refusals work on.
+        While you edit a wall, errors of the page's scripts in your browser are sent to us too: the error's text without what
+        it quotes, the script's file and line, and the wall. Logs
         are kept for 30 days on infrastructure in Germany and are not backed up. The application also
         exposes metrics (request counts and timings, and totals such as the number of walls, boulders and
         registered users): aggregate counters only, with no personal data, kept for 90 days.

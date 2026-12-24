@@ -1,6 +1,7 @@
 @using System.Text.Json
 @using Blocwerk.Core.Enums
 @inject IJSRuntime JS
+@inject ILogger<WallHighlightBar> Logger
 @implements IAsyncDisposable
 
 @* The chips of the highlight "Changes" and, while it is open, the Layers panel. Which highlight is on lives in the browser
@@ -43,6 +44,7 @@
 </div>
 
 @code {
+    private bool failureLogged;
     private ElementReference root;
     private DotNetObjectReference<WallHighlightBar>? self;
 
@@ -100,6 +102,12 @@
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
         {
+            if (ex is JSException && !failureLogged)
+            {
+                failureLogged = true;
+                Logger.LogWarning("The wall editor's highlights could not start in the browser: {Message}", BrowserErrorText.Clean(ex.Message));
+            }
+
             // Without it nothing can be highlighted; the next render tries again.
         }
     }
