@@ -115,6 +115,7 @@ jobs:
         tests/update-ready
         tests/update-review-cards
         tests/wall-dark-layer
+        tests/wall-editor-leave
         tests/wall-highlight
         tests/wall-phone-
         tests/wall-walk-card

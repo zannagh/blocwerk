@@ -64,9 +64,12 @@ for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the n
         await stay(page);
         await still(page, place);
 
-        // A second try while the question is open is still one question.
+        // Once more while the question is open: it is still one question.
         await page.evaluate(() => history.back());
         await expect(question(page)).toBeVisible();
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(300);
+        await expect(question(page)).toHaveCount(1);
         await go(page);
         await expect(page).toHaveURL(/\/walls\/?$/);
         await expect(toolbar(page)).toHaveCount(0);
@@ -85,16 +88,31 @@ for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the n
         await expect.poll(() => asked).toEqual(['beforeunload']);
         await still(page, place);
 
-        // Discarded, there is nothing to ask about: the cross leaves at once, and a reload loads.
+        // Discarded, there is nothing to ask about: the cross leaves at once, a reload loads, and back is one step.
         await page.locator('.batch-discard').click();
         await expect(unsaved(page)).toHaveCount(0);
         await page.getByTitle('Exit edit mode').click();
         await expect(toolbar(page)).toHaveCount(0);
         await page.reload();
         await expect(page.getByTitle('Edit wall')).toBeVisible();
+        await page.goBack();
+        await expect(page).toHaveURL(/\/walls\/?$/);
         expect(asked).toEqual(['beforeunload']);
     });
 }
+
+test('a link followed in spite of it goes there, and back leads to the wall in one step', async ({ page, world }) => {
+    const wall = world.walls.alpha;
+    await openEditor(page, world.users.alice, wall);
+    await change(page);
+    await follow(page, '/activity');
+    await go(page);
+    await expect(page).toHaveURL(/\/activity/);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/walls/${wall.id}`));
+    await page.goBack();
+    await expect(page).toHaveURL(/\/walls\/?$/);
+});
 
 test('the cross leaves once the changes are discarded in the question', async ({ page, world }) => {
     await openEditor(page, world.users.alice, world.walls.alpha);
