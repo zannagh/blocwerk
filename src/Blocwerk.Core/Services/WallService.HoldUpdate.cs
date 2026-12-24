@@ -28,7 +28,7 @@ public partial class WallService
             if (hold == null)
             {
                 _logger.LogWarning("Hold {HoldId} not found for update by {UserId}", holdId, user.Id);
-                throw new InvalidOperationException("Hold not found");
+                throw new HoldGoneException(holdId);
             }
 
             await WallAdminGuard.EnsureWallEditorAsync(db, hold.WallId, user.Id, CancellationToken.None);
