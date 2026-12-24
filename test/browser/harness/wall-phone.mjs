@@ -53,7 +53,7 @@ export const cardButton = (page, name) => card(page).locator('.wall-hold-acts').
 export async function pickHold(page, which) {
     const all = page.locator('.editing svg.hold-overlay > [data-hold]');
     const id = typeof which === 'string' ? which : await all.nth(which).getAttribute('data-hold');
-    await page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]`).first().dispatchEvent('click');
+    await page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]:not([pointer-events="none"])`).first().dispatchEvent('click');
     await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${id}"][stroke="#ffffff"]`).first()).toBeAttached();
     await expect(card(page)).toBeVisible();
     return id;

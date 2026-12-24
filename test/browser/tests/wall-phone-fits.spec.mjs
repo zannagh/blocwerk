@@ -19,8 +19,9 @@ const picture = async (page, name) => {
 };
 
 const fits = async (page, what) => {
+    // Settled: WebKit draws a few frames a second here, and what lies above the options follows them with the next one.
     await page.waitForTimeout(200);
-    expect.soft(await wrongPlaces(page), what).toEqual([]);
+    await expect.soft.poll(() => wrongPlaces(page), { message: what, timeout: 3000 }).toEqual([]);
 };
 
 /** Through everything that opens; `name` begins the pictures' names. */
