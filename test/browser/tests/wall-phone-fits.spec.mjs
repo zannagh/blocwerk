@@ -40,6 +40,7 @@ const walkThrough = async (page, name) => {
         for (const [label] of tools) {
             await pickFrom(page, group, label);
             await fits(page, label);
+            await picture(page, `${name}-tool-${label.split(' ')[0]}`);
         }
     }
 

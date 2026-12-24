@@ -111,7 +111,8 @@
     }
     .wall-hold-card > .wall-hold-name { grid-template-columns: 6.25rem minmax(0, 1fr); }
     .wall-hold-name > span { color: var(--text-secondary); font: 400 0.8125rem var(--font-body); }
-    .wall-hold-card > .option-group:has(> :is(select, input, .cb-label)) { grid-template-columns: 6.25rem minmax(0, 1fr) auto; }
+    .wall-hold-card > .option-group:has(> :is(select, input, .cb-label)) { grid-template-columns: 6.25rem minmax(0, 1fr); }
+    .wall-hold-card > .option-group:has(> .color-dot) { grid-template-columns: 6.25rem minmax(0, 1fr) auto auto auto; }
     .wall-phone .wall-hold-card :is(.color-select, .name-input) { width: 100%; box-sizing: border-box; }
     .wall-phone .wall-hold-card input[type=range] { width: 100%; }
     .wall-hold-card > .option-group > .cb-label { grid-column: 1 / -1; display: flex; flex-direction: row-reverse; justify-content: space-between; }

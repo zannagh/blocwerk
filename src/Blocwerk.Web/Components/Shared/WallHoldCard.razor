@@ -21,7 +21,7 @@
     </div>
 </div>
 <label class="wall-hold-name" @key="HoldId">
-    <span>Name</span>
+    <span>Name:</span>
     <input type="text" class="name-input" value="@Name" maxlength="64" placeholder="No name" autocomplete="off" enterkeyhint="done"
            @onchange="e => OnName.InvokeAsync(e.Value?.ToString())" />
 </label>

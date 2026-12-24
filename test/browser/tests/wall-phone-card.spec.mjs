@@ -13,19 +13,21 @@ const row = page => page.locator('.bw-toolbar-row');
 const height = locator => locator.evaluate(e => e.getBoundingClientRect().height);
 const save = page => page.locator('.wall-top-save');
 
+/** How many colours the picture of the hold has; an empty one has one. */
+const colours = page => card(page).locator('canvas').evaluate(c => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set();
+    for (let i = 0; i < d.length; i += 4) {
+        seen.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+    }
+
+    return seen.size;
+});
+
 test('the card says which hold it is, and shows all fields only when asked', async ({ page, world }) => {
     await openPhoneEditor(page, world, PHONE);
     await pickHold(page, 300);
     await expect(card(page).locator('.wall-hold-head span')).toHaveText(/boulder/);
-    const colours = await card(page).locator('canvas').evaluate(c => {
-        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set();
-        for (let i = 0; i < d.length; i += 4) {
-            seen.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
-        }
-
-        return seen.size;
-    });
-    expect(colours, 'the picture has more than one colour').toBeGreaterThan(3);
+    await expect.poll(() => colours(page), { message: 'the picture has the hold' }).toBeGreaterThan(3);
     await expect(card(page).locator('select').first()).toBeHidden();
     expect(await height(row(page))).toBeLessThan(150);
 
@@ -47,7 +49,10 @@ test('a name counts with the next touch, whatever is touched', async ({ page, wo
     await cardButton(page, 'More').click();
     await nameField(page).fill('Big one');
     // As Safari does it on a phone: the touch leaves the field focused, so no change is told by itself.
-    await page.locator('.editing .photo-viewport').dispatchEvent('pointerdown', { pointerId: 5, pointerType: 'touch', isPrimary: true });
+    for (const event of ['pointerdown', 'pointerup']) {
+        await page.locator('.editing .photo-viewport').dispatchEvent(event, { pointerId: 5, pointerType: 'touch', isPrimary: true });
+    }
+
     await expect(title(page)).toHaveText('Big one');
     await expect(save(page)).toHaveText('Save 1');
     await pickHold(page, 310);
@@ -115,6 +120,9 @@ test('during the walk the picked hold takes no more of the photo than the option
     await expect(cardButton(page, 'Changed')).toBeVisible();
     await expect(card(page).locator('.wall-hold-head')).toBeHidden();
     expect(await height(page.locator('.bw-toolbar'))).toBe(empty);
+    await page.getByRole('button', { name: 'Stop highlighting' }).click();
+    await expect(card(page).locator('.wall-hold-head')).toBeVisible();
+    await expect.poll(() => colours(page), { message: 'the picture has the hold' }).toBeGreaterThan(3);
 });
 
 test('the card stands on the keyboard with the field in sight, and the photo stays', async ({ page, world }) => {
