@@ -55,10 +55,12 @@ public sealed class DeviceSectionBoulderReadTests
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var anna = await GymSectionNamesTests.PersonAsync(h, "Anna Berg");
+
+        // Parts of no invented name: "Anna" is in Sanna and "Berg" in Flashberg.
+        var dorothea = await GymSectionNamesTests.PersonAsync(h, "Dorothea Quast");
         var named = await GymSectionNamesTests.PersonAsync(h, "Nora Named", shares: true);
         var sam = await GymKit.AccountAsync(h, "sam");
-        await new ClimberKit(h, anna).Comments.AddCommentAsync(w.BoulderId, "one");
+        await new ClimberKit(h, dorothea).Comments.AddCommentAsync(w.BoulderId, "one");
         await new ClimberKit(h, named).Comments.AddCommentAsync(w.BoulderId, "two");
         var mine = new DeviceSectionBoulderKit(h, sam);
         await mine.Climber.Comments.AddCommentAsync(w.BoulderId, "three");
@@ -70,7 +72,7 @@ public sealed class DeviceSectionBoulderReadTests
         Assert.Equal("Nora Named", read.Comments[1].Author.Name);
         var sent = JsonSerializer.Serialize(read, JsonSerializerOptions.Web);
         Assert.All(
-            new[] { "Anna", "Berg", anna.Id.ToString(), named.Id.ToString() },
+            new[] { "Dorothea", "Quast", dorothea.Id.ToString(), named.Id.ToString() },
             told => Assert.DoesNotContain(told, sent, StringComparison.OrdinalIgnoreCase));
         var newest = Ok<DeviceSectionComments>(await mine.CommentsAsync(w, limit: 1));
         Assert.Equal(("three", 3), (Assert.Single(newest.Comments).Text, newest.Total));
