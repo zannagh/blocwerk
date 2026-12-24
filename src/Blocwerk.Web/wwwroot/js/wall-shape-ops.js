@@ -158,6 +158,8 @@ window.bwShapeOps = (function () {
         const size = sizeOf(env);
         const outline = edit.smooth ? G.densify(edit.points) : edit.points;
         const base = outline.map(function (p) { return [(edit.cx + p.dx) * size.w, (edit.cy + p.dy) * size.h]; });
+        // The photo itself: paint beyond its edge does not count (a stroke may run out there and back).
+        const frame = { x0: 0, y0: 0, x1: size.w, y1: size.h };
         const samples = [];
         let preview = null;
         let dirty = false;
@@ -178,7 +180,7 @@ window.bwShapeOps = (function () {
             },
             paint: function () {
                 if (dirty) {
-                    preview = B.apply(base, samples, edit.subtract, { maxCells: PREVIEW_CELLS });
+                    preview = B.apply(base, samples, edit.subtract, { maxCells: PREVIEW_CELLS, frame: frame });
                     dirty = false;
                 }
 
@@ -186,7 +188,7 @@ window.bwShapeOps = (function () {
                 ring(env, this.at, edit.radius, edit.subtract ? 'subtract' : 'brush');
             },
             result: function () {
-                const out = B.apply(base, samples, edit.subtract, { maxCells: FINAL_CELLS });
+                const out = B.apply(base, samples, edit.subtract, { maxCells: FINAL_CELLS, frame: frame });
                 return out ? {
                     points: out.map(function (p) { return { dx: clamp01(p[0] / size.w) - edit.cx, dy: clamp01(p[1] / size.h) - edit.cy }; }),
                     control: false,

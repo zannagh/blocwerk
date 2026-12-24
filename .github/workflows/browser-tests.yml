@@ -120,6 +120,7 @@ jobs:
         tests/wall-editor-log
         tests/wall-highlight
         tests/wall-phone-
+        tests/wall-shape-
         tests/wall-walk-card
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble

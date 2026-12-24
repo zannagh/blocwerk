@@ -160,6 +160,13 @@
         return out.length >= 3 && out.length <= maxPoints * 1.5 && geometry.isSimple(out) ? out : null;
     }
 
+    /** The traced line runs up to half a cell beyond the frame: its points moved onto the edge. */
+    function onto(loop, f) {
+        return loop.map(function (p) {
+            return [Math.min(Math.max(p[0], f.x0), f.x1), Math.min(Math.max(p[1], f.y0), f.y1)];
+        });
+    }
+
     /**
      * The outline after a brush stroke. `polygon` is the current outline and `stroke` the samples
      * [{x, y, r}], all in screen px; `subtract` cuts the stroke out instead of adding it. Returns the new
@@ -173,15 +180,23 @@
         const options = opts || {};
         const g = raster.makeGrid(raster.bounds(polygon, stroke, subtract), options.maxCells);
         raster.fillPolygon(g, polygon, 1);
+        if (options.frame) {
+            raster.clearBeyond(g, options.frame);
+        }
+
         const original = g.mask.slice();
         raster.paintStroke(g, stroke, subtract ? 0 : 1);
+        if (options.frame) {
+            raster.clearBeyond(g, options.frame);
+        }
+
         if (!raster.keepMainPart(g, original)) {
             return null;
         }
 
         raster.fillHoles(g);
         const loops = trace(g);
-        const out = loops.length ? simplify(loops[0], g.cell, options.maxPoints || MAX_POINTS) : null;
+        const out = loops.length ? simplify(options.frame ? onto(loops[0], options.frame) : loops[0], g.cell, options.maxPoints || MAX_POINTS) : null;
         if (!out) {
             return null;
         }
