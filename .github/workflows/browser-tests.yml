@@ -115,6 +115,7 @@ jobs:
         tests/update-review-cards
         tests/wall-dark-layer
         tests/wall-highlight
+        tests/wall-walk-card
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
     services:
