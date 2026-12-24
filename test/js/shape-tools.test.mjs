@@ -90,6 +90,23 @@ test('brush with subtract cuts the stroke out', () => {
     assert.ok(Math.abs(area(out) - 7772) < 250, String(area(out)));
 });
 
+// The iPhone app's brush gives the same numbers for the same file (TestFixtures/brush-strokes.json in blocwerk-companion).
+test('brush gives the shared cases exactly, with and without the photo\'s edge', () => {
+    const cases = JSON.parse(readFileSync(new URL('./fixtures/brush-strokes.json', import.meta.url), 'utf8'));
+    const groups = (flat, n) => Array.from({ length: flat.length / n }, (_, i) => flat.slice(n * i, n * (i + 1)));
+    assert.equal(cases.length, 24);
+    assert.equal(cases.filter((c) => c.frame).length, 12);
+    for (const c of cases) {
+        const frame = c.frame && { x0: c.frame[0], y0: c.frame[1], x1: c.frame[2], y1: c.frame[3] };
+        const out = brush.apply(groups(c.outline, 2), groups(c.stroke, 3).map(([x, y, r]) => ({ x, y, r })), c.subtracts, { frame });
+        assert.deepEqual(out && out.flat(), c.result ?? null, c.name);
+        if (frame) {
+            assert.ok(geometry.isSimple(out), c.name);
+            assert.ok(out.every(([x, y]) => x >= frame.x0 && x <= frame.x1 && y >= frame.y0 && y <= frame.y1), c.name);
+        }
+    }
+});
+
 test('a cut in the middle leaves the outer outline (no hole is made)', () => {
     const out = brush.apply(square, [{ x: 50, y: 50, r: 20 }], true);
     assert.ok(out && Math.abs(area(out) - 10000) < 250);

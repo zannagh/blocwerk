@@ -105,6 +105,19 @@
         }
     }
 
+    /** Empties every cell whose centre lies beyond the frame {x0, y0, x1, y1}. */
+    function clearBeyond(g, frame) {
+        for (let j = 0; j < g.h; j++) {
+            const y = g.oy + ((j + 0.5) * g.cell);
+            for (let i = 0; i < g.w; i++) {
+                const x = g.ox + ((i + 0.5) * g.cell);
+                if (x < frame.x0 || x > frame.x1 || y < frame.y0 || y > frame.y1) {
+                    g.mask[(j * g.w) + i] = 0;
+                }
+            }
+        }
+    }
+
     /** Keeps only the 4-connected solid part that covers most of `original`; false when nothing does. */
     function keepMainPart(g, original) {
         const label = new Int32Array(g.w * g.h);
@@ -184,6 +197,7 @@
         makeGrid: makeGrid,
         fillPolygon: fillPolygon,
         paintStroke: paintStroke,
+        clearBeyond: clearBeyond,
         keepMainPart: keepMainPart,
         fillHoles: fillHoles,
     };
