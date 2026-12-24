@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Services.DeviceWrites;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +22,7 @@ internal sealed class DeviceSectionWriteKit
         var boulders = SectionBoulderServiceTests.BouldersAs(h, who);
         Sections = SectionKit.SectionsAs(h, who);
         Gyms = GymKit.ServiceAs(h, who);
-        Reads = new DeviceGymSectionsController(Gyms, boulders);
+        Reads = new DeviceGymSectionsController(Gyms, boulders, new GradeDisputeReader(h.DbContextFactory, current));
         Manage = new DeviceGymSectionWritesController(Sections, boulders);
         Adds = new DeviceGymBoulderAddController(boulders, current, new DeviceWriteReceiptService(h.DbContextFactory));
         Changes = new DeviceGymBoulderWritesController(boulders);

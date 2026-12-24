@@ -9,6 +9,7 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services.DeviceWrites;
 using Blocwerk.Web.Controllers;
@@ -117,6 +118,7 @@ public sealed class DeviceSectionWritePipelineTests
         services.AddSingleton<IGymService>(GymKit.ServiceAs(h, who));
         services.AddSingleton<IGymSectionService>(SectionKit.SectionsAs(h, who));
         services.AddSingleton<ISectionBoulderService>(SectionBoulderServiceTests.BouldersAs(h, who));
+        services.AddSingleton<IGradeDisputeReader>(new GradeDisputeReader(h.DbContextFactory, current));
         services.AddSingleton(new DeviceWriteReceiptService(h.DbContextFactory));
     }
 }

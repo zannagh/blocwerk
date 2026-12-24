@@ -62,10 +62,12 @@ public sealed class DeviceGymBoulderAddController(
                 return DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, KeyTaken);
         }
 
+        // With a key the add runs to its end: cut off while it saves, it would free the key of a boulder that is there.
+        var untilSaved = body.ClientRequestId is null ? ct : CancellationToken.None;
         SectionBoulderView added;
         try
         {
-            added = await boulders.AddAsync(sectionId, body.ToInput(), ct);
+            added = await boulders.AddAsync(sectionId, body.ToInput(), untilSaved);
         }
         catch
         {
