@@ -73,7 +73,7 @@ public static class HoldMovePolicy
         {
             HoldMoveOutcome.Suspected => $"may have {how}, confirm it in the review",
             HoldMoveOutcome.Removed => $"{how}, removed from this boulder",
-            HoldMoveOutcome.Possible => $"possibly moved about {Centimetres(distanceMm)} cm, check this hold",
+            HoldMoveOutcome.Possible => $"{PossiblyMoved(distanceMm)}, check this hold",
             _ => $"{how}, kept",
         };
     }
@@ -93,6 +93,11 @@ public static class HoldMovePolicy
             _ => $"moved {cm} cm",
         };
     }
+
+    /// <summary>The words for a move that is not certain (<see cref="HoldMoveOutcome.Possible"/>).</summary>
+    /// <param name="distanceMm">The distance, mm.</param>
+    /// <returns>For example "possibly moved about 30 cm".</returns>
+    public static string PossiblyMoved(double distanceMm) => $"possibly moved about {Centimetres(distanceMm)} cm";
 
     /// <summary>The boulder's review reason for a move.</summary>
     /// <param name="distanceMm">The distance, mm.</param>

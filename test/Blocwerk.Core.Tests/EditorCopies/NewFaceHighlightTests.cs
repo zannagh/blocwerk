@@ -6,6 +6,7 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldMoves;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,16 +32,33 @@ public sealed class NewFaceHighlightTests
     }
 
     [Fact]
-    public async Task AHoldNotFound_WaitsInItsOwnGroup_UntilTheLayerShowsIt()
+    public async Task AHoldNotFound_IsPutAside_UntilTheLayerShowsIt()
     {
         await using var copy = await OpenAsync();
-        Assert.Contains("class=\"wall-lost\"", copy.Page.Html, StringComparison.Ordinal);
+        Assert.Equal("true", NotFound(copy)["data-aside"]);
 
         await copy.PressAsync("Layers and highlights");
         await copy.SetAsync("show the holds not found", "change", e => e.Tag == "input" && e["type"] == "checkbox" && IsLast(copy, e), true);
 
-        Assert.DoesNotContain("class=\"wall-lost\"", copy.Page.Html, StringComparison.Ordinal);
-        Assert.NotNull(copy.Page.Find("click", e => e["data-hold"] == EditorWall.Kept.ToString()));
+        Assert.Equal(string.Empty, NotFound(copy)["data-aside"]);
+    }
+
+    [Fact]
+    public async Task AHoldNotFound_StaysWhileItIsInHand_AndShowsThatItGoes()
+    {
+        await using var copy = await OpenAsync();
+        await copy.ScriptAsync("walk", nameof(WallHighlightBar.WalkTo), EditorWall.Kept.ToString());
+        Assert.Equal("#ffffff", NotFound(copy)["stroke"]);
+        Assert.Equal(string.Empty, NotFound(copy)["data-aside"]);
+
+        await copy.ScriptAsync("walk", nameof(WallHighlightBar.WalkTo), EditorWall.Changed.ToString());
+        Assert.Equal("true", NotFound(copy)["data-aside"]);
+
+        await copy.PressAsync("Delete hold");
+        Assert.Equal("fill", NotFound(copy)["pointer-events"]);
+        await copy.TapAsync(EditorWall.Kept);
+        Assert.Equal("0.5 0.35", NotFound(copy)["stroke-dasharray"]);
+        Assert.Equal(string.Empty, NotFound(copy)["data-aside"]);
     }
 
     [Fact]
@@ -57,6 +75,8 @@ public sealed class NewFaceHighlightTests
     private static bool IsLast(PageCopy copy, LiveElement element) =>
         ReferenceEquals(element, copy.Page.Elements.Last(e => e.Tag == "input" && e["type"] == "checkbox" && e.Events.ContainsKey("change")));
 
+    private static LiveElement NotFound(PageCopy copy) => copy.Page.Find("click", e => e["data-hold"] == EditorWall.Kept.ToString())!;
+
     private static LiveElement Only(PageCopy copy, string cssClass) => Assert.Single(copy.Page.Elements, e => e["class"] == cssClass);
 
     private static Task<PageCopy> OpenAsync() => PageCopy.OpenAsync<WallPhotoEditor>(
@@ -66,6 +86,8 @@ public sealed class NewFaceHighlightTests
             holds.Single(h => h.Id == EditorWall.Outline).NeedsReview = true;
             var given = EditorPlaces.Panel(copy, EditorWall.Panel, holds);
             given[nameof(WallPhotoEditor.ShowKeptHolds)] = false;
+            given[nameof(WallPhotoEditor.OnRequestHoldUsage)] = (Func<Task<Dictionary<Guid, List<HoldUsageRef>>>>)(() =>
+                Task.FromResult(new Dictionary<Guid, List<HoldUsageRef>> { [EditorWall.Kept] = [new(EditorWall.Id(0xB1), "Morning Light", "6B", HoldType.Normal, default, false, false)] }));
             given[nameof(WallPhotoEditor.HoldMoves)] = new Dictionary<Guid, CarriedMove?>
             {
                 [EditorWall.Outline] = new(60, null, HoldMoveOutcome.Kept),

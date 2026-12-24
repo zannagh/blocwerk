@@ -40,10 +40,11 @@ public static class HoldChanges
     /// <summary>One line about a hold of this kind.</summary>
     /// <param name="kind">The kind.</param>
     /// <param name="move">The measured move, for <see cref="HoldChangeKind.Moved"/>.</param>
-    /// <returns>For example "Moved 6 cm" or "Not found by the last update".</returns>
+    /// <returns>For example "Moved 6 cm", "Possibly moved about 30 cm" or "Not found by the last update".</returns>
     public static string Describe(HoldChangeKind kind, CarriedMove? move = null) => kind switch
     {
         HoldChangeKind.New => "New since the last update",
+        HoldChangeKind.Moved when move is { Outcome: HoldMoveOutcome.Possible } => Sentence(HoldMovePolicy.PossiblyMoved(move.DistanceMm)),
         HoldChangeKind.Moved when move is not null => Sentence(HoldMovePolicy.How(move.DistanceMm, move.RotationDeg)),
         HoldChangeKind.Moved => "Moved",
         HoldChangeKind.Changed => "Marked as changed",

@@ -43,7 +43,7 @@
          @onpointermove="HandleDragMove"
          @onpointerdown="OnSvgPointerDown"
          @onpointerup="OnSvgMouseUp"
-         @onpointercancel="OnSvgPointerCancel">@NotFoundHolds
+         @onpointercancel="OnSvgPointerCancel">
 
         @* Wall border *@
         @if (_showBorder && BorderPoints.Count >= 3)
@@ -74,8 +74,9 @@
         @foreach (var hold in HoldsBackToFront)
         {
             @* Not found again by the last update and not confirmed: off the overlay (and so not pickable), unless the
-               editor asked to see them. *@
-            if (hold.KeptUnconfirmedGeneration is not null && !DrawsKept)
+               editor asked to see them, or a highlight can (then css shows them, see isAside below). *@
+            var isPutAway = hold.KeptUnconfirmedGeneration is not null && !DrawsKept;
+            if (isPutAway && !HighlightsKept)
             {
                 continue;
             }
@@ -131,11 +132,16 @@
                 // What the selected hold sits on.
                 (strokeColor, dash, sw) = ("#ffd700", "0.9 0.6", "0.4");
             }
+            var isInHand = isSelected || isShapeEditing || isNaming || isMakeActualPick || isJoinSurvivor || isJoinDuplicate
+                || isMarkUnchangedPick || isMarkChangedPick || selectedBaseId == hold.Id;
             if (ModelActionPreview(hold) is { } preview)
             {
                 (strokeColor, dash) = preview;
                 sw = "0.6";
+                isInHand = true;
             }
+            // Drawn only under a highlight that names it; one a tool holds stays, whatever is highlighted.
+            var isAside = isPutAway && !isInHand;
 
             // The usage tool overrides every other styling: used holds light up, unused
             // ones recede, so "is this hold free?" is answerable at a glance.
@@ -156,9 +162,13 @@
                would change the diff's identity rules for every overlay layered below. *@
             <HoldShape HoldId="hold.Id" X="hold.X" Y="hold.Y" Radius="hold.Radius" ShapePoints="hold.ShapePoints.AsDocumentRing()" ShapeHoles="hold.ShapeHoles.AsDocumentRings()"
                        Foot="isFoot" Fill="@fillColor" Stroke="@strokeColor" StrokeWidth="@sw" Dash="@dash"
-                       Kept="hold.KeptUnconfirmedGeneration is not null" StackKeys="@StackKeys(stackOn, hold)"
+                       Kept="hold.KeptUnconfirmedGeneration is not null" Aside="isAside" StackKeys="@StackKeys(stackOn, hold)"
                        PointerEvents="@hitEvents" Style="cursor: pointer"
                        OnClick="HoldClickCallback(hold.Id)" OnPointerDown="HoldDownCallback(hold.Id)" />
+            if (isAside)
+            {
+                continue;       // its marks and its name are not hidden with it
+            }
 
             @if (_showUsage && usageRefs.Count > 0)
             {

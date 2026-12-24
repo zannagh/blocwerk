@@ -29,7 +29,7 @@
 .wall-dark[data-highlight] ~ .hold-overlay [data-hold][stroke="#ffffff"] { fill: transparent; }
 .wall-dark[data-highlight] ~ .hold-overlay :is(.hold-missing-mark, .hold-suggested-color) { display: none; }
 /* Holds the last update did not find: on the page, but there only for the highlight that names them. */
-.wall-dark:not([data-highlight~="lost"]) ~ .hold-overlay .wall-lost { display: none; }
+.wall-dark:not([data-highlight~="lost"]) ~ .hold-overlay [data-aside] { display: none; }
 
 /* The chips and the walk (WallHighlightBar.razor, WallHighlightWalk.razor). On the photo they are light on dark in both
    themes, because the photo is. */

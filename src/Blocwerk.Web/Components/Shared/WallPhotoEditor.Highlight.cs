@@ -4,7 +4,6 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldMoves;
-using Blocwerk.Shared.Ui.Overlay;
 using Blocwerk.Web.Components.Shared.HoldTools;
 using Blocwerk.Web.Components.Shared.Toolbar;
 using Microsoft.AspNetCore.Components;
@@ -21,6 +20,12 @@ public partial class WallPhotoEditor
 
     /// <summary>Whether the holds the last update did not find are drawn like the others: the page's switch, or the layer.</summary>
     private bool DrawsKept => ShowKeptHolds || (HasNewFace && layerNotFound);
+
+    /// <summary>
+    /// Whether the holds the last update did not find are on the page while <see cref="DrawsKept"/> is off: css shows them
+    /// only under a highlight that names them, so that highlight needs nothing from here.
+    /// </summary>
+    private bool HighlightsKept => HasNewFace && ChangeReview;
 
     private int KeptCount => Holds.Count(h => h.KeptUnconfirmedGeneration is not null);
 
@@ -57,38 +62,6 @@ public partial class WallPhotoEditor
     private Dictionary<Guid, string> HighlightNotes => Holds
         .Where(h => KindOf(h) == HoldChangeKind.Moved)
         .ToDictionary(h => h.Id, h => HoldChanges.Describe(HoldChangeKind.Moved, HoldMoves.GetValueOrDefault(h.Id)));
-
-    /// <summary>
-    /// The holds the last update did not find, while no layer shows them: they are on the page, and css draws them only
-    /// under a highlight that names them, so that highlight needs nothing from here.
-    /// </summary>
-    private RenderFragment? NotFoundHolds => !HasNewFace || !ChangeReview || DrawsKept || KeptCount == 0 ? null : builder =>
-    {
-        builder.OpenElement(0, "g");
-        builder.AddAttribute(1, "class", "wall-lost");
-        foreach (var hold in Holds.Where(h => h.KeptUnconfirmedGeneration is not null))
-        {
-            builder.OpenComponent<HoldShape>(2);
-            builder.SetKey(hold.Id);
-            builder.AddComponentParameter(3, nameof(HoldShape.HoldId), hold.Id);
-            builder.AddComponentParameter(4, nameof(HoldShape.X), hold.X);
-            builder.AddComponentParameter(5, nameof(HoldShape.Y), hold.Y);
-            builder.AddComponentParameter(6, nameof(HoldShape.Radius), hold.Radius);
-            builder.AddComponentParameter(7, nameof(HoldShape.ShapePoints), hold.ShapePoints.AsDocumentRing());
-            builder.AddComponentParameter(8, nameof(HoldShape.ShapeHoles), hold.ShapeHoles.AsDocumentRings());
-            builder.AddComponentParameter(9, nameof(HoldShape.Foot), hold.Category == HoldCategory.Foot);
-            builder.AddComponentParameter(10, nameof(HoldShape.Fill), "transparent");
-            builder.AddComponentParameter(11, nameof(HoldShape.Stroke), _selectedHoldId == hold.Id ? "#ffffff" : GetHoldStrokeColor(hold));
-            builder.AddComponentParameter(12, nameof(HoldShape.StrokeWidth), "0.25");
-            builder.AddComponentParameter(13, nameof(HoldShape.Kept), true);
-            builder.AddComponentParameter(14, nameof(HoldShape.Style), "cursor: pointer");
-            builder.AddComponentParameter(15, nameof(HoldShape.OnClick), HoldClickCallback(hold.Id));
-            builder.AddComponentParameter(16, nameof(HoldShape.OnPointerDown), HoldDownCallback(hold.Id));
-            builder.CloseComponent();
-        }
-
-        builder.CloseElement();
-    };
 
     /// <summary>The pull directions without the Pull tool, which draws its own.</summary>
     private RenderFragment? PullLayer => !HasNewFace || !layerPull || _mode == HoldTouchupTool.Pull ? null : builder =>

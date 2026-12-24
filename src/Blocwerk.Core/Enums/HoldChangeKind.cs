@@ -9,7 +9,7 @@ public enum HoldChangeKind
     /// <summary>It was not on the wall before.</summary>
     New,
 
-    /// <summary>It moved or turned: measured, and confirmed by a person.</summary>
+    /// <summary>It moved or turned, or possibly did (<see cref="HoldMoveOutcome.Possible"/>): measured, and marked for a person to check.</summary>
     Moved,
 
     /// <summary>Marked as changed, without a measured move.</summary>

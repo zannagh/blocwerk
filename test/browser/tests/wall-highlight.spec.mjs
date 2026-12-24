@@ -37,7 +37,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
         expect(kinds.moved).toHaveLength(20);
         expect(kinds.lost).toHaveLength(16);
         const total = Object.values(kinds).flat().length;
-        const lost = page.locator(`.editing svg.hold-overlay .wall-lost [data-hold="${kinds.lost[0]}"]`).first();
+        const lost = page.locator(`.editing svg.hold-overlay [data-aside][data-hold="${kinds.lost[0]}"]`).first();
         await expect(lost).toBeHidden();
         await expect(chip(page, 'new')).toBeHidden();
 

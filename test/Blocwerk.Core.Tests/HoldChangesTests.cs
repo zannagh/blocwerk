@@ -36,4 +36,8 @@ public sealed class HoldChangesTests
     [InlineData(10, 90.0, "Turned 90°")]
     public void AMove_IsSaidWithItsSize(double mm, double? turned, string expected) =>
         Assert.Equal(expected, HoldChanges.Describe(HoldChangeKind.Moved, new CarriedMove(mm, turned, HoldMoveOutcome.Kept)));
+
+    [Fact]
+    public void APossibleMove_IsNotToldAsAFact() =>
+        Assert.Equal("Possibly moved about 30 cm", HoldChanges.Describe(HoldChangeKind.Moved, new CarriedMove(300, 90, HoldMoveOutcome.Possible)));
 }

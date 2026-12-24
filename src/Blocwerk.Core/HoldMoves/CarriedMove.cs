@@ -11,6 +11,6 @@ namespace Blocwerk.Core.HoldMoves;
 /// <param name="Outcome">The verdict on the move.</param>
 public sealed record CarriedMove(double DistanceMm, double? RotationDeg, HoldMoveOutcome Outcome)
 {
-    /// <summary>Gets a value indicating whether the hold really moved: a move nobody confirmed does not count.</summary>
+    /// <summary>Gets a value indicating whether the hold counts as moved: a possible move does, one that is only suspected does not.</summary>
     public bool IsMove => Outcome is HoldMoveOutcome.Kept or HoldMoveOutcome.Removed or HoldMoveOutcome.Possible;
 }
