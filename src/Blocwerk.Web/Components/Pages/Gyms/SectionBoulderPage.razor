@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @attribute [Authorize]
 @using System.Globalization
+@using Blocwerk.Core.Grades
 @using Blocwerk.Core.Gyms
 @using Blocwerk.Web.Components.Pages.Walls
 
@@ -28,7 +29,9 @@
             <h1 class="page-title">@boulder.Name</h1>
             @if (boulder.Grade is { Length: > 0 } grade)
             {
-                <span class="boulder-grade">@GradeScale.Display(grade, preferFont)</span>
+                var shown = GradeScale.Display(grade, preferFont);
+                var mark = readVotes?.BoulderId == BoulderId ? GradeMarks.Of(BoulderId, readVotes.Blocks).On(shown, BoulderId) : null;
+                <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="mark"><span class="boulder-grade">@shown</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
             }
             @if (!detail.AddedByReader && !boulder.IsTakenDown)
             {
@@ -48,7 +51,7 @@
             @* The buttons and the stars are written by offline-actions.js, which calls OnOfflineQueueFlushed afterwards. *@
             <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" />
         }
-        <GradeVotes @ref="votes" BoulderId="BoulderId" OffersTakeBack="true" OnDecided="ReloadAsync" />
+        <GradeVotes @ref="votes" BoulderId="BoulderId" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
         <div class="rating-section">
             <div class="rating-summary">
                 @if (rating.Count > 0)

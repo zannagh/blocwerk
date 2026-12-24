@@ -105,6 +105,7 @@ public partial class WallDetail
             BorderPoints = _borderPoints,
             LivePanels = _livePanels,
             Items = _items,
+            GradeMarks = gradeMarks,
             Boulders = _boulders,
             Styles = _styleCatalog,
             HoldTypes = _holdTypeCatalog,
@@ -143,6 +144,7 @@ public partial class WallDetail
         _borderPoints = page.BorderPoints;
         _livePanels = page.LivePanels;
         _items = page.Items;
+        gradeMarks = page.GradeMarks;
         _boulders = page.Boulders;
         _styleCatalog = page.Styles;
         _holdTypeCatalog = page.HoldTypes;

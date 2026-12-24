@@ -65,8 +65,18 @@ public sealed partial class GradeVoteService
     private static GradeVoteTally Tally(Boulder boulder, int lap, IEnumerable<CountedGradeVote> votes) =>
         new(LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap), votes.Where(v => v.Lap == lap).ToList());
 
+    private static GradeAverage Average(GradeVoteTally tally, bool font, bool inBetween)
+    {
+        var votes = tally.Votes.Select(v => v.Grade).ToList();
+        var countsAs = DisputedGradeLabel.CountsAs(tally.SetGrade, votes, inBetween);
+        return new GradeAverage(
+            GradeScale.Display(countsAs ?? tally.SetGrade!, font),
+            DisputedGrade.GetScore(tally.SetGrade, votes, isFlash: false),
+            countsAs);
+    }
+
     private static async Task<IReadOnlyList<GradeVoteBlock>> BlocksAsync(
-        BlocwerkDbContext db, Boulder boulder, User user, bool mayWrite, CancellationToken ct)
+        BlocwerkDbContext db, Boulder boulder, User user, bool mayWrite, bool marked, CancellationToken ct)
     {
         var counted = await GradeVoteQuery.CountedAsync(db, [boulder.Id], ct: ct);
         var own = await db.GradeVotes.AsNoTracking().Where(v => v.BoulderId == boulder.Id && v.UserId == user.Id)
@@ -92,7 +102,8 @@ public sealed partial class GradeVoteService
                 Label(GradeScale.Below(tally.SetGrade, font, inBetween)),
                 Label(GradeScale.Above(tally.SetGrade, font, inBetween)),
                 logged.Contains(lap),
-                decidesAlways || (decidesOnOthers && tally.Votes.Any(v => v.Disagrees && v.UserId != user.Id)));
+                decidesAlways || (decidesOnOthers && tally.Votes.Any(v => v.Disagrees && v.UserId != user.Id)),
+                marked && tally.IsDisputed ? Average(tally, font, inBetween) : null);
         }).ToList();
     }
 }

@@ -1184,6 +1184,54 @@
         ],
         "type": "object"
       },
+      "DeviceGradeDispute": {
+        "description": "One disputed grade, for the mark in the app's lists.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "grade": {
+            "description": "The Font grade an ascent counts as now, or null while that is still the set grade.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lap": {
+            "description": "The graded number of laps.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "boulderId",
+          "lap",
+          "grade"
+        ],
+        "type": "object"
+      },
+      "DeviceGradeDisputes": {
+        "description": "The answer of `GET …/grade-disputes`.",
+        "properties": {
+          "disputes": {
+            "description": "The disputed grades, ordered by boulder and number of laps.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceGradeDispute"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "disputes"
+        ],
+        "type": "object"
+      },
       "DeviceGradeVoteRequest": {
         "description": "The body of `PUT …/grade-vote`.",
         "properties": {
@@ -9538,6 +9586,46 @@
         ]
       }
     },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/grade-disputes": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDisputes"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The disputed grades of a section's boulders, those that stood there before included, for the same readers as the\nsection's boulders. A wall has its own route.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      }
+    },
     "/api/v1/gyms/{gymId}/sessions": {
       "post": {
         "parameters": [
@@ -15381,6 +15469,37 @@
         "summary": "The wall's panels at a generation: per grid cell the newest promoted panel at or below it.",
         "tags": [
           "DeviceGenerationReads"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/grade-disputes": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDisputes"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The disputed grades of the wall.",
+        "tags": [
+          "DeviceGradeDisputes"
         ]
       }
     },
@@ -24304,6 +24423,9 @@
     },
     {
       "name": "DeviceGenerationReads"
+    },
+    {
+      "name": "DeviceGradeDisputes"
     },
     {
       "name": "DeviceGradeVotes"

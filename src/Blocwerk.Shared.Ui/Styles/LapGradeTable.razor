@@ -7,7 +7,15 @@
         {
             <div @key="laps">
                 <dt>@Blocwerk.Core.Helpers.LapGrades.Count(laps)</dt>
-                <dd class="mini-grade">@(Blocwerk.Core.Helpers.LapGrades.GradeFor(Grade, LapGrades, laps) ?? "?")</dd>
+                @{ var lap = laps; var shown = Blocwerk.Core.Helpers.LapGrades.GradeFor(Grade, LapGrades, lap) ?? "?"; }
+                @if (MarkOf?.Invoke(lap, shown) is { } mark)
+                {
+                    <dd><Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="mark"><span class="mini-grade">@shown</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble></dd>
+                }
+                else
+                {
+                    <dd class="mini-grade">@shown</dd>
+                }
             </div>
         }
     </dl>
@@ -21,4 +29,8 @@
     /// <summary>Gets or sets the grades of two and more laps; null or empty for a boulder that is no circuit.</summary>
     [Parameter]
     public IReadOnlyList<string>? LapGrades { get; set; }
+
+    /// <summary>Gets or sets the mark of a number of laps and its label, or null where none is shown.</summary>
+    [Parameter]
+    public Func<int, string, Blocwerk.Core.Helpers.GradeMark?>? MarkOf { get; set; }
 }

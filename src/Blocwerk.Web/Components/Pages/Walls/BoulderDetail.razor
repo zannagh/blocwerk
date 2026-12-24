@@ -71,7 +71,8 @@ else
                 <h1 title="@_boulder.Name">@_boulder.Name</h1>
                 @if (!string.IsNullOrEmpty(_boulder.Grade))
                 {
-                    <span class="grade-badge">@Blocwerk.Core.Helpers.LapGrades.Label(_boulder.Grade, _boulder.LapGrades)</span>
+                    var gradeLabel = Blocwerk.Core.Helpers.LapGrades.Label(_boulder.Grade, _boulder.LapGrades);
+                    <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="DisputeMarks.On(gradeLabel, _boulder.Id, _boulder.LapGrades)"><span class="grade-badge">@gradeLabel</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
                 }
                 @if (!_isAnonymous)
                 {
@@ -410,11 +411,11 @@ else
             }
         }
 
-        <BoulderRulesSummary Boulder="_boulder" />
+        <BoulderRulesSummary Boulder="_boulder" Marks="DisputeMarks" />
 
         @if (!_isAnonymous && !_boulder.IsDraft)
         {
-            <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" First="_firstVotes" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" />
+            <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" First="_firstVotes" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" OnRead="read => _readVotes = read" />
         }
 
         @if (!ReadOnlyViewer)

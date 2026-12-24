@@ -1,0 +1,25 @@
+@using Blocwerk.Core.Helpers
+@* A grade label with the dashed bubble of a dispute on it. Without a mark only the label, so that whoever sees no votes
+   gets the page as it always was. A screen reader reads the one sentence in place of both. *@
+
+@if (Mark is null)
+{
+    @ChildContent
+}
+else
+{
+    <span class="disputed-grade">
+        <span class="disputed-grade-drawn" aria-hidden="true"><span class="dispute-bubble">@Mark.Bubble</span>@ChildContent</span>
+        <span class="visually-hidden">@Mark.Spoken</span>
+    </span>
+}
+
+@code {
+    /// <summary>Gets or sets the mark, or null.</summary>
+    [Parameter]
+    public GradeMark? Mark { get; set; }
+
+    /// <summary>Gets or sets the grade label.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+}

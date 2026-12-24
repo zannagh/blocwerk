@@ -153,6 +153,7 @@ public sealed class GymSectionNamesTests
         // A new one here needs its answer to whose name it hands out.
         string[] known =
         [
+            "src/Blocwerk.Core/Grades/GradeDisputeReader.cs", // grades, no names
             "src/Blocwerk.Core/Grades/GradeVoteService.cs", // counts, no names
             "src/Blocwerk.Core/Gyms/SectionBoulderService.cs", // who added one, only by name who shares
             "src/Blocwerk.Core/Services/AttemptService.cs", // the reader's own logs

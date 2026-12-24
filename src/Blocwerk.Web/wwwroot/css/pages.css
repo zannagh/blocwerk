@@ -966,6 +966,19 @@ a.wall3d-link {
     font-variant-numeric: tabular-nums;
     box-shadow: 0 2px 6px -3px var(--accent-soft);
 }
+/* A disputed grade: the bubble sits on the label's top corner. It is laid out, not floated, so a wide one takes its own
+   room and covers neither the name nor the card's edge. */
+.disputed-grade { position: relative; display: inline-flex; flex: none; }
+.disputed-grade-drawn { display: inline-flex; flex-direction: column; align-items: flex-end; }
+.dispute-bubble {
+    position: relative; z-index: 1; margin: 0 -0.5rem -0.3rem 0; padding: 1px 6px; white-space: nowrap;
+    font: 700 0.72rem/1.25 var(--font-body); color: var(--accent); background: var(--bg-surface);
+    border: 1.5px dashed var(--accent); border-radius: var(--r-pill);
+}
+/* The lap table's small label has almost no padding: the bubble only meets its edge. */
+.lap-grades .dispute-bubble { margin-bottom: -2px; }
+/* With large text on a narrow phone a long word in the name gives way, so the mark stays on the card. */
+.boulder-card:has(.disputed-grade) .boulder-card-left { min-width: 0; overflow-wrap: anywhere; }
 .historic-badge {
     font-size: 0.65rem; padding: 1px 6px; background: var(--warning-bg); color: var(--warning-text);
     border-radius: 4px; font-weight: 600; margin-left: 6px; vertical-align: middle;

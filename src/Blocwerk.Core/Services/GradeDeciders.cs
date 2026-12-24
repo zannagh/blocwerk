@@ -67,6 +67,20 @@ internal static class GradeDeciders
                     || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == userId)),
             ct);
 
+    /// <summary>As <see cref="BelongsAsync"/> without the read-only guest: who is shown that a grade is disputed.</summary>
+    /// <param name="db">The caller's context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="userId">The person.</param>
+    /// <param name="ct">Cancels the read.</param>
+    /// <returns>True when they are.</returns>
+    public static Task<bool> SeesMarksAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct = default) =>
+        db.Walls.IgnoreQueryFilters().AnyAsync(
+            w => w.Id == wallId && w.Kind == WallKind.Board
+                && (w.OwnerId == userId
+                    || db.WallMembers.IgnoreQueryFilters().Any(m => m.WallId == wallId && m.UserId == userId && m.Role != WallRole.Guest)
+                    || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == userId)),
+            ct);
+
     /// <summary>Whether <paramref name="userId"/> decides on the boulder's grade.</summary>
     /// <param name="db">The caller's context.</param>
     /// <param name="wallId">The boulder's wall.</param>

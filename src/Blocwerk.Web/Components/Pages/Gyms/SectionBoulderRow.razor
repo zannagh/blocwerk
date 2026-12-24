@@ -15,7 +15,8 @@
     }
     @if (Boulder.Grade is { Length: > 0 } grade)
     {
-        <span class="boulder-grade">@GradeScale.Display(grade, PreferFont)</span>
+        var shown = GradeScale.Display(grade, PreferFont);
+        <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="Marks.On(shown, Boulder.Id)"><span class="boulder-grade">@shown</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
     }
 </a>
 
@@ -33,6 +34,10 @@
     /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale, else on the V scale.</summary>
     [Parameter]
     public bool PreferFont { get; set; } = true;
+
+    /// <summary>Gets or sets the disputed grades of the section.</summary>
+    [Parameter]
+    public Blocwerk.Core.Grades.GradeMarks Marks { get; set; } = Blocwerk.Core.Grades.GradeMarks.None;
 
     /// <summary>Gets or sets the reader's best result on it, null when they have not logged it.</summary>
     [Parameter]

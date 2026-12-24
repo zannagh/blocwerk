@@ -16,8 +16,12 @@
         <span class="rule-chip off">Dedicated footholds</span>
     }
 </div>
-<Blocwerk.Shared.Ui.Styles.LapGradeTable Grade="@Boulder.Grade" LapGrades="Boulder.LapGrades" />
+<Blocwerk.Shared.Ui.Styles.LapGradeTable Grade="@Boulder.Grade" LapGrades="Boulder.LapGrades"
+    MarkOf="(lap, shown) => Marks.OnLap(shown, Boulder.Id, lap)" />
 
 @code {
     [Parameter, EditorRequired] public Boulder Boulder { get; set; } = null!;
+
+    /// <summary>The disputed grades the viewer may see.</summary>
+    [Parameter] public Blocwerk.Core.Grades.GradeMarks Marks { get; set; } = Blocwerk.Core.Grades.GradeMarks.None;
 }

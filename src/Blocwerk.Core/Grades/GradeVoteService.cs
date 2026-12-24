@@ -43,9 +43,13 @@ public sealed partial class GradeVoteService(
 
         await using var db = await OpenAsync(user, ct);
         var boulder = await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct);
-        if (boulder is null
-            || !(await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read, ct)
-                || await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct)))
+        if (boulder is null)
+        {
+            return [];
+        }
+
+        var inSection = await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read, ct);
+        if (!inSection && !await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct))
         {
             return [];
         }
@@ -55,7 +59,10 @@ public sealed partial class GradeVoteService(
         var mayVote = boulder.TakenDown is null && (await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
             || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null
             || await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct));
-        return await BlocksAsync(db, boulder, user, mayVote, ct);
+
+        // A read-only guest reads the votes, but is shown no mark and no average.
+        var marked = inSection || await GradeDeciders.SeesMarksAsync(db, boulder.WallId, user.Id, ct);
+        return await BlocksAsync(db, boulder, user, mayVote, marked, ct);
     }
 
     /// <inheritdoc/>
