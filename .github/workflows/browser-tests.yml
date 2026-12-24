@@ -89,6 +89,7 @@ jobs:
         tests/install-hint
         tests/kiosk-
         tests/laps
+        tests/last-page
         tests/ledger-upgrade
         tests/lens-above
         tests/lens-landscape

@@ -69,19 +69,12 @@ window.bwPrefs = (function () {
         return kept.length ? '?' + new URLSearchParams(kept) : '';
     }
 
-    function isReopenable(value) {
-        const at = value.indexOf('?');
-        const path = at < 0 ? value : value.slice(0, at);
-        return REOPENABLE.test(path)
-            && [...new URLSearchParams(at < 0 ? '' : value.slice(at))].every(([key]) => REOPENABLE_QUERY.includes(key.toLowerCase()));
-    }
-
-    // An address an earlier version remembered may be one that must not be: it goes, on whatever page this runs.
-    function clearUnfitLastPage() {
-        const there = (document.cookie || '').split(';').some(c => c.trim().indexOf(LAST_PAGE_KEY + '=') === 0);
-        if (there && !isReopenable(readCookie(LAST_PAGE_KEY) || '')) {
-            document.cookie = LAST_PAGE_KEY + '=;path=/;max-age=0;SameSite=Lax';
-        }
+    // The signed-in account this page was rendered for (its bw-partition label), or null: a visitor, a share or visitor link
+    // and a kiosk tablet leave nothing. The server clears what is not the reader's (LastPageCookieMiddleware.cs).
+    function accountOfPage() {
+        const meta = document.querySelector('meta[name="bw-partition"]');
+        const label = meta ? meta.getAttribute('content') || '' : '';
+        return label.startsWith('u-') ? label : null;
     }
 
     // The viewer's own lists BoulderBrowse.From reads (BoulderMines.FromSlug); any other ?mine= value names no list.
@@ -102,7 +95,10 @@ window.bwPrefs = (function () {
     function recordLastPage() {
         // Defensive: never let a blocked cookie store or an odd location throw and break navigation.
         try {
-            clearUnfitLastPage();
+            const account = accountOfPage();
+            if (!account) {
+                return;
+            }
             const path = location.pathname;
 
             // Collapse a boulder-detail view to its boulder list so returning lands on the list: the list it was
@@ -116,7 +112,8 @@ window.bwPrefs = (function () {
                 ? '/walls/' + detail[1] + '?view=boulders&' + boulderListLevel(new URLSearchParams(location.search))
                 : path + reopenableQuery(location.search);
 
-            writeCookie(LAST_PAGE_KEY, value);
+            // With the account, so that nobody else signing in here is ever sent to it (LastPageRedirect.cs).
+            writeCookie(LAST_PAGE_KEY, account + ':' + value);
         } catch (e) {
             /* storage blocked or unavailable — silently skip. */
         }

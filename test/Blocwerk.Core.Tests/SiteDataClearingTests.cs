@@ -90,6 +90,7 @@ public class SiteDataClearingTests
     /// <summary>
     /// An account logout sets the sticky <c>signed-out</c> marker (PR 3.5): if the page's own wipe never lands, the next
     /// anonymous page still says why, and the device wipes the partition instead of locking it for this account's return.
+    /// The page it opened last goes too.
     /// </summary>
     [Fact]
     public async Task AnAccountLogout_SetsTheSignedOutMarker()
@@ -99,6 +100,7 @@ public class SiteDataClearingTests
         await controller.Logout();
 
         Assert.Contains($"{SignOutReason.MarkerCookie}=signed-out", http.Response.Headers.SetCookie.ToString());
+        Assert.Contains("blocwerk-last-page=;", http.Response.Headers.SetCookie.ToString());
         Assert.Equal(Blocwerk.Contracts.Assets.SignOutReasons.SignedOut, SignOutReason.Of(http));
     }
 
