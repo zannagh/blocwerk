@@ -18,6 +18,8 @@ internal static class GuestRoutesWithoutAWall
     private const string GradeLog = "The caller's own climbs and sessions logged by grade in no gym, and a session added afterwards: on no wall, so no wall's guest rule applies.";
     private const string Gym = "A gym and its maintainers; no wall data. On the gym's walls a guest's own member row still meets the data guard.";
 
+    private const string Section = "A gym's section, which has no members and so no guest: the gym's own roles and climber rule decide.";
+
     private const string WallTraining = "The caller's own training photo, no wall; needs the instance switch (TrainingGate).";
 
     public static readonly IReadOnlyDictionary<string, string> Reasons = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -85,6 +87,17 @@ internal static class GuestRoutesWithoutAWall
         ["PUT api/v1/gyms/{gymId:guid}"] = Gym,
         ["PUT api/v1/gyms/{gymId:guid}/members/{userId:guid}"] = Gym,
         ["DELETE api/v1/gyms/{gymId:guid}/members/{userId:guid}"] = Gym,
+        ["POST api/v1/gyms/{gymId:guid}/sections"] = Section,
+        ["PUT api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}"] = Section,
+        ["POST api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/close"] = Section,
+        ["POST api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/open"] = Section,
+        ["POST api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/reset"] = Section,
+        ["POST api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/undo-reset"] = Section,
+        ["POST api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/boulders"] = Section,
+        ["PUT api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}"] = Section,
+        ["POST api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/archive"] = Section,
+        ["POST api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/bring-back"] = Section,
+        ["POST api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/bring-back-all"] = Section,
         ["POST api/v1/gyms/{gymId:guid}/ascents"] = GymLog,
         ["DELETE api/v1/gyms/{gymId:guid}/ascents/{ascentId:guid}"] = GymLog,
         ["POST api/v1/gyms/{gymId:guid}/sessions"] = GymLog,

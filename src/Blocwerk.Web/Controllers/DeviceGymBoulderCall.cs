@@ -18,15 +18,17 @@ internal static class DeviceGymBoulderCall
     /// <param name="boulderId">The boulder of the route.</param>
     /// <param name="action">The call itself, with the boulder as the caller sees it.</param>
     /// <param name="ct">Cancels the call.</param>
+    /// <param name="refusal">The message of a 403.</param>
     public static Task<IActionResult> RunAsync(
         ISectionBoulderService boulders,
         Guid gymId,
         Guid boulderId,
         Func<SectionBoulderDetail, Task<IActionResult>> action,
-        CancellationToken ct) =>
+        CancellationToken ct,
+        string refusal = GymAnswers.AccountRefused) =>
         GymAnswers.RunAsync(
             async () => await boulders.GetAsync(boulderId, ct) is { } found && found.GymId == gymId
                 ? await action(found)
                 : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, NotFoundMessage),
-            GymAnswers.AccountRefused);
+            refusal);
 }

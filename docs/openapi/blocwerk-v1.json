@@ -2820,6 +2820,71 @@
         ],
         "type": "object"
       },
+      "DeviceSectionBoulder": {
+        "description": "A boulder in a gym's section as the companion app lists it. It names nobody.",
+        "properties": {
+          "grade": {
+            "description": "Its grade as a Font label, or null; the app shows it in the scale of the profile.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdColor": {
+            "description": "The key of its hold colour (IReadOnlyList&lt;string&gt; SectionColors.Keys), or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isTakenDown": {
+            "description": "Whether it was taken down: only the gym's people and whoever added it are answered it.",
+            "type": "boolean"
+          },
+          "myBest": {
+            "description": "The caller's best result on it, Attempt, Send or Flash; null when they have not logged it.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Its name, or its colour's.",
+            "type": "string"
+          },
+          "rule": {
+            "description": "Its own rule, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "setOn": {
+            "description": "The day it was set, or null.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "grade",
+          "holdColor",
+          "setOn",
+          "rule",
+          "isTakenDown",
+          "myBest"
+        ],
+        "type": "object"
+      },
       "DeviceSectionBoulderPage": {
         "description": "One boulder of a gym's section as the companion app reads it: what the web's page shows the same reader.",
         "properties": {
@@ -2833,6 +2898,15 @@
           "addedByMe": {
             "description": "Whether the caller added it.",
             "type": "boolean"
+          },
+          "goneBySamePerson": {
+            "description": "For the people who run the gym, when somebody who doesn't marked it as gone: how many are gone because of that person, this\none included. Else 0.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
           },
           "grade": {
             "description": "Its grade as a Font label, or null; the app shows it in the scale of the profile.",
@@ -2880,6 +2954,22 @@
               "$ref": "#/components/schemas/DeviceSectionLog"
             },
             "type": "array"
+          },
+          "mayArchive": {
+            "description": "Whether the caller may mark it as gone.",
+            "type": "boolean"
+          },
+          "mayBringBack": {
+            "description": "Whether the caller may bring it back from the archive.",
+            "type": "boolean"
+          },
+          "mayEdit": {
+            "description": "Whether the caller may change it.",
+            "type": "boolean"
+          },
+          "mayGrade": {
+            "description": "Whether the caller's changes may set its grade: the people who run the gym.",
+            "type": "boolean"
           },
           "mayModerate": {
             "description": "Whether the caller may delete anybody's comments and videos there.",
@@ -2946,7 +3036,70 @@
           "mayModerate",
           "shownAs",
           "rating",
-          "logs"
+          "logs",
+          "mayEdit",
+          "mayGrade",
+          "mayArchive",
+          "mayBringBack",
+          "goneBySamePerson"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionBoulderRequest": {
+        "description": "What the companion app sends about a boulder in a section: to add one, or what it is from now on.",
+        "properties": {
+          "clientRequestId": {
+            "description": "The app's replay key for an add; a change takes none.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grade": {
+            "description": "A Font or V grade; left out of a change, the grade stays.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdColor": {
+            "description": "One of IReadOnlyList&lt;string&gt; SectionColors.Keys.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "A name, or null: it is then called by its colour.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rule": {
+            "description": "A rule of its own, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "setOn": {
+            "description": "The day it was set, or null.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "clientRequestId",
+          "grade",
+          "holdColor",
+          "name",
+          "setOn",
+          "rule"
         ],
         "type": "object"
       },
@@ -3017,6 +3170,41 @@
         ],
         "type": "object"
       },
+      "DeviceSectionName": {
+        "description": "A section of a gym by id and name: a closed one, or the one just added.",
+        "properties": {
+          "id": {
+            "description": "The section.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionNameRequest": {
+        "description": "The name of a section the companion app adds or renames.",
+        "properties": {
+          "name": {
+            "description": "The name.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "DeviceSectionRating": {
         "description": "The stars of a boulder in a gym's section.",
         "properties": {
@@ -3054,6 +3242,23 @@
           "average",
           "count",
           "mine"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionUndoResetRequest": {
+        "description": "Which reset of a section the companion app undoes.",
+        "properties": {
+          "at": {
+            "description": "When it was, exactly as the section's `lastReset.at` answered it.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "at"
         ],
         "type": "object"
       },
@@ -6842,6 +7047,34 @@
         ],
         "type": "object"
       },
+      "SectionBringBack": {
+        "description": "What came of bringing several boulders back at once.",
+        "properties": {
+          "broughtBack": {
+            "description": "How many stand there again.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "left": {
+            "description": "How many stay in the archive, because their section is full.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "broughtBack",
+          "left"
+        ],
+        "type": "object"
+      },
       "SessionProjectRequest": {
         "description": "Body of `PUT /api/v1/me/sessions/{id}/project`.",
         "properties": {
@@ -8991,6 +9224,120 @@
         "tags": [
           "DeviceGymBoulders"
         ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionBoulder"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Changes the boulder. A name, day or rule left out is cleared; a grade left out stays.",
+        "tags": [
+          "DeviceGymBoulderWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/archive": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Marks the boulder as gone.",
+        "tags": [
+          "DeviceGymBoulderWrites"
+        ]
       }
     },
     "/api/v1/gyms/{gymId}/boulders/{boulderId}/beta-videos": {
@@ -9128,6 +9475,82 @@
         "summary": "Deletes a clip: the caller's own, or any for who moderates there.",
         "tags": [
           "DeviceGymBetaVideos"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/bring-back": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Brings the boulder back from the archive.",
+        "tags": [
+          "DeviceGymBoulderWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/bring-back-all": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionBringBack"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Brings back all that is gone because of whoever marked this one as gone.",
+        "tags": [
+          "DeviceGymBoulderWrites"
         ]
       }
     },
@@ -9540,6 +9963,185 @@
         "tags": [
           "DeviceGymSections"
         ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionName"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Adds a section.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/closed": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceSectionName"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The gym's closed sections, by name, for the people who run it; anybody else is refused.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Renames the section.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
       }
     },
     "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders": {
@@ -9584,6 +10186,177 @@
         "tags": [
           "DeviceGymSections"
         ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionBoulder"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Adds a boulder, or answers the one an earlier send of the same add made.",
+        "tags": [
+          "DeviceGymBoulderAdd"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders/similar": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grade",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "holdColor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceSectionBoulder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Boulders there now that could be the one about to be added: the same colour, at most one grade away.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/close": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Closes the section: still read, and nothing new is added.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
       }
     },
     "/api/v1/gyms/{gymId}/sections/{sectionId}/grade-disputes": {
@@ -9623,6 +10396,158 @@
         "summary": "The disputed grades of a section's boulders, those that stood there before included, for the same readers as the\nsection's boulders. A wall has its own route.",
         "tags": [
           "DeviceGymSections"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/open": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Opens a closed section again.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/reset": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The section was set anew: archives every boulder there.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/undo-reset": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionUndoResetRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionUndoResetRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionUndoResetRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionBringBack"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Undoes a reset that was a mistake.",
+        "tags": [
+          "DeviceGymSectionWrites"
         ]
       }
     },
@@ -24437,7 +25362,16 @@
       "name": "DeviceGymBetaVideos"
     },
     {
+      "name": "DeviceGymBoulderAdd"
+    },
+    {
+      "name": "DeviceGymSections"
+    },
+    {
       "name": "DeviceGymBoulders"
+    },
+    {
+      "name": "DeviceGymBoulderWrites"
     },
     {
       "name": "DeviceGymGradeVotes"
@@ -24446,7 +25380,7 @@
       "name": "DeviceGyms"
     },
     {
-      "name": "DeviceGymSections"
+      "name": "DeviceGymSectionWrites"
     },
     {
       "name": "DeviceHoldLinks"

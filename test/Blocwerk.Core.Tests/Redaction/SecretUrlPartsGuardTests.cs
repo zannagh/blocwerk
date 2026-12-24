@@ -58,6 +58,9 @@ public sealed partial class SecretUrlPartsGuardTests
         // A past session's gym, whose id is its page's address too, and the grade that was tapped there.
         "gym", "grade",
 
+        // The colour entered when looking for a boulder of a section that is there already.
+        "holdColor",
+
         // Lists, files and their labels.
         "after", "caption", "capturedAt", "folder", "label", "lod", "name", "page", "range", "status", "town",
     ];

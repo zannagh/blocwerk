@@ -80,9 +80,11 @@ internal static partial class ApiDocsData
             null,
             "{\n  \"id\": \"<guid>\", \"name\": \"Cave\", \"isClosed\": false, \"hasArchive\": true,\n  \"boulders\": [\n"
             + "    { \"id\": \"<guid>\", \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\",\n"
-            + "      \"rule\": null, \"isTakenDown\": false, \"myBest\": \"Send\" }\n  ]\n}",
+            + "      \"rule\": null, \"isTakenDown\": false, \"myBest\": \"Send\" }\n  ],\n"
+            + "  \"mayAdd\": true, \"mayManage\": true, \"lastReset\": { \"at\": \"2026-12-20T18:05:00.123456+00:00\", \"boulders\": 12 }\n}",
             GymNotes + " grade, holdColor, setOn and rule can be null. myBest is your own best result, Attempt, Send or Flash, or null; nobody else is named. "
-            + "holdColor is a colour of the holds, or several. A closed section is not in the list but still answers here. 404 for a section of another gym."),
+            + "holdColor is a colour of the holds, or several. A closed section is not in the list but still answers here. 404 for a section of another gym. "
+            + "mayAdd, mayManage and lastReset say what to offer; a server without them has none of the write routes."),
         new("GET", "/api/v1/gyms/{gymId}/sections/{sectionId}/grade-disputes", "Which grades of the section's boulders are disputed, for a mark in lists.",
             [GymParam, new("sectionId", "path", "A section of the gym.")],
             null,
@@ -94,7 +96,8 @@ internal static partial class ApiDocsData
             + "  \"isSectionClosed\": false, \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\", \"rule\": null,\n"
             + "  \"isArchived\": false, \"isTakenDown\": false, \"addedBy\": null, \"addedByMe\": false, \"mayTakePart\": true, \"mayModerate\": false,\n"
             + "  \"shownAs\": \"MadeUp\", \"rating\": { \"average\": 3.5, \"count\": 2, \"mine\": 4 },\n"
-            + "  \"logs\": [ { \"id\": \"<guid>\", \"type\": \"Send\", \"timestamp\": \"2026-12-20T18:05:00+00:00\", \"timeIsWallClock\": false, \"laps\": null } ]\n}",
+            + "  \"logs\": [ { \"id\": \"<guid>\", \"type\": \"Send\", \"timestamp\": \"2026-12-20T18:05:00+00:00\", \"timeIsWallClock\": false, \"laps\": null } ],\n"
+            + "  \"mayEdit\": false, \"mayGrade\": false, \"mayArchive\": true, \"mayBringBack\": false, \"goneBySamePerson\": 0\n}",
             GymNotes + " logs are your own only. Log, rate, comment and report on the routes a wall's boulder uses. A taken down boulder is "
             + "answered to the gym's people and to whoever added it."),
         new("GET", "/api/v1/gyms/{gymId}/boulders/{boulderId}/comments", "The boulder's comments, newest first.",

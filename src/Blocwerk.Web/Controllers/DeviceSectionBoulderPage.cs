@@ -27,10 +27,19 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="ShownAs">How others see the caller there: <c>MadeUp</c>, <c>Named</c> or <c>LeftOut</c>.</param>
 /// <param name="Rating">The stars.</param>
 /// <param name="Logs">The caller's own logs, newest first. Nobody else's are in any answer.</param>
+/// <param name="MayEdit">Whether the caller may change it.</param>
+/// <param name="MayGrade">Whether the caller's changes may set its grade: the people who run the gym.</param>
+/// <param name="MayArchive">Whether the caller may mark it as gone.</param>
+/// <param name="MayBringBack">Whether the caller may bring it back from the archive.</param>
+/// <param name="GoneBySamePerson">
+/// For the people who run the gym, when somebody who doesn't marked it as gone: how many are gone because of that person, this
+/// one included. Else 0.
+/// </param>
 public sealed record DeviceSectionBoulderPage(
     Guid Id, Guid GymId, string GymName, Guid SectionId, string SectionName, bool IsSectionClosed, string Name, string? Grade,
     string? HoldColor, DateOnly? SetOn, string? Rule, bool IsArchived, bool IsTakenDown, string? AddedBy, bool AddedByMe,
-    bool MayTakePart, bool MayModerate, string ShownAs, DeviceSectionRating Rating, IReadOnlyList<DeviceSectionLog> Logs)
+    bool MayTakePart, bool MayModerate, string ShownAs, DeviceSectionRating Rating, IReadOnlyList<DeviceSectionLog> Logs,
+    bool MayEdit, bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson)
 {
     /// <summary>The app's shape of <paramref name="detail"/>.</summary>
     public static DeviceSectionBoulderPage From(
@@ -38,5 +47,6 @@ public sealed record DeviceSectionBoulderPage(
         detail.Boulder.Id, detail.GymId, gymName, detail.SectionId, detail.SectionName, detail.SectionIsArchived, detail.Boulder.Name,
         detail.Boulder.Grade, detail.Boulder.HoldColor, detail.Boulder.SetOn, detail.Boulder.Rule, detail.Boulder.IsArchived,
         detail.Boulder.IsTakenDown, detail.AddedBy, detail.AddedByReader, detail.MayTakePart, detail.MayModerate,
-        detail.ReaderNaming.ToString(), new DeviceSectionRating(rating.Average, rating.Count, rating.MyRating), logs);
+        detail.ReaderNaming.ToString(), new DeviceSectionRating(rating.Average, rating.Count, rating.MyRating), logs,
+        detail.MayEdit, detail.MayGrade, detail.MayArchive, detail.MayBringBack, detail.GoneBySamePerson);
 }
