@@ -129,6 +129,8 @@ public interface IWallPanelService
     /// wall generation, flagged for review, in the panel image's normalized coordinate space,
     /// and returns its id. Gated by <see cref="WallAdminGuard"/>. <paramref name="pull"/> is the pull direction the editor
     /// set on the new hold before saving it, <paramref name="productId"/> its shared product, <paramref name="squeeze"/> its squeeze axis.
+    /// <paramref name="shapeControlPoints"/> are a smooth outline's control points, stored as <see cref="IWallService.UpdateHoldAsync"/>
+    /// stores them: the outline is then the curve through them, and without <paramref name="shapePoints"/> they are ignored.
     /// </summary>
     Task<Guid> AddPanelHoldAsync(
         Guid wallId,
@@ -143,7 +145,10 @@ public interface IWallPanelService
         HoldHandType? handType = null,
         ShapePoint? pull = null,
         Guid? productId = null,
-        ShapePoint? squeeze = null);
+        ShapePoint? squeeze = null,
+        List<ShapePoint>? shapeControlPoints = null,
+        string? name = null,
+        bool isOnKickboard = false);
 
     /// <summary>
     /// Adds a user-placed hold to the in-flight big-update staged set, in the panel image's

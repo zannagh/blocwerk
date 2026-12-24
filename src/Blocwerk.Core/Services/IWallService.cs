@@ -147,8 +147,10 @@ public interface IWallService
     /// and the hold keeps its historical shape: no panel, wall-level generation. <paramref name="pull"/> is the pull
     /// direction the editor set on the new hold before saving it (<see cref="Hold.GetPull"/>), <paramref name="productId"/> its
     /// shared product, <paramref name="squeeze"/> its squeeze axis (a merged product's id is taken as the product it became).
+    /// <paramref name="shapeControlPoints"/> are a smooth outline's control points, stored as <see cref="UpdateHoldAsync"/>
+    /// stores them: the outline is then the curve through them, and without <paramref name="shapePoints"/> they are ignored.
     /// </summary>
-    Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null);
+    Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null, List<ShapePoint>? shapeControlPoints = null, string? name = null, bool isOnKickboard = false);
 
     /// <summary>
     /// Writes one hold. <paramref name="edit"/> carries the geometry (always written) plus a
