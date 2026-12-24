@@ -19,8 +19,9 @@ namespace Blocwerk.Web.Controllers;
 /// closed.
 /// </summary>
 /// <remarks>
-/// A linked device key only, never cached. While the instance switch for public walls is off both routes answer a bare
-/// 404 (except the owner's <c>isPublic: false</c>, which only takes access away), as does a wall the caller is not a member of; a member who is not the owner reads the setting as not available
+/// A linked device key only, never cached. While the instance switch for public walls is off every route answers a bare
+/// 404 (except to the owner of a wall still marked public, who reads the setting, and for what only takes access away), as
+/// does a wall the caller is not a member of; a member who is not the owner reads the setting as not available
 /// and gets 403 on a change. Refusals are <c>{ message }</c>. The write sets an absolute value, so a retry is harmless.
 /// </remarks>
 [ApiController]
@@ -35,17 +36,18 @@ public sealed class DevicePublicWallController(
     IPublicWallService publicWall,
     PublicWallsSwitch publicWalls) : ControllerBase
 {
-    /// <summary>Whether the caller may change the setting (the owner only) and whether the wall is public.</summary>
+    /// <summary>Whether the caller may change the setting (the owner only), whether the wall is public, and what visitors see of the leaderboard.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
     public async Task<IActionResult> Get(Guid wallId, CancellationToken ct)
     {
-        if (!publicWalls.Enabled || await CallerAsync(wallId, ct) is not { IsMember: true })
+        if (await CallerAsync(wallId, ct) is not { IsMember: true })
         {
             return NotFound();
         }
 
-        return Ok(Answer(await publicWall.StateAsync(wallId, ct)));
+        var state = await publicWall.StateAsync(wallId, ct);
+        return publicWalls.Enabled || state.Available ? Ok(Answer(state)) : NotFound();
     }
 
     /// <summary>Makes the wall public (every checklist point must be true) or private again; the owner only.</summary>
@@ -64,6 +66,30 @@ public sealed class DevicePublicWallController(
             return BadRequest(new ApiErrorResponse("isPublic must be true or false."));
         }
 
+        var confirmed = new PublicWallChecklist(request.VisitorsSeeTheWall == true, request.PhotosLookedOver == true, request.SettersAgreed == true);
+        return await ChangeAsync(
+            wallId,
+            () => isPublic ? publicWall.MakePublicAsync(wallId, confirmed, ct) : publicWall.MakePrivateAsync(wallId, ct),
+            ct);
+    }
+
+    /// <summary>Shows the public wall's leaderboard to visitors, or hides it from them; the owner only.</summary>
+    [HttpPut("leaderboard")]
+    [DeviceKeyWriteRateLimit]
+    public async Task<IActionResult> PutLeaderboard(Guid wallId, [FromBody] ShowLeaderboardRequest request, CancellationToken ct)
+    {
+        if (!publicWalls.Enabled && request.Shown != false)
+        {
+            return NotFound();
+        }
+
+        return request.Shown is { } shown
+            ? await ChangeAsync(wallId, () => publicWall.ShowLeaderboardAsync(wallId, shown, ct), ct)
+            : BadRequest(new ApiErrorResponse("shown must be true or false."));
+    }
+
+    private async Task<IActionResult> ChangeAsync(Guid wallId, Func<Task<bool>> change, CancellationToken ct)
+    {
         if (DeviceWallRefusal.UnlessOwner(await CallerAsync(wallId, ct)) is { } refused)
         {
             return refused;
@@ -71,18 +97,7 @@ public sealed class DevicePublicWallController(
 
         try
         {
-            if (isPublic)
-            {
-                await publicWall.MakePublicAsync(
-                    wallId,
-                    new PublicWallChecklist(request.VisitorsSeeTheWall == true, request.PhotosLookedOver == true, request.SettersAgreed == true),
-                    ct);
-            }
-            else
-            {
-                await publicWall.MakePrivateAsync(wallId, ct);
-            }
-
+            await change();
             return Ok(Answer(await publicWall.StateAsync(wallId, ct)));
         }
         catch (UnauthorizedAccessException)
@@ -95,7 +110,8 @@ public sealed class DevicePublicWallController(
         }
     }
 
-    private static PublicWallResponse Answer(PublicWallState state) => new(state.Available, state.IsPublicNow);
+    private PublicWallResponse Answer(PublicWallState state) =>
+        new(state.Available, state.IsPublicNow, publicWalls.Enabled, state.LeaderboardShown);
 
     private async Task<WallCaller?> CallerAsync(Guid wallId, CancellationToken ct)
     {

@@ -152,20 +152,4 @@ public sealed class WallAccessRequestUnblockTests
         Assert.Single(queue.Blocked);
         Assert.Equal(reported, await PendingIdAsync(h, sam.Id));
     }
-
-    private static async Task<WallTestHarness> WallAsync()
-    {
-        var h = new WallTestHarness();
-        await h.SeedWallAsync(holdCount: 0);
-        await PublicReadKit.FlagAsync(h, h.WallId, true);
-        return h;
-    }
-
-    private static async Task<User> BlockedAsync(WallTestHarness h, string name, bool sharesInfo = false, MovableClock? clock = null)
-    {
-        var user = await StrangerAsync(h, name, sharesInfo);
-        await ServiceAs(h, user, clock).RequestAsync(h.WallId, null, "Typed");
-        await ServiceAs(h, h.Owner, clock).DecideAsync(h.WallId, await PendingIdAsync(h, user.Id), AccessRequestAction.DeclineAndBlock);
-        return user;
-    }
 }

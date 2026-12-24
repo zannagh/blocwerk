@@ -6595,6 +6595,19 @@
         },
         "type": "object"
       },
+      "ShowLeaderboardRequest": {
+        "description": "The body of `PUT /api/v1/walls/{wallId}/public/leaderboard`.",
+        "properties": {
+          "shown": {
+            "description": "Whether visitors of the public wall see its leaderboard.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "SplatQuality": {
         "default": 1,
         "description": "How sharp a photo-real view (Gaussian splat) the splat worker trains: its quality profile\n(`docker/splat-worker/splatworker/profiles.py`). Higher profiles train on larger images for\nmore steps and grow more splats; the worker steps down a profile when its memory cannot fit one.\nStored as its integer value; never renumber.",
@@ -12630,6 +12643,33 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/access-requests/blocked": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The accounts that may not ask this wall again, last blocked first; the wall's admins only.",
+        "tags": [
+          "DeviceAccessRequests"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/access-requests/pending": {
       "get": {
         "parameters": [
@@ -12728,6 +12768,42 @@
           }
         },
         "summary": "Decides a pending request; the wall's admins only.",
+        "tags": [
+          "DeviceAccessRequests"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/access-requests/{requestId}/unblock": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Takes a block back, so the account may ask again; one that is not blocked (any more) is no error. The wall's admins only.",
         "tags": [
           "DeviceAccessRequests"
         ]
@@ -16709,7 +16785,7 @@
             "description": "OK"
           }
         },
-        "summary": "Whether the caller may change the setting (the owner only) and whether the wall is public.",
+        "summary": "Whether the caller may change the setting (the owner only), whether the wall is public, and what visitors see of the leaderboard.",
         "tags": [
           "DevicePublicWall"
         ]
@@ -16755,6 +16831,53 @@
           }
         },
         "summary": "Makes the wall public (every checklist point must be true) or private again; the owner only.",
+        "tags": [
+          "DevicePublicWall"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/public/leaderboard": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowLeaderboardRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowLeaderboardRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowLeaderboardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Shows the public wall's leaderboard to visitors, or hides it from them; the owner only.",
         "tags": [
           "DevicePublicWall"
         ]
