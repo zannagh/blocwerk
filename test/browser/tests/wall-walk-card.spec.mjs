@@ -1,9 +1,10 @@
-// The card of the walk through the changes, on phones, on Wes's Large wall: it stays in sight above the toolbar, and the
-// hold a step brought in is not under it. Asked by the places on the screen and by script clicks, because Playwright
+// The card of the walk through the changes, on phones, on Wes's Large wall: it stays in sight above the options, and the
+// hold a step brought in is neither under it nor under the chips. Asked by the places on the screen and by script clicks, because Playwright
 // scrolls a button into view before it clicks it (and the whole page sideways with it, in Chromium), which no person does.
 // BW_PICTURES names a folder that gets the pictures, light and dark.
 import path from 'node:path';
-import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, leaveEditors, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { openPhoneEditor, showChanges } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -11,14 +12,8 @@ const SIZES = [{ width: 414, height: 715 }, { width: 412, height: 915 }, { width
 const TOTAL = 20;
 
 const openWalk = async (page, world, size) => {
-    await page.setViewportSize(size);
-    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
-    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
-    await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
-    await page.getByTitle('Layers and highlights').click();
-    await page.getByRole('radio', { name: 'Changes' }).check();
-    await page.getByTitle('Layers and highlights').click();
+    await openPhoneEditor(page, world, size);
+    await showChanges(page);
     await page.locator('.wall-chip[data-only="moved"]').evaluate(chip => chip.click());
     await expect(page.locator('.wall-walk b')).toHaveText(`${TOTAL} holds moved`);
 };
@@ -45,11 +40,19 @@ const wrong = (page, picked) => page.evaluate(wanted => {
     if (wanted) {
         const hold = document.querySelector('.editing svg.hold-overlay > [data-hold][stroke="#ffffff"]');
         const h = hold?.getBoundingClientRect(), v = document.querySelector('.editing .photo-viewport').getBoundingClientRect();
-        const page = document.querySelector('.wall-page:has(.wall-walk)').getBoundingClientRect();
+        const chips = document.querySelector('.wall-chips').getBoundingClientRect();
         if (!h) {
             found.push('no hold is picked');
-        } else if (h.top < Math.max(v.top, page.top) || h.bottom > Math.min(v.bottom, tools.top) || (h.bottom > c.top && h.top < c.bottom)) {
-            found.push(`the hold is not in sight: ${h.top} to ${h.bottom}, page from ${page.top}, card ${c.top} to ${c.bottom}, toolbar from ${tools.top}`);
+        } else if (h.top < chips.bottom || h.bottom > c.top || h.left < v.left - 1 || h.right > v.right + 1) {
+            found.push(`the hold is not in sight: ${h.top} to ${h.bottom}, chips to ${chips.bottom}, card from ${c.top}`);
+        } else {
+            // In the middle of what is seen of the photo, or as near as the photo's own edge lets it.
+            const wall = document.querySelector('.editing img.wall-photo').getBoundingClientRect(), gap = 8;
+            const off = (h.top + h.bottom - chips.bottom - c.top) / 2;
+            const atEdge = off < 0 ? Math.abs(wall.top - chips.bottom - gap) < 2 : Math.abs(wall.bottom - c.top + gap) < 2;
+            if (wall.top > chips.bottom + gap + 2 || wall.bottom < c.top - gap - 2 || (Math.abs(off) > 2 && !atEdge)) {
+                found.push(`the hold is ${off} off the middle, the photo from ${wall.top} to ${wall.bottom}, chips to ${chips.bottom}, card from ${c.top}`);
+            }
         }
     }
 
@@ -101,14 +104,42 @@ for (const size of SIZES) {
     });
 }
 
+test('options that are lower for less than a frame do not leave the card under them', async ({ page, world }) => {
+    await openWalk(page, world, SIZES[1]);
+    await step(page, 'Next hold', 1, 1);
+    await expectInSight(page, true, 'after the first step');
+    // What two updates from the server within one frame do: no ResizeObserver hears of it, but a script that measures does.
+    await page.getByTitle('Next hold').evaluate(button => {
+        const tools = document.querySelector('.bw-toolbar');
+        tools.style.cssText = 'height: 30px; min-height: 0; overflow: hidden;';
+        button.click();
+        tools.style.cssText = '';
+    });
+    await expect(page.locator('.wall-walk b')).toHaveText(`2 of ${TOTAL}`);
+    await expectInSight(page, true, 'after the second step');
+});
+
+test('opened sideways and turned upright, the card is in sight too', async ({ page, world }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
+    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
+    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.editing .editor-shell')).toBeVisible({ timeout: 1500 }));
+    await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await showChanges(page);
+    await page.locator('.wall-chip[data-only="moved"]').evaluate(chip => chip.click());
+    await step(page, 'Next hold', 1, 1);
+    await expectInSight(page, true, 'after the turn');
+});
+
 test('a photo moved by hand stays where it was put', async ({ page, world }) => {
     await openWalk(page, world, SIZES[0]);
     await step(page, 'Next hold', 9, 9);
     await expectInSight(page, true, 'after the step');
-    const scroller = page.locator('.wall-page:has(.wall-walk)');
-    await page.locator('.editing .photo-viewport').dispatchEvent('pointerdown', { pointerId: 5, pointerType: 'touch', isPrimary: true });
+    const scroller = page.locator('.editing .photo-viewport');
+    await scroller.dispatchEvent('pointerdown', { pointerId: 5, pointerType: 'touch', isPrimary: true });
     const put = await scroller.evaluate(e => { e.scrollTop = 0; return e.scrollTop; });
-    await page.getByTitle('Pipette').first().evaluate(button => button.click());        // another height of the toolbar
+    await page.getByTitle('Pipette').first().evaluate(button => button.click());        // another height of the options
     await page.waitForTimeout(700);
     expect(await scroller.evaluate(e => e.scrollTop)).toBe(put);
     await expectInSight(page, false, 'the card all the same');

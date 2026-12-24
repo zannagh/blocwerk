@@ -34,7 +34,7 @@ public partial class WallPhotoEditor
         Id = "layers", Kind = ToolbarItemKind.Toggle, Label = "Layers and highlights", Icon = IconLayers,
         Visible = () => HasNewFace, IsOn = () => layersOpen,
         Badge = () => ChangeReview && Holds.Count(h => KindOf(h) is not null) is > 0 and var n ? BrowserSize.N(n) : null,
-        OnInvoke = EventCallback.Factory.Create(this, () => layersOpen = !layersOpen),
+        OnInvoke = EventCallback.Factory.Create(this, ToggleLayers),
     };
 
     /// <summary>

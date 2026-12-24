@@ -116,11 +116,12 @@ public partial class WallPhotoEditor
             // photo aspect as --fit-aspect only (no inline aspect-ratio) so the box keeps its
             // flex-driven height until the .bw-fullscreen CSS opts in — exactly as before. Gated so
             // the one-time framing scroll is never re-applied on top of the user panning.
-            var fitKey = EffectivePhotoUrl + "|" + (_frame == null ? string.Empty : string.Join(",", _frame));
+            var fitKey = EffectivePhotoUrl + "|" + (_frame == null ? string.Empty : string.Join(",", _frame)) + (HasPhoneFace ? "|phone" : string.Empty);
             if (_fitKey != fitKey)
             {
                 _fitKey = fitKey;
                 await JS.InvokeVoidAsync("bwViewport.fitBox", _viewportRef, _frame != null, _frame);
+                await FillScreenAsync();
             }
 
             await FocusInitialShapeHoldAsync();

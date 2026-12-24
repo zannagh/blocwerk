@@ -1,0 +1,68 @@
+@using Blocwerk.Web.Components.Shared.Toolbar
+@* The five tools at the lower edge of the screen, on a phone. Each shows the tool of its group in use, or used last, and the
+   group's name until then; a tap on the active one opens its relatives. *@
+<nav class="wall-tools" aria-label="Tools">
+    @foreach (var (name, ids) in WallEditorGroups.Bar)
+    {
+        var items = ids.Select(Find).OfType<ToolbarItem>().ToList();
+        if (items.Count == 0)
+        {
+            continue;
+        }
+
+        var active = items.FirstOrDefault(i => i.Tool == Tool);
+        var used = active ?? items.FirstOrDefault(i => lastUsed.Contains(i.Id));
+        var shown = used ?? items[0];
+        <button type="button" class="wall-tool" @key="name" data-group="@name" aria-pressed="@(active is null ? "false" : "true")"
+                aria-expanded="@(items.Count < 2 ? null : OpenGroup == name ? "true" : "false")" title="@Hint(shown, items.Count, active)"
+                @onclick="() => PressAsync(name, shown, items.Count, active is not null)">
+            <span class="wall-tool-sign" aria-hidden="true">@shown.Icon</span>
+            <span>@(used is null ? name : WallEditorGroups.ShortName(used))</span>
+            @if (items.Count > 1)
+            {
+                <i aria-hidden="true"></i>
+            }
+        </button>
+    }
+</nav>
+
+@code {
+    private readonly HashSet<string> lastUsed = [];
+
+    /// <summary>The editor's controls.</summary>
+    [Parameter, EditorRequired] public ToolbarSpec Spec { get; set; } = default!;
+
+    /// <summary>The tool in use.</summary>
+    [Parameter] public HoldTouchupTool Tool { get; set; }
+
+    /// <summary>The group whose relatives are open, if any.</summary>
+    [Parameter] public string? OpenGroup { get; set; }
+
+    /// <summary>Another tool was picked.</summary>
+    [Parameter] public EventCallback<HoldTouchupTool> OnPick { get; set; }
+
+    /// <summary>The relatives of this group were asked for, or closed again.</summary>
+    [Parameter] public EventCallback<string> OnGroup { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Whichever way a tool was picked, by a key too: its group shows it from now on.
+        foreach (var (_, ids) in WallEditorGroups.Bar)
+        {
+            if (ids.Select(Find).FirstOrDefault(i => i?.Tool == Tool) is { } used)
+            {
+                lastUsed.ExceptWith(ids);
+                lastUsed.Add(used.Id);
+            }
+        }
+    }
+
+    private static string Hint(ToolbarItem item, int count, ToolbarItem? active) =>
+        count > 1 && active is not null ? $"{item.Label}. Tap for more" : item.Label;
+
+    private ToolbarItem? Find(string id) => Spec.VisibleItems.FirstOrDefault(i => i.Id == id);
+
+    private Task PressAsync(string group, ToolbarItem item, int count, bool active) =>
+        !active ? OnPick.InvokeAsync(item.Tool) : count > 1 ? OnGroup.InvokeAsync(group) : Task.CompletedTask;
+}

@@ -95,12 +95,26 @@ window.bwViewport = (function () {
             viewport.style.touchAction = isZoomed() ? 'none' : 'pan-y';
         }
 
+        // The wall editor on a phone (wall-editor-phone.css): the box is what the screen has left, whatever the photo's shape.
+        const fillsPhone = function () {
+            return !!viewport.closest('.wall-phone') && window.matchMedia('(max-width: 720px)').matches;
+        };
+
         // Only where the magnifier is (viewport-gestures.js), so not in the hold picker. And only where the box keeps its
         // height: one that is as tall as its photo would grow with the room, and the room would stand open. Such a box gets
         // it once it is as tall as it may be.
         function makeHeadroom(el) {
             headroom = 0;
             el.style.marginTop = '';
+            el.style.marginBottom = '';
+            const spare = fillsPhone() ? viewport.clientHeight - el.offsetHeight : 0;
+            if (spare > 1) {
+                // Lower than its box: in the middle of it.
+                headroom = Math.round(spare / 2);
+                el.style.marginTop = headroom + 'px';
+                return;
+            }
+
             if (!isZoomed() || !viewport.querySelector('.photo-editor img.wall-photo')) {
                 return;
             }

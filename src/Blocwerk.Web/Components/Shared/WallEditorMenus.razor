@@ -1,0 +1,87 @@
+@using Blocwerk.Web.Components.Shared.Toolbar
+@* The menus a phone opens from the bar and the top row: the relatives of a tool, and More. *@
+@if (Open == MoreMenu)
+{
+    <WallEditorSheet Title="More" OnClose="OnClose">
+        @foreach (var item in WallEditorGroups.More.Select(Find).OfType<ToolbarItem>())
+        {
+            <button type="button" class="wall-row" @key="item.Id" disabled="@(!item.IsEnabled)" aria-pressed="@Pressed(item)" @onclick="() => PressAsync(item)">
+                <span aria-hidden="true">@item.Icon</span><span>@item.Label</span>
+            </button>
+        }
+        @if (Page.Crop.HasDelegate)
+        {
+            <button type="button" class="wall-row" @onclick="CropAsync">
+                <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="20" height="20"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2" /></svg></span>
+                <span>Crop this photo</span>
+            </button>
+        }
+        <button type="button" class="wall-row" disabled="@(!CanDiscard)" @onclick="DiscardAsync">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg></span>
+            <span>Discard unsaved changes</span>
+        </button>
+        <p class="wall-sheet-note">@Spec.Status</p>
+    </WallEditorSheet>
+}
+else if (WallEditorGroups.Bar.FirstOrDefault(g => g.Name == Open) is { Name: { } name, Items: { } ids })
+{
+    <WallEditorSheet Title="@name" OnClose="OnClose">
+        @foreach (var item in ids.Select(Find).OfType<ToolbarItem>())
+        {
+            <button type="button" class="wall-row" @key="item.Id" aria-pressed="@Pressed(item)" @onclick="() => PressAsync(item)">
+                <span aria-hidden="true">@item.Icon</span><span>@item.Label</span>
+            </button>
+        }
+    </WallEditorSheet>
+}
+
+@code {
+    /// <summary>What <see cref="Open"/> is for the menu of the rare things.</summary>
+    public const string MoreMenu = "More";
+
+    /// <summary>The menu that is open: a group's name, <see cref="MoreMenu"/>, or none.</summary>
+    [Parameter] public string? Open { get; set; }
+
+    /// <summary>The editor's controls.</summary>
+    [Parameter, EditorRequired] public ToolbarSpec Spec { get; set; } = default!;
+
+    /// <summary>The page around the editor.</summary>
+    [Parameter, EditorRequired] public WallEditorPage Page { get; set; } = default!;
+
+    /// <summary>The tool in use.</summary>
+    [Parameter] public HoldTouchupTool Tool { get; set; }
+
+    /// <summary>Whether there is something to discard.</summary>
+    [Parameter] public bool CanDiscard { get; set; }
+
+    /// <summary>A tool was picked.</summary>
+    [Parameter] public EventCallback<HoldTouchupTool> OnPick { get; set; }
+
+    /// <summary>Discard was pressed.</summary>
+    [Parameter] public EventCallback OnDiscard { get; set; }
+
+    /// <summary>The menu closes.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ToolbarItem? Find(string id) => Spec.VisibleItems.FirstOrDefault(i => i.Id == id);
+
+    private string? Pressed(ToolbarItem item) => item.Kind != ToolbarItemKind.Tool ? null : item.Tool == Tool ? "true" : "false";
+
+    private async Task PressAsync(ToolbarItem item)
+    {
+        await OnClose.InvokeAsync();
+        await (item.Kind == ToolbarItemKind.Tool ? OnPick.InvokeAsync(item.Tool) : item.OnInvoke.InvokeAsync());
+    }
+
+    private async Task CropAsync()
+    {
+        await OnClose.InvokeAsync();
+        await Page.Crop.InvokeAsync();
+    }
+
+    private async Task DiscardAsync()
+    {
+        await OnClose.InvokeAsync();
+        await OnDiscard.InvokeAsync();
+    }
+}

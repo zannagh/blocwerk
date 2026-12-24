@@ -1,0 +1,16 @@
+@* A menu of the wall editor on a phone: it lies on the photo, at its lower edge. *@
+<div class="wall-sheet" role="group" aria-label="@Title">
+    <WallEditorSheetHead Title="@Title" OnClose="OnClose" />
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>What it is.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>Its cross was pressed.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Its rows.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

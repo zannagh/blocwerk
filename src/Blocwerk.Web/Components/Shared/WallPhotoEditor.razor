@@ -13,10 +13,10 @@
 @* Both classes are emitted unconditionally from the PREFERENCE; the desktop tier is a CSS concern.
    docked-bottom in particular is emitted for either placement, because below the desktop tier the
    sidebar rules are switched off and the phone still needs its thumb-reachable docked bar. *@
-<div class="editor-shell @(placement == ToolbarPlacement.Sidebar ? "with-sidebar" : string.Empty)">
-<UnifiedToolbar Spec="Toolbar" State="tools" ToolChanged="OnToolPicked"
+<div class="editor-shell @ShellClass">
+@PhoneTop<UnifiedToolbar Spec="Toolbar" State="tools" ToolChanged="OnToolPicked"
                 Placement="placement" Class="@(BottomToolbar ? "docked-bottom" : null)" />
-<div class="editor-stage">
+@PhoneTools<div class="editor-stage">
 
 @* Zoom geometry is owned by JS via the `--zoom` custom property (viewport.js); the
    markup must not emit a width or a late re-render would stomp the live transform. *@
@@ -292,7 +292,7 @@
 @* What is left down here is the save bar, not tool state: it appears with the first pending change and
    never when you switch tool, so it cannot make the image jump under the cursor. Everything that DID
    depend on the tool now lives in the toolbar's fixed-height row. *@
-@HighlightWalk<div class="editor-bottom">
+@HighlightWalk@PhoneOnPhoto<div class="editor-bottom">
     @if (CanEdit && _pendingChanges > 0)
     {
         <div class="batch-bar">
@@ -323,7 +323,8 @@
     private RenderFragment? HighlightWalk => HasNewFace && ChangeReview ? @<WallHighlightWalk /> : null;
 
     private RenderFragment? HighlightBar => !HasNewFace ? null :
-        @<WallHighlightBar Offered="ChangeReview" Kinds="HighlightKinds" Notes="HighlightNotes" Paused="_showUsage" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk">
+        @<WallHighlightBar Offered="ChangeReview" Kinds="HighlightKinds" Notes="HighlightNotes" Paused="_showUsage" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
+            @PhoneLayers
             <WallLayerSwitch Name="Hold names" On="_showNames" OnToggle="ToggleShowNames" />
             @if (BorderToggleAvailable && BorderPoints.Count >= 3)
             {
@@ -338,6 +339,38 @@
                 <WallLayerSwitch Name="Holds not found again" On="layerNotFound" Count="KeptCount" OnToggle="() => layerNotFound = !layerNotFound" />
             }
         </WallHighlightBar>;
+
+    @* The phone's parts of the new face (WallPhotoEditor.Phone.cs, wall-editor-phone.css). *@
+    private RenderFragment? PhoneTop => !HasPhoneFace ? null :
+        @<WallEditorTop Page="Page!" Unsaved="_pendingChanges" Saving="_isSavingBatch" MoreOpen="phoneMenu == WallEditorMenus.MoreMenu"
+                        OnLeave="Page!.Close" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="SaveChanges" />;
+
+    private RenderFragment? PhoneTools => !HasPhoneFace ? null :
+        @<WallEditorTools @key="visit" Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PickOnPhone" OnGroup="ToggleMenu" />;
+
+    private RenderFragment? PhoneOnPhoto => !HasPhoneFace ? null :
+        @<text><div class="wall-floats">
+            <button type="button" class="wall-float" data-wall-fit aria-label="Show the whole photo, or fill the screen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+            </button>
+            <button type="button" class="wall-float" aria-label="Layers and highlights" aria-expanded="@(layersOpen ? "true" : "false")" @onclick="ToggleLayers">@IconLayers</button>
+        </div>
+        <WallEditorMenus Open="@phoneMenu" Spec="Toolbar" Page="Page!" Tool="_mode" CanDiscard="_pendingChanges > 0"
+                         OnPick="PickOnPhone" OnDiscard="DiscardChanges" OnClose="() => phoneMenu = null" /></text>;
+
+    @* The toolbar has these on a wider screen. *@
+    private RenderFragment? PhoneLayers => !HasPhoneFace ? null :
+        @<div class="wall-phone-only">
+            <WallLayerSwitch @key="_incompleteCriteria" Name="@(_showIncomplete ? $"Missing details: {IncompleteHint}" : "Missing details")" On="_showIncomplete" Count="IncompleteCount" OnToggle="ToggleIncompleteCriteria" />
+            @if (SuggestedCount > 0)
+            {
+                <WallLayerSwitch Name="Suggested colours" On="_showSuggested" Count="SuggestedCount" OnToggle="ToggleShowSuggested" />
+            }
+            @if (OnRequestHoldUsage != null)
+            {
+                <WallLayerSwitch Name="Which boulders use a hold" On="_showUsage" OnToggle="UsageFromLayers" />
+            }
+        </div>;
 
     private RenderFragment StatusRow => @<text>
         <span class="hold-count">@Holds.Count(h => h.Category == HoldCategory.Hand)H / @Holds.Count(h => h.Category == HoldCategory.Foot)F</span>
