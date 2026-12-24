@@ -16,7 +16,7 @@ function tab() {
         const document = { visibilityState: 'visible', addEventListener: listen };
         const window = { addEventListener: listen };
         const sessionStorage = { getItem: k => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v), removeItem: k => stored.delete(k) };
-        vm.runInNewContext(source, { window, document, sessionStorage });
+        vm.runInNewContext(source, { window, document, sessionStorage, Error, DOMException });
         it.fire = (type, event = {}) => on[type](event);
         it.show = visible => { document.visibilityState = visible ? 'visible' : 'hidden'; on.visibilitychange(); };
         it.watch = window.bwEditorWatch;
@@ -35,10 +35,12 @@ test('an error and a rejection in the editor are told once, with the file and th
     it.fire('error', error);
     it.fire('error', { filename: 'photo.jpg' });
     it.fire('error', { message: 'ResizeObserver loop completed with undelivered notifications.' });
-    it.fire('unhandledrejection', { reason: { message: 'no', stack: 'Error: no\n    at f (https://host/js/wall-dark.js:7:3)' } });
+    it.fire('unhandledrejection', { reason: Object.assign(new Error('no'), { stack: 'Error: no\n    at f (https://host/js/wall-dark.js:7:3)' }) });
+    it.fire('unhandledrejection', { reason: { name: 'Anna' } });
     it.watch.editing(null);
     it.fire('error', { message: 'after' });
-    assert.deepEqual(it.sent, [['ScriptFailed', 'x is null', 'viewport.abc.js:12'], ['ScriptFailed', 'no', 'wall-dark.js:7']]);
+    assert.deepEqual(it.sent, [['ScriptFailed', 'x is null', 'viewport.abc.js:12'], ['ScriptFailed', 'no', 'wall-dark.js:7'],
+        ['ScriptFailed', 'rejected with no error', 'unknown:0']]);
 });
 
 test('a script that keeps failing stops telling', () => {

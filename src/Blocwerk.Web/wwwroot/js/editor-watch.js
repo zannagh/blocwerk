@@ -1,7 +1,7 @@
 /*
  * What went wrong in the browser while a wall is edited, for the server's log (EditorWatch.cs): an error no script caught,
- * and a page that was gone without having been left, as when a phone runs out of memory. Nothing a person typed or drew is
- * sent: the error's own text, the file and the line.
+ * and a page that was gone without having been left, as when a phone runs out of memory. Sent are the error's own text, the
+ * file and the line; the server takes out what the text quotes (BrowserErrorText.cs).
  */
 window.bwEditorWatch = (function () {
     'use strict';
@@ -51,7 +51,11 @@ window.bwEditorWatch = (function () {
             report(e.message, e.filename, e.lineno);
         }
     });
-    window.addEventListener('unhandledrejection', e => report(e.reason && e.reason.message || e.reason, ...placeOf(e.reason)));
+    window.addEventListener('unhandledrejection', e => {
+        // Anything can be a reason; only an error's text is about the script.
+        const isError = e.reason instanceof Error || e.reason instanceof DOMException;
+        report(isError ? e.reason.message : 'rejected with no error', ...placeOf(e.reason));
+    });
     window.addEventListener('pagehide', () => mark(false));
     // A phone may end a page in the background as it likes; that is no crash.
     document.addEventListener('visibilitychange', () => mark(!!wall && document.visibilityState === 'visible'));

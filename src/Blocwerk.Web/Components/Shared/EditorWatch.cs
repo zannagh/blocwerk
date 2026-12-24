@@ -9,12 +9,11 @@ namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
 /// Writes what fails in the browser while a wall is edited into the server's log (editor-watch.js). Shows nothing. The text
-/// comes from the browser, so it is cut, kept on one line, and limited in number.
+/// comes from the browser: BrowserErrorText takes out what it may quote, and a page can write only a few lines.
 /// </summary>
 public sealed class EditorWatch : ComponentBase, IAsyncDisposable
 {
     private const int Most = 10;
-    private const int LongestText = 300;
 
     private DotNetObjectReference<EditorWatch>? self;
     private bool? told;
@@ -49,7 +48,11 @@ public sealed class EditorWatch : ComponentBase, IAsyncDisposable
         if (++reports <= Most)
         {
             Logger.LogError(
-                "A script failed in the {Face} wall editor on wall {WallId}: {Message} at {Where}", Face, WallId, OneLine(message), OneLine(where));
+                "A script failed in the {Face} wall editor on wall {WallId}: {Message} at {Where}",
+                Face,
+                WallId,
+                BrowserErrorText.Clean(message),
+                BrowserErrorText.CleanPlace(where));
         }
     }
 
@@ -88,9 +91,6 @@ public sealed class EditorWatch : ComponentBase, IAsyncDisposable
             await TryAsync(async () => await JS.InvokeVoidAsync("bwEditorWatch.editing", Editing ? WallId.ToString() : null));
         }
     }
-
-    private static string OneLine(string? text) =>
-        new([.. (text ?? string.Empty).Take(LongestText).Select(c => char.IsControl(c) || c is '\u2028' or '\u2029' ? ' ' : c)]);
 
     private static async Task TryAsync(Func<Task> call)
     {

@@ -20,7 +20,7 @@ public sealed class EditorWatchTests
 
         for (var i = 0; i < 12; i++)
         {
-            await copy.ScriptAsync("fail", nameof(EditorWatch.ScriptFailed), "x is null\r\n[ERR] forged " + new string('x', 5000), "viewport.js:12");
+            await copy.ScriptAsync("fail", nameof(EditorWatch.ScriptFailed), "x is null " + new string('x', 5000) + "\r\n[ERR] forged", "viewport.js:12");
         }
 
         Assert.Equal(10, log.Written.Count);
