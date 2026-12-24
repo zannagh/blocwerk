@@ -8935,6 +8935,37 @@
         ]
       }
     },
+    "/api/v1/gyms/climbed-in": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 5,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The gyms the caller climbs in, by their own climbs, the latest first: `?limit=5` (1 to 50).",
+        "tags": [
+          "DeviceGyms"
+        ]
+      }
+    },
     "/api/v1/gyms/search": {
       "get": {
         "parameters": [

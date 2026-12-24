@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Blocwerk.Web.Controllers;
 
-/// <summary>Finding a gym (<see cref="IGymService"/>): the list, the search by name and one gym.</summary>
+/// <summary>Finding a gym (<see cref="IGymService"/>): the list, the search by name, one gym and those the caller climbs in.</summary>
 /// <remarks>
 /// A linked device key, or a personal key its owner allowed to log climbs; never cached. Reads take the key's sync limit.
 /// </remarks>
@@ -37,6 +37,12 @@ public sealed class GymReadsController(IGymService gyms) : ControllerBase
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> Search([FromQuery] string? name, [FromQuery] string? town, CancellationToken ct) =>
         GymAnswers.RunAsync(async () => Ok((await gyms.SearchAsync(name, town, ct)).Select(DeviceGym.From)));
+
+    /// <summary>The gyms the caller climbs in, by their own climbs, the latest first: <c>?limit=5</c> (1 to 50).</summary>
+    [HttpGet("climbed-in")]
+    [DeviceKeySyncRateLimit]
+    public Task<IActionResult> ClimbedIn([FromQuery] int limit = 5, CancellationToken ct = default) =>
+        GymAnswers.RunAsync(async () => Ok(new { gyms = (await gyms.ClimbedInAsync(limit, ct)).Select(DeviceGym.From) }));
 
     /// <summary>One gym.</summary>
     [HttpGet("{gymId:guid}")]

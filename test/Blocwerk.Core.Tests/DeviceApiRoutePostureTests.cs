@@ -243,6 +243,7 @@ public sealed class DeviceApiRoutePostureTests
     [
         ("GET", "api/v1/gyms"),
         ("GET", "api/v1/gyms/search"),
+        ("GET", "api/v1/gyms/climbed-in"),
         ("GET", "api/v1/gyms/{gymId:guid}"),
         ("GET", "api/v1/gyms/{gymId:guid}/ascents"),
         ("POST", "api/v1/gyms/{gymId:guid}/ascents"),
