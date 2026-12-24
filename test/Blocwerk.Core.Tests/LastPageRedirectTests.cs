@@ -14,6 +14,7 @@ namespace Blocwerk.Core.Tests;
 public class LastPageRedirectTests
 {
     private const string Id = "11111111-1111-1111-1111-111111111111";
+    private const string Alice = "u-abcdefghijklmnopqrst";
 
     [Theory]
     [InlineData(@"/\evil.com")] // backslash browsers normalise to "//evil.com"
@@ -55,13 +56,31 @@ public class LastPageRedirectTests
     [Fact]
     public void Resolve_ReturnsFallbackForUnsafeTarget()
     {
-        Assert.Equal("/walls", LastPageRedirect.Resolve(@"/\evil.com", "/walls"));
+        Assert.Equal("/walls", LastPageRedirect.Resolve(Alice + @":/\evil.com", Alice, "/walls"));
     }
 
     [Fact]
     public void Resolve_ReturnsStoredTargetWhenSafe()
     {
-        Assert.Equal("/gyms", LastPageRedirect.Resolve("/gyms", "/walls"));
+        Assert.Equal("/gyms", LastPageRedirect.Resolve(Alice + ":/gyms", Alice, "/walls"));
+    }
+
+    /// <summary>Only the account that opened the page comes back to it; nobody, a tablet or a value without an account never does.</summary>
+    [Theory]
+    [InlineData(Alice + ":/gyms", "u-bbbbbbbbbbbbbbbbbbbb")]
+    [InlineData(Alice + ":/gyms", "anon")]
+    [InlineData("anon:/gyms", "anon")]
+    [InlineData("none:/gyms", "none")]
+    [InlineData("unknown:/gyms", "unknown")]
+    [InlineData("k-abcdefghijklmnopqrst:/gyms", "k-abcdefghijklmnopqrst")]
+    [InlineData("/gyms", Alice)]
+    [InlineData(":/gyms", Alice)]
+    [InlineData(Alice + ":", Alice)]
+    [InlineData(Alice, Alice)]
+    [InlineData(null, Alice)]
+    public void Resolve_ReturnsFallbackForAnybodyElse(string? raw, string partition)
+    {
+        Assert.Equal("/walls", LastPageRedirect.Resolve(raw, partition, "/walls"));
     }
 
     /// <summary>

@@ -7,6 +7,7 @@
 @inject IHttpContextAccessor HttpContextAccessor
 @inject Blocwerk.Core.Abstractions.ICurrentUserService CurrentUser
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
+@inject Blocwerk.Core.Assets.Partition.ICachePartitionResolver Partitions
 
 <PageTitle>Blocwerk</PageTitle>
 
@@ -26,9 +27,9 @@
     private bool _redirecting;
 
     // A user with a home wall set lands there directly ("The Attic" as the landing page). Otherwise
-    // resume the last page recorded client-side in blocwerk-last-page, falling back to the walls list.
+    // resume the last page this account opened here (blocwerk-last-page, recorded client-side), falling back to the walls list.
     // HttpContext is live on the prerender pass and null on an interactive re-render — a failure there
-    // simply falls through to the last-page/list target rather than crashing.
+    // simply gives the walls list rather than crashing.
     private async Task<string> ResolveLandingTargetAsync()
     {
         try
@@ -38,14 +39,14 @@
             {
                 return $"/walls/{homeWallId}";
             }
+
+            var stored = HttpContextAccessor.HttpContext?.Request.Cookies[LastPageRedirect.CookieName];
+            return stored is null ? "/walls" : LastPageRedirect.Resolve(stored, await Partitions.ResolveAsync(), "/walls");
         }
         catch (Exception)
         {
-            // Fall through to the last-page/list target.
+            return "/walls";
         }
-
-        var stored = HttpContextAccessor.HttpContext?.Request.Cookies["blocwerk-last-page"];
-        return LastPageRedirect.Resolve(stored, "/walls");
     }
 
     protected override async Task OnInitializedAsync()

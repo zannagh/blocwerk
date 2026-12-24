@@ -89,6 +89,7 @@ jobs:
         tests/install-hint
         tests/kiosk-
         tests/laps
+        tests/last-page
         tests/ledger-upgrade
         tests/lens-above
         tests/lens-landscape
@@ -116,6 +117,7 @@ jobs:
         tests/update-review-cards
         tests/wall-dark-layer
         tests/wall-editor-leave
+        tests/wall-editor-log
         tests/wall-highlight
         tests/wall-walk-card
     container:

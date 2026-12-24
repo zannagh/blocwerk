@@ -78,6 +78,7 @@ test('a visitor link opens the wall read-only once, for the browser that used it
         await expect(guest.locator('.bw-anon-notice')).toContainText('visiting as a guest');
         await expect(guest.locator('.wall-invite, .wall-visit')).toHaveCount(0);
         await expect(guest.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'none');
+        expect((await guestContext.cookies()).map(c => c.name), 'a visit leaves no page to come back to').not.toContain('blocwerk-last-page');
         if (browserName === 'chromium') {
             await shoot(guest, 'visitor-wall-phone');
         }

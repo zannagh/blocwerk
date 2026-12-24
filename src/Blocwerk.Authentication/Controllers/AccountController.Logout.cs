@@ -54,6 +54,9 @@ public partial class AccountController
         // me", "my favourites"), so they leave the device with it.
         Response.Cookies.Delete("blocwerk-boulder-filters");
 
+        // So does the page it opened last (Blocwerk.Web LastPageRedirect).
+        Response.Cookies.Delete("blocwerk-last-page");
+
         // A kiosk session ending (release, idle) keeps the tablet's cache: every identity on it shares the wall's
         // partition, and nothing member-only is cached there (see SiteDataClearing).
         if (_kioskContext.IsKiosk)
