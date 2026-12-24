@@ -3,61 +3,36 @@
  * here, because an enhanced navigation is the browser's own and Blazor's NavigationLock does not hear of it. A reload
  * or a closed tab is the browser's to ask about (unsaved-guard.js).
  *
- * The back button cannot be stopped, only answered: while there is something to lose the page has a second entry of its
- * own address on top of the history, and going back only takes that one away. It is put back before the question shows,
- * so that another press while it is open does not leave the page.
+ * The back button cannot be stopped, only answered: second-entry.js keeps the page there and tells of each press.
  */
 import { guard } from './unsaved-guard.js';
 
 const QUESTION = 'Unsaved hold changes will be discarded. Leave anyway?';
-/** A step back in the history that reports nothing is over by then. */
-const STEP_MS = 500;
 
 let page = null;
 let on = false;
 let asking = false;
-/** The path the second entry stands for, or null when there is none. */
-let entry = null;
-let stepped = null;
-let queue = Promise.resolve();
+/** Ends the wait for an answer that cannot come any more. */
+let giveUp = null;
 
-const pushEntry = () => {
-    history.pushState(history.state, '', location.href);
-    entry = location.pathname;
-};
-
-/** Takes the second entry away again, unless the page is another one by now. */
-async function dropEntry() {
-    const mine = entry === location.pathname;
-    entry = null;
-    if (mine) {
-        await new Promise(done => {
-            stepped = done;
-            history.back();
-            setTimeout(done, STEP_MS);
-        });
-        stepped = null;
-    }
-}
+/** The session with the server is over, and the changes with it. */
+const isOver = () => !!window.blocwerkCircuitFailed?.() || window.blocwerkConnection?.status() === 'rejected';
 
 /** Whether the page may be left. Without a connection the page cannot show its question, so the browser does. */
 async function mayLeave() {
-    if (window.blocwerkCircuitFailed?.() || window.blocwerkConnection?.status() === 'rejected') {
-        return true;        // the changes are gone already
-    }
-
     if (window.blocwerkConnection && !window.blocwerkConnection.isUp()) {
         return window.confirm(QUESTION);
     }
 
     asking = true;
-    try {
-        return await page.invokeMethodAsync('AskToLeave');
-    } catch {
-        return window.confirm(QUESTION);
-    } finally {
-        asking = false;
+    const over = new Promise(done => { giveUp = () => done('over'); });
+    const answer = await Promise.race([page.invokeMethodAsync('AskToLeave').catch(() => 'failed'), over]);
+    if (answer === 'over') {
+        return false;       // forget() has cleared the rest
     }
+
+    asking = false;
+    return answer === 'failed' ? window.confirm(QUESTION) : answer;
 }
 
 async function onClick(e) {
@@ -74,8 +49,8 @@ async function onClick(e) {
 
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (!asking && await mayLeave()) {
-        await letGo();
+    if (isOver() || (!asking && await mayLeave())) {
+        letGo();
         if (link.isConnected) {
             link.click();
         } else {
@@ -84,29 +59,10 @@ async function onClick(e) {
     }
 }
 
-async function onPopState(e) {
-    if (stepped) {
-        e.stopImmediatePropagation();
-        stepped();
-        return;
-    }
-
-    if (entry === null || entry !== location.pathname) {
-        return;
-    }
-
-    e.stopImmediatePropagation();
-    entry = null;
-    if (!on) {
-        return;
-    }
-
-    pushEntry();
-    if (!asking && await mayLeave()) {
-        on = false;
-        guard(false);
-        entry = null;
-        history.go(-2);
+async function onBack() {
+    if (isOver() || (!asking && await mayLeave())) {
+        letGo();
+        window.bwSecondEntry.leave();
     }
 }
 
@@ -116,23 +72,23 @@ export function hold(helper) {
     on = true;
     guard(true);
     window.addEventListener('click', onClick, true);
-    window.addEventListener('popstate', onPopState, true);
-    queue = queue.then(() => {
-        if (on && entry === null) {
-            pushEntry();
-        }
-    });
-    return queue;
+    window.bwSecondEntry.watch(onBack);
 }
+
+/** The session is another one from now on: its editor is closed, and an open question is gone with the old one. */
+function forget() {
+    giveUp?.();
+    giveUp = null;
+    asking = false;
+    page = null;
+    letGo();
+}
+
+window.addEventListener('bw-circuit-closed', forget);
 
 /** Nothing can be lost any more, or it was agreed to. */
 export function letGo() {
     on = false;
     guard(false);
-    queue = queue.then(async () => {
-        if (!on && entry !== null) {
-            await dropEntry();
-        }
-    });
-    return queue;
+    window.bwSecondEntry.release();
 }

@@ -1,6 +1,7 @@
 @using System.Text.Json
 @using Blocwerk.Core.Enums
 @inject IJSRuntime JS
+@inject ILogger<WallDarkLayer> Logger
 
 @* Darkens the photo except for the highlighted holds (wall-dark.js). It stands between the photo and the overlay, so
    outlines, handles and the selection stay bright. A canvas the size of the screen, not an SVG mask: with 800 holds the
@@ -10,6 +11,7 @@
 <canvas @ref="canvas" class="wall-dark" data-kinds="@KindsJson" aria-hidden="true"></canvas>
 
 @code {
+    private bool failureLogged;
     private ElementReference canvas;
 
     /// <summary>The holds of each kind a highlight can name.</summary>
@@ -27,6 +29,12 @@
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
         {
+            if (ex is JSException && !failureLogged)
+            {
+                failureLogged = true;
+                Logger.LogWarning("The wall editor's dark layer could not start in the browser: {Message}", BrowserErrorText.Clean(ex.Message));
+            }
+
             // Without it the wall is only not darkened; the next render tries again.
         }
     }

@@ -127,8 +127,10 @@ public partial class WallPhotoEditor
             await FocusInitialShapeHoldAsync();
             await FocusRequestedHoldAsync();
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            LogScriptFailure(ex);
+
             // Stale element reference after a re-render/reconnect: allow the next render to retry.
             // Never let it become an unhandled circuit error.
             _fitKey = null;

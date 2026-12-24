@@ -680,7 +680,7 @@
     <p>
         We set these because what you use on this website needs them (section 25(2) no. 2 TDDDG).
     </p>
-    <p>Three more cookies are for convenience. The first two are set only when you sign in with "Keep me signed in on this device" ticked, the last one on the pages you open:</p>
+    <p>Three more cookies are for convenience. The first two are set only when you sign in with "Keep me signed in on this device" ticked, the last one on the pages you open while you are signed in:</p>
     <ul>
         <li>
             <strong><code>bw_login_method</code></strong> &mdash; the provider you signed in with (such as GitHub or Apple). When you have to sign in again, we send you straight to that provider; 1 year. Signing out
@@ -692,13 +692,14 @@
         </li>
         <li>
             <strong><code>blocwerk-last-page</code></strong> &mdash; the address of the wall, gym or other ordinary page of this website you opened last
-            (never an invitation or a share link, and a boulder counts as its wall's list), also without an account. When you come back signed in and have no home
-            wall, Blocwerk opens there; 1 year
+            (never an invitation or a share link, and a boulder counts as its wall's list), with a label that stands for your account. It is set only while you are
+            signed in, not on a kiosk tablet. When you come back signed in to the same account and have no home wall, Blocwerk opens there; 1 year. It goes when
+            you sign out, and with the next page this browser opens after your sign-in ended or for another account
         </li>
     </ul>
     <p>
-        The last one has no switch in Blocwerk, and signing out does not remove it. You can delete it in your browser's settings; it
-        is set again the next time you open a page.
+        The last one has no switch in Blocwerk. You can delete it in your browser's settings; it is set again the next time you
+        open a page while signed in.
     </p>
     <p>
         Your browser additionally keeps, on your device only and not sent to us, except where it says so here or to ask what is new:
@@ -730,7 +731,8 @@
         </li>
         <li>
             <strong>Technical notes</strong> &mdash; the app's own files, which account the copies belong to, how much 3D detail
-            this device manages, where you had scrolled to and when a page last reloaded itself
+            this device manages, where you had scrolled to, when a page last reloaded itself and, while you edit a wall, which
+            one: if the page crashes, the next wall page you open in this tab tells our server
         </li>
         <li><strong>Test data</strong> &mdash; only from the storage diagnostics page, which sends its results to our server log</li>
     </ul>
@@ -743,7 +745,9 @@
     <p>
         Application and access logs record requests with the client IP address and the path (headers and
         query strings are dropped), user and wall identifiers alongside errors and administrative actions,
-        and refused or rate-limited requests; the IP address is what rate limiting and refusals work on. Logs
+        and refused or rate-limited requests; the IP address is what rate limiting and refusals work on.
+        While you edit a wall, errors of the page's scripts in your browser are sent to us too: the error's text without what
+        it quotes, the script's file and line, and the wall. Logs
         are kept for 30 days on infrastructure in Germany and are not backed up. The application also
         exposes metrics (request counts and timings, and totals such as the number of walls, boulders and
         registered users): aggregate counters only, with no personal data, kept for 90 days.
