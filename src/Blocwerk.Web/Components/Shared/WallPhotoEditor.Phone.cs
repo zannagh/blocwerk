@@ -20,23 +20,30 @@ public partial class WallPhotoEditor
     private string? phoneMenu;
     private bool filledScreen;
 
+    /// <summary>Counts the openings on a phone: the bar forgets with each what was used last.</summary>
+    private int visit;
+
     private bool HasPhoneFace => HasNewFace && Page is not null;
 
     private string ShellClass =>
         (placement == ToolbarPlacement.Sidebar ? "with-sidebar" : string.Empty) + (HasPhoneFace ? " wall-phone" : string.Empty);
 
     /// <summary>
-    /// After the photo has its size: on a phone it fills the height, and there is always a tool. When editing ends the
-    /// whole photo is shown again, because the same element shows the wall then.
+    /// After the photo has its size: on a phone it fills the height, and each visit begins with Select and the first tool of
+    /// each group. The tool the member's settings remember is for the wide toolbar and stays as it is. When editing ends
+    /// the whole photo is shown again, because the same element shows the wall then.
     /// </summary>
     private async Task FillScreenAsync()
     {
         if (HasPhoneFace)
         {
+            var opened = !filledScreen;
             filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef);
-            if (filledScreen && _mode == HoldTouchupTool.None && !_showUsage)
+            if (filledScreen && (opened || _mode == HoldTouchupTool.None) && !_showUsage)
             {
                 tools.SetTool(HoldTouchupTool.Move);
+                ClearToolState(HoldTouchupTool.Move);
+                visit += opened ? 1 : 0;
                 StateHasChanged();
             }
         }
