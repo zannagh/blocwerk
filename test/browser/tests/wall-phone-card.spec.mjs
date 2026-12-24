@@ -2,6 +2,7 @@
 // is under More, a name that was typed is never lost, and neither the card nor the keyboard hides the hold for good.
 import path from 'node:path';
 import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
+import { finger } from '../harness/finger.mjs';
 import { openPhoneEditor, card, cardButton, pickHold, photo, showChanges, wrongPlaces } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
@@ -22,6 +23,27 @@ const colours = page => card(page).locator('canvas').evaluate(c => {
 
     return seen.size;
 });
+
+/** A finger where no real one can be had: WebKit's driver taps but does not hold. Pointer and touch events, in a browser's order. */
+const touchByHand = page => {
+    const send = (kind, at) => page.evaluate(({ kind, at }) => {
+        const [pointer, touch] = { down: ['pointerdown', 'touchstart'], move: ['pointermove', 'touchmove'], up: ['pointerup', 'touchend'] }[kind];
+        const target = kind === 'down' ? document.elementFromPoint(at.x, at.y) : window.__finger.target;
+        const { x, y } = at ?? window.__finger;
+        window.__finger = { target, x, y };
+        target.dispatchEvent(new PointerEvent(pointer, {
+            bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y,
+        }));
+        const points = [{ identifier: 1, clientX: x, clientY: y, target }], event = new Event(touch, { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'touches', { value: kind === 'up' ? [] : points });
+        Object.defineProperty(event, 'changedTouches', { value: points });
+        target.dispatchEvent(event);
+        if (kind === 'up') {
+            document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+        }
+    }, { kind, at });
+    return { down: at => send('down', at), move: at => send('move', at), up: () => send('up') };
+};
 
 test('the card says which hold it is, and shows all fields only when asked', async ({ page, world }) => {
     await openPhoneEditor(page, world, PHONE);
@@ -125,38 +147,42 @@ test('a hold the card would cover comes up, and the photo goes back afterwards',
     await expect.poll(() => photo(page)).toEqual(before);
 });
 
-test('a low hold pressed by an unsteady finger moves only as far as the finger, and the photo waits for its release', async ({ page, world }) => {
-    await openPhoneEditor(page, world, PHONE);
-    await page.waitForTimeout(1000);
-    const at = await page.evaluate(() => {
-        const v = document.querySelector('.editing .photo-viewport').getBoundingClientRect();
-        for (const e of document.querySelectorAll('.editing svg.hold-overlay > [data-hold]')) {
-            const r = e.getBoundingClientRect(), x = r.x + (r.width / 2), y = r.y + (r.height / 2);
-            if (r.bottom > v.bottom - 60 && r.bottom < v.bottom && document.elementFromPoint(x, y)?.dataset.hold === e.dataset.hold) {
-                return { id: e.dataset.hold, x, y };
+for (const by of ['mouse', 'touch']) {
+    test(`a low hold pressed unsteadily moves only as far as the ${by}, and the photo waits for the release`, async ({ page, world, browserName }) => {
+        await openPhoneEditor(page, world, PHONE);
+        await page.waitForTimeout(1000);
+        const at = await page.evaluate(() => {
+            const v = document.querySelector('.editing .photo-viewport').getBoundingClientRect();
+            for (const e of document.querySelectorAll('.editing svg.hold-overlay > [data-hold]')) {
+                const r = e.getBoundingClientRect(), x = r.x + (r.width / 2), y = r.y + (r.height / 2);
+                if (r.bottom > v.bottom - 60 && r.bottom < v.bottom && document.elementFromPoint(x, y)?.dataset.hold === e.dataset.hold) {
+                    return { id: e.dataset.hold, x, y };
+                }
             }
-        }
 
-        return null;
+            return null;
+        });
+        expect(at, 'a hold at the lower edge that a finger meets').not.toBeNull();
+        const place = () => page.locator(`.editing svg.hold-overlay > [data-hold="${at.id}"]`).first().evaluate(e => {
+            const r = e.getBoundingClientRect(), i = document.querySelector('.editing img.wall-photo').getBoundingClientRect();
+            return { inPhoto: r.y - i.y, bottom: r.bottom };
+        });
+        const before = await place(), shown = await photo(page);
+        // A finger runs through more than a mouse does: the panning, the pinch and the magnifier (viewport-gestures.js).
+        const hand = by === 'touch' && browserName === 'webkit' ? touchByHand(page) : await finger(page, by);
+        await hand.down({ x: at.x, y: at.y });
+        await expect(card(page)).toBeVisible();
+        await page.waitForTimeout(300);
+        expect(await photo(page), 'the finger is still down').toEqual(shown);
+        await hand.move({ x: at.x, y: at.y - 2 });
+        await hand.move({ x: at.x, y: at.y - 4 });
+        await hand.up();
+        await expect(save(page)).toHaveText('Save 1');
+        await expect.poll(async () => (await place()).bottom).toBeLessThan(await page.locator('.bw-toolbar').evaluate(e => e.getBoundingClientRect().top));
+        expect(Math.abs((await place()).inPhoto - before.inPhoto + 4)).toBeLessThan(2);
+        await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${at.id}"][stroke="#ffffff"]`).first()).toBeAttached();
     });
-    expect(at, 'a hold at the lower edge that a finger meets').not.toBeNull();
-    const place = () => page.locator(`.editing svg.hold-overlay > [data-hold="${at.id}"]`).first().evaluate(e => {
-        const r = e.getBoundingClientRect(), i = document.querySelector('.editing img.wall-photo').getBoundingClientRect();
-        return { inPhoto: r.y - i.y, bottom: r.bottom };
-    });
-    const before = await place(), shown = await photo(page);
-    await page.mouse.move(at.x, at.y);
-    await page.mouse.down();
-    await expect(card(page)).toBeVisible();
-    await page.waitForTimeout(300);
-    expect(await photo(page), 'the finger is still down').toEqual(shown);
-    await page.mouse.move(at.x, at.y - 4, { steps: 2 });
-    await page.mouse.up();
-    await expect(save(page)).toHaveText('Save 1');
-    await expect.poll(async () => (await place()).bottom).toBeLessThan(await page.locator('.bw-toolbar').evaluate(e => e.getBoundingClientRect().top));
-    expect(Math.abs((await place()).inPhoto - before.inPhoto + 4)).toBeLessThan(2);
-    await expect(page.locator(`.editing svg.hold-overlay > [data-hold="${at.id}"][stroke="#ffffff"]`).first()).toBeAttached();
-});
+}
 
 test('during the walk the picked hold takes no more of the photo than the options have', async ({ page, world }) => {
     await openPhoneEditor(page, world, PHONE);
