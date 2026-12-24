@@ -206,7 +206,10 @@ public sealed partial class DevicePanelHoldsController(
         try
         {
             saved = await panels.AddPanelHoldAsync(
-                wallId, panelId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType);
+                wallId, panelId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType,
+                shapeControlPoints: hold.ShapeControlPoints,
+                name: hold.Name,
+                isOnKickboard: hold.IsOnKickboard ?? false);
         }
         catch
         {
