@@ -6,10 +6,10 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>The body of <c>POST /api/v1/reports</c>.</summary>
 public sealed class DeviceReportRequest
 {
-    /// <summary>Comment, BetaVideo, GalleryImage, Boulder, Person or Gym.</summary>
+    /// <summary>Comment, BetaVideo, GalleryImage, Boulder, Person, AccessRequest (a request to join a wall) or Gym.</summary>
     public string? Kind { get; set; }
 
-    /// <summary>The comment, video, gallery image, boulder or person.</summary>
+    /// <summary>The comment, video, gallery image, boulder, person, request to join or gym.</summary>
     public Guid? TargetId { get; set; }
 
     /// <summary>The wall; required for a person (a wall the reporter shares with them), else ignored.</summary>

@@ -2604,7 +2604,7 @@
         "description": "The body of `POST /api/v1/reports`.",
         "properties": {
           "kind": {
-            "description": "Comment, BetaVideo, GalleryImage, Boulder, Person or Gym.",
+            "description": "Comment, BetaVideo, GalleryImage, Boulder, Person, AccessRequest (a request to join a wall) or Gym.",
             "type": [
               "null",
               "string"
@@ -2625,7 +2625,7 @@
             ]
           },
           "targetId": {
-            "description": "The comment, video, gallery image, boulder or person.",
+            "description": "The comment, video, gallery image, boulder, person, request to join or gym.",
             "format": "uuid",
             "type": [
               "null",
