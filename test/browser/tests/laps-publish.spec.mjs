@@ -25,14 +25,17 @@ test('a circuit of three graded laps is published, and shows its laps and its ra
     await expect(publish).toHaveText('Publish (0 holds)');
     await expect(publish).toBeDisabled();
 
-    // Three holds of the middle row, well apart from each other.
+    // Three holds across the middle, by their place: their order on the page is any, and the photo's corner has a button.
     const holds = page.locator('.photo-picker svg.hold-overlay [data-hold]');
     await expect(holds).toHaveCount(70);
-    const ids = await holds.evaluateAll(all => all.map(h => h.getAttribute('data-hold')));
-    const byId = id => page.locator(`.photo-picker svg.hold-overlay [data-hold="${id}"]`);
-    await chooseHold(page, byId(ids[31]), 'Start');
-    await chooseHold(page, byId(ids[34]), 'Middle');
-    await chooseHold(page, byId(ids[37]), 'Top');
+    const nearest = x => holds.evaluateAll((all, wanted) => {
+        const off = e => { const b = e.getBBox(); return Math.hypot(b.x + (b.width / 2) - wanted, b.y + (b.height / 2) - 50); };
+        return all.reduce((best, e) => off(e) < off(best) ? e : best).getAttribute('data-hold');
+    }, x);
+    for (const [x, role] of [[30, 'Start'], [50, 'Middle'], [70, 'Top']]) {
+        await chooseHold(page, page.locator(`.photo-picker svg.hold-overlay [data-hold="${await nearest(x)}"]`), role);
+    }
+
     await expect(publish).toHaveText('Publish (3 holds)');
 
     await page.locator('.grade-picker').getByRole('button', { name: 'Font' }).click();
