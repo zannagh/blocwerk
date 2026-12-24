@@ -55,12 +55,7 @@ internal static class KioskBylineChecks
     public static async Task ProposalBylinesAsync(WallTestHarness h, DraftViewer viewer)
     {
         var s = await DraftExposureScenario.SeedAsync(h);
-        var cora = await ConsentingMemberAsync(h, "cora@test");
-        await using (var db = h.CreateContext())
-        {
-            db.GradeVotes.Add(new GradeVote { BoulderId = s.LiveId, UserId = cora.Id, Grade = "6C", FromProposal = true, Against = await db.Boulders.Where(b => b.Id == s.LiveId).Select(b => b.Grade).SingleAsync() });
-            await db.SaveChangesAsync();
-        }
+        await VoteOnLiveAsync(h, s);
 
         var proposal = await s.Boulders(viewer).GetActiveProposalAsync(s.LiveId);
         if (viewer is not (DraftViewer.Member or DraftViewer.KioskActAsMember))
@@ -70,6 +65,14 @@ internal static class KioskBylineChecks
         }
 
         Assert.Equal(("6C", Guid.Empty, BoulderService.AnonymousClimber), (proposal!.ProposedGrade, proposal.ProposedByUserId, proposal.ProposedBy.Name));
+    }
+
+    internal static async Task VoteOnLiveAsync(WallTestHarness h, DraftExposureScenario s)
+    {
+        var cora = await ConsentingMemberAsync(h, "cora@test");
+        await using var db = h.CreateContext();
+        db.GradeVotes.Add(new GradeVote { BoulderId = s.LiveId, UserId = cora.Id, Grade = "6C", FromProposal = true, Against = await db.Boulders.Where(b => b.Id == s.LiveId).Select(b => b.Grade).SingleAsync() });
+        await db.SaveChangesAsync();
     }
 
     private static async Task<(Guid Cora, Guid Member, Guid Created, Guid Erased)> SeedAsync(

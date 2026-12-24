@@ -16,7 +16,15 @@
                 <section class="grade-dispute">
                     <h2>@Heading(block)</h2>
                     <GradeVoteBars Block="block" />
-                    @if (block.SetLabel is not null)
+                    @if (block.Average is { } average)
+                    {
+                        <div class="vote-key">
+                            <span class="key-set" aria-hidden="true"></span><span>The setter's grade. It counts as one vote.</span>
+                            <span class="key-average" aria-hidden="true"></span><span>The average: what an ascent counts as now.</span>
+                        </div>
+                        <p class="dispute-sentence">Until the setters decide, @(block.CanVote ? "your" : "an") ascent counts as about @average.Label.</p>
+                    }
+                    else if (block.SetLabel is not null)
                     {
                         <p class="dispute-note">The dashed line is the setter's grade. It counts as one vote.</p>
                     }
@@ -66,6 +74,9 @@
 
     /// <summary>Raised after the setters decided, with the grade as it is now.</summary>
     [Parameter] public EventCallback<GradeVoteBlock> OnDecided { get; set; }
+
+    /// <summary>Raised after the votes were read here, with what was read.</summary>
+    [Parameter] public EventCallback<GradeVotesRead> OnRead { get; set; }
 
     /// <summary>The votes shown.</summary>
     internal IReadOnlyList<GradeVoteBlock> Blocks => _blocks;
@@ -154,6 +165,7 @@
             if (boulderId == BoulderId)
             {
                 (_blocks, _useFont) = (blocks, useFont);
+                await OnRead.InvokeAsync(new GradeVotesRead(boulderId, blocks));
             }
         }
         catch (Exception ex)

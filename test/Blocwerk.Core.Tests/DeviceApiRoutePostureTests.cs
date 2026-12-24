@@ -177,6 +177,7 @@ public sealed class DeviceApiRoutePostureTests
         ("PUT", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/parent"),
         ("PUT", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/variants"),
         ("GET", "api/v1/walls/{wallId:guid}/boulder-meta"),
+        ("GET", "api/v1/walls/{wallId:guid}/grade-disputes"),
         ("GET", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/holds"),
         ("POST", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/holds/batch"),
         ("POST", "api/v1/walls/{wallId:guid}/panels/{panelId:guid}/redetect"),

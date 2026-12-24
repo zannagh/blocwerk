@@ -2,9 +2,11 @@
 // See License in the project root for license information.
 
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Public;
 using Blocwerk.Web.Components.Pages.Walls;
 using Microsoft.AspNetCore.Components;
@@ -74,6 +76,24 @@ public sealed class GuestPageRenderTests
     }
 
     [Fact]
+    public async Task AGuestsPages_AreTheSame_WithAndWithoutGradeVotes()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var nobody = VisitorContentWorld.Nobody();
+        await using var db = w.Harness.CreateContext();
+        var boulder = await db.Boulders.SingleAsync(b => b.Id == w.BoulderId);
+        (boulder.Grade, boulder.CreatedByUserId) = ("6A", w.Sharing.Id); // A named setter: the stand-in names change per drawing.
+        await db.SaveChangesAsync();
+        var before = (await PagesAsync(w, nobody), await PagesAsync(w, nobody));
+        Assert.Equal(before.Item1, before.Item2);
+
+        db.GradeVotes.Add(new GradeVote { BoulderId = w.BoulderId, UserId = w.Sharing.Id, Grade = "7A", Against = "6A", FromProposal = true });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(before.Item1, await PagesAsync(w, nobody));
+    }
+
+    [Fact]
     public async Task AGuestPage_OffersTheStaticCopy_AndSaysWhenABoulderIsNotPublic_OrTheAddressIsOutOfReads()
     {
         using var w = await VisitorContentWorld.CreateAsync();
@@ -117,6 +137,14 @@ public sealed class GuestPageRenderTests
         var markup = File.ReadAllText(Path.Combine(Root(), "src", "Blocwerk.Web", "Components", "Pages", "Walls", page));
 
         Assert.Equal(sections, markup.Split("@if (!IsPublicGuest").Length - 1);
+    }
+
+    // Both pages, without the ids Blazor hands out anew on each drawing.
+    private static async Task<string> PagesAsync(VisitorContentWorld w, ICurrentUserService user)
+    {
+        var wall = await RenderAsync<WallDetail>(w, user, Route(w));
+        var boulder = await RenderAsync<BoulderDetail>(w, user, Route(w, w.BoulderId));
+        return Regex.Replace(wall.Html + boulder.Html, "[0-9a-f]{32}", "id");
     }
 
     private static string Root([CallerFilePath] string here = "") => new FileInfo(here).Directory!.Parent!.Parent!.Parent!.FullName;

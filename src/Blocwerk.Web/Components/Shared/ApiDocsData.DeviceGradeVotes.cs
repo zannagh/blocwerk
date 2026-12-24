@@ -26,5 +26,9 @@ internal static partial class ApiDocsData
             "{\n  \"action\": \"move\",\n  \"grade\": \"6C\",\n  \"setGradeSeen\": \"6B+\",\n  \"votesSeen\": [ { \"grade\": \"6C\", \"count\": 2 } ],\n  \"lap\": 1\n}",
             GradeVoteAnswer,
             DecideNotes + " action is keep or move. If the grade or the votes changed since you read them, the answer is a 409."),
+        new("GET", "/api/v1/walls/{wallId}/grade-disputes", "Which grades of the wall's boulders are disputed, for a mark in lists.",
+            [WallParam], null,
+            "{\n  \"disputes\": [ { \"boulderId\": \"…\", \"lap\": 1, \"grade\": \"6C\" }, { \"boulderId\": \"…\", \"lap\": 2, \"grade\": null } ]\n}",
+            "Device key only; members of the wall, a read-only guest gets an empty list. grade is what an ascent counts as now, null while that is still the set grade."),
     ];
 }

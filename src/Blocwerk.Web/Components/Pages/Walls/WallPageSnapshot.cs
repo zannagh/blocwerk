@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
@@ -24,6 +25,8 @@ internal sealed record WallPageSnapshot
     public required List<WallPanelInfo> LivePanels { get; init; }
 
     public required List<BoulderListItem> Items { get; init; }
+
+    public required GradeMarks GradeMarks { get; init; }
 
     public required List<Boulder> Boulders { get; init; }
 

@@ -6,6 +6,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Capture.Scan.Progress;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
@@ -77,6 +78,7 @@ public sealed class InBetweenGradesCardTests
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton<ICurrentUserService>(h.CurrentUser).AddSingleton(budget).AddSingleton(f.Cache)
             .AddSingleton<IWallService>(h.WallService).AddSingleton<IBoulderService>(h.BoulderService)
+            .AddSingleton<IGradeDisputeReader>(new GradeDisputeReader(h.DbContextFactory, h.CurrentUser))
             .AddSingleton(sessions ?? Substitute.For<IWallUpdateSessionService>()).AddSingleton(scans ?? Substitute.For<IScanProgressService>())
             .AddSingleton(h.FeedbackService).AddSingleton(h.KioskService).AddSingleton(h.WallHoldTypes).AddSingleton(activity)
             .AddSingleton<IWallStyleService>(new WallStyleService(

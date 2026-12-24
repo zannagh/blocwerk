@@ -591,6 +591,12 @@ All answer `{ laps: [{ lap, setGrade, setLabel, disputed, votes: [{ grade, label
 - A vote stays stored when its log is deleted, and does not count until there is one again.
 - A change arrives in the feed as the boulder's statistics event.
 
+### Marks on disputed grades
+
+`GET /api/v1/walls/{w}/grade-disputes` (members, device key, `no-store`, the key's sync bucket) answers `{ disputes: [{ boulderId, lap, grade }] }`: only the disputed grades, drafts and archived boulders included. `grade` is the Font grade an ascent counts as now, the one nearest to the average (on a tie the one nearer to the set grade; in-between grades only on a wall that allows them), or null while that is still the set grade: show "?" then.
+
+A read-only guest gets `{ "disputes": [] }` and is to be shown no mark. An older server answers 404: show no mark.
+
 ## Boulder people and flags
 
 `GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.

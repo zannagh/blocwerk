@@ -162,6 +162,7 @@ public static class CoreServices
         // time the tablet reloaded, which is exactly the thing a spammer would do.
         builder.Services.AddSingleton<KioskAnonymousSettingThrottle>();
         builder.Services.AddScoped<IBoulderService, BoulderService>();
+        builder.Services.AddScoped<IGradeDisputeReader, GradeDisputeReader>();
         builder.Services.AddScoped<IGradeVoteService>(s => new GradeVoteService(
             s.GetRequiredService<IDbContextFactory<BlocwerkDbContext>>(),
             s.GetRequiredService<ICurrentUserService>(),

@@ -23,6 +23,7 @@ public partial class SectionBoulderPage : IAsyncDisposable
     private bool loading = true;
     private string? error;
     private GradeVotes? votes;
+    private GradeVotesRead? readVotes;
     private SectionBoulderLogs? logs;
     private BoulderComments? comments;
     private BoulderBetaVideos? clips;
