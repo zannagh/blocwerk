@@ -67,6 +67,7 @@ public partial class WallPhotoEditor
 
         var leftMarked = marked.Where(id => !shown.Contains(id)).ToList();
         _markChangedHoldIds.UnionWith(marked.Where(shown.Contains));
+        EndHistory();      // what the page kept is where the history starts, not a step of it
         StateHasChanged();
         return (leftDeleted, leftMarked);
     }

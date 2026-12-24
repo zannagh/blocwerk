@@ -36,6 +36,7 @@ public partial class WallPhotoEditor
 
     private async Task MarkSelectedModified(Guid holdId)
     {
+        EndHistory();
         await OnMarkHoldModified.InvokeAsync(holdId);
     }
 
@@ -45,6 +46,7 @@ public partial class WallPhotoEditor
     /// </summary>
     private async Task ToggleMarkChangedAsync(Guid holdId)
     {
+        OpenHistoryStep();      // no copy for Discard: a mark changes no hold
         if (!_markChangedHoldIds.Remove(holdId))
         {
             _markChangedHoldIds.Add(holdId);
@@ -54,6 +56,7 @@ public partial class WallPhotoEditor
 
     private async Task MarkSelectedUnchanged(Guid holdId)
     {
+        EndHistory();
         await OnRestoreUnchangedHold.InvokeAsync(holdId);
     }
 
@@ -99,12 +102,14 @@ public partial class WallPhotoEditor
     private async Task ConfirmMarkChanged(Guid holdId)
     {
         _markChangedHoldId = null;
+        EndHistory();
         await OnMarkHoldModified.InvokeAsync(holdId);
     }
 
     private async Task RestoreUnchangedBoulders(Guid holdId)
     {
         _markUnchangedHoldId = null;
+        EndHistory();
         await OnRestoreUnchangedHold.InvokeAsync(holdId);
     }
 }

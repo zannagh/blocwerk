@@ -41,6 +41,7 @@ public partial class WallPhotoEditor
 
         _makeActualVirtualId = null;
         _makeActualTargetId = null;
+        EndHistory();
         await OnMergeVirtualHold.InvokeAsync((virtualId, targetId));
         ForgetShownUsage();
     }
@@ -54,6 +55,7 @@ public partial class WallPhotoEditor
 
         _makeActualVirtualId = null;
         _makeActualTargetId = null;
+        EndHistory();
         await OnMakeHoldActual.InvokeAsync(virtualId);
     }
 
@@ -97,6 +99,7 @@ public partial class WallPhotoEditor
 
         _joinSurvivorId = null;
         _joinDuplicateId = null;
+        EndHistory();
         await OnJoinVirtualHolds.InvokeAsync((survivorId, duplicateId));
         ForgetShownUsage();
     }
