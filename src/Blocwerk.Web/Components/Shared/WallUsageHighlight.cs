@@ -44,7 +44,7 @@ public static class WallUsageHighlight
             "in use",
             [.. Steps.Select(s => Chip(s, [.. counted[s.Key]]))])
         {
-            Legend = "Boulders per hold, and how many holds",
+            Legend = "Boulders per hold, and the number of holds",
             OnDemand = true,
             Pending = usage is not null ? null : failed ? "The boulders could not be read. Choose it once more." : "One moment",
         };

@@ -1,7 +1,7 @@
 // The new wall editor's highlight "Usage" on Wes's Large wall, where every third hold is used by 0 to 8 boulders: colours in
 // five steps, chips that narrow it, the walk, and the boulders of the picked hold. The tool in the hand stays.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { openPhoneEditor, tool, layersButton, closeMenu, pickHold, card, cardButton, wrongPlaces, PHONES } from '../harness/wall-phone.mjs';
+import { openPhoneEditor, tool, layersButton, closeMenu, pickHold, card, cardButton, photo, wrongPlaces, PHONES } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -19,7 +19,7 @@ const usageOnPhone = async page => {
 };
 
 const openWide = async (page, world) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
     await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
@@ -73,17 +73,19 @@ test('the tool stays in the hand, and the card names the boulders', async ({ pag
     await expect(card(page).locator('.usage-chip').first()).toBeVisible();
 });
 
-test('on a wide screen U turns it on and off, and the options name the boulders', async ({ page, world }) => {
+test('on a wide screen U turns it on and off, and the boulders are named without moving the photo', async ({ page, world }) => {
     await openWide(page, world);
     await page.keyboard.press('m');
     await page.keyboard.press('u');
     await expect(canvas(page)).toHaveAttribute('data-highlight', 'u1 u2 u4 u6');
     const hold = (await read(page, 'data-kinds')).u2[0], count = (await read(page, 'data-numbers')).u2[0];
+    const place = await photo(page);
     await page.locator(`.editing svg.hold-overlay > [data-hold="${hold}"]:not([pointer-events="none"])`).first().dispatchEvent('click');
-    await expect(page.locator('.bw-toolbar-row .usage-chip')).toHaveCount(count);
+    await expect(page.locator('.wall-walk .usage-chip')).toHaveCount(count);
+    expect(await photo(page)).toEqual(place);
     await page.keyboard.press('u');
     await expect(canvas(page)).not.toHaveAttribute('data-highlight');
-    await expect(page.locator('.bw-toolbar-row .usage-chip')).toHaveCount(0);
+    await expect(page.locator('.wall-walk .usage-chip')).toHaveCount(0);
 });
 
 test('from one highlight to the other, one at a time', async ({ page, world }) => {
