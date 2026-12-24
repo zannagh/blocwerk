@@ -117,12 +117,39 @@ public partial class WallPhotoEditor
     {
         pendingDeleteHoldId = null;
         TakeSnapshot();
-        _deletedHoldIds.Add(holdId);
         Holds.RemoveAll(h => h.Id == holdId);
+        if (!ForgetNewHold(holdId))
+        {
+            _deletedHoldIds.Add(holdId);
+        }
+
         if (_selectedHoldId == holdId)
         {
             _selectedHoldId = null;
         }
+    }
+
+    /// <summary>
+    /// A deleted hold that was never saved: nothing about it is to be saved, and what was put on it is on the wall itself.
+    /// False for every other hold, and while a save is under way, which may have added it already.
+    /// </summary>
+    private bool ForgetNewHold(Guid holdId)
+    {
+        if (_isSavingBatch || _addedHolds.RemoveAll(h => h.Id == holdId) == 0)
+        {
+            return false;
+        }
+
+        _updatedHoldIds.Remove(holdId);
+        circleResetIds.Remove(holdId);
+        restackedIds.Remove(holdId);
+        _markChangedHoldIds.Remove(holdId);
+        foreach (var upper in Holds.Where(h => h.StackedOnHoldId == holdId))
+        {
+            upper.StackedOnHoldId = null;
+        }
+
+        return true;
     }
 
     /// <summary>
