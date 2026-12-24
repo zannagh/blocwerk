@@ -32,6 +32,25 @@ public sealed class NewFaceHighlightTests
     }
 
     [Fact]
+    public async Task ThePage_SaysHowAChipIsMarked_AndWhatTheWalkSaysOfIt()
+    {
+        await using var copy = await OpenAsync();
+
+        var looks = JsonDocument.Parse(Only(copy, "wall-dark")["data-looks"]).RootElement;
+        var highlight = Assert.Single(JsonDocument.Parse(Only(copy, "wall-highlight")["data-highlights"]).RootElement.EnumerateArray());
+        Assert.Equal(("changes", "Changes", "changed"), (Text(highlight, "key"), Text(highlight, "name"), Text(highlight, "word")));
+        var chips = highlight.GetProperty("chips").EnumerateArray().ToList();
+        Assert.Equal(["new", "moved", "changed", "lost"], chips.Select(c => Text(c, "key")));
+        Assert.Equal(("not found", "Not found by the last update"), (Text(chips[3], "word"), Text(chips[3], "says")));
+
+        // Colour is never alone: each has a line and a sign of its own.
+        var marks = chips.Select(c => looks.GetProperty(Text(c, "key"))).ToList();
+        Assert.Equal(4, marks.Select(m => Text(m, "color")).Distinct().Count());
+        Assert.Equal(4, marks.Select(m => m.GetProperty("dash").GetRawText()).Distinct().Count());
+        Assert.Equal(4, marks.Select(m => Text(m, "sign")).Distinct().Count());
+    }
+
+    [Fact]
     public async Task AHoldNotFound_IsPutAside_UntilTheLayerShowsIt()
     {
         await using var copy = await OpenAsync();
@@ -74,6 +93,8 @@ public sealed class NewFaceHighlightTests
 
     private static bool IsLast(PageCopy copy, LiveElement element) =>
         ReferenceEquals(element, copy.Page.Elements.Last(e => e.Tag == "input" && e["type"] == "checkbox" && e.Events.ContainsKey("change")));
+
+    private static string Text(JsonElement element, string name) => element.GetProperty(name).GetString()!;
 
     private static LiveElement NotFound(PageCopy copy) => copy.Page.Find("click", e => e["data-hold"] == EditorWall.Kept.ToString())!;
 

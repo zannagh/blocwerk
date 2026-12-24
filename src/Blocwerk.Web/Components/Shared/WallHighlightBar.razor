@@ -1,27 +1,29 @@
 @using System.Text.Json
-@using Blocwerk.Core.Enums
 @inject IJSRuntime JS
 @inject ILogger<WallHighlightBar> Logger
 @implements IAsyncDisposable
 
-@* The chips of the highlight "Changes" and, while it is open, the Layers panel. Which highlight is on lives in the browser
-   (wall-highlight.js): choosing one sends nothing. This component says which holds are of which kind and what is known
-   about them; the script shows and hides the chips, so nothing here renders `hidden` or `aria-pressed` twice. *@
-<div class="wall-highlight" @ref="root" data-paused="@(Paused ? "true" : null)" data-subject="@Subject" data-notes="@NotesJson">
+@* The chips of the highlights and, while it is open, the Layers panel. Which highlight is on lives in the browser
+   (wall-highlight.js): choosing one sends nothing. This component says which there are and what is known about their holds;
+   the script shows and hides the chips, so nothing here renders `hidden` or `aria-pressed` twice. *@
+<div class="wall-highlight" @ref="root" data-paused="@(Paused ? "true" : null)" data-subject="@Subject" data-highlights="@HighlightsJson" data-notes="@NotesJson">
     @if (LayersOpen)
     {
         <div class="wall-layers" role="group" aria-label="Layers">
             <WallEditorSheetHead Title="Layers" OnClose="OnClose" />
-            @if (Offered)
+            @if (Highlights.Count > 0)
             {
             <fieldset>
                 <legend>Highlight</legend>
                 <label><input type="radio" name="wall-highlight" value="" /> Nothing</label>
-                <label>
-                    <input type="radio" name="wall-highlight" value="changes" disabled="@(Total == 0)" />
-                    <span>Changes <small>@(Total == 0 ? "The last update left nothing to look at" : "What the last wall update found")</small></span>
-                    <b>@Total</b>
-                </label>
+                @foreach (var highlight in Highlights)
+                {
+                    <label @key="highlight.Key">
+                        <input type="radio" name="wall-highlight" value="@highlight.Key" disabled="@(highlight.Count == 0)" />
+                        <span>@highlight.Name <small>@(highlight.Count == 0 ? highlight.Nothing : highlight.About)</small></span>
+                        <b>@highlight.Count</b>
+                    </label>
+                }
             </fieldset>
             }
             <fieldset>
@@ -30,12 +32,11 @@
             </fieldset>
         </div>
     }
-    <div class="wall-chips" role="group" aria-label="Changes" hidden>
-        @foreach (var kind in Shown)
+    <div class="wall-chips" role="group" hidden>
+        @foreach (var chip in Highlights.SelectMany(h => h.Chips).Where(c => c.Holds.Count > 0))
         {
-            var count = Kinds[kind].Count;
-            <button type="button" class="wall-chip" data-only="@Key(kind)" @key="kind" title="@($"Show only these {count}, or all again")">
-                <span class="wall-chip-sign" aria-hidden="true">@Sign(kind)</span>@Name(kind) <b>@count</b>
+            <button type="button" class="wall-chip" data-only="@chip.Key" @key="chip.Key" title="@($"Show only these {chip.Holds.Count}, or all again")">
+                <span class="wall-chip-sign" style="background: @chip.Look.Color" aria-hidden="true">@Sign(chip.Look)</span>@chip.Name <b>@chip.Holds.Count</b>
             </button>
         }
         <button type="button" class="wall-chip wall-chip-stop" data-stop aria-label="Stop highlighting" title="Stop highlighting">
@@ -49,14 +50,11 @@
     private ElementReference root;
     private DotNetObjectReference<WallHighlightBar>? self;
 
-    /// <summary>The holds of each kind; the same as the dark layer gets.</summary>
-    [Parameter, EditorRequired] public IReadOnlyDictionary<HoldChangeKind, IReadOnlyList<Guid>> Kinds { get; set; } = default!;
+    /// <summary>What can be highlighted, in the panel's order; the same as the dark layer gets. None: the panel has only its layers.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<WallHighlight> Highlights { get; set; } = default!;
 
-    /// <summary>The line about a hold where it says more than its kind does.</summary>
+    /// <summary>The line about a hold where it says more than its chip does.</summary>
     [Parameter] public IReadOnlyDictionary<Guid, string> Notes { get; set; } = new Dictionary<Guid, string>();
-
-    /// <summary>Whether there can be changes at all: only a panel of a wall has updates to look back on.</summary>
-    [Parameter] public bool Offered { get; set; }
 
     /// <summary>Another view has the photo, such as the usage of the holds: nothing is highlighted meanwhile.</summary>
     [Parameter] public bool Paused { get; set; }
@@ -76,20 +74,12 @@
     /// <summary>The walk came to this hold.</summary>
     [Parameter] public EventCallback<Guid> OnWalk { get; set; }
 
-    private int Total => Kinds.Values.Sum(ids => ids.Count);
-
-    private IEnumerable<HoldChangeKind> Shown => Enum.GetValues<HoldChangeKind>().Where(k => Kinds.TryGetValue(k, out var ids) && ids.Count > 0);
-
     private string NotesJson => JsonSerializer.Serialize(Notes);
 
-    /// <summary>What wall-highlight.js and wall-dark.js call the kind.</summary>
-    public static string Key(HoldChangeKind kind) => kind switch
+    private string HighlightsJson => JsonSerializer.Serialize(Highlights.Select(h => new
     {
-        HoldChangeKind.New => "new",
-        HoldChangeKind.Moved => "moved",
-        HoldChangeKind.Changed => "changed",
-        _ => "lost",
-    };
+        key = h.Key, name = h.Name, word = h.Word, chips = h.Chips.Select(c => new { key = c.Key, word = c.Word, says = c.Says }),
+    }));
 
     /// <summary>A step of the walk, from wall-highlight.js.</summary>
     [JSInvokable]
@@ -123,17 +113,7 @@
         return ValueTask.CompletedTask;
     }
 
-    private static string Name(HoldChangeKind kind) => kind == HoldChangeKind.NotFound ? "Not found" : kind.ToString();
-
-    // The same signs as on the photo (wall-dark-marks.js).
-    private static MarkupString Sign(HoldChangeKind kind) => new(
+    private static MarkupString Sign(WallHighlightLook look) => new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\""
-        + kind switch
-        {
-            HoldChangeKind.New => "M12 5v14M5 12h14",
-            HoldChangeKind.Moved => "M4 12h15M13 6l6 6-6 6",
-            HoldChangeKind.Changed => "M3 14c3-8 6-8 9-2s6 6 9-2",
-            _ => "M8 9a4 4 0 1 1 5.5 3.7c-1 .4-1.5 1.1-1.5 2.3M12 19.5v.01",
-        }
-        + "\" /></svg>");
+        + look.Sign + "\" /></svg>");
 }
