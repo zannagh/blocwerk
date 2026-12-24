@@ -20,6 +20,12 @@ public sealed class DevicePanelHoldBatchProgress
     /// </summary>
     public List<Guid> Stale { get; } = [];
 
+    /// <summary>
+    /// Holds left out because of what was sent for them, each with the reason: an added one by its clientId, an updated one
+    /// by its id. The rest of the batch went on. Sent again as they are, they are refused again.
+    /// </summary>
+    public Dictionary<Guid, string> Refused { get; } = [];
+
     /// <summary>The holds marked changed.</summary>
     public List<Guid> MarkedChanged { get; } = [];
 
