@@ -97,7 +97,7 @@ public partial class WallPhotoEditor
             var result = await MergeSplit.MergeAsync(WallId, keep, remove);
             mergeTool.Reset();
             mergeTool.LastBatchId = result.BatchId;
-            await OnHoldsRestructured.InvokeAsync();
+            await TellRestructuredAsync();
         });
     }
 
@@ -113,7 +113,7 @@ public partial class WallPhotoEditor
             mergeTool.LastBatchId = null;
             var undo = await MergeSplit.UndoAsync(WallId, batchId);
             mergeTool.Refusal = undo.Reverted ? null : $"The merge could not be undone: {undo.Error ?? "the holds were changed since."}";
-            await OnHoldsRestructured.InvokeAsync();
+            await TellRestructuredAsync();
         });
     }
 
@@ -157,7 +157,7 @@ public partial class WallPhotoEditor
             splitTool.Reset();
             splitTool.LastBatchId = result.BatchId;
             await DisarmSplitAsync();
-            await OnHoldsRestructured.InvokeAsync();
+            await TellRestructuredAsync();
         });
     }
 
@@ -172,7 +172,7 @@ public partial class WallPhotoEditor
         {
             splitTool.LastBatchId = null;
             var undo = await MergeSplit.UndoAsync(WallId, batchId);
-            await OnHoldsRestructured.InvokeAsync();
+            await TellRestructuredAsync();
             if (!undo.Reverted)
             {
                 splitTool.Error = $"The split could not be undone: {undo.Error ?? "the holds were changed since."}";
@@ -184,6 +184,13 @@ public partial class WallPhotoEditor
     {
         splitTool.Reset();
         await DisarmSplitAsync();
+    }
+
+    /// <summary>Holds were merged or split, or that was undone: the boulders have moved with them.</summary>
+    private Task TellRestructuredAsync()
+    {
+        ForgetShownUsage();
+        return OnHoldsRestructured.InvokeAsync();
     }
 
     private async Task RunMergeCallAsync(Func<Task> call)

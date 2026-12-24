@@ -53,6 +53,7 @@ public partial class WallPhotoEditor
                 splitTool.LastBatchId = null;
             }
 
+            ForgetShownUsage();
             _addedHolds.RemoveAll(added.Contains);
             touched.UnionWith(addedIds);
             _updatedHoldIds.ExceptWith(touched);

@@ -46,7 +46,7 @@ public static class WallUsageHighlight
         {
             Legend = "Boulders per hold, and the number of holds",
             OnDemand = true,
-            Pending = usage is not null ? null : failed ? "The boulders could not be read. Choose it once more." : "One moment",
+            Pending = usage is not null ? null : failed ? "The boulders could not be read. Turn it off and on again." : "One moment",
         };
     }
 

@@ -29,6 +29,8 @@ test('the holds without a colour are bright, those without a grip type when thei
     expect(nc.length).toBe(count);
     expect(nc.length).toBeGreaterThan(100);
     await expect(walk(page)).toContainText(`${count} holds without a colour`);
+    const top = async part => (await part.boundingBox()).y;
+    expect(await top(page.locator('.wall-chip-stop')), 'the cross is in the row of the two chips').toBe(await top(chip(page, 'nc')));
     await chip(page, 'nt').click();
     await expect(walk(page)).toContainText(`${nt.length} holds without a grip type`);
     expect(await wrongPlaces(page)).toEqual([]);

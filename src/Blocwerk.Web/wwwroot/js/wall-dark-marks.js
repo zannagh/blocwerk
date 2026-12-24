@@ -55,6 +55,10 @@ window.bwWallMarks = (function () {
     /** The numbers in the middle of the holds, largest hold first; one that would touch another is left out. */
     function drawNumbers(g, places, ratio, width, height) {
         const taken = [], fits = places.filter(p => p.number && Math.min(p.w, p.h) >= NUMBER_ON && onScreen(p, width, height));
+        if (!fits.length) {
+            return;
+        }
+
         fits.sort(largestFirst);
         g.setTransform(ratio, 0, 0, ratio, 0, 0);
         g.setLineDash([]);

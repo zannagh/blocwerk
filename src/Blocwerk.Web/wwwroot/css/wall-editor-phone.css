@@ -145,7 +145,8 @@
     .wall-phone .wall-highlight { position: static; display: contents; }
     .wall-phone .wall-chips { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; padding: 0; pointer-events: none; }
     .wall-phone .wall-chips > * { pointer-events: auto; }
-    .wall-phone .wall-chip { min-height: 44px; padding: 0 10px 0 7px; border-radius: 22px; }
+    .wall-phone .wall-chip { min-height: 44px; gap: 5px; padding: 0 6px 0 7px; border-radius: 22px; }
+    .wall-phone .wall-chip b { padding: 1px 5px; }
     .wall-phone .wall-chip-stop { padding: 0; }
     /* The card leaves little of the photo, and the walk says the number of the picked hold in words. */
     .wall-phone:has(.wall-hold-card) .wall-chips-legend { display: none; }
