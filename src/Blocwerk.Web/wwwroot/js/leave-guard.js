@@ -4,7 +4,8 @@
  * or a closed tab is the browser's to ask about (unsaved-guard.js).
  *
  * The back button cannot be stopped, only answered: while there is something to lose the page has a second entry of its
- * own address on top of the history, and going back only takes that one away.
+ * own address on top of the history, and going back only takes that one away. It is put back before the question shows,
+ * so that another press while it is open does not leave the page.
  */
 import { guard } from './unsaved-guard.js';
 
@@ -100,14 +101,12 @@ async function onPopState(e) {
         return;
     }
 
-    if (asking) {
-        pushEntry();        // back once more while the question is open
-    } else if (await mayLeave()) {
+    pushEntry();
+    if (!asking && await mayLeave()) {
         on = false;
         guard(false);
-        history.back();
-    } else {
-        pushEntry();
+        entry = null;
+        history.go(-2);
     }
 }
 
