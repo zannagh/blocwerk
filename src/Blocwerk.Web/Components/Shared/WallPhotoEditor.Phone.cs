@@ -37,25 +37,27 @@ public partial class WallPhotoEditor
     {
         if (HasPhoneFace)
         {
-            var opened = !filledScreen;
+            var (opened, held) = (!filledScreen, _mode);
             filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef);
-            if (filledScreen && opened && (phoneMenu is not null || layersOpen))
-            {
-                (phoneMenu, layersOpen) = (null, false);        // left open by the visit before
-                StateHasChanged();
-            }
 
-            if (filledScreen && (opened || _mode == HoldTouchupTool.None) && !_showUsage)
+            // Whatever was touched while the browser answered stays: a menu that was opened, a tool that was picked.
+            var toSelect = filledScreen && ((opened && _mode == held) || _mode == HoldTouchupTool.None) && !_showUsage;
+            if (toSelect)
             {
                 tools.SetTool(HoldTouchupTool.Move);
                 ClearToolState(HoldTouchupTool.Move);
+            }
+
+            // Drawn once, with the tool set: a new bar would remember the one of the visit before.
+            if (toSelect || (filledScreen && opened))
+            {
                 visit += opened ? 1 : 0;
                 StateHasChanged();
             }
         }
         else if (filledScreen)
         {
-            filledScreen = false;
+            (filledScreen, phoneMenu, layersOpen) = (false, null, false);        // nothing stays open for the next visit
             await JS.InvokeVoidAsync("bwViewport.zoomTo", _viewportRef, 1.0);
         }
     }

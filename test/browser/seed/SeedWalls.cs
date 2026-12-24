@@ -211,7 +211,11 @@ internal sealed class SeedWalls
         var tablet = SeedTabletPin.Add(db, AddWall("Tablet", kit, panels: 1, seed: 170).Wall.Id, pinMembers);
         var wes = AddUser("wes@browser.test", "Wes");
         var large = AddWall("Large", wes, panels: 1, seed: 180);
-        SeedLargeWall.Add(db, large.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == large.Wall.Id));
+        var largePanel = db.WallPanels.Local.Single(p => p.WallId == large.Wall.Id);
+
+        // At its panel's version, as Busy: a hold added in the editor is otherwise saved for a version nobody sees.
+        large.Wall.CurrentGeneration = largePanel.Generation;
+        SeedLargeWall.Add(db, large.Wall.Id, largePanel);
         var rudi = AddUser("rudi@browser.test", "Rudi");
         SeedRunners.Add(db, AddWall("Runner shed", rudi, panels: 0, seed: 0).Wall, rudi.Id);
         await db.SaveChangesAsync();

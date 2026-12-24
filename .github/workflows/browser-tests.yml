@@ -121,6 +121,7 @@ jobs:
         tests/wall-editor-log
         tests/wall-highlight
         tests/wall-phone-
+        tests/wall-save-gone-hold
         tests/wall-shape-
         tests/wall-walk-card
     container:

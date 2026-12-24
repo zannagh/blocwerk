@@ -6,8 +6,8 @@
  * scrollLeft/scrollTop, and the browser reports both (resize, scroll) before it paints.
  *
  * The holds are read from the overlay's own elements ([data-hold]), with the translate a running drag puts on them.
- * Which hold is of which kind stands in data-kinds, the kinds that stay bright in data-highlight, apart by
- * spaces. Their outlines and signs are drawn here too (wall-dark-marks.js).
+ * Which hold is of which kind stands in data-kinds, how a kind is marked in data-looks, the kinds that stay
+ * bright in data-highlight, apart by spaces. Their outlines and signs are drawn here too (wall-dark-marks.js).
  */
 window.bwWallDark = (function () {
     'use strict';
@@ -58,9 +58,10 @@ window.bwWallDark = (function () {
             return;
         }
 
-        const all = JSON.parse(layer.canvas.getAttribute('data-kinds') || '{}'), kindOf = new Map();
-        kinds.split(' ').forEach(kind => (all[kind] || []).forEach(id => kindOf.set(id, kind)));
-        layer.lit = Array.from(shapesOf(layer.svg, kindOf), ([id, el]) => ({ el: el, kind: kindOf.get(id), path: pathOf(el), box: el.getBBox() }));
+        const all = JSON.parse(layer.canvas.getAttribute('data-kinds') || '{}'), lookOf = new Map();
+        const looks = JSON.parse(layer.canvas.getAttribute('data-looks') || '{}');
+        kinds.split(' ').forEach(kind => (all[kind] || []).forEach(id => lookOf.set(id, looks[kind])));
+        layer.lit = Array.from(shapesOf(layer.svg, lookOf), ([id, el]) => ({ el: el, look: lookOf.get(id), path: pathOf(el), box: el.getBBox() }));
     }
 
     /** The translate(x y) of a running drag, in the overlay's units. */
@@ -114,7 +115,7 @@ window.bwWallDark = (function () {
             g.fill(hold.path, 'evenodd');
             const b = hold.box;
             return {
-                kind: hold.kind, path: hold.path, move: [sx, 0, 0, sy, x, y],
+                look: hold.look, path: hold.path, move: [sx, 0, 0, sy, x, y],
                 x: (b.x * sx + x) / ratio, y: (b.y * sy + y) / ratio, w: b.width * sx / ratio, h: b.height * sy / ratio,
             };
         });
@@ -130,7 +131,7 @@ window.bwWallDark = (function () {
                 // In canvas pixels: the overlay's units are wider than high, and so would be the line.
                 const path = new Path2D();
                 path.addPath(p.path, new DOMMatrix(p.move));
-                window.bwWallMarks.outline(g, path, p.kind, ratio, Math.min(p.w, p.h) < 14);
+                window.bwWallMarks.outline(g, path, p.look, ratio, Math.min(p.w, p.h) < 14);
             }
         }
 
@@ -191,7 +192,7 @@ window.bwWallDark = (function () {
                 soon(layer, again);
             }
         });
-        layer.changes.observe(canvas, { attributes: true, attributeFilter: ['data-highlight', 'data-kinds'] });
+        layer.changes.observe(canvas, { attributes: true, attributeFilter: ['data-highlight', 'data-kinds', 'data-looks'] });
         layer.changes.observe(layer.svg, {
             subtree: true, childList: true, attributes: true,
             attributeFilter: ['transform', 'points', 'd', 'cx', 'cy', 'r', 'x', 'y', 'width', 'height', 'data-hold']

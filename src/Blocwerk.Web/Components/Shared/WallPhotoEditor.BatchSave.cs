@@ -40,7 +40,8 @@ public partial class WallPhotoEditor
             List<Guid> deleted = includeDestructive ? [.. _deletedHoldIds] : [];
             List<Guid> markedChanged = includeDestructive ? [.. _markChangedHoldIds] : [];
 
-            if (!await SendBatchAsync(added, updated, deleted, markedChanged))
+            var (accepted, outcome) = await SendBatchAsync(added, updated, deleted, markedChanged);
+            if (!accepted)
             {
                 // The host did not save it: everything stays pending, to be saved again or flushed as not saved.
                 return true;
@@ -53,8 +54,18 @@ public partial class WallPhotoEditor
                 splitTool.LastBatchId = null;
             }
 
-            _addedHolds.RemoveAll(added.Contains);
             touched.UnionWith(addedIds);
+            if (outcome is not null)
+            {
+                added.RemoveAll(h => outcome.NotAdded.Contains(h.Id));
+                touched.ExceptWith(outcome.NotAdded);
+                touched.ExceptWith(outcome.NotUpdated);
+                deleted.RemoveAll(outcome.NotDeleted.Contains);
+                markedChanged.RemoveAll(outcome.NotMarked.Contains);
+                ForgetGone(outcome.Gone);
+            }
+
+            _addedHolds.RemoveAll(added.Contains);
             _updatedHoldIds.ExceptWith(touched);
             circleResetIds.ExceptWith(touched);
             restackedIds.ExceptWith(touched);
@@ -63,6 +74,10 @@ public partial class WallPhotoEditor
             if (_pendingChanges == 0)
             {
                 _snapshotHolds = null;
+            }
+            else if (outcome is { Complete: false })
+            {
+                _snapshotHolds = SnapshotOfTheRest();
             }
 
             return true;
@@ -73,17 +88,45 @@ public partial class WallPhotoEditor
         }
     }
 
-    /// <summary>Hands the batch to the host; false when the host rejected it.</summary>
-    private async Task<bool> SendBatchAsync(List<Hold> added, List<Hold> updated, List<Guid> deleted, List<Guid> markedChanged)
+    /// <summary>Holds somebody else removed: nothing about them is to be saved any more.</summary>
+    private void ForgetGone(HashSet<Guid> gone)
+    {
+        _updatedHoldIds.ExceptWith(gone);
+        circleResetIds.ExceptWith(gone);
+        restackedIds.ExceptWith(gone);
+        _deletedHoldIds.ExceptWith(gone);
+        _markChangedHoldIds.ExceptWith(gone);
+        if (_selectedHoldId is { } selected && gone.Contains(selected))
+        {
+            _selectedHoldId = null;
+        }
+    }
+
+    /// <summary>What Discard goes back to when only a part was saved: the holds as they are now, without what is still to be saved.</summary>
+    private List<Hold> SnapshotOfTheRest()
+    {
+        var before = (_snapshotHolds ?? []).DistinctBy(h => h.Id).ToDictionary(h => h.Id);
+        var rest = Holds.Where(h => !_addedHolds.Any(a => a.Id == h.Id))
+            .Select(h => _updatedHoldIds.Contains(h.Id) && before.TryGetValue(h.Id, out var old) ? old : h.Clone());
+        return [.. rest, .. _deletedHoldIds.Where(id => before.ContainsKey(id) && Holds.All(h => h.Id != id)).Select(id => before[id])];
+    }
+
+    /// <summary>Hands the batch to the host: false when the host rejected it, and what became of it where the host says so.</summary>
+    private async Task<(bool Accepted, HoldBatchOutcome? Outcome)> SendBatchAsync(List<Hold> added, List<Hold> updated, List<Guid> deleted, List<Guid> markedChanged)
     {
         if (OnBatchSave.HasDelegate)
         {
             // Only a hold that still has no outline is a reset: one redrawn afterwards saves its new outline.
             var resetToCircle = updated.Where(h => circleResetIds.Contains(h.Id) && h.ShapePoints == null).Select(h => h.Id).ToHashSet();
             var restacked = updated.Select(h => h.Id).Where(restackedIds.Contains).ToHashSet();
-            var batch = new BatchChanges(added, updated, deleted, markedChanged) { ResetToCircle = resetToCircle, Restacked = restacked };
+            var batch = new BatchChanges([.. added], updated, [.. deleted], [.. markedChanged])
+            {
+                ResetToCircle = resetToCircle,
+                Restacked = restacked,
+                Names = NamesOf([.. updated.Select(h => h.Id), .. deleted, .. markedChanged]),
+            };
             await OnBatchSave.InvokeAsync(batch);
-            return !batch.Rejected;
+            return (!batch.Rejected, batch.Outcome);
         }
 
         foreach (var h in added)
@@ -109,6 +152,11 @@ public partial class WallPhotoEditor
             await OnMarkHoldModified.InvokeAsync(id);
         }
 
-        return true;
+        return (true, null);
     }
+
+    private Dictionary<Guid, string> NamesOf(HashSet<Guid> ids) => Holds.Concat(_snapshotHolds ?? [])
+        .Where(h => ids.Contains(h.Id) && !string.IsNullOrEmpty(h.Name))
+        .DistinctBy(h => h.Id)
+        .ToDictionary(h => h.Id, h => h.Name!);
 }
