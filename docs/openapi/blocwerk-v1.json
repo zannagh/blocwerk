@@ -1734,6 +1734,17 @@
             "description": "Hand or Foot.",
             "type": "string"
           },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePanelHoldChange",
+                "description": "What the last wall update did to the hold, or null when it stayed as it was."
+              }
+            ]
+          },
           "color": {
             "description": "The hold's colour, if any.",
             "type": [
@@ -1913,7 +1924,8 @@
           "revision",
           "pull",
           "productId",
-          "squeeze"
+          "squeeze",
+          "change"
         ],
         "type": "object"
       },
@@ -2193,6 +2205,24 @@
           "savedIds",
           "retired",
           "holds"
+        ],
+        "type": "object"
+      },
+      "DevicePanelHoldChange": {
+        "description": "What the last wall update did to a hold, as the wall editor highlights it.",
+        "properties": {
+          "kind": {
+            "description": "New, Moved, Changed or NotFound. A hold is of one kind at most.",
+            "type": "string"
+          },
+          "text": {
+            "description": "One line to show, for example \"Moved 6 cm\" or \"Not found by the last update\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
         ],
         "type": "object"
       },
