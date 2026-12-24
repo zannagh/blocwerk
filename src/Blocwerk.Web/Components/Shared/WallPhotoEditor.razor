@@ -13,10 +13,10 @@
 @* Both classes are emitted unconditionally from the PREFERENCE; the desktop tier is a CSS concern.
    docked-bottom in particular is emitted for either placement, because below the desktop tier the
    sidebar rules are switched off and the phone still needs its thumb-reachable docked bar. *@
-<div class="editor-shell @ShellClass">@PhoneTop
-<UnifiedToolbar Spec="Toolbar" State="tools" ToolChanged="OnToolPicked"
+<div class="editor-shell @ShellClass">
+@PhoneTop<UnifiedToolbar Spec="Toolbar" State="tools" ToolChanged="OnToolPicked"
                 Placement="placement" Class="@(BottomToolbar ? "docked-bottom" : null)" />
-<div class="editor-stage">
+@PhoneTools<div class="editor-stage">
 
 @* Zoom geometry is owned by JS via the `--zoom` custom property (viewport.js); the
    markup must not emit a width or a late re-render would stomp the live transform. *@
@@ -303,7 +303,7 @@
         </div>
     }
 </div>
-</div>@PhoneTools
+</div>
 </div>
 
 @code {
