@@ -11,6 +11,10 @@
    HoldBadgeGeometry, HoldMissingMark and HoldPullMarks. */
 .wall-dark ~ .hold-overlay .hold-missing-mark { r: calc(0.45px / var(--mark-zoom, 1)); }
 .wall-dark ~ .hold-overlay .hold-pull-dot { r: calc(0.42px / var(--mark-zoom, 1)); }
+/* Their strokes too, in the overlay's units: about 1,000 non-scaling ones are painted anew in every frame of a pinch (26 ms
+   a frame in WebKit with 800 holds, 16 without). The notch shrinks as a whole, below, and its stroke with it. */
+.wall-dark ~ .hold-overlay .hold-pull-dot { stroke-width: calc(0.16px / var(--mark-zoom, 1)); vector-effect: none; }
+.wall-dark ~ .hold-overlay .hold-pull-notch { stroke-width: 0.16px; vector-effect: none; }
 .wall-dark ~ .hold-overlay [data-pull-dot] {
     r: max(min(1.6px / var(--mark-zoom, 1), var(--room)), 0.9px / var(--mark-zoom, 1));
 }
