@@ -13,6 +13,14 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
     </div>
+    @if (Suggested is not null)
+    {
+        <div class="wall-hold-suggested">
+            <span class="color-dot" style="background: @SuggestedColor" aria-hidden="true"></span>
+            <span>Suggested colour: @Suggested</span>
+            <button type="button" class="opt-btn" @onclick="OnKeep">Keep</button>
+        </div>
+    }
     <div class="wall-hold-acts">
         <button type="button" class="opt-btn" @onclick="OnShape">Shape</button>
         <button type="button" class="opt-btn @(Changed ? "active" : null)" aria-pressed="@(Changed ? "true" : "false")" disabled="@(!CanMark)" @onclick="OnChanged">Changed</button>
@@ -46,6 +54,15 @@
 
     /// <summary>Whether all fields are shown.</summary>
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>The name of its colour while that is only suggested, else null.</summary>
+    [Parameter] public string? Suggested { get; set; }
+
+    /// <summary>That colour for css.</summary>
+    [Parameter] public string? SuggestedColor { get; set; }
+
+    /// <summary>The suggested colour is right.</summary>
+    [Parameter] public EventCallback OnKeep { get; set; }
 
     /// <summary>The cross was pressed.</summary>
     [Parameter] public EventCallback OnLetGo { get; set; }

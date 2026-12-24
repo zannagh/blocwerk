@@ -196,9 +196,9 @@ public partial class WallPhotoEditor
             SetMode(HoldTouchupTool.Border);
         }
 
-        if (!HasNewFace && usageHighlighted)
+        if (!HasNewFace && chosenHighlight is not null)
         {
-            (usageHighlighted, shownUsage) = (false, null);      // the next visit begins without a highlight
+            (chosenHighlight, shownUsage) = (null, null);      // the next visit begins without a highlight
         }
 
         ApplyInitialShapeEdit();

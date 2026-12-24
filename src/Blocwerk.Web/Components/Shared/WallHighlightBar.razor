@@ -33,10 +33,10 @@
         </div>
     }
     <div class="wall-chips" role="group" hidden>
-        @foreach (var chip in Highlights.SelectMany(h => h.Chips).Where(c => c.Holds.Count > 0))
+        @foreach (var chip in Highlights.SelectMany(h => h.Chips).Where(c => c.Count > 0))
         {
-            <button type="button" class="wall-chip" data-only="@chip.Key" @key="chip.Key" title="@($"Holds {chip.Word}: show only these {chip.Holds.Count}, or all again")">
-                <span class="@SignClass(chip.Look)" style="@(chip.Look.Painted || chip.Look.Sign.Length > 0 ? $"background: {chip.Look.Color}" : null)" aria-hidden="true">@Sign(chip.Look)</span>@chip.Name <b>@chip.Holds.Count</b>
+            <button type="button" class="wall-chip" data-only="@chip.Key" @key="chip.Key" title="@($"Holds {chip.Word}: show only these {chip.Count}, or all again")">
+                <span class="@SignClass(chip.Look)" style="@(chip.Look.Painted || chip.Look.Sign.Length > 0 ? $"background: {chip.Look.Color}" : null)" aria-hidden="true">@Sign(chip.Look)</span>@chip.Name <b>@chip.Count</b>
             </button>
         }
         <button type="button" class="wall-chip wall-chip-stop" data-stop aria-label="Stop highlighting" title="Stop highlighting">

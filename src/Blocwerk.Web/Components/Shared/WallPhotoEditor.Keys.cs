@@ -99,7 +99,7 @@ public partial class WallPhotoEditor
             case "f" when tools && MergeSplitAvailable: SetMode(HoldTouchupTool.MergeHolds); return true;
             case "v" when tools && MergeSplitAvailable: SetMode(HoldTouchupTool.SplitHold); return true;
             case "l": _showNames = !_showNames; return true;
-            case "i" when CanEdit: CycleIncompleteCriteria(); return true;
+            case "i" when CanEdit && !HasNewFace: CycleIncompleteCriteria(); return true;
             case "o" when (tools && !HoldsOnly) || (BorderOnly && CanEditShape): _showBorder = !_showBorder; return true;
             default: return false;
         }
@@ -153,7 +153,10 @@ public partial class WallPhotoEditor
         switch (key)
         {
             case "u" when OnRequestHoldUsage != null:
-                await (HasNewFace ? ToggleUsageHighlightAsync() : ToggleUsageMode());
+                await (HasNewFace ? ToggleHighlightAsync(WallUsageHighlight.Key) : ToggleUsageMode());
+                break;
+            case "i" when HasNewFace:
+                await ToggleHighlightAsync(WallDetailsHighlights.MissingKey);
                 break;
             case "r" when CanEdit && !BorderOnly && OnRedetectRequested.HasDelegate && !_isDetecting:
                 await OnRedetect();

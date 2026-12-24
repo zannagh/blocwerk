@@ -4,6 +4,7 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldMoves;
+using Blocwerk.Core.Holds;
 using Blocwerk.Web.Components.Shared.HoldTools;
 using Blocwerk.Web.Components.Shared.Toolbar;
 using Microsoft.AspNetCore.Components;
@@ -37,6 +38,14 @@ public partial class WallPhotoEditor
         OnInvoke = EventCallback.Factory.Create(this, ToggleLayers),
     };
 
+    /// <summary>The highlight that is on, if it is one whose holds are sent only then.</summary>
+    private string? chosenHighlight;
+
+    private WallHighlightBar? highlightBar;
+
+    /// <summary>The holds a highlight can name: one the update did not find is on the photo only while its layer is on.</summary>
+    private List<Hold> HoldsOnPhoto => [.. Holds.Where(h => h.KeptUnconfirmedGeneration is null || DrawsKept)];
+
     /// <summary>
     /// What can be highlighted. The changes only on a panel: elsewhere there is no update to look back on. A chip is in it
     /// also with no hold.
@@ -45,12 +54,16 @@ public partial class WallPhotoEditor
     [
         .. ChangeReview ? [WallChangesHighlight.Of(Holds.ToLookup(KindOf, h => h.Id))] : Array.Empty<WallHighlight>(),
         .. UsageOffered ? [UsageHighlight] : Array.Empty<WallHighlight>(),
+        WallDetailsHighlights.Missing(HoldsOnPhoto, chosenHighlight == WallDetailsHighlights.MissingKey),
+        WallDetailsHighlights.Suggested(HoldsOnPhoto, chosenHighlight == WallDetailsHighlights.SuggestedKey),
     ];
 
-    /// <summary>The moved holds' lines; the other kinds say the same of each of their holds.</summary>
-    private Dictionary<Guid, string> HighlightNotes => Holds
-        .Where(h => KindOf(h) == HoldChangeKind.Moved)
-        .ToDictionary(h => h.Id, h => HoldChanges.Describe(HoldChangeKind.Moved, HoldMoves.GetValueOrDefault(h.Id)));
+    /// <summary>The lines about single holds, a moved or a suggested one; the other chips say the same of each of their holds.</summary>
+    private Dictionary<Guid, string> HighlightNotes => chosenHighlight == WallDetailsHighlights.SuggestedKey
+        ? Holds.Where(SuggestedColorBadge.Shows).ToDictionary(h => h.Id, h => $"Suggested: {ColorName(h)}")
+        : Holds
+            .Where(h => KindOf(h) == HoldChangeKind.Moved)
+            .ToDictionary(h => h.Id, h => HoldChanges.Describe(HoldChangeKind.Moved, HoldMoves.GetValueOrDefault(h.Id)));
 
     /// <summary>The pull directions without the Pull tool, which draws its own.</summary>
     private RenderFragment? PullLayer => !HasNewFace || !layerPull || _mode == HoldTouchupTool.Pull ? null : builder =>
@@ -64,6 +77,19 @@ public partial class WallPhotoEditor
     };
 
     private HoldChangeKind? KindOf(Hold hold) => HoldChanges.KindOf(hold, IsNewThisGeneration(hold), HoldMoves.GetValueOrDefault(hold.Id));
+
+    private static string ColorName(Hold hold) =>
+        HoldPalette.ColorsFor(hold.Material).FirstOrDefault(c => c.Key == hold.Color)?.DisplayName ?? hold.Color ?? string.Empty;
+
+    /// <summary>The browser has turned on a highlight that needs something from here, or turned one off.</summary>
+    private Task OnHighlightChosenAsync(string? key)
+    {
+        chosenHighlight = key;
+        return ShownUsageForHighlightAsync();
+    }
+
+    /// <summary>A key turns a highlight on, and off again.</summary>
+    private Task ToggleHighlightAsync(string key) => highlightBar?.ToggleAsync(key) ?? Task.CompletedTask;
 
     /// <summary>A step of the walk selects the hold, so its options offer what can be done about it.</summary>
     private void SelectOnWalk(Guid holdId)

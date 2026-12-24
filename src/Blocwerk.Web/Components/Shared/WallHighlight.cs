@@ -25,8 +25,10 @@ public sealed record WallHighlight(string Key, string Name, string About, string
     public string? Pending { get; init; }
 
     /// <summary>How many holds it makes bright when it is chosen; null while that is not known.</summary>
-    public int? Count => Pending is null ? Chips.Where(c => !c.StartsOff).Sum(c => c.Holds.Count) : null;
+    public int? Count => IsCounted ? Chips.Where(c => !c.StartsOff).Sum(c => c.Count) : null;
 
     /// <summary>Whether it is known that there is nothing to choose.</summary>
-    public bool IsEmpty => Pending is null && Chips.All(c => c.Holds.Count == 0);
+    public bool IsEmpty => IsCounted && Chips.All(c => c.Count == 0);
+
+    private bool IsCounted => Pending is null || Chips.All(c => c.Total is not null);
 }

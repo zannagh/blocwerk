@@ -12,20 +12,18 @@ namespace Blocwerk.Web.Components.Shared;
 /// </summary>
 public partial class WallPhotoEditor
 {
-    private WallHighlightBar? highlightBar;
-
     /// <summary>Which boulders use which hold. Not the deleting tools' copy: those ask for the newest.</summary>
     private Dictionary<Guid, List<HoldUsageRef>>? shownUsage;
 
     private bool shownUsageAsked;
     private bool shownUsageFailed;
-    private bool usageHighlighted;
+
+    private bool usageHighlighted => UsageOffered && chosenHighlight == WallUsageHighlight.Key;
 
     private bool UsageOffered => HasNewFace && OnRequestHoldUsage is not null;
 
-    /// <summary>The holds a highlight can name: one the update did not find is on the photo only while its layer is on.</summary>
     private WallHighlight UsageHighlight => WallUsageHighlight.Of(
-        Holds.Where(h => h.KeptUnconfirmedGeneration is null || DrawsKept),
+        HoldsOnPhoto,
         usageHighlighted ? shownUsage : null,
         shownUsageFailed);
 
@@ -35,10 +33,9 @@ public partial class WallPhotoEditor
     /// <summary>Whether the options name the picked hold's boulders: on a phone under More, elsewhere with the highlight.</summary>
     private bool ListsBoulders(Hold hold) => (filledScreen || usageHighlighted) && ShownUsageOf(hold).Count > 0;
 
-    /// <summary>The browser has turned on a highlight that needs something from here, or turned one off.</summary>
-    private async Task OnHighlightChosenAsync(string? key)
+    /// <summary>Another highlight is on.</summary>
+    private async Task ShownUsageForHighlightAsync()
     {
-        usageHighlighted = UsageOffered && key == WallUsageHighlight.Key;
         shownUsageAsked = false;
         if (usageHighlighted || !filledScreen)
         {
@@ -79,7 +76,4 @@ public partial class WallPhotoEditor
             shownUsage = null;
         }
     }
-
-    /// <summary>The key of today's usage view turns the highlight on, and off again.</summary>
-    private Task ToggleUsageHighlightAsync() => highlightBar?.ToggleAsync(WallUsageHighlight.Key) ?? Task.CompletedTask;
 }
