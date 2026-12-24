@@ -372,7 +372,7 @@
 
     @* Also of a hold the walk comes back to, so that a wrong press is mended there. *@
     private RenderFragment? ColorQuestion(Hold sel) => !sel.HasProposedColor && chosenHighlight != WallDetailsHighlights.SuggestedKey ? null :
-        @<WallHoldColorQuestion Hold="sel" OnColor="OnSelectedColorChange" OnKeep="() => ConfirmProposedColor(sel)" />;
+        @<WallHoldColorQuestion Hold="sel" OnColor="e => OnSelectedColorChange(sel, e)" OnKeep="() => ConfirmProposedColor(sel)" />;
 
     private RenderFragment? BouldersOf(Hold sel) => !filledScreen || ShownUsageOf(sel).Count == 0 ? null :
         @<div class="option-group wall-hold-boulders"><label>Boulders:</label><HoldBoulderList WallId="WallId" Boulders="ShownUsageOf(sel)" /></div>;
@@ -608,7 +608,7 @@
                 </select>
             </div>
             <div class="option-group"><label>Color:</label>
-                <select class="color-select" value="@(sel.Color ?? "none")" @onchange="OnSelectedColorChange">
+                <select class="color-select" value="@(sel.Color ?? "none")" @onchange="e => OnSelectedColorChange(sel, e)">
                     <option value="none">No color</option>
                     @foreach (var c in HoldPalette.ColorsFor(sel.Material)) { <option value="@c.Key">@c.DisplayName</option> }
                 </select>

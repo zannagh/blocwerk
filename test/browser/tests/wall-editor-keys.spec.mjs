@@ -144,8 +144,14 @@ function checks(page, isNew) {
         for (let i = 0; i < 2; i++) {
             await page.locator('.bw-toolbar-row .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
             await expect(page.locator('.batch-save')).toBeVisible();
-            await press('Control+s');
-            await expect(page.locator('.batch-save')).toHaveCount(0);
+            // Again until it is saved: the editor takes the key only a moment after the button is drawn.
+            await expect(async () => {
+                if (await page.locator('.batch-save').count() > 0) {
+                    await press('Control+s');
+                }
+
+                await expect(page.locator('.batch-save')).toHaveCount(0, { timeout: 2000 });
+            }).toPass();
             if (!await page.locator('.bw-toolbar-row .opt-btn').filter({ hasText: /^Hand$/ }).isVisible()) {
                 await tapAHold(page);
             }

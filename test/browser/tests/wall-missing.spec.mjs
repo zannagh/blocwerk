@@ -1,7 +1,7 @@
 // The new wall editor's highlights "Missing details" and "Suggested colours" on Wes's Large wall: every fifth hold has no
 // colour, some have one the detection only suggests.
 import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
-import { openPhoneEditor, layersButton, closeMenu, card, wrongPlaces, PHONES } from '../harness/wall-phone.mjs';
+import { openPhoneEditor, layersButton, closeMenu, card, pickFrom, photo, tool, wrongPlaces, PHONES } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -77,6 +77,33 @@ test('a suggested colour is kept with one press, which goes on to the next; the 
     await page.getByTitle('Next hold').click();
     await expect.poll(picked).toBe(third);
     expect((await kinds(page)).sc.length).toBe(count - 2);
+
+    // Given back, both are before this one again.
+    await page.getByRole('button', { name: 'More', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Discard unsaved changes' }).click();
+    await expect(walk(page)).toContainText(`3 of ${count}`);
+});
+
+test('with the Paint tool a painted hold is answered too, and the tool and the photo stay', async ({ page, world }) => {
+    await openPhoneEditor(page, world, PHONES[1]);
+    const count = await highlight(page, 'Suggested colours');
+    await pickFrom(page, 'Colour', 'Paint colour');
+    await page.waitForTimeout(500);
+    const before = await photo(page);
+    for (const id of (await kinds(page)).sc.slice(0, 2)) {
+        await page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]:not([pointer-events="none"])`).first().dispatchEvent('click');
+        await expect.poll(async () => (await kinds(page)).sc).not.toContain(id);
+    }
+
+    await page.waitForTimeout(500);
+    expect((await kinds(page)).sc.length).toBe(count - 2);
+    await expect(tool(page, 'Colour')).toHaveAttribute('aria-pressed', 'true');
+    expect(await photo(page)).toEqual(before);
+
+    // Picking Select later is no answer: the photo stays then as well.
+    await tool(page, 'Select').click();
+    await page.waitForTimeout(500);
+    expect(await photo(page)).toEqual(before);
 });
 
 test('taps on the same spot are Keep, Keep, Keep and never the button below', async ({ page, world }) => {

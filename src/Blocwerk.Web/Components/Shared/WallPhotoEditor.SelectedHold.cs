@@ -80,10 +80,13 @@ public partial class WallPhotoEditor
         _updatedHoldIds.Add(h.Id);
     }
 
-    private void OnSelectedColorChange(ChangeEventArgs e)
+    private void OnSelectedColorChange(Hold h, ChangeEventArgs e)
     {
-        var h = Holds.FirstOrDefault(h => h.Id == _selectedHoldId);
-        if (h == null) return;
+        if (h.Id != _selectedHoldId)
+        {
+            return;     // the walk went on meanwhile: the next hold has not been seen yet
+        }
+
         TakeSnapshot();
         var v = e.Value?.ToString();
         h.Color = v == "none" ? null : v;

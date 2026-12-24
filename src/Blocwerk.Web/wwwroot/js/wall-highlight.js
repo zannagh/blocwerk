@@ -52,7 +52,8 @@ window.bwWallHighlight = (function () {
 
     /**
      * The hold of the walk was answered: "Keep", another colour, or it was removed. A highlight that says so goes on to the next
-     * hold by itself, one press for each; the way back still leads to the answered ones. Whether it went on.
+     * hold by itself, one press for each; the way back still leads to the answered ones. Not with another tool than Select, such as
+     * Paint: a step picks Select and moves the photo. Whether it went on.
      */
     function goOn(bar, now) {
         now.kindOf.forEach((_, id) => bar.answered.delete(id));         // undone: it is open again
@@ -61,7 +62,8 @@ window.bwWallHighlight = (function () {
         }
 
         bar.answered.add(bar.current);
-        return now.kindOf.size > 0 && step(bar, 1);
+        bar.back = false;
+        return now.kindOf.size > 0 && !!bar.stage.querySelector('.photo-editor[data-hold-drag]') && step(bar, 1);
     }
 
     function show(bar) {
@@ -70,6 +72,7 @@ window.bwWallHighlight = (function () {
             return;                             // the step has shown it
         }
 
+        renumber(bar, now);
         write(canvas, 'data-highlight', now.lit.join(' '));
         write(canvas, 'data-quiet', now.quiet.join(' '));
         const on = !!now.highlight, chips = bar.root.querySelector('.wall-chips');
@@ -117,6 +120,12 @@ window.bwWallHighlight = (function () {
         window.bwWallPhone.shift(view, by);
     }
 
+    /** The number of the walk's hold among the highlighted ones; one that is not of them has that of the next one. */
+    function renumber(bar, now) {
+        const i = bar.current ? order(bar, new Set([...now.kindOf.keys(), bar.current])).findIndex(p => p.id === bar.current) : -1;
+        bar.at = i >= 0 ? i : bar.at;
+    }
+
     /** What is known about the hold the walk is at, or what is true of every hold of its chip. */
     function lineAbout(bar, chip) {
         const canvas = canvasOf(bar), list = name => JSON.parse(canvas.getAttribute(name) || '{}')[chip.key] || [];
@@ -130,7 +139,7 @@ window.bwWallHighlight = (function () {
         const chip = key => now.highlight.chips.find(c => c.key === key);
         const what = !now.highlight ? '' : bar.only ? chip(bar.only).word : now.highlight.word;
         const pending = now.highlight && now.highlight.pending;
-        const past = count > 0 && !kind && bar.answered.has(bar.current);
+        const past = !kind && bar.answered.has(bar.current) && (count > 0 || bar.back);
         const first = pending ? now.highlight.name : kind ? (bar.at + 1) + ' of ' + count : past ? 'Answered' : count + (count === 1 ? ' hold ' : ' holds ') + what;
         const second = pending ? pending : kind ? lineAbout(bar, chip(kind)) : past ? now.highlight.answered
             : count ? 'Go through them one by one' : 'Nothing is left to look at';
@@ -140,7 +149,7 @@ window.bwWallHighlight = (function () {
             span.textContent = second;
         }
 
-        walk.querySelectorAll('[data-step]').forEach(button => { button.disabled = count === 0 && !(button.dataset.step < 0 && bar.answered.size); });
+        walk.querySelectorAll('[data-step]').forEach(button => { button.disabled = count === 0 && !(button.dataset.step < 0 && [...bar.answered].some(id => holdOf(bar, id))); });
     }
 
     /** These holds in the order of the walk, with their boxes in the overlay's units; else the highlighted ones. */
@@ -178,10 +187,7 @@ window.bwWallHighlight = (function () {
             return false;
         }
 
-        bar.current = place.id;
-        // The number among the highlighted ones; an answered hold has that of the next one.
-        const ids = shown(bar).kindOf;
-        bar.at = order(bar, new Set([...ids.keys(), place.id])).findIndex(p => p.id === place.id);
+        [bar.current, bar.back] = [place.id, way < 0];
         const zoom = Math.min(6, Math.max(2, 24 / Math.max(place.size, 0.8)));
         window.bwViewport.centerOn(bar.stage.querySelector('.photo-viewport'), place.x / 100, place.y / 100, zoom);
         bar.stepped = true;
@@ -239,7 +245,7 @@ window.bwWallHighlight = (function () {
             return;
         }
 
-        const bar = { root: root, stage: stage, server: server, on: null, only: null, at: -1, current: null, stepped: false, answered: new Set(), subject: root.dataset.subject };
+        const bar = { root: root, stage: stage, server: server, on: null, only: null, at: -1, current: null, stepped: false, answered: new Set(), back: false, subject: root.dataset.subject };
         bars.set(root, bar);
         // On the stage, in the capture phase: a hold's own click handler may end the event.
         const click = e => root.isConnected ? onClick(bar, e) : stage.removeEventListener('click', click, true);

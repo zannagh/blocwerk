@@ -18,7 +18,7 @@ public partial class WallPhotoEditor
     private bool shownUsageAsked;
     private bool shownUsageFailed;
 
-    private bool usageHighlighted => UsageOffered && chosenHighlight == WallUsageHighlight.Key;
+    private bool usageHighlighted => chosenHighlight == WallUsageHighlight.Key && UsageOffered;
 
     private bool UsageOffered => HasNewFace && OnRequestHoldUsage is not null;
 
