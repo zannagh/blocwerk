@@ -24,10 +24,11 @@ const brushNewHold = async (page, x, y) => {
         svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: b.x + (b.width * sx), clientY: b.y + (b.height * sy) }));
     }, [x, y]);
     await expect(page.locator('.batch-save')).toContainText('(1)');
-    const [added] = (await holdIds(page)).filter(id => !before.includes(id));
+    const added = (await holdIds(page)).filter(id => !before.includes(id));
+    expect(added, 'one new hold').toHaveLength(1);
     await pick(page, 'Edit hold shape (S)');
-    await page.locator(`.editing svg.hold-overlay [data-hold="${added}"]`).first().dispatchEvent('click');
-    await expect(page.locator(`.editing g.shape-edit[data-shape-hold="${added}"]`)).toBeAttached();
+    await page.locator(`.editing svg.hold-overlay [data-hold="${added[0]}"]`).first().dispatchEvent('click');
+    await expect(page.locator(`.editing g.shape-edit[data-shape-hold="${added[0]}"]`)).toBeAttached();
     await page.getByRole('button', { name: 'Brush', exact: true }).click();
     await expect(page.locator('.editing .photo-editor[data-shape-tool="brush"]')).toBeAttached();
 };
@@ -60,6 +61,11 @@ for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the n
         await signIn(page, world.users[user], `/walls/${world.walls[wall].id}`);
         await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
         await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
+        if (wall === 'large') {
+            // The holds come after the tools (Alice's panel has none to wait for).
+            await expect(page.locator('.editing svg.hold-overlay [data-hold]').first()).toBeAttached();
+        }
+
         await brushNewHold(page, 0.03, 0.5);
         const refusal = page.locator('.shape-stroke-refusal');
 

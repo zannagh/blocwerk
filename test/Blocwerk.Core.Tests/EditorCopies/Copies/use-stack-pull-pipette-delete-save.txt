@@ -6,7 +6,7 @@ script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
 script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwViewport.fitBox({element}, False, -)
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 <div class="editor-shell ">
 <div class="bw-toolbar placement-top docked-bottom">
 <div class="editor-toolbar bw-toolbar-bar">
@@ -629,7 +629,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 495: Cancel
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 + 489: <span class="option-hint hold-stack-base">
 + 490: the medium wood hold
 - 490: <span class="option-hint hold-action-what" b-0ycd5wycie>
@@ -1057,7 +1057,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 592: </g>
 ## tap hold
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s Escape
 - 358: Press on a hold's centre dot and drag toward where a climber pulls it, or tap a hold first. A jug pulls down, an undercling up, a sidepull sideways.
 + 358: Tap where a climber pulls 
 + 359: <strong>
@@ -1143,7 +1143,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 669: Save Changes (4)
 ## press "Pipette"
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
 - 168: <button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
 + 168: <button type="button" class="tb-btn tb-tool is-active" title="Pipette &#x2014; copy properties between holds (E)" on:click>
 - 218: <button type="button" class="tb-btn tb-tool is-active" title="Pull direction (W)" on:click>
@@ -1530,7 +1530,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
     Color="black" Generation=2 Id=00000000-0000-0000-0000-00000000000a NeedsReview=True Radius=0.021 StackedOnHoldId=00000000-0000-0000-0000-00000000000b WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.2 Y=0.55
     Color="wood-medium" Generation=2 Id=00000000-0000-0000-0000-00000000000b Material=Wood PullDx=0.03 PullDy=0.04 Radius=0.021 WallId=00000000-0000-0000-0000-0000000000a0 WallPanelId=00000000-0000-0000-0000-0000000000c0 X=0.75 Y=0.6
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 410: <div class="batch-bar">
 - 411: <button class="batch-save" on:click>
 - 412: Save Changes (6)

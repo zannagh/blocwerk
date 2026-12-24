@@ -37,6 +37,9 @@ internal sealed class PageCopy : IAsyncDisposable
     /// <summary>The page as it is now.</summary>
     public LivePage Page { get; private set; } = new(string.Empty, []);
 
+    /// <summary>The keys the page claims from the browser now.</summary>
+    public IReadOnlyList<string> Keys => browser.Keys.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
     /// <summary>The rendered component.</summary>
     public object Component { get; private set; } = null!;
 
@@ -114,6 +117,13 @@ internal sealed class PageCopy : IAsyncDisposable
         await renderer.Dispatcher.InvokeAsync(() => browser.AnswerAsync(method, args));
         await WriteAsync(step);
     }
+
+    /// <summary>Does <paramref name="what"/> the next time the page waits for the browser to say whether it is a phone.</summary>
+    public void WhilePhoneIsAsked(Func<Task> what) => browser.WhilePhoneIsAsked = async () =>
+    {
+        await WriteAsync("asks for the phone");
+        await what();
+    };
 
     /// <summary>Leaves the page: writes down what it still calls while it closes, such as taking back what it registered.</summary>
     public async Task CloseAsync()

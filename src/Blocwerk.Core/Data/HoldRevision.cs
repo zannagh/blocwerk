@@ -41,7 +41,7 @@ internal static class HoldRevision
         nameof(Hold.HoldProductId),
     ];
 
-    /// <summary>The message <c>UpdateHoldAsync</c> refuses a hold with that is not there (any more).</summary>
+    /// <summary>The message of <see cref="HoldGoneException"/>.</summary>
     public const string HoldGone = "Hold not found";
 
     /// <summary>
@@ -61,7 +61,7 @@ internal static class HoldRevision
             var stored = await db.Holds.AsNoTracking().Where(h => h.Id == holdId).Select(h => (int?)h.Revision).FirstOrDefaultAsync();
             if (stored is null)
             {
-                throw new InvalidOperationException(HoldGone, conflict);
+                throw new HoldGoneException(holdId, conflict);
             }
 
             if (edit.ExpectedRevision is not { } expected || stored == expected)
@@ -70,6 +70,24 @@ internal static class HoldRevision
             }
 
             throw new HoldRevisionConflictException(holdId, expected, stored.Value);
+        }
+    }
+
+    /// <summary>Saves a mark or a delete of <paramref name="holdId"/>; a hold somebody deleted meanwhile is a <see cref="HoldGoneException"/>.</summary>
+    public static async Task SaveUnlessGoneAsync(BlocwerkDbContext db, Guid holdId)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException conflict) when (IsThisHolds(conflict, holdId))
+        {
+            if (await db.Holds.AsNoTracking().AnyAsync(h => h.Id == holdId))
+            {
+                throw;
+            }
+
+            throw new HoldGoneException(holdId, conflict);
         }
     }
 

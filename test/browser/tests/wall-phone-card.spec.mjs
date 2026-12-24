@@ -153,8 +153,9 @@ for (const by of ['mouse', 'touch']) {
         await page.waitForTimeout(1000);
         const at = await page.evaluate(() => {
             const v = document.querySelector('.editing .photo-viewport').getBoundingClientRect();
-            for (const e of document.querySelectorAll('.editing svg.hold-overlay > [data-hold]')) {
-                const r = e.getBoundingClientRect(), x = r.x + (r.width / 2), y = r.y + (r.height / 2);
+            // Not a hold's marks, which have its id too; and whole pixels, because WebKit's mouse presses at those.
+            for (const e of document.querySelectorAll('.editing svg.hold-overlay > [data-hold]:not([pointer-events="none"])')) {
+                const r = e.getBoundingClientRect(), x = Math.round(r.x + (r.width / 2)), y = Math.round(r.y + (r.height / 2));
                 if (r.bottom > v.bottom - 60 && r.bottom < v.bottom && document.elementFromPoint(x, y)?.dataset.hold === e.dataset.hold) {
                     return { id: e.dataset.hold, x, y };
                 }
@@ -168,9 +169,11 @@ for (const by of ['mouse', 'touch']) {
             return { inPhoto: r.y - i.y, bottom: r.bottom };
         });
         const before = await place(), shown = await photo(page);
+        await page.evaluate(() => window.addEventListener('pointerdown', e => { window.pressed = e.target.dataset?.hold; }, { capture: true, once: true }));
         // A finger runs through more than a mouse does: the panning, the pinch and the magnifier (viewport-gestures.js).
         const hand = by === 'touch' && browserName === 'webkit' ? touchByHand(page) : await finger(page, by);
         await hand.down({ x: at.x, y: at.y });
+        await expect.poll(() => page.evaluate(() => window.pressed), { message: 'the press meets the hold itself' }).toBe(at.id);
         await expect(card(page)).toBeVisible();
         await page.waitForTimeout(300);
         expect(await photo(page), 'the finger is still down').toEqual(shown);
