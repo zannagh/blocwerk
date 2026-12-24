@@ -68,20 +68,29 @@ public static class HoldMovePolicy
             return $"{notFound}, check this hold";
         }
 
-        var cm = Math.Max(1, (int)Math.Round(distanceMm / 10));
-        var turn = rotationDeg is { } r && r >= 45 ? (int)Math.Round(r) : 0;
-        var how = (distanceMm, turn) switch
-        {
-            ( < 30, > 0) => $"turned {turn}°",
-            (_, > 0) => $"moved {cm} cm and turned {turn}°",
-            _ => $"moved {cm} cm",
-        };
+        var how = How(distanceMm, rotationDeg);
         return outcome switch
         {
             HoldMoveOutcome.Suspected => $"may have {how}, confirm it in the review",
             HoldMoveOutcome.Removed => $"{how}, removed from this boulder",
-            HoldMoveOutcome.Possible => $"possibly moved about {cm} cm, check this hold",
+            HoldMoveOutcome.Possible => $"possibly moved about {Centimetres(distanceMm)} cm, check this hold",
             _ => $"{how}, kept",
+        };
+    }
+
+    /// <summary>How a hold moved, without what that did to a boulder.</summary>
+    /// <param name="distanceMm">The distance, mm.</param>
+    /// <param name="rotationDeg">The turn, degrees, when known.</param>
+    /// <returns>For example "moved 6 cm" or "turned 90°".</returns>
+    public static string How(double distanceMm, double? rotationDeg)
+    {
+        var cm = Centimetres(distanceMm);
+        var turn = rotationDeg is { } r && r >= 45 ? (int)Math.Round(r) : 0;
+        return (distanceMm, turn) switch
+        {
+            ( < 30, > 0) => $"turned {turn}°",
+            (_, > 0) => $"moved {cm} cm and turned {turn}°",
+            _ => $"moved {cm} cm",
         };
     }
 
@@ -96,7 +105,7 @@ public static class HoldMovePolicy
             return $"hold {notFound}";
         }
 
-        var cm = Math.Max(1, (int)Math.Round(distanceMm / 10));
+        var cm = Centimetres(distanceMm);
         return outcome switch
         {
             HoldMoveOutcome.Removed => $"hold moved {cm} cm, removed",
@@ -114,4 +123,6 @@ public static class HoldMovePolicy
         HoldMoveOutcome.Replaced => "another hold is here now",
         _ => null,
     };
+
+    private static int Centimetres(double mm) => Math.Max(1, (int)Math.Round(mm / 10));
 }

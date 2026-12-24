@@ -40,10 +40,11 @@ public partial class WallPhotoEditor
                 Id = "view",
                 Items =
                 [
+                    LayersItem,
                     new ToolbarItem
                     {
                         Id = "show-names", Kind = ToolbarItemKind.Toggle, Label = "Show hold names",
-                        ShortcutKey = "L", Icon = IconName, IsOn = () => _showNames,
+                        ShortcutKey = "L", Icon = IconName, Visible = () => !HasNewFace, IsOn = () => _showNames,
                         OnInvoke = EventCallback.Factory.Create(this, ToggleShowNames),
                     },
                     new ToolbarItem
@@ -62,14 +63,14 @@ public partial class WallPhotoEditor
                     new ToolbarItem
                     {
                         Id = "show-border", Kind = ToolbarItemKind.Toggle, Label = "Show wall border",
-                        ShortcutKey = "O", Icon = IconEye, Visible = () => BorderToggleAvailable,
+                        ShortcutKey = "O", Icon = IconEye, Visible = () => BorderToggleAvailable && !HasNewFace,
                         IsOn = () => _showBorder,
                         OnInvoke = EventCallback.Factory.Create(this, ToggleShowBorder),
                     },
                     new ToolbarItem
                     {
                         Id = "show-changes", Kind = ToolbarItemKind.Toggle, Label = "Highlight holds marked changed",
-                        Icon = IconChanges, Visible = () => CanEdit && ChangeReview,
+                        Icon = IconChanges, Visible = () => CanEdit && ChangeReview && !HasNewFace,
                         IsOn = () => _showChanges, Badge = () => ChangedBadge,
                         OnInvoke = EventCallback.Factory.Create(this, ToggleShowChanges),
                     },

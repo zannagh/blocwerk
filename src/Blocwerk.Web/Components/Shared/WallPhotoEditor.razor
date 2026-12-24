@@ -24,7 +24,7 @@
    element (touch-action, --fit-aspect, --crop-scale, aspect-ratio) and Blazor rewrites the whole
    style attribute whenever its value changes, wiping them — the box then resizes and the browser
    clamps scrollLeft/scrollTop, i.e. the view pans by itself. Never reintroduce an inline style here. *@
-<div class="photo-viewport@(_frame != null ? " bw-framed" : string.Empty) @CursorClassForMode()" data-zoom-in-browser="@(HasNewFace ? "true" : null)" @ref="_viewportRef">
+@HighlightBar<div class="photo-viewport@(_frame != null ? " bw-framed" : string.Empty) @CursorClassForMode()" data-zoom-in-browser="@(HasNewFace ? "true" : null)" @ref="_viewportRef">
 <div class="photo-editor" @ref="_containerRef"
      data-hold-drag="@(CanEdit && _mode == HoldTouchupTool.Move ? "true" : null)"
      data-hold-squeeze="@(CanEdit && _mode == HoldTouchupTool.Pull && squeezeMode ? "true" : null)"
@@ -43,7 +43,7 @@
          @onpointermove="HandleDragMove"
          @onpointerdown="OnSvgPointerDown"
          @onpointerup="OnSvgMouseUp"
-         @onpointercancel="OnSvgPointerCancel">
+         @onpointercancel="OnSvgPointerCancel">@NotFoundHolds
 
         @* Wall border *@
         @if (_showBorder && BorderPoints.Count >= 3)
@@ -75,7 +75,7 @@
         {
             @* Not found again by the last update and not confirmed: off the overlay (and so not pickable), unless the
                editor asked to see them. *@
-            if (hold.KeptUnconfirmedGeneration is not null && !ShowKeptHolds)
+            if (hold.KeptUnconfirmedGeneration is not null && !DrawsKept)
             {
                 continue;
             }
@@ -179,7 +179,7 @@
                excluded: it has no previous state on the wall, so there is nothing to compare it against
                and nothing for the reviewer to decide — "changed" is only a question for a hold that was
                already there. *@
-            @if (_showChanges && !IsNewThisGeneration(hold) && ChangeReview && hold.NeedsReview)
+            @if (_showChanges && !HasNewFace && !IsNewThisGeneration(hold) && ChangeReview && hold.NeedsReview)
             {
                 <g pointer-events="none" data-hold="@hold.Id">
                     <circle cx="@F(hold.X * 100)" cy="@F(hold.Y * 100)" r="@F(r + 1.3)"
@@ -267,7 +267,7 @@
         }
 
         @MergeSplitOverlay
-        @PullOverlay
+        @PullOverlay@PullLayer
     </svg>
 
     @if (_isDetecting)
@@ -282,7 +282,7 @@
 @* What is left down here is the save bar, not tool state: it appears with the first pending change and
    never when you switch tool, so it cannot make the image jump under the cursor. Everything that DID
    depend on the tool now lives in the toolbar's fixed-height row. *@
-<div class="editor-bottom">
+@HighlightWalk<div class="editor-bottom">
     @if (CanEdit && _pendingChanges > 0)
     {
         <div class="batch-bar">
@@ -310,6 +310,25 @@
     @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
     private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Kinds="HighlightKinds" /> : null;
 
+    private RenderFragment? HighlightWalk => HasNewFace && ChangeReview ? @<WallHighlightWalk /> : null;
+
+    private RenderFragment? HighlightBar => !HasNewFace ? null :
+        @<WallHighlightBar Offered="ChangeReview" Kinds="HighlightKinds" Notes="HighlightNotes" Paused="_showUsage" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk">
+            <WallLayerSwitch Name="Hold names" On="_showNames" OnToggle="ToggleShowNames" />
+            @if (BorderToggleAvailable && BorderPoints.Count >= 3)
+            {
+                <WallLayerSwitch Name="Wall border" On="_showBorder" OnToggle="ToggleShowBorder" />
+            }
+            @if (!HoldsOnly)
+            {
+                <WallLayerSwitch Name="Pull directions" On="layerPull" OnToggle="() => layerPull = !layerPull" />
+            }
+            @if (KeptCount > 0 && !ShowKeptHolds)
+            {
+                <WallLayerSwitch Name="Holds not found again" On="layerNotFound" Count="KeptCount" OnToggle="() => layerNotFound = !layerNotFound" />
+            }
+        </WallHighlightBar>;
+
     private RenderFragment StatusRow => @<text>
         <span class="hold-count">@Holds.Count(h => h.Category == HoldCategory.Hand)H / @Holds.Count(h => h.Category == HoldCategory.Foot)F</span>
         @if (CanEdit && IncompleteCount > 0)
@@ -334,8 +353,10 @@
        rows and into the idle row, and the image gets its strip of the card back. *@
     private RenderFragment ChangeReviewHint => @<text>
         <span class="option-hint"><strong>Tap a hold</strong> to mark it changed or unchanged — moving holds alone won't flag boulders. A nearer-centre panel's verdict carries to its overlap twins.</span>
-        <span class="option-hint legend-dot"><span class="legend-swatch" style="background:var(--status-review);"></span> needs review</span>
+        @(HasNewFace ? null : ReviewLegend)
     </text>;
+
+    private RenderFragment ReviewLegend => @<span class="option-hint legend-dot"><span class="legend-swatch" style="background:var(--status-review);"></span> needs review</span>;
 
     private RenderFragment RowUsage => @<div class="option-bar">
         @if (_holdUsage == null)
@@ -715,6 +736,7 @@
     private RenderFragment IconEye => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>;
 
     private RenderFragment IconSuggested => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="10" cy="10" r="6" /><circle cx="17.5" cy="17.5" r="4" fill="currentColor" stroke="none" /></svg>;
+    private RenderFragment IconLayers => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" width="20" height="20"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" /></svg>;
     private RenderFragment IconChanges => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="8" /><path d="M12 8v5M12 16h.01" /></svg>;
 
     private RenderFragment IconUsage => @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="11" cy="11" r="7" /><line x1="16.5" y1="16.5" x2="21" y2="21" /><path d="M8 11h6M11 8v6" /></svg>;

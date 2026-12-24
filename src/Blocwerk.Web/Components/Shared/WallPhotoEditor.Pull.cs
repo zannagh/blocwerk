@@ -113,7 +113,7 @@ public partial class WallPhotoEditor
     /// <summary>The holds on the overlay as the Pull tool's marks see them: the ones drawn, at their drawn size.</summary>
     private List<HoldPullMark> PullMarks() =>
     [
-        .. Holds.Where(h => h.KeptUnconfirmedGeneration is null || ShowKeptHolds).Select(h =>
+        .. Holds.Where(h => h.KeptUnconfirmedGeneration is null || DrawsKept).Select(h =>
         {
             var foot = h.Category == HoldCategory.Foot;
             var shape = h.ShapePoints.AsDocumentRing();

@@ -679,6 +679,7 @@ else
                                              BottomToolbar="true"
                                              ChangeReview="true"
                                              CarriedHoldIds="_editingPanelCarriedHoldIds"
+                                             HoldMoves="editingPanelMoves"
                                              OnBatchSave="OnPanelBatchSave"
                                              OnRedetectRequested="OnRedetectPanel"
                                              OnMarkHoldModified="OnMarkHoldModified"
@@ -1198,6 +1199,7 @@ else
     // Which of _editingPanelHolds continue an earlier hold, read once per panel load. Brand-new holds
     // are not in here, which is how the editor keeps them out of the changed-holds overlay.
     private HashSet<Guid> _editingPanelCarriedHoldIds = [];
+    private Dictionary<Guid, Blocwerk.Core.HoldMoves.CarriedMove?> editingPanelMoves = [];
     private WallPhotoEditor? _panelEditor;
     private bool _confirmingPanelStep;
     private int _pendingPanelStepDelta;
@@ -2008,6 +2010,7 @@ else
         {
             _editingPanelHolds = [];
             _editingPanelCarriedHoldIds = [];
+            editingPanelMoves = [];
             return;
         }
 
@@ -2016,9 +2019,8 @@ else
 
         // One batched lineage read per panel load. The editor cannot derive this itself: a carried hold
         // is a fresh row at the new generation, indistinguishable on the entity from a brand-new one.
-        _editingPanelCarriedHoldIds = await WallPanelService.GetCarriedHoldIdsAsync(
-            WallId,
-            [.. _editingPanelHolds.Select(h => h.Id)]);
+        editingPanelMoves = await WallPanelService.GetCarriedHoldsAsync(WallId, [.. _editingPanelHolds.Select(h => h.Id)]);
+        _editingPanelCarriedHoldIds = [.. editingPanelMoves.Keys];
     }
 
     /// <summary>
