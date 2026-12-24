@@ -597,6 +597,8 @@ All answer `{ laps: [{ lap, setGrade, setLabel, disputed, votes: [{ grade, label
 
 A read-only guest gets `{ "disputes": [] }` and is to be shown no mark. An older server answers 404: show no mark.
 
+This route is for walls: a gym's section answers 404 here to anybody who is no member of the gym. For a section use `GET /api/v1/gyms/{g}/sections/{s}/grade-disputes` (see *Gyms*).
+
 ## Boulder people and flags
 
 `GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
@@ -720,6 +722,7 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | `GET /api/v1/gyms/{g}/walls` | any signed-in account | none | `[{ id, name, photoSha256 }]`: every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has public walls switched on, the others that are not being updated. |
 | `GET /api/v1/gyms/{g}/sections` | any signed-in account | none | `[{ id, name, boulderCount, lastSet, holdColors }]`: the gym's open sections by name, an empty list when it has none. `boulderCount` is what the next route lists for the same caller, `lastSet` the latest day one of them was set (`2026-12-20`) or null, `holdColors` the keys of the colours there. |
 | `GET /api/v1/gyms/{g}/sections/{s}/boulders?archived=` | any signed-in account | none | `{ id, name, isClosed, hasArchive, boulders }`: the boulders there now, the latest set first and those without a day last; with `archived=true` those that stood there before. `boulders`: `[{ id, name, grade, holdColor, setOn, rule, isTakenDown, myBest }]`. |
+| `GET /api/v1/gyms/{g}/sections/{s}/grade-disputes` | any signed-in account | none | `{ disputes: [{ boulderId, lap, grade }] }`, as under *Marks on disputed grades*, for the boulders the route above lists for the same caller, standing and archived. This is the route for a section; `GET /api/v1/walls/{w}/grade-disputes` is for walls. 404 as above. |
 
 **Sections.** A section is a part of a gym with the boulders the gym set there; it is no wall and has no photo. Everybody signed in reads the sections of a gym that is not hidden, the gym's admins and moderators always.
 

@@ -2,12 +2,15 @@
 // See License in the project root for license information.
 
 using System.Text.Json;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -157,8 +160,59 @@ public sealed class DeviceGymSectionsControllerTests
         Refused(await suspended.Boulders(w.GymId, w.SectionId), DeviceGymSectionsController.NotFoundMessage);
     }
 
-    private static DeviceGymSectionsController As(WallTestHarness h, User who) =>
-        new(GymKit.ServiceAs(h, who), SectionBoulderServiceTests.BouldersAs(h, who));
+    [Fact]
+    public async Task AClimberWhoIsNoMember_ReadsASectionsDisputes_WithoutThoseOfWhatWasTakenDown()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var takenDown = await SectionKit.BoulderAsync(h, w);
+        await DisputeAsync(h, w.BoulderId);
+        await DisputeAsync(h, takenDown);
+        await using (var db = h.CreateContext())
+        {
+            await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == takenDown)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.TakenDown, BoulderTakeDown.ByGym));
+        }
+
+        var climber = As(h, await GymKit.AccountAsync(h, "climber"));
+
+        var found = Ok<DeviceGradeDisputes>(await climber.GradeDisputes(w.GymId, w.SectionId, default));
+
+        Assert.Equal(new DeviceGradeDispute(w.BoulderId, 1, "6C"), Assert.Single(found.Disputes));
+        Assert.Equal(2, Ok<DeviceGradeDisputes>(await As(h, w.Moderator).GradeDisputes(w.GymId, w.SectionId, default)).Disputes.Count);
+    }
+
+    [Fact]
+    public async Task ASectionsDisputes_AreA404_InAHiddenGym_AndUnderAnotherGym()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await DisputeAsync(h, w.BoulderId);
+        var (otherGym, otherOwner) = await GymKit.GymAsync(h, "Another gym");
+        var climber = await GymKit.AccountAsync(h, "climber");
+
+        Refused(await As(h, otherOwner).GradeDisputes(otherGym, w.SectionId, default), DeviceGymSectionsController.NotFoundMessage);
+        Refused(await As(h, climber).GradeDisputes(otherGym, w.SectionId, default), DeviceGymSectionsController.NotFoundMessage);
+        await GymKit.HideAsync(h, w.GymId);
+        Refused(await As(h, climber).GradeDisputes(w.GymId, w.SectionId, default), DeviceGymSectionsController.NotFoundMessage);
+    }
+
+    // Set 6B+, one vote for 7A: it counts as 6C.
+    private static async Task DisputeAsync(WallTestHarness h, Guid boulderId)
+    {
+        var voter = await GymKit.AccountAsync(h, "voter" + boulderId.ToString("N"));
+        await using var db = h.CreateContext();
+        (await db.Boulders.IgnoreQueryFilters().SingleAsync(b => b.Id == boulderId)).Grade = "6B+";
+        db.GradeVotes.Add(new GradeVote { BoulderId = boulderId, UserId = voter.Id, Grade = "7A", Against = "6B+", FromProposal = true });
+        await db.SaveChangesAsync();
+    }
+
+    private static DeviceGymSectionsController As(WallTestHarness h, User who)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        return new(GymKit.ServiceAs(h, who), SectionBoulderServiceTests.BouldersAs(h, who), new GradeDisputeReader(h.DbContextFactory, current));
+    }
 
     private static async Task LoggedAsync(WallTestHarness h, User who, Guid boulderId, params AttemptType[] results)
     {

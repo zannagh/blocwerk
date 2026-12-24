@@ -51,7 +51,7 @@ public sealed partial class SectionBoulderService
     // What a gym's cards count and a section's list shows. No drafts: a section's boulders are added live, and one that got there
     // otherwise is for its author alone. One that was taken down is for the same people as by its id
     // (GymClimberAccess.OpenForBoulderAsync).
-    private static IQueryable<Boulder> Listed(IQueryable<Boulder> boulders, bool runsGym, Guid readerId) =>
+    internal static IQueryable<Boulder> Listed(IQueryable<Boulder> boulders, bool runsGym, Guid readerId) =>
         boulders.Where(b => !b.IsDraft && (b.TakenDown == null || runsGym || b.CreatedByUserId == readerId));
 
     // Null for nobody signed in and for a suspended account.

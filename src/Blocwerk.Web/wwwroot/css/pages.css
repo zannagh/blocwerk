@@ -975,6 +975,8 @@ a.wall3d-link {
     font: 700 0.72rem/1.25 var(--font-body); color: var(--accent); background: var(--bg-surface);
     border: 1.5px dashed var(--accent); border-radius: var(--r-pill);
 }
+/* The lap table's small label has almost no padding: the bubble only meets its edge. */
+.lap-grades .dispute-bubble { margin-bottom: -2px; }
 /* With large text on a narrow phone a long word in the name gives way, so the mark stays on the card. */
 .boulder-card:has(.disputed-grade) .boulder-card-left { min-width: 0; overflow-wrap: anywhere; }
 .historic-badge {

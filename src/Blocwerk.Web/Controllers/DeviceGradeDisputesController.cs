@@ -14,7 +14,7 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>
 /// Which grades of a wall's boulders are disputed, for the mark in the companion app's lists
-/// (<see cref="IGradeDisputeReader"/>).
+/// (<see cref="IGradeDisputeReader"/>). A gym's section has its own route (<see cref="DeviceGymSectionsController"/>).
 /// </summary>
 /// <remarks>
 /// A linked device key only, members of the wall only (a bare 404 for anyone else), counted in the key's sync bucket,
@@ -51,7 +51,6 @@ public sealed class DeviceGradeDisputesController(
             return NotFound();
         }
 
-        var found = await disputes.ForWallAsync(wallId, ct);
-        return Ok(new DeviceGradeDisputes(found.Select(d => new DeviceGradeDispute(d.BoulderId, d.Lap, d.CountsAs)).ToList()));
+        return Ok(DeviceGradeDisputes.From(await disputes.ForWallAsync(wallId, ct)));
     }
 }

@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,14 +26,32 @@ public sealed class GradeDisputeReader(IDbContextFactory<BlocwerkDbContext> cont
 
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = user.Id;
-        if (!await GymClimberAccess.OpenAsync(db, wallId, user.Id, SectionAccess.Read, ct)
-            && !await GradeDeciders.SeesMarksAsync(db, wallId, user.Id, ct))
+        var inSection = await GymClimberAccess.OpenAsync(db, wallId, user.Id, SectionAccess.Read, ct);
+        if (!inSection && !await GradeDeciders.SeesMarksAsync(db, wallId, user.Id, ct))
         {
             return [];
         }
 
         // Read through the wall filter, which keeps a kiosk acting as a member on its own wall.
-        var wall = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new { w.AllowInBetweenGrades }).FirstOrDefaultAsync(ct);
-        return wall is null ? [] : (await GradeDisputes.LoadForWallAsync(db, wallId, ct)).CountedAs(wall.AllowInBetweenGrades);
+        var wall = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new { w.AllowInBetweenGrades, w.GymId }).FirstOrDefaultAsync(ct);
+        if (wall is null)
+        {
+            return [];
+        }
+
+        var found = (await GradeDisputes.LoadForWallAsync(db, wallId, ct)).CountedAs(wall.AllowInBetweenGrades);
+        return inSection ? await ListedOnlyAsync(db, found, wallId, wall.GymId!.Value, user.Id, ct) : found;
+    }
+
+    // A section's list hides drafts and what was taken down from most readers: their disputes are not named either.
+    private static async Task<IReadOnlyList<GradeDispute>> ListedOnlyAsync(
+        BlocwerkDbContext db, IReadOnlyList<GradeDispute> found, Guid sectionId, Guid gymId, Guid readerId, CancellationToken ct)
+    {
+        var runs = await GymClimberAccess.RunsGymAsync(db, gymId, readerId, ct);
+        var listed = await SectionBoulderService.Listed(db.Boulders.AsNoTracking(), runs, readerId)
+            .Where(b => b.WallId == sectionId)
+            .Select(b => b.Id)
+            .ToListAsync(ct);
+        return found.Where(d => listed.Contains(d.BoulderId)).ToList();
     }
 }

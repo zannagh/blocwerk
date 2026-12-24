@@ -29,6 +29,6 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/walls/{wallId}/grade-disputes", "Which grades of the wall's boulders are disputed, for a mark in lists.",
             [WallParam], null,
             "{\n  \"disputes\": [ { \"boulderId\": \"…\", \"lap\": 1, \"grade\": \"6C\" }, { \"boulderId\": \"…\", \"lap\": 2, \"grade\": null } ]\n}",
-            "Device key only; members of the wall, a read-only guest gets an empty list. grade is what an ascent counts as now, null while that is still the set grade."),
+            "Device key only; members of the wall, a read-only guest gets an empty list. For walls; a gym's section has /api/v1/gyms/{gymId}/sections/{sectionId}/grade-disputes. grade is what an ascent counts as now, null while that is still the set grade."),
     ];
 }

@@ -120,6 +120,7 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/gyms/{gymId:guid}/walls"),
         ("GET", "api/v1/gyms/{gymId:guid}/sections"),
         ("GET", "api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/boulders"),
+        ("GET", "api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/grade-disputes"),
         ("GET", "api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}"),
         ("GET", "api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/comments"),
         ("GET", "api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/beta-videos"),
