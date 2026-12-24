@@ -158,6 +158,8 @@ export async function leaveEditors(page) {
     await leaveCircuit(page);
     await resendDisconnectBeacons(page);
     await expect.poll(async () => {
+        // The wall editor asks first when it has unsaved changes.
+        await page.evaluate(() => document.querySelector('[data-leave-anyway]')?.click()).catch(() => undefined);
         const ready = await page.request.get('/health/ready-to-deploy');
         return `${ready.status()} ${(await ready.text()).trim()}`;
     }, { timeout: 15000 }).toBe('200 idle');

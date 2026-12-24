@@ -26,7 +26,7 @@ public sealed class EditorPlaceParametersTests
             editors[1],
             "WallId=_wall.Id", "ResetToken=_editingPanel?.Id", "PhotoUrlOverride=@EditingPanelPhotoUrl", "Holds=_editingPanelHolds",
             "ShowKeptHolds=_showKeptHolds", "BorderPoints=new List<ShapePoint>()", "CanEdit=true", "BottomToolbar=true",
-            "ChangeReview=true", "CarriedHoldIds=_editingPanelCarriedHoldIds", "HoldMoves=editingPanelMoves", "OnBatchSave=OnPanelBatchSave",
+            "ChangeReview=true", "CarriedHoldIds=_editingPanelCarriedHoldIds", "HoldMoves=editingPanelMoves", "OnBatchSave=OnPanelBatchSave", "OnUnsavedChanged=OnUnsavedHolds",
             "OnRedetectRequested=OnRedetectPanel", "OnMarkHoldModified=OnMarkHoldModified", "OnMakeHoldActual=OnMakeHoldActual",
             "OnMergeVirtualHold=OnMergeVirtualHold", "OnJoinVirtualHolds=OnJoinVirtualHolds", "OnHoldsRestructured=OnHoldsRestructured",
             "OnRestoreUnchangedHold=OnRestoreUnchangedHold", "HasMultiplePanels=_livePanels.Count >= 2", "OnLinkPanels=OpenLinkTool",
@@ -35,7 +35,7 @@ public sealed class EditorPlaceParametersTests
             editors[2],
             "WallId=_wall.Id", "Holds=_holds", "PhotoUrlOverride=@GuestPhoto", "ShowKeptHolds=_showKeptHolds", "BorderPoints=_borderPoints",
             "CanEdit=_canEditHolds && _isEditing", "CanEditShape=_isAdmin", "BottomToolbar=_isEditing", "ShareToken=@ShareToken",
-            "OnBatchSave=OnBatchSave", "OnBorderChanged=OnBorderChanged",
+            "OnBatchSave=OnBatchSave", "OnUnsavedChanged=OnUnsavedHolds", "OnBorderChanged=OnBorderChanged",
             "OnMarkHoldModified=OnMarkHoldModified", "OnMakeHoldActual=OnMakeHoldActual", "OnMergeVirtualHold=OnMergeVirtualHold",
             "OnJoinVirtualHolds=OnJoinVirtualHolds", "OnHoldsRestructured=OnHoldsRestructured", "OnRestoreUnchangedHold=OnRestoreUnchangedHold",
             "OnRequestHoldUsage=@(_isAnonymous ? null : LoadHoldUsage)");
