@@ -96,6 +96,21 @@ for (const size of SIZES) {
     });
 }
 
+test('options that are lower for less than a frame do not leave the card under them', async ({ page, world }) => {
+    await openWalk(page, world, SIZES[1]);
+    await step(page, 'Next hold', 1, 1);
+    await expectInSight(page, true, 'after the first step');
+    // What two updates from the server within one frame do: no ResizeObserver hears of it, but a script that measures does.
+    await page.getByTitle('Next hold').evaluate(button => {
+        const tools = document.querySelector('.bw-toolbar');
+        tools.style.cssText = 'height: 30px; min-height: 0; overflow: hidden;';
+        button.click();
+        tools.style.cssText = '';
+    });
+    await expect(page.locator('.wall-walk b')).toHaveText(`2 of ${TOTAL}`);
+    await expectInSight(page, true, 'after the second step');
+});
+
 test('a photo moved by hand stays where it was put', async ({ page, world }) => {
     await openWalk(page, world, SIZES[0]);
     await step(page, 'Next hold', 9, 9);
