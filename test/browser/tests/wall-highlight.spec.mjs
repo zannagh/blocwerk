@@ -102,9 +102,12 @@ test('a step brings the hold to the middle, and a tapped hold is where the walk 
     await expect(place(page)).toHaveText('8 of 20');
     const at = page.locator('.editing svg.hold-overlay > [data-hold][stroke="#ffffff"]').first();
     await expect(at).toBeVisible();
-    const id = await at.getAttribute('data-hold');
+    let id;
+    await expect(async () => {
+        id = await at.getAttribute('data-hold');        // the server marks it a moment after the card has counted
+        expect(await offCentre(page, id)).toBeLessThan(0.5);
+    }).toPass({ timeout: 5000 });
     expect(moved).toContain(id);
-    await expect(async () => expect(await offCentre(page, id)).toBeLessThan(0.5)).toPass({ timeout: 5000 });
 
     await page.locator('.editing .photo-viewport').evaluate(v => v._bwModel.centerOn(0.5, 0.5, 1));
     const other = moved.find(m => m !== id);
