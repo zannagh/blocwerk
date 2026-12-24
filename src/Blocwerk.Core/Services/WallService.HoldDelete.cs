@@ -31,7 +31,7 @@ public partial class WallService
             if (hold == null)
             {
                 _logger.LogWarning("Hold {HoldId} not found for delete by {UserId}", holdId, user.Id);
-                throw new InvalidOperationException("Hold not found");
+                throw new HoldGoneException(holdId);
             }
 
             await WallAdminGuard.EnsureWallEditorAsync(db, hold.WallId, user.Id, CancellationToken.None);
@@ -48,7 +48,7 @@ public partial class WallService
             // landing in an anonymous adhoc batch.
             using (_changeJournal?.BeginBatch("hold-delete", ChangeJournalScopeKind.Wall, hold.WallId))
             {
-                await db.SaveChangesAsync();
+                await HoldRevision.SaveUnlessGoneAsync(db, holdId);
             }
 
             BlocwerkMetrics.RecordHoldDeleted(hold.WallId);

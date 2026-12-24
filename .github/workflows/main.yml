@@ -133,6 +133,19 @@ jobs:
         id: version
         uses: gittools/actions/gitversion/execute@v4.2.0
 
+      # The image is pushed under GitVersion's version, while the chart points at the release's tag. Where the two differ,
+      # stop before anything is built or pushed (the image push moves `latest`, too).
+      - name: Version is the release's tag
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ steps.version.outputs.semVer }}
+        run: |
+          if [[ -z "$VERSION" || "${TAG#[vV]}" != "$VERSION" ]]; then
+            echo "::error::GitVersion computes '$VERSION' for the release tag '$TAG'; nothing was built or pushed"
+            exit 1
+          fi
+
       - name: Extract Tag
         id: extract_tag
         run: echo "tag=${GITHUB_REF#refs/*/}" >> "$GITHUB_OUTPUT"

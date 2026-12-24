@@ -318,12 +318,12 @@
     // state machine around them; that copy is what drifted.
 
     @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
-    private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Kinds="HighlightKinds" /> : null;
+    private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Highlights="Highlights" /> : null;
 
     private RenderFragment? HighlightWalk => HasNewFace && ChangeReview ? @<WallHighlightWalk /> : null;
 
     private RenderFragment? HighlightBar => !HasNewFace ? null :
-        @<WallHighlightBar Offered="ChangeReview" Kinds="HighlightKinds" Notes="HighlightNotes" Paused="_showUsage" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
+        @<WallHighlightBar Highlights="Highlights" Notes="HighlightNotes" Paused="_showUsage" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
             @PhoneLayers
             <WallLayerSwitch Name="Hold names" On="_showNames" OnToggle="ToggleShowNames" />
             @if (BorderToggleAvailable && BorderPoints.Count >= 3)

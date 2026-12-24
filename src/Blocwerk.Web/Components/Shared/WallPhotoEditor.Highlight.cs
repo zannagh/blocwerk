@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Components.Web;
 
 namespace Blocwerk.Web.Components.Shared;
 
-/// <summary>The new face's highlight "Changes" and its layers.</summary>
+/// <summary>The new face's highlights and its layers.</summary>
 public partial class WallPhotoEditor
 {
     private bool layersOpen;
@@ -38,27 +38,13 @@ public partial class WallPhotoEditor
     };
 
     /// <summary>
-    /// What a highlight can leave bright, only on a panel: elsewhere there is no update to look back on. Every kind is in
+    /// What can be highlighted. The changes only on a panel: elsewhere there is no update to look back on. Every kind is in
     /// it, also with no hold.
     /// </summary>
-    private IReadOnlyDictionary<HoldChangeKind, IReadOnlyList<Guid>> HighlightKinds
-    {
-        get
-        {
-            var kinds = Enum.GetValues<HoldChangeKind>().ToDictionary(k => k, _ => new List<Guid>());
-            foreach (var hold in ChangeReview ? Holds : [])
-            {
-                if (KindOf(hold) is { } kind)
-                {
-                    kinds[kind].Add(hold.Id);
-                }
-            }
+    private IReadOnlyList<WallHighlight> Highlights =>
+        ChangeReview ? [WallChangesHighlight.Of(Holds.ToLookup(KindOf, h => h.Id))] : [];
 
-            return kinds.ToDictionary(k => k.Key, k => (IReadOnlyList<Guid>)k.Value);
-        }
-    }
-
-    /// <summary>The moved holds' lines; what the other kinds say, the browser knows.</summary>
+    /// <summary>The moved holds' lines; the other kinds say the same of each of their holds.</summary>
     private Dictionary<Guid, string> HighlightNotes => Holds
         .Where(h => KindOf(h) == HoldChangeKind.Moved)
         .ToDictionary(h => h.Id, h => HoldChanges.Describe(HoldChangeKind.Moved, HoldMoves.GetValueOrDefault(h.Id)));
