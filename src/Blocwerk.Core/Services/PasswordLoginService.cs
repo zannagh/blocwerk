@@ -14,9 +14,11 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public partial class PasswordLoginService : IPasswordLoginService
 {
+    /// <summary>The shortest password anybody can set.</summary>
+    public const int MinPasswordLength = 8;
+
     private const int MinUsernameLength = 3;
     private const int MaxUsernameLength = 64;
-    private const int MinPasswordLength = 8;
 
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly IPasswordService passwordService;
@@ -44,34 +46,34 @@ public partial class PasswordLoginService : IPasswordLoginService
         this.clock = clock ?? TimeProvider.System;
     }
 
-    public async Task<DateTimeOffset> SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword)
+    public async Task<DateTimeOffset> SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword, bool addressProven = false)
     {
         var username = (loginUsername ?? string.Empty).Trim();
         if (!IsValidUsername(username))
         {
-            throw new InvalidOperationException(
+            throw new UserFacingException(
                 "Choose a username of 3–64 characters using letters, digits, dot, underscore or hyphen.");
         }
 
         if (string.IsNullOrEmpty(password) || password.Length < MinPasswordLength)
         {
-            throw new InvalidOperationException($"Password must be at least {MinPasswordLength} characters.");
+            throw new UserFacingException($"Password must be at least {MinPasswordLength} characters.");
         }
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
         var dbUser = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId)
-                     ?? throw new InvalidOperationException("User not found.");
+                     ?? throw new UserFacingException("User not found.");
 
         // Step-up re-auth: changing an EXISTING password requires proving the current one, so a hijacked
-        // session (or a walked-away device) can't silently take over the password credential. A first-time
-        // set (no existing password, OAuth-authenticated) needs no current password.
-        if (dbUser.HasPassword)
+        // session (or a walked-away device) can't silently take over the password credential. A first one
+        // needs a code sent to the confirmed address, if there is one (OwnerProofRule).
+        switch (OwnerProofRule.For(dbUser))
         {
-            if (string.IsNullOrEmpty(currentPassword) || !passwordService.Verify(dbUser.PasswordHash!, currentPassword))
-            {
-                throw new InvalidOperationException("Your current password is incorrect.");
-            }
+            case OwnerProof.Password when !IsPassword(dbUser, currentPassword):
+                throw new WrongCurrentPasswordException();
+            case OwnerProof.MailedCode when !addressProven:
+                throw new UserFacingException("Your first password needs a code sent to your confirmed address. Please reload the page and try again.");
         }
 
         var normalized = username.ToLowerInvariant();
@@ -85,7 +87,7 @@ public partial class PasswordLoginService : IPasswordLoginService
                            && u.LoginUsername.ToLower() == normalized);
         if (taken)
         {
-            throw new InvalidOperationException("That username is already taken. Please choose another.");
+            throw new UserFacingException("That username is already taken. Please choose another.");
         }
 
         if (dbUser.HasPassword)
@@ -96,6 +98,16 @@ public partial class PasswordLoginService : IPasswordLoginService
         dbUser.LoginUsername = username;
         return await StorePasswordAsync(dbContext, dbUser, password);
     }
+
+    public async Task<bool> IsPasswordAsync(Guid userId, string? password)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+        var user = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null);
+        return user is not null && IsPassword(user, password);
+    }
+
+    public bool IsPassword(User user, string? password) =>
+        user.HasPassword && !string.IsNullOrEmpty(password) && passwordService.Verify(user.PasswordHash!, password);
 
     public async Task<User?> FindByLoginUsernameAsync(string loginUsername)
     {
@@ -237,22 +249,23 @@ public partial class PasswordLoginService : IPasswordLoginService
     {
         if (string.IsNullOrEmpty(newPassword) || newPassword.Length < MinPasswordLength)
         {
-            throw new InvalidOperationException($"Password must be at least {MinPasswordLength} characters.");
+            throw new UserFacingException($"Password must be at least {MinPasswordLength} characters.");
         }
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
         // This is the SECOND way to write a password hash, and it does not go through
-        // CurrentUserService.SetPasswordAsync — so the EnsureNotKiosk there never covered it. A
+        // OwnPasswordService.SetAsync — so the EnsureNotKiosk there never covered it. A
         // password set from a public tablet outlives the session by definition, which is the whole
         // reason account-security changes are refused on a kiosk in the first place.
         KioskGuard.EnsureNotKiosk(kioskContext, dbContext, "Resetting a password");
 
         var dbUser = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId)
-                     ?? throw new InvalidOperationException("User not found.");
+                     ?? throw new UserFacingException("User not found.");
 
         // No step-up here: the verified reset code is itself the proof of control. Only the password hash
-        // changes — the lockout counters are left to the login lockout service, unchanged.
+        // changes. A running lockout stays on purpose: it also limits the tries at the second factor, which a code
+        // sent by mail does not prove, so a reset must not start that count again. The sign-in page names the wait.
         await AppleLinkReset.StageAsync(dbContext, userId);
         await StorePasswordAsync(dbContext, dbUser, newPassword);
     }
@@ -265,6 +278,7 @@ public partial class PasswordLoginService : IPasswordLoginService
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
         await BrowserSessionEnding.EraseAsync(dbContext, dbUser);
+        await OpenResetCodes.UseUpAsync(dbContext, dbUser.Id, clock.GetUtcNow());
         var ended = BrowserSessionEnding.Moment(clock);
         dbUser.SessionsEndedAt = ended;
         await dbContext.SaveChangesAsync();

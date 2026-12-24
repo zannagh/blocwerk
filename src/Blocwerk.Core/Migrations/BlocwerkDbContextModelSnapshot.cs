@@ -250,6 +250,44 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("ApnsDevices");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.AppleGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LinkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("NextTryAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("OrphanedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Protected")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LinkId", "ClientId")
+                        .IsUnique();
+
+                    b.ToTable("AppleGrants");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.AppleLink", b =>
                 {
                     b.Property<Guid>("Id")
@@ -401,6 +439,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("LastEncodedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("MembersKeepUncleaned")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("MetadataRemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 
@@ -467,6 +511,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("HandsFollowFeet")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("HoldColor")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<int>("HoldTypes")
                         .HasColumnType("integer");
 
@@ -502,7 +550,13 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("SetOn")
+                        .HasColumnType("date");
+
                     b.Property<int>("Styles")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TakenDown")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("WallId")
@@ -845,6 +899,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("EndedAt")
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("EndedFrom")
+                        .HasColumnType("integer");
 
                     b.Property<Guid?>("GymId")
                         .HasColumnType("uuid");
@@ -1510,6 +1567,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1716,6 +1776,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
 
+                    b.Property<bool>("ClimbersAddBoulders")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1804,6 +1867,38 @@ namespace Blocwerk.Core.Migrations
                         {
                             t.HasCheckConstraint("CK_GymAscents_WithoutGym", "NOT (\"WithoutGym\" AND \"GymId\" IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymBar", b =>
+                {
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BarredById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("FromKind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("GymId", "UserId");
+
+                    b.HasIndex("BarredById");
+
+                    b.HasIndex("Id")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("GymBars");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
@@ -2007,6 +2102,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Sets")
                         .HasColumnType("integer");
@@ -2711,6 +2809,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Repetitions")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Sets")
                         .HasColumnType("integer");
 
@@ -2873,6 +2974,31 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("Status", "Lane", "CreatedAt");
 
                     b.ToTable("RecognitionJobs");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.RecoveryCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CodeHash")
+                        .IsUnique();
+
+                    b.ToTable("RecoveryCodes");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.RefreshToken", b =>
@@ -3313,8 +3439,17 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("FailedAuthCount")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("HealthRatingsCountSince")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("HealthSyncSince")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("HiddenInGyms")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HiddenOnPublicWalls")
+                        .HasColumnType("boolean");
 
                     b.Property<Guid?>("HomeWallId")
                         .HasColumnType("uuid");
@@ -3352,10 +3487,22 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SecondFactorEvent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SecondFactorEventAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("SessionsEndedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("SharedInfoBefore")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("SharedInfoInGymsBefore")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("SharesInfoInGyms")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("SharesInfoOnPublicWalls")
@@ -3366,6 +3513,10 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<DateTimeOffset?>("TermsAcceptedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TimeZoneId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<bool>("TotpEnabled")
                         .HasColumnType("boolean");
@@ -3402,12 +3553,16 @@ namespace Blocwerk.Core.Migrations
                             DisplayName = "Ghost",
                             EmailVerified = false,
                             FailedAuthCount = 0,
+                            HiddenInGyms = false,
+                            HiddenOnPublicWalls = false,
                             Identifier = "system:ghost",
                             PreferFontGrades = true,
                             ProgressionGroupBy = 1,
                             ProgressionWindowDays = 60,
                             Role = 1,
                             SharedInfoBefore = false,
+                            SharedInfoInGymsBefore = false,
+                            SharesInfoInGyms = false,
                             SharesInfoOnPublicWalls = false,
                             TotpEnabled = false
                         });
@@ -3526,6 +3681,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("DemoSourceWallId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("DeploymentRunnerNoticeAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("DeploymentRunnerOptOut")
                         .HasColumnType("boolean");
 
@@ -3553,6 +3711,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.Property<int?>("KeptHoldsGeneration")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Kind")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset?>("LastResetAt")
@@ -3659,7 +3820,12 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ShareToken\" IS NOT NULL");
 
-                    b.ToTable("Walls");
+                    b.ToTable("Walls", t =>
+                        {
+                            t.HasCheckConstraint("CK_Walls_SectionHasGym", "\"Kind\" = 0 OR \"GymId\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Walls_SectionInUpdateMode", "\"Kind\" = 0 OR (\"UnderMaintenance\" AND \"MaintenanceByUserId\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallAccessRequest", b =>
@@ -4588,6 +4754,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateTimeOffset?>("PhotoRemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("PhotoRevision")
                         .HasColumnType("integer");
 
@@ -4732,6 +4901,33 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallRefreshes");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallRemovedPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("PhotoSha256")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTimeOffset>("RemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RemovedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId", "PhotoSha256")
+                        .IsUnique();
+
+                    b.ToTable("WallRemovedPhotos");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.WallReset", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4740,6 +4936,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<int>("Generation")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("PhotoRemovedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<byte[]>("PreviousPhoto")
                         .HasColumnType("bytea");
@@ -6300,6 +6499,32 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("ExternalGym");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymBar", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "BarredBy")
+                        .WithMany()
+                        .HasForeignKey("BarredById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BarredBy");
+
+                    b.Navigation("Gym");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.GymInvitation", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
@@ -6581,6 +6806,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("ClaimedByRunner");
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.RecoveryCode", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TopLoggerConnection", b =>
@@ -6888,6 +7124,15 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallRemovedPhoto", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", null)
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallReset", b =>

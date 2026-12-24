@@ -1,0 +1,6 @@
+.boulder-head { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.boulder-head .page-title { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.boulder-head .boulder-grade { font-size: 1.1rem; white-space: nowrap; }
+.boulder-facts { margin: 6px 0 16px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.boulder-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); margin: 0 0 16px; font-size: 0.9rem; }
+.boulder-head ::deep .content-menu { flex: none; }

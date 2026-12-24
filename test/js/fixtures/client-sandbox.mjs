@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { moduleUrl } from './page-modules.mjs';
 import { fakeCaches, ORIGIN } from './page-sandbox.mjs';
 
-const SHELL_MODULES = ['asset-ledger-idb.js', 'asset-ledger.js', 'asset-wipe.js', 'asset-lock.js', 'asset-session.js', 'asset-clear.js'];
+const SHELL_MODULES = ['asset-mirror.js', 'asset-ledger-idb.js', 'asset-ledger.js', 'asset-wipe.js', 'asset-lock.js', 'asset-session.js', 'asset-clear.js'];
 const STORE = ['client-store-rows.js', 'client-store.js'].map(name => new URL(`../../../src/Blocwerk.Client/wwwroot/js/${name}`, import.meta.url));
 // The sync loop's network side (PR 3.12), as the shell loads it after the store: Web's refreshers, then client-sync.js.
 const SYNC_MODULES = ['asset-manifest.js', 'asset-data.js', 'asset-mine.js'];

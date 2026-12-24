@@ -82,6 +82,7 @@ public class EditorRenderCacheTests
         Assert.Equal(Look(stable), Look(EventCallback.Factory.Create<MouseEventArgs>(receiver, handler)));
         Assert.NotEqual(Look(stable), Look(EventCallback.Factory.Create<MouseEventArgs>(receiver, () => { })));
         Assert.NotEqual(Look(stable), Look(stable) with { Fill = "red" });
+        Assert.NotEqual(Look(stable), Look(stable) with { Aside = true });
     }
 
     [Fact]
@@ -104,7 +105,7 @@ public class EditorRenderCacheTests
     }
 
     private static HoldShapeLook Look(EventCallback<MouseEventArgs> click) =>
-        new(null, null, 0.5, 0.5, 0.01, false, 0.7, "white", "black", "0.25", null, false, null, null, click, default, default, default);
+        new(null, null, 0.5, 0.5, 0.01, false, 0.7, "white", "black", "0.25", null, false, false, null, null, click, default, default, default);
 
     private static Hold SmoothHold()
     {

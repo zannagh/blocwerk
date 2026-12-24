@@ -3,10 +3,11 @@
 
 using System.Net;
 using System.Threading.RateLimiting;
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
-using Blocwerk.Web.Endpoints.Feed;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Web.Endpoints;
@@ -139,7 +140,7 @@ internal sealed class PublicWallStrangers(TimeSpan? publicRefresh = null, int lo
         await using var db = contexts.CreateDbContext();
         var member = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .AnyAsync(
-                w => w.Id == wallId
+                w => w.Id == wallId && w.Kind == WallKind.Board
                     && (w.OwnerId == id || w.Members.Any(m => m.UserId == id))
                     && db.Users.Any(u => u.Id == id && u.DeletedAt == null && u.SuspendedAt == null),
                 http.RequestAborted);

@@ -26,6 +26,7 @@ public sealed class CircuitEditActivity : IDisposable
     private readonly object gate = new();
     private DotNetObjectReference<EditPresenceInterop>? presenceReference;
     private bool disposed;
+    private bool connectionLost;
 
     public CircuitEditActivity(EditActivityRegistry registry)
     {
@@ -47,6 +48,10 @@ public sealed class CircuitEditActivity : IDisposable
     /// <summary>Marks a wall as being edited; dispose the result to clear it.</summary>
     public IDisposable BeginWallEdit(Guid wallId, Guid? userId, DateTimeOffset? nowOverride = null) =>
         Begin(EditKind.WallEdit, wallId, userId, nowOverride);
+
+    /// <summary>Marks a hangboard session as not saved yet; dispose the result to clear it.</summary>
+    public IDisposable BeginHangboard(Guid? userId, DateTimeOffset? nowOverride = null) =>
+        Begin(EditKind.Hangboard, null, userId, nowOverride);
 
     /// <summary>
     /// Re-stamps every lease this circuit holds, proving to the registry that the circuit is still
@@ -70,6 +75,20 @@ public sealed class CircuitEditActivity : IDisposable
     /// </summary>
     public int Resume(DateTimeOffset? nowOverride = null) =>
         Pulse(nowOverride, EditSignal.Heartbeat, restore: true);
+
+    /// <summary>
+    /// Whether the browser is there, from <see cref="EditActivityCircuitHandler"/>. An edit that begins while it is not (a
+    /// tap that was still on its way when the connection dropped) is only remembered: it holds the deploy gate from the
+    /// moment the browser is back (<see cref="Resume"/>), and never if it does not come back. An edit that began before
+    /// keeps its lease as it is.
+    /// </summary>
+    public void ConnectionChanged(bool connected)
+    {
+        lock (gate)
+        {
+            connectionLost = !connected;
+        }
+    }
 
     /// <summary>
     /// Real user input in the editor (pointer down or a drag, a key, the wheel), reported by <c>edit-presence.js</c>.
@@ -182,22 +201,19 @@ public sealed class CircuitEditActivity : IDisposable
     private IDisposable Begin(EditKind kind, Guid? wallId, Guid? userId, DateTimeOffset? nowOverride)
     {
         var now = nowOverride ?? DateTimeOffset.UtcNow;
-        var lease = registry.Acquire(kind, wallId, userId, now);
         var template = new EditActivityEntry(kind, wallId, userId, now, now, now);
-        var tracked = new CircuitEditLease(this, lease, template);
 
         lock (gate)
         {
-            if (disposed)
+            // Nobody is at the page: nothing in the registry, see ConnectionChanged. A disposed circuit never comes back.
+            var lease = disposed || connectionLost ? null : registry.Acquire(kind, wallId, userId, now);
+            var tracked = new CircuitEditLease(this, lease, template);
+            if (!disposed)
             {
-                // The circuit is already gone; don't leak the entry.
-                lease.Dispose();
-                return tracked;
+                leases.Add(tracked);
             }
 
-            leases.Add(tracked);
+            return tracked;
         }
-
-        return tracked;
     }
 }

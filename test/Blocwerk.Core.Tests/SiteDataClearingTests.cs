@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Blocwerk.Authentication.Controllers;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -105,7 +106,7 @@ public class SiteDataClearingTests
     [Fact]
     public void TheSignedOutPage_LoadsItsScriptsByTheirFingerprintedUrls()
     {
-        string[] scripts = ["js/deploy-drafts.js", "_content/Blocwerk.Shared.Ui/js/asset-ledger-idb.js", "_content/Blocwerk.Shared.Ui/js/asset-ledger.js",
+        string[] scripts = ["js/deploy-drafts.js", "_content/Blocwerk.Shared.Ui/js/asset-mirror.js", "_content/Blocwerk.Shared.Ui/js/asset-ledger-idb.js", "_content/Blocwerk.Shared.Ui/js/asset-ledger.js",
             "_content/Blocwerk.Shared.Ui/js/asset-wipe.js", "_content/Blocwerk.Shared.Ui/js/asset-lock.js"];
         var assets = new ResourceAssetCollection(scripts
             .Select(label => new ResourceAsset(label.Replace(".js", ".abc123.js", StringComparison.Ordinal), [new ResourceAssetProperty("label", label)]))
@@ -151,12 +152,13 @@ public class SiteDataClearingTests
         var authentication = Substitute.For<IAuthenticationService>();
         var http = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider(),
+            RequestServices = new ServiceCollection().AddSingleton(authentication)
+                .AddSingleton(new SessionRenewal(Substitute.For<IAccountSessionStates>(), TimeProvider.System)).BuildServiceProvider(),
         };
         var kiosk = Substitute.For<IKioskContext>();
         kiosk.IsKiosk.Returns(isKiosk);
         var controller = new AccountController(
-            null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, kiosk, null!, new EphemeralDataProtectionProvider(), null!)
+            null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, kiosk, null!, new EphemeralDataProtectionProvider(), null!, null!)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
         };

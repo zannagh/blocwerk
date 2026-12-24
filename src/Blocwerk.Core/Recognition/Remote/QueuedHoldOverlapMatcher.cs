@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Runners;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Recognition.Remote;
@@ -59,8 +60,11 @@ public sealed class QueuedHoldOverlapMatcher(IHoldOverlapMatcher inProcess, Reco
     /// <summary>
     /// The runner matched and the two photos do not line up: the same exception the in-app matcher throws, so the caller
     /// goes on without links between these panels instead of ending the update as "recognition unavailable". It is told
-    /// by the matcher's words, which a test pins against the matcher itself (NotAlignedWordingTests).
+    /// by our sentence on the job, which stands there for the matcher's words, or by those words themselves (a test pins
+    /// them against the matcher, NotAlignedWordingTests).
     /// </summary>
     internal static Exception? NotAligned(string why) =>
-        why.Contains("Coarse homography failed", StringComparison.Ordinal) ? new InvalidOperationException(why) : null;
+        why.Contains(RunnerFailureWords.PhotosDoNotLineUp, StringComparison.Ordinal) || why.Contains(RunnerFailureWords.MatcherNotAligned, StringComparison.Ordinal)
+            ? new InvalidOperationException(why)
+            : null;
 }

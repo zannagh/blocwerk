@@ -11,6 +11,7 @@ import { test as base, expect, devices } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { outDir, stateFile } from './environment.mjs';
+import { watchForCrash } from './worker.mjs';
 
 export { expect };
 
@@ -84,6 +85,7 @@ export const test = base.extend({
             await page.addInitScript(() => { window.__bwAssetCacheManual = true; });
         }
         await page.addInitScript(recordDisconnectBeacons);
+        watchForCrash(page);
         await use(page);
     }
 });
@@ -205,29 +207,7 @@ export async function saved(page, control) {
     }), { timeout: 15000 }).toBe(true);
 }
 
-/**
- * Waits until the page is controlled by an activated worker. clients.claim() only takes the documents that exist when
- * the worker activates, so a navigation already in flight at that moment stays uncontrolled for its whole life; such a
- * page is reloaded once.
- */
-export async function controlled(page) {
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-    const isControlled = () => page.evaluate(() => !!navigator.serviceWorker.controller);
-    try {
-        await expect.poll(isControlled, { timeout: 3000 }).toBe(true);
-    } catch (e) {
-        await page.reload();
-        await expect.poll(isControlled, { timeout: 10000 }).toBe(true);
-    }
-}
-
-/** Installs the worker and leaves the page controlled from its first request. */
-export async function installWorker(page, url = '/') {
-    await page.goto(url);
-    await controlled(page);
-    await page.reload();
-    await controlled(page);
-}
+export { controlled, installWorker } from './worker.mjs';
 
 export function partitionOf(page) {
     return page.evaluate(async () => (await (await fetch('/api/me/cache-partition', { cache: 'no-store' })).json()).partition);
@@ -237,7 +217,13 @@ export function cacheNames(page) {
     return page.evaluate(() => caches.keys());
 }
 
-/** The `/__bw/` keys (`{sha}[/{width}]`) of every bw-a1 cache, by cache name. */
+/** The names of a partition's bw-a1 caches (of every partition without a label). Opens none, so it can be asked while a clear runs. */
+export const assetCacheNames = async (page, label = '') => (await cacheNames(page)).filter(n => n.startsWith(label ? `bw-a1-${label}-` : 'bw-a1-'));
+
+/**
+ * The `/__bw/` keys (`{sha}[/{width}]`) of every bw-a1 cache, by cache name. It opens each one, and opening a cache that was
+ * deleted a moment ago makes it again, empty: whether a cache is gone is a question for assetCacheNames.
+ */
 export function assetKeys(page) {
     return page.evaluate(async () => {
         const out = {};
@@ -274,10 +260,31 @@ export function hasPageModules(page) {
 
 /** Waits for the 2.7 start (wipe decision, manifests) and the background fill it started. */
 export async function settled(page) {
-    await page.evaluate(async () => {
+    const waited = await page.evaluate(async () => {
+        await window.bwAssetCache.ready;
+        // Storage the browser lost for a moment (WebKit does): the page tries again after 3 and 15 s (asset-retry.js).
+        const lost = () => window.bwAssetCache.state().env?.ledger.degraded && !window.bwAssetLedger.upgradePending();
+        const from = Date.now();
+        const hadLost = lost();
+        while (lost() && Date.now() < from + 20000) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
         await window.bwAssetCache.ready;
         await window.bwAssetCache.filled();
+        return hadLost ? Date.now() - from : null;
     });
+    if (waited !== null) {
+        console.log(`[storage lost] the page waited ${waited} ms for its offline copy: ${page.url()}`);
+    }
+}
+
+/** Waits until the worker has the page's label from the server: without it the offline client shows nobody's copy (asset-mirror.js). */
+export async function workerKnows(page) {
+    const label = await partitionOf(page);
+    await expect.poll(() => page.evaluate(async () => {
+        const hit = await caches.match('/__bw/partition', { cacheName: 'bw-sw-state' });
+        return hit ? hit.text() : null;
+    }), { message: 'the worker has the page\'s label' }).toBe(label);
 }
 
 export function ledger(page, partition) {

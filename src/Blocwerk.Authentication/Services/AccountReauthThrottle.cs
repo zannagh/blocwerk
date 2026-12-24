@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Authentication.Services;
 
 /// <summary>
-/// The failure cap for the delete-account step-up, kept deliberately separate from the persisted
-/// login lockout.
+/// The failure cap for what a signed-in person has to prove again (<see cref="AccountProof"/>), kept deliberately
+/// separate from the persisted login lockout. Each proof has a count of its own, so a right password never clears the
+/// count of wrong codes.
 /// </summary>
 /// <remarks>
 /// Re-auth used to count its failures into <c>ILoginLockoutService</c>, the same per-user counter
@@ -17,34 +19,40 @@ namespace Blocwerk.Authentication.Services;
 /// </remarks>
 public sealed class AccountReauthThrottle
 {
-    private const int MaxFailures = 5;
-    private static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
+    private const int MaxFailures = WrongTryLimit.Tries;
 
-    private readonly ConcurrentDictionary<Guid, AccountReauthFailures> failures = new();
+    private readonly ConcurrentDictionary<(Guid UserId, AccountProof Proof), AccountReauthFailures> failures = new();
 
-    /// <summary>True while this user has spent their attempts for the current window.</summary>
-    public bool IsBlocked(Guid userId)
-    {
-        return failures.TryGetValue(userId, out var state)
-               && state.WindowEndsAt > DateTimeOffset.UtcNow
-               && state.Count >= MaxFailures;
-    }
-
-    /// <summary>Records one failed step-up.</summary>
-    public void RegisterFailure(Guid userId)
+    /// <summary>
+    /// Counts one try, before anything is compared. False when the window's tries are used up: then nothing may be
+    /// compared. Counting and deciding is one step, so of several tries at the same moment no more get through.
+    /// A right one ends with <see cref="Reset"/>.
+    /// </summary>
+    public bool TryCount(Guid userId, AccountProof proof = AccountProof.StepUp)
     {
         var now = DateTimeOffset.UtcNow;
-        failures.AddOrUpdate(
-            userId,
-            _ => new AccountReauthFailures(1, now.Add(Window)),
+        var counted = failures.AddOrUpdate(
+            (userId, proof),
+            _ => new AccountReauthFailures(1, now.Add(WrongTryLimit.Wait)),
             (_, state) => state.WindowEndsAt <= now
-                ? new AccountReauthFailures(1, now.Add(Window))
-                : state with { Count = state.Count + 1 });
+                ? new AccountReauthFailures(1, now.Add(WrongTryLimit.Wait))
+                : state with { Count = Math.Min(state.Count, MaxFailures) + 1 });
+        return counted.Count <= MaxFailures;
     }
 
-    /// <summary>Clears the window after a successful step-up.</summary>
-    public void Reset(Guid userId)
+    /// <summary>Takes back the one count of a try that was right but changed nothing. The other tries stay counted.</summary>
+    public void GiveBack(Guid userId, AccountProof proof = AccountProof.StepUp)
     {
-        failures.TryRemove(userId, out _);
+        while (failures.TryGetValue((userId, proof), out var state) && state.Count > 0
+               && !failures.TryUpdate((userId, proof), state with { Count = state.Count - 1 }, state))
+        {
+            // Another try was counted in between: read again.
+        }
+    }
+
+    /// <summary>Clears the window after a right try.</summary>
+    public void Reset(Guid userId, AccountProof proof = AccountProof.StepUp)
+    {
+        failures.TryRemove((userId, proof), out _);
     }
 }

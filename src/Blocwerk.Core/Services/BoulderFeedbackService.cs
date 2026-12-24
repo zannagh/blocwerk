@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -75,15 +76,18 @@ public class BoulderFeedbackService : IBoulderFeedbackService
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<BoulderFeedbackService> _logger;
+    private readonly IKioskContext? _kioskContext;
 
     public BoulderFeedbackService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUserService,
-        ILogger<BoulderFeedbackService> logger)
+        ILogger<BoulderFeedbackService> logger,
+        IKioskContext? kioskContext = null)
     {
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
         _logger = logger;
+        _kioskContext = kioskContext;
     }
 
     public async Task SetRatingAsync(Guid boulderId, int stars)
@@ -216,7 +220,11 @@ public class BoulderFeedbackService : IBoulderFeedbackService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            await EnsureMemberAsync(db, boulderId, user.Id);
+            // In a gym's section one's own mark can always go, as a comment or a rating can.
+            if (favorite || !await Access.GymClimberAccess.MayTakeBackAsync(db, boulderId))
+            {
+                await EnsureMemberAsync(db, boulderId, user.Id);
+            }
 
             var existing = await db.BoulderFavorites
                 .FirstOrDefaultAsync(f => f.BoulderId == boulderId && f.UserId == user.Id);
@@ -322,6 +330,7 @@ public class BoulderFeedbackService : IBoulderFeedbackService
             // "has beta video" flag stays a single round-trip instead of a count per row.
             var bouldersWithBeta = (await db.BetaVideos
                     .Where(v => ids.Contains(v.BoulderId))
+                    .ListedFor(_kioskContext is { IsKiosk: true } ? null : user.Id)
                     .Select(v => v.BoulderId)
                     .Distinct()
                     .ToListAsync())

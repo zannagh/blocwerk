@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Authentication.Apple;
 using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.DeviceLinks;
@@ -33,11 +34,13 @@ public sealed class AppleSignInController : ControllerBase
 
     private readonly IAppleSignInService apple;
     private readonly AppleNonceIssuanceCap issuance;
+    private readonly AppleAppCodes codes;
 
-    public AppleSignInController(IAppleSignInService apple, AppleNonceIssuanceCap issuance)
+    public AppleSignInController(IAppleSignInService apple, AppleNonceIssuanceCap issuance, AppleAppCodes codes)
     {
         this.apple = apple;
         this.issuance = issuance;
+        this.codes = codes;
     }
 
     /// <summary>Issues a single-use nonce, alive for five minutes.</summary>
@@ -72,6 +75,7 @@ public sealed class AppleSignInController : ControllerBase
 
         if (result.Key is { } key)
         {
+            await codes.KeepAsync(body.IdentityToken, body.Nonce, body.AuthorizationCode);
             return Ok(new DeviceLinkTokenResponse(key.Token, key.KeyId, key.Name));
         }
 

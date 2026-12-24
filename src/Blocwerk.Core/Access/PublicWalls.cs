@@ -29,9 +29,9 @@ public static class PublicWalls
 
     /// <summary>The public walls among <paramref name="walls"/>, those being updated just now included.</summary>
     /// <param name="walls">The walls to narrow.</param>
-    /// <returns>The walls whose flag is set, or that belong to a gym that is not hidden.</returns>
+    /// <returns>The walls whose flag is set, or that belong to a gym that is not hidden; never a gym's section.</returns>
     internal static IQueryable<Wall> MadePublic(this IQueryable<Wall> walls) =>
-        walls.Where(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
+        walls.OnlyBoards().Where(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
 
     /// <summary>
     /// Whether a link to the wall opens no more than its public page: it is public by its flag or its gym, also while it is
@@ -60,7 +60,7 @@ public static class PublicWalls
     /// <param name="gymId">The gym.</param>
     /// <returns>The walls.</returns>
     internal static IQueryable<Wall> ThroughGymAlone(BlocwerkDbContext db, Guid gymId) =>
-        db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic);
+        db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => w.GymId == gymId && !w.IsPublic);
 
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>
@@ -184,7 +184,7 @@ public static class PublicWalls
     {
         var joinToken = Services.WallTokens.Create();
         var left = await db.Walls.IgnoreQueryFilters()
-            .Where(w => w.Id == wall.Id && w.GymId != null && w.GymId == wall.GymId
+            .Where(w => w.Id == wall.Id && w.Kind == WallKind.Board && w.GymId != null && w.GymId == wall.GymId
                 && (w.OwnerId == userId
                     || db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userId && m.Role == GymRole.Admin)))
             .ExecuteUpdateAsync(

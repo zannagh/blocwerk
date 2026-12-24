@@ -3,6 +3,7 @@
 
 using Blocwerk.Authentication.Controllers;
 using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -60,6 +61,8 @@ public sealed class WebPasswordLockoutTests
             Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<System.Security.Claims.ClaimsPrincipal>(),
             Arg.Is<AuthenticationProperties>(p => p.IsPersistent == keep && p.ExpiresUtc.HasValue == keep));
         Assert.Equal(!keep, controller.Response.Headers.SetCookie.Any(c => c!.StartsWith("bw_login_method=", StringComparison.Ordinal)));
+        var returning = Assert.Single(controller.Response.Headers.SetCookie, c => c!.StartsWith("blocwerk-returning=", StringComparison.Ordinal));
+        Assert.Equal(keep, returning!.StartsWith("blocwerk-returning=1;", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -166,7 +169,7 @@ public sealed class WebPasswordLockoutTests
         protection ??= new EphemeralDataProtectionProvider();
         return new AccountController(
             null!, null!, null!, null!, h.DbContextFactory, null!, new PasswordLoginService(h.DbContextFactory, passwords), passwords,
-            new LoginLockoutService(h.DbContextFactory), new TotpService(protection), null!, null!, protection, null!)
+            new LoginLockoutService(h.DbContextFactory), new TotpService(protection), Substitute.For<IKioskContext>(), null!, protection, null!, null!)
         {
             Url = url,
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },

@@ -49,7 +49,7 @@ public sealed partial class GymService
     /// <inheritdoc />
     public async Task SetMemberAsync(Guid gymId, Guid userId, GymRole role, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
+        var (db, user) = await OpenAsync("Changing who runs a gym", ct);
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await GymRoleLock.TakeAsync(db, [gymId], ct);
@@ -70,7 +70,7 @@ public sealed partial class GymService
     /// <inheritdoc />
     public async Task RemoveMemberAsync(Guid gymId, Guid userId, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
+        var (db, user) = await OpenAsync("Changing who runs a gym", ct);
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await GymRoleLock.TakeAsync(db, [gymId], ct);
@@ -91,7 +91,7 @@ public sealed partial class GymService
     }
 
     /// <inheritdoc />
-    public async Task<bool> HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default)
+    public async Task<GymHandOverOutcome> HandOverAsync(Guid gymId, Guid newOwnerId, bool alone = false, CancellationToken ct = default)
     {
         var (db, _, admin) = await AsAppAdminAsync(gymId, "Handing a gym over", ct);
         await using var held = db;
@@ -100,19 +100,58 @@ public sealed partial class GymService
         db.ChangeTracker.Clear();
         var gym = await GymForAsync(db, gymId, admin, adminsOnly: true, ct);
         await EnsureLiveAsync(db, newOwnerId, ct);
-        if (gym.OwnerId == newOwnerId)
+        var former = gym.OwnerId;
+        if (former != newOwnerId)
         {
-            return false;
+            await MakeOwnerAsync(db, gym, newOwnerId, admin, ct);
         }
 
+        var lost = alone ? await RemoveOthersAsync(db, gym, admin, ct) : [];
+        await transaction.CommitAsync(ct);
+        logger.LogWarning(
+            "Gym {GymId} handed over from {FormerOwnerId} to {OwnerId} by {AdminId}; {Lost} others lost their role",
+            gymId,
+            former,
+            newOwnerId,
+            admin,
+            lost.Count);
+        return new GymHandOverOutcome(former != newOwnerId, lost);
+    }
+
+    private static async Task MakeOwnerAsync(BlocwerkDbContext db, Gym gym, Guid newOwnerId, Guid admin, CancellationToken ct)
+    {
         var former = gym.OwnerId;
         (gym.OwnerId, gym.UpdatedAt) = (newOwnerId, DateTimeOffset.UtcNow);
         Grant(db, gym, newOwnerId, GymRole.Admin);
+        await GymBarAccounts.LiftForRoleAsync(db, gym.Id, newOwnerId, admin, ct);
         Log(db, gym, admin, GymLogType.HandedOver, newOwnerId, $"from {former}");
         await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-        logger.LogWarning("Gym {GymId} handed over from {FormerOwnerId} to {OwnerId} by {AdminId}", gymId, former, newOwnerId, admin);
-        return true;
+        await GymSectionOwner.FollowAsync(db, gym.Id, newOwnerId, ct);
+    }
+
+    // Everybody but the owner loses their role, and the links that would give one stop working. Each entry keeps the role,
+    // so it can be given again.
+    private async Task<IReadOnlyList<Guid>> RemoveOthersAsync(BlocwerkDbContext db, Gym gym, Guid admin, CancellationToken ct)
+    {
+        // Past the hidden-accounts filter: somebody hidden must not keep a role that nobody sees.
+        var others = await db.GymMembers.IgnoreQueryFilters().Where(m => m.GymId == gym.Id && m.UserId != gym.OwnerId).ToListAsync(ct);
+        db.GymMembers.RemoveRange(others);
+        foreach (var member in others)
+        {
+            Log(db, gym, admin, GymLogType.MemberRemoved, member.UserId, member.Role.ToString());
+        }
+
+        await db.SaveChangesAsync(ct);
+        await db.GymInvitations.IgnoreQueryFilters().Where(i => i.GymId == gym.Id).ExecuteDeleteAsync(ct);
+
+        // Their open streams on the gym's walls decide again now, as when one person is removed.
+        var walls = await GymWallRevocation.WallsAsync(db, gym.Id, ct);
+        foreach (var member in others)
+        {
+            await GymWallRevocation.MemberRemovedAsync(db, walls, member.UserId, member.Role, logger);
+        }
+
+        return others.ConvertAll(m => m.UserId);
     }
 
     /// <inheritdoc />
@@ -143,6 +182,10 @@ public sealed partial class GymService
     {
         var (db, gym, admin) = await AsAppAdminAsync(gymId, "Deleting a gym", ct);
         await using var held = db;
+        if (await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.GymId == gymId && w.Kind == WallKind.Section, ct))
+        {
+            throw new UserFacingException(HasSectionsMessage);
+        }
 
         if (!gym.IsHidden)
         {

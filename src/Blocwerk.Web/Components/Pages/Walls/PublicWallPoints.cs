@@ -18,5 +18,5 @@ public static class PublicWallPoints
     /// <summary>Under which name the members appear.</summary>
     public const string MembersKnow =
         "The members know. They are named only if their own account allows it; everyone else appears under a made-up "
-        + "name, with the text of their comments.";
+        + "name, with the text of their comments, or not at all if they chose that.";
 }

@@ -146,7 +146,7 @@ public static class Program
             .ConfigureHoldDetection(settings.HoldDetection)
             .UseRecognitionMode();
 
-        builder.Services.AddControllersWithViews()
+        builder.Services.AddControllersWithViews(options => options.Filters.Add<LostFormPage>())
             .AddApplicationPart(typeof(AccountController).Assembly);
 
         // The OpenAPI description of the API-key surface (docs/openapi), served at /openapi/v1.json.
@@ -205,6 +205,9 @@ public static class Program
         builder.Services.AddScoped<Access.CircuitGuestReadBudget>();
         builder.Services.AddScoped<Blocwerk.Core.Public.IGuestReadBudget>(sp => sp.GetRequiredService<Access.CircuitGuestReadBudget>());
         builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<Access.CircuitGuestReadBudget>());
+        builder.Services.AddSingleton(new Access.CodeEntryBucket());
+        builder.Services.AddScoped<Access.CircuitCodeEntryBudget>();
+        builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<Access.CircuitCodeEntryBudget>());
 
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.
@@ -216,8 +219,11 @@ public static class Program
         builder.Services.AddScoped<ICircuitFeedViewer, CircuitFeedViewer>();
         builder.Services.AddScoped<WallFeedLink>();
         builder.Services.AddScoped<WallCacheState>();
+        builder.Services.AddScoped<CircuitPresence>();
+        builder.Services.AddScoped<CircuitHandler, CircuitPresenceHandler>();
         builder.Services.AddScoped<WallStandings>();
         builder.Services.AddScoped<WallPageMemory>();
+        builder.Services.AddScoped<BoulderPageTurn>();
 
         // Per-circuit answer to "may this session drive the global keyboard shortcuts?". Scoped so
         // the kiosk wall's opt-in flag is read once per circuit, whichever component asks first.
@@ -541,6 +547,9 @@ public static class Program
 
         // Wall Training's photo upload and previews (see WallTrainingEndpoints).
         app.MapWallTraining();
+
+        // An earlier photo of any wall, for the administration page that removes one (see EarlierPhotoAdministrationEndpoint).
+        app.MapEarlierPhotoAdministration();
 
         // The app admin's demo routes: make, refresh and look over a demo wall (see DemoAdminEndpoints).
         app.MapDemoAdmin();

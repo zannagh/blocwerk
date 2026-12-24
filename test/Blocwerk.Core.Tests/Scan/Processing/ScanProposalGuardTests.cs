@@ -59,7 +59,7 @@ public sealed class ScanProposalGuardTests : IDisposable
         using var s = await ProposeAsync(h);
         await using var db = h.CreateContext();
 
-        await WallScanProcessService.ActivateProposalAsync(db, s.Wall.WallId, s.ScanId, new ScanModelConfirmation(null, null), None);
+        await s.Service.ActivateProposalAsync(db, s.Wall.WallId, s.ScanId, new ScanModelConfirmation(null, null), None);
 
         var capture = await s.CaptureAsync();
         Assert.Equal((WallCaptureStatus.Importing, ScanResultImporter.ImportingStage), (capture.Status, capture.Stage));
@@ -100,7 +100,7 @@ public sealed class ScanProposalGuardTests : IDisposable
             Settle(async () => (await s.Service.ConfirmProposalAsync(s.Wall.WallId, s.ScanId, new ScanModelConfirmation(null, null), None)).Status),
             Settle(async () =>
             {
-                await s.Service.DiscardProposalAsync(s.Wall.WallId, s.ScanId, None);
+                await s.Service.DiscardProposalAsync(s.Wall.WallId, s.ScanId, null, None);
                 return WallCaptureStatus.ProcessingFailed;
             }));
 
@@ -126,7 +126,7 @@ public sealed class ScanProposalGuardTests : IDisposable
         {
             await app.Get(s.Wall.WallId, s.ScanId, None),
             await app.Confirm(s.Wall.WallId, s.ScanId, null, None),
-            await app.Discard(s.Wall.WallId, s.ScanId, None),
+            await app.Discard(s.Wall.WallId, s.ScanId, null, None),
         };
 
         Assert.All(answers, a => Assert.Equal(status, (a as ObjectResult)?.StatusCode ?? (a as NotFoundResult)?.StatusCode));

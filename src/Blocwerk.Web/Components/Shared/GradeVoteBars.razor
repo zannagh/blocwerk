@@ -1,11 +1,19 @@
+@using System.Globalization
 @using Blocwerk.Core.Grades
 
-<div class="vote-bars" role="img" aria-label="@($"Votes: {GradeVoteColumns.InWords(_columns)}")">
-    @foreach (var column in _columns)
+<div class="vote-bars @(Block.Average is null ? "" : "averaged")" role="img" aria-label="@($"Votes: {GradeVoteColumns.InWords(_columns)}")">
+    @for (var i = 0; i < _columns.Count; i++)
     {
+        var column = _columns[i];
         <div class="vote-column @(column.IsSet ? "set" : "")">
             <span class="vote-count">@column.Count</span>
-            <span class="vote-track"><span class="vote-bar" style="height:@(100 * column.Count / _most)%"></span></span>
+            <span class="vote-track">
+                <span class="vote-bar" style="height:@(100 * column.Count / _most)%"></span>
+                @if (Block.Average is { } average && _place.Column == i)
+                {
+                    <span class="vote-average" style="left:@LineAt"><b>counts as @average.Label</b></span>
+                }
+            </span>
             <span class="vote-label">@column.Label</span>
         </div>
     }
@@ -17,10 +25,15 @@
 
     private IReadOnlyList<GradeVoteColumn> _columns = [];
     private int _most = 1;
+    private (int Column, double Towards) _place;
+
+    // From the column's centre towards the next one's: a column and the 6px gap further.
+    private string LineAt => string.Create(CultureInfo.InvariantCulture, $"calc(50% + {_place.Towards:0.###} * (100% + 6px))");
 
     protected override void OnParametersSet()
     {
         _columns = GradeVoteColumns.Of(Block);
         _most = _columns.Select(c => c.Count).DefaultIfEmpty(1).Max();
+        _place = GradeVoteColumns.Place(_columns, Block.Average?.Score ?? 0);
     }
 }

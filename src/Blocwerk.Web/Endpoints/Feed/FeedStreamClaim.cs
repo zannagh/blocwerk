@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Authentication.Endpoints;
+
 namespace Blocwerk.Web.Endpoints.Feed;
 
 /// <summary>Whom an open stream counts against in <see cref="FeedStreamLimits"/>.</summary>

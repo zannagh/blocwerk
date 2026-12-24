@@ -10,4 +10,9 @@ namespace Blocwerk.Contracts.Documents;
 /// </summary>
 /// <param name="Cursor">The minimum of the docs' cursors.</param>
 /// <param name="Docs">One entry per kind the caller's audience is served, in <see cref="DataDocumentKinds.All"/> order: every kind, or the wall, holds and boulders only for a reader of a public wall with no other grant.</param>
-public sealed record DataDocumentIndex(string Cursor, IReadOnlyList<DataDocumentEntry> Docs);
+/// <param name="RemovedPhotos">
+/// The shas of wall photos that were removed for good: a client deletes every copy it keeps of them, in all sizes. Never
+/// names a photo the wall still has. Left out while there are none.
+/// </param>
+public sealed record DataDocumentIndex(
+    string Cursor, IReadOnlyList<DataDocumentEntry> Docs, IReadOnlyList<string>? RemovedPhotos = null);

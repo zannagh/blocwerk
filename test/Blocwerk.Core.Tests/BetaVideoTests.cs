@@ -14,7 +14,7 @@ namespace Blocwerk.Core.Tests;
 public class BetaVideoTests
 {
     private static readonly byte[] Clip = [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70];
-    private static readonly byte[] Poster = [0xFF, 0xD8, 0xFF, 0xE0];
+    private static readonly byte[] Poster = BetaVideoPreview.Clean(CaptureScenario.TinyJpeg())!;
 
     [Fact]
     public async Task AddVideo_StoresClipAndPoster_AndListsNewestFirst()
@@ -115,6 +115,7 @@ public class BetaVideoTests
         var boulder = await SeedBoulderAsync(h);
         var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", Poster, "beta.mp4");
 
+        await ClipStates.PutAsync(h, info.Id, ClipStates.Converted);
         const string token = "share-me";
         await using (var db = h.CreateContext())
         {
@@ -141,6 +142,7 @@ public class BetaVideoTests
             h.WallId, "Draft", null, [new BoulderHoldInput(holds[0].Id)], isDraft: true);
         var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "beta.mp4");
 
+        await ClipStates.PutAsync(h, info.Id, ClipStates.Converted);
         const string token = "share-me";
         await using (var db = h.CreateContext())
         {

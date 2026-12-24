@@ -10,7 +10,8 @@
  *            or a 401 `expired` on the manifest, the docs index or the marks of a running `u-` page (refused()).
  *   kept     across `anon` pages that say `expired` (the login page, a share link, rule 6 on a tokenless page): their
  *            wipes and the every-start sweep keep { active, locked } (asset-wipe.js keep sets).
- *   unlock   the same `u-` label returns (it is an HMAC of the user id): the lock clears, the label is active again.
+ *   unlock   the same `u-` label returns (it is an HMAC of the user id): the lock clears, the label is active again. On a
+ *            page without storage the lock on the disk stands, until the same person's next page with storage.
  *   wipe     another `u-` or `k-` label, `none`, an `anon` page with any other reason (`forced`, `gone`, `signed-out`,
  *            none at all),
  *            an `unknown` page whose acting user changed, logout and the signed-out page, "Clear offline data", a 401
@@ -90,22 +91,18 @@ window.bwAssetLock = (function (win) {
         }
     }
 
-    // Have the worker read the cookie's label and the marker again (sw-refresh-partition), without waiting for it.
-    function tellWorker() {
+    // Whether the worker's copy names `lock`; true when it cannot be asked.
+    async function marked(lock) {
         try {
-            const store = win.bwAssetStore;
-            if (store && typeof store.refreshWorkerPartition === 'function') {
-                store.refreshWorkerPartition(win).catch(() => undefined);
-                return;
-            }
-            const controller = win.navigator.serviceWorker && win.navigator.serviceWorker.controller;
-            if (controller) {
-                controller.postMessage({ proto: 1, type: 'sw-refresh-partition' });
-            }
+            const found = await (await win.caches.open(STATE_CACHE)).match(MARKER_KEY);
+            return !!found && (await found.text()) === lock.label;
         } catch (e) {
-            /* no worker */
+            return true;
         }
     }
+
+    // Have the worker read the cookie's label and the marker again, without waiting for it.
+    const tellWorker = () => win.bwAssetMirror.askWorker(win);
 
     /** Shows or hides the sign-in banner (BlocwerkApp.razor's #bw-offline-lock), and wires its Clear button once. */
     function render(lock) {
@@ -128,15 +125,28 @@ window.bwAssetLock = (function (win) {
         }
     }
 
-    /** Writes a changed lock to the worker's marker and tells the worker; the banner follows. */
-    async function sync(lock, changed) {
+    /**
+     * Writes a changed lock to the worker's marker and tells the worker; the banner follows. A lock that stands gets its
+     * marker back when it is gone: a page without storage, where the locked person signed in, deleted it. `leaving`: the
+     * page is on its way to the sign-out, so the worker is not asked: the cookie still names the person who leaves.
+     */
+    async function sync(lock, changed, leaving) {
         if (changed) {
             await mark(lock);
-            tellWorker();
+            if (!leaving) {
+                tellWorker();
+            }
             if (lock) {
                 tellTabs(lock.label);
                 forgetMeCursor();
             }
+        } else if (lock && !(await marked(lock))) {
+            await mark(lock);
+            // The same person can have unlocked it in another tab meanwhile: nothing would take this marker away again.
+            if (!(await current())) {
+                await mark(null);
+            }
+            tellWorker();
         }
         render(lock);
     }
@@ -171,7 +181,7 @@ window.bwAssetLock = (function (win) {
     }
 
     /** Forgets the lock everywhere it is kept: the ledger's meta, the identity mirror, the worker's marker. */
-    async function forget(ledger) {
+    async function forget(ledger, leaving) {
         const had = !!valid((await ledger.getMeta()).locked);
         if (had) {
             await ledger.setMeta({ locked: null });
@@ -182,7 +192,7 @@ window.bwAssetLock = (function (win) {
             session.mirror(win, { locked: null });
         }
         // The marker always goes: a caller may have cleared the meta's lock already (logout).
-        await sync(null, true);
+        await sync(null, true, leaving);
         return had;
     }
 
@@ -222,6 +232,7 @@ window.bwAssetLock = (function (win) {
             return;
         }
         stop(state);
+        tellWorker(); // before the first wait: the page can be closed while its ledger hangs (asset-mirror.js, the worker's label)
         const meta = await env.ledger.getMeta();
         if (meta.activePartition !== label || (Number.isFinite(meta.activatedAt) && Number.isFinite(state.beganAt) && meta.activatedAt > state.beganAt)) {
             return;
@@ -242,8 +253,14 @@ window.bwAssetLock = (function (win) {
             tellWorker();
             return;
         }
+        const Mirror = win.bwAssetMirror;
+        const going = [label].concat(Mirror.labelsOf(Mirror.read(win)));
+        Mirror.owe(win, going);
         await env.ledger.setMeta({ activePartition: null });
         await Wipe().wipe(env, []);
+        if (!env.ledger.degraded) {
+            Mirror.settle(win, going);
+        }
         await forget(env.ledger);
         Wipe().announceIdentityChange(win);
     }

@@ -108,6 +108,12 @@ public class BlocwerkSettings
     public PublicWallsSettings PublicWalls { get; private set; } = PublicWallsSettings.Off;
 
     /// <summary>
+    /// The walls whose editor has the new face (<c>Blocwerk:NewEditorWalls</c>, env <c>BLOCWERK__NEWEDITORWALLS</c>);
+    /// none by default. See <see cref="NewWallEditorWalls"/>.
+    /// </summary>
+    public NewWallEditorWalls NewEditorWalls { get; private set; } = NewWallEditorWalls.None;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="BlocwerkSettings"/> class.
     /// </summary>
     [System.Text.Json.Serialization.JsonConstructor]
@@ -166,6 +172,8 @@ public class BlocwerkSettings
 
         PublicWalls = PublicWallsSettings.Read(section, Server.TrustedProxies);
 
+        NewEditorWalls = NewWallEditorWalls.Read(section);
+
         Postgres = new PostgresSettings
         {
             Host = section["Postgres:Host"] ?? Environment.GetEnvironmentVariable("POSTGRES__HOST") ?? "localhost",
@@ -177,6 +185,16 @@ public class BlocwerkSettings
             Database = section["Postgres:Database"] ?? Environment.GetEnvironmentVariable("POSTGRES__DATABASE") ?? "blocwerk",
             Username = section["Postgres:Username"] ?? Environment.GetEnvironmentVariable("POSTGRES__USERNAME") ?? "postgres",
             Password = section["Postgres:Password"] ?? Environment.GetEnvironmentVariable("POSTGRES__PASSWORD") ?? string.Empty,
+            MaxPoolSize = int.TryParse(
+                section["Postgres:MaxPoolSize"] ?? Environment.GetEnvironmentVariable("POSTGRES__MAXPOOLSIZE"),
+                out var maxPoolSize)
+                ? maxPoolSize
+                : PostgresSettings.DefaultMaxPoolSize,
+            IdleLifetimeSeconds = int.TryParse(
+                section["Postgres:IdleLifetimeSeconds"] ?? Environment.GetEnvironmentVariable("POSTGRES__IDLELIFETIMESECONDS"),
+                out var idleLifetime)
+                ? idleLifetime
+                : PostgresSettings.DefaultIdleLifetimeSeconds,
         };
 
         var importHost = section["DevImport:Postgres:Host"]
@@ -344,6 +362,10 @@ public class ServerSettings
 
 public class PostgresSettings
 {
+    public const int DefaultMaxPoolSize = 60;
+
+    public const int DefaultIdleLifetimeSeconds = 30;
+
     public string Host { get; set; } = "localhost";
 
     public int Port { get; set; } = 5051;
@@ -354,7 +376,21 @@ public class PostgresSettings
 
     public string Password { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The most connections the app opens at once; env <c>POSTGRES__MAXPOOLSIZE</c>. Postgres allows 100 by default, and
+    /// backups, psql and a second app during a deploy need some of them. Whoever finds all of them busy waits.
+    /// </summary>
+    public int MaxPoolSize { get; set; } = DefaultMaxPoolSize;
+
+    /// <summary>
+    /// Seconds an unused connection stays open; env <c>POSTGRES__IDLELIFETIMESECONDS</c>. Short, because one change
+    /// reloads every open page at once and the connections of that moment are not needed afterwards.
+    /// </summary>
+    public int IdleLifetimeSeconds { get; set; } = DefaultIdleLifetimeSeconds;
+
+    /// <summary>The pool's limits come first: in a connection string the last value of an option counts.</summary>
     public string ConnectionString =>
+        $"Maximum Pool Size={MaxPoolSize};Connection Idle Lifetime={IdleLifetimeSeconds};" +
         $"Host={Host};Port={Port};Database={Database};Username={Username};Password={Password};SSL Mode=Prefer";
 }
 

@@ -29,7 +29,7 @@
         <h1 class="page-title">@PageHeading</h1>
     </div>
 
-    @if (_wall == null)
+    @if (_wall == null || !(FormFilled || _anonymousSettingNotAllowed))
     {
         <p class="loading">Loading...</p>
     }
@@ -51,7 +51,8 @@
     {
         <BoulderVariantNotice OriginName="@_variantOriginName" />
 
-        <div class="form-section">
+        @* data-bw-carry: what is entered before the page is live is kept (early-fields.js). *@
+        <div class="form-section" data-bw-carry="name-and-grade" data-bw-carry-ready="@_formReady">
             @* The name is pre-filled with a generated, wall-unique name so a kiosk tablet with no
                keyboard can publish straight away. The shuffle button re-rolls it. *@
             <div class="form-group">
@@ -67,8 +68,8 @@
 
             <div class="form-group">
                 <label>Proposed Grade</label>
-                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" InBetween="_wall.AllowInBetweenGrades" />
-                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" InBetween="_wall.AllowInBetweenGrades" />
+                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" UseFontChanged="@(font => _gradeInFont = font)" InBetween="_wall.AllowInBetweenGrades" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" UseFont="_gradeInFont" InBetween="_wall.AllowInBetweenGrades" />
             </div>
         </div>
 
@@ -83,20 +84,24 @@
                     AllHolds="_pickerHolds"
                     WallAngle="_wall.Angle"
                     HandsFollowFeet="_handsFollowFeet"
-                    FootColorOnly="_footColorOnly"
+                    FootColorOnly="@_footColorOnly"
                     HoldTwins="_holdTwins"
                     @bind-SelectedHolds="_selectedHolds" />
 
-        <BoulderNewRules @bind-AllKickboardOn="_allKickboardOn"
-                         @bind-FootColorOnly="_footColorOnly"
-                         @bind-NoMatch="_noMatch"
-                         @bind-CustomRule="_customRule"
-                         WallHolds="_holds" />
+        <div data-bw-carry="rules" data-bw-carry-ready="@_formReady">
+            <BoulderNewRules @bind-AllKickboardOn="_allKickboardOn"
+                             @bind-FootColorOnly="_footColorOnly"
+                             @bind-NoMatch="_noMatch"
+                             @bind-CustomRule="_customRule"
+                             WallHolds="_holds" />
+        </div>
 
         <details class="settings-panel settings-card" open>
             <summary class="settings-card-summary"><h2>Styles</h2></summary>
             <div class="settings-card-body">
-                <BoulderStyleChips @bind-Value="_styles" Styles="_styleCatalog" />
+                <UntilLive>
+                    <BoulderStyleChips @bind-Value="_styles" Styles="_styleCatalog" />
+                </UntilLive>
             </div>
         </details>
 
@@ -117,7 +122,7 @@
                     {
                         <p class="hint">You're added as a setter by default. Add anyone else who set this boulder with you.</p>
                     }
-                    <div class="setter-select">
+                    <div class="setter-select" data-bw-carry="setters" data-bw-carry-ready="@_formReady">
                         @foreach (var option in _setterOptions)
                         {
                             var uid = option.UserId;
@@ -142,16 +147,21 @@
         {
             <div class="error-msg" role="alert">@_error</div>
         }
+        var missing = BoulderCreateMissing.Text(_name, _selectedHolds.Count);
         <div class="submit-row">
-            <button class="btn-secondary" @onclick="SaveDraft" @attributes="SubmitAttributes(isDraft: true)"
-                    disabled="@(string.IsNullOrWhiteSpace(_name) || _isSubmitting)">
+            <button class="btn-secondary" @onclick="SaveDraft" @attributes="SubmitAttributes(isDraft: true)" aria-describedby="@(missing is null ? null : "boulder-missing")"
+                    disabled="@(string.IsNullOrWhiteSpace(_name) || _isSubmitting || !_formReady)">
                 @(_isSubmitting ? "Saving..." : "Save as Draft")
             </button>
-            <button class="btn-submit" @onclick="Publish" @attributes="SubmitAttributes(isDraft: false)"
-                    disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting)">
+            <button class="btn-submit" @onclick="Publish" @attributes="SubmitAttributes(isDraft: false)" aria-describedby="@(missing is null ? null : "boulder-missing")"
+                    disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting || !_formReady)">
                 @(_isSubmitting ? "Publishing..." : $"Publish ({_selectedHolds.Count} holds)")
             </button>
         </div>
+        @if (missing is not null)
+        {
+            <p class="hint" id="boulder-missing">@missing</p>
+        }
         @if (_isAnonymous)
         {
             <p class="hint">Nobody is signed in, so this boulder has to be saved while the tablet is online.</p>
@@ -242,6 +252,9 @@
     // input opens on Fontainebleau or V-Scale to match their profile setting.
     private bool _preferFont = true;
 
+    // The scale the grade picker was switched to; null while it shows the grade in its own.
+    private bool? _gradeInFont;
+
     // Minted once, offline-safe. Both the online (CreateBoulderAsync) and the queued offline path
     // key on this id, so a create is an idempotent upsert no matter which path (or a replay) runs.
     private Guid _clientId = Guid.NewGuid();
@@ -301,6 +314,9 @@
     // Released in Dispose, and as a backstop when the circuit's scope is torn down.
     private IDisposable? _editLease;
 
+    // Set first thing in Dispose: the page can be left while it still loads, and must not take a lease after that.
+    private bool _disposed;
+
     // Mirrors _editLease onto the browser bwEditGuard so the maintenance watchdog holds back an
     // auto-reload while this unsaved create page is open. See EditGuardInterop / SyncEditGuardAsync.
     private bool _editGuardActive;
@@ -311,6 +327,8 @@
         if (!_restoreChecked && _pristineSnapshot is not null)
         {
             await RestoreKeptAsync();
+            _formReady = true;
+            StateHasChanged();
         }
     }
 
@@ -351,6 +369,11 @@
         }
 
         _preferFont = currentUser?.PreferFontGrades ?? true;
+
+        if (_disposed)
+        {
+            return;
+        }
 
         // The whole page is "create mode": hold a busy lease while it's mounted. An anonymous kiosk
         // edit is stamped to the Ghost row, so the deploy gate still sees the tablet as busy.
@@ -525,6 +548,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         _editLease?.Dispose();
         DisposeDeployFlush();
 

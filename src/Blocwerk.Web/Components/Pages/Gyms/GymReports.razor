@@ -1,0 +1,95 @@
+@page "/gyms/{GymId:guid}/reports"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Core.Enums
+
+<PageTitle>Reports - Blocwerk</PageTitle>
+
+<div class="gym-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (gym is null)
+    {
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <h1 class="page-title">Gym</h1>
+        <p class="empty-msg">Gym not found.</p>
+    }
+    else
+    {
+        <a href="/gyms/@GymId" class="back-link">&larr; @gym.Name</a>
+        <h1 class="page-title">Reports</h1>
+        <p class="session-hint">What climbers reported in this gym's sections. You don't see who reported it or who it is by.</p>
+        <label class="filter-check">
+            <input type="checkbox" checked="@openOnly" @onchange="e => ShowAsync(e.Value is true)" />
+            Open reports only
+        </label>
+        @if (error is not null)
+        {
+            <p class="form-error" role="alert">@error</p>
+        }
+        @if (removed is not null)
+        {
+            <div class="report-done" role="status">
+                <span>@(removed.TargetKind == ReportTargetKind.Boulder ? "Taken down." : "Deleted.")</span>
+                @if (Admin)
+                {
+                    <button type="button" class="btn-secondary" @onclick="() => barring = removed">Bar whoever it was by</button>
+                }
+            </div>
+        }
+        @if (reports.Count == 0)
+        {
+            <p class="empty-msg">@(openOnly ? "No open reports." : "No reports.")</p>
+        }
+        @foreach (var report in reports)
+        {
+            <article class="report-row" @key="report.Id">
+                <div class="report-head">
+                    <strong>@ReportText.Kind(report.TargetKind)</strong>
+                    <span>@ReportText.Reason(report.Reason)</span>
+                    @if (report.Status != ReportStatus.Open)
+                    {
+                        <span class="report-status">@ReportText.Status(report.Status)</span>
+                    }
+                    <span class="report-status">@report.SectionName, <LocalTime Value="@report.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
+                </div>
+                @if (!string.IsNullOrEmpty(report.Text))
+                {
+                    <blockquote class="report-snapshot">@report.Text</blockquote>
+                }
+                @if (!string.IsNullOrEmpty(report.Note))
+                {
+                    <p class="report-note">Note: @report.Note</p>
+                }
+                @if (Admin && report.Status == ReportStatus.Removed)
+                {
+                    <div class="report-actions">
+                        <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => barring = report">Bar from this gym</button>
+                    </div>
+                }
+                @if (report.Status == ReportStatus.Open)
+                {
+                    <div class="report-actions">
+                        @if (report.TargetKind == ReportTargetKind.Boulder)
+                        {
+                            <a class="btn-secondary" href="@SectionBoulderPage.Href(GymId, report.TargetId)">Open boulder</a>
+                        }
+                        <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DismissAsync(report)">Keep it</button>
+                        @if (Admin)
+                        {
+                            <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => barring = report">Bar from this gym</button>
+                        }
+                        <ConfirmAction Label="@RemoveLabel(report.TargetKind)" ConfirmLabel="@RemoveLabel(report.TargetKind)" Disabled="busy"
+                                       Question="@RemoveQuestion(report.TargetKind)" OnConfirm="() => RemoveAsync(report)" />
+                    </div>
+                }
+            </article>
+        }
+        @if (barring is not null)
+        {
+            <GymBarDialog GymId="GymId" Kind="barring.TargetKind" ReportId="barring.Id" OnClose="() => barring = null" />
+        }
+    }
+</div>

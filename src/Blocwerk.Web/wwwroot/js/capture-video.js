@@ -1,7 +1,7 @@
 // Capture walk-along video upload: streams the picked file as the raw request body via XHR (never over
 // the SignalR circuit, never read into memory here), reporting upload progress back to .NET.
 window.bwCaptureVideo = {
-    /** Resolves to { ok, error }. */
+    /** Resolves to { ok, error }. The page does not reload itself meanwhile (edit-guard.js). */
     upload(inputId, url, dotNetRef) {
         const input = document.getElementById(inputId);
         const file = input && input.files && input.files[0];
@@ -9,6 +9,7 @@ window.bwCaptureVideo = {
             return Promise.resolve({ ok: false, error: 'No video selected.' });
         }
 
+        const release = window.bwEditGuard.hold('upload');
         return new Promise((resolve) => {
             const xhr = new XMLHttpRequest();
             xhr.open('POST', url + (url.includes('?') ? '&' : '?') + 'name=' + encodeURIComponent(file.name), true);
@@ -57,7 +58,9 @@ window.bwCaptureVideo = {
             };
             xhr.onerror = () => resolve({ ok: false, error: 'Network error during upload.' });
             xhr.ontimeout = () => resolve({ ok: false, error: 'The upload timed out.' });
+            // The browser cancelled it (its stop button): neither an error nor a timeout.
+            xhr.onabort = () => resolve({ ok: false, error: 'The upload was stopped.' });
             xhr.send(file);
-        });
+        }).finally(release);
     },
 };

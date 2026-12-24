@@ -1,0 +1,2 @@
+.boulder-logs-error { font-size: 0.9rem; color: var(--text-secondary); }
+.boulder-log-remove { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--text-secondary); font-size: 1.1rem; cursor: pointer; }

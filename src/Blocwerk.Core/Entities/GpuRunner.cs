@@ -68,6 +68,11 @@ public class GpuRunner
     /// <summary>Set on revoke; the key stops working with the next request.</summary>
     public DateTimeOffset? RevokedAt { get; set; }
 
+    /// <summary>
+    /// Set when a site admin removed the revoked runner from the lists. The row stays, so its failures and its jobs keep the name.
+    /// </summary>
+    public DateTimeOffset? RemovedAt { get; set; }
+
     /// <summary>Reported by the runner (<c>hello</c>): the GPU's name.</summary>
     [MaxLength(200)]
     public string? GpuName { get; set; }

@@ -1,5 +1,6 @@
 @inject IContentReportService Reports
 @inject IUserBlockService Blocks
+@inject ILogger<ReportDialog> Logger
 
 @*
     The report dialog: a reason (not "Blocked", which nobody picks), an optional note, and once the report is in, an
@@ -24,6 +25,10 @@
                 }
             </fieldset>
             <label class="field-label" for="report-note">Note (optional)</label>
+            @if (InSection)
+            {
+                <p class="hint">@TeamReadsNote</p>
+            }
             <textarea id="report-note" class="form-input" rows="3" maxlength="500" @bind="note" @bind:event="oninput"
                       disabled="@busy"></textarea>
             @if (error != null)
@@ -71,6 +76,9 @@
     /// <summary>The wall the thing is on; a person is reported on a wall they share with the reporter.</summary>
     [Parameter] public Guid? WallId { get; set; }
 
+    /// <summary>In a gym's section, where the gym's team handles the report.</summary>
+    [Parameter] public bool InSection { get; set; }
+
     /// <summary>The author, when there is one a reporter can block.</summary>
     [Parameter] public Guid? AuthorId { get; set; }
 
@@ -84,6 +92,9 @@
 
     /// <summary>Raised when the dialog goes away.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Said at the note: names are taken out of the reported text, not out of this.</summary>
+    internal const string TeamReadsNote = "The gym's team reads your note as you write it, but not who sent it.";
 
     private ElementReference statusRef;
     private bool focusStatus;
@@ -132,13 +143,9 @@
         {
             await act();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or ContentReportLimitException or KioskRestrictedException)
+        catch (Exception ex)
         {
-            error = ex.Message is "Content not found" or "User not found" ? "That is no longer there." : ex.Message;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            error = "That did not work. Try again.";
+            error = ReportErrorText.Of(ex, Logger);
         }
         finally
         {

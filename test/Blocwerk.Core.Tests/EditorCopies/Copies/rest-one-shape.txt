@@ -1,0 +1,1743 @@
+## opened
+script: bwPrefs.getToolbarPlacement()
+script: bwPrefs.getWallView()
+script: wallHoldDrag.register("{id 1}", {WallPhotoEditor})
+script: wallShapeDrag.register("{id 1}", {WallPhotoEditor})
+script: wallPullDrag.register("{id 1}", {WallPhotoEditor})
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+script: bwViewport.fitBox({element}, False, -)
+script: bwViewport.centerOn({element}, 0.45, 0.35, 5.714286)
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+<div class="shape-adjust-overlay" role="dialog" aria-modal="true" aria-label="Adjust hold shape" tabindex="-1" on:keydown>
+<div class="shape-adjust-head">
+<strong>
+Adjust the hold shape
+</strong>
+~
+<p class="hint">
+Drag the white points onto the hold's edge; + and − add or remove points.
+</p>
+</div>
+~
+<div class="shape-adjust-editor">
+<div class="editor-shell ">
+<div class="bw-toolbar placement-top ">
+<div class="editor-toolbar bw-toolbar-bar">
+<div class="toolbar-left">
+~
+<span class="hold-count">
+1H / 0F
+</span>
+<span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
+1 ?
+</span>
+</div>
+<div class="toolbar-right">
+<button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M4 7V4h16v3M9 20h6M12 4v16">
+</path>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-label">
+Show hold names
+</span>
+</button>
+<button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Highlight incomplete holds" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="12" r="9" stroke-dasharray="2.6 1.8">
+</circle>
+<path d="M9.6 9.2a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.7-.9 1.4v.4">
+</path>
+<circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none">
+</circle>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-label">
+Highlight incomplete holds
+</span>
+</button>
+<button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show wall border (O)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+</span>
+<span class="tb-mark" aria-hidden="true">
+</span>
+<span class="tb-label">
+Show wall border
+</span>
+</button>
+<span class="toolbar-sep">
+</span>
+<button type="button" class="tb-btn tb-tool" title="Add hold (A)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="12" r="10">
+</circle>
+<line x1="12" y1="8" x2="12" y2="16">
+</line>
+<line x1="8" y1="12" x2="16" y2="12">
+</line>
+</svg>
+</span>
+<span class="tb-label">
+Add hold
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Select / Move
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool is-active" title="Edit hold shape (S)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5">
+</polygon>
+<circle cx="12" cy="2" r="1.5" fill="currentColor">
+</circle>
+<circle cx="22" cy="8.5" r="1.5" fill="currentColor">
+</circle>
+</svg>
+</span>
+<span class="tb-label">
+Edit hold shape
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Paint colour (P)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M19 3H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z">
+</path>
+<path d="M12 11v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-1">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Paint colour
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M19.5 3.5a2.1 2.1 0 0 0-3 0l-2.3 2.3-1-1-1.5 1.5 6 6L19.2 11l-1-1 2.3-2.3a2.1 2.1 0 0 0 0-3z">
+</path>
+<path d="M13.2 9.3 4 18.5V21h2.5l9.2-9.2">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Pipette &#x2014; copy properties between holds
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Name hold (N)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M4 7V4h16v3M9 20h6M12 4v16">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Name hold
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool is-danger" title="Delete hold (D)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<polyline points="3 6 5 6 21 6">
+</polyline>
+<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Delete hold
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Tilt hold shape (T)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<ellipse cx="12" cy="12" rx="9" ry="4">
+</ellipse>
+<ellipse cx="12" cy="12" rx="4" ry="9">
+</ellipse>
+</svg>
+</span>
+<span class="tb-label">
+Tilt hold shape
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="7" r="4" />
+<path d="M12 11v10M8 17l4 4 4-4" />
+</svg>
+</span>
+<span class="tb-label">
+Pull direction
+</span>
+</button>
+<span class="toolbar-sep">
+</span>
+<button type="button" class="tb-btn tb-tool" title="Make a virtual hold actual (K)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="12" cy="12" r="9" stroke-dasharray="2.2 1.6">
+</circle>
+<polyline points="8.5 12 11 14.5 15.5 9.5">
+</polyline>
+</svg>
+</span>
+<span class="tb-label">
+Make a virtual hold actual
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Join duplicate virtual holds (J)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<circle cx="8" cy="12" r="4.5" stroke-dasharray="2.2 1.6">
+</circle>
+<circle cx="16" cy="12" r="4.5" stroke-dasharray="2.2 1.6">
+</circle>
+<path d="M10.5 9.5 13.5 14.5M13.5 9.5 10.5 14.5">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Join duplicate virtual holds
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Mark a hold unchanged (C)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M3 12a9 9 0 1 0 3-6.7L3 8">
+</path>
+<polyline points="3 3 3 8 8 8">
+</polyline>
+<polyline points="9 12 11.4 14.4 15.5 10">
+</polyline>
+</svg>
+</span>
+<span class="tb-label">
+Mark a hold unchanged
+</span>
+</button>
+<button type="button" class="tb-btn tb-tool" title="Mark a hold changed (X)" on:click>
+<span class="tb-icon">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+<path d="M3 12a9 9 0 0 1 15.3-6.4L21 8">
+</path>
+<polyline points="21 3 21 8 16 8">
+</polyline>
+<path d="M10.5 10.5 13.5 13.5M13.5 10.5 10.5 13.5">
+</path>
+</svg>
+</span>
+<span class="tb-label">
+Mark a hold changed
+</span>
+</button>
+</div>
+</div>
+~
+<div class="bw-toolbar-row">
+<div class="bw-toolbar-row-inner">
+<div class="option-bar">
+<span class="option-hint">
+Click a hold to edit its shape. Drag the control points.
+</span>
+~
+<div class="option-group">
+<label>
+Point size:
+</label>
+<input type="range" min="2" max="20" value="8" on:input>
+</input>
+</div>
+<div class="option-group">
+<label>
+Points: 8
+</label>
+~
+<button class="opt-btn" on:click title="Remove a point">
+−
+</button>
+~
+<button class="opt-btn" on:click title="Add a point on the longest edge">
+&#x2B;
+</button>
+</div>
+~
+<label class="cb-label" title="Draw the outline as a smooth curve through its points instead of straight edges. An outline with very many points is reduced to a few first.">
+<input type="checkbox" on:change>
+</input>
+ Smooth outline 
+</label>
+~
+<div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
+<button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
+Points
+</button>
+~
+<button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+Eraser
+</button>
+~
+<button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
+Brush
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+~
+<div class="editor-stage">
+<div class="photo-viewport bw-cursor-default">
+<div class="photo-editor" data-shape-tool="handles" data-hold-drag-key="{id 1}">
+<img src="/staged-photo?w=1280" data-bw-res alt="Wall" class="wall-photo">
+</img>
+~
+<svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" on:click on:mousedown on:pointerdown on:pointerup on:pointercancel>
+<polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+</polygon>
+<circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000003" cx="42.87" cy="32.87" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
+</circle>
+<g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
+<circle data-shape-handle="0" cx="48.00" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+</circle>
+<circle data-shape-handle="1" cx="47.27" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+</circle>
+<circle data-shape-handle="2" cx="45.00" cy="38.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+</circle>
+<circle data-shape-handle="3" cx="42.88" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+</circle>
+<circle data-shape-handle="4" cx="41.79" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+</circle>
+<circle data-shape-handle="5" cx="42.58" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+</circle>
+<circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+</circle>
+<circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+</circle>
+</g>
+~
+<g class="shape-live" pointer-events="none">
+</g>
+~
+</svg>
+</div>
+</div>
+~
+<div class="editor-bottom">
+</div>
+</div>
+</div>
+</div>
+~
+<div class="shape-adjust-footer">
+<button class="btn-secondary shape-big-btn" on:click>
+Cancel
+</button>
+~
+<button class="btn-primary shape-big-btn" on:click>
+Save shape
+</button>
+</div>
+</div>
+## press "Add a point"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+- 267: Points: 8
++ 267: Points: 9
+- 310: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 310: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 43.79,32.49 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 314: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
++ 314: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0.01209,-0.025075 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
+- 327: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 327: <circle data-shape-handle="6" cx="43.79" cy="32.49" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 329: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 329: <circle data-shape-handle="7" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 331: <circle data-shape-handle="8" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 332: </circle>
++ 343: <div class="batch-bar">
++ 344: <button class="batch-save" on:click>
++ 345: Save Changes (1)
++ 346: </button>
++ 347: ~
++ 348: <button class="batch-discard" on:click>
++ 349: Discard
++ 350: </button>
++ 355: </div>
+## press "Save shape"
+> OnSave Id=00000000-0000-0000-0000-000000000003 ShapePoints=[0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0.01209,-0.025075 0,-0.03 0.022695,-0.020149]
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+## press "Cancel"
+> OnCancel
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+## press "Show hold names (L)"
+script: bwPrefs.setWallView("n1.b1.c1.i0.s1.tShape")
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 26: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
++ 26: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show hold names (L)" on:click>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+## press "Show hold names (L)"
+script: bwPrefs.setWallView("n0.b1.c1.i0.s1.tShape")
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 26: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show hold names (L)" on:click>
++ 26: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show hold names (L)" on:click>
+## press "Discard"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 267: Points: 9
++ 267: Points: 8
+- 310: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 43.79,32.49 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 310: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 314: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 -0.01209,-0.025075 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
++ 314: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
+- 327: <circle data-shape-handle="6" cx="43.79" cy="32.49" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 328: </circle>
+- 329: <circle data-shape-handle="7" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 327: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 331: <circle data-shape-handle="8" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 329: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 343: <div class="batch-bar">
+- 344: <button class="batch-save" on:click>
+- 345: Save Changes (1)
+- 346: </button>
+- 347: ~
+- 348: <button class="batch-discard" on:click>
+- 349: Discard
+- 350: </button>
+- 355: </div>
+## press "Highlight incomplete holds"
+script: bwPrefs.setWallView("n0.b1.c1.i1.s1.tShape")
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 21: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
++ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set. Press again to include hand holds with no sub-type. Type and material cannot be checked &#x2014; every hold gets one by default. Tap a badged hold in Select / Move to fill it in.">
+- 39: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Highlight incomplete holds" on:click>
++ 39: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Highlight incomplete holds" on:click>
+- 312: <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000003" cx="42.87" cy="32.87" r="0.45" pointer-events="none" role="img" aria-label="No colour set">
++ 312: <circle class="hold-missing-mark strong" data-hold="00000000-0000-0000-0000-000000000003" cx="42.87" cy="32.87" r="0.45" pointer-events="none" role="img" aria-label="Missing information">
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+## press "Highlight incomplete holds"
+script: bwPrefs.setWallView("n0.b1.c1.i3.s1.tShape")
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set. Press again to include hand holds with no sub-type. Type and material cannot be checked &#x2014; every hold gets one by default. Tap a badged hold in Select / Move to fill it in.">
++ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no sub-type. Nothing ever stamps a sub-type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
+## press "Show wall border (O)"
+script: bwPrefs.setWallView("n0.b0.c1.i3.s1.tShape")
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 56: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show wall border (O)" on:click>
++ 56: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show wall border (O)" on:click>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+## press "Show wall border (O)"
+script: bwPrefs.setWallView("n0.b1.c1.i3.s1.tShape")
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 56: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Show wall border (O)" on:click>
++ 56: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Show wall border (O)" on:click>
+## press "Add hold (A)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 73: <button type="button" class="tb-btn tb-tool" title="Add hold (A)" on:click>
++ 73: <button type="button" class="tb-btn tb-tool is-active" title="Add hold (A)" on:click>
+- 99: <button type="button" class="tb-btn tb-tool is-active" title="Edit hold shape (S)" on:click>
++ 99: <button type="button" class="tb-btn tb-tool" title="Edit hold shape (S)" on:click>
+- 254: <span class="option-hint">
+- 255: Click a hold to edit its shape. Drag the control points.
+- 256: </span>
++ 254: <div class="option-group">
++ 255: <label>
++ 256: Type:
++ 257: </label>
++ 259: <button class="opt-btn active" on:click>
++ 260: Hand
++ 261: </button>
++ 262: ~
++ 263: <button class="opt-btn foot " on:click>
++ 264: Foot
++ 265: </button>
++ 266: </div>
++ 267: ~
+- 260: Point size:
++ 270: Material:
+- 262: <input type="range" min="2" max="20" value="8" on:input>
+- 263: </input>
++ 272: ~
++ 273: <select class="color-select" value="PU" on:change>
++ 274: <option value="PU">
++ 275: PU
++ 276: </option>
++ 277: <option value="PE">
++ 278: PE
++ 279: </option>
++ 280: <option value="DualTex">
++ 281: DualTex
++ 282: </option>
++ 283: <option value="Wood">
++ 284: Wood
++ 285: </option>
++ 286: </select>
++ 288: ~
+- 267: Points: 8
++ 291: Color:
+- 270: <button class="opt-btn" on:click title="Remove a point">
+- 271: −
+- 272: </button>
++ 294: <select class="color-select" value="none" on:change>
++ 295: <option value="none">
++ 296: No color
++ 297: </option>
++ 298: <option value="yellow">
++ 299: Yellow
++ 300: </option>
++ 301: <option value="red">
++ 302: Red
++ 303: </option>
++ 304: <option value="pink">
++ 305: Pink
++ 306: </option>
++ 307: <option value="salmon">
++ 308: Salmon
++ 309: </option>
++ 310: <option value="orange">
++ 311: Orange
++ 312: </option>
++ 313: <option value="blue">
++ 314: Blue
++ 315: </option>
++ 316: <option value="green">
++ 317: Green
++ 318: </option>
++ 319: <option value="purple">
++ 320: Purple
++ 321: </option>
++ 322: <option value="white">
++ 323: White
++ 324: </option>
++ 325: <option value="gray">
++ 326: Gray
++ 327: </option>
++ 328: <option value="black">
++ 329: Black
++ 330: </option>
++ 331: </select>
+- 274: <button class="opt-btn" on:click title="Add a point on the longest edge">
+- 275: &#x2B;
+- 276: </button>
++ 333: <span class="color-dot" style="background: #e94560;">
++ 334: </span>
+- 279: <label class="cb-label" title="Draw the outline as a smooth curve through its points instead of straight edges. An outline with very many points is reduced to a few first.">
++ 337: <div class="option-group">
++ 338: <label class="cb-label">
+- 282:  Smooth outline 
++ 341:  Kickboard
+- 284: ~
+- 285: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
+- 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
+- 287: Points
+- 288: </button>
+- 289: ~
+- 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+- 291: Eraser
+- 292: </button>
+- 293: ~
+- 294: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
+- 295: Brush
+- 296: </button>
+- 304: <div class="photo-viewport bw-cursor-default">
+- 305: <div class="photo-editor" data-shape-tool="handles" data-hold-drag-key="{id 1}">
++ 350: <div class="photo-viewport bw-cursor-crosshair">
++ 351: <div class="photo-editor" data-hold-drag-key="{id 1}">
+- 310: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 356: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 314: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
+- 315: <circle data-shape-handle="0" cx="48.00" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 316: </circle>
+- 317: <circle data-shape-handle="1" cx="47.27" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 318: </circle>
+- 319: <circle data-shape-handle="2" cx="45.00" cy="38.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 320: </circle>
+- 321: <circle data-shape-handle="3" cx="42.88" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 322: </circle>
+- 323: <circle data-shape-handle="4" cx="41.79" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 324: </circle>
+- 325: <circle data-shape-handle="5" cx="42.58" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 326: </circle>
+- 327: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 328: </circle>
+- 329: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 330: </circle>
+- 331: </g>
+- 333: <g class="shape-live" pointer-events="none">
+- 334: </g>
+- 335: ~
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+## press "Add hold (A)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 73: <button type="button" class="tb-btn tb-tool is-active" title="Add hold (A)" on:click>
++ 73: <button type="button" class="tb-btn tb-tool" title="Add hold (A)" on:click>
+- 254: <div class="option-group">
+- 255: <label>
+- 256: Type:
+- 257: </label>
+- 258: ~
+- 259: <button class="opt-btn active" on:click>
+- 260: Hand
+- 261: </button>
+- 262: ~
+- 263: <button class="opt-btn foot " on:click>
+- 264: Foot
+- 265: </button>
+- 266: </div>
+- 267: ~
+- 268: <div class="option-group">
+- 269: <label>
+- 270: Material:
+- 271: </label>
+- 272: ~
+- 273: <select class="color-select" value="PU" on:change>
+- 274: <option value="PU">
+- 275: PU
+- 276: </option>
+- 277: <option value="PE">
+- 278: PE
+- 279: </option>
+- 280: <option value="DualTex">
+- 281: DualTex
+- 282: </option>
+- 283: <option value="Wood">
+- 284: Wood
+- 285: </option>
+- 286: </select>
+- 287: </div>
+- 288: ~
+- 289: <div class="option-group">
+- 290: <label>
+- 291: Color:
+- 292: </label>
+- 293: ~
+- 294: <select class="color-select" value="none" on:change>
+- 295: <option value="none">
+- 296: No color
+- 297: </option>
+- 298: <option value="yellow">
+- 299: Yellow
+- 300: </option>
+- 301: <option value="red">
+- 302: Red
+- 303: </option>
+- 304: <option value="pink">
+- 305: Pink
+- 306: </option>
+- 307: <option value="salmon">
+- 308: Salmon
+- 309: </option>
+- 310: <option value="orange">
+- 311: Orange
+- 312: </option>
+- 313: <option value="blue">
+- 314: Blue
+- 315: </option>
+- 316: <option value="green">
+- 317: Green
+- 318: </option>
+- 319: <option value="purple">
+- 320: Purple
+- 321: </option>
+- 322: <option value="white">
+- 323: White
+- 324: </option>
+- 325: <option value="gray">
+- 326: Gray
+- 327: </option>
+- 328: <option value="black">
+- 329: Black
+- 330: </option>
+- 331: </select>
+- 332: ~
+- 333: <span class="color-dot" style="background: #e94560;">
++ 254: <span class="option-hint">
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 336: ~
+- 337: <div class="option-group">
+- 338: <label class="cb-label">
+- 339: <input type="checkbox" on:change>
+- 340: </input>
+- 341:  Kickboard
+- 342: </label>
+- 346: </div>
+- 347: </div>
+- 350: <div class="photo-viewport bw-cursor-crosshair">
++ 263: <div class="photo-viewport bw-cursor-default">
+## press "Select / Move (M)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 88: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
++ 88: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 255: Tap a hold to select it, then drag to move it.
+- 264: <div class="photo-editor" data-hold-drag-key="{id 1}">
++ 264: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
++ 254: <div class="option-group">
++ 255: <label>
++ 256: Type:
++ 257: </label>
++ 258: ~
++ 259: <button class="opt-btn active" on:click>
++ 260: Hand
++ 261: </button>
++ 262: ~
++ 263: <button class="opt-btn foot " on:click>
++ 264: Foot
++ 265: </button>
++ 266: </div>
++ 267: ~
++ 268: <div class="option-group">
++ 269: <label class="cb-label">
++ 270: <input type="checkbox" on:change>
++ 271: </input>
++ 272:  KB
++ 273: </label>
++ 274: </div>
++ 275: <div class="option-group">
++ 276: <label>
++ 277: Sub-type:
++ 278: </label>
++ 279: ~
++ 280: <select class="color-select" value="none" on:change>
++ 281: <option value="none">
++ 282: —
++ 283: </option>
++ 284: <option value="Jug">
++ 285: Jug
++ 286: </option>
++ 287: <option value="Pinch">
++ 288: Pinch
++ 289: </option>
++ 290: <option value="Crimp">
++ 291: Crimp
++ 292: </option>
++ 293: <option value="Pocket">
++ 294: Pocket
++ 295: </option>
++ 296: <option value="Sloper">
++ 297: Sloper
++ 298: </option>
++ 299: </select>
++ 300: </div>
++ 301: <div class="option-group">
++ 302: <label>
++ 303: Material:
++ 304: </label>
++ 305: ~
++ 306: <select class="color-select" value="none" on:change>
++ 307: <option value="none">
++ 308: —
++ 309: </option>
++ 310: <option value="PU">
++ 311: PU
++ 312: </option>
++ 313: <option value="PE">
++ 314: PE
++ 315: </option>
++ 316: <option value="DualTex">
++ 317: DualTex
++ 318: </option>
++ 319: <option value="Wood">
++ 320: Wood
++ 321: </option>
++ 322: </select>
++ 323: </div>
++ 324: ~
++ 325: <div class="option-group">
++ 326: <label>
++ 327: Color:
++ 328: </label>
++ 329: ~
++ 330: <select class="color-select" value="none" on:change>
++ 331: <option value="none">
++ 332: No color
++ 333: </option>
++ 334: <option value="yellow">
++ 335: Yellow
++ 336: </option>
++ 337: <option value="red">
++ 338: Red
++ 339: </option>
++ 340: <option value="pink">
++ 341: Pink
++ 342: </option>
++ 343: <option value="salmon">
++ 344: Salmon
++ 345: </option>
++ 346: <option value="orange">
++ 347: Orange
++ 348: </option>
++ 349: <option value="blue">
++ 350: Blue
++ 351: </option>
++ 352: <option value="green">
++ 353: Green
++ 354: </option>
++ 355: <option value="purple">
++ 356: Purple
++ 357: </option>
++ 358: <option value="white">
++ 359: White
++ 360: </option>
++ 361: <option value="gray">
++ 362: Gray
++ 363: </option>
++ 364: <option value="black">
++ 365: Black
++ 366: </option>
++ 367: </select>
++ 368: ~
++ 369: <span class="color-dot" style="background: #e94560;">
++ 370: </span>
++ 371: </div>
++ 372: <div class="option-group hold-product-picker" role="group" aria-labelledby="hp-{id 2}-label">
++ 373: <span class="option-label" id="hp-{id 2}-label">
++ 374: Product:
++ 375: </span>
+- 255: Tap a hold to select it, then drag to move it.
++ 377: &#x2014;
++ 379: <button type="button" class="opt-btn" on:click>
++ 380: Set
++ 381: </button>
++ 383: <div class="option-group">
++ 384: <label>
++ 385: Size:
++ 386: </label>
++ 387: <input type="range" min="3" max="40" value="21" on:input>
++ 388: </input>
++ 390: <button class="opt-btn danger" on:click>
++ 391: Del
++ 392: </button>
++ 393: <button class="opt-btn " title="Say the PHYSICAL hold was swapped, turned or re-set. Boulders using it are flagged for review on save. Moving or resizing alone does not do this." on:click>
++ 394: Mark as changed
++ 395: </button>
++ 398: </div>
++ 399: </div>
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 408: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Select / Move (M)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 88: <button type="button" class="tb-btn tb-tool is-active" title="Select / Move (M)" on:click>
++ 88: <button type="button" class="tb-btn tb-tool" title="Select / Move (M)" on:click>
+- 254: <div class="option-group">
+- 255: <label>
+- 256: Type:
+- 257: </label>
+- 258: ~
+- 259: <button class="opt-btn active" on:click>
+- 260: Hand
+- 261: </button>
+- 262: ~
+- 263: <button class="opt-btn foot " on:click>
+- 264: Foot
+- 265: </button>
+- 266: </div>
+- 267: ~
+- 268: <div class="option-group">
+- 269: <label class="cb-label">
+- 270: <input type="checkbox" on:change>
+- 271: </input>
+- 272:  KB
+- 273: </label>
+- 274: </div>
+- 275: <div class="option-group">
+- 276: <label>
+- 277: Sub-type:
+- 278: </label>
+- 279: ~
+- 280: <select class="color-select" value="none" on:change>
+- 281: <option value="none">
+- 282: —
+- 283: </option>
+- 284: <option value="Jug">
+- 285: Jug
+- 286: </option>
+- 287: <option value="Pinch">
+- 288: Pinch
+- 289: </option>
+- 290: <option value="Crimp">
+- 291: Crimp
+- 292: </option>
+- 293: <option value="Pocket">
+- 294: Pocket
+- 295: </option>
+- 296: <option value="Sloper">
+- 297: Sloper
+- 298: </option>
+- 299: </select>
+- 300: </div>
+- 301: <div class="option-group">
+- 302: <label>
+- 303: Material:
+- 304: </label>
+- 305: ~
+- 306: <select class="color-select" value="none" on:change>
+- 307: <option value="none">
+- 308: —
+- 309: </option>
+- 310: <option value="PU">
+- 311: PU
+- 312: </option>
+- 313: <option value="PE">
+- 314: PE
+- 315: </option>
+- 316: <option value="DualTex">
+- 317: DualTex
+- 318: </option>
+- 319: <option value="Wood">
+- 320: Wood
+- 321: </option>
+- 322: </select>
+- 323: </div>
+- 324: ~
+- 325: <div class="option-group">
+- 326: <label>
+- 327: Color:
+- 328: </label>
+- 329: ~
+- 330: <select class="color-select" value="none" on:change>
+- 331: <option value="none">
+- 332: No color
+- 333: </option>
+- 334: <option value="yellow">
+- 335: Yellow
+- 336: </option>
+- 337: <option value="red">
+- 338: Red
+- 339: </option>
+- 340: <option value="pink">
+- 341: Pink
+- 342: </option>
+- 343: <option value="salmon">
+- 344: Salmon
+- 345: </option>
+- 346: <option value="orange">
+- 347: Orange
+- 348: </option>
+- 349: <option value="blue">
+- 350: Blue
+- 351: </option>
+- 352: <option value="green">
+- 353: Green
+- 354: </option>
+- 355: <option value="purple">
+- 356: Purple
+- 357: </option>
+- 358: <option value="white">
+- 359: White
+- 360: </option>
+- 361: <option value="gray">
+- 362: Gray
+- 363: </option>
+- 364: <option value="black">
+- 365: Black
+- 366: </option>
+- 367: </select>
+- 368: ~
+- 369: <span class="color-dot" style="background: #e94560;">
+- 370: </span>
+- 371: </div>
+- 372: <div class="option-group hold-product-picker" role="group" aria-labelledby="hp-{id 2}-label">
+- 373: <span class="option-label" id="hp-{id 2}-label">
+- 374: Product:
+- 375: </span>
+- 377: &#x2014;
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 379: <button type="button" class="opt-btn" on:click>
+- 380: Set
+- 381: </button>
+- 383: <div class="option-group">
+- 384: <label>
+- 385: Size:
+- 386: </label>
+- 387: <input type="range" min="3" max="40" value="21" on:input>
+- 388: </input>
+- 390: <button class="opt-btn danger" on:click>
+- 391: Del
+- 392: </button>
+- 393: <button class="opt-btn " title="Say the PHYSICAL hold was swapped, turned or re-set. Boulders using it are flagged for review on save. Moving or resizing alone does not do this." on:click>
+- 394: Mark as changed
+- 395: </button>
+- 398: </div>
+- 399: </div>
+- 403: <div class="photo-editor" data-hold-drag="true" data-hold-drag-key="{id 1}">
++ 264: <div class="photo-editor" data-hold-drag-key="{id 1}">
+- 408: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Edit hold shape (S)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 99: <button type="button" class="tb-btn tb-tool" title="Edit hold shape (S)" on:click>
++ 99: <button type="button" class="tb-btn tb-tool is-active" title="Edit hold shape (S)" on:click>
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 255: Click a hold to edit its shape. Drag the control points.
++ 257: ~
++ 258: <div class="option-group">
++ 259: <label>
++ 260: Point size:
++ 261: </label>
++ 262: <input type="range" min="2" max="20" value="8" on:input>
++ 263: </input>
++ 268: </div>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
++ 265: <div class="option-group">
++ 266: <label>
++ 267: Points: 8
++ 268: </label>
++ 269: ~
++ 270: <button class="opt-btn" on:click title="Remove a point">
++ 271: −
++ 272: </button>
++ 273: ~
++ 274: <button class="opt-btn" on:click title="Add a point on the longest edge">
++ 275: &#x2B;
++ 276: </button>
++ 278: ~
++ 279: <label class="cb-label" title="Draw the outline as a smooth curve through its points instead of straight edges. An outline with very many points is reduced to a few first.">
++ 280: <input type="checkbox" on:change>
++ 281: </input>
++ 282:  Smooth outline 
++ 283: </label>
++ 284: ~
++ 285: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
++ 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
++ 287: Points
++ 288: </button>
++ 289: ~
++ 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
++ 291: Eraser
++ 292: </button>
++ 293: ~
++ 294: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
++ 295: Brush
++ 296: </button>
++ 300: </div>
++ 301: </div>
+- 272: <div class="photo-editor" data-hold-drag-key="{id 1}">
++ 305: <div class="photo-editor" data-shape-tool="handles" data-hold-drag-key="{id 1}">
+- 277: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 310: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 314: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
++ 315: <circle data-shape-handle="0" cx="48.00" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 316: </circle>
++ 317: <circle data-shape-handle="1" cx="47.27" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 318: </circle>
++ 319: <circle data-shape-handle="2" cx="45.00" cy="38.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 320: </circle>
++ 321: <circle data-shape-handle="3" cx="42.88" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 322: </circle>
++ 323: <circle data-shape-handle="4" cx="41.79" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 324: </circle>
++ 325: <circle data-shape-handle="5" cx="42.58" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 326: </circle>
++ 327: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 328: </circle>
++ 329: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
++ 330: </circle>
++ 331: </g>
++ 333: <g class="shape-live" pointer-events="none">
++ 334: </g>
++ 335: ~
+## press "Edit hold shape (S)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 99: <button type="button" class="tb-btn tb-tool is-active" title="Edit hold shape (S)" on:click>
++ 99: <button type="button" class="tb-btn tb-tool" title="Edit hold shape (S)" on:click>
+- 255: Click a hold to edit its shape. Drag the control points.
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 257: ~
+- 258: <div class="option-group">
+- 259: <label>
+- 260: Point size:
+- 261: </label>
+- 262: <input type="range" min="2" max="20" value="8" on:input>
+- 263: </input>
+- 265: <div class="option-group">
+- 266: <label>
+- 267: Points: 8
+- 268: </label>
+- 269: ~
+- 270: <button class="opt-btn" on:click title="Remove a point">
+- 271: −
+- 272: </button>
+- 273: ~
+- 274: <button class="opt-btn" on:click title="Add a point on the longest edge">
+- 275: &#x2B;
+- 276: </button>
+- 278: ~
+- 279: <label class="cb-label" title="Draw the outline as a smooth curve through its points instead of straight edges. An outline with very many points is reduced to a few first.">
+- 280: <input type="checkbox" on:change>
+- 281: </input>
+- 282:  Smooth outline 
+- 283: </label>
+- 284: ~
+- 285: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
+- 286: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
+- 287: Points
+- 288: </button>
+- 289: ~
+- 290: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+- 291: Eraser
+- 292: </button>
+- 293: ~
+- 294: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
+- 295: Brush
+- 296: </button>
+- 299: </div>
+- 300: </div>
+- 301: </div>
+- 305: <div class="photo-editor" data-shape-tool="handles" data-hold-drag-key="{id 1}">
++ 264: <div class="photo-editor" data-hold-drag-key="{id 1}">
+- 310: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.40" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 314: <g class="shape-edit" data-shape-hold="00000000-0000-0000-0000-000000000003" data-shape-cx="0.45" data-shape-cy="0.35" data-shape-points="0.03,0 0.022695,0.020149 0,0.03 -0.02121,0.020149 -0.0321,0 -0.024179,-0.020149 0,-0.03 0.022695,-0.020149" data-shape-radius="14">
+- 315: <circle data-shape-handle="0" cx="48.00" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 316: </circle>
+- 317: <circle data-shape-handle="1" cx="47.27" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 318: </circle>
+- 319: <circle data-shape-handle="2" cx="45.00" cy="38.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 320: </circle>
+- 321: <circle data-shape-handle="3" cx="42.88" cy="37.01" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 322: </circle>
+- 323: <circle data-shape-handle="4" cx="41.79" cy="35.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 324: </circle>
+- 325: <circle data-shape-handle="5" cx="42.58" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 326: </circle>
+- 327: <circle data-shape-handle="6" cx="45.00" cy="32.00" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 328: </circle>
+- 329: <circle data-shape-handle="7" cx="47.27" cy="32.99" r="0.80" fill="white" stroke="var(--accent)" stroke-width="0.25" style="cursor: grab">
+- 330: </circle>
+- 331: </g>
+- 333: <g class="shape-live" pointer-events="none">
+- 334: </g>
+- 335: ~
+## press "Paint colour (P)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 114: <button type="button" class="tb-btn tb-tool" title="Paint colour (P)" on:click>
++ 114: <button type="button" class="tb-btn tb-tool is-active" style="background: #e6c800;" title="Paint colour (P)" on:click>
+- 254: <span class="option-hint">
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 256: </span>
++ 254: <div class="option-group swatches">
++ 255: <label>
++ 256: Paint:
++ 257: </label>
++ 258: <button class="color-swatch active" style="background: #e6c800;" on:click title="Yellow (1)">
++ 259: </button>
++ 260: <button class="color-swatch " style="background: #cc3333;" on:click title="Red (2)">
++ 261: </button>
++ 262: <button class="color-swatch " style="background: #e05590;" on:click title="Pink (3)">
++ 263: </button>
++ 264: <button class="color-swatch " style="background: #f08a70;" on:click title="Salmon (4)">
++ 265: </button>
++ 266: <button class="color-swatch " style="background: #dd8800;" on:click title="Orange (5)">
++ 267: </button>
++ 268: <button class="color-swatch " style="background: #3366dd;" on:click title="Blue (6)">
++ 269: </button>
++ 270: <button class="color-swatch " style="background: #33aa44;" on:click title="Green (7)">
++ 271: </button>
++ 272: <button class="color-swatch " style="background: #8833bb;" on:click title="Purple (8)">
++ 273: </button>
++ 274: <button class="color-swatch " style="background: #eeeeee;" on:click title="White (9)">
++ 275: </button>
++ 276: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Gray">
++ 277: </button>
++ 278: <button class="color-swatch " style="background: #444444;" on:click title="Black">
++ 279: </button>
++ 280: <button class="color-swatch " style="background: #d2a679;" on:click title="Light wood">
++ 281: </button>
++ 282: <button class="color-swatch " style="background: #a0703c;" on:click title="Medium wood">
++ 283: </button>
++ 284: <button class="color-swatch " style="background: #6b4423;" on:click title="Dark wood">
++ 285: </button>
++ 290: </div>
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 299: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+- 299: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 299: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 309: <div class="batch-bar">
++ 310: <button class="batch-save" on:click>
++ 311: Save Changes (1)
++ 312: </button>
++ 313: ~
++ 314: <button class="batch-discard" on:click>
++ 315: Discard
++ 316: </button>
++ 321: </div>
+## press "Paint colour (P)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 114: <button type="button" class="tb-btn tb-tool is-active" style="background: #e6c800;" title="Paint colour (P)" on:click>
++ 114: <button type="button" class="tb-btn tb-tool" title="Paint colour (P)" on:click>
+- 254: <div class="option-group swatches">
+- 255: <label>
+- 256: Paint:
+- 257: </label>
+- 258: <button class="color-swatch active" style="background: #e6c800;" on:click title="Yellow (1)">
+- 259: </button>
+- 260: <button class="color-swatch " style="background: #cc3333;" on:click title="Red (2)">
+- 261: </button>
+- 262: <button class="color-swatch " style="background: #e05590;" on:click title="Pink (3)">
+- 263: </button>
+- 264: <button class="color-swatch " style="background: #f08a70;" on:click title="Salmon (4)">
+- 265: </button>
+- 266: <button class="color-swatch " style="background: #dd8800;" on:click title="Orange (5)">
+- 267: </button>
+- 268: <button class="color-swatch " style="background: #3366dd;" on:click title="Blue (6)">
+- 269: </button>
+- 270: <button class="color-swatch " style="background: #33aa44;" on:click title="Green (7)">
+- 271: </button>
+- 272: <button class="color-swatch " style="background: #8833bb;" on:click title="Purple (8)">
+- 273: </button>
+- 274: <button class="color-swatch " style="background: #eeeeee;" on:click title="White (9)">
+- 275: </button>
+- 276: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Gray">
+- 277: </button>
+- 278: <button class="color-swatch " style="background: #444444;" on:click title="Black">
+- 279: </button>
+- 280: <button class="color-swatch " style="background: #d2a679;" on:click title="Light wood">
+- 281: </button>
+- 282: <button class="color-swatch " style="background: #a0703c;" on:click title="Medium wood">
+- 283: </button>
+- 284: <button class="color-swatch " style="background: #6b4423;" on:click title="Dark wood">
+- 285: </button>
+- 286: </div>
++ 254: <span class="option-hint">
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 256: </span>
+- 299: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Discard"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(230,200,0,0.45)" stroke="#e6c800" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 279: <div class="batch-bar">
+- 280: <button class="batch-save" on:click>
+- 281: Save Changes (1)
+- 282: </button>
+- 283: ~
+- 284: <button class="batch-discard" on:click>
+- 285: Discard
+- 286: </button>
+- 291: </div>
+## press "Pipette — copy properties between holds (E)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 127: <button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
++ 127: <button type="button" class="tb-btn tb-tool is-active" title="Pipette &#x2014; copy properties between holds (E)" on:click>
++ 254: <div class="option-group">
++ 255: <label>
++ 256: Copy:
++ 257: </label>
++ 258: <button class="opt-btn active" title="Size" on:click>
++ 259: Size
++ 260: </button>
++ 261: <button class="opt-btn " title="Colour. Wood and plastic have separate palettes, so stamping a colour the target&#x27;s material cannot wear brings the sampled material with it." on:click>
++ 262: Colour
++ 263: </button>
++ 264: <button class="opt-btn " title="Material" on:click>
++ 265: Material
++ 266: </button>
++ 267: <button class="opt-btn " title="Hand or foot." on:click>
++ 268: Type
++ 269: </button>
++ 270: <button class="opt-btn " title="The hand sub-type (crimp, jug, sloper &#x2026;)." on:click>
++ 271: Sub-type
++ 272: </button>
++ 273: <button class="opt-btn " title="Kickboard" on:click>
++ 274: Kickboard
++ 275: </button>
++ 276: <button class="opt-btn " title="The hold product (manufacturer and model): stamp it onto every hold of the same set." on:click>
++ 277: Product
++ 278: </button>
++ 279: </div>
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 281: Tap the hold to copy from.
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 295: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 281: Tap the hold to copy from.
++ 281:  Picked size — tap holds to stamp. 
++ 283: ~
++ 284: <button class="opt-btn" title="Drop the picked properties and pick from another hold." on:click>
++ 285: Pick again
++ 286: </button>
+## press "Pipette — copy properties between holds (E)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 127: <button type="button" class="tb-btn tb-tool is-active" title="Pipette &#x2014; copy properties between holds (E)" on:click>
++ 127: <button type="button" class="tb-btn tb-tool" title="Pipette &#x2014; copy properties between holds (E)" on:click>
+- 254: <div class="option-group">
+- 255: <label>
+- 256: Copy:
+- 257: </label>
+- 258: <button class="opt-btn active" title="Size" on:click>
+- 259: Size
+- 260: </button>
+- 261: <button class="opt-btn " title="Colour. Wood and plastic have separate palettes, so stamping a colour the target&#x27;s material cannot wear brings the sampled material with it." on:click>
+- 262: Colour
+- 263: </button>
+- 264: <button class="opt-btn " title="Material" on:click>
+- 265: Material
+- 266: </button>
+- 267: <button class="opt-btn " title="Hand or foot." on:click>
+- 268: Type
+- 269: </button>
+- 270: <button class="opt-btn " title="The hand sub-type (crimp, jug, sloper &#x2026;)." on:click>
+- 271: Sub-type
+- 272: </button>
+- 273: <button class="opt-btn " title="Kickboard" on:click>
+- 274: Kickboard
+- 275: </button>
+- 276: <button class="opt-btn " title="The hold product (manufacturer and model): stamp it onto every hold of the same set." on:click>
+- 277: Product
+- 278: </button>
+- 279: </div>
+- 281:  Picked size — tap holds to stamp. 
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 283: ~
+- 284: <button class="opt-btn" title="Drop the picked properties and pick from another hold." on:click>
+- 285: Pick again
+- 286: </button>
+- 299: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Name hold (N)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 140: <button type="button" class="tb-btn tb-tool" title="Name hold (N)" on:click>
++ 140: <button type="button" class="tb-btn tb-tool is-active" title="Name hold (N)" on:click>
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 255: Click a hold to name it.
+- 263: <div class="photo-viewport bw-cursor-default">
++ 263: <div class="photo-viewport bw-cursor-help">
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
++ 257: <div class="option-group">
++ 258: <input type="text" class="name-input" placeholder="Hold name..." maxlength="64" value on:input>
++ 259: </input>
++ 260: ~
++ 261: <button class="opt-btn active" on:click>
++ 262: OK
++ 263: </button>
++ 264: ~
++ 265: <button class="opt-btn" on:click>
++ 266: Cancel
++ 267: </button>
++ 272: </div>
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 281: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Name hold (N)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 140: <button type="button" class="tb-btn tb-tool is-active" title="Name hold (N)" on:click>
++ 140: <button type="button" class="tb-btn tb-tool" title="Name hold (N)" on:click>
+- 255: Click a hold to name it.
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 257: <div class="option-group">
+- 258: <input type="text" class="name-input" placeholder="Hold name..." maxlength="64" value on:input>
+- 259: </input>
+- 260: ~
+- 261: <button class="opt-btn active" on:click>
+- 262: OK
+- 263: </button>
+- 264: ~
+- 265: <button class="opt-btn" on:click>
+- 266: Cancel
+- 267: </button>
+- 272: </div>
+- 275: <div class="photo-viewport bw-cursor-help">
++ 263: <div class="photo-viewport bw-cursor-default">
+- 281: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.4)" stroke="#ffffff" stroke-width="0.4" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Delete hold (D)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 151: <button type="button" class="tb-btn tb-tool is-danger" title="Delete hold (D)" on:click>
++ 151: <button type="button" class="tb-btn tb-tool is-active is-danger" title="Delete hold (D)" on:click>
+- 254: <span class="option-hint">
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 255: Tap a hold to delete it. Delete removes a hold from the wall when you save. Boulders using it become historic. Discard takes it back until you save.
+- 263: <div class="photo-viewport bw-cursor-default">
++ 263: <div class="photo-viewport bw-cursor-crosshair">
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl+s
+- 19: 1H / 0F
+- 20: </span>
+- 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no sub-type. Nothing ever stamps a sub-type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
+- 22: 1 ?
++ 19: 0H / 0F
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray pointer-events="fill" style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+- 270: </polygon>
+- 271: <circle class="hold-missing-mark strong" data-hold="00000000-0000-0000-0000-000000000003" cx="42.87" cy="32.87" r="0.45" pointer-events="none" role="img" aria-label="Missing information">
+- 272: </circle>
++ 272: <div class="batch-bar">
++ 273: <button class="batch-save" on:click>
++ 274: Save Changes (1)
++ 275: </button>
++ 276: ~
++ 277: <button class="batch-discard" on:click>
++ 278: Discard
++ 279: </button>
++ 284: </div>
+## press "Delete hold (D)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 148: <button type="button" class="tb-btn tb-tool is-active is-danger" title="Delete hold (D)" on:click>
++ 148: <button type="button" class="tb-btn tb-tool is-danger" title="Delete hold (D)" on:click>
+- 251: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 252: Tap a hold to delete it. Delete removes a hold from the wall when you save. Boulders using it become historic. Discard takes it back until you save.
++ 251: <span class="option-hint">
++ 252: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 260: <div class="photo-viewport bw-cursor-crosshair">
++ 260: <div class="photo-viewport bw-cursor-default">
+## press "Discard"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 19: 0H / 0F
++ 19: 1H / 0F
++ 21: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no sub-type. Nothing ever stamps a sub-type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
++ 22: 1 ?
++ 23: </span>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 270: </polygon>
++ 271: <circle class="hold-missing-mark strong" data-hold="00000000-0000-0000-0000-000000000003" cx="42.87" cy="32.87" r="0.45" pointer-events="none" role="img" aria-label="Missing information">
++ 272: </circle>
+- 272: <div class="batch-bar">
+- 273: <button class="batch-save" on:click>
+- 274: Save Changes (1)
+- 275: </button>
+- 276: ~
+- 277: <button class="batch-discard" on:click>
+- 278: Discard
+- 279: </button>
+- 284: </div>
+## press "Tilt hold shape (T)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 164: <button type="button" class="tb-btn tb-tool" title="Tilt hold shape (T)" on:click>
++ 164: <button type="button" class="tb-btn tb-tool is-active" title="Tilt hold shape (T)" on:click>
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 255: Click a hold to select, then drag the violet handle to tilt its polygon outline in X/Y.
+- 263: <div class="photo-viewport bw-cursor-default">
++ 263: <div class="photo-viewport bw-cursor-pointer">
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
++ 257: <button class="opt-btn" on:click>
++ 258: Reset shape
++ 259: </button>
++ 276: <line x1="45.00" y1="35.00" x2="48.60" y2="31.40" stroke="#9b59ff" stroke-width="0.25" stroke-dasharray="0.4 0.3" style="pointer-events: none">
++ 277: </line>
++ 279: <circle cx="48.60" cy="31.40" r="1.40" fill="#9b59ff" stroke="#fff" stroke-width="0.30" style="cursor: grab" title="Drag to tilt polygon" on:mousedown __internal_stopPropagation_onmousedown>
++ 280: </circle>
++ 281: ~
+## press "Tilt hold shape (T)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 164: <button type="button" class="tb-btn tb-tool is-active" title="Tilt hold shape (T)" on:click>
++ 164: <button type="button" class="tb-btn tb-tool" title="Tilt hold shape (T)" on:click>
+- 255: Click a hold to select, then drag the violet handle to tilt its polygon outline in X/Y.
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 257: <button class="opt-btn" on:click>
+- 258: Reset shape
+- 259: </button>
+- 266: <div class="photo-viewport bw-cursor-pointer">
++ 263: <div class="photo-viewport bw-cursor-default">
+- 276: <line x1="45.00" y1="35.00" x2="48.60" y2="31.40" stroke="#9b59ff" stroke-width="0.25" stroke-dasharray="0.4 0.3" style="pointer-events: none">
+- 277: </line>
+- 279: <circle cx="48.60" cy="31.40" r="1.40" fill="#9b59ff" stroke="#fff" stroke-width="0.30" style="cursor: grab" title="Drag to tilt polygon" on:mousedown __internal_stopPropagation_onmousedown>
+- 280: </circle>
+- 281: ~
+## press "Pull direction (W)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 177: <button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
++ 177: <button type="button" class="tb-btn tb-tool is-active" title="Pull direction (W)" on:click>
++ 254: <div class="option-group" role="group" aria-label="What to draw">
++ 255: <button type="button" class="opt-btn active" aria-pressed on:click>
++ 256: Pull
++ 257: </button>
++ 258: ~
++ 259: <button type="button" class="opt-btn " on:click>
++ 260: Squeeze
++ 261: </button>
++ 262: </div>
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 264: Press on a hold's centre dot and drag toward where a climber pulls it, or tap a hold first. A jug pulls down, an undercling up, a sidepull sideways.
+- 263: <div class="photo-viewport bw-cursor-default">
++ 272: <div class="photo-viewport bw-cursor-crosshair">
++ 283: <g class="hold-pull-marks">
++ 284: <g>
++ 285: </g>
++ 286: <g>
++ 287: <g>
++ 288: <circle class="hold-pull-dot" cx="45.00" cy="35.00" r="0.42" pointer-events="none">
++ 289: </circle>
++ 290: ~
++ 291: <circle data-pull-dot="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
++ 292: <title>
++ 293: Drag to set the pull direction
++ 294: </title>
++ 295: </circle>
++ 296: </g>
++ 297: </g>
++ 298: <g class="hold-pull" data-pull-layer pointer-events="none">
++ 299: </g>
++ 300: </g>
+## press "Pull direction (W)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 177: <button type="button" class="tb-btn tb-tool is-active" title="Pull direction (W)" on:click>
++ 177: <button type="button" class="tb-btn tb-tool" title="Pull direction (W)" on:click>
+- 254: <div class="option-group" role="group" aria-label="What to draw">
+- 255: <button type="button" class="opt-btn active" aria-pressed on:click>
+- 256: Pull
+- 257: </button>
+- 258: ~
+- 259: <button type="button" class="opt-btn " on:click>
+- 260: Squeeze
+- 261: </button>
+- 262: </div>
+- 264: Press on a hold's centre dot and drag toward where a climber pulls it, or tap a hold first. A jug pulls down, an undercling up, a sidepull sideways.
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 272: <div class="photo-viewport bw-cursor-crosshair">
++ 263: <div class="photo-viewport bw-cursor-default">
+- 283: <g class="hold-pull-marks">
+- 284: <g>
+- 285: </g>
+- 286: <g>
+- 287: <g>
+- 288: <circle class="hold-pull-dot" cx="45.00" cy="35.00" r="0.42" pointer-events="none">
+- 289: </circle>
+- 290: ~
+- 291: <circle data-pull-dot="00000000-0000-0000-0000-000000000003" cx="45.00" cy="35.00" r="1.60" fill="transparent" style="cursor: grab" on:click __internal_stopPropagation_onclick>
+- 292: <title>
+- 293: Drag to set the pull direction
+- 294: </title>
+- 295: </circle>
+- 296: </g>
+- 297: </g>
+- 298: <g class="hold-pull" data-pull-layer pointer-events="none">
+- 299: </g>
+- 300: </g>
+## press "Make a virtual hold actual (K)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 190: <button type="button" class="tb-btn tb-tool" title="Make a virtual hold actual (K)" on:click>
++ 190: <button type="button" class="tb-btn tb-tool is-active" title="Make a virtual hold actual (K)" on:click>
+- 254: <span class="option-hint">
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 255: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
+- 263: <div class="photo-viewport bw-cursor-default">
++ 263: <div class="photo-viewport bw-cursor-pointer">
+## press "Make a virtual hold actual (K)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 190: <button type="button" class="tb-btn tb-tool is-active" title="Make a virtual hold actual (K)" on:click>
++ 190: <button type="button" class="tb-btn tb-tool" title="Make a virtual hold actual (K)" on:click>
+- 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 255: Tap a virtual (dotted) hold. Make actual turns a virtual (dotted) hold into a normal hold: either where it is, or merged into a detected hold that is the same hold on the wall.
++ 254: <span class="option-hint">
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 263: <div class="photo-viewport bw-cursor-pointer">
++ 263: <div class="photo-viewport bw-cursor-default">
+## press "Join duplicate virtual holds (J)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 203: <button type="button" class="tb-btn tb-tool" title="Join duplicate virtual holds (J)" on:click>
++ 203: <button type="button" class="tb-btn tb-tool is-active" title="Join duplicate virtual holds (J)" on:click>
+- 254: <span class="option-hint">
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 255: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
+- 263: <div class="photo-viewport bw-cursor-default">
++ 263: <div class="photo-viewport bw-cursor-pointer">
+## press "Join duplicate virtual holds (J)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 203: <button type="button" class="tb-btn tb-tool is-active" title="Join duplicate virtual holds (J)" on:click>
++ 203: <button type="button" class="tb-btn tb-tool" title="Join duplicate virtual holds (J)" on:click>
+- 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 255: Tap the virtual hold to KEEP, then its duplicate. Join merges two virtual holds that stand for the same hold: the first one you tap stays, the second disappears and its boulders move over.
++ 254: <span class="option-hint">
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 263: <div class="photo-viewport bw-cursor-pointer">
++ 263: <div class="photo-viewport bw-cursor-default">
+## press "Mark a hold unchanged (C)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 218: <button type="button" class="tb-btn tb-tool" title="Mark a hold unchanged (C)" on:click>
++ 218: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold unchanged (C)" on:click>
+- 254: <span class="option-hint">
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 255: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
+- 263: <div class="photo-viewport bw-cursor-default">
++ 263: <div class="photo-viewport bw-cursor-pointer">
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+- 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 255: Tap a hold. Mark unchanged says a hold did not physically change: it clears the hold&#x27;s changed mark and brings back boulders that only went historic because of it.
++ 254: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is. Which boulders use it is not known here. This cannot be undone." on:keydown b-0ycd5wycie>
++ 255: <p class="hold-action-text" b-0ycd5wycie>
++ 256: <span class="hold-action-holds" b-0ycd5wycie>
++ 257: This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is.
++ 259: ~
++ 260: <span b-0ycd5wycie>
++ 261: Which boulders use it is not known here.
++ 262: </span>
++ 263: ~
++ 264: <span class="hold-action-undo" b-0ycd5wycie>
++ 265: This cannot be undone.
++ 266: </span>
++ 267: </p>
++ 268: ~
++ 269: <div class="hold-action-buttons" b-0ycd5wycie>
++ 270: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
++ 271: Restore its boulders
++ 272: </button>
++ 273: ~
++ 274: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
++ 275: Cancel
++ 276: </button>
++ 281: </div>
++ 282: </div>
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 291: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="#38e1c6" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Mark a hold unchanged (C)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 218: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold unchanged (C)" on:click>
++ 218: <button type="button" class="tb-btn tb-tool" title="Mark a hold unchanged (C)" on:click>
+- 254: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is. Which boulders use it is not known here. This cannot be undone." on:keydown b-0ycd5wycie>
+- 255: <p class="hold-action-text" b-0ycd5wycie>
+- 256: <span class="hold-action-holds" b-0ycd5wycie>
+- 257: This hold is marked as unchanged, together with its copies on other photos. The hold itself stays as it is.
+- 258: </span>
+- 259: ~
+- 260: <span b-0ycd5wycie>
+- 261: Which boulders use it is not known here.
+- 262: </span>
+- 263: ~
+- 264: <span class="hold-action-undo" b-0ycd5wycie>
+- 265: This cannot be undone.
++ 254: <span class="option-hint">
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 267: </p>
+- 268: ~
+- 269: <div class="hold-action-buttons" b-0ycd5wycie>
+- 270: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
+- 271: Restore its boulders
+- 272: </button>
+- 273: ~
+- 274: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
+- 275: Cancel
+- 276: </button>
+- 281: </div>
+- 282: </div>
+- 285: <div class="photo-viewport bw-cursor-pointer">
++ 263: <div class="photo-viewport bw-cursor-default">
+- 291: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="#38e1c6" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Mark a hold changed (X)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+- 233: <button type="button" class="tb-btn tb-tool" title="Mark a hold changed (X)" on:click>
++ 233: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold changed (X)" on:click>
+- 254: <span class="option-hint">
+- 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
++ 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
++ 255: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
+- 263: <div class="photo-viewport bw-cursor-default">
++ 263: <div class="photo-viewport bw-cursor-pointer">
+## tap hold
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 Escape
+- 254: <span class="option-hint hold-action-what" b-0ycd5wycie>
+- 255: Tap a hold. Mark changed says a hold was physically swapped, turned or re-set: it flags the hold and every boulder using it for review.
++ 254: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="This hold is marked as physically changed, together with its copies on other photos. The hold itself stays as it is. Which boulders use it is not known here. This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed." on:keydown b-0ycd5wycie>
++ 255: <p class="hold-action-text" b-0ycd5wycie>
++ 256: <span class="hold-action-holds" b-0ycd5wycie>
++ 257: This hold is marked as physically changed, together with its copies on other photos. The hold itself stays as it is.
++ 259: ~
++ 260: <span b-0ycd5wycie>
++ 261: Which boulders use it is not known here.
++ 262: </span>
++ 263: ~
++ 264: <span class="hold-action-undo" b-0ycd5wycie>
++ 265: This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed.
++ 266: </span>
++ 267: </p>
++ 268: ~
++ 269: <div class="hold-action-buttons" b-0ycd5wycie>
++ 270: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
++ 271: Mark changed
++ 272: </button>
++ 273: ~
++ 274: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
++ 275: Cancel
++ 276: </button>
++ 281: </div>
++ 282: </div>
+- 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 291: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="#ff8a3d" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
+## press "Mark a hold changed (X)"
+script: bwViewport.setupScroll({element}, {ViewportZoomState})
+keys: a m s p e n d b t u k j c x l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
+- 233: <button type="button" class="tb-btn tb-tool is-active" title="Mark a hold changed (X)" on:click>
++ 233: <button type="button" class="tb-btn tb-tool" title="Mark a hold changed (X)" on:click>
+- 254: <div class="hold-action-confirm is-danger is-compact" role="group" aria-label="This hold is marked as physically changed, together with its copies on other photos. The hold itself stays as it is. Which boulders use it is not known here. This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed." on:keydown b-0ycd5wycie>
+- 255: <p class="hold-action-text" b-0ycd5wycie>
+- 256: <span class="hold-action-holds" b-0ycd5wycie>
+- 257: This hold is marked as physically changed, together with its copies on other photos. The hold itself stays as it is.
+- 258: </span>
+- 259: ~
+- 260: <span b-0ycd5wycie>
+- 261: Which boulders use it is not known here.
+- 262: </span>
+- 263: ~
+- 264: <span class="hold-action-undo" b-0ycd5wycie>
+- 265: This cannot be undone here: Mark unchanged clears the hold&#x27;s mark again, but the boulders stay flagged until they are reviewed.
++ 254: <span class="option-hint">
++ 255: Pick a tool to edit the wall &#x2014; or tap a hold to see its name.
+- 267: </p>
+- 268: ~
+- 269: <div class="hold-action-buttons" b-0ycd5wycie>
+- 270: <button type="button" class="opt-btn danger" on:click b-0ycd5wycie>
+- 271: Mark changed
+- 272: </button>
+- 273: ~
+- 274: <button type="button" class="opt-btn" on:click b-0ycd5wycie>
+- 275: Cancel
+- 276: </button>
+- 281: </div>
+- 282: </div>
+- 285: <div class="photo-viewport bw-cursor-pointer">
++ 263: <div class="photo-viewport bw-cursor-default">
+- 291: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="#ff8a3d" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>
++ 269: <polygon data-hold="00000000-0000-0000-0000-000000000003" points="48.00,35.00 47.27,37.01 45.00,38.00 42.88,37.01 41.79,35.00 42.58,32.99 45.00,32.00 47.27,32.99" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.75)" stroke-width="0.25" stroke-dasharray style="cursor: pointer" on:click __internal_stopPropagation_onclick on:pointerdown __internal_stopPropagation_onpointerdown>

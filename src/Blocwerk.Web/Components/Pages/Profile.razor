@@ -49,22 +49,24 @@
 
             <div class="profile-main">
                 <nav class="profile-tabs" aria-label="Profile sections">
-                    @foreach (var tab in _tabs)
-                    {
-                        <button type="button" class="profile-tab @(_tab == tab ? "is-active" : null)"
-                                aria-current="@(_tab == tab ? "page" : null)"
-                                @onclick="() => SelectTab(tab)">
-                            @TabLabel(tab)
-                        </button>
-                    }
+                    <UntilLive>
+                        @foreach (var tab in _tabs)
+                        {
+                            <button type="button" class="profile-tab @(_tab == tab ? "is-active" : null)"
+                                    aria-current="@(_tab == tab ? "page" : null)"
+                                    @onclick="() => SelectTab(tab)">
+                                @TabLabel(tab)
+                            </button>
+                        }
+                    </UntilLive>
                 </nav>
 
                 @switch (_tab)
                 {
                     case ProfileTab.Account:
                         @* Account security lives on your OWN device, never on a wall tablet. These writes
-                           are refused at the service (CurrentUserService.EnsureNotKiosk) and, for the
-                           e-mail, inline at the write; hiding the widgets is defence in depth, not the
+                           are refused at the services (CurrentUserService.EnsureNotKiosk,
+                           RecoveryEmailService); hiding the widgets is defence in depth, not the
                            gate. *@
                         @if (KioskContext.IsKiosk)
                         {
@@ -79,23 +81,13 @@
                         {
                             <ProfileAccountPane Target="_target" OnSelfChanged="ReloadSelfAsync"
                                                 LinkedProviders="_linkedProviders" AllProviders="_allProviders"
-                                                LinkMessage="_linkMessage" PasswordSaved="@(Saved == "password")" />
+                                                LinkMessage="@_linkMessage" PasswordSaved="@(Saved == "password")" />
                         }
 
                         break;
 
                     case ProfileTab.TopLogger:
-                        @if (TopLogger.Allows(_target.Id))
-                        {
-                            <ProfileTopLoggerPane Viewer="_target" HasPassword="_target.HasPassword"
-                                                  OnToast="ShowToast"
-                                                  OnGoToAccount="() => SelectTab(ProfileTab.Account)" />
-                        }
-                        else
-                        {
-                            <ProfileTopLoggerOff ViewerId="_target.Id" OnDisconnected="LeaveTopLoggerAsync" />
-                        }
-
+                        <ProfileTopLoggerOff ViewerId="_target.Id" Stored="_topLogger" OnRemoved="OnTopLoggerRemovedAsync" />
                         break;
 
                     default:

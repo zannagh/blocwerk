@@ -15,12 +15,17 @@
     {
         <p class="empty-msg">No panels to show.</p>
     }
+    else if (LensOverlay)
+    {
+        @* On a boulder's page the empty box already has the photo's size (--photo-aspect): what stands below does not move. *@
+        <div class="photo-viewport photo-section" aria-hidden="true"></div>
+    }
 }
 else
 {
     <div class="panel-viewer @(_heatOn && _showCounts ? "heat-counts" : null)">
         @* Zoom geometry is owned by JS via `--zoom` (wwwroot/js/viewport.js). *@
-        <div class="photo-viewport photo-section" @ref="_viewportRef">
+        <div class="photo-viewport photo-section" @ref="_viewportRef" data-bw-panel-place="@($"{_panel.Col},{_panel.Row}")">
             @* data-lens-overlay (boulder detail only) makes the long-press magnifier bake the
                marked-hold overlay into the lens; omitted in the wall view. *@
             <div class="photo-editor" data-lens-overlay="@(LensOverlay ? "true" : null)">
@@ -98,33 +103,35 @@ else
             @* ContentKey: a panel switch under the open takeover must re-fit the stage — the world
                is sized from the image's natural dimensions, read once per photo. *@
             <StageOverlay OnClose="() => _stageOpen = false" Label="Wall panel in full screen"
-                          ContentKey="@_panel.Id.ToString()" Chrome="@(BoulderFocus ? FocusChrome : null)">
+                          ContentKey="@_panel.Id.ToString()" LensOverlay="LensOverlay" Chrome="@(BoulderFocus ? FocusChrome : null)">
                 @PhotoLayers
             </StageOverlay>
         }
 
         @if (_showArrows)
         {
-            @if (Neighbour(-1, 0) is { } left)
-            {
-                <button class="panel-arrow left" title="Panel to the left"
-                        @onclick="() => GoToAsync(left.Col, left.Row)">@Chevron("left")</button>
-            }
-            @if (Neighbour(1, 0) is { } right)
-            {
-                <button class="panel-arrow right" title="Panel to the right"
-                        @onclick="() => GoToAsync(right.Col, right.Row)">@Chevron("right")</button>
-            }
-            @if (Neighbour(0, -1) is { } up)
-            {
-                <button class="panel-arrow up" title="Panel above"
-                        @onclick="() => GoToAsync(up.Col, up.Row)">@Chevron("up")</button>
-            }
-            @if (Neighbour(0, 1) is { } down)
-            {
-                <button class="panel-arrow down" title="Panel below"
-                        @onclick="() => GoToAsync(down.Col, down.Row)">@Chevron("down")</button>
-            }
+            <UntilLive>
+                @if (Neighbour(-1, 0) is { } left)
+                {
+                    <button class="panel-arrow left" title="Panel to the left"
+                            @onclick="() => GoToAsync(left.Col, left.Row)">@Chevron("left")</button>
+                }
+                @if (Neighbour(1, 0) is { } right)
+                {
+                    <button class="panel-arrow right" title="Panel to the right"
+                            @onclick="() => GoToAsync(right.Col, right.Row)">@Chevron("right")</button>
+                }
+                @if (Neighbour(0, -1) is { } up)
+                {
+                    <button class="panel-arrow up" title="Panel above"
+                            @onclick="() => GoToAsync(up.Col, up.Row)">@Chevron("up")</button>
+                }
+                @if (Neighbour(0, 1) is { } down)
+                {
+                    <button class="panel-arrow down" title="Panel below"
+                            @onclick="() => GoToAsync(down.Col, down.Row)">@Chevron("down")</button>
+                }
+            </UntilLive>
         }
     </div>
 }
@@ -137,9 +144,8 @@ else
 
     /// <summary>
     /// The panel photo and its hold overlay, as one fragment, so the inline viewport and the
-    /// full-screen takeover draw exactly the same thing from one piece of markup. Only the inline
-    /// wrapper is a `.photo-editor` carrying data-lens-overlay — the takeover must not arm the
-    /// magnifier, which reads the image rect directly and cannot survive a rotated stage.
+    /// full-screen takeover draw exactly the same thing from one piece of markup. Each
+    /// wrapper says itself whether the magnifier shows the marked holds (data-lens-overlay).
     /// </summary>
     private RenderFragment PhotoLayers => @<text>
                     @* Null-checked HERE rather than relying on the enclosing `else` branch: this
@@ -295,7 +301,6 @@ else
     private List<HoldsDocumentHold> overlayHolds = [];
     private Guid? _fitBoxForPanelId;
     private Guid? _prefetchedForPanelId;
-    private bool _recenterPending;
 
     // Guards against a second step landing mid-swap (a fast double-tap on a chevron, or a swipe
     // arriving while the previous one is still fetching), which would interleave two commits.
@@ -351,8 +356,23 @@ else
         _swapping = true;
         try
         {
-            var holds = await FetchHoldsAsync(target);
-            await PreloadPhotoAsync(target);
+            List<PanelHold> holds;
+            int version;
+            do
+            {
+                // Read anew when the panels were loaded again meanwhile: the target may be another row by then, or gone.
+                version = OverlayVersion;
+                target = LivePanels.FirstOrDefault(p => p.Col == col && p.Row == row);
+                if (target is null)
+                {
+                    return;
+                }
+
+                holds = await FetchHoldsAsync(target);
+                await PreloadPhotoAsync(target);
+            }
+            while (version != OverlayVersion);
+
             _panel = target;
             UseHolds(target, holds);
         }
@@ -361,7 +381,6 @@ else
             _swapping = false;
         }
 
-        _recenterPending = true;
         StateHasChanged();
     }
 
@@ -516,14 +535,6 @@ else
             await PaintHeatAsync();
             await SyncCompareAsync();
             await SyncHoldTapAsync();
-
-            if (_recenterPending)
-            {
-                _recenterPending = false;
-                // Reset to fit and re-centre after a panel swap (the .photo-editor node is reused,
-                // so its zoom would otherwise carry over from the previous panel).
-                await JS.InvokeVoidAsync("bwViewport.centerOn", _viewportRef, 0.5, 0.5, 1.0);
-            }
         }
         catch (JSException)
         {

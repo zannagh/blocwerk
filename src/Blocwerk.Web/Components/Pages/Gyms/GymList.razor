@@ -19,7 +19,8 @@
 
     <WallBrowseSwitch Gyms="true" />
 
-    <div class="join-section">
+    @* data-bw-carry: what is entered before the page is live is kept (early-fields.js). *@
+    <div class="join-section" data-bw-carry="gym-search" data-bw-carry-ready="@RendererInfo.IsInteractive">
         <input @bind="name" @bind:event="oninput" @bind:after="SearchAsync" placeholder="Search by name..." class="join-input" aria-label="Gym name" />
         <input @bind="town" @bind:event="oninput" @bind:after="SearchAsync" placeholder="Town" class="join-input" aria-label="Town" />
     </div>
@@ -78,7 +79,9 @@
         </div>
         @if (nextPage is not null && !Searching)
         {
-            <button type="button" class="btn-secondary" disabled="@readingMore" @onclick="MoreAsync">Show more</button>
+            <UntilLive>
+                <button type="button" class="btn-secondary" disabled="@readingMore" @onclick="MoreAsync">Show more</button>
+            </UntilLive>
         }
     }
 </div>

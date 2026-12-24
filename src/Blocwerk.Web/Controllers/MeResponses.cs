@@ -26,6 +26,7 @@ public record AttemptResponse(
     Guid? ActivityId,
     int? Laps = null);
 
+/// <summary>One hangboard session; <c>durationSeconds</c> is the time hung in all sets together.</summary>
 public record HangboardSessionResponse(
     Guid Id,
     int EdgeSizeMm,
@@ -35,6 +36,7 @@ public record HangboardSessionResponse(
     DateTimeOffset Timestamp,
     string? Notes);
 
+/// <summary>One pull-up session; <c>repetitions</c> counts all sets together.</summary>
 public record PullupSessionResponse(
     Guid Id,
     int Repetitions,

@@ -60,9 +60,8 @@
     /// <summary>
     /// The wall photo and the hold overlay, as one fragment, so the inline picker and the
     /// full-screen takeover draw exactly the same thing — handlers included — from one piece of
-    /// markup. Only the inline wrapper is a `.photo-picker`; the takeover's world layer is not a
-    /// `.photo-editor` either, so the magnifier lens never arms in there (it reads the image rect
-    /// directly and cannot survive a rotated stage).
+    /// markup. Only the inline wrapper is a `.photo-picker`. Neither has the magnifier lens: a press
+    /// here picks a hold, and an interactive stage leaves data-lens off.
     /// </summary>
     private RenderFragment PhotoLayers => @<text>
         <img src="@ResponsiveImage.Initial(PhotoUrl ?? $"/api/walls/{WallId}/photo")" data-bw-res

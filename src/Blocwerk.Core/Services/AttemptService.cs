@@ -1,8 +1,9 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
-using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services.Sessions;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
@@ -109,13 +110,15 @@ public class AttemptService : IAttemptService
             // boulder in the installation. Reaching through to db.Walls puts the write under the membership filter (and
             // the kiosk wall gate, so a kiosk acting as a member ticks only on its wall). A non-member gets the same
             // "Boulder not found" as a missing boulder, so the refusal says nothing about whether the boulder exists.
+            await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.TakePart);
             var boulder = await db.Boulders
                 .Where(b => db.Walls.Any(w => w.Id == b.WallId))
                 .FirstOrDefaultAsync(b => b.Id == boulderId);
             if (boulder is null)
             {
                 _logger.LogWarning("Cannot log attempt: boulder {BoulderId} not found for {UserId}", boulderId, user.Id);
-                throw new InvalidOperationException("Boulder not found");
+                throw new InvalidOperationException(
+                    await BoulderMemberGuard.ReadsInGymAsync(db, boulderId, user.Id) ? GymClimberAccess.NotNow : "Boulder not found");
             }
 
             // A draft is visible to every wall member but not climbable: block all logging (attempt,
@@ -181,8 +184,10 @@ public class AttemptService : IAttemptService
             };
 
             // Group the attempt into a training activity (created/extended in this same context, so
-            // it commits atomically with the attempt). The boulder's wall becomes the activity's wall.
-            attempt.ActivityId = await ActivityGrouping.ResolveActivityIdAsync(db, user.Id, attempt.Timestamp, boulder.WallId);
+            // it commits atomically with the attempt). The boulder's wall becomes the activity's wall; a climb in a
+            // gym's section gives it none, like a climb logged there by grade.
+            attempt.ActivityId = await ActivityGrouping.ResolveActivityIdAsync(
+                db, user.Id, attempt.Timestamp, db.OpenSectionId == boulder.WallId ? null : boulder.WallId, pickedTime);
 
             db.Attempts.Add(attempt);
             db.ActivityLog.Add(AttemptActivityEntries.For(attempt, boulder.WallId)); // the entry commits with the attempt
@@ -199,8 +204,9 @@ public class AttemptService : IAttemptService
 
             // Notify the boulder's setters + creator ONLY for this person's first send or flash of it — never a
             // plain attempt, and only here, past the draft/replay/debounce early-returns, so a replayed
-            // or debounced call never re-notifies. Flash vs send is taken from the AttemptType.
-            if (_pushNotificationService is not null && type is AttemptType.Send or AttemptType.Flash
+            // or debounced call never re-notifies. Flash vs send is taken from the AttemptType. Not in a gym's section: the
+            // notice names the climber, and logs there are nobody else's to read.
+            if (_pushNotificationService is not null && db.OpenSectionId != boulder.WallId && type is AttemptType.Send or AttemptType.Flash
                 && !await db.Attempts.AnyAsync(a => a.BoulderId == boulderId && a.UserId == user.Id && a.Id != attempt.Id
                     && (a.Type == AttemptType.Send || a.Type == AttemptType.Flash)))
             {
@@ -225,11 +231,13 @@ public class AttemptService : IAttemptService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            // Who ticked what is for the wall's members: through db.Walls, not the bare boulder id.
+            // Who ticked what is for the wall's members: through db.Walls, not the bare boulder id. A gym's section has
+            // none and is open to everybody signed in, so there each person reads their own logs only.
+            var ownOnly = await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read);
             return await db.Attempts
                 .AsNoTracking()
                 .Include(a => a.User)
-                .Where(a => a.BoulderId == boulderId && db.Walls.Any(w => w.Id == a.Boulder.WallId))
+                .Where(a => a.BoulderId == boulderId && (!ownOnly || a.UserId == user.Id) && db.Walls.Any(w => w.Id == a.Boulder.WallId))
                 .OrderByDescending(a => a.Timestamp)
                 .ToListAsync();
         }
@@ -278,10 +286,11 @@ public class AttemptService : IAttemptService
             db.CurrentUserId = user.Id;
 
             // Own attempts only, on a wall the caller can still see (a kiosk acting as a member: the tablet's wall).
-            var attempt = await db.Attempts
-                .Where(a => db.Walls.Any(w => w.Id == a.Boulder.WallId))
-                .FirstOrDefaultAsync(a => a.Id == attemptId && a.UserId == user.Id);
-            if (attempt is null)
+            // In a gym's section always: nobody has to be let in to take back their own.
+            var attempt = await db.Attempts.FirstOrDefaultAsync(a => a.Id == attemptId && a.UserId == user.Id);
+            if (attempt is null
+                || !(await db.Walls.AnyAsync(w => db.Boulders.Any(b => b.Id == attempt.BoulderId && b.WallId == w.Id))
+                    || await GymClimberAccess.MayTakeBackAsync(db, attempt.BoulderId)))
             {
                 _logger.LogWarning("Cannot delete attempt {AttemptId}: not found for {UserId}", attemptId, user.Id);
                 throw new InvalidOperationException("Attempt not found");

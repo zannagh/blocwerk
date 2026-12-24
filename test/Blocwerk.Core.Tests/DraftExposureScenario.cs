@@ -6,6 +6,7 @@ using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -112,6 +113,18 @@ internal sealed class DraftExposureScenario
     {
         var (factory, users, kiosk) = Parts(viewer);
         return new BoulderService(factory, users, Harness.ActivityLog, NullLogger<BoulderService>.Instance, kiosk);
+    }
+
+    public IGradeVoteService GradeVotes(DraftViewer viewer)
+    {
+        var (factory, users, _) = Parts(viewer);
+        return new GradeVoteService(factory, users, NullLogger.Instance);
+    }
+
+    public IGradeDisputeReader Disputes(DraftViewer viewer)
+    {
+        var (factory, users, _) = Parts(viewer);
+        return new GradeDisputeReader(factory, users);
     }
 
     public IWall3DViewService View3D(DraftViewer viewer)

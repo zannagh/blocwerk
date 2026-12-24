@@ -39,6 +39,28 @@ public sealed class ApnsFanOutTests
     }
 
     [Fact]
+    public async Task TheServersOwnRunner_IsToldToTheAdmins_WhateverTheyTurnedOff()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var admin = await h.AddMemberAsync("admin@test", WallRole.Admin);
+        var member = await h.AddMemberAsync("member@test", WallRole.Member);
+        var tokens = await GiveTokensAsync(h, h.Owner, admin, member);
+        await using (var db = h.CreateContext())
+        {
+            (await db.Users.SingleAsync(u => u.Id == h.Owner.Id)).DisabledNotifications = (NotificationType)int.MaxValue;
+            await db.SaveChangesAsync();
+        }
+
+        var queue = new ApnsSendQueue();
+        await Service(h, queue).NotifyServerRunnerStartedAsync(h.WallId);
+
+        var jobs = await DrainAsync(queue);
+        Assert.Equal(new[] { tokens[0], tokens[1] }.Order(), jobs.Select(j => j.Token).Order());
+        Assert.Contains("under 3D runners", jobs[0].PayloadJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AnOptOut_IsHonoured_OnThePhoneToo()
     {
         using var h = new WallTestHarness();

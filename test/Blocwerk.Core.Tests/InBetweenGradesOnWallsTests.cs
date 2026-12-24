@@ -65,7 +65,7 @@ public sealed class InBetweenGradesOnWallsTests
 
         await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ReviseBoulderAsync(boulder.Id, null, grade: "6A/6A+"));
         await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.CreateBoulderAsync(h.WallId, "New", "6B+/6C", [hold]));
-        Assert.Equal(("V4+/5", "6C/6C+"), await GradesAsync(h, boulder.Id));
+        Assert.Equal(("6B+/6C", "6C/6C+"), await GradesAsync(h, boulder.Id));
         Assert.Equal(("6B+/6C", null), await GradesAsync(h, variant.Id));
     }
 

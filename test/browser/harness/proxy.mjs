@@ -3,9 +3,10 @@
  * everything (WebSockets included, for the Blazor circuit) to the app unchanged, and adds three things the tests
  * cannot get from Playwright's own routing once a service worker sits between the page and the network:
  *
- *   - a request log (GET /__pw/log), so a test can prove a request never reached the server;
+ *   - a request log (GET /__pw/log), so a test can prove a request never reached the server, with the names of the
+ *     cookies each answer sets or deletes (a page the service worker answers shows no Set-Cookie in the browser);
  *   - fault rules (POST /__pw/faults), so a test can make one path answer 404 or 503, or drop the connection (`drop`,
- *     that path unreachable), delay it (`delay` ms), rewrite a page's body (`rewrite`, with `headers` overriding the
+ *     that path unreachable), delay it (`delay` ms), hold it until the rules change (`hold`), rewrite a page's body (`rewrite`, with `headers` overriding the
  *     app's: a `no-store` answer the app would give a kiosk that may keep nothing), or answer a fixed 200 body
  *     (`body`, with `headers`: an older build's file) or a file's bytes (`file`), without touching the app or the
  *     database;
@@ -47,6 +48,16 @@ export async function startProxy(appPort) {
             // The connection dies without an answer. For the whole server down, see `unreachable` above.
             entry.fault = true;
             req.socket.destroy();
+            return;
+        }
+        if (fault && fault.hold) {
+            // Forwarded unchanged once the test has set other rules.
+            const held = setInterval(() => {
+                if (!state.faults.includes(fault)) {
+                    clearInterval(held);
+                    forward(appPort, req, res, entry);
+                }
+            }, 50);
             return;
         }
         if (fault && fault.delay) {
@@ -134,11 +145,15 @@ function isControlApi(url) {
     return /^\/__pw\/(log|mark|faults)(\?|$)/.test(url);
 }
 
+// Names only: the log ends up in traces and test output.
+const setCookieNames = headers => [headers['set-cookie'] || []].flat().map(c => c.split('=')[0].trim());
+
 function forward(appPort, req, res, entry) {
     const upstream = http.request({
         host: '127.0.0.1', port: appPort, method: req.method, path: req.url, headers: req.headers
     }, answer => {
         entry.status = answer.statusCode;
+        entry.setCookies = setCookieNames(answer.headers);
         res.writeHead(answer.statusCode, answer.rawHeaders);
         answer.pipe(res);
     });
@@ -166,8 +181,10 @@ function forwardRewritten(appPort, req, res, entry, rewrite, override) {
             const text = pairs.reduce((t, [from, to]) => t.split(from).join(to), Buffer.concat(chunks).toString('utf8'));
             const body = Buffer.from(text, 'utf8');
             const { 'content-length': __, 'transfer-encoding': ___, ...rest } = answer.headers;
+            const sent = { ...rest, ...(override || {}) };
             entry.status = answer.statusCode;
-            res.writeHead(answer.statusCode, { ...rest, ...(override || {}), 'content-length': body.length });
+            entry.setCookies = setCookieNames(sent);
+            res.writeHead(answer.statusCode, { ...sent, 'content-length': body.length });
             res.end(body);
         });
     });

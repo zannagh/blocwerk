@@ -1,12 +1,13 @@
 @page "/privacy"
 @attribute [AllowAnonymous]
+@inject Blocwerk.Authentication.Apple.AppleWebSignIn AppleWeb
 
 <PageTitle>Privacy Policy - Blocwerk</PageTitle>
 
 <div class="legal-page">
     <h1>Privacy Policy</h1>
 
-    <p>Last updated: 22 December 2026</p>
+    <p>Last updated: 24 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -30,7 +31,7 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report, a block or a suggested gym. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, a note to your old address when you change it, a note when something happens to your two-factor, and messages to the operator about a content report, a block or a suggested gym. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
         and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
         gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
     </p>
@@ -63,6 +64,16 @@
             encrypted at rest and is never displayed again after enrolment.
         </li>
         <li>
+            <strong>Recovery codes</strong> for two-factor, ten at a time. We show them once and store only a hash of
+            each. A code is deleted when you use it, and all of them when you make new ones, switch two-factor off or
+            delete your account.
+        </li>
+        <li>
+            <strong>What last happened to your two-factor, and when</strong>: a recovery code was used, new ones were
+            made, or two-factor was switched on or off. We keep only the latest. We show it to you for 30 days and tell
+            you by e-mail if your address is confirmed, so you notice when it was somebody else. This is a security measure (Art. 6(1)(f) GDPR).
+        </li>
+        <li>
             <strong>A failed-attempt counter and lockout time</strong>, so that repeated wrong
             passwords or codes lock the account for a short period. This is a security measure
             (Art. 6(1)(f) GDPR).
@@ -70,12 +81,28 @@
         <li>
             <strong>Sign in with Apple</strong>, if you use it: the account identifier Apple gives us for you and
             the name of the device you linked it from (shown on your profile so you can recognise it).
+            @if (AppleWeb.IsEnabled)
+            {
+                <text>
+                    We also keep a token from Apple, encrypted, only to withdraw the sign-in at Apple when you unlink your
+                    Apple ID or delete your account. It is deleted then, at the latest 30 days later.
+                </text>
+            }
         </li>
         <li><strong>An avatar image</strong>, if you upload one.</li>
         <li>
             <strong>Preferences</strong>: your home wall, preferred grade scale, progression window
             and grouping.
         </li>
+        <li>
+            <strong>When you last signed out everywhere or set a new password</strong>, if you did, so that every browser
+            signed in before that moment is signed out. Both also delete what we stored to send notifications to your browsers.
+        </li>
+        <li>
+            <strong>Your time zone</strong>, such as &ldquo;Europe/Berlin&rdquo;, as your browser or phone reports it, so
+            that your days start and end where you are. Only you see it, and a kiosk tablet never reports it.
+        </li>
+        <li><strong>When you agreed to the community rules</strong></li>
     </ul>
     <p>
         Legal basis: performing the service you asked for (Art. 6(1)(b) GDPR) for everything needed
@@ -90,8 +117,10 @@
         <li>Attempts you log (attempt, send, flash), with time and optional notes</li>
         <li>Comments, star ratings, grade votes, favourites and the boulders you mark as projects</li>
         <li>
-            Live climbing sessions (the first climb you log on a day starts one), with the boulder you picked as the day's
-            project and when you last said you are still climbing; hangboard sessions and pull-up sessions
+            Live climbing sessions (the first climb you log on a wall on a day starts one), with the boulder you picked as the day's
+            project, when you last said you are still climbing and whether you ended it in the app or on this website;
+            hangboard sessions and pull-up sessions (on the website each set is saved when you stop or finish it, also
+            if you never tap Finish at the end)
         </li>
         <li>
             "Activities" &mdash; clusters of the above grouped by time, used for the progression
@@ -107,8 +136,14 @@
     <p>
         Some of this is visible to other members of the walls you belong to: your name and avatar,
         your boulders and setter credits, your comments and ratings, your logged sends on a wall
-        leaderboard, and the wall activity log. A wall admin can also generate an anonymous share
+        leaderboard, your progression, and the wall activity log. Some notifications to them carry your
+        name: all members can get one when you join the wall or start a session on it yourself, and the setters of a boulder when
+        you comment on it, send it or add a video to it. A wall admin can also generate an anonymous share
         link that lets someone without an account view that wall and its activity.
+    </p>
+    <p>
+        Legal basis: performing the service you asked for (Art. 6(1)(b) GDPR). For what comes from Apple Health
+        and for climbs imported from TopLogger it is your consent, see those sections below.
     </p>
 
     <h2 id="apple-health">Apple Health (iPhone and iPad app)</h2>
@@ -121,24 +156,39 @@
         length you typed always wins.
     </p>
     <p>
-        Only you see these values: they are not shown to other members, on wall pages or in the feed.
+        Only you see these values. They are not shown to other members, on wall pages or in the feed, and the rating is
+        not shown on a wall's tablet. Tools you give a personal API key to can read the rating, the activity's length and
+        that they came from Apple Health.
         The legal basis is your explicit consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR). Switching it off
-        in the app deletes the stored workout times, the ratings taken from Apple Health and when you switched it on; ratings you
+        in the app, or on this website under Profile &gt; Account, deletes the stored workout times, the ratings taken from Apple Health and when you switched it on; ratings you
         gave in Blocwerk and lengths you typed stay. Deleting your account deletes all of them. Workouts
         in Apple Health itself are never changed or deleted by this server.
     </p>
     <p>
-        If you also switch on <em>Save to Health</em> in the app, your iPhone saves climbing sessions you
-        ended on it to Apple Health as indoor climbing workouts, with their start, end, time zone and your
-        effort rating, but only when no other workout covers them. To check that, the app reads workouts of
-        every kind in Apple Health on your phone; nothing about them is sent to this server. This happens on
-        your phone only: this server receives nothing new and never writes to Apple Health. Workouts the app
-        saved stay in Apple Health when you switch it off; <em>Remove Blocwerk workouts from Health</em> in
+        Under Activity you see your average effort and your load, which is effort times minutes, also without Apple Health.
+        Only you see these statistics, never on a wall's tablet. Ratings you gave and activity lengths from Blocwerk itself
+        count there at once. The legal basis for them is performing the service you asked for (Art. 6(1)(b) GDPR).
+    </p>
+    <p>
+        Ratings from Apple Health count there only after you say yes to that; this server keeps when you did. You can take
+        it back under Profile &gt; Account, and switching Apple Health off takes it back too. A length taken from a workout
+        counts in the minutes without this yes. The legal basis for what comes from Apple Health is your explicit consent, as above.
+    </p>
+    <p>
+        If you switch on <em>Save to Health</em> in the app, which is a switch of its own, the app saves climbing sessions you
+        ended on that iPhone or iPad, or added there afterwards, to Apple Health as indoor climbing workouts, with their start, end, time zone, your
+        effort rating, an estimate of the energy used and a mark by which the app knows them again, but only when no
+        climbing workout from a Watch or another app shares any time with them. For the estimate the app uses the number of
+        attempts and your newest body weight from Apple Health; without one, the weight you typed in the app, or 70 kg. The
+        weight, the estimate and the number of attempts you enter for it are never sent to this server. To check for other
+        workouts, the app reads workouts of every kind in Apple Health on your phone; nothing from this check is sent to this
+        server. This happens on your phone only: this server is sent no Health data for it and never writes to Apple Health.
+        Workouts the app saved stay in Apple Health when you switch it off; <em>Remove Blocwerk workouts from Health</em> in
         the app, or Apple Health itself, deletes them. The legal basis is the same explicit consent.
     </p>
     <p>
-        Health data is used only to show and save your climbing sessions. It is never used for advertising
-        or marketing, never sold, never given to data brokers or other third parties, and Blocwerk never
+        Health data is used only to show and save your climbing sessions and for your own effort statistics, ratings there
+        only after your yes. It is never used for advertising or marketing, never sold, never given to data brokers or other third parties, and Blocwerk never
         stores it in iCloud.
     </p>
 
@@ -146,11 +196,25 @@
     <p>
         Wall and panel photos are uploaded by wall admins and processed to detect holds, on the server or on another
         computer (see below). They are pictures of a climbing wall, but people can end up in them. If you appear in
-        a wall photo and want it removed, contact the wall's admin or us at @BlocwerkContact.Email.
+        one and want it removed, ask the wall's admin: they can delete photos that were uploaded to the wall's gallery,
+        replace the wall's photos of today, and remove an earlier photo of the wall for good. For every other picture, such as a scan, or if
+        you don't want to ask them, write to us at @BlocwerkContact.Email.
+    </p>
+    <p>
+        For such a request, the administrators of this server can look at the earlier photos of any wall, also one they are not a
+        member of, only to find the right photo, and remove it. Apart from its name, they see nothing else of the wall there, and every look and every
+        removal is logged with who it was. Of a removed photo we keep a fingerprint, from which the picture cannot be made again,
+        with the day and who removed it, as long as the wall exists: phones, tablets and browsers delete their copies by it.
     </p>
     <p>
         A wall scan or capture uploaded from the app stores, with its photos and point cloud, the device
         model and the app version it was made with, so we can tell which device produced which result.
+    </p>
+
+    <p>
+        Legal basis: for whoever uploads them, performing the service you asked for (Art. 6(1)(b) GDPR). For people who are in a
+        picture, the legitimate interest that we and the people who climb there have in showing the wall and finding its holds
+        (Art. 6(1)(f)). You can object to that by writing to us. This also covers the work of the other computers described next.
     </p>
 
     <h3>Other computers that process photos and scans</h3>
@@ -170,11 +234,17 @@
             it may also process a wall's scans, and that needs no approval;
         </li>
         <li>
-            <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans. It works for every wall
-            whose admins have not turned it off, whenever none of the wall's other runners is free: also when the wall's own
-            runner is busy or switched off. The other kind finds holds and their shapes in photos. It works for every wall and cannot be turned off for one.
+            <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans, and can also find holds
+            and their shapes in photos. It works for every wall whose admins have not turned it off, when the other runners are busy, cannot do a job or failed it: also when the wall's own
+            runner is busy or switched off. The other kind only finds holds and their shapes in photos. It works for every wall and cannot be turned off for one.
         </li>
     </ul>
+    <p>
+        If you connect a runner, we store the name you give it, what it tells us about its graphics card, memory, system and
+        software version, when it last asked for work, when it last took a job, and which of its jobs failed and why. The admins of the walls it works for
+        see it with your name. If it is shared, admins of other walls see it too. The administrators of this server see every
+        runner. Deleting your account deletes all of this. Legal basis: performing the service you asked for (Art. 6(1)(b) GDPR).
+    </p>
     <p>
         <strong>What a runner gets:</strong> for a 3D view, the photos and video frames of the capture, where the camera stood
         and the shape of the wall; to find holds, the photos of the wall. For a scan it gets everything the app uploaded: video,
@@ -203,7 +273,18 @@
     <p>
         <strong>Wall Training</strong> (only for accounts an administrator has enabled it for): photos submitted to help
         train the hold detector are stored with the rights and credit text given for them and whether an
-        administrator approved them. Approved photos are exported to train the detector.
+        administrator approved them. An administrator downloads approved photos to train the detector. Deleting your
+        account deletes your photos on this server, but not the copies that were downloaded before. A short fingerprint of each
+        downloaded photo stays, so that we recognise similar photos. The photo cannot be made from it, and it does not lead
+        to you.
+    </p>
+
+    <p>
+        Giving a photo to Wall Training is voluntary, and the legal basis is your consent (Art. 6(1)(a) GDPR). You can withdraw it
+        at any time on the photo's page, by withdrawing or deleting it there: the photo, what was labelled on it and the credit text are
+        removed and left out of later downloads. Of a photo you had confirmed, technical details
+        without the picture (such as numbers, dates, its size, fingerprints and what kind of source it had) stay with your account. Copies
+        that were downloaded before stay too, and a detector already trained with them cannot forget them.
     </p>
 
     <h2>Kiosk mode (the tablet at the wall)</h2>
@@ -246,6 +327,11 @@
         any time.
     </p>
 
+    <p>
+        Legal basis: for the member picker and the PIN, your consent (Art. 6(1)(a) GDPR). You withdraw it on your own device, not at
+        the tablet, and that deletes the PIN too. For what you log at the tablet, performing the service you asked for (Art. 6(1)(b)).
+    </p>
+
     <h2 id="public-walls">Public walls</h2>
     <p>
         If a wall owner makes a wall public, anyone can read it without an account: the wall, its holds and
@@ -253,6 +339,10 @@
         Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.
         This works only on a server where the operator has switched public walls on.
         It is off unless the operator turns it on.
+    </p>
+    <p>
+        A gym's wall is public because it is in the gym, not by a switch of its owner. It stops being public when it is taken
+        out of the gym, or when the gym is hidden or deleted.
     </p>
     <p>
         Some things are public whatever anyone shares. The wall's name, description and photos are public, and so is
@@ -263,7 +353,12 @@
         When someone shares a link to a public wall or boulder in a chat or on social media, that app may keep a preview
         with the wall's name, description and photo, also after the wall goes private.
     </p>
-    <p><strong>If you never shared your info</strong> (the default), a visitor who is not a member sees on this website:</p>
+    <p>
+        What they see of you is your own answer, under Profile &rarr; Account, "Public walls": "Nothing", "My activity under a
+        made-up name" or "My name". You can change it at any time. Where this page says that somebody shares their info, their
+        answer is "My name".
+    </p>
+    <p><strong>With the answer "My activity under a made-up name"</strong> (the default), a visitor who is not a member sees on this website:</p>
     <ul>
         <li>a made-up name instead of yours. It is new on every visit, and the same only within one visit;</li>
         <li>
@@ -293,14 +388,21 @@
         made-up name.
     </p>
     <p>
-        <strong>If you share your info</strong>, they see your name, your profile picture (without its metadata),
+        <strong>With the answer "My name"</strong>, they see your name, your profile picture (without its metadata),
         the videos you uploaded, your comments (also old ones, and those you wrote before the wall was public),
         what you did on the wall's boulders and the climbs you logged since this rule came, your name on boulders you set while you are a member and, where the wall shows a leaderboard, your place on it.
     </p>
     <p>
-        <strong>If you shared your info and stop</strong>, visitors already know which comments and climbs are yours, so you do
-        not get a made-up name again. They see none of your comments and videos, nothing you did and no scores of yours, and
-        "a setter" on your boulders. If you share again, they see everything as before.
+        <strong>With the answer "Nothing"</strong>, they see none of your comments and videos, nothing you did and no scores of
+        yours, and "a setter" on your boulders. Your comments leave no placeholder behind either. What somebody has already read or
+        copied cannot be taken back. A boulder's name and its rules stay as they were written, and photos of the wall stay public,
+        also with you in them.
+    </p>
+    <p>
+        <strong>Changing the answer.</strong> Once your answer was "My name", visitors already know which comments and climbs are
+        yours, so you do not get a made-up name again: "Nothing" is left, or "My name" again, and then they see everything as before.
+        If it never was, you can go from "Nothing" back to the made-up name. Visitors then see your boulders, climbs and scores again,
+        and of your comments the text of those you write from then on.
     </p>
     <p>
         A share link to a public wall leads anyone who is not a member to the page described here. Somebody a member let in
@@ -315,7 +417,7 @@
         The wall's own page also shows such a visitor what members get, as a preview. The settings of a wall admin are
         drawn greyed out and cannot be used; they show the wall's name, description, angle and its own boulder styles and
         hold types, and nothing else of the wall's settings. The member list names only members who share their info, and
-        says that others are not listed. The leaderboard is shown there only if the wall's owner switched it on for visitors, and climbs count on it from the next day on. Nobody's ratings, grade votes or notes
+        says that others are not listed. The leaderboard is shown there only if the wall's owner switched it on for visitors, never on a gym's wall, and climbs count on it from the next day on. Nobody's ratings, grade votes or notes
         on a climb are shown, and the buttons to log a climb are greyed out.
     </p>
     <p>
@@ -334,9 +436,34 @@
         even under a made-up name, and neither are their comments. Their boulders stay on the wall, credited to "a setter".
     </p>
     <p>
-        The setting is called <strong>Allow sharing my info on public walls</strong>. It is off until you turn it on.
-        You find it under Profile &rarr; Account on the web and under Profile &rarr; App in the iPhone and iPad app.
+        We store your answer, and whether it ever was "My name". The iPhone and iPad app has a switch for it under Profile &rarr;
+        App, <strong>Allow sharing my info on public walls</strong>. It is off until you turn it on. On is "My name"; off is the
+        made-up name, or "Nothing" if you chose that here or your name was shown before. If two accounts are joined, "Nothing" on
+        either of them counts for the joined one, here and in gyms.
         Members of your walls see you as before either way.
+    </p>
+    <p>
+        Legal basis: with the answer "My name", your consent (Art. 6(1)(a) GDPR). You withdraw it by picking "Nothing", or with the
+        switch in the app. What visitors see of you under a made-up name rests on the legitimate interest that we and the wall's owner have in a wall that others can
+        read, with its boulders and what people say about them and climb there (Art. 6(1)(f)).
+    </p>
+    <p>
+        <strong>If you do not want visitors to see you under a made-up name either, you can object.</strong> Two ways work at once,
+        and you need not give a reason:
+    </p>
+    <ul>
+        <li>
+            <strong>pick "Nothing"</strong> under Profile &rarr; Account, "Public walls". It holds on all public walls, also on your
+            own, and you stay a member;
+        </li>
+        <li>
+            <strong>leave the wall.</strong> Visitors of the public wall then see none of your comments, not even a placeholder,
+            nothing you did and no scores of yours, and "a setter" on your boulders. The wall's members still see what you left there. To come
+            back, somebody has to let you in again. The owner of a wall cannot leave it.
+        </li>
+    </ul>
+    <p>
+        You can also delete single comments and climbs of yours. Do that before you leave the wall. Or write to us, see "Your rights" below.
     </p>
     <p>
         The iPhone and iPad app asks the server where you stand with a public wall each time you open one while you
@@ -348,12 +475,59 @@
         old your account is. They see the name only if your account does not share its info; otherwise they see your
         own name. Once an admin has decided, the note and the name are deleted. That a request was made and decided
         stays on record. After a decline you can ask again after 30 days, unless the wall's admins have blocked
-        further requests.
+        further requests. Legal basis: performing the service you asked for (Art. 6(1)(b) GDPR).
     </p>
     <p>
         If someone reports a request while it is open, the report keeps a copy of the note, and an e-mail with the
         note goes to the operator. Deleting your account cannot take back that e-mail. See "Reports and blocking"
         below.
+    </p>
+
+    <h2 id="gym-sections">Sections of a gym</h2>
+    <p>
+        A gym can have sections with boulders of its own. They are not public walls: only people who are signed in can read
+        them, but that is everybody who is signed in, not only people you share a wall with.
+    </p>
+    <p>
+        What they see of you there is an answer of its own, with the same three choices: under Profile &rarr; Account on the web,
+        <strong>"Gyms"</strong>. It is the made-up name until you pick another, whatever you answered for public walls. We store what you
+        chose, and whether it ever was "My name".
+    </p>
+    <ul>
+        <li>
+            <strong>with the answer "My activity under a made-up name"</strong> (the default), @GymSharingText.NeverShared
+        </li>
+        <li><strong>with the answer "My name"</strong>, your name stands with your comments and videos there, and with boulders you add;</li>
+        <li>
+            <strong>with the answer "Nothing"</strong>, others see none of your comments and videos there. Once your answer was
+            "My name" you do not get a made-up name again, because they already know which are yours. If it never was, you can go
+            back to one, and others read your comments again, also those you wrote in between;
+        </li>
+        <li>a boulder you add does not say whose it is unless you share your info in gyms. It stays when you delete your account;</li>
+        <li>your profile picture is not shown there, and there is no way from a comment or a video to your account;</li>
+        <li>
+            only you see the climbs you log there one by one. They count in your progression, which everybody who shares a wall with
+            you can open;
+        </li>
+        <li>votes on a grade are shown as numbers, without names.</li>
+    </ul>
+    <p>
+        The gym's admins and moderators see the same names as everybody else. Only the administrators of this Blocwerk
+        server can look up whose account a comment comes from. We take the names of people who do not share their info in gyms
+        out of comments there, where we recognise them. A notification says "Someone" in place of your name unless you share
+        your info in gyms. With the answer "Nothing" nobody is notified of your comments and
+        videos there. A vote on a grade is still announced, as from "Someone".
+    </p>
+
+    <p>
+        Legal basis: with the answer "My name", your consent (Art. 6(1)(a) GDPR), which you withdraw by picking "Nothing". What
+        others see of you under a made-up name rests on the legitimate interest that we and the gym have in comments on its boulders
+        that others can read (Art. 6(1)(f)). For what you log and add there, it is performing the service you asked for (Art. 6(1)(b)).
+    </p>
+    <p>
+        <strong>If you do not want others to read your comments under a made-up name either, you can object:</strong> pick "Nothing"
+        under Profile &rarr; Account, "Gyms". It works at once, and you need not give a reason. You can also delete your own comments, videos and climbs there at any time, though not on a wall's tablet, or write to
+        us, see "Your rights" below.
     </p>
 
     <h2>API keys</h2>
@@ -366,7 +540,7 @@
     </p>
     <p>
         Linking the iPhone and iPad app to your account uses a short-lived link code and then a device key; like API
-        keys, these are stored only as hashes.
+        keys, these are stored only as hashes. Legal basis for both: performing the service you asked for (Art. 6(1)(b) GDPR).
     </p>
 
     <h2>Reports and blocking</h2>
@@ -374,19 +548,66 @@
         If you report a comment, beta video, gallery photo, boulder, person, request to join or gym, we store who reported, what
         and why (a reason and an optional note of up to 500 characters) and a copy of the reported text, so the
         report reads the same after an edit. The wall's admins and the operator of this server see the report (of a gym, the operator alone);
-        wall admins never see who reported, the operator does, to notice misuse. If you block someone, we store
+        wall admins never see who reported, the operator does, to notice misuse. In a gym's sections it is the gym's admins and
+        moderators who see the report instead of a wall's admins. They see the reported text without names and your note as you
+        wrote it, but neither who reported nor whose comment, video or boulder it is; the operator sees both. If you block someone, we store
         that block so their comments, videos and activity are hidden for you; the blocked person is not told,
         and the operator is notified of the block. Deleting your account removes the blocks you made and the
         blocks of you; reports stay as the wall's moderation history, with your notes and the copied text about
         you blanked.
     </p>
 
-    <h2>Suggesting a gym</h2>
+    <p>
+        Legal basis: for reports, the legitimate interest that we and the people here have in finding and stopping misuse
+        (Art. 6(1)(f) GDPR). For blocks, performing the service you asked for (Art. 6(1)(b)); that the operator is told of a block
+        rests on the same interest as reports.
+    </p>
+
+    <h2 id="gyms">Gyms</h2>
+    <p>
+        If you log a climb by grade, in a gym or without one, we store the grade, the result (attempt, send or flash), the time
+        and the gym. Only you see these climbs one by one. They count in your progression, which everybody who shares a wall
+        with you can open. If you are a member of a gym's wall, the people who run the gym can open it too. If the gym is deleted, your climbs stay, without the gym.
+    </p>
+    <p>
+        If you help run a gym, we store your role (admin or moderator) and since when you have it. The others who run the gym
+        and the administrators of this server see it with your name; the gym's page names nobody. If you invite somebody to help, we store that you made
+        the invitation, until it is used, taken back or has run out.
+    </p>
+    <p>
+        We keep a record of what was done in a gym, by whom, to whom and when: roles given and taken, handing the gym over, hiding,
+        showing or deleting it, taking a wall out, adding, renaming, closing and resetting sections, undoing a reset, letting climbers add boulders,
+        barring somebody, ending a bar, taking down what they added and bringing back together what one person marked as gone. It
+        also says who marked a boulder as gone, which a gym can let every climber do. Its team can bring back what one person
+        marked as gone and sees how many boulders that are, but not who it was. The record holds account numbers, not names of
+        people. It stays when you delete your account; your number then leads to an account without a name. When a gym is to be
+        handed over, the administrators of this server read the record with the names, but not who marked a single boulder as gone.
+        If it goes to somebody who runs it alone, everybody else loses their role and gets a notification if they have them on.
+    </p>
+    <p>
+        A gym's admins can bar somebody from taking part in its sections. We store who is barred, by whom, since when and whether
+        it was for a comment, a video or a boulder. The admins see the name only of people who share their info in gyms. The bar ends
+        when an admin lifts it or the person gets a role in the gym. Deleting your account deletes a bar against you; the entry in the
+        record above stays.
+    </p>
+    <p>
+        Whoever added or suggested a gym is its maintainer, until an administrator of this server hands it to somebody else.
+        If the maintainer deletes their account, the gym passes to its longest-standing other admin. If there is none, the gym is
+        hidden: nobody else finds it, nothing can be logged in it and visitors can no longer see its walls, until an
+        administrator hands it to somebody or shows it again.
+    </p>
     <p>
         If you suggest a gym, we store what you wrote (its name, address and website, what you have to do with it and why it
         should be added), that it was you, and the answer. The operator and the other administrators of this server read it, nobody
-        else does. Approving it makes the gym public and you its maintainer. Deleting your account deletes your suggestions, but
-        cannot take back the e-mail about them; a gym that was added stays.
+        else does. Approving it makes the gym public and you its maintainer. A suggestion you take back is deleted within about an
+        hour, but not before it is a day old: until then it counts towards how many you can make in a day. Deleting your account deletes your suggestions, but
+        cannot take back the e-mail about them; a gym that was added stays, as described above.
+    </p>
+
+    <p>
+        Legal basis: for the climbs you log by grade, your role and your suggestions, performing the service you asked for (Art. 6(1)(b) GDPR).
+        For the record of what was done and for the bars, the legitimate interest that we and the gym have in seeing who changed what,
+        undoing it and stopping misuse (Art. 6(1)(f)).
     </p>
 
     <h2>Push notifications</h2>
@@ -395,34 +616,42 @@
         device: the push endpoint and its encryption keys from your browser's push service, and the browser's
         user agent so you can tell your devices apart. For the iPhone and iPad app we store the device token Apple
         issues for it and the server it belongs to. Turning notifications off on that device deletes them, and so does
-        deleting the key of that device or your account.
+        deleting the key of that device or your account. Legal basis: your consent (Art. 6(1)(a) GDPR). You withdraw it by turning
+        them off on the device.
     </p>
 
-    <h2>Importing from TopLogger</h2>
+    <h2>Climbs imported from TopLogger</h2>
     <p>
-        Where the operator has enabled it and you connect a TopLogger account, we store your TopLogger access and refresh tokens
-        <strong>encrypted at rest</strong>, your TopLogger user id, the time of the last sync and any
-        sync error. We then fetch and store your ascents from that service (climb name, gym, date,
-        grade, points) so they appear alongside your Blocwerk climbs. This is optional, based on your
-        consent (Art. 6(1)(a) GDPR), and disconnecting removes the connection.
-        <strong>TopLogger is a third party with its own privacy policy</strong>; connecting sends
-        requests to their servers.
+        Blocwerk used to import climbs from TopLogger. It no longer does, and sends TopLogger nothing. If you
+        used the import, the climbs it brought (climb name, gym, date, grade, points) are still stored and appear
+        alongside your Blocwerk climbs, based on your consent (Art. 6(1)(a) GDPR). Your TopLogger access and refresh
+        tokens, your TopLogger user id, the time of the last sync and any sync error may still be stored, the tokens
+        <strong>encrypted at rest</strong>, and are no longer used. The same goes for the grades you gave to climbs
+        whose grade was unknown, and for the ids of imported climbs you deleted. You can remove the connection and
+        the imported climbs on your profile under TopLogger; deleting the climbs deletes those grades and ids too.
     </p>
 
     <h2>Sending e-mail</h2>
     <p>
-        Verification, sign-up and password-reset codes are sent through an SMTP server configured by
-        the operator: @BlocwerkContact.Email via ionos. Your address and the message are processed by that
+        Verification, sign-up and password-reset codes, a note to your old address when you change it, and a note to your
+        confirmed address when two-factor is switched on or off, when a recovery code is used to sign in and when new ones
+        are made, are sent through an SMTP server configured by the operator: @BlocwerkContact.Email via ionos. Your address and the message are processed by that
         provider in the course of delivery.
     </p>
     <p>
-        When someone reports content (see below), an e-mail goes to the operator's address above with the
+        When someone reports content or blocks a person (see above), an e-mail goes to the operator's address above with the
         wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
-        reporter's name and account id.
+        reporter's name and account id. If it is about a person, it also has that person's account number.
     </p>
     <p>
         When someone suggests a gym, an e-mail goes to the operator with everything written in the suggestion, and the
         name and account id of whoever suggested it.
+    </p>
+
+    <p>
+        Legal basis: for codes and for mails about a suggested gym, performing the service you asked for (Art. 6(1)(b) GDPR). For the notes about
+        your address and your two-factor, and for mails about reports and blocks, our legitimate interest in secure accounts and in
+        stopping misuse (Art. 6(1)(f)).
     </p>
 
     <h2>Cookies and local storage</h2>
@@ -440,27 +669,74 @@
         <li><strong><code>bw_reauth_intent</code></strong> &mdash; carries a request to confirm your identity again before a sensitive change; 10 minutes</li>
         <li><strong><code>bw_oauth_*</code></strong> (<code>__Host-bw_oauth_*</code> over https) &mdash; one per sign-in attempt, ties the provider's answer to the browser that started it; 10 minutes</li>
         <li><strong><code>bw_apple_confirm</code></strong> (<code>__Host-bw_apple_confirm</code> over https) &mdash; holds a pending Sign in with Apple confirmation; 15 minutes</li>
-        <li>
-            <strong><code>bw_login_method</code>, <code>bw_method_counts</code>,
-            <code>blocwerk-returning</code></strong> &mdash; remember which sign-in method you use so the login
-            page can offer it first, and that this device has signed in before; 1 year. <strong><code>bw_method_optout</code></strong>
-            records your choice not to be remembered, for 10 minutes. You can opt out of this on the sign-in page.
-        </li>
         <li><strong><code>bw-signout</code></strong> &mdash; remembers that this device was signed out by the server (for example after a revoked session), so it does not keep retrying; 7 days</li>
         <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above); 5 years</li>
         <li><strong><code>blocwerk-visit</code>, <code>blocwerk-view3d</code></strong> &mdash; hold the access a share link gave this browser to one wall or its 3D view; they end when that link's grant ends</li>
-        <li><strong><code>blocwerk-last-page</code>, <code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>
+        <li><strong><code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>
         <li><strong><code>blocwerk-boulder-filters</code></strong> &mdash; the boulder list's filters and sort for the walls you last filtered, so they are still set when you come back (your searches are not stored); 1 year, removed when you sign out</li>
         <li><strong><code>blocwerk-cache-3d</code></strong> &mdash; whether this device keeps 3D data offline (Profile &rarr; Account &rarr; Offline storage); 1 year</li>
         <li><strong><code>bw-storage-probe-marker</code></strong> &mdash; only set by the storage diagnostics page, to test whether the browser keeps cookies; 400 days</li>
     </ul>
     <p>
-        Your browser additionally keeps, on your device only and never sent to us: theme and layout
-        preferences, the boulder focus setting, the collapsed state of the navigation bar,
-        the app-install prompt state, copies of your walls' photos (and, unless you turn it off, their
-        3D data) with a list of what is stored, which you can clear under Profile &rarr; Account &rarr;
-        Offline storage, and &mdash; when you are offline &mdash; an IndexedDB queue of
-        actions (logged attempts, comments, boulders) waiting to be sent when you reconnect.
+        We set these because what you use on this website needs them (section 25(2) no. 2 TDDDG).
+    </p>
+    <p>Three more cookies are for convenience. The first two are set only when you sign in with "Keep me signed in on this device" ticked, the last one on the pages you open:</p>
+    <ul>
+        <li>
+            <strong><code>bw_login_method</code></strong> &mdash; the provider you signed in with (such as GitHub or Apple). When you have to sign in again, we send you straight to that provider; 1 year. Signing out
+            removes it, and so does signing in without the tick
+        </li>
+        <li>
+            <strong><code>blocwerk-returning</code></strong> &mdash; that somebody has signed in here before, so the start page
+            leads straight to signing in; 1 year. It stays when you sign out; signing in without the tick removes it
+        </li>
+        <li>
+            <strong><code>blocwerk-last-page</code></strong> &mdash; the address of the wall, gym or other ordinary page of this website you opened last
+            (never an invitation or a share link, and a boulder counts as its wall's list), also without an account. When you come back signed in and have no home
+            wall, Blocwerk opens there; 1 year
+        </li>
+    </ul>
+    <p>
+        The last one has no switch in Blocwerk, and signing out does not remove it. You can delete it in your browser's settings; it
+        is set again the next time you open a page.
+    </p>
+    <p>
+        Your browser additionally keeps, on your device only and not sent to us, except where it says so here or to ask what is new:
+    </p>
+    <ul>
+        <li>
+            <strong>Settings</strong> &mdash; theme and layout, the boulder focus, the navigation bar, how you view holds and 3D,
+            and the hints and questions you closed (such as installing the app or notifications)
+        </li>
+        <li>
+            <strong>Copies of your walls</strong> &mdash; photos, holds, boulders, comments with their authors' names, your own
+            attempts, favourites and projects and, unless you turn it off, 3D data, with a list of what is stored. They go when
+            you sign out, or 7 days after your sign-in expired; you can clear them under Profile &rarr; Account &rarr; Offline
+            storage, which removes nothing else from this list; they download again the next time you open Blocwerk. A kiosk tablet keeps its wall, without anybody's own marks
+        </li>
+        <li>
+            <strong>Unsaved edits</strong> &mdash; what you entered for a boulder or a new wall (not its photo), if the page is
+            closed, hidden or updated before you save. When you open the edit again, it goes back into the form through our
+            server. The copy goes when you open the edit again, save, discard or leave it, when you sign out, when a page opens
+            after your sign-in expired or for somebody else, and otherwise after 7 days (2 minutes on a kiosk tablet with nobody
+            picked)
+        </li>
+        <li>
+            <strong>Actions waiting to be sent</strong> &mdash; attempts, comments, ratings, favourites, projects and boulders
+            you entered without a connection. They are sent to us when you are connected and signed in again. Signing out
+            does not remove them. After 7 days they are deleted the next time Blocwerk is open in this browser, whether you,
+            somebody else or nobody is signed in. If one could not be sent, a message about it stays until you dismiss it,
+            sign out or somebody else signs in
+        </li>
+        <li>
+            <strong>Technical notes</strong> &mdash; the app's own files, which account the copies belong to, how much 3D detail
+            this device manages, where you had scrolled to and when a page last reloaded itself
+        </li>
+        <li><strong>Test data</strong> &mdash; only from the storage diagnostics page, which sends its results to our server log</li>
+    </ul>
+
+    <p>
+        This too is kept because what you use on this website needs it (section 25(2) no. 2 TDDDG).
     </p>
 
     <h2>Server logs and metrics</h2>
@@ -471,6 +747,7 @@
         are kept for 30 days on infrastructure in Germany and are not backed up. The application also
         exposes metrics (request counts and timings, and totals such as the number of walls, boulders and
         registered users): aggregate counters only, with no personal data, kept for 90 days.
+        Legal basis for the logs: our legitimate interest in a service that is secure and works (Art. 6(1)(f) GDPR).
     </p>
 
     <h2>How long we keep data</h2>
@@ -484,7 +761,7 @@
         <li>
             <strong>Backups</strong>: stored in Frankfurt. File backups are encrypted before they leave the server and kept for up to
             6 months; database backups are kept for 7 days. Data you or we delete disappears from the database backups within 7 days and from the file
-            backups within up to 6 months.
+            backups within up to 6 months. Legal basis: our legitimate interest in restoring the service after a loss of data (Art. 6(1)(f) GDPR).
         </li>
     </ul>
 
@@ -497,7 +774,7 @@
     <p><strong>Deleting your account permanently erases:</strong></p>
     <ul>
         <li>Your name, chosen display name, e-mail address and avatar image</li>
-        <li>Your password, your two-factor secret and every linked GitHub / Google / Microsoft / Apple login</li>
+        <li>Your password, your two-factor secret, your recovery codes and every linked GitHub / Google / Microsoft / Apple login</li>
         <li>
             Your sign-in tokens and your account's pending verification codes, and your personal
             API keys. Any session still open elsewhere &mdash; another browser, another device
@@ -505,9 +782,11 @@
             browser is signed out the next time it asks.
         </li>
         <li>Your TopLogger connection, its stored tokens and every ascent imported from it</li>
-        <li>Your hangboard, pull-up and climbing sessions, your training activities, your favourites, your grade votes and your projects</li>
+        <li>Your hangboard, pull-up and climbing sessions, the climbs you logged by grade, your training activities, your favourites, your grade votes and your projects</li>
         <li>Your wall memberships, and with them your kiosk consent and kiosk PIN</li>
-        <li>The gyms you suggested, with your reasons</li>
+        <li>Your roles in gyms, and the gyms you suggested, with your reasons</li>
+        <li>Your requests to join a wall, the blocks you made, and the blocks and bars against you</li>
+        <li>What we stored to send you notifications, the runners you connected, and photos you gave to Wall Training</li>
         <li>Beta video clips you uploaded, including the files themselves</li>
     </ul>
     <p><strong>It deliberately does not erase</strong> the content other people's walls are built on:</p>
@@ -525,8 +804,8 @@
         </li>
     </ul>
     <p>
-        Your user record is stripped of every personal field and left as an anonymous placeholder
-        shown as <strong>Ghost</strong>, and the free text you typed that was only ever about you
+        Your user record is stripped of every personal field and left as a placeholder shown as <strong>Ghost</strong>.
+        The days the account was made and deleted stay on it. Also, the free text you typed that was only ever about you
         &mdash; the notes on your logged attempts, and any text you entered that was copied into the
         wall activity log &mdash; is blanked. Deleting the rest instead would tear holes in walls
         other members depend on.
@@ -539,6 +818,9 @@
         at @BlocwerkContact.Email before you delete your account.
     </p>
     <p>
+        Legal basis for what stays: the legitimate interest of the people who climb on these walls in keeping them as they are (Art. 6(1)(f) GDPR).
+    </p>
+    <p>
         If you are the <strong>only owner of a wall</strong> and no other admin can take it over,
         deletion is refused until you make somebody else an admin or delete the wall &mdash; so a
         wall full of other people's climbing is never left ownerless or silently destroyed.
@@ -547,7 +829,7 @@
     <p>
         Deletion cannot reach copies that live outside the live database: <strong>backups</strong>
         (removed on the schedule above), <strong>server and application logs</strong>, and anything
-        already sent to a third party such as your OAuth provider, the e-mail provider or TopLogger.
+        already sent to a third party such as your OAuth provider or the e-mail provider.
         Those must be dealt with at their source.
     </p>
 
@@ -557,9 +839,9 @@
         <li><strong>Access</strong> (Art. 15) &mdash; a copy of the data we hold about you</li>
         <li><strong>Rectification</strong> (Art. 16) &mdash; correction of inaccurate data; you can edit your name, e-mail and avatar yourself</li>
         <li><strong>Erasure</strong> (Art. 17) &mdash; deletion, as described above and available self-service</li>
-        <li><strong>Restriction</strong> (Art. 18) and <strong>objection</strong> (Art. 21) to processing based on legitimate interests</li>
+        <li><strong>Restriction</strong> (Art. 18) and <strong>objection</strong> (Art. 21) to processing based on legitimate interests; for what others see of you, "Public walls" and "Sections of a gym" say what you can do yourself</li>
         <li><strong>Data portability</strong> (Art. 20) &mdash; your own records in a machine-readable form; your personal API keys already give you programmatic access to your climbing data</li>
-        <li><strong>Withdraw consent</strong> (Art. 7(3)) at any time, e.g. kiosk consent, Apple Health or the TopLogger connection, without affecting past processing</li>
+        <li><strong>Withdraw consent</strong> (Art. 7(3)) at any time, e.g. kiosk consent, sharing your info, notifications, Wall Training, Apple Health or the TopLogger connection, without affecting past processing</li>
         <li>
             <strong>Complain to a supervisory authority</strong> (Art. 77): Der Landesbeauftragte f&uuml;r den Datenschutz
             und die Informationsfreiheit Baden-W&uuml;rttemberg (LfDI BW), Lautenschlagerstra&szlig;e 20, 70173 Stuttgart,
@@ -573,8 +855,7 @@
         <li><strong>GitHub, Google, Microsoft, Apple</strong> &mdash; whichever sign-in you use</li>
         <li><strong>Your browser's push service</strong> &mdash; only if you allow notifications; it carries them, encrypted, to your device</li>
         <li><strong>Apple Push Notification service</strong> &mdash; only if you allow notifications in the iPhone and iPad app; it carries them to your device</li>
-        <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
-        <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
+        <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of the e-mails described under "Sending e-mail"</li>
         <li>
             <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
             availability; both act as processors under a data processing agreement.

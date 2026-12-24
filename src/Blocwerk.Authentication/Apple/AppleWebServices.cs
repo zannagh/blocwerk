@@ -25,6 +25,11 @@ public static class AppleWebServices
         builder.Services.AddScoped<AppleWebTrust>();
         builder.Services.AddScoped<AppleWebConfirmation>();
         builder.Services.AddScoped<AppleWebSignIn>();
+        builder.Services.AddSingleton<AppleGrantProtector>();
+        builder.Services.AddScoped<AppleGrantStore>();
+        builder.Services.AddScoped<AppleGrantWithdrawal>();
+        builder.Services.AddScoped<AppleAppCodes>();
+        builder.Services.AddHostedService<AppleGrantWorker>();
         return builder;
     }
 }

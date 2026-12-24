@@ -67,7 +67,6 @@ public static class ApiKeySessionSignIn
             CookieAuthenticationDefaults.AuthenticationScheme,
             BuildPrincipal(user, key),
             BuildProperties(key, now));
-        UserCookieSignIn.AppendReturningVisitorCookie(http);
     }
 
     public static void StampChecked(AuthenticationProperties properties, DateTimeOffset now)

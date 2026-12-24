@@ -64,7 +64,8 @@ public static class WallGeometryMeshEndpoints
         }
 
         await using var db = await factory.CreateDbContextAsync(ct);
-        if (await ScanMeshModels.StoredIdAsync(db, wallId, modelId, ct) is not { } id)
+        if (await ScanMeshModels.StoredIdAsync(db, wallId, modelId, ct) is not { } id
+            || !await GeometryModelAccess.AllowsAsync(db, wallId, modelId, token, services.GetRequiredService<ICurrentUserService>(), ct))
         {
             return Results.NotFound();
         }

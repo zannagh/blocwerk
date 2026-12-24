@@ -261,5 +261,5 @@ public sealed class GradeVoteTests
         }
     }
 
-    private static Task<InvalidOperationException> Refused(Func<Task> action) => Assert.ThrowsAsync<InvalidOperationException>(action);
+    private static Task<UserFacingException> Refused(Func<Task> action) => Assert.ThrowsAsync<UserFacingException>(action);
 }

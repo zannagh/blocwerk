@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using Blocwerk.Authentication;
 using Blocwerk.Authentication.Authorization;
@@ -230,7 +231,7 @@ public class KioskEscalationTests
             h.PasswordService,
             StubKiosk(isKiosk: true, h.WallId));
 
-        // /reset-password calls this directly, NOT CurrentUserService.SetPasswordAsync, so the
+        // /reset-password calls this directly, NOT OwnPasswordService.SetAsync, so the
         // EnsureNotKiosk over there never covered it.
         await Assert.ThrowsAsync<KioskRestrictedException>(
             () => logins.ResetPasswordAsync(h.Owner.Id, "hunter2hunter2"));
@@ -482,14 +483,14 @@ public class KioskEscalationTests
         // and never trips the per-address counter. Each of these is a "different client".
         for (var i = 0; i < 20; i++)
         {
-            registry.RegisterFailure(KioskThrottleRegistry.RegistrationScopes($"10.0.0.{i}"), now);
+            registry.RegisterFailure(KioskThrottleRegistry.RegistrationScopes(IPAddress.Parse($"10.0.0.{i}")), now);
         }
 
         // The global scope keys on nothing the client can influence, so it catches it.
-        Assert.True(registry.IsLocked(KioskThrottleRegistry.RegistrationScopes("203.0.113.7"), now));
+        Assert.True(registry.IsLocked(KioskThrottleRegistry.RegistrationScopes(IPAddress.Parse("203.0.113.7")), now));
 
         // Per-address counters are still per address, so one bad client is not the reason.
-        Assert.False(registry.IsLocked(KioskThrottleRegistry.RegistrationScopes("203.0.113.7")[0], now));
+        Assert.False(registry.IsLocked(KioskThrottleRegistry.RegistrationScopes(IPAddress.Parse("203.0.113.7"))[0], now));
     }
 
     // ---------------------------------------------------------------------------------------
@@ -522,14 +523,12 @@ public class KioskEscalationTests
             Substitute.For<ITotpService>(),
             kioskContext: StubKiosk(isKiosk: true, h.WallId));
 
-        // The three account-security writes that live on that page. Each guard runs BEFORE the
+        // Two-factor; OwnPasswordTests and RecoveryEmailTests ask the same of the password and the address. Each guard runs BEFORE the
         // service resolves a user or touches the database, which is why no session is needed here.
-        await Assert.ThrowsAsync<KioskRestrictedException>(
-            () => users.SetPasswordAsync("climber", "hunter2hunter2", null));
-        await Assert.ThrowsAsync<KioskRestrictedException>(() => users.BeginTotpEnrollmentAsync());
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => users.BeginTotpEnrollmentAsync("password"));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => users.DisableTotpAsync("123456"));
 
-        // And the fourth thing the page links to: minting a key. The inner service must not even be
+        // And what the page links to: minting a key. The inner service must not even be
         // reached — the refusal is the wrapper's, not a permission check that could go the other way.
         var inner = Substitute.For<IApiKeyService>();
         var keys = new KioskGuardedApiKeyService(inner, StubKiosk(isKiosk: true, h.WallId));
@@ -551,34 +550,12 @@ public class KioskEscalationTests
     }
 
     /// <summary>
-    /// The e-mail change is the one account-security write on that page with no service seam — it is
-    /// written inline by the component — so its only gate is the inline check, and the widgets around
-    /// it are hidden for a kiosk session. Both live in the .razor, where no runtime reflection can
-    /// see them, so this reads the source. It exists because the page is reachable from a tablet now:
-    /// deleting either line would silently restore exactly the hole /profile's denial used to cover.
+    /// The account widgets are not rendered for a kiosk session. The writes behind them are refused in the services
+    /// (RecoveryEmailTests for the e-mail address); this is the defence in depth, which only the markup shows.
     /// </summary>
     [Fact]
-    public void TheProfilePageStillRefusesAnEmailChangeFromAKiosk()
+    public void TheProfilePageShowsAKioskNoAccountWidgets()
     {
-        // The page is staged into panes now: the account widgets and the inline write live in the
-        // account pane, and the kiosk branch that replaces them with a notice lives on the page.
-        var pane = Path.Combine(
-            RepositoryRoot(),
-            "src",
-            "Blocwerk.Web",
-            "Components",
-            "Shared",
-            "ProfilePanes",
-            "ProfileAccountPane.Email.cs");
-        Assert.True(File.Exists(pane), $"ProfileAccountPane.Email.cs not found at '{pane}'.");
-
-        var paneSource = File.ReadAllText(pane);
-
-        // The inline refusal at the write itself.
-        Assert.Contains("private async Task SaveVerifiedEmailAsync", paneSource, StringComparison.Ordinal);
-        var write = paneSource[paneSource.IndexOf("private async Task SaveVerifiedEmailAsync", StringComparison.Ordinal)..];
-        Assert.Contains("KioskContext.IsKiosk", write[..Math.Min(write.Length, 1200)], StringComparison.Ordinal);
-
         var profile = Path.Combine(
             RepositoryRoot(), "src", "Blocwerk.Web", "Components", "Pages", "Profile.razor");
         Assert.True(File.Exists(profile), $"Profile.razor not found at '{profile}'.");
@@ -590,47 +567,6 @@ public class KioskEscalationTests
         Assert.Contains("@if (KioskContext.IsKiosk)", source, StringComparison.Ordinal);
         Assert.Contains("@if (!KioskContext.IsKiosk)", source, StringComparison.Ordinal);
         Assert.DoesNotContain("<ProfileAccountPane", source[..source.IndexOf("@if (KioskContext.IsKiosk)", StringComparison.Ordinal)], StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// Pasting TopLogger tokens is third-party credential entry, so it belongs on the member's own
-    /// device rather than a public tablet. The token textareas live in one RenderFragment rendered
-    /// from exactly two places — the "Update tokens" disclosure once connected, and the bare form
-    /// when not — and both are behind a kiosk branch. Reading the source is the only way to see it:
-    /// the gate is markup, not a service seam.
-    /// </summary>
-    [Fact]
-    public void TheProfilePageDoesNotOfferTopLoggerTokenEntryFromAKiosk()
-    {
-        var profile = Path.Combine(
-            RepositoryRoot(),
-            "src",
-            "Blocwerk.Web",
-            "Components",
-            "Shared",
-            "ProfilePanes",
-            "ProfileTopLoggerPane.razor");
-        Assert.True(File.Exists(profile), $"ProfileTopLoggerPane.razor not found at '{profile}'.");
-
-        var source = File.ReadAllText(profile);
-        Assert.Contains("<textarea id=\"tl-access\"", source, StringComparison.Ordinal);
-
-        var disclosure = source.IndexOf("<details class=\"tl-token-edit\">", StringComparison.Ordinal);
-        Assert.True(disclosure > 0, "The 'Update tokens' disclosure moved; re-check its kiosk gate.");
-        Assert.Contains(
-            "KioskContext.IsKiosk",
-            source[Math.Max(0, disclosure - 400)..disclosure],
-            StringComparison.Ordinal);
-
-        // The not-yet-connected branch renders the bare form, and is gated the same way.
-        Assert.Contains("else if (KioskContext.IsKiosk)", source, StringComparison.Ordinal);
-
-        // Nothing on the page can leak a stored token either: the status record it renders holds none.
-        foreach (var property in typeof(Blocwerk.Core.Services.TopLogger.TopLoggerStatus).GetProperties())
-        {
-            Assert.DoesNotContain("token", property.Name, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("secret", property.Name, StringComparison.OrdinalIgnoreCase);
-        }
     }
 
     /// <summary>

@@ -3,6 +3,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Telemetry;
@@ -47,6 +48,7 @@ public class CommentService : ICommentService
     private readonly ILogger<CommentService> _logger;
     private readonly IPushNotificationService? _pushNotificationService;
     private readonly IKioskContext? _kioskContext;
+    private readonly SectionNames _sectionNames;
 
     public CommentService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -54,7 +56,8 @@ public class CommentService : ICommentService
         IActivityLogService activityLogService,
         ILogger<CommentService> logger,
         IPushNotificationService? pushNotificationService = null,
-        IKioskContext? kioskContext = null)
+        IKioskContext? kioskContext = null,
+        SectionNames? sectionNames = null)
     {
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
@@ -62,6 +65,7 @@ public class CommentService : ICommentService
         _logger = logger;
         _pushNotificationService = pushNotificationService;
         _kioskContext = kioskContext;
+        _sectionNames = sectionNames ?? new SectionNames();
     }
 
     public async Task<BoulderComment> AddCommentAsync(Guid boulderId, string text, Guid? clientRequestId = null)
@@ -78,6 +82,7 @@ public class CommentService : ICommentService
             // Boulder carries no query filter of its own, so the id alone used to let ANY signed-in caller comment on
             // ANY boulder in the installation. Reaching through to db.Walls puts the write under the membership filter
             // (and the kiosk wall gate). A non-member gets the same not-found as a missing boulder, so no oracle.
+            await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.TakePart);
             var boulder = await db.Boulders
                 .Where(b => db.Walls.Any(w => w.Id == b.WallId))
                 .FirstOrDefaultAsync(b => b.Id == boulderId);
@@ -90,6 +95,7 @@ public class CommentService : ICommentService
             // After the membership lookup, so a non-member still gets the not-found, never a hint the boulder exists.
             TermsGuard.EnsureAccepted(user, _kioskContext);
 
+            await using var held = await SectionLimits.HoldAsync(db, user.Id);
             if (clientRequestId.HasValue)
             {
                 // The caller's own earlier post of this request only: the id is unique per user, not across users.
@@ -107,6 +113,7 @@ public class CommentService : ICommentService
                 }
             }
 
+            await SectionLimits.EnsureRoomAsync(db, user.Id, ActivityType.CommentAdded);
             var comment = new BoulderComment
             {
                 BoulderId = boulderId,
@@ -116,13 +123,23 @@ public class CommentService : ICommentService
             };
 
             db.BoulderComments.Add(comment);
-            await db.SaveChangesAsync();
+            if (held is null)
+            {
+                await db.SaveChangesAsync();
+            }
+            else
+            {
+                await SectionLimits.SaveAsync(db, held, boulder, user.Id, ActivityType.CommentAdded);
+            }
 
             BlocwerkMetrics.RecordCommentAdded(boulder.WallId);
 
             _logger.LogInformation("Comment {CommentId} added on boulder {BoulderId} by {UserId}", comment.Id, boulderId, user.Id);
 
-            await _activityLogService.LogAsync(boulder.WallId, boulderId, ActivityType.CommentAdded);
+            if (held is null)
+            {
+                await _activityLogService.LogAsync(boulder.WallId, boulderId, ActivityType.CommentAdded);
+            }
 
             // After the commit: tell the boulder's setters + creator. Guarded internally, so it can
             // never break or block adding the comment.
@@ -154,14 +171,26 @@ public class CommentService : ICommentService
                 return ([], 0);
             }
 
-            var query = db.BoulderComments
-                .AsNoTracking()
+            var comments = db.BoulderComments.AsNoTracking();
+            var section = db.OpenSectionId is null ? null : await _sectionNames.MeetAsync(db, boulderId, db.CurrentUserId);
+            if (section is not null)
+            {
+                // Who is left out is the cast's to say, blocks included: a made-up name that is missing would tell whose it is.
+                comments = comments.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter]).Where(c => section.Authors.Contains(c.UserId));
+            }
+
+            var query = comments
                 .Include(c => c.User)
                 .Where(c => c.BoulderId == boulderId)
                 .OrderByDescending(c => c.CreatedAt);
 
             var total = await query.CountAsync();
             var items = await query.Skip(page * pageSize).Take(pageSize).ToListAsync();
+            if (section is not null)
+            {
+                items.ForEach(section.Show);
+            }
+
             if (access is { } kioskWall && kioskWall != Guid.Empty)
             {
                 var consented = await KioskBylines.ConsentedAsync(db, kioskWall, _kioskContext);
@@ -259,6 +288,7 @@ public class CommentService : ICommentService
         // The resting kiosk reads a boulder's comments the way it reads its activity
         // (KioskActivityVisibility): not a draft's, and not an archived one's.
         db.CurrentUserId = viewerId;
+        await GymClimberAccess.OpenForBoulderAsync(db, boulderId, viewerId, SectionAccess.Read);
         var wallId = await db.Boulders
             .Where(b => b.Id == boulderId
                 && db.Walls.Any(w => w.Id == b.WallId)

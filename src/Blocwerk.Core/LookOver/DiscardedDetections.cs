@@ -109,7 +109,10 @@ internal static class DiscardedDetections
         BlocwerkDbContext db, Guid wallId, List<Guid> panelIds, CancellationToken ct)
     {
         var sizes = await LookOverFrameSource.SizesAsync(db, panelIds, ct);
-        var live = await (await LiveWallHolds.QueryAsync(db, wallId, ct)).AsNoTracking()
+
+        // Not through the member filter: an administrator of the installation looks over walls they are no member of.
+        var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.CurrentGeneration).FirstOrDefaultAsync(ct);
+        var live = await LiveWallHolds.Query(db, wallId, generation, await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct)).AsNoTracking()
             .Where(h => h.WallPanelId != null && panelIds.Contains(h.WallPanelId.Value) && !h.IsVirtual && h.KeptUnconfirmedGeneration == null)
             .Select(h => new { PanelId = h.WallPanelId!.Value, h.X, h.Y, h.Radius, h.ShapePoints })
             .ToListAsync(ct);

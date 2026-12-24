@@ -1,66 +1,22 @@
-@* "Allow sharing my info on public walls" on the Account pane: the person's own switch, off until they turn it on.
-   Off, a visitor of a public wall who is not a member sees a made-up name that changes with every visit; on the web the
-   text of the comments, the boulders set and the climbs under that name and no picture; in the app
-   comments as placeholders; no picture and no videos anywhere; the scores stay visible under that name where the wall shows a
-   leaderboard. On, the visitor sees the name, the picture, the videos, the comments whenever they were written, the climbs and the
-   place on the leaderboard. Off after it was on (User.SharedInfoBefore), the visitor sees nothing of them. A hidden, suspended or erased account is never shown, whatever the switch says
-   (PublicSharingConsent). The text below is the one the app and the privacy page use; keep the three the same. Not on a
-   kiosk: the whole Account pane is replaced there, so the switch is only ever flipped on the person's own device. A
-   session signed in with an API key cannot set it either, so it is not shown the switch at all. *@
+@* What visitors of public walls see of the person: their own answer (OwnSharingAnswer), a made-up name until they pick
+   another. A hidden, suspended or erased account is never shown, whatever it is (PublicSharingConsent). *@
 @inject ICurrentUserService CurrentUserService
-@inject IApiKeySessionContext ApiKeySession
 
-@if (!ApiKeySession.IsApiKeySession)
-{
-    <div class="section profile-section-card" id="public-sharing-section">
-        <h2>Public walls</h2>
-        <label class="checkbox-label">
-            @* @key re-syncs the native checkbox after a failed save. *@
-            <input type="checkbox" checked="@User.SharesInfoOnPublicWalls" @onchange="OnToggleAsync" @key="revision" />
-            Allow sharing my info on public walls
-        </label>
-        <p class="member-since">
-            Off: visitors of a public wall who are not members see what you set and climbed, and can read the comments you
-            write after you have closed our notice that a wall of yours is public, but under a made-up name that changes
-            with every visit. Links and names are taken out of your comments where we
-            recognise them. Your picture and your videos are not shown, and in the iPhone and iPad app not the text of
-            your comments either. Where a wall shows its leaderboard, your scores on it stay visible
-            under the made-up name.
-            On: they see your name, your profile picture, the videos you uploaded, your comments (also old ones, and those
-            you wrote before the wall was public), what you set and climbed and, where the wall shows its leaderboard, your
-            place on it. Members of your walls see you as before either way.
-            Before you switch it on: visitors then know which comments and climbs are yours. If you switch it off again,
-            you do not get a made-up name back. Visitors then see none of your comments, nothing you did and no scores of
-            yours, and "a setter" on your boulders.
-        </p>
-        @if (error != null)
-        {
-            <p class="field-error">@error</p>
-        }
-    </div>
-}
+<ProfileShownAsCard Id="public-sharing-section" Text="ShownAsText.PublicWalls" Answer="OwnSharingAnswer.OnPublicWalls(User)"
+                    AllowsMadeUp="OwnSharingAnswer.AllowsMadeUpOnPublicWalls(User)" Save="SaveAsync" />
 
 @code {
-    private string? error;
-    private int revision;
-
-    /// <summary>The signed-in person, whose switch this is.</summary>
+    /// <summary>The signed-in person, whose answer this is.</summary>
     [Parameter, EditorRequired]
     public User User { get; set; } = default!;
 
-    private async Task OnToggleAsync(ChangeEventArgs e)
+    /// <summary>Raised after a save, so the page reads the person again.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private async Task SaveAsync(ShownAs answer)
     {
-        var shares = e.Value is true;
-        try
-        {
-            await CurrentUserService.SetSharesInfoOnPublicWallsAsync(shares);
-            error = null;
-            User.SharesInfoOnPublicWalls = shares;
-        }
-        catch (Exception)
-        {
-            error = "Couldn't update the setting. Please try again.";
-            revision++;
-        }
+        await CurrentUserService.SetShownOnPublicWallsAsync(answer);
+        await OnSaved.InvokeAsync();
     }
 }

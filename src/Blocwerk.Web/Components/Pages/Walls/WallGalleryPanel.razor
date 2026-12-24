@@ -9,6 +9,11 @@
         <span class="wall-panel-hint">@items.Count image@(items.Count == 1 ? string.Empty : "s")</span>
     </div>
 
+    @if (earlierRemoved is not null)
+    {
+        <div tabindex="-1" @ref="removedNote"><EarlierPhotoRemovedNote Removal="earlierRemoved" /></div>
+    }
+
     @if (items.Count == 0 && !loading)
     {
         <p class="wall-gallery-empty">No images yet. Snapshots pushed in by a camera show up here.</p>
@@ -76,6 +81,10 @@
                                  OnReported="HideReportedAsync" />
                 </span>
             }
+            @if (Removable(selected) is { } earlier)
+            {
+                <button type="button" class="apikey-btn" @onclick="() => askedEarlier = earlier">Remove</button>
+            }
             @if (CanDelete(selected))
             {
                 @if (confirmingDelete)
@@ -93,6 +102,11 @@
             }
         </div>
     </div>
+}
+
+@if (askedEarlier is { } open)
+{
+    <EarlierPhotoDialog WallId="WallId" Photo="open" OnClose="() => askedEarlier = null" OnRemoved="EarlierRemovedAsync" />
 }
 
 @code {
@@ -129,6 +143,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await ShowRemovedNoteAsync();
         if (focusPending && Selected != null)
         {
             focusPending = false;
@@ -159,11 +174,13 @@
         }
     }
 
-    private void Open(int index)
+    private async Task Open(int index)
     {
         selectedIndex = index;
+        earlierRemoved = null;
         confirmingDelete = false;
         focusPending = true;
+        await ReadEarlierAsync();
     }
 
     private Task Close()

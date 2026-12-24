@@ -29,7 +29,8 @@
  * start, so a cache the browser (or Clear-Site-Data) emptied behind our back only costs a refill.
  *
  * Storage refused: if IndexedDB cannot open or a write throws (QuotaExceededError, a private window, a full device),
- * the ledger moves to an in-memory copy for the rest of the page's life. Nothing here ever rejects into the caller.
+ * the ledger moves to an in-memory copy and says why, once, in the console. Nothing here ever rejects into the caller.
+ * That ledger stays on memory; reopen() gives the page a new one when the storage works again (asset-retry.js).
  * Such a ledger is `degraded` (a pending upgrade too): it knows nothing of what the device holds, so asset-cache.js
  * runs only the privacy wipes on it, never a reconcile, eviction or fill (they would delete real caches from an empty
  * record). `memory()` is the plain one, not degraded (the node tests run the whole cache on it).
@@ -79,12 +80,21 @@ window.bwAssetLedger = (function () {
         return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
     }
 
+    // The one place that says why a page keeps nothing offline: the page itself goes on as if nothing had happened.
+    function report(during, e) {
+        const log = window.console;
+        if (log && typeof log.warn === 'function') {
+            log.warn(`[offline copy] the browser's storage failed (${during}): ${(e && e.name) || 'Error'}: ${(e && e.message) || e}`);
+        }
+    }
+
     // Wraps a backend so that any failure switches to memory for good: a refused write never breaks the page.
     function resilient(primary, fallen) {
         let backend = primary;
         let degraded = !!fallen;
-        const fallback = () => {
+        const fallback = (name, e) => {
             if (backend.kind !== 'memory') {
+                report(name, e);
                 backend = memoryBackend();
                 degraded = true;
             }
@@ -93,7 +103,7 @@ window.bwAssetLedger = (function () {
             try {
                 return await backend[name](...args);
             } catch (e) {
-                fallback();
+                fallback(name, e);
                 return backend[name](...args);
             }
         };
@@ -185,6 +195,20 @@ window.bwAssetLedger = (function () {
     let opened = null;
     let pending = false;
 
+    // IndexedDB's ledger; rejects when it does not open.
+    async function durable() {
+        if (!window.indexedDB) {
+            throw new Error('no IndexedDB');
+        }
+        const spec = { name: DB_NAME, version: DB_VERSION, keys: KEYS, schema: SCHEMA, metaKey: META_KEY };
+        return create(Idb().backend(await Idb().open(window.indexedDB, spec)));
+    }
+
+    function refused(during, e) {
+        pending = !!e && !!Idb() && e.name === Idb().PENDING;
+        report(during, e);
+    }
+
     return {
         SCHEMA,
         DB_NAME,
@@ -194,18 +218,35 @@ window.bwAssetLedger = (function () {
             if (!opened) {
                 opened = (async () => {
                     try {
-                        if (!window.indexedDB) {
-                            return create(memoryBackend(), true);
-                        }
-                        const spec = { name: DB_NAME, version: DB_VERSION, keys: KEYS, schema: SCHEMA, metaKey: META_KEY };
-                        return create(Idb().backend(await Idb().open(window.indexedDB, spec)));
+                        return await durable();
                     } catch (e) {
-                        pending = !!e && !!Idb() && e.name === Idb().PENDING;
+                        refused('open', e);
                         return create(memoryBackend(), true);
                     }
                 })();
             }
             return opened;
+        },
+        /**
+         * Tries IndexedDB again for a page whose ledger fell back to memory. True when open() gives a durable ledger from
+         * now on; the old one stays on memory, so its holder has to start over with the new one (asset-retry.js).
+         */
+        reopen: async function () {
+            if (!(await this.open()).degraded) {
+                return true;
+            }
+            try {
+                const ledger = await durable();
+                await ledger.getMeta();
+                if (ledger.degraded) {
+                    return false;
+                }
+                opened = Promise.resolve(ledger);
+                return true;
+            } catch (e) {
+                refused('open again', e);
+                return false;
+            }
         },
         // True when this page runs on memory because the v2 upgrade waits for another tab: "Updating offline data…",
         // never "storage refused". The next page start tries again.

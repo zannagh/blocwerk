@@ -37,6 +37,7 @@ public class StagingAnonymiseTests
         await AssertTrainingAndHealthClearedAsync(db, user);
         Assert.Null(user.TotpSecretProtected);
         Assert.False(user.TotpEnabled);
+        Assert.Equal((null, null), (user.SecondFactorEvent, user.SecondFactorEventAt));
         Assert.Equal("Climber", user.DisplayName);
         Assert.Empty(await db.ApiKeys.ToListAsync());
         Assert.Empty(await db.PushSubscriptions.ToListAsync());
@@ -54,9 +55,11 @@ public class StagingAnonymiseTests
     private static async Task AssertNewCredentialsClearedAsync(BlocwerkDbContext db)
     {
         Assert.Equal(0, await db.Users.IgnoreQueryFilters().CountAsync(u => u.PasswordHash != null));
+        Assert.Empty(await db.RecoveryCodes.ToListAsync());
         Assert.Empty(await db.DeviceLinkCodes.ToListAsync());
         Assert.Empty(await db.WallVisitLinks.IgnoreQueryFilters().ToListAsync());
         Assert.Empty(await db.AppleSignInNonces.ToListAsync());
+        Assert.Empty(await db.AppleGrants.ToListAsync());
         var apple = Assert.Single(await db.AppleLinks.ToListAsync());
         Assert.Equal("apple-subject", apple.Subject);
         Assert.Null(apple.LinkedFrom);
@@ -65,6 +68,7 @@ public class StagingAnonymiseTests
     private static void SeedNewCredentials(BlocwerkDbContext db, Guid userId, Guid wallId)
     {
         var expires = DateTimeOffset.UtcNow.AddHours(1);
+        db.RecoveryCodes.Add(new RecoveryCode { UserId = userId, CodeHash = "recovery-hash" });
         db.DeviceLinkCodes.Add(new DeviceLinkCode
         {
             UserId = userId, CodeHash = "code-hash", CodeChallenge = "challenge", DeviceName = "iPhone", ExpiresAt = expires,
@@ -74,7 +78,9 @@ public class StagingAnonymiseTests
             WallId = wallId, CreatedByUserId = userId, TokenHash = "token-hash", ExpiresAt = expires, RedemptionId = Guid.NewGuid(),
         });
         db.AppleSignInNonces.Add(new AppleSignInNonce { NonceHash = "nonce-hash", ExpiresAt = expires });
-        db.AppleLinks.Add(new AppleLink { UserId = userId, Subject = "apple-subject", LinkedFrom = "iPhone: Real Name" });
+        var link = new AppleLink { UserId = userId, Subject = "apple-subject", LinkedFrom = "iPhone: Real Name" };
+        db.AppleLinks.Add(link);
+        db.AppleGrants.Add(new AppleGrant { LinkId = link.Id, ClientId = "app.example.web", Protected = "ciphertext" });
     }
 
     private static async Task AssertTrainingAndHealthClearedAsync(BlocwerkDbContext db, User user)
@@ -85,6 +91,8 @@ public class StagingAnonymiseTests
         Assert.Empty(await db.TrainingSplits.ToListAsync());
         Assert.Single(await db.TrainingAccesses.ToListAsync());
         Assert.Null(user.HealthSyncSince);
+        Assert.Null(user.HealthRatingsCountSince);
+        Assert.Null(user.TimeZoneId);
         var activities = await db.Activities.IgnoreQueryFilters().ToListAsync();
         Assert.All(activities, a => Assert.True(a.HealthStart is null && a.HealthEnd is null));
         var own = Assert.Single(activities, a => a.Effort is not null);
@@ -96,6 +104,8 @@ public class StagingAnonymiseTests
     {
         var now = DateTimeOffset.UtcNow;
         user.HealthSyncSince = now;
+        user.HealthRatingsCountSince = now;
+        user.TimeZoneId = "Europe/Berlin";
         db.Activities.Add(new Activity
         {
             UserId = user.Id, HealthStart = now, HealthEnd = now, Effort = 5, EffortSource = ActivityEffortSource.Health,
@@ -121,6 +131,8 @@ public class StagingAnonymiseTests
             PasswordHash = "hash",
             TotpSecretProtected = "secret",
             TotpEnabled = true,
+            SecondFactorEvent = SecondFactorEvent.NewCodes,
+            SecondFactorEventAt = DateTimeOffset.UtcNow,
         };
         var wall = new Wall { Name = "Home", OwnerId = user.Id, ShareToken = "share-me", JoinToken = "join-me" };
         db.Users.Add(user);

@@ -167,17 +167,27 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Access/PublicWalls.cs", // clears it: a wall taken out of its gym
             "src/Blocwerk.Core/Gyms/GymAccountChanges.cs", // log entries and maintainers
             "src/Blocwerk.Core/Gyms/GymAscentService.cs", // a climb logged by grade
+            "src/Blocwerk.Core/Gyms/GymBarAccounts.cs", // a bar
+            "src/Blocwerk.Core/Gyms/GymBarService.TakeDown.cs", // the log entry about it, no wall
+            "src/Blocwerk.Core/Gyms/GymBarService.cs", // a bar and log entries
             "src/Blocwerk.Core/Gyms/GymRequestService.Admin.cs", // a maintainer and the request's gym
+            "src/Blocwerk.Core/Gyms/GymSectionService.cs", // a new section, which is no wall
             "src/Blocwerk.Core/Gyms/GymService.Invitations.cs", // an invitation and a maintainer
             "src/Blocwerk.Core/Gyms/GymService.Members.cs", // a maintainer and a log entry
             "src/Blocwerk.Core/Gyms/GymService.cs", // a new gym's first maintainer
             "src/Blocwerk.Core/Gyms/GymWallPlacement.cs", // the one place for a wall
             "src/Blocwerk.Core/Gyms/GymWallService.cs", // a log entry
+            "src/Blocwerk.Core/Gyms/SectionArchiveLog.cs", // a log entry: who marked a boulder as gone
+            "src/Blocwerk.Core/Gyms/SectionBoulderService.BringBackAll.cs", // a log entry
+            "src/Blocwerk.Core/Gyms/SectionBoulderService.Changes.cs", // a log entry
+            "src/Blocwerk.Core/Gyms/SectionBoulderService.UndoReset.cs", // a log entry
+            "src/Blocwerk.Core/Gyms/SectionPlaces.cs", // a projection to name a section, never saved
             "src/Blocwerk.Core/Services/ContentReportService.cs", // a report about a gym
             "src/Blocwerk.Core/Services/ContentReportTarget.cs", // the same, a default value
             "src/Blocwerk.Core/Services/ContentReportView.cs", // the same, as shown
             "src/Blocwerk.Core/Services/SessionService.Grades.cs", // a past session in a gym
             "src/Blocwerk.Core/Services/SessionService.cs", // a session in a gym
+            "src/Blocwerk.Core/Services/Sessions/SessionAutoStart.cs", // a session in a gym
             "src/Blocwerk.Core/Services/WallQueryExtensions.cs", // a projection that copies the stored value, never saved
             "src/Blocwerk.Web/Controllers/MeResponses.cs", // a field of an answer
         ];

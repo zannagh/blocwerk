@@ -14,6 +14,9 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public class EmailSender : IEmailSender
 {
+    /// <summary>The longest one mail may take, connecting included; a silent server holds nobody longer.</summary>
+    internal static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+
     private readonly SmtpSettings settings;
     private readonly bool staging;
     private readonly ILogger<EmailSender> logger;
@@ -24,6 +27,9 @@ public class EmailSender : IEmailSender
         staging = settings.Staging;
         this.logger = logger;
     }
+
+    /// <summary>The time one mail may take.</summary>
+    internal TimeSpan Timeout { get; init; } = DefaultTimeout;
 
     public bool IsConfigured => settings.IsConfigured;
 
@@ -60,18 +66,9 @@ public class EmailSender : IEmailSender
 
         message.Body = bodyBuilder.ToMessageBody();
 
-        using var client = new SmtpClient();
         try
         {
-            await client.ConnectAsync(settings.Host, settings.Port, MapSecurity(settings.Security), ct);
-
-            if (!string.IsNullOrWhiteSpace(settings.Username))
-            {
-                await client.AuthenticateAsync(settings.Username, settings.Password ?? string.Empty, ct);
-            }
-
-            await client.SendAsync(message, ct);
-            await client.DisconnectAsync(true, ct);
+            await DeliverAsync(message, ct);
         }
         catch (Exception ex)
         {
@@ -81,6 +78,38 @@ public class EmailSender : IEmailSender
             // that ship off the box. The domain is enough to tell a broken relay from a bad address.
             logger.LogError(ex, "Failed to send email to a {Domain} address.", RecipientDomain(toEmail));
             throw;
+        }
+    }
+
+    private async Task DeliverAsync(MimeMessage message, CancellationToken ct)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(Timeout);
+        using var client = new SmtpClient();
+        try
+        {
+            await client.ConnectAsync(settings.Host, settings.Port, MapSecurity(settings.Security), limit.Token);
+
+            if (!string.IsNullOrWhiteSpace(settings.Username))
+            {
+                await client.AuthenticateAsync(settings.Username, settings.Password ?? string.Empty, limit.Token);
+            }
+
+            await client.SendAsync(message, limit.Token);
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The mail server did not take the mail within {Timeout.TotalSeconds:0.#} seconds.", ex);
+        }
+
+        try
+        {
+            await client.DisconnectAsync(true, limit.Token);
+        }
+        catch (Exception ex)
+        {
+            // The server has taken the mail: a goodbye that fails or takes too long does not make it unsent.
+            logger.LogDebug(ex, "The mail server did not say goodbye.");
         }
     }
 

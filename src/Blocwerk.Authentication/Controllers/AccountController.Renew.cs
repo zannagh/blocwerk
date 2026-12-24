@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Authentication.Controllers;
 
@@ -41,6 +42,13 @@ public partial class AccountController
             ExpiresUtc = kept ? session.Properties!.ExpiresUtc : null,
             AllowRefresh = session.Properties?.AllowRefresh,
         });
+        if (!HttpContext.RequestServices.GetRequiredService<SessionRenewal>().Complete(HttpContext, principal))
+        {
+            // Signed out in another tab while this was under way.
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return LocalRedirect("/account/logout?ended=true");
+        }
+
         return LocalRedirect("/profile?tab=account&saved=password");
     }
 }

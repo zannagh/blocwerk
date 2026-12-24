@@ -32,10 +32,12 @@ internal static class GymAccountChanges
             ct);
         foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId).ToListAsync(ct))
         {
+            // With no heir the gym's sections stay with the erased account, as the gym does.
             var heir = await db.GymMembers.IgnoreQueryFilters()
                 .Where(m => m.GymId == gym.Id && m.UserId != userId && m.Role == GymRole.Admin && m.User.DeletedAt == null && m.User.SuspendedAt == null)
                 .OrderBy(m => m.CreatedAt).Select(m => (Guid?)m.UserId).FirstOrDefaultAsync(ct);
             gym.OwnerId = heir ?? userId;
+            await GymSectionOwner.FollowAsync(db, gym.Id, gym.OwnerId, ct);
             if (heir is null && !gym.IsHidden)
             {
                 gym.IsHidden = true;
@@ -55,6 +57,7 @@ internal static class GymAccountChanges
             }
         }
 
+        await GymBarAccounts.EraseAsync(db, userId, ct);
         db.GymMembers.RemoveRange(await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == userId).ToListAsync(ct));
         db.GymInvitations.RemoveRange(await db.GymInvitations.IgnoreQueryFilters().Where(i => i.InvitedById == userId).ToListAsync(ct));
         await db.SaveChangesAsync(ct);
@@ -92,6 +95,7 @@ internal static class GymAccountChanges
             db.GymMembers.Remove(source);
         }
 
+        await GymBarAccounts.MergeAsync(db, sourceUserId, targetUserId);
         foreach (var invitation in await db.GymInvitations.IgnoreQueryFilters().Where(i => i.InvitedById == sourceUserId).ToListAsync())
         {
             invitation.InvitedById = targetUserId;
@@ -107,6 +111,9 @@ internal static class GymAccountChanges
         {
             gym.OwnerId = targetUserId;
 
+            // The walls moved before the gym's lock was taken: a section added in between still has the source as its owner.
+            await GymSectionOwner.FollowAsync(db, gym.Id, targetUserId);
+
             // The owner is always an admin: also where the source's own row was missing or the target's was a moderator's.
             if (db.GymMembers.Local.FirstOrDefault(m => m.GymId == gym.Id && m.UserId == targetUserId && db.Entry(m).State != EntityState.Deleted) is { } row)
             {
@@ -117,5 +124,7 @@ internal static class GymAccountChanges
                 db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = targetUserId, Role = GymRole.Admin });
             }
         }
+
+        GymBarAccounts.LiftWhereRoles(db, targetUserId);
     }
 }

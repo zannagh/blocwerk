@@ -15,7 +15,7 @@ internal static class WallLessEntities
     {
         // The person's account and sign-in.
         typeof(User), typeof(UserIdentity), typeof(AppleLink), typeof(AppleSignInNonce), typeof(DeviceLinkCode),
-        typeof(EmailVerificationCode), typeof(PushSubscription), typeof(RefreshToken),
+        typeof(EmailVerificationCode), typeof(PushSubscription), typeof(RefreshToken), typeof(RecoveryCode), typeof(AppleGrant),
 
         // Who the person blocked: hidden from them on every wall alike.
         typeof(UserBlock),
@@ -25,7 +25,8 @@ internal static class WallLessEntities
         typeof(GymGradePoint), typeof(UserGradeMapping), typeof(TopLoggerConnection), typeof(DeletedExternalAscent),
 
         // The app's own bookkeeping: replay receipts, the feed's epoch, the change journal, and the detection cache of a
-        // hold search (keyed by a stored file, and only an editor can start one).
+        // hold search (keyed by a stored file, and only an editor can start one). The journal's three are in
+        // GuestWriteExemptions too, on purpose: either list alone lets them pass.
         typeof(DeviceWriteReceipt), typeof(FeedEpoch), typeof(ChangeJournalBatch), typeof(ChangeJournalEntry),
         typeof(JournalBlob), typeof(CaptureDetectionRecord),
 
@@ -39,7 +40,7 @@ internal static class WallLessEntities
         typeof(TrainingAccess), typeof(TrainingProject), typeof(TrainingBundle), typeof(TrainingExport), typeof(TrainingSplit),
 
         // A gym and who maintains it: a place of its own that contains walls. Who may change it is decided by GymService.
-        typeof(Gym), typeof(GymMember), typeof(GymLogEntry), typeof(GymInvitation), typeof(GymRequest),
+        typeof(Gym), typeof(GymMember), typeof(GymLogEntry), typeof(GymInvitation), typeof(GymBar), typeof(GymRequest),
 
         // A person's own climbs logged by grade in a gym: part of their training log, on no wall.
         typeof(GymAscent),

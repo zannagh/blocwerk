@@ -32,6 +32,8 @@ internal static class HealthMappings
             item.HangboardCount,
             item.PullupCount,
             activity.Effort,
-            Activity.ShownEffortSource(activity.Effort, activity.EffortSource)?.ToString());
+            Activity.ShownEffortSource(activity.Effort, activity.EffortSource)?.ToString(),
+            item.AttemptCount,
+            item.SessionEnds.Select(e => e?.ToString() ?? "Unknown").ToList());
     }
 }

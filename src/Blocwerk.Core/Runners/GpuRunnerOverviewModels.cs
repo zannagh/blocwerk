@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json.Serialization;
 using Blocwerk.Core.Jobs;
 
 namespace Blocwerk.Core.Runners;
@@ -9,7 +10,12 @@ namespace Blocwerk.Core.Runners;
 /// <param name="GeneratedAt">When it was read.</param>
 /// <param name="IsAppAdmin">The viewer administers the installation (sees every runner and may share and revoke any).</param>
 /// <param name="Runners">Online runners first, then paused, offline and revoked ones.</param>
-public sealed record GpuRunnerOverview(DateTimeOffset GeneratedAt, bool IsAppAdmin, IReadOnlyList<GpuRunnerOverviewRow> Runners);
+public sealed record GpuRunnerOverview(DateTimeOffset GeneratedAt, bool IsAppAdmin, IReadOnlyList<GpuRunnerOverviewRow> Runners)
+{
+    /// <summary>The runners a site admin removed; empty for anyone else. For the web page only, never serialised.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<GpuRunnerRemoved> Removed { get; init; } = [];
+}
 
 /// <summary>One runner in the overview.</summary>
 /// <param name="Id">The runner.</param>

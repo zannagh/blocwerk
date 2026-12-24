@@ -32,6 +32,13 @@ public interface IGymService
     /// </summary>
     Task<IReadOnlyList<GymView>> MineAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// The gyms the caller climbed in, the one of their latest climb first, at most <paramref name="limit"/>: by their own
+    /// climbs alone, logged by grade, on a boulder there or imported from TopLogger. Never a hidden gym, for its maintainers
+    /// either: no session starts there. Empty for nobody signed in.
+    /// </summary>
+    Task<IReadOnlyList<GymView>> ClimbedInAsync(int limit, CancellationToken ct = default);
+
     /// <summary>One page of the gyms that are not hidden, by name.</summary>
     Task<GymPage> ListAsync(int page, int limit, CancellationToken ct = default);
 
@@ -40,6 +47,12 @@ public interface IGymService
 
     /// <summary>Changes a gym; its admins only.</summary>
     Task<GymView> UpdateAsync(Guid gymId, GymDraft draft, CancellationToken ct = default);
+
+    /// <summary>
+    /// Lets climbers add boulders to the gym's sections, change their own and mark any as gone, or leaves that to the gym's people
+    /// again. Admins of the gym only, not an app admin; with an audit entry.
+    /// </summary>
+    Task SetClimbersAddBouldersAsync(Guid gymId, bool allowed, CancellationToken ct = default);
 
     /// <summary>The gym's walls the caller may read: all for its maintainers, otherwise the public ones and those they are a member of.</summary>
     Task<IReadOnlyList<GymWallView>> WallsAsync(Guid gymId, CancellationToken ct = default);
@@ -56,13 +69,16 @@ public interface IGymService
     /// <summary>Takes a person's role away; admins, or the person themselves. The owner cannot be removed.</summary>
     Task RemoveMemberAsync(Guid gymId, Guid userId, CancellationToken ct = default);
 
-    /// <summary>Hands the gym to <paramref name="newOwnerId"/>, with an audit entry; app admins only. The former owner stays an admin.</summary>
-    /// <returns>False when they own it already: nothing changed.</returns>
-    Task<bool> HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default);
+    /// <summary>
+    /// Hands the gym to <paramref name="newOwnerId"/>, with an audit entry; app admins only. The former owner stays an admin,
+    /// unless <paramref name="alone"/>: then everybody else loses their role, each with an entry that keeps it, and the open
+    /// invitations are gone. Walls stay with their owners, and what anybody added stays.
+    /// </summary>
+    Task<GymHandOverOutcome> HandOverAsync(Guid gymId, Guid newOwnerId, bool alone = false, CancellationToken ct = default);
 
     /// <summary>Hides the gym or shows it again, with an audit entry; app admins only.</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);
 
-    /// <summary>Deletes the gym; app admins only. Its walls stay with their owners as home walls.</summary>
+    /// <summary>Deletes the gym; app admins only, and only without sections. Its walls stay with their owners as home walls.</summary>
     Task DeleteAsync(Guid gymId, CancellationToken ct = default);
 }

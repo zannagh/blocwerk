@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Public;
 
@@ -31,6 +32,18 @@ public sealed class PublicWallPages(PublicOnlyDbContextFactory publicReads, Root
         }
 
         return new PublicWallView(wall, boulders.OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList());
+    }
+
+    /// <summary>The gym the wall is in, or null: a home wall, a hidden gym, and a wall that is not public now.</summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The gym, or null.</returns>
+    public async Task<PublicWallGymView?> GymAsync(Guid wallId, CancellationToken ct = default)
+    {
+        await using var db = publicReads.CreateDbContext();
+        return await db.Gyms.Where(g => db.Walls.Any(w => w.Id == wallId && w.GymId == g.Id))
+            .Select(g => new PublicWallGymView(g.Id, g.Name))
+            .FirstOrDefaultAsync(ct);
     }
 
     /// <summary>The boulder's page as a new visit, or null when the wall is not public now or the boulder is not on it.</summary>

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -47,6 +48,7 @@ public sealed partial class GpuRunnerService(
         {
             await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
             var max = queue.Options.MaxRunnersPerUser;
+            await using var held = await Access.LimitLock.HoldPersonAsync(db, userId);
             if (await db.GpuRunners.CountAsync(r => r.OwnerUserId == userId && r.RevokedAt == null) >= max)
             {
                 throw new UserFacingException($"You already have {max} 3D runners; revoke one before creating another.");
@@ -58,13 +60,14 @@ public sealed partial class GpuRunnerService(
             db.GpuRunners.Add(runner);
 
             // Serves this wall and every wall the creator owns (they can narrow it down afterwards).
-            var owned = await db.Walls.IgnoreQueryFilters().Where(w => w.OwnerId == userId && !w.IsDemo).Select(w => w.Id).ToListAsync();
+            var owned = await db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => w.OwnerId == userId && !w.IsDemo).Select(w => w.Id).ToListAsync();
             foreach (var id in owned.Append(wallId).Distinct())
             {
                 db.GpuRunnerWalls.Add(new GpuRunnerWall { RunnerId = runner.Id, WallId = id });
             }
 
             await db.SaveChangesAsync();
+            await held.CommitAsync();
             logger.LogInformation(
                 "3D runner {RunnerId} ({Name}, key {Prefix}…) created by {UserId} from wall {WallId}", runner.Id, clean, prefix, userId, wallId);
             var info = (await ProjectAsync(db, db.GpuRunners.Where(r => r.Id == runner.Id), userId, wallId)).Single();
@@ -87,6 +90,31 @@ public sealed partial class GpuRunnerService(
         await recognition.ReleaseRunnerAsync(runnerId, CancellationToken.None);
     }
 
+    public async Task RemoveAsync(Guid runnerId)
+    {
+        ApiKeySessionGuard.EnsureNotApiKeySession(apiKeySession);
+        var user = await currentUserService.GetCurrentUserAsync();
+        await using var db = await dbContextFactory.CreateDbContextAsync();
+        db.CurrentUserId = user.Id;
+        KioskGuard.EnsureNotKiosk(kioskContext, db, AdminAction);
+        await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, CancellationToken.None);
+        var runner = await db.GpuRunners.FirstOrDefaultAsync(r => r.Id == runnerId && r.Scope == RunnerScope.Owned)
+                     ?? throw new UserFacingException("Runner not found");
+        if (runner.RemovedAt is not null)
+        {
+            return;
+        }
+
+        if (runner.RevokedAt is null)
+        {
+            throw new UserFacingException("Revoke the runner first.");
+        }
+
+        runner.RemovedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync();
+        logger.LogInformation("3D runner {RunnerId} ({Name}) removed by {UserId}", runner.Id, runner.Name, user.Id);
+    }
+
     public async Task<IReadOnlyList<GpuRunnerWallChoice>> GetWallChoicesAsync(Guid runnerId)
     {
         var (db, userId, runner) = await OpenRunnerAsync(runnerId, allowAppAdmin: false);
@@ -94,7 +122,7 @@ public sealed partial class GpuRunnerService(
         {
             var served = await db.GpuRunnerWalls.Where(rw => rw.RunnerId == runner.Id).Select(rw => rw.WallId).ToListAsync();
             var throughGym = Access.GymWallAccess.AdministeredWalls(db, userId);
-            var walls = await db.Walls.IgnoreQueryFilters()
+            var walls = await db.Walls.IgnoreQueryFilters().OnlyBoards()
                 .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId && m.Role == WallRole.Admin) || throughGym.Contains(w.Id))
                 .OrderBy(w => w.Name).Select(w => new { w.Id, w.Name }).ToListAsync();
             return walls.Select(w => new GpuRunnerWallChoice(w.Id, w.Name, served.Contains(w.Id))).ToList();

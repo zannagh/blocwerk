@@ -25,6 +25,9 @@ internal static class ReviewCopy
         _ => "Moved?",
     };
 
+    /// <summary>The caption of the photo the update brings.</summary>
+    public static string NewPhoto(ReviewItem item) => item.FirstPhoto ? "Photo" : "New photo";
+
     /// <summary>The question of an item.</summary>
     public static string Question(ReviewItem item) => item.Group switch
     {
@@ -35,6 +38,7 @@ internal static class ReviewCopy
         ReviewGroup.Conflicting3D => "The photo check left this detection out, but the 3D model sees a hold here. Is it a hold?",
         ReviewGroup.NotFound => $"{Capital(Hold(item))} was not found on the new photo. Is it still on the wall?",
         ReviewGroup.LeftOut => "The update left this detection out. Is it a hold?",
+        ReviewGroup.NewHold when item.FirstPhoto => "Found on the photo. Is it a hold?",
         ReviewGroup.NewHold => "Found on the new photo, not on the old one. Is it a hold?",
         _ when IsMeasured(item) => $"Did {Hold(item)} move? It was measured at a new spot: {item.Reason}.",
         _ => $"Did {Hold(item)} move to this spot?",

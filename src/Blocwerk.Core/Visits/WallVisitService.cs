@@ -48,8 +48,13 @@ public sealed class WallVisitService(
         KioskGuard.EnsureNotKiosk(kioskContext, db, "Making a visitor link");
         await EnsureMayInviteAsync(db, wallId, user, ct);
         await DemoWallGuard.EnsureNotDemoAsync(db, wallId, ct);
+        await SectionGuard.EnsureNotSectionAsync(db, wallId, ct);
 
         var now = Clock.GetUtcNow();
+        var stale = now - Retention;
+        await db.WallVisitLinks.Where(l => l.ExpiresAt < stale).ExecuteDeleteAsync(ct);
+
+        await using var held = await LimitLock.HoldPersonAsync(db, user.Id, ct);
         var since = now - TimeSpan.FromHours(1);
         var recent = await db.WallVisitLinks.CountAsync(
             l => l.CreatedByUserId == user.Id && l.CreatedAt > since && l.Scope == WallVisitScope.Wall,
@@ -58,9 +63,6 @@ public sealed class WallVisitService(
         {
             throw new VisitLinkLimitException();
         }
-
-        var stale = now - Retention;
-        await db.WallVisitLinks.Where(l => l.ExpiresAt < stale).ExecuteDeleteAsync(ct);
 
         var token = VisitLinkTokens.Create();
         db.WallVisitLinks.Add(new WallVisitLink
@@ -72,6 +74,7 @@ public sealed class WallVisitService(
             ExpiresAt = now + Lifetime,
         });
         await db.SaveChangesAsync(ct);
+        await held.CommitAsync(ct);
         logger.LogInformation("Visitor link made for wall {WallId} by {UserId}", wallId, user.Id);
         return new VisitLinkCreated(token, now + Lifetime);
     }
@@ -167,7 +170,7 @@ public sealed class WallVisitService(
 
         await using var db = await contexts.CreateDbContextAsync(ct);
         return await db.Walls.IgnoreQueryFilters().AsNoTracking()
-                   .AnyAsync(w => w.Id == wallId && (w.OwnerId == user.Id || w.Members.Any(m => m.UserId == user.Id)), ct)
+                   .AnyAsync(w => w.Id == wallId && w.Kind == WallKind.Board && (w.OwnerId == user.Id || w.Members.Any(m => m.UserId == user.Id)), ct)
                || await GymWallAccess.RoleAsync(db, wallId, user.Id, ct) is not null;
     }
 

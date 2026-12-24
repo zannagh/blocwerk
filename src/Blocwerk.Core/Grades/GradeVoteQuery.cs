@@ -31,33 +31,18 @@ internal static class GradeVoteQuery
             return [];
         }
 
-        var hidden = db.HiddenAccountIds;
         var votes = db.GradeVotes.IgnoreQueryFilters().AsNoTracking().Where(v => boulderIds.Contains(v.BoulderId));
-        if (undecidedOnly)
-        {
-            votes = votes.Where(v => db.GradeVotes.Any(o => o.BoulderId == v.BoulderId && o.Lap == v.Lap && !o.Settled));
-        }
-
-        var rows = await votes
-            .Where(v => v.UserId != GhostUser.Id && v.User.DeletedAt == null && v.User.SuspendedAt == null && !hidden.Contains(v.UserId))
-            .Where(v => v.UserId != v.Boulder.CreatedByUserId
-                && !db.BoulderSetters.Any(s => s.BoulderId == v.BoulderId && s.UserId == v.UserId))
-            .Select(v => new
-            {
-                Vote = v,
-                v.Boulder.Grade,
-                v.Boulder.LapGrades,
-                Laps = db.Attempts.Where(a => a.BoulderId == v.BoulderId && a.UserId == v.UserId).Select(a => a.Laps).ToList(),
-            })
-            .ToListAsync(ct);
-
-        return rows
-            .Where(r => r.Vote.Lap <= LapGrades.GradedLaps(r.LapGrades))
-            .Where(r => r.Vote.FromProposal || r.Laps.Any(l => LapGrades.LapFor(r.LapGrades, l) == r.Vote.Lap))
-            .Where(r => GradeScoring.GetScore(r.Vote.Grade, isFlash: false) > 0)
-            .Select(r => Counted(r.Vote, LapGrades.GradeFor(r.Grade, r.LapGrades, r.Vote.Lap)))
-            .ToList();
+        return await ReadAsync(db, votes, undecidedOnly, ct);
     }
+
+    /// <summary>As <see cref="CountedAsync"/> for every boulder of a wall.</summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="undecidedOnly">As there.</param>
+    /// <param name="ct">Cancels the read.</param>
+    public static Task<List<CountedGradeVote>> CountedOnWallAsync(
+        BlocwerkDbContext db, Guid wallId, bool undecidedOnly, CancellationToken ct = default) =>
+        ReadAsync(db, db.GradeVotes.IgnoreQueryFilters().AsNoTracking().Where(v => v.Boulder.WallId == wallId), undecidedOnly, ct);
 
     /// <summary>
     /// Locks the boulder's row until the transaction ends: votes, their withdrawal, decisions and changes in the form wait
@@ -114,6 +99,36 @@ internal static class GradeVoteQuery
         {
             await SettleAsync(db, boulder.Id, lap);
         }
+    }
+
+    private static async Task<List<CountedGradeVote>> ReadAsync(
+        BlocwerkDbContext db, IQueryable<GradeVote> votes, bool undecidedOnly, CancellationToken ct)
+    {
+        var hidden = db.HiddenAccountIds;
+        if (undecidedOnly)
+        {
+            votes = votes.Where(v => db.GradeVotes.Any(o => o.BoulderId == v.BoulderId && o.Lap == v.Lap && !o.Settled));
+        }
+
+        var rows = await votes
+            .Where(v => v.UserId != GhostUser.Id && v.User.DeletedAt == null && v.User.SuspendedAt == null && !hidden.Contains(v.UserId))
+            .Where(v => v.UserId != v.Boulder.CreatedByUserId
+                && !db.BoulderSetters.Any(s => s.BoulderId == v.BoulderId && s.UserId == v.UserId))
+            .Select(v => new
+            {
+                Vote = v,
+                v.Boulder.Grade,
+                v.Boulder.LapGrades,
+                Laps = db.Attempts.Where(a => a.BoulderId == v.BoulderId && a.UserId == v.UserId).Select(a => a.Laps).ToList(),
+            })
+            .ToListAsync(ct);
+
+        return rows
+            .Where(r => r.Vote.Lap <= LapGrades.GradedLaps(r.LapGrades))
+            .Where(r => r.Vote.FromProposal || r.Laps.Any(l => LapGrades.LapFor(r.LapGrades, l) == r.Vote.Lap))
+            .Where(r => GradeScoring.GetScore(r.Vote.Grade, isFlash: false) > 0)
+            .Select(r => Counted(r.Vote, LapGrades.GradeFor(r.Grade, r.LapGrades, r.Vote.Lap)))
+            .ToList();
     }
 
     private static CountedGradeVote Counted(GradeVote vote, string? setGrade) => new(

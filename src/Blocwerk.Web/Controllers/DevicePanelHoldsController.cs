@@ -99,8 +99,7 @@ public sealed partial class DevicePanelHoldsController(
             return refused;
         }
 
-        var holds = await panels.GetPanelHoldEntitiesAsync(wallId, panelId);
-        return Ok(holds.Select(DevicePanelHold.From).ToList());
+        return Ok(await ReadHoldsAsync(wallId, panelId));
     }
 
     /// <summary>
@@ -179,7 +178,7 @@ public sealed partial class DevicePanelHoldsController(
             return Failed(ex, wallId, done);
         }
 
-        var after = (await panels.GetPanelHoldEntitiesAsync(wallId, panelId)).Select(DevicePanelHold.From).ToList();
+        var after = await ReadHoldsAsync(wallId, panelId);
         return done.Stale.Count == 0
             ? Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after))
             : StatusCode(StatusCodes.Status409Conflict, new DevicePanelHoldBatchFailed(StaleHolds, done, [.. after.Where(h => done.Stale.Contains(h.Id))]));

@@ -27,7 +27,7 @@ public sealed partial class RecognitionQueue
         foreach (var job in expired)
         {
             logger.LogWarning("Recognition job {JobId}: the lease of runner {RunnerId} expired (claim {Claim})", job.Id, job.ClaimedByRunnerId, job.Attempts);
-            await ReleaseAsync(db, job, "the recognition runner stopped responding (its lease expired)", failedBy: null, free: false, ct);
+            await ReleaseAsync(db, job, "the recognition runner stopped responding", failedBy: null, free: false, ct);
         }
 
         await EndOverrunsAsync(db, now, ct);

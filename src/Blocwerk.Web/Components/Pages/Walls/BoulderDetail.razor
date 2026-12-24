@@ -38,7 +38,7 @@
 {
     <p>This boulder isn't public.</p>
 }
-else if (_boulder == null)
+else if (_boulder == null || _firstLoad is { IsCompleted: false })
 {
     <p class="loading">Loading...</p>
 }
@@ -71,7 +71,8 @@ else
                 <h1 title="@_boulder.Name">@_boulder.Name</h1>
                 @if (!string.IsNullOrEmpty(_boulder.Grade))
                 {
-                    <span class="grade-badge">@_boulder.Grade</span>
+                    var gradeLabel = Blocwerk.Core.Helpers.LapGrades.Label(_boulder.Grade, _boulder.LapGrades);
+                    <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="DisputeMarks.On(gradeLabel, _boulder.Id, _boulder.LapGrades)"><span class="grade-badge">@gradeLabel</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
                 }
                 @if (!_isAnonymous)
                 {
@@ -148,10 +149,12 @@ else
                 {
                     <div class="draft-actions">
                         <a href="/walls/@WallId/boulders/@BoulderId/revise" class="btn-revise">Edit</a>
-                        <button class="btn-publish" @onclick="PublishDraft"
-                                disabled="@(_boulder.BoulderHolds.Count == 0)">
-                            Publish
-                        </button>
+                        <UntilLive>
+                            <button class="btn-publish" @onclick="PublishDraft"
+                                    disabled="@(_boulder.BoulderHolds.Count == 0)">
+                                Publish
+                            </button>
+                        </UntilLive>
                     </div>
                     @if (!string.IsNullOrEmpty(_publishError))
                     {
@@ -178,11 +181,15 @@ else
                     {
                         @if (_boulder.IsArchived)
                         {
-                            <button class="btn-archive" @onclick="UnarchiveBoulder">Restore from archive</button>
+                            <UntilLive>
+                                <button class="btn-archive" @onclick="UnarchiveBoulder">Restore from archive</button>
+                            </UntilLive>
                         }
                         else
                         {
-                            <button class="btn-archive" @onclick="ArchiveBoulder">Archive</button>
+                            <UntilLive>
+                                <button class="btn-archive" @onclick="ArchiveBoulder">Archive</button>
+                            </UntilLive>
                         }
                     }
                 </div>
@@ -206,18 +213,20 @@ else
             @* Both states are rendered, with the active one marked. A single button labelled with the
                CURRENT state reads as a status label, so nobody could tell whether "Then" meant "you
                are in Then" or "go to Then" — the two-button form is unambiguous either way round. *@
-            <div class="view-toggle" role="group" aria-label="Wall generation">
-                <button class="toggle-btn @(!_showHistoric ? "active" : "")" aria-pressed="@(_showHistoric ? "false" : "true")"
-                        @onclick="() => ShowGenerationAsync(historic: false)"
-                        title="Show the wall as it is today">
-                    Now
-                </button>
-                <button class="toggle-btn @(_showHistoric ? "active" : "")" aria-pressed="@(_showHistoric ? "true" : "false")"
-                        @onclick="() => ShowGenerationAsync(historic: true)"
-                        title="Show the wall as it was when this boulder was set">
-                    Then
-                </button>
-            </div>
+            <UntilLive>
+                <div class="view-toggle" role="group" aria-label="Wall generation">
+                    <button class="toggle-btn @(!_showHistoric ? "active" : "")" aria-pressed="@(_showHistoric ? "false" : "true")"
+                            @onclick="() => ShowGenerationAsync(historic: false)"
+                            title="Show the wall as it is today">
+                        Now
+                    </button>
+                    <button class="toggle-btn @(_showHistoric ? "active" : "")" aria-pressed="@(_showHistoric ? "true" : "false")"
+                            @onclick="() => ShowGenerationAsync(historic: true)"
+                            title="Show the wall as it was when this boulder was set">
+                        Then
+                    </button>
+                </div>
+            </UntilLive>
         }
         </div>
 
@@ -267,7 +276,11 @@ else
                 @HistoricHoldsMissing were set on holds that aren't on these photos.
             </p>
         }
-        <div class="boulder-view-slot">
+        @if (ThenPhotoRemoved)
+        {
+            <p class="boulder-outdated-note" role="status">The photo from then was removed. The holds are where they were.</p>
+        }
+        <div class="boulder-view-slot" style="@PhotoShapeStyle">
         @if (_show3D && !_showHistoric)
         {
             <Wall3DInline WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
@@ -282,28 +295,17 @@ else
             }
             @* Big wall: show the panel holding most of the boulder's holds and let the user
                step to the neighbouring panels that carry its other holds. *@
-            @* @key on a DATA EPOCH, never on the user's intent. MultiPanelViewer loads its panel
-               and its holds in OnInitializedAsync and in its own GoToAsync ONLY — it has no
-               OnParametersSetAsync — and `UsingMultiPanel` stays true across a Then/Now toggle, so
-               Blazor would otherwise RETAIN the instance and keep today's photo while
-               HighlightedHoldIds switched to the other generation's ids: zero overlap, boulder
-               invisible. A changed key forces a fresh instance that reloads from the StartCol/
-               StartRow LoadPanelData just recomputed.
-               Keyed on _viewEpoch and NOT on (_showHistoric, _historicGeneration) because
-               ShowGenerationAsync sets _showHistoric SYNCHRONOUSLY and then awaits: ComponentBase's
-               IHandleEvent renders at that first yield, so an intent-based key changed while
-               _livePanels/_startPanelCol/_holdsByPanel were still the OLD ones. The viewer was then
-               re-created TOO EARLY, cached the old panel and old holds, and — the key being
-               unchanged once the load finished — was retained for good. That is the same outage the
-               key was added to prevent, one render earlier. _viewEpoch moves only as the LAST
-               statement of LoadPanelData, so the key means "new data is in place", not "the user
-               intends a change". Deliberately a key rather than an OnParametersSetAsync inside the
-               viewer: that would re-fetch on every unrelated parameter change and fight GoToAsync's
-               panel position, and it would reach WallDetail's usage too. BoulderId stays in the key
-               for the same reason as before: this page is retained across a navigation between two
-               boulders on the same route template. *@
+            @* @key on a DATA EPOCH, never on the user's intent. ShowGenerationAsync sets _showHistoric SYNCHRONOUSLY and
+               then awaits, and ComponentBase renders at that first yield: a key on (_showHistoric, _historicGeneration)
+               re-created the viewer while the panels and holds were still the OLD ones, and it kept them for good, so the
+               boulder was invisible. _viewEpoch moves together with the new data (BoulderDetail.Panels.cs), and only when
+               another state of the wall is shown: a fresh viewer opens on the start panel, unzoomed.
+               The same state read again keeps the viewer, and with it the panel and the zoom somebody is looking at;
+               OverlayVersion then has it take the new panels and holds in place. BoulderId stays in the key because this
+               page is retained across a navigation between two boulders on the same route template. *@
             <MultiPanelViewer @key="(BoulderId, _viewEpoch)"
                               WallId="WallId" ShareToken="@ShareToken" Panels="_livePanels"
+                              OverlayVersion="_panelsVersion"
                               StartCol="_startPanelCol" StartRow="_startPanelRow"
                               ArrowMode="MultiPanelViewer.ArrowDisplayMode.HoldsOnly"
                               HoldsByPanel="_holdsByPanel"
@@ -340,11 +342,9 @@ else
                     @* The SAME layers again inside the takeover. Deliberately a second render of one
                        fragment rather than moving the live nodes: the inline viewport keeps its
                        @ref and its own zoom engine, so closing the overlay leaves it exactly as it
-                       was. The world layer is not a `.photo-editor`, so the magnifier lens — which
-                       reads the image rect directly and cannot survive a rotated stage — never arms
-                       in there. *@
+                       was. *@
                     <StageOverlay OnClose="() => _stageOpen = false" Label="Boulder in full screen"
-                                  ContentKey="@PhotoUrl" Chrome="FocusChrome">
+                                  ContentKey="@PhotoUrl" LensOverlay="true" Chrome="FocusChrome">
                         @PhotoLayers
                     </StageOverlay>
                 }
@@ -411,11 +411,11 @@ else
             }
         }
 
-        <BoulderRulesSummary Boulder="_boulder" />
+        <BoulderRulesSummary Boulder="_boulder" Marks="DisputeMarks" />
 
         @if (!_isAnonymous && !_boulder.IsDraft)
         {
-            <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" />
+            <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" First="_firstVotes" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" OnRead="read => _readVotes = read" />
         }
 
         @if (!ReadOnlyViewer)
@@ -426,12 +426,12 @@ else
                     <summary>Log at a specific time</summary>
                     <div class="backdate-body">
                         <label class="backdate-label" for="bw-backdate">When did you climb it?</label>
-                        <input id="bw-backdate" type="datetime-local" class="backdate-input" @bind="_backdateTime" />
+                        <input id="bw-backdate" type="datetime-local" class="backdate-input" disabled="@(!RendererInfo.IsInteractive)" @bind="_backdateTime" />
                         <LapPicker @key="_boulder.Id" @ref="_backdateLaps" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" OnServer="true" />
-                        <div class="attempt-buttons">
-                            <button type="button" class="attempt-btn try" @onclick="() => LogBackdated(AttemptType.Attempt)">Attempt</button>
-                            <button type="button" class="attempt-btn send" @onclick="() => LogBackdated(AttemptType.Send)">Send</button>
-                            <button type="button" class="attempt-btn flash" @onclick="() => LogBackdated(AttemptType.Flash)">Flash</button>
+                        <div class="attempt-buttons" role="group" aria-label="@(RendererInfo.IsInteractive ? "Log at this time" : "Connecting…")">
+                            <button type="button" class="attempt-btn try" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Attempt)">Attempt</button>
+                            <button type="button" class="attempt-btn send" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Send)">Send</button>
+                            <button type="button" class="attempt-btn flash" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Flash)">Flash</button>
                         </div>
                     </div>
                 </details>
@@ -466,10 +466,12 @@ else
                     {
                         @* Server-only: there is no "remove rating" action in the offline
                            queue, so this needs a live circuit. Re-rating works offline. *@
-                        <button type="button" class="rating-clear" @onclick="ClearRating" title="Clear your rating" aria-label="Clear your rating">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                                 stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                        </button>
+                        <UntilLive>
+                            <button type="button" class="rating-clear" @onclick="ClearRating" title="Clear your rating" aria-label="Clear your rating">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                     stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                            </button>
+                        </UntilLive>
                     }
                 </div>
             </div>
@@ -487,7 +489,7 @@ else
         @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Comments" WallId="WallId" /> }
         else
         {
-        <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
+        <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken" First="_firstComments"
                          CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous" ReadOnly="_isGuest" CanModerate="CanModerate" />
         }
         </div>
@@ -497,18 +499,20 @@ else
         {
         <BoulderBetaVideos @ref="_betaVideos" BoulderId="BoulderId" WallId="WallId" CurrentUserId="_currentUserId"
                            IsAnonymous="_isAnonymous" ShareToken="@ShareToken" ReadOnly="_isGuest"
-                           CanModerate="CanModerate" Uploaded="OnBetaVideoUploaded" />
+                           CanModerate="CanModerate" First="_firstVideos" Uploaded="OnBetaVideoUploaded" />
         }
         @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Videos" WallId="WallId" /> }
 
-        <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
+        <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" First="_firstVariants" />
         @if (!IsPublicGuest)
         {
         <BoulderVariantActions Boulder="_boulder" CanEdit="CanManageBoulder" IsAnonymous="ReadOnlyViewer" />
         }
 
-        <BoulderStylesPanel Boulder="_boulder" CanEdit="CanManageBoulder" />
-        <BoulderHoldTypePanel Boulder="_boulder" CanEdit="CanManageBoulder" />
+        <UntilLive>
+            <BoulderStylesPanel Boulder="_boulder" CanEdit="CanManageBoulder" />
+            <BoulderHoldTypePanel Boulder="_boulder" CanEdit="CanManageBoulder" />
+        </UntilLive>
         <BoulderHoldProductsPanel ProductIds="_renderHolds.Select(bh => bh.Hold.HoldProductId).ToList()" />
         </div>
 
@@ -537,8 +541,7 @@ else
     /// <summary>
     /// The photo and its hold overlay, as one fragment, so the inline viewport and the full-screen
     /// takeover draw exactly the same thing without the markup existing twice. Deliberately just the
-    /// two layers: the wrapper differs between the two (only the inline one is a `.photo-editor`
-    /// carrying data-lens-overlay, which is what arms the magnifier).
+    /// two layers: the wrapper differs between the two.
     /// </summary>
     private RenderFragment PhotoLayers => @<text>
         <img src="@ResponsiveImage.Initial(PhotoUrl)" data-bw-res alt="Wall" class="wall-photo boulder-photo" />
@@ -659,8 +662,8 @@ else
     // also light its twin(s) on the other panel(s), so the highlighted set is EXPANDED over the
     // boulder's own holds. _highlightedHoldTypes carries the boulder Type/Usage (colour) for every
     // highlighted id — the boulder's own holds and their linked twins alike.
-    // Bumped once per completed LoadPanelData — see the @key on MultiPanelViewer. It is the only
-    // thing that key may depend on: it changes when the panel data on screen has ALREADY changed,
+    // Bumped when LoadPanelData has put ANOTHER state of the wall in place — see the @key on MultiPanelViewer. It is
+    // the only thing that key may depend on: it changes when the panel data on screen has ALREADY changed,
     // whereas intent state (_showHistoric) changes one render too early.
     private int _viewEpoch;
 
@@ -709,7 +712,7 @@ else
             _selfRef = DotNetObjectReference.Create(this);
             try
             {
-                await JS.InvokeVoidAsync("blocwerkOfflineActions.registerRefresh", _selfRef);
+                await JS.InvokeVoidAsync("blocwerkOfflineActions.registerRefresh", _selfRef, System.Diagnostics.Stopwatch.GetElapsedTime(_startedAt).TotalMilliseconds);
             }
             catch (Exception)
             {
@@ -757,6 +760,7 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        _ = Turn.LeaveAsync();
         Cache.Changed -= OnCacheChanged;
         _statsFeed?.Dispose();
         if (_selfRef != null)
@@ -988,8 +992,9 @@ else
                 .Select(bh => new HoldPlacement(bh.Hold.WallPanelId, bh.Hold.Generation));
             return BoulderGenerationView.RendersOnPanels(live, placements);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            LogFailedRead(ex, "panels");
             // Unknown, and deliberately not "yes": staying put keeps whatever is on screen on screen.
             return null;
         }
@@ -1007,8 +1012,9 @@ else
         {
             return GuestPage?.OnPanel(panelId) ?? await WallPanelService.GetPanelHoldsAsync(WallId, panelId, includeStaged: false);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            LogFailedRead(ex, "panel holds");
             return [];
         }
     }
@@ -1162,19 +1168,22 @@ else
     // enhanced navigation, actually reloads instead of showing the first boulder. See WallDetail.
     protected override void OnInitialized()
     {
-        Cache.Changed += OnCacheChanged;
+        if (_firstLoad is null)
+        {
+            Cache.Changed += OnCacheChanged;
+        }
     }
 
     // Reloads whenever the route names a different boulder (or wall, or share token). On a retained
     // component the parameters change without OnInitialized re-running, so without this the page would
     // keep showing the boulder it first loaded — the "wrong boulder after sort/click" bug.
-    protected override async Task OnParametersSetAsync()
-    {
-        if (_loadedWallId == WallId && _loadedBoulderId == BoulderId && _loadedShareToken == ShareToken)
-        {
-            return;
-        }
+    protected override Task OnParametersSetAsync() =>
+        _loadedWallId == WallId && _loadedBoulderId == BoulderId && _loadedShareToken == ShareToken
+            ? _firstLoad ?? Task.CompletedTask
+            : LoadNextRouteAsync();
 
+    private async Task LoadRouteAsync()
+    {
         _loadedWallId = WallId;
         _loadedBoulderId = BoulderId;
         _loadedShareToken = ShareToken;
@@ -1197,6 +1206,7 @@ else
         (_livePhotoSha, _historicPhotoSha) = (null, null);
         _boulderHoldIds = [];
         _renderHolds = [];
+        ForgetPanels();
         _isFavorite = false;
         _isProject = false;
         _rating = new(null, 0, null);
@@ -1210,9 +1220,13 @@ else
         }
 
         OpenStatsFeed();
-        StateHasChanged();
+        if (!_holdsFirstDrawing)
+        {
+            StateHasChanged();
+        }
 
         await LoadForCurrentRouteAsync();
+        await ReadFirstCardsAsync();
         ReleaseStats();
     }
 
@@ -1288,6 +1302,10 @@ else
         if (_boulder != null)
         {
             await LoadBoulderContextAsync();
+        }
+        else
+        {
+            await LeadToSectionAsync();
         }
     }
 
@@ -1381,10 +1399,14 @@ else
                     await LoadPanelData();
                 }
 
-                StateHasChanged();
+                if (!_holdsFirstDrawing)
+                {
+                    StateHasChanged();
+                }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogFailedRead(ex, "changed state");
                 // A transient reload failure should leave the current view in place, not crash it.
             }
         });
@@ -1417,126 +1439,6 @@ else
         // Frame the photo view to the wall region (border if present, else the wall holds' bbox)
         // so the boulder isn't drowned in floor/ceiling. Null when there's nothing usable to frame.
         _frame = WallFraming.TryComputeFrame(_boulder?.Wall.BorderPoints, _wallHolds);
-    }
-
-    /// <summary>
-    /// Builds the data the multi-image viewer needs: the wall's live panels, the boulder's holds
-    /// grouped per panel (so they render regardless of who can enumerate panel holds), the panels
-    /// that carry a boulder hold (the only ones an arrow points to), and the start panel — the one
-    /// holding the most of the boulder's holds. A failed panel read leaves everything empty, so
-    /// <see cref="UsingMultiPanel"/> is false and the single-image fallback arm renders instead.
-    /// </summary>
-    private async Task LoadPanelData()
-    {
-        // Every exit of the core — the null-boulder return, the failed-read fallback, the historic
-        // re-entry and the normal path — lands here, so the epoch can never be skipped by an early
-        // return that left new (or newly cleared) data behind. The re-entry path bumps twice; only
-        // the final value is ever rendered, and it has moved, which is all the key asks.
-        await LoadPanelDataCore();
-        _viewEpoch++;
-    }
-
-    private async Task LoadPanelDataCore()
-    {
-        _livePanels = [];
-
-        // Null, not an empty dictionary — see the invariant on the field.
-        _holdsByPanel = null;
-        _highlightedPanelIds = [];
-        _highlightedHoldIds = [];
-        _highlightedHoldTypes = new();
-        _compare = null;
-
-        if (_boulder is null)
-        {
-            return;
-        }
-
-        try
-        {
-            // In the historic ("Then") view the boulder must be drawn on the panels of ITS OWN
-            // generation — the photos its holds were placed on — not today's re-photographed ones.
-            // Its holds carry the superseded panel rows' ids, so those rows are also what makes
-            // RenderPanelId resolve them instead of dropping them onto the centre panel.
-            var panels = GuestPage is not null ? GuestPage.Panels : _showHistoric && _historicGeneration is { } gen
-                ? await WallPanelService.GetPanelsAsync(WallId, gen)
-                : await WallPanelService.GetPanelsAsync(WallId);
-            _livePanels = panels.Where(p => p.IsLive).ToList();
-        }
-        catch (Exception)
-        {
-            _livePanels = [];
-            return;
-        }
-
-        var livePanelIds = _livePanels.Select(p => p.Id).ToHashSet();
-
-        // Explicitly tie-broken (newest generation, then smallest id): a panel list can carry more
-        // than one row at (0,0), and FirstOrDefault picked between them in provider order — so the
-        // photo a hold with no panel id was drawn on could change between two identical loads.
-        var centrePanelId = BoulderGenerationView.CentrePanel(_livePanels)?.Id;
-        // _renderHolds, not the boulder's raw holds: in "Then" these are the boulder's holds
-        // translated onto the historic generation, so their panel ids are that generation's and
-        // RenderPanelId resolves them against the historic _livePanels instead of dropping them all.
-        var onPanels = _renderHolds
-            .Where(bh => RenderPanelId(bh.Hold, livePanelIds, centrePanelId) is not null)
-            .ToList();
-
-        if (onPanels.Count == 0 && _showHistoric && await RendersOnCurrentPanelsAsync() == true)
-        {
-            // Nothing of the boulder lands on the historic panels after all (holds without a panel id
-            // and no centre panel, say), and today's wall has been CONFIRMED able to draw it — only
-            // then is switching an improvement. For a frozen boulder it is not: "Now" resolves none of
-            // its holds either, so the old blind switch just moved the blank page to the other view.
-            // When we do switch, _renderHolds moves with _showHistoric (ResolveRenderHoldsAsync), so
-            // the two never disagree. Re-entered once only — _showHistoric is false on the way back in.
-            _showHistoric = false;
-            await ResolveRenderHoldsAsync();
-
-            // LoadWallHolds too, not just the holds and the panels: _wallHolds, _frame and
-            // _colorRuleHolds are ALL read off the generation on screen, and flipping without it left
-            // the page framed to the other generation with a "feet of one colour" set built from it.
-            await LoadWallHolds();
-            await LoadPanelData();
-            return;
-        }
-
-        // Falling through with onPanels empty is now possible (nothing renders either way). That is
-        // fine and no longer a blank page: _holdsByPanel stays null, so the viewer asks
-        // LoadPanelHoldsAsync for the panel's own holds instead of drawing an empty overlay.
-
-        // Start from the boulder's own holds on their home panels — the pre-expansion baseline that
-        // renders exactly as before. Twins linked across overlaps are added on top below.
-        var holdsByPanel = GroupByPanel(onPanels, livePanelIds, centrePanelId);
-        foreach (var bh in onPanels)
-        {
-            _highlightedHoldTypes[bh.HoldId] = (bh.Type, bh.Usage);
-        }
-
-        await ExpandLinkedTwinsAsync(onPanels, holdsByPanel, _livePanels, _highlightedHoldTypes);
-        _highlightedHoldIds = [.. _highlightedHoldTypes.Keys];
-
-        // Every entry in holdsByPanel is a highlighted hold (the boulder's own or a linked twin), so
-        // the panels that carry one — the arrow targets — are exactly its keys, and the start panel
-        // is the one holding the most highlighted holds (twins counted).
-        // Null when nothing was grouped — see the invariant on the field. ExpandLinkedTwinsAsync can
-        // only ADD, so this is the last word on the dictionary and the only place it becomes non-null.
-        _holdsByPanel = holdsByPanel.Count == 0
-            ? null
-            : holdsByPanel.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<PanelHold>)kv.Value);
-        _highlightedPanelIds = holdsByPanel.Keys.ToHashSet();
-
-        var startPanelId = holdsByPanel
-            .OrderByDescending(kv => kv.Value.Count)
-            .Select(kv => (Guid?)kv.Key)
-            .FirstOrDefault();
-        if (startPanelId is { } spid && _livePanels.FirstOrDefault(p => p.Id == spid) is { } start)
-        {
-            _startPanelCol = start.Col;
-            _startPanelRow = start.Row;
-        }
-
-        _compare = IsPublicGuest ? null : await LoadCompareAsync();
     }
 
     /// <summary>
@@ -1576,8 +1478,9 @@ else
         {
             links = GuestPage?.Links ?? [.. await WallPanelService.GetHoldLinksAsync(WallId)];
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            LogFailedRead(ex, "linked holds");
             return;
         }
 
@@ -1639,8 +1542,9 @@ else
             {
                 panelHolds = GuestPage?.OnPanel(panel.Id) ?? await WallPanelService.GetPanelHoldsAsync(WallId, panel.Id, false);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                LogFailedRead(ex, "panel holds");
                 continue;
             }
 
@@ -1749,17 +1653,25 @@ else
     /// </summary>
     private async Task LoadBoulder()
     {
-        if (!string.IsNullOrEmpty(ShareToken))
+        var id = BoulderId;
+        var read = ++_boulderReads;
+        var boulder = !string.IsNullOrEmpty(ShareToken)
+            ? await BoulderService.GetBoulderByShareTokenAsync(id, ShareToken)
+            : await Cache.GetBoulderAsync(id);
+
+        // The page may show another boulder by now, or a later read of this one has answered first. One that has only begun
+        // does not count: it may still fail.
+        if (id != BoulderId || read < _boulderLanded)
         {
-            _boulder = await BoulderService.GetBoulderByShareTokenAsync(BoulderId, ShareToken);
+            return;
         }
-        else
+
+        _boulderLanded = read;
+        _boulder = boulder;
+        if (string.IsNullOrEmpty(ShareToken) && !_isAnonymous)
         {
-            _boulder = await Cache.GetBoulderAsync(BoulderId);
-            if (!_isAnonymous)
-            {
-                _summary = await AttemptService.GetBoulderSummaryForUserAsync(BoulderId);
-            }
+            var summary = await AttemptService.GetBoulderSummaryForUserAsync(id);
+            _summary = id == BoulderId ? summary : _summary;
         }
 
         // On a share link too: a member who logs there is asked there.

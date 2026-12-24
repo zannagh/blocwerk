@@ -2,7 +2,7 @@
 // the cookie) keeps its `u-` partition LOCKED behind "Sign in to keep your offline data" instead of wiping it; the
 // worker never serves it while locked; the same user signing in again gets it back intact and served from the cache;
 // another user signing in wipes it at once.
-import { test, expect, signIn, installWorker, partitionOf, hasPageModules, settled, ledger, assetKeys, assetPath } from '../harness/fixtures.mjs';
+import { test, expect, signIn, installWorker, partitionOf, hasPageModules, settled, ledger, assetKeys, assetCacheNames, assetPath } from '../harness/fixtures.mjs';
 
 // Consent answered up front, as a returning user's is: the consent banner (which the lock banner yields to) never shows,
 // so no test races its late, interactive render.
@@ -29,6 +29,14 @@ async function expire(page, context) {
     await page.evaluate(() => window.bwAssetCache.ready);
 }
 
+// What the disk holds. A browser that lost its storage (WebKit does) leaves the page on an empty stand-in, which says
+// nothing about the disk: then the test says so, instead of missing the walls.
+async function onDisk(page, label, when) {
+    const state = await ledger(page, label);
+    expect(state.kind, `${when}: the browser's storage failed, this page reads the empty stand-in`).not.toBe('memory');
+    return state;
+}
+
 // One cached panel image of the partition, as { sha, width } and its asset URL on the wall.
 async function cachedPanel(page, label, wallId) {
     const key = ((await assetKeys(page))[`bw-a1-${label}-img`] || []).find(k => k.includes('/'));
@@ -47,14 +55,14 @@ async function reachedServer(page, server, path) {
 test('an expired session locks the data: kept, never served, the banner shown; the same user gets it back', async ({ page, context, world, server, baseURL }) => {
     const alpha = world.walls.alpha;
     const alice = await signedInAndSettled(page, world.users.alice, alpha.id, baseURL);
-    const before = await ledger(page, alice);
+    const before = await onDisk(page, alice, 'signed in');
     expect(before.walls.length).toBeGreaterThan(0);
     const panel = await cachedPanel(page, alice, alpha.id);
     expect(await reachedServer(page, server, panel), 'signed in, the cache answers').toBe(false);
 
     await expire(page, context);
 
-    const locked = await ledger(page, alice);
+    const locked = await onDisk(page, alice, 'expired');
     expect(locked.meta.activePartition).toBe('anon');
     expect(locked.meta.locked).toEqual(expect.objectContaining({ label: alice }));
     expect(locked.walls.length).toBe(before.walls.length);
@@ -67,11 +75,11 @@ test('an expired session locks the data: kept, never served, the banner shown; t
     // Anonymous browsing keeps it: another anonymous page (rule 6, the every-start sweep).
     await page.goto('/oauth-select');
     await page.evaluate(() => window.bwAssetCache.ready);
-    expect((await ledger(page, alice)).walls.length).toBe(before.walls.length);
+    expect((await onDisk(page, alice, 'anonymous')).walls.length).toBe(before.walls.length);
 
     await signIn(page, world.users.alice, `/walls/${alpha.id}`);
     await settled(page);
-    const back = await ledger(page, alice);
+    const back = await onDisk(page, alice, 'signed in again');
     expect(back.meta.activePartition).toBe(alice);
     expect(back.meta.locked ?? null).toBeNull();
     expect(back.walls.length).toBe(before.walls.length);
@@ -91,7 +99,7 @@ test('another user signing in on a locked device wipes the locked data at once',
     expect(after.walls).toEqual([]);
     expect(after.assets).toEqual([]);
     expect(after.meta.locked ?? null).toBeNull();
-    expect(Object.keys(await assetKeys(page)).filter(n => n.startsWith(`bw-a1-${alice}-`))).toEqual([]);
+    expect(await assetCacheNames(page, alice)).toEqual([]);
     await expect(page.locator('#bw-offline-lock')).toBeHidden();
 });
 
@@ -108,5 +116,5 @@ test('"Clear offline data" on the lock banner wipes the locked data', async ({ p
         return { walls: state.walls.length, locked: state.meta.locked ?? null };
     }).toEqual({ walls: 0, locked: null });
     await expect(banner).toBeHidden();
-    expect(Object.keys(await assetKeys(page)).filter(n => n.startsWith(`bw-a1-${alice}-`))).toEqual([]);
+    expect(await assetCacheNames(page, alice)).toEqual([]);
 });

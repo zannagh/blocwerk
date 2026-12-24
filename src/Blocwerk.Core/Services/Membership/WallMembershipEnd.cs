@@ -41,7 +41,7 @@ namespace Blocwerk.Core.Services.Membership;
 /// </remarks>
 internal static class WallMembershipEnd
 {
-    public static async Task<IReadOnlyList<MembershipVideoFile>> ApplyAsync(
+    public static async Task<IReadOnlyList<BetaVideoFiles>> ApplyAsync(
         BlocwerkDbContext db,
         Wall wall,
         WallMember membership,
@@ -72,7 +72,8 @@ internal static class WallMembershipEnd
 
         await HandWallKeysToOwnerAsync(db, wall, userId, ct);
         wall.JoinToken = WallTokens.Create();
-        return deleteBetaVideos ? await DeleteBetaVideosAsync(db, wall.Id, userId, ct) : [];
+        var clips = db.BetaVideos.IgnoreQueryFilters().Where(v => v.UploadedByUserId == userId && v.Boulder.WallId == wall.Id);
+        return deleteBetaVideos ? await BetaVideoDeletion.DeleteRowsAsync(db, clips, announce: true, NullLogger.Instance, ct) : [];
     }
 
     // As account deletion does: a wall key authorises the wall, not the person, so it stays and changes hands; its name is
@@ -87,18 +88,5 @@ internal static class WallMembershipEnd
             key.UserId = wall.OwnerId;
             key.Name = $"{key.Scope} key {key.Prefix}";
         }
-    }
-
-    // In bulk, as the clip's own delete does, so no clip is loaded into memory; the files go after the commit.
-    private static async Task<IReadOnlyList<MembershipVideoFile>> DeleteBetaVideosAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct)
-    {
-        var clips = db.BetaVideos.IgnoreQueryFilters().Where(v => v.UploadedByUserId == userId && v.Boulder.WallId == wallId);
-        var files = await clips.Select(v => new MembershipVideoFile(v.Id, v.StoragePath)).ToListAsync(ct);
-        if (files.Count > 0)
-        {
-            await FeedVideoBulk.DeleteAsync(db, clips, NullLogger.Instance, ct);
-        }
-
-        return files;
     }
 }

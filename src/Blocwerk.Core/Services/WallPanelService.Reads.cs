@@ -1,6 +1,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.Services.PanelCrop;
 using Microsoft.EntityFrameworkCore;
@@ -107,7 +108,7 @@ public partial class WallPanelService
         var panels = await db.WallPanels
             .AsNoTracking()
             .Where(p => p.WallId == wallId && p.Photo != null && p.Generation <= generation)
-            .Select(p => new { p.Id, p.Col, p.Row, p.Generation, p.PhotoRevision, p.PhotoSha256 })
+            .Select(p => new { p.Id, p.Col, p.Row, p.Generation, p.PhotoRevision, p.PhotoSha256, p.PhotoRemovedAt })
             .ToListAsync(ct);
 
         return panels
@@ -118,7 +119,8 @@ public partial class WallPanelService
             .Select(g => g.OrderByDescending(p => p.Generation).ThenBy(p => p.Id).First())
             .OrderBy(p => p.Row).ThenBy(p => p.Col)
             .Select(p => new WallPanelInfo(
-                p.Id, p.Col, p.Row, true, false, p.Generation, p.Generation < currentGeneration, p.PhotoRevision, ContentHash.ToHex(p.PhotoSha256)))
+                p.Id, p.Col, p.Row, true, false, p.Generation, p.Generation < currentGeneration, p.PhotoRevision, ContentHash.ToHex(p.PhotoSha256))
+            { PhotoRemoved = p.PhotoRemovedAt is not null })
             .ToList();
     }
 
@@ -249,7 +251,7 @@ public partial class WallPanelService
     }
 
     /// <inheritdoc/>
-    public async Task<HashSet<Guid>> GetCarriedHoldIdsAsync(Guid wallId, IReadOnlyCollection<Guid> holdIds)
+    public async Task<Dictionary<Guid, CarriedMove?>> GetCarriedHoldsAsync(Guid wallId, IReadOnlyCollection<Guid> holdIds)
     {
         if (holdIds.Count == 0)
         {
@@ -266,12 +268,19 @@ public partial class WallPanelService
         // caller cannot see yields no link rows and therefore an empty set.
         var ids = holdIds as ICollection<Guid> ?? [.. holdIds];
 
-        return await db.HoldGenerationLinks
+        var links = await db.HoldGenerationLinks
             .AsNoTracking()
             .Where(l => l.WallId == wallId && l.NewHoldId != null && ids.Contains(l.NewHoldId.Value))
-            .Select(l => l.NewHoldId!.Value)
-            .Distinct()
-            .ToHashSetAsync();
+            .Select(l => new { Id = l.NewHoldId!.Value, l.MoveDistanceMm, l.MoveRotationDeg, l.MoveOutcome })
+            .ToListAsync();
+
+        // Two holds that became one leave two links: the farthest real move is the one to tell.
+        return links.GroupBy(l => l.Id).ToDictionary(
+            g => g.Key,
+            g => g.Where(l => l.MoveDistanceMm is not null && l.MoveOutcome is not null)
+                .Select(l => new CarriedMove(l.MoveDistanceMm!.Value, l.MoveRotationDeg, l.MoveOutcome!.Value))
+                .OrderByDescending(m => m.IsMove).ThenByDescending(m => m.DistanceMm)
+                .FirstOrDefault());
     }
 
     /// <inheritdoc/>

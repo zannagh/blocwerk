@@ -22,14 +22,15 @@
         @if (state is null)
         {
             <text>This server has no runner of its own right now. If its operator adds one, it trains this wall's 3D
-            jobs (photo-real views and scans) whenever none of this wall's own or approved runners can, unless you
-            turn that off here.</text>
+            jobs (photo-real views and scans) and can find holds and their shapes in this wall's photos, when the
+            other runners are busy or cannot, unless you turn that off here.</text>
         }
         else
         {
-            <text>This server's own runner trains this wall's 3D jobs (photo-real views and scans) whenever none of
-            this wall's own or approved runners can take them. This wall's capture photos and scans then go to that
-            machine, which the server's operator runs.</text>
+            <text>This server's own runner trains this wall's 3D jobs (photo-real views and scans) and can find holds
+            and their shapes in this wall's photos, when the other runners are busy or cannot. This wall's
+            photos and scans then go to that machine, which the server's operator runs. When it first works on this
+            wall's photos, the wall's admins get one notice.</text>
         }
     </p>
 
@@ -103,8 +104,8 @@
             await WallService.UpdateSettingsAsync(wallId, new WallSettingsUpdate(DeploymentRunnerOptOut: optOut));
             optedOut = optOut;
             message = optOut
-                ? "Saved: this server's own runner no longer takes this wall's 3D jobs. A job it is running now goes back to the queue."
-                : "Saved: this server's own runner may take this wall's 3D jobs when no other runner can.";
+                ? "Saved: this server's own runner no longer takes this wall's 3D jobs and no longer gets its photos to find holds. A job it is running now goes back to the queue."
+                : "Saved: this server's own runner may take this wall's 3D jobs and find holds in its photos when the other runners are busy or cannot.";
         }
         catch (Exception ex)
         {

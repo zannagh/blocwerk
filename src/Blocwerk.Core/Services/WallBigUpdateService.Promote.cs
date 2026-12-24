@@ -24,7 +24,7 @@ public partial class WallBigUpdateService
 {
     /// <inheritdoc/>
     public async Task PromoteAsync(
-        Guid wallId, BigUpdateConfirmation confirmation, Guid? expectedSessionId = null)
+        Guid wallId, BigUpdateConfirmation confirmation, Guid? expectedSessionId = null, bool onlyFirstSetup = false)
     {
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId);
         var user = await currentUserService.GetCurrentUserAsync();
@@ -39,6 +39,10 @@ public partial class WallBigUpdateService
         // only safe answer is to refuse rather than to apply them to somebody else's capture.
         await WallUpdateSessions.EnsureCurrentAsync(db, wallId, expectedSessionId);
         await EnsureShapeStepSettledAsync(db, wallId);
+        if (onlyFirstSetup && !await Refresh.WallFirstSetup.IsFirstSetupAsync(db, wallId))
+        {
+            throw new WallNoLongerEmptyException();
+        }
 
         // Accepted "this hold moved" suggestions become Changed carry verdicts (decision D-A). Read from
         // the session just verified as the caller's, so every accept is honoured once, by the one path
@@ -61,7 +65,7 @@ public partial class WallBigUpdateService
         using var feedScope = FeedScope.Begin(wallId, ChangeJournal.WallUpdateBatchLabel);
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-            ?? throw new InvalidOperationException("Wall not found");
+            ?? throw new UserFacingException("Wall not found");
 
         var undoRecord = await WallUpdateRecorder.BeginAsync(db, wall, user.Id);
         var oldGen = wall.CurrentGeneration;
@@ -71,7 +75,7 @@ public partial class WallBigUpdateService
         var centerPanel = await db.WallPanels.FirstOrDefaultAsync(p =>
             p.WallId == wallId && p.Col == 0 && p.Row == 0
             && p.Generation == stagedGen && p.StagedPhoto != null)
-            ?? throw new InvalidOperationException("No in-flight big update to promote.");
+            ?? throw new UserFacingException("No in-flight big update to promote.");
 
         // Subset promote: only the re-photographed panels advance. Scope the carryover to old holds that
         // live on an updated panel — the holds on panels not re-shot are left entirely alone (they stay
@@ -183,6 +187,12 @@ public partial class WallBigUpdateService
 
         // What nobody answered stays with the wall for the look-over, read before the session closes.
         await RecordLookOverAsync(db, wall, newGen, lookOver);
+        if (onlyFirstSetup)
+        {
+            // Nobody saw these holds before they went live: the wall says so until somebody has looked over them.
+            wall.LookOverPendingSince ??= DateTimeOffset.UtcNow;
+            wall.LookOverGeneration = newGen;
+        }
 
         // The session becomes history in the SAME transaction as the promote: a committed update must
         // never leave an open session behind, or the wall would look permanently "in progress" and the
@@ -350,7 +360,7 @@ public partial class WallBigUpdateService
         await WallUpdateSessions.EnsureCurrentAsync(db, wallId, expectedSessionId);
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-            ?? throw new InvalidOperationException("Wall not found");
+            ?? throw new UserFacingException("Wall not found");
 
         // Record the staged-row DELETEs into (and then seal) the same open wall-update batch the run
         // opened, so a discarded staging is a closed, net-zero unit — its staging INSERTs and these

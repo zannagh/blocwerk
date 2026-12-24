@@ -5,12 +5,19 @@
 {
     <p class="vote-said">
         <span>@(mine.Label == Block.SetLabel ? $"Your vote: {mine.Label}, felt right" : $"Your vote: {mine.Label}")@Laps</span>
-        <button type="button" class="vote-link" @onclick="StartChange">Change</button>
+        @if (OnlyTakesBack)
+        {
+            <button type="button" class="vote-link" disabled="@Busy" @onclick="TakeBackAsync">Take my vote back</button>
+        }
+        else
+        {
+            <button type="button" class="vote-link" disabled="@Busy" @onclick="StartChange">Change</button>
+        }
     </p>
 }
 else
 {
-    <div class="vote-ask">
+    <div class="vote-ask" role="group" aria-label="@(RendererInfo.IsInteractive ? "Vote on the grade" : "Connecting…")">
         <div class="vote-head">
             <span class="vote-title">@(Block.SetLabel is null ? "Which grade?" : "Felt like…")@Laps</span>
             @if (Block.SetGrade is { } set)
@@ -59,6 +66,9 @@ else
 
     /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
     [Parameter] public bool InBetween { get; set; }
+
+    /// <summary>Whether the reader can't vote any more, and only take back what they said.</summary>
+    [Parameter] public bool OnlyTakesBack { get; set; }
 
     /// <summary>Whether something is being saved.</summary>
     [Parameter] public bool Busy { get; set; }

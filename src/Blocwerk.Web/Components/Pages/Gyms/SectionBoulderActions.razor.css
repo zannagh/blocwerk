@@ -1,0 +1,6 @@
+.boulder-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.boulder-actions ::deep > .btn-secondary, .boulder-actions ::deep > .until-live > .btn-secondary { width: auto; margin: 0; padding: 10px 16px; font-size: 0.9rem; text-decoration: none; }
+.boulder-actions ::deep > .until-live > .confirm-action { flex: 1 1 100%; }
+.actions-said { margin: 0 0 12px; color: var(--text-secondary); }
+/* Yes and Cancel beside each other, equally wide. */
+.boulder-actions ::deep .confirm-action-buttons > button { flex: 1 1 0; width: auto; margin: 0; padding: 11px 14px; font-size: 0.95rem; }

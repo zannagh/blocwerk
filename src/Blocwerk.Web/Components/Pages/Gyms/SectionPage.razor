@@ -1,0 +1,83 @@
+@page "/gyms/{GymId:guid}/sections/{SectionId:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Web.Components.Pages.Walls
+
+<PageTitle>@(section?.Name ?? "Section") - Blocwerk</PageTitle>
+
+<div class="gym-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (section is null)
+    {
+        @* One that does not exist, one of another gym and one of a hidden gym answer alike. *@
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <h1 class="page-title">Section</h1>
+        <p class="empty-msg">Section not found.</p>
+    }
+    else
+    {
+        @if (Archive)
+        {
+            <a href="@Href(GymId, SectionId)" class="back-link">&larr; @section.Name</a>
+            <h1 class="page-title">Archive of @section.Name</h1>
+        }
+        else
+        {
+            <a href="/gyms/@GymId" class="back-link">&larr; @gymName</a>
+            <h1 class="page-title">@section.Name</h1>
+        }
+        @if (section.Boulders.Count > 0)
+        {
+            <p class="section-summary">@Count(section.Boulders.Count)</p>
+        }
+        @if (section.IsArchived)
+        {
+            <p class="section-note" role="status">This section is closed.@(section.Boulders.Count > 0 ? " Its boulders stay here to look at." : null)</p>
+        }
+
+        @if (section.MayAdd && !Archive)
+        {
+            <a href="@SectionBoulderAdd.Href(GymId, SectionId)" class="btn-primary section-add-boulders">Add boulders</a>
+        }
+
+        @if (section.Boulders.Count > 1)
+        {
+            <SectionFilter @key="section" Boulders="section.Boulders" PreferFont="preferFont" OnChanged="Show" />
+        }
+
+        @if (section.Boulders.Count == 0)
+        {
+            <p class="empty-msg">@(Archive ? "Nothing in the archive yet." : "No boulders here right now.")</p>
+        }
+        else if (shown.Count == 0)
+        {
+            <p class="empty-msg" role="status">No boulder matches.</p>
+        }
+        @foreach (var set in shown.GroupBy(b => b.SetOn))
+        {
+            <h2 class="section-set">@(set.Key is { } day ? $"Set {Day(day)}" : "No date")</h2>
+            <div class="section-boulders">
+                @foreach (var boulder in set)
+                {
+                    <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="preferFont" Marks="marks" Mine="@(section.Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
+                }
+            </div>
+        }
+
+        @if (!Archive)
+        {
+            @if (section.HasArchive)
+            {
+                <a href="@(Href(GymId, SectionId))?archive=true" class="section-archive">Boulders that stood here before</a>
+            }
+
+            @if (section.MayManage)
+            {
+                <SectionManage Section="section" OnChanged="ReadAsync" />
+            }
+        }
+    }
+</div>

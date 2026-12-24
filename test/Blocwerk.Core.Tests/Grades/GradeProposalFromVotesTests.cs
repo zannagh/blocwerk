@@ -58,7 +58,7 @@ public sealed class GradeProposalFromVotesTests
         await s.VoteAsync(h.Owner, "7A");
         var own = await ProposalAsync(h, h.Owner, s.BoulderId);
         Assert.False(await h.BoulderService.CanDecideGradeAsync(s.BoulderId));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.AcceptGradeProposalAsync(own!.Id));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.AcceptGradeProposalAsync(own!.Id));
 
         await h.BoulderService.RejectGradeProposalAsync(own!.Id);
         Assert.Null(await h.BoulderService.GetActiveProposalAsync(s.BoulderId));
@@ -69,7 +69,7 @@ public sealed class GradeProposalFromVotesTests
         await s.VoteAsync(anna, "6A+");
         await s.VoteAsync(ben, "7A");
         var annas = await ProposalAsync(h, ben, s.BoulderId);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.RejectGradeProposalAsync(annas!.Id));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.RejectGradeProposalAsync(annas!.Id));
         Assert.Equal("7A", (await s.BlockAsync(ben)).Mine?.Grade);
     }
 
@@ -87,7 +87,7 @@ public sealed class GradeProposalFromVotesTests
         await s.VoteAsync(h.Owner, "7A");
         await s.VoteAsync(await s.ClimberAsync("anna"), "6B");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => s.As(h.Owner).DecideAsync(s.BoulderId, new GradeDecision("7A")));
+        await Assert.ThrowsAsync<UserFacingException>(() => s.As(h.Owner).DecideAsync(s.BoulderId, new GradeDecision("7A")));
         await s.As(h.Owner).DecideAsync(s.BoulderId, new GradeDecision("6B"));
         Assert.Equal("6B", (await s.BoulderAsync()).Grade);
     }

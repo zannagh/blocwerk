@@ -59,7 +59,7 @@ admit linked devices without admitting every personal key. Otherwise it behaves 
 
 All with `Authorization: Bearer bwk_…`:
 
-* `GET /api/v1/me/account`: `{"id","displayName","email","avatarUrl","keyName","topLoggerImport","termsAcceptedAt"}`; `avatarUrl` is null without an avatar, and `topLoggerImport` says whether the [TopLogger import](toplogger.md) is offered to this account; `termsAcceptedAt` is null until the owner agreed to the community rules.
+* `GET /api/v1/me/account`: `{"id","displayName","email","avatarUrl","keyName","topLoggerImport","termsAcceptedAt"}`; `avatarUrl` is null without an avatar, and `topLoggerImport` is always false (the import is gone; older apps read it); `termsAcceptedAt` is null until the owner agreed to the community rules.
 * `POST /api/v1/me/terms`: the owner agrees to the community rules (device key only; idempotent, the first date stays). 204.
 * `GET /api/v1/me/avatar`: the avatar bytes, 404 without one.
 * `DELETE /api/v1/me/api-key`: revokes the key the request came with (the app's sign out). 204.

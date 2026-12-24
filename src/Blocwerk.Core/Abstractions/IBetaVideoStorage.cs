@@ -16,6 +16,12 @@ public interface IBetaVideoStorage
     /// </summary>
     int SweepTemp(DateTimeOffset olderThan) => 0;
 
+    /// <summary>
+    /// The clip files and the clips' HLS ladders in the store last written before <paramref name="olderThan"/>. Only names the
+    /// store gives out itself; anything else in the folder is not its own.
+    /// </summary>
+    (IReadOnlyList<string> Files, IReadOnlyList<Guid> Ladders) StoredBefore(DateTimeOffset olderThan) => ([], []);
+
     /// <summary>Moves a finished temp file into the store and returns the stored (relative) name.</summary>
     string Commit(string tempPath, string extension);
 

@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
@@ -71,8 +72,11 @@ public partial class WallDetail
         if (!_isAnonymous)
         {
             _items = await FeedbackService.GetBoulderListAsync(WallId);
+            await LoadGradeMarksAsync();
             return;
         }
+
+        gradeMarks = GradeMarks.None;
 
         // Anonymous share view: no per-user data, but the rows still name the setters, so
         // pull every setter name for the wall in one query rather than per boulder.

@@ -120,6 +120,15 @@ public class User : IEquatable<User>
     public DateTimeOffset? SessionsEndedAt { get; set; }
 
     /// <summary>
+    /// What last happened to the second factor that the owner should hear about, or null. A mail tells it where there is a
+    /// confirmed address; everybody else reads it here for a while, whoever is signed in.
+    /// </summary>
+    public SecondFactorEvent? SecondFactorEvent { get; set; }
+
+    /// <summary>When <see cref="SecondFactorEvent"/> happened.</summary>
+    public DateTimeOffset? SecondFactorEventAt { get; set; }
+
+    /// <summary>
     /// When this account agreed to the community rules (<c>/terms</c>): ticked at sign-up, or the one-time notice an
     /// older account sees. Null until then; nothing is refused while it is null.
     /// </summary>
@@ -133,8 +142,9 @@ public class User : IEquatable<User>
     public DateTimeOffset? PublicWallNoticeSeenAt { get; set; }
 
     /// <summary>
-    /// When this person first closed the notice, by the server's clock. Stored once and never moved: visitors of a public
-    /// wall read only comments written after it, unless the person shares their info. Null shows none.
+    /// When this person first closed the notice, by the server's clock: visitors of a public wall read only comments written
+    /// after it, unless the person shares their info. Null shows none. Closing the notice again never moves it; only going
+    /// back from <see cref="HiddenOnPublicWalls"/> to a made-up name does, to that moment.
     /// </summary>
     public DateTimeOffset? PublicWallNoticeFirstSeenAt { get; set; }
 
@@ -156,6 +166,14 @@ public class User : IEquatable<User>
     public bool PreferFontGrades { get; set; } = true;
 
     /// <summary>
+    /// The person's time zone ("Europe/Berlin") as their browser or phone last reported it, or null when none did; read
+    /// through <see cref="Blocwerk.Core.Helpers.PersonDay"/>, where null is UTC. It hints at where somebody is, so it is
+    /// shown to the person only.
+    /// </summary>
+    [MaxLength(Helpers.PersonDay.MaxZoneIdLength)]
+    public string? TimeZoneId { get; set; }
+
+    /// <summary>
     /// The account's own switch "allow sharing my info on public walls", off until the person turns it on. On, a visitor
     /// of a public wall may see the name, picture, videos and leaderboard place; off, the person stays unnamed there.
     /// Read through <see cref="Blocwerk.Core.Public.PublicSharingConsent"/>, never on its own: a hidden or erased account
@@ -169,6 +187,33 @@ public class User : IEquatable<User>
     /// now is not shown to visitors at all. Goes with the account when it is erased.
     /// </summary>
     public bool SharedInfoBefore { get; set; }
+
+    /// <summary>
+    /// The person's own answer that visitors of public walls see nothing of them, not even under a made-up name. Off until they
+    /// pick it. Never on together with <see cref="SharesInfoOnPublicWalls"/>, and stronger should both be on. Read through
+    /// <see cref="Blocwerk.Core.Public.PublicSharingConsent"/>.
+    /// </summary>
+    public bool HiddenOnPublicWalls { get; set; }
+
+    /// <summary>
+    /// The account's own switch "allow sharing my info in gyms", off until the person turns it on: whether everybody who is signed
+    /// in reads the name with the person's comments and clips in a gym's sections. Apart from
+    /// <see cref="SharesInfoOnPublicWalls"/>, so that a yes to public walls is never taken for one to gyms. Read through
+    /// <see cref="Blocwerk.Core.Gyms.GymSharingConsent"/>, never on its own.
+    /// </summary>
+    public bool SharesInfoInGyms { get; set; }
+
+    /// <summary>
+    /// Whether <see cref="SharesInfoInGyms"/> was ever on: what <see cref="SharedInfoBefore"/> is for public walls. Goes with the
+    /// account when it is erased.
+    /// </summary>
+    public bool SharedInfoInGymsBefore { get; set; }
+
+    /// <summary>
+    /// What <see cref="HiddenOnPublicWalls"/> is for public walls: the person's answer that a gym's sections show nothing of
+    /// them. Read through <see cref="Blocwerk.Core.Gyms.GymSharingConsent"/>.
+    /// </summary>
+    public bool HiddenInGyms { get; set; }
 
     /// <summary>
     /// The notification types this user has opted OUT of, stored as a <see cref="NotificationType"/>
@@ -205,6 +250,12 @@ public class User : IEquatable<User>
     /// When the climber opted in to keeping workout times and ratings from Apple Health on this server; null when not.
     /// </summary>
     public DateTimeOffset? HealthSyncSince { get; set; }
+
+    /// <summary>
+    /// When the climber said that ratings from Apple Health may count in their effort statistics, a yes of its own beside
+    /// <see cref="HealthSyncSince"/>; null when not, and gone with that one.
+    /// </summary>
+    public DateTimeOffset? HealthRatingsCountSince { get; set; }
 
     /// <summary>True when this row is a deletion tombstone rather than a live account.</summary>
     public bool IsDeleted => DeletedAt is not null;

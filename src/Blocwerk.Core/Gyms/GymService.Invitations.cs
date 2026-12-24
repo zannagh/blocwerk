@@ -36,7 +36,7 @@ public sealed partial class GymService
     /// <inheritdoc />
     public async Task<GymInvitationCreated> InviteAsync(Guid gymId, GymRole role, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
+        var (db, user) = await OpenAsync("Changing who runs a gym", ct);
         await using var held = db;
         var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: true, ct);
         if (gym.IsHidden || !Enum.IsDefined(role))
@@ -75,7 +75,7 @@ public sealed partial class GymService
     /// <inheritdoc />
     public async Task WithdrawInvitationAsync(Guid gymId, Guid invitationId, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
+        var (db, user) = await OpenAsync("Changing who runs a gym", ct);
         await using var held = db;
         await GymForAsync(db, gymId, user.Id, adminsOnly: true, ct);
         await db.GymInvitations.Where(i => i.Id == invitationId && i.GymId == gymId).ExecuteDeleteAsync(ct);
@@ -94,7 +94,7 @@ public sealed partial class GymService
     /// <inheritdoc />
     public async Task<Guid> AcceptInvitationAsync(string token, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
+        var (db, user) = await OpenAsync("Changing who runs a gym", ct);
         await using var held = db;
         TermsGuard.EnsureAccepted(user, kiosk);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -115,6 +115,7 @@ public sealed partial class GymService
 
         db.Entry(invitation).State = EntityState.Detached;
         Grant(db, invitation.Gym, user.Id, invitation.Role);
+        await GymBarAccounts.LiftForRoleAsync(db, invitation.Gym.Id, user.Id, user.Id, ct);
         Log(db, invitation.Gym, invitation.InvitedById, GymLogType.MemberSet, user.Id, $"{invitation.Role} by invitation");
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

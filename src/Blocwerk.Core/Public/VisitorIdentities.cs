@@ -7,14 +7,16 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>
 /// Who the people of a public wall are to one visit. Everything is a keyed hash under the visit's secret, bound to the
-/// wall: nothing is stored, the same person keeps one name for the whole visit, and another visit or another wall gives
-/// other names and handles. Each person's name comes from that person's own hash (a prefix word and a pool name, several
-/// thousand combinations), so someone joining, leaving or changing their consent normally changes nobody else's name. The
+/// wall: nothing is stored, and another visit or another wall gives other names and handles. Each person's name comes from
+/// that person's own hash (a prefix word and a pool name, several thousand combinations), so while the wall's people stay
+/// the same, so do the names, and someone joining, leaving or changing their consent normally changes nobody else's. The
 /// exception is a collision: when two people would get the same name, the one with the larger hash takes the next value
-/// of their own hash, so that one person's name can change when their collision partner comes or goes. A name never
-/// equals a member's real one and never carries a number. A person for whom no free name is found is left out of the
-/// visit altogether, sooner than shown under a name that is taken. Only people who share their info have an avatar
-/// handle, and only if they have a picture.
+/// of their own hash. When the other one goes, that person takes the name back. The name they leave can be one that a
+/// third person had to give up, who then takes it, and so on; when somebody comes, the same happens the other way round.
+/// So a name can change inside a visit, but only along such a chain, and more than one person in it is very rare. A new
+/// member whose real name is somebody's made-up one changes that one too. A name never equals a member's real one and
+/// never carries a number. A person for whom no free name is found is left out of the visit altogether, sooner than shown
+/// under a name that is taken. Only people who share their info have an avatar handle, and only if they have a picture.
 /// </summary>
 public static class VisitorIdentities
 {

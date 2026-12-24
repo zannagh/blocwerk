@@ -146,9 +146,10 @@ internal static class LookOverReconciler
     private static async Task<List<Hold>> PlacedByHandAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var parts = await HoldMergeSplitService.SplitPartIdsAsync(db, wallId, ct);
+        var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => (int?)w.CurrentGeneration).FirstOrDefaultAsync(ct);
         var holds = await db.Holds.AsNoTracking()
             .Where(h => h.WallId == wallId && !h.IsAutoDetected && !h.IsVirtual && h.KeptUnconfirmedGeneration == null && h.WallPanelId != null
-                && db.Walls.Any(w => w.Id == wallId && w.CurrentGeneration == h.Generation)
+                && h.Generation == generation
                 && !db.HoldGenerationLinks.Any(l => l.NewHoldId == h.Id))
             .OrderBy(h => h.Id)
             .ToListAsync(ct);

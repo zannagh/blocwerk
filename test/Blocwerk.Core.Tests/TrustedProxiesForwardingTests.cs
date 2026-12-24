@@ -1,11 +1,11 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Core.Configuration;
 using System.Net;
 using Blocwerk.Web;
 using Blocwerk.Web.Endpoints;
-using Blocwerk.Web.Endpoints.Feed;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -31,7 +31,7 @@ public sealed class TrustedProxiesForwardingTests
 
         Assert.Equal(Stranger, http.Connection.RemoteIpAddress);
         Assert.Equal("203.0.113.9", FeedAddress.PartitionOf(http.Connection.RemoteIpAddress));
-        Assert.Equal("reg:203.0.113.9", KioskThrottleRegistry.RegistrationScopes(http.Connection.RemoteIpAddress?.ToString())[0].Key);
+        Assert.Equal("reg:203.0.113.9", KioskThrottleRegistry.RegistrationScopes(http.Connection.RemoteIpAddress)[0].Key);
     }
 
     [Fact]

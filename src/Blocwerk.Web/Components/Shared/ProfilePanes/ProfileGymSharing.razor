@@ -1,0 +1,22 @@
+@* What everybody signed in sees of the person in a gym's sections: an answer of its own, whatever they answered for public walls.
+   Read through GymSharingConsent. *@
+@inject ICurrentUserService CurrentUserService
+
+<ProfileShownAsCard Id="gym-sharing-section" Text="ShownAsText.Gyms" Answer="OwnSharingAnswer.InGyms(User)"
+                    AllowsMadeUp="OwnSharingAnswer.AllowsMadeUpInGyms(User)" Save="SaveAsync" />
+
+@code {
+    /// <summary>The signed-in person, whose answer this is.</summary>
+    [Parameter, EditorRequired]
+    public User User { get; set; } = default!;
+
+    /// <summary>Raised after a save, so the page reads the person again.</summary>
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    private async Task SaveAsync(ShownAs answer)
+    {
+        await CurrentUserService.SetShownInGymsAsync(answer);
+        await OnSaved.InvokeAsync();
+    }
+}

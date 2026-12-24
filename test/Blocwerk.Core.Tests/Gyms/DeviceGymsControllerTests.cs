@@ -79,6 +79,33 @@ public sealed class DeviceGymsControllerTests
         Assert.IsType<NoContentResult>(await As(h, owner).RemoveMember(gymId, friend.Id, default));
     }
 
+    [Fact]
+    public async Task ClimbedIn_ListsTheCallersGyms_TheLatestFirst_UpToTheLimit_WithoutHiddenOnes()
+    {
+        using var h = new WallTestHarness();
+        var (sam, kim) = (await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "kim"));
+        var ((older, _), (newer, _), (hidden, _)) = (await GymKit.GymAsync(h, "Older"), await GymKit.GymAsync(h, "Newer"), await GymKit.GymAsync(h, "Hidden"));
+        var noon = new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero);
+        foreach (var (gymId, day) in new[] { (older, 0), (newer, 1), (hidden, 2) })
+        {
+            await GymKit.AscentsAs(h, sam).LogAsync(gymId, "6B", AttemptType.Send, noon.AddDays(day));
+        }
+
+        await GymKit.HideAsync(h, hidden);
+
+        Assert.Equal([newer, older], await ClimbedInAsync(h, sam, 5));
+        Assert.Equal([newer], await ClimbedInAsync(h, sam, 1));
+        Assert.Empty(await ClimbedInAsync(h, kim, 5));
+    }
+
+    private static async Task<List<Guid>> ClimbedInAsync(WallTestHarness h, User who, int limit)
+    {
+        var answer = Assert.IsType<OkObjectResult>(await Reads(h, who).ClimbedIn(limit, default));
+        var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        var json = System.Text.Json.JsonSerializer.SerializeToElement(answer.Value, web);
+        return json.GetProperty("gyms").EnumerateArray().Select(g => g.GetProperty("id").GetGuid()).ToList();
+    }
+
     private static GymReadsController Reads(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who));
 
     private static DeviceGymsController As(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who));

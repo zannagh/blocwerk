@@ -18,7 +18,7 @@ namespace Blocwerk.Core.Services;
 /// Whether the optional OpenCV carryover auto-matching pass ran, could not load, or failed. The
 /// session is fully populated regardless (carry-all needs no matcher); this drives the review banner.
 /// </param>
-/// <param name="AutoMatchMessage">Optional human-readable detail for a non-<see cref="Enums.AutoMatchStatus.Ok"/> status.</param>
+/// <param name="AutoMatchMessage">Optional detail for a non-<see cref="Enums.AutoMatchStatus.Ok"/> status, only if it was written for people (<see cref="WrittenForPeople"/>).</param>
 /// <param name="CarriedWarpPositions">
 /// The matcher's warp-predicted new-image position (new-image normalized) for each old hold that got
 /// NO carryover proposal. Promote clones those unmatched carried holds at the warped position instead
@@ -69,8 +69,9 @@ namespace Blocwerk.Core.Services;
 /// or the spot no longer shows the hold. Holds that are demonstrably still there are not in it. Null before matching.
 /// </param>
 /// <param name="FullRevision">
-/// The wall starts over (<see cref="Entities.WallUpdateSession.FullRevision"/>): the quick review links every overlap pair, the
-/// unsure ones to be asked about in the look-over, because every centre hold is new and none of its twins may be lost.
+/// The wall starts over (<see cref="Entities.WallUpdateSession.FullRevision"/>) or gets its first photos: the quick review
+/// links every overlap pair, the unsure ones to be asked about in the look-over, because every centre hold is new and none
+/// of its twins may be lost.
 /// </param>
 /// <param name="ScanProposals">
 /// A scan update: the pairs something speaks against, taken apart and asked about. Null for a photo update.

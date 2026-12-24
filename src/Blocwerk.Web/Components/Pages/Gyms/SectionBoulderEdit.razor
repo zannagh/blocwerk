@@ -1,0 +1,35 @@
+@page "/gyms/{GymId:guid}/boulders/{BoulderId:guid}/edit"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Web.Components.Pages.Walls
+
+<PageTitle>Edit boulder - Blocwerk</PageTitle>
+
+<div class="gym-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (detail is null)
+    {
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <h1 class="page-title">Edit boulder</h1>
+        <p class="empty-msg">Boulder not found.</p>
+    }
+    else
+    {
+        <a href="@SectionBoulderPage.Href(GymId, BoulderId)" class="back-link">&larr; @detail.Boulder.Name</a>
+        <h1 class="page-title">Edit boulder</h1>
+        <SectionBoulderForm @ref="form" Of="detail.Boulder" PreferFont="preferFont" GradeIsOpen="detail.MayGrade" Busy="Off" />
+        @if (Error is not null)
+        {
+            <p class="field-error" role="alert">@Error</p>
+        }
+        <UntilLive>
+            <div class="staged-actions">
+                <button type="button" class="btn-primary" disabled="@busy" @onclick="SaveAsync">Save</button>
+                <a href="@SectionBoulderPage.Href(GymId, BoulderId)" class="btn-secondary edit-cancel">Cancel</a>
+            </div>
+        </UntilLive>
+    }
+</div>

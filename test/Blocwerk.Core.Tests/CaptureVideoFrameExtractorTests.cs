@@ -15,6 +15,7 @@ namespace Blocwerk.Core.Tests;
 /// 90° display rotation and a GPS "location" tag must come out upright, ≤ 1920 px, capped in number
 /// and with no metadata at all. Plus the pure sharpness selection and probe parsing.
 /// </summary>
+[Trait("Needs", "ffmpeg")]
 public class CaptureVideoFrameExtractorTests : IDisposable
 {
     private readonly string dir = Directory.CreateTempSubdirectory("blocwerk-video-test-").FullName;

@@ -6,7 +6,9 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.AppleSignIn;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Public;
 using Blocwerk.Web.Endpoints.Feed;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -76,6 +78,11 @@ public sealed class MeProfileController : ControllerBase
                 return BadRequest(new ApiErrorResponse(ProhibitedWordList.Message));
             }
 
+            if (await RefusesMadeUpAsync(patch))
+            {
+                return BadRequest(new ApiErrorResponse(new MadeUpNameRefusedException().Message));
+            }
+
             if (patch.SetsHomeWall && await HomeWallRefusedAsync(patch.HomeWallId) is { } refused)
             {
                 return refused;
@@ -89,6 +96,19 @@ public sealed class MeProfileController : ControllerBase
         {
             return Unauthorized();
         }
+    }
+
+    /// <summary>A made-up name where the real one was shown before.</summary>
+    private async Task<bool> RefusesMadeUpAsync(ProfilePatch patch)
+    {
+        if (patch.ShownOnPublicWalls != ShownAs.MadeUp && patch.ShownInGyms != ShownAs.MadeUp)
+        {
+            return false;
+        }
+
+        var user = await currentUser.GetCurrentUserAsync();
+        return (patch.ShownOnPublicWalls == ShownAs.MadeUp && !OwnSharingAnswer.AllowsMadeUpOnPublicWalls(user))
+            || (patch.ShownInGyms == ShownAs.MadeUp && !OwnSharingAnswer.AllowsMadeUpInGyms(user));
     }
 
     /// <summary>Sets the home wall first, the one write that can be refused, so a refusal changes nothing.</summary>
@@ -120,6 +140,26 @@ public sealed class MeProfileController : ControllerBase
         if (patch.SharesInfoOnPublicWalls is { } shares)
         {
             await currentUser.SetSharesInfoOnPublicWallsAsync(shares);
+        }
+
+        if (patch.SharesInfoInGyms is { } sharesInGyms)
+        {
+            await currentUser.SetSharesInfoInGymsAsync(sharesInGyms);
+        }
+
+        if (patch.ShownOnPublicWalls is { } onPublicWalls)
+        {
+            await currentUser.SetShownOnPublicWallsAsync(onPublicWalls);
+        }
+
+        if (patch.ShownInGyms is { } inGyms)
+        {
+            await currentUser.SetShownInGymsAsync(inGyms);
+        }
+
+        if (patch.TimeZone is { } zone)
+        {
+            await currentUser.SetTimeZoneAsync(zone);
         }
 
         foreach (var (type, enabled) in patch.Notifications)

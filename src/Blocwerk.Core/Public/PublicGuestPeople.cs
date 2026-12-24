@@ -104,7 +104,7 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
 
             // The clips of whoever does not share stay with the members, and so does the fact that there are any.
             .Where(a => a.Type != ActivityType.BetaVideoUploaded || (named.Contains(a.UserId) && db.BetaVideos.Any(v =>
-                v.BoulderId == a.BoulderId && v.UploadedByUserId == a.UserId && v.EncodingStatus == BetaVideoEncodingStatus.Ready && !reportedVideos.Contains(v.Id))))
+                v.BoulderId == a.BoulderId && v.UploadedByUserId == a.UserId && v.EncodingStatus == BetaVideoEncodingStatus.Ready && v.MetadataRemovedAt != null && !reportedVideos.Contains(v.Id))))
 
             // A climb without its attempt may have been deleted. Of somebody unnamed it shows from the next day on:
             // otherwise a guest who is watching would know who is at the wall right now. Of somebody named it shows if it was
@@ -143,7 +143,7 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
         var boulders = rows.Select(r => r.Boulder).Distinct().ToList();
         var reported = GuestReports.Open(db, ReportTargetKind.BetaVideo);
         return (await db.BetaVideos.AsNoTracking()
-                .Where(v => boulders.Contains(v.BoulderId) && v.EncodingStatus == BetaVideoEncodingStatus.Ready && !reported.Contains(v.Id))
+                .Where(v => boulders.Contains(v.BoulderId) && v.EncodingStatus == BetaVideoEncodingStatus.Ready && v.MetadataRemovedAt != null && !reported.Contains(v.Id))
                 .Select(v => new { v.Id, v.BoulderId, v.UploadedByUserId })
                 .ToListAsync(ct))
             .Where(v => rows.Contains((v.BoulderId, v.UploadedByUserId)))

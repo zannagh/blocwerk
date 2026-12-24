@@ -110,7 +110,7 @@ public class RecognitionQueueLifecycleTests
         await f.Queue.TryClaimAsync(pod, CancellationToken.None);
         await f.Queue.FailAsync(pod, job.Id, new RunnerFailure("photo too large", Retryable: false), CancellationToken.None);
         var failed = await f.RowAsync(job.Id);
-        Assert.Equal((GpuJobStatus.Failed, "photo too large"), (failed.Status, failed.Error));
+        Assert.Equal((GpuJobStatus.Failed, RunnerFailureWords.Recognition), (failed.Status, failed.Error));
     }
 
     [Fact]

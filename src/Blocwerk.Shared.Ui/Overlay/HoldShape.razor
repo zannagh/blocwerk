@@ -153,6 +153,12 @@ else
     [Parameter] public bool Kept { get; set; }
 
     /// <summary>
+    /// A <see cref="Kept"/> hold that is on the page but only shown when something asks for it: rendered as
+    /// <c>data-aside</c> on every element drawn for it, and the page's css decides.
+    /// </summary>
+    [Parameter] public bool Aside { get; set; }
+
+    /// <summary>
     /// The <c>pointer-events</c> PRESENTATION ATTRIBUTE, for the wall editor, which switches hit-testing
     /// on the whole overlay per tool. Leave null elsewhere; a caller that needs it inside the style
     /// attribute (see <see cref="Style"/>) puts it there instead, which is what wins in the cascade.
@@ -185,7 +191,9 @@ else
 
     private static readonly Dictionary<string, object> SubduedLook = new() { ["stroke-opacity"] = "0.55", ["fill-opacity"] = "0.2" };
 
-    private Dictionary<string, object>? KeptLook => Kept ? SubduedLook : null;
+    private static readonly Dictionary<string, object> AsideLook = new(SubduedLook) { ["data-aside"] = "true" };
+
+    private Dictionary<string, object>? KeptLook => !Kept ? null : Aside ? AsideLook : SubduedLook;
 
     private string? EffectiveDash => Kept && string.IsNullOrEmpty(Dash) ? "0.9 0.7" : Dash;
 

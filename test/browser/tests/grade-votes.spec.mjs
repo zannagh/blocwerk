@@ -47,6 +47,12 @@ test('a climber votes, and the setter moves the grade', async ({ page, browser, 
     }
 
     await expect(page.locator('.grade-dispute')).toHaveCount(0);
+
+    // The boulder has a grade now, so another vote disputes it: marked in the header, and read as one sentence.
+    await expect(page.locator('.title-row .dispute-bubble')).toHaveCount(0);
+    await vote(page, '6A');
+    await expect(page.locator('.title-row .dispute-bubble')).toBeVisible();
+    await expect(page.locator('.title-row .disputed-grade .visually-hidden')).toContainText(', disputed, ');
 });
 
 test('on a share link, a member\'s votes are read again after what they do there', async ({ page, context, world }) => {

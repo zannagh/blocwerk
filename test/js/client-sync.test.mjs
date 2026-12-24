@@ -66,6 +66,20 @@ test('index(): a new index writes the row as the Server pages do, and the replac
     assert.deepEqual(calls, [`/api/walls/${W1}/docs`]);
 });
 
+test('index(): a photo the index names as removed leaves the device from the offline client too', async () => {
+    const photo = sha('7e');
+    const { fetch } = server({ [`/api/walls/${W1}/docs`]: () => json({ ...commentsAt(sha('9c')), removedPhotos: [photo] }, 200, { etag: '"d3"' }) });
+    const { client, ledger, caches } = await device(USER_A, { sync: true, fetch });
+    const name = `bw-a1-${USER_A}-img`;
+    await (await caches.open(name)).put(`${ORIGIN}/__bw/${photo}/640`, new Response('x'));
+    await ledger.putAsset({ partition: USER_A, key: `${photo}/640`, sha: photo, width: 640, cache: 'img', bytes: 1, cachedAt: Date.now(), verifiedAt: 1 });
+
+    assert.equal((await client.sync.index(USER_A, W1, null)).outcome, 'updated');
+
+    assert.equal(caches.stores.get(name).has(`${ORIGIN}/__bw/${photo}/640`), false);
+    assert.equal((await ledger.assetsOf(USER_A)).some(a => a.sha === photo), false);
+});
+
 test('index(): 304 answers the stored row, a share link sends its token, and no network is status 0', async () => {
     const { fetch, calls } = server({ [`/api/walls/${W1}/docs`]: () => new Response(null, { status: 304 }) });
     const { client, ledger } = await device('anon', { sync: true, fetch, path: `/v/walls/${W1}/shared/${TOKEN}` });

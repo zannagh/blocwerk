@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Redetect;
 using Blocwerk.Core.Services;
@@ -38,7 +39,8 @@ public sealed class DevicePanelRedetectController(
     RedetectPlanRunner runner,
     RedetectPlanStore plans,
     IDbContextFactory<BlocwerkDbContext> contexts,
-    ICurrentUserService currentUser) : ControllerBase
+    ICurrentUserService currentUser,
+    BlocwerkSettings settings) : ControllerBase
 {
     /// <summary>The refusal for a member who may not edit holds.</summary>
     public const string EditorsOnly = "Only the wall's admins and moderators can edit holds.";
@@ -57,6 +59,24 @@ public sealed class DevicePanelRedetectController(
 
     /// <summary>The answer for an apply before the plan is ready.</summary>
     public const string NotReady = "That re-detect plan is not ready (still running, or it failed). Poll it first.";
+
+    /// <summary>Whether re-detect is switched on for this installation, so an editor offers it only where it runs.</summary>
+    [HttpGet]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceRedetectAvailableResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Available(Guid wallId, Guid panelId, CancellationToken ct)
+    {
+        if (await RefusalAsync(wallId, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        return await IsPanelOfAsync(wallId, panelId, ct)
+            ? Ok(new DeviceRedetectAvailableResponse(settings.HoldDetection.RedetectEnabled))
+            : NotFound(new ApiErrorResponse(PanelGone));
+    }
 
     /// <summary>
     /// Starts a plan in the background and answers 202 with its id at once; poll <c>GET …/redetect/{planId}</c>. A plan the

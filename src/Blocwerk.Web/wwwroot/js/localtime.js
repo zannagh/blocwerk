@@ -89,6 +89,15 @@ window.bwTime = (function () {
         return isNaN(date.getTime()) ? null : date.toISOString();
     }
 
+    // The viewer's zone ("Europe/Berlin"), or null where the browser does not tell.
+    function zone() {
+        try {
+            return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     function localizeOne(el) {
         try {
             var raw = el.getAttribute('datetime');
@@ -176,6 +185,7 @@ window.bwTime = (function () {
         localizeOne: localizeOne,
         formatUtc: formatUtc,
         localInput: localInput,
-        toInstant: toInstant
+        toInstant: toInstant,
+        zone: zone
     };
 })();

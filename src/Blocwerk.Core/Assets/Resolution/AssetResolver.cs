@@ -146,21 +146,28 @@ public sealed class AssetResolver(
     {
         // A tablet is no member's own device, whoever is picked on it: it gets the wall's photos as its manifest lists them.
         var member = access == AssetAccess.Member && kioskContext is not { IsKiosk: true };
+
+        // The pages show the active 3D model; files of a replaced or not yet applied one are for members only.
+        var everyModel = access == AssetAccess.Member;
         return await AssetBlobLookups.PanelAsync(db, wallId, hash, ct)
             ?? await AssetBlobLookups.WallPhotoAsync(db, wallId, hash, member, ct)
             ?? await AssetBlobLookups.ResetPhotoAsync(db, wallId, hash, ct)
             ?? await AssetFileLookups.GalleryAsync(db, imageStorage, wallId, hash, ct)
-            ?? await AssetFileLookups.TextureAsync(db, captureFiles, wallId, hash, ct)
-            ?? await AssetFileLookups.MaskAsync(db, captureFiles, wallId, hash, ct)
-            ?? await AssetFileLookups.SplatAsync(db, captureFiles, wallId, hash, ct)
-            ?? await AssetBlobLookups.VideoThumbnailAsync(db, wallId, hash, access, ct)
+            ?? await AssetFileLookups.TextureAsync(db, captureFiles, wallId, hash, everyModel, ct)
+            ?? await AssetFileLookups.MaskAsync(db, captureFiles, wallId, hash, everyModel, ct)
+            ?? await AssetFileLookups.SplatAsync(db, captureFiles, wallId, hash, everyModel, ct)
+            ?? await AssetBlobLookups.VideoThumbnailAsync(db, wallId, hash, access, member, ct)
             ?? (access is AssetAccess.Member or AssetAccess.KioskAnonymous ? await ScanFileAsync(db, wallId, hash, access, ct) : null);
     }
 
     /// <summary>A file of the scan imagery, which fewer people may see than the wall's other assets (<see cref="ScanViewAccess"/>).</summary>
     private async Task<ResolvedAsset?> ScanFileAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, AssetAccess access, CancellationToken ct)
     {
-        if (await AssetFileLookups.ScanFileAsync(db, captureFiles, wallId, hash, ct) is not { } file)
+        // A tablet gets the close-ups its document lists: whole tiles of the photo that is shown.
+        var found = kioskContext is { IsKiosk: true }
+            ? await PublicScanFiles.ShownAsync(db, captureFiles, wallId, hash, ct)
+            : await AssetFileLookups.ScanFileAsync(db, captureFiles, wallId, hash, ct);
+        if (found is not { } file)
         {
             return null;
         }

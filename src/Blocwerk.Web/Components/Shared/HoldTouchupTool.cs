@@ -54,9 +54,6 @@ public enum HoldTouchupTool
     /// <summary>Tap a hold, then drag its handle to tilt the polygon outline in X/Y.</summary>
     ShapeTilt,
 
-    /// <summary>Tap a new hold then the matching old one to merge them (staged wall updates).</summary>
-    Merge,
-
     /// <summary>Tap a virtual hold to promote it, or merge it into a detected hold.</summary>
     MakeActual,
 

@@ -19,6 +19,6 @@ internal sealed class StubAppleValidator : IAppleIdentityTokenValidator
         IReadOnlyCollection<string>? audiences = null,
         CancellationToken ct = default) =>
         Task.FromResult(identityToken is not null && identityToken.StartsWith("ok:", StringComparison.Ordinal) && !string.IsNullOrEmpty(nonce)
-            ? new AppleIdentity(identityToken[3..])
+            ? new AppleIdentity(identityToken[3..], AppleSignInSettings.IosBundleId)
             : null);
 }

@@ -42,7 +42,7 @@ internal static class WallAdminGuard
         return await db.Walls
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .AnyAsync(w => w.Id == wallId && w.OwnerId == actingUserId, ct)
+            .AnyAsync(w => w.Id == wallId && w.OwnerId == actingUserId && w.Kind == WallKind.Board, ct)
             || await Access.GymWallAccess.RoleAsync(db, wallId, actingUserId, ct) == GymRole.Admin;
     }
 
@@ -56,6 +56,7 @@ internal static class WallAdminGuard
 
         if (!await IsWallAdminAsync(db, wallId, actingUserId, ct))
         {
+            await Access.SectionGuard.EnsureNotSectionAsync(db, wallId, ct);
             throw new UnauthorizedAccessException($"User {actingUserId} is not an admin of wall {wallId}.");
         }
     }
@@ -88,7 +89,7 @@ internal static class WallAdminGuard
         return await db.Walls
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .AnyAsync(w => w.Id == wallId && w.OwnerId == actingUserId, ct)
+            .AnyAsync(w => w.Id == wallId && w.OwnerId == actingUserId && w.Kind == WallKind.Board, ct)
             || await Access.GymWallAccess.RoleAsync(db, wallId, actingUserId, ct) is not null;
     }
 
@@ -106,6 +107,7 @@ internal static class WallAdminGuard
 
         if (!await IsWallModeratorOrAboveAsync(db, wallId, actingUserId, ct))
         {
+            await Access.SectionGuard.EnsureNotSectionAsync(db, wallId, ct);
             throw new UnauthorizedAccessException($"User {actingUserId} may not edit holds on wall {wallId}.");
         }
     }

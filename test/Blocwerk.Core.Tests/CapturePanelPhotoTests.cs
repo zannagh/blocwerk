@@ -131,7 +131,7 @@ public class CapturePanelPhotoTests
         var panels = Substitute.For<IWallPanelService>();
         panels.GetFrontierPositionsAsync(h.WallId).Returns(frontier);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<UserFacingException>(
             () => Bridge(s, panels).StageAsNewPanelAsync(captureId, photo.Id, col, row));
         Assert.Contains("not an empty cell next to a live panel", ex.Message);
         await panels.DidNotReceiveWithAnyArgs().StagePanelAsync(default, default, default, default!, default!);
@@ -157,9 +157,9 @@ public class CapturePanelPhotoTests
             Assert.Equal((await s.Files.ReadAsync(path, CancellationToken.None))!, prepared[1].Photo.Image);
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => bridge.PrepareWallUpdateAsync(
+        await Assert.ThrowsAsync<UserFacingException>(() => bridge.PrepareWallUpdateAsync(
             captureId, [new(photos[0].PhotoId, 0, 0), new(photos[1].PhotoId, 0, 0)], CancellationToken.None));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => bridge.PrepareWallUpdateAsync(
+        await Assert.ThrowsAsync<UserFacingException>(() => bridge.PrepareWallUpdateAsync(
             captureId, [new(photos[0].PhotoId, 0, 0), new(photos[0].PhotoId, 1, 0)], CancellationToken.None));
     }
 

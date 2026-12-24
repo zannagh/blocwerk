@@ -59,6 +59,7 @@ from the second failure in a row a warning for site admins on the runner overvie
 a runner up and it has had nothing queued, claimed or running for `IDLEMINUTES` (10), the server posts
 `{ "action": "release", "instance", "requestId" }` (a release that must be tried again is dropped once the runner has work
 again); "nothing" counts every job and recognition job an installation runner may take or holds. It never releases a computer that was on already or a wake it did not store.
+The URL appears in the server's log and traces, so a secret belongs in the token, never in the URL.
 The receiver decides about power. `KINDS` (default `process-scan`) lists the waking job kinds; only scan jobs wake so far.
 
 A wall with an active 3D model gets an **update job**: the job carries that model, and the result is placed on it. A wall
@@ -68,7 +69,7 @@ result. With it on, such a wall gets a **create job** (`mode: "create"`): the jo
 wall's first model from the scan. A create job is a `process-scan` job, but it is offered only to a runner that also
 advertises `process-scan-create`; a runner from before create jobs (only `process-scan`) never gets one, and still takes
 update jobs. The queue knows a create job by its empty model id. A create job's result becomes the wall's **proposed**
-model, which a person confirms before anything else is imported (below, "A wall's first model from a scan").
+model, which a person confirms before anything else is imported unless it is clear (below, "A wall's first model from a scan").
 
 ## Scan states
 
@@ -80,9 +81,9 @@ Stored on the scan's capture (`WallCaptureStatus`), with a line of text in its `
 | 12 | Processing queued | A job waits for a runner (or for a result uploaded by hand) |
 | 13 | Processing | A runner holds the job; `Stage` says the pipeline stage |
 | 14 | Importing | A result was accepted; the update is being prepared |
-| 15 | Imported | The update review is open on the wall (`/walls/{wallId}/update`) |
+| 15 | Imported | The update review is open on the wall (`/walls/{wallId}/update`); a new wall's first scan goes live without it |
 | 16 | Processing failed | `Stage` says why; the scan (and a result that passed the check) is kept; Retry starts again |
-| 17 | Model proposed | A create job's model waits as the wall's proposed model; confirm or discard it |
+| 17 | Model proposed | A create job's model that needs a person waits as the wall's proposed model; confirm or discard it |
 
 Received, queued, processing and importing scans, and a scan whose proposed model waits, count against the wall's limit
 of waiting scans (`MaxWaitingPerWall`); imported and failed ones do not. While a proposal waits, no other scan of the wall
@@ -241,6 +242,7 @@ Folders (entries ending in `/`) are allowed and ignored. Anything else refuses t
 | `pipelineVersion` | missing or longer than 200 characters |
 | `files[]` | an entry of the zip (other than `result.json`, folders and the optional bundle copies) is not listed, a listed file is not in the zip, a name is listed twice, or a size or hash does not match |
 | `job.json` copy | present and not the job's (other job or scan id, or photo names other than the job's) |
+| `place/model.json` | in a create job's result: not a usable first model (the rules are under "A wall's first model from a scan") |
 | `model.json` copy | present and its bytes are not the job's model (SHA-256 other than `model.sha256` in job.json); in a create job's result, present at all |
 | photos | the job has photos and one of them has no `photos/<name>.jpg`, or there is no `photos/photos.json` (a job without photos needs neither) |
 | `placement` | present and not the shape below, or its `method` is `scan` in an update (or anything else in a create job) |
@@ -250,7 +252,8 @@ Ids (`jobId`, `scanId`, model `id`, `poses.json`'s `scanId`) are compared as uui
 those bytes.
 
 The check runs before anything is stored. A result uploaded by hand that is refused answers `422` with the reason and
-changes nothing (fix it and upload again); a runner's refused result fails the job with the reason; the scan stays.
+changes nothing (fix it and upload again). A result refused at the import fails the job: the scan says that its result did
+not pass the checks and that Retry processes it again, the reason itself is only in the log. The scan stays.
 
 ### The placement report
 
@@ -284,27 +287,66 @@ is information only: nothing applies it to the stored model yet.
    a model meanwhile ("process the scan again to update it"), or another update of
    the wall is open ("finish or discard it, then retry"; the result is kept, and Retry imports it again without a new
    run).
-3. On success the scan is Imported and the wall's update review is open. Delivering the same result again changes nothing.
+3. On success the scan is Imported and the wall's update review is open (a new wall's first scan goes live by itself, see
+   below). Delivering the same result again changes nothing.
 
 ### A wall's first model from a scan
+
+The wall needs no photo before: when it has no photo, no panel and no hold, the scan's photos become its first ones and
+every hold found is new. A wall with holds but no photo is refused.
 
 A create job's result on a wall that still has no active model is not imported as an update. Its `place/model.json`
 (the listed entry `model.sha256` names; also accepted as an exported row `{"Json": "…"}`) is checked: a usable wall
 geometry by the same validator as an upload, `world.frameSource` `features`, no markers, and a well-formed scan report
 (`quality.scan`: `unsure` pieces each with a facet whose id is new, and `edges` naming a kept facet, two-number ends, a
 `kind` of `fold`, `plainSurface`, `depthJump` or `coverageEnd`, and `sure`). A model that fails is refused like any bad
-result (the result is dropped). Otherwise it is stored as an inactive model with `Source` `scan job <jobId>`, and the scan
+result (the result is dropped).
+
+**A clear model of a new wall goes on by itself.** The model becomes the wall's active one, with the measured angle and a segment
+per surface, and the import goes on in the same run, when the report shows that nothing is in doubt: `unsure`, `edges`, `leftOut`
+and `quality.checks.warnings` are there as lists and every kept surface has an edge; no unsure piece; less than 0.3 m of any
+surface's edge is where the scan stops; nothing of 0.5 m² or more was left out except the floor, a mat, an underside or a plain
+surface at the wall's edge; no warnings; the main surface's angle is known and rounds into 0 to 90. A surface too many can be taken
+away later, a missing one cannot be added, so whatever may be missing asks. A person is also asked when the wall has a photo, a
+hold, a boulder or a segment, another update is open, who started the processing does not administer the wall, a person was asked
+about a model of this scan before, the wall was started again from this scan, or what starting again needs could not be written down.
+The wall's page then tells its admins the measured angle, what plain surface was left out and which surface's angle did not fit, with
+the way to start again, until the holds are checked. When its update waits in the review instead, the review says that
+nobody checked the model, with the same facts, until somebody applies the update. After that no page says it.
+
+Anything else asks a person: the model is stored as an inactive model with `Source` `scan job <jobId>`, and the scan
 goes to Model proposed. The result stays with the job.
 
-A person who may process the wall's scans then reads the proposal and either:
+A person who may process the wall's scans can then read the proposal. The wall's own admins (its owner, its admins and its
+gym's admins; not somebody who only administers the installation) decide, and either:
 
 - **confirms** it, giving only the main surface's angle (0 to 90; default the measured tilt, rounded) and which unsure
   pieces belong to the wall (each kept one becomes a segment of its own; the others are dropped). The wall takes the
   angle, a wall without segments gets one per surface (bound to the model's segments), the model becomes active, and the
   kept result is imported as the update of that model, as after any scan. Refused (409) when the wall got another model
-  meanwhile or another update is open; the proposal then stays;
+  meanwhile, another update is open, or the decision names another model than the one waiting; the proposal then stays;
 - or **discards** it ("scan again"): the proposed model is deleted, the wall stays without one, and the scan is
-  Processing failed with its result kept, so Retry proposes it again.
+  Processing failed with its result kept, so Retry proposes it again. The wall's page says that the model was dropped, not that the scan failed.
+
+They do it in the app or on the web, on `/walls/{wallId}/scans/{scanId}/model`; the wall's page leads there. The web page asks
+about each unsure piece: one without an answer is not left out silently, it stops the confirmation. The answers are kept over
+a reload, in that tab only. When somebody else was faster, the page says what became of the model.
+
+The update of such a first scan is applied by itself: there is no old hold to lose, and whatever its review offers can be done on
+the wall afterwards. That happens only while the wall has no photo, hold or boulder (checked again under the lock every photo
+and hold is saved under) and nobody has changed a choice in the review. It is tried once. Whatever stops it leaves the update
+in the review, for a person to apply. The wall's page then says how many holds were found and that nobody has checked them,
+until an admin or moderator says they are checked (this is the wall's look-over, also when no question is open). Who started the
+processing and the wall's admins get one notice: the wall is ready, or it waits in the review, or the scan could not be put on
+the wall. A photo upload that began on the empty wall and is still looking for holds when the scan goes live is refused.
+
+While that first scan is all the wall has and nobody has set a boulder on it (a draft or an archived one counts), an admin can
+start the wall again in the wall's settings ("Start this wall again"). That takes the photos, panels, holds and segments the scan
+made off the wall, by the ids its update and its confirmation recorded and nothing else (a hold somebody added in the update's
+check is not the scan's), retires its model and gives back the angle typed before the model was confirmed, unless the angle was
+changed since or the scan was confirmed before that angle was recorded. The scan goes to Processing failed with its result kept: Retry
+proposes it again, or runs it anew with other photos. Refused (409) with the reason when a photo or a
+hold on the wall is not the scan's, a photo was replaced, or an update, a scan, a photo capture or an unconfirmed photo is open.
 
 A create result whose wall got a model meanwhile is refused with the result kept, and so is one that arrives while
 another scan's proposal waits. The routes are in [companion-api.md](companion-api.md) (`…/proposed-model`).
@@ -316,8 +358,13 @@ the sweep offers a result again if its import was lost (for example in a restart
 ## Failing a job (runner)
 
 The existing `POST /api/runners/jobs/{jobId}/fail` with `{ "reason", "retryable" }`. `retryable: false` for a bad scan
-(too few camera positions, the wall model fits badly, a photo cannot be placed): the job ends at once and the scan shows
-the reason. `retryable: true` for a passing problem: at most 3 attempts. Progress through the existing
+(too few camera positions, the wall model fits badly, a photo cannot be placed): the job ends at once and the scan says
+in our own words what to do. Which sentence fits is read from the stage at the start of `reason` (`sfm:`, `poses:`, `facets:`,
+`place:`, `photos:`); without a stage we know the scan says that
+the runner stopped with an error. The text itself is only in the log and the runner overview. `retryable: true` for a passing
+problem: at most 3 attempts. A scan that fails for good for a reason outside the scan (an error, a runner that shut down or stopped responding,
+processing that took too long) also says that Retry processes it again. Where Retry cannot help it says what does: a photo that
+cannot be read is taken again, a scan with a file missing on the server is uploaded again. Progress through the existing
 `POST …/progress` (`stage` is shown on the scan, for example `"dense 40 %"`).
 
 ## Admin routes (wall owner, wall admin, site admin)
@@ -333,7 +380,8 @@ Browser session or a personal key with write access.
 
 Retry (`process` on a failed scan) imports the kept result again without a new run when the import failed for a reason
 outside the result (another update was open, the admin's rights) and the wall's model and the chosen photos are still the
-job's; otherwise it queues a new job.
+job's; otherwise it queues a new job. An imported scan is processed again the same way when the update made from it failed
+or was discarded (also by itself, after a day in which nobody checked it): nothing of it is on the wall then.
 
 A Retry and a result uploaded by hand act as the admin who presses Retry or uploads: the import runs as that person and
 the job's `requestedBy` becomes them (so a job whose starter lost their rights is not a dead end). An import that stops for

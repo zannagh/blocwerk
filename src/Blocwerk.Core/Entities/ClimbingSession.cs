@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.Sessions;
 
 namespace Blocwerk.Core.Entities;
@@ -41,6 +42,12 @@ public class ClimbingSession
     /// is the last sign of climbing, and the session is no measure of any activity's length.
     /// </summary>
     public bool AutoClosed { get; set; }
+
+    /// <summary>
+    /// Where the climber ended it or added it afterwards; starting the next session ends this one there. Null while live,
+    /// when auto-closed, when an API key did it, and for sessions from before this was noted.
+    /// </summary>
+    public SessionSide? EndedFrom { get; set; }
 
     /// <summary>Added once it was over, never live: it says nothing about whether its climber is climbing now.</summary>
     public bool AddedAfterwards { get; set; }

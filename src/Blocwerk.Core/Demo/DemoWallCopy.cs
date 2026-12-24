@@ -1,9 +1,12 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -26,7 +29,7 @@ namespace Blocwerk.Core.Demo;
 /// refresh lock the source's wall row first (source before demo): a scan view import on the source takes the same lock
 /// before it deletes files no row names, so it never deletes one the copy is about to name.
 /// </remarks>
-internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWallCopy> logger)
+internal sealed class DemoWallCopy(RootDbContextFactory contexts, IBetaVideoStorage clipStorage, ILogger<DemoWallCopy> logger)
 {
     /// <summary>The <c>wall.resync</c> reason readers get after a create or a refresh.</summary>
     public const string ResyncReason = "demo-refresh";
@@ -52,7 +55,7 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
             var source = await SourceAsync(db, sourceWallId, ct);
             if (await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.IsDemo && w.DemoSourceWallId == sourceWallId, ct))
             {
-                throw new InvalidOperationException("This wall has a demo already: refresh it instead.");
+                throw new UserFacingException("This wall has a demo already: refresh it instead.");
             }
 
             var owner = DemoUsers.Create(DemoUsers.OwnerName);
@@ -105,8 +108,9 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
 
             await WallVersionLock.TakeAsync(db, demoWallId, ct);
             var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == demoWallId && w.IsDemo, ct)
-                       ?? throw new InvalidOperationException("The demo wall does not exist.");
-            var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new InvalidOperationException("The demo has no source wall."), ct);
+                       ?? throw new UserFacingException("The demo wall does not exist.");
+            var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new UserFacingException("The demo has no source wall."), ct);
+            var clips = await ClipsOfDeletedBoulders.DeleteRowsAsync(db, db.Boulders.Where(b => b.WallId == wall.Id), logger, ct);
             var removed = await DemoWallClear.ClearAsync(db, wall.Id, wall.OwnerId, logger, ct);
 
             // Silent: the clear has already written the refresh's one wall.resync, so the saves add no wall rows.
@@ -121,6 +125,7 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
             DemoWallShell.Apply(source, wall, lookOver);
             var result = await SaveAsync(db, source, wall, lookOver, ct);
             await transaction.CommitAsync(ct);
+            ClipsOfDeletedBoulders.DeleteFiles(clipStorage, clips, logger);
             Log("refreshed", result, source.Id, removed);
             return result;
         }
@@ -132,9 +137,9 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
 
     private static async Task<Wall> SourceAsync(BlocwerkDbContext db, Guid sourceWallId, CancellationToken ct)
     {
-        var source = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(w => w.Id == sourceWallId, ct)
-                     ?? throw new InvalidOperationException("The source wall does not exist.");
-        return source.IsDemo ? throw new InvalidOperationException("A demo wall is not copied into another demo.") : source;
+        var source = await db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards().FirstOrDefaultAsync(w => w.Id == sourceWallId, ct)
+                     ?? throw new UserFacingException("The source wall does not exist.");
+        return source.IsDemo ? throw new UserFacingException("A demo wall is not copied into another demo.") : source;
     }
 
     /// <summary>Adds the content and saves it, under the caller's feed scope so no feed row is written per copied row.</summary>

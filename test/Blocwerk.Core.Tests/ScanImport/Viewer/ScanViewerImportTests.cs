@@ -4,6 +4,7 @@
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Capture.ScanImport.Viewer;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.ScanImport.Viewer;
@@ -46,6 +47,7 @@ public sealed class ScanViewerImportTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ALaterScan_ReplacesTheLiveMesh_WhenItsUpdateIsApplied_AndTheEarlierStaysAsAVersion(bool postgres)
@@ -120,7 +122,7 @@ public sealed class ScanViewerImportTests
         using var s = await ScanViewerScenario.CreateAsync();
         await s.StageAsync(PhotoA);
 
-        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => s.ImportAsync(new ViewerFolderBuilder(PhotoB).Write(s.Folder)));
+        var refusal = await Assert.ThrowsAsync<UserFacingException>(() => s.ImportAsync(new ViewerFolderBuilder(PhotoB).Write(s.Folder)));
 
         Assert.StartsWith(ScanViewerImporter.OtherPhoto, refusal.Message);
         await AssertNothingStoredAndDiscardedAsync(s);
@@ -132,7 +134,7 @@ public sealed class ScanViewerImportTests
         using var s = await ScanViewerScenario.CreateAsync();
         await s.Wall.Service.StageAsync(s.WallId, [new Services.BigUpdatePhoto(PhotoA, "image/jpeg", 0, 0)]);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => s.ImportAsync(new ViewerFolderBuilder(PhotoA).Write(s.Folder)));
+        await Assert.ThrowsAsync<UserFacingException>(() => s.ImportAsync(new ViewerFolderBuilder(PhotoA).Write(s.Folder)));
 
         await using var db = s.Harness.CreateContext();
         Assert.NotNull(await WallUpdateSessions.FindOpenAsync(db, s.WallId));

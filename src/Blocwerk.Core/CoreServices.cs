@@ -162,6 +162,7 @@ public static class CoreServices
         // time the tablet reloaded, which is exactly the thing a spammer would do.
         builder.Services.AddSingleton<KioskAnonymousSettingThrottle>();
         builder.Services.AddScoped<IBoulderService, BoulderService>();
+        builder.Services.AddScoped<IGradeDisputeReader, GradeDisputeReader>();
         builder.Services.AddScoped<IGradeVoteService>(s => new GradeVoteService(
             s.GetRequiredService<IDbContextFactory<BlocwerkDbContext>>(),
             s.GetRequiredService<ICurrentUserService>(),
@@ -176,6 +177,7 @@ public static class CoreServices
         builder.Services.AddScoped<IBoulderFeedbackService, BoulderFeedbackService>();
         builder.Services.AddScoped<IBoulderProjectService, BoulderProjectService>();
         builder.Services.AddScoped<IAttemptService, AttemptService>();
+        builder.Services.AddScoped<Gyms.SectionNames>();
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
@@ -197,16 +199,20 @@ public static class CoreServices
         // unit of work; the hosted service is the single, low-priority consumer that drains Pending
         // clips one at a time. All singletons, so the worker takes RootDbContextFactory (no session).
         builder.Services.AddSingleton<BetaVideoNormalizationSignal>();
+        builder.Services.AddSingleton<BetaVideoCleaner>();
         builder.Services.AddSingleton<BetaVideoNormalizer>();
         builder.Services.AddHostedService<BetaVideoNormalizationService>();
         builder.Services.AddSingleton<IWallImageStorage, FileSystemWallImageStorage>();
-        builder.Services.AddSingleton<IImageVariantCache, FileSystemImageVariantCache>();
+        builder.Services.AddSingleton<FileSystemImageVariantCache>();
+        builder.Services.AddSingleton<IImageVariantCache>(sp => sp.GetRequiredService<FileSystemImageVariantCache>());
+        builder.Services.AddSingleton<IImageVariantEraser>(sp => sp.GetRequiredService<FileSystemImageVariantCache>());
 
         // The hashed asset routes (/api/walls/{w}/a/{sha}): sha to row, under the wall's own gate.
         builder.Services.AddSingleton(new FileHashMemo());
         builder.Services.AddSingleton<VerifiedBlobMemo>();
         builder.Services.AddScoped<IAssetResolver, AssetResolver>();
         builder.Services.AddScoped<IAssetHashReader, AssetHashReader>();
+        builder.Services.AddScoped<IPhotoShapeReader, PhotoShapeReader>();
 
         // Their manifest (/api/walls/{w}/manifest) and the device's cache partition (/api/me/cache-partition).
         builder.Services.AddWallManifest();
@@ -269,6 +275,10 @@ public static class CoreServices
         builder.Services.AddSingleton<IHoldRefinementQueue>(sp => sp.GetRequiredService<HoldRefinementQueue>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HoldRefinementQueue>());
         builder.Services.AddScoped<IWallPhotoPrivacyService, WallPhotoPrivacyService>();
+        builder.Services.AddSingleton<EarlierPhotos.RemovedPhotoFiles>();
+        builder.Services.AddSingleton<EarlierPhotos.GalleryCopies>();
+        builder.Services.AddScoped<EarlierPhotos.IEarlierPhotoService, EarlierPhotos.EarlierPhotoService>();
+        builder.Services.AddScoped<EarlierPhotos.IEarlierPhotoAdministration, EarlierPhotos.EarlierPhotoService>();
 
         // In-app glyph capture: photos in, 3D model out, computed by the GEOMETRYSERVICE__URL worker.
         builder.Services.AddWallCapture();
@@ -287,6 +297,7 @@ public static class CoreServices
         builder.Services.AddScoped<ISessionService, SessionService>();
         builder.Services.AddScoped<Blocwerk.Core.Services.Sessions.SessionAutoStart>();
         builder.Services.AddScoped<Services.Health.IHealthTimeService, Services.Health.HealthTimeService>();
+        builder.Services.AddScoped<Services.Activities.IEffortStatisticsService, Services.Activities.EffortStatisticsService>();
         builder.Services.AddScoped<IAccountMergeService, AccountMergeService>();
         builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
@@ -333,6 +344,10 @@ public static class CoreServices
         builder.Services.AddScoped<Gyms.IGymRequestService, Gyms.GymRequestService>();
         builder.Services.AddScoped<Gyms.IGymHandOverService, Gyms.GymHandOverService>();
         builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();
+        builder.Services.AddScoped<Gyms.IGymSectionService, Gyms.GymSectionService>();
+        builder.Services.AddScoped<Gyms.IGymBarService, Gyms.GymBarService>();
+        builder.Services.AddScoped<Gyms.IGymReportService, Gyms.GymReportService>();
+        builder.Services.AddScoped<Gyms.ISectionBoulderService, Gyms.SectionBoulderService>();
         builder.Services.AddScoped<Gyms.IGymAscentService, Gyms.GymAscentService>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();
@@ -543,13 +558,9 @@ public static class CoreServices
 
     private static void ConfigureTopLogger(IHostApplicationBuilder builder)
     {
-        // TopLogger import (Phase 1): the vendored GraphQL client plus the import/sync service. No
-        // background HostedService yet — a sync is triggered from the profile UI. The token pair lives
-        // encrypted per-user in the DataProtection-backed ITopLoggerTokenStore, registered alongside
-        // the auth stack (Blocwerk.Authentication) so this project keeps no DataProtection dependency.
-        var topLoggerSettings = builder.Configuration.GetSection("TopLogger").Get<TopLoggerSettings>()
-            ?? new TopLoggerSettings();
-        _ = topLoggerSettings.ListedUsers; // A mistyped id stops the start instead of hiding the tab unnoticed.
+        // The TopLogger import is gone: its settings are read from nowhere, so it is off for everybody. What is left of it
+        // here only removes a stored connection.
+        var topLoggerSettings = new TopLoggerSettings();
         builder.Services.AddSingleton(topLoggerSettings);
 
         // Paces + stamps a browser User-Agent on the typed GraphQL client's requests.
@@ -570,5 +581,6 @@ public static class CoreServices
         builder.Services.AddScoped<ITopLoggerAuthService, TopLoggerAuthService>();
         builder.Services.AddScoped<ITopLoggerApiClient, TopLoggerApiClient>();
         builder.Services.AddScoped<ITopLoggerImportService, TopLoggerImportService>();
+        builder.Services.AddScoped<StoredTopLoggerService>();
     }
 }

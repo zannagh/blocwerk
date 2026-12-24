@@ -26,4 +26,43 @@ public enum GymLogType
 
     /// <summary>The wall's owner or an admin took a wall out of the gym; the details keep the wall's id.</summary>
     WallTakenOut = 6,
+
+    /// <summary>An admin barred the subject from taking part in the gym's sections.</summary>
+    Barred = 7,
+
+    /// <summary>An admin lifted the subject's bar.</summary>
+    BarLifted = 8,
+
+    /// <summary>A section was added; the details keep its name.</summary>
+    SectionAdded = 9,
+
+    /// <summary>A section was renamed; the details keep its new name.</summary>
+    SectionRenamed = 10,
+
+    /// <summary>A section was archived; the details keep its name.</summary>
+    SectionArchived = 11,
+
+    /// <summary>An archived section was opened again; the details keep its name.</summary>
+    SectionReopened = 12,
+
+    /// <summary>An admin took down what the barred subject added to the gym's sections; the details keep how much.</summary>
+    ContentTakenDown = 13,
+
+    /// <summary>A section was reset: all its boulders went to the archive. The details keep how many and its name. The time is the boulders' own <c>ArchivedAt</c>.</summary>
+    SectionReset = 14,
+
+    /// <summary>An admin let climbers add boulders and mark any as gone.</summary>
+    ClimbersMayAdd = 15,
+
+    /// <summary>An admin left adding and archiving boulders to the gym's people again.</summary>
+    ClimbersMayNotAdd = 16,
+
+    /// <summary>Somebody marked one boulder as gone; the details keep its id. The time is the boulder's own <c>ArchivedAt</c>.</summary>
+    BoulderArchived = 17,
+
+    /// <summary>What the subject had marked as gone was brought back together; the details keep how many and the section's id.</summary>
+    BouldersBroughtBack = 18,
+
+    /// <summary>What went with a section's reset was brought back together; the details keep how many and its name.</summary>
+    SectionResetUndone = 19,
 }

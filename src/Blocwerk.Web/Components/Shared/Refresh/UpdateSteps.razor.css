@@ -27,3 +27,9 @@ li.is-current > span { background: var(--accent); color: var(--on-accent); font-
     .is-compact li:not(.is-current) { display: none; }
     .is-compact li.is-current::before { content: none; }
 }
+
+/* A small phone: the last step does not fit beside the page's buttons. While it is only to come, and no link, it is
+   out of sight; a screen reader still reads all four. */
+@media (max-width: 389px) {
+    li:last-child:not(.is-current):not(:has(a)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

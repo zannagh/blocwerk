@@ -73,19 +73,6 @@ public sealed class BoulderLapsSettingTests
     }
 
     [Fact]
-    public void TheLapGrades_FollowTheScale_AndComeBackAsTheyWere()
-    {
-        List<string> font = ["6A", "6B+", "project"];
-
-        var v = LapGrades.InScale(font, font: false);
-
-        Assert.Equal(["V2", "V4+", "project"], v);
-        Assert.Equal(font, LapGrades.InScale(v, font: true, before: font));
-        Assert.Equal(["6A", "6C", "project"], LapGrades.InScale(["V2", "V5", "project"], font: true, before: font));
-        Assert.Equal(["6A"], LapGrades.InScale(["6A"], font: true));
-    }
-
-    [Fact]
     public async Task ARevisionOfTheLapGradesAlone_IsNoReplay()
     {
         using var h = new WallTestHarness();

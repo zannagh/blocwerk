@@ -43,15 +43,13 @@ public class EditorFlushPolicyTests
     }
 
     [Theory]
-    [InlineData(false, false, true, true, false, EditFlushAction.SaveOnServer)]
-    [InlineData(false, false, true, true, true, EditFlushAction.Nothing)]
-    [InlineData(false, false, true, false, false, EditFlushAction.Nothing)]
-    [InlineData(false, false, false, true, false, EditFlushAction.Nothing)]
-    [InlineData(true, true, true, true, false, EditFlushAction.CannotKeep)]
-    [InlineData(true, false, true, false, false, EditFlushAction.Nothing)]
-    public void WallEditor(bool manualAlignment, bool alignmentWork, bool canEdit, bool pending, bool submitting, EditFlushAction expected)
+    [InlineData(true, true, false, EditFlushAction.SaveOnServer)]
+    [InlineData(true, true, true, EditFlushAction.Nothing)]
+    [InlineData(true, false, false, EditFlushAction.Nothing)]
+    [InlineData(false, true, false, EditFlushAction.Nothing)]
+    public void WallEditor(bool canEdit, bool pending, bool submitting, EditFlushAction expected)
     {
-        Assert.Equal(expected, EditorFlushPolicy.WallEditor(manualAlignment, alignmentWork, canEdit, pending, submitting));
+        Assert.Equal(expected, EditorFlushPolicy.WallEditor(canEdit, pending, submitting));
     }
 
     /// <summary>W4 is a product decision still open: until it is made, the flush saves the batch exactly like the button.</summary>

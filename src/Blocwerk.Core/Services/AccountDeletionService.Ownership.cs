@@ -1,3 +1,4 @@
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -31,8 +32,10 @@ public partial class AccountDeletionService
         Guid userId,
         CancellationToken ct)
     {
+        // A gym's sections are not handed over one by one: they follow the gym to its heir (GymAccountChanges).
         var ownedWalls = await db.Walls
             .IgnoreQueryFilters()
+            .OnlyBoards()
             .AsNoTracking()
             .Where(w => w.OwnerId == userId)
             .Select(w => new { w.Id, w.Name })

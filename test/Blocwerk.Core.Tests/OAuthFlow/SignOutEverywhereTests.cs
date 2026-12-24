@@ -179,7 +179,7 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
         await browser.PostFormAsync("/account/external", new Dictionary<string, string>
         {
             ["provider"] = provider,
-            ["remember"] = "true",
+            ["keepSignedIn"] = "true",
             ["__RequestVerificationToken"] = await browser.AntiforgeryTokenAsync(),
         });
         Assert.Equal(provider, browser.Cookie(BrowserSessionValidator.RememberedMethodCookie));

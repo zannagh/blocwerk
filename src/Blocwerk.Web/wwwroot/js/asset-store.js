@@ -21,6 +21,9 @@ window.bwAssetStore = (function () {
 
     const PROTO = 1;
     const SW_INFO_TIMEOUT_MS = 1500;
+    // For work in the background (the fill, the precache): the browser ends an idle worker after about 30 s, and on a slow
+    // device its next start takes longer than the time above. The same as sw-guard.js's PING_MS.
+    const PATIENT_MS = 4000;
     // Above the worker's own partition lookup timeout (2.5 s), so a slow server still answers in time.
     const REFRESH_TIMEOUT_MS = 3000;
     const VERIFY_WAIT_MS = 3000;
@@ -56,11 +59,16 @@ window.bwAssetStore = (function () {
         });
     }
 
+    /** Whether the worker of this `sw-info` answer stores and serves the assets. */
+    function routes(info) {
+        const version = info && /^blocwerk-shell-v(\d+)$/.exec(info.shell || '');
+        return !!version && Number(version[1]) >= MIN_ROUTING_SHELL;
+    }
+
+    /** Does the worker cache for this page? null when it did not answer, false when the page has none to ask (a first visit). */
     function probeWorker(win) {
-        return askWorker(win).then(data => {
-            const version = data && /^blocwerk-shell-v(\d+)$/.exec(data.shell || '');
-            return !!version && Number(version[1]) >= MIN_ROUTING_SHELL;
-        });
+        const asked = !!(win.navigator.serviceWorker && win.navigator.serviceWorker.controller);
+        return askWorker(win).then(info => (info ? routes(info) : (asked ? null : false)));
     }
 
     /**
@@ -71,11 +79,6 @@ window.bwAssetStore = (function () {
     function refreshWorkerPartition(win) {
         return askWorker(win, 'sw-refresh-partition', 'partition-refreshed', REFRESH_TIMEOUT_MS)
             .then(data => (data && typeof data.partition === 'string' ? data.partition : null));
-    }
-
-    /** The label the worker serves right now (`sw-info`'s `partition`), or null when it does not say. */
-    function workerPartition(win) {
-        return askWorker(win).then(data => (data && typeof data.partition === 'string' ? data.partition : null));
     }
 
     async function inCache(win, partition, key) {
@@ -188,5 +191,5 @@ window.bwAssetStore = (function () {
         }
     }
 
-    return { PROTO, SW_INFO_TIMEOUT_MS, VERIFY_WAIT_MS, askWorker, probeWorker, workerPartition, refreshWorkerPartition, record, verify, reconcile, loadSummary };
+    return { PROTO, SW_INFO_TIMEOUT_MS, PATIENT_MS, VERIFY_WAIT_MS, askWorker, probeWorker, routes, refreshWorkerPartition, record, verify, reconcile, loadSummary };
 })();

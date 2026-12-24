@@ -25,9 +25,13 @@
                 {
                     <a href="/walls/@session.WallId" class="session-wall">@session.Wall?.Name</a>
                 }
+                else if (session.GymId is { } gymId)
+                {
+                    <a href="/gyms/@gymId" class="session-wall">@session.GymName</a>
+                }
                 else
                 {
-                    <span class="session-wall">@(session.GymId is null ? "By grade" : session.GymName)</span>
+                    <span class="session-wall">By grade</span>
                 }
             </div>
             <span class="session-duration" aria-label="@($"Running for {DurationText}")">@DurationText</span>
@@ -37,14 +41,16 @@
         {
             <section class="session-card">
                 <p class="session-hint">Nothing logged for a while. The session ends by itself at <LocalTime Value="@session.ClosesAt!.Value" Format="LocalTimeFormat.Time" />.</p>
-                <button type="button" class="btn-secondary" @onclick="KeepAsync">Still climbing</button>
+                <UntilLive>
+                    <button type="button" class="btn-secondary" @onclick="KeepAsync">Still climbing</button>
+                </UntilLive>
             </section>
         }
 
-        @if (session is { WallId: null, GymId: null })
+        @if (session.WallId is null)
         {
             <section class="session-card" aria-label="Log a climb">
-                <GradeLogger OnLogged="RefreshQuietlyAsync" OnUndone="RefreshQuietlyAsync" OnScale="SetScale" />
+                <GradeLogger @key="session.Id" GymId="session.GymId" OnLogged="RefreshQuietlyAsync" OnUndone="RefreshQuietlyAsync" OnScale="SetScale" />
             </section>
         }
 
@@ -82,7 +88,13 @@
         {
             <a href="/walls/@session.WallId" class="btn-secondary session-go">Go to wall</a>
         }
-        <button type="button" class="session-end" disabled="@ending" @onclick="EndAsync">End session</button>
+        else if (session.GymId is not null)
+        {
+            <a href="/gyms/@session.GymId" class="btn-secondary session-go">Go to gym</a>
+        }
+        <UntilLive>
+            <button type="button" class="session-end" disabled="@ending" @onclick="EndAsync">End session</button>
+        </UntilLive>
     }
 
     @if (endedActivityId is { } activityId)

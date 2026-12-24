@@ -8,4 +8,5 @@ namespace Blocwerk.Core.Services;
 /// <param name="UserId">Who wrote or uploaded it (the person, for a person report); null when nobody is named.</param>
 /// <param name="Snapshot">Its text as it is now, or null.</param>
 /// <param name="GymId">The gym, when a gym is reported.</param>
-internal sealed record ContentReportTarget(Guid? WallId, Guid? UserId, string? Snapshot, Guid? GymId = null);
+/// <param name="InSection">Whether <paramref name="WallId"/> is a gym's section, whose reports go to the people who run the gym.</param>
+internal sealed record ContentReportTarget(Guid? WallId, Guid? UserId, string? Snapshot, Guid? GymId = null, bool InSection = false);

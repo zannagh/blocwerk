@@ -46,6 +46,7 @@ public sealed partial class WallAccessRequestService(
         var wall = await PublicWallAsync(db, wallId, ct);
         var (cleanNote, cleanName) = AccessRequestRules.Clean(note, shownName);
 
+        await using var held = await Access.LimitLock.HoldPersonAsync(db, user.Id, ct);
         var standing = await StandingAsync(db, wallId, user.Id, ct);
         if (standing != AccessRequestPhase.CanRequest)
         {
@@ -64,10 +65,13 @@ public sealed partial class WallAccessRequestService(
         try
         {
             await db.SaveChangesAsync(ct);
+            await held.CommitAsync(ct);
         }
         catch (DbUpdateException)
         {
             // Two asks at once: the other one won the unique index, and this one is that same open request. Any other failure stays one.
+            // The transaction ends first: the second look takes a connection of its own.
+            await held.RollbackAsync(ct);
             if (!await OpenRequestExistsAsync(wallId, user.Id, ct))
             {
                 throw;

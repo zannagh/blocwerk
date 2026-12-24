@@ -1,5 +1,6 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.HoldMoves;
 
 namespace Blocwerk.Core.Services;
 
@@ -108,11 +109,11 @@ public interface IWallPanelService
     /// <see cref="Entities.HoldGenerationLink.NewHoldId"/> of some lineage row on this wall. Generations
     /// are immutable, so a hold carried through a wall update is a FRESH row at the new generation and
     /// nothing on the entity itself tells it apart from a hold that was placed for the first time; the
-    /// lineage link is the only record. Batched deliberately: one query per panel load, never one per
+    /// lineage link is the only record. With each goes the move that was measured, if any. Batched deliberately: one query per panel load, never one per
     /// hold. Empty when the wall is not visible to the caller, when no ids are given, or when the wall
     /// has never been through a generation-carrying update.
     /// </summary>
-    Task<HashSet<Guid>> GetCarriedHoldIdsAsync(Guid wallId, IReadOnlyCollection<Guid> holdIds);
+    Task<Dictionary<Guid, CarriedMove?>> GetCarriedHoldsAsync(Guid wallId, IReadOnlyCollection<Guid> holdIds);
 
     /// <summary>
     /// The wall's hold links — pairs of holds recorded as the same physical hold across two

@@ -1,7 +1,7 @@
 // A prepared wall update is announced on the wall's overview, to wall admins only, with a link straight to its review.
 // Pictures at phone and desktop size in .out/shots.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
-import { actAs, registerKiosk } from '../harness/kiosk.mjs';
+import { actAsAt, registerKiosk } from '../harness/kiosk.mjs';
 
 const banner = page => page.locator('.update-ready-banner');
 
@@ -37,8 +37,7 @@ test('a wall member is not told about an update waiting for review', async ({ pa
 test('the wall tablet shows no update banner, even to the admin', async ({ page, world }) => {
     const wall = world.walls.updateReady;
     await registerKiosk(page, wall.kiosk);
-    await actAs(page, world.users.quinn);
-    await page.goto(`/walls/${wall.id}`);
+    await actAsAt(page, world.users.quinn, () => page.goto(`/walls/${wall.id}`));
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
     await expect(page.locator('body')).toHaveAttribute('data-bw-user', world.users.quinn.id);
     await expect(banner(page)).toHaveCount(0);

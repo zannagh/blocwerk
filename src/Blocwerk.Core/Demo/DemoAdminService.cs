@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -37,7 +38,7 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
         await using var db = contexts.CreateDbContext();
         var wall = await Walls(db).Where(w => w.Id == wallId)
                        .Select(w => new { w.IsDemo, w.ShareToken, w.DemoSourceWallId }).FirstOrDefaultAsync(ct)
-                   ?? throw new InvalidOperationException("The wall does not exist.");
+                   ?? throw new UserFacingException("The wall does not exist.");
         if (wall.IsDemo)
         {
             var source = await Walls(db).Where(w => w.Id == wall.DemoSourceWallId).Select(w => w.Name).FirstOrDefaultAsync(ct);
@@ -60,7 +61,7 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
         }
         catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex) && IsSecondDemo(ex))
         {
-            throw new InvalidOperationException("This wall has a demo already: refresh it instead.", ex);
+            throw new UserFacingException("This wall has a demo already: refresh it instead.", ex);
         }
     }
 
@@ -145,14 +146,14 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
     private static (byte[] Bytes, string ContentType)? Cleaned(byte[]? photo, string? contentType) =>
         DemoPhotos.Clean(photo) is { } clean ? (clean, contentType ?? "image/jpeg") : null;
 
-    private static IQueryable<Wall> Walls(BlocwerkDbContext db) => db.Walls.IgnoreQueryFilters().AsNoTracking();
+    private static IQueryable<Wall> Walls(BlocwerkDbContext db) => db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards();
 
     private static async Task<(Wall Demo, Wall Source)> DemoAndSourceAsync(BlocwerkDbContext db, Guid demoWallId, CancellationToken ct)
     {
         var demo = await Walls(db).FirstOrDefaultAsync(w => w.Id == demoWallId && w.IsDemo, ct)
-                   ?? throw new InvalidOperationException("The demo wall does not exist.");
+                   ?? throw new UserFacingException("The demo wall does not exist.");
         var source = await Walls(db).FirstOrDefaultAsync(w => w.Id == demo.DemoSourceWallId, ct)
-                     ?? throw new InvalidOperationException("The demo's source wall is gone.");
+                     ?? throw new UserFacingException("The demo's source wall is gone.");
         return (demo, source);
     }
 

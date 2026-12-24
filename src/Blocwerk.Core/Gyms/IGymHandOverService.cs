@@ -18,8 +18,18 @@ public interface IGymHandOverService
     /// </summary>
     Task<IReadOnlyList<GymHandOverPerson>> PeopleAsync(string? account, CancellationToken ct = default);
 
-    /// <summary>Makes the person the gym's maintainer (<see cref="IGymService.HandOverAsync"/>) and tells them.</summary>
-    Task HandOverAsync(Guid gymId, Guid userId, CancellationToken ct = default);
+    /// <summary>
+    /// What was done in the gym, by whom and to whom, the latest first and at most <see cref="GymHandOverService.LogLimit"/>.
+    /// Boulders marked as gone are left out: there can be many a day, and they say nothing about who runs the gym.
+    /// </summary>
+    Task<IReadOnlyList<GymLogView>> LogAsync(Guid gymId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Makes the person the gym's maintainer (<see cref="IGymService.HandOverAsync"/>) and tells them, and with
+    /// <paramref name="alone"/> also everybody who loses their role by it.
+    /// </summary>
+    /// <returns>How many lost their role.</returns>
+    Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default);
 
     /// <summary>Hides or shows the gym (<see cref="IGymService.SetHiddenAsync"/>).</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);

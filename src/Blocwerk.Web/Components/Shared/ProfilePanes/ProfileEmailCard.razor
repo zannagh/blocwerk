@@ -1,0 +1,98 @@
+@* The e-mail card of the account pane. A confirmed address recovers the account, so changing it asks for the password
+   first (RecoveryEmailService). *@
+@inject Blocwerk.Core.Configuration.BlocwerkSettings Settings
+
+<details class="section profile-collapsible" id="email-section" open="@opened">
+    <summary>@(Target.EmailVerified ? "Email (verified)" : "Email")</summary>
+
+    @if (Target.EmailVerified && !string.IsNullOrEmpty(Target.Email))
+    {
+        <p class="member-since">Your email <strong>@Target.Email</strong> is verified.</p>
+    }
+    else if (!string.IsNullOrEmpty(Target.Email))
+    {
+        <p class="member-since">Your email <strong>@Target.Email</strong> isn't verified yet.</p>
+    }
+    else
+    {
+        <p class="member-since">Add an email address and confirm it with a code we send you.</p>
+    }
+
+    @if (!Settings.Smtp.IsConfigured)
+    {
+        <p class="member-since">Email sending isn't configured on this server, so email can't be verified right now.</p>
+    }
+    else if (needed == OwnerProof.MailedCode)
+    {
+        <p class="member-since">
+            To change it, set a password first, under "Password sign-in" on this page. The password then shows that it is you.
+            If you can't read mail at the old address any more, write to us: <a href="/support">Contact and support</a>.
+        </p>
+    }
+    else
+    {
+        @* data-bw-carry: what is entered before the page is live is kept (early-fields.js), once it is known what is asked. *@
+        <div class="field-group" data-bw-carry="own-email" data-bw-carry-ready="@(RendererInfo.IsInteractive && proofKnown)">
+            <label class="field-label" for="verify-email">@(Target.EmailVerified ? "New email address" : "Email address")</label>
+            <input id="verify-email" class="text-input" type="email" maxlength="256" autocomplete="email"
+                   @bind="address" @bind:event="oninput" />
+
+            @if (needed == OwnerProof.Password)
+            {
+                <p class="member-since">
+                    Whoever reads this mailbox can set a new password for your account. So first show that it is you.
+                </p>
+                <label class="field-label" for="email-password">Your password</label>
+                <input id="email-password" class="text-input" type="password" autocomplete="current-password"
+                       @bind="password" @bind:event="oninput" />
+                @if (Target.HasTotp)
+                {
+                    <label class="field-label" for="email-totp">Code from your authenticator</label>
+                    <input id="email-totp" class="text-input" inputmode="numeric" maxlength="8" autocomplete="one-time-code"
+                           @bind="totpCode" @bind:event="oninput" />
+                }
+                <p class="member-since">
+                    @if (Target.EmailVerified)
+                    {
+                        <text>Forgotten your password? Use "Forgot password?" on the sign-in page. If you can't read mail
+                        at the old address any more, write to us: </text>
+                    }
+                    else
+                    {
+                        <text>Forgotten your password? Write to us: </text>
+                    }
+                    <a href="/support">Contact and support</a>.
+                    @if (Target.HasTotp)
+                    {
+                        <text>Lost your phone? Switch two-factor off first, with a recovery code. No codes either? Write to us too.</text>
+                    }
+                </p>
+            }
+
+            <div class="field-actions">
+                <UntilLive Ready="proofKnown">
+                    <button class="btn-primary" @onclick="SendAsync" disabled="@busy">Send code</button>
+                </UntilLive>
+            </div>
+
+            @if (sentTo is not null)
+            {
+                <label class="field-label" for="verify-email-code">6-digit code</label>
+                <input id="verify-email-code" class="text-input" inputmode="numeric" maxlength="6"
+                       autocomplete="one-time-code" @bind="mailCode" @bind:event="oninput" />
+                <div class="field-actions">
+                    <button class="btn-primary" @onclick="ConfirmAsync" disabled="@busy">Verify</button>
+                </div>
+            }
+        </div>
+    }
+
+    @if (error != null)
+    {
+        <p class="field-error" role="alert">@error</p>
+    }
+    @if (info != null)
+    {
+        <p class="field-label" role="status">@info</p>
+    }
+</details>

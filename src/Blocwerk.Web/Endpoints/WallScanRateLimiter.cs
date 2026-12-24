@@ -4,6 +4,7 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Blocwerk.Authentication.Authorization;
+using Blocwerk.Authentication.Endpoints;
 
 namespace Blocwerk.Web.Endpoints;
 
@@ -39,7 +40,7 @@ public sealed class WallScanRateLimiter(int burst = WallScanRateLimiter.DefaultB
     {
         var user = http.User.FindFirstValue(ClaimTypes.NameIdentifier);
         return user is null
-            ? $"address:{http.Connection.RemoteIpAddress}"
+            ? $"address:{FeedAddress.PartitionOf(http.Connection.RemoteIpAddress)}"
             : $"user:{user}|key:{http.User.FindFirstValue(ApiKeyClaimTypes.ApiKeyId) ?? "session"}";
     }
 

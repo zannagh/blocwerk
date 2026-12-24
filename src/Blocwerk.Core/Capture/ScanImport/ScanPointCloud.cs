@@ -5,6 +5,7 @@ using System.Text.Json;
 using Blocwerk.Core.Capture.Replay;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -36,7 +37,7 @@ public sealed class ScanPointCloud(
     /// <param name="wallId">The wall the scan belongs to.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The scan's id and the cloud's path, or null.</returns>
-    /// <exception cref="InvalidOperationException">The cloud is not usable, or not of a received scan of the wall.</exception>
+    /// <exception cref="UserFacingException">The cloud is not usable, or not of a received scan of the wall.</exception>
     public async Task<(Guid ScanId, string Path)?> CheckAsync(string root, Guid wallId, CancellationToken ct)
     {
         var path = Path.GetFullPath(Path.Combine(root, PipelineFile));

@@ -23,6 +23,7 @@ namespace Blocwerk.Web.Controllers;
 /// On the boulder feed, for members: the moment of a climb logged as an instant. Show its
 /// day in the reader's time zone. Null when the row's timestamp already gives the day; never set together with climbedOn.
 /// </param>
+/// <param name="Laps">On the boulder feed, for members: how many laps of a circuit were climbed, or null.</param>
 public sealed record DeviceActivityItem(
     Guid Id,
     string Type,
@@ -36,4 +37,5 @@ public sealed record DeviceActivityItem(
     string? SubjectUserName = null,
     Guid? AttemptId = null,
     string? ClimbedOn = null,
-    DateTimeOffset? ClimbedAt = null);
+    DateTimeOffset? ClimbedAt = null,
+    int? Laps = null);

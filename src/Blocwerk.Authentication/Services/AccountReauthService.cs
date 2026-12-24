@@ -1,13 +1,14 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Authentication.Services;
 
 /// <summary>
 /// <see cref="IAccountReauthService"/> over the credentials on the user row plus the OAuth step-up
-/// ticket store. Read-only: it verifies, and never changes anything.
+/// ticket store. It verifies, and changes nothing but the step of the authenticator code it accepted.
 /// </summary>
 /// <remarks>
 /// Every account faces a real challenge. An account with a password (and an authenticator) re-types
@@ -106,18 +107,21 @@ public sealed class AccountReauthService : IAccountReauthService
         return HasLiveProviderReauth(user.Id);
     }
 
-    public async Task<bool> VerifyAsync(string? password, string? totpCode)
+    public Task<bool> VerifyAsync(string? password, string? totpCode) => VerifyAsync(password, totpCode, (_, _) => Task.CompletedTask);
+
+    public async Task<bool> VerifyAsync(string? password, string? totpCode, Func<BlocwerkDbContext, bool, Task> write)
     {
         var user = await currentUserService.GetCurrentUserAsync();
-
-        if (throttle.IsBlocked(user.Id))
-        {
-            return false;
-        }
 
         await using var db = await dbContextFactory.CreateDbContextAsync();
         var dbUser = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == user.Id);
         if (dbUser is null || dbUser.IsDeleted)
+        {
+            return false;
+        }
+
+        // Counted before anything is compared; a right proof clears the count.
+        if (!throttle.TryCount(dbUser.Id))
         {
             return false;
         }
@@ -127,33 +131,77 @@ public sealed class AccountReauthService : IAccountReauthService
         // just happened.
         if (!dbUser.HasPassword && !dbUser.HasTotp)
         {
-            if (!HasLiveProviderReauth(dbUser.Id))
-            {
-                throttle.RegisterFailure(dbUser.Id);
-                return false;
-            }
-
-            // Good for exactly one irreversible action, matching the single use the ticket had.
-            providerReauthAt = null;
-            providerReauthUserId = Guid.Empty;
-
-            throttle.Reset(dbUser.Id);
-            return true;
+            return await VerifyProviderAsync(db, dbUser.Id, write);
         }
 
         // Each credential the account actually holds is checked; by the branch above it holds at
         // least one, so this can never fall through having verified nothing.
         bool passwordOk = !dbUser.HasPassword || VerifyPassword(dbUser.PasswordHash, password);
-        bool totpOk = !dbUser.HasTotp || VerifyTotp(dbUser.TotpEnabled, dbUser.TotpSecretProtected, totpCode);
+        long? usedStep = null;
+        bool totpOk = !dbUser.HasTotp || VerifyTotp(dbUser.TotpEnabled, dbUser.TotpSecretProtected, totpCode, out usedStep);
 
         if (!passwordOk || !totpOk)
         {
-            throttle.RegisterFailure(dbUser.Id);
             return false;
         }
 
-        throttle.Reset(dbUser.Id);
+        await FinishAsync(dbUser.Id, UseUpAndWriteAsync(db, dbUser, usedStep, write));
         return true;
+    }
+
+    private static async Task UseUpAndWriteAsync(BlocwerkDbContext db, User user, long? usedStep, Func<BlocwerkDbContext, bool, Task> write)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        // Said only next to a right password: otherwise a used code would tell whether the password was right.
+        if (usedStep is { } step
+            && await AuthenticatorCodeUse.Unused(db, user.Id, user.TotpSecretProtected, step)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotpLastUsedStep, step)) == 0)
+        {
+            throw new UsedAuthenticatorCodeException();
+        }
+
+        await write(db, usedStep is not null);
+        await transaction.CommitAsync();
+    }
+
+    private async Task<bool> VerifyProviderAsync(BlocwerkDbContext db, Guid userId, Func<BlocwerkDbContext, bool, Task> write)
+    {
+        if (!HasLiveProviderReauth(userId))
+        {
+            return false;
+        }
+
+        await FinishAsync(userId, WriteAsync(db, write));
+
+        // Good for exactly one irreversible action, matching the single use the ticket had.
+        providerReauthAt = null;
+        providerReauthUserId = Guid.Empty;
+        return true;
+    }
+
+    private static async Task WriteAsync(BlocwerkDbContext db, Func<BlocwerkDbContext, bool, Task> write)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await write(db, false);
+        await transaction.CommitAsync();
+    }
+
+    // The proof was right. If its change is refused all the same (a used code, a name that is taken), the try takes back
+    // its own count and no more: the wrong ones before it stay counted.
+    private async Task FinishAsync(Guid userId, Task writing)
+    {
+        try
+        {
+            await writing;
+        }
+        catch (Exception)
+        {
+            throttle.GiveBack(userId);
+            throw;
+        }
+
+        throttle.Reset(userId);
     }
 
     private bool HasLiveProviderReauth(Guid userId)
@@ -202,8 +250,10 @@ public sealed class AccountReauthService : IAccountReauthService
         return passwordService.Verify(hash, password);
     }
 
-    private bool VerifyTotp(bool totpEnabled, string? secretProtected, string? code)
+    private bool VerifyTotp(bool totpEnabled, string? secretProtected, string? code, out long? usedStep)
     {
+        usedStep = null;
+
         // An account without an authenticator has nothing to prove HERE; its first factor was already
         // checked above, and this method is never the only check that ran.
         if (!totpEnabled || string.IsNullOrEmpty(secretProtected))
@@ -226,6 +276,12 @@ public sealed class AccountReauthService : IAccountReauthService
             return false;
         }
 
-        return totpService.Verify(secret, code);
+        if (!totpService.Verify(secret, code, out var matchedStep))
+        {
+            return false;
+        }
+
+        usedStep = matchedStep;
+        return true;
     }
 }

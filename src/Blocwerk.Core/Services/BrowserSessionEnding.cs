@@ -11,7 +11,7 @@ namespace Blocwerk.Core.Services;
 internal static class BrowserSessionEnding
 {
     /// <summary>
-    /// Deletes what keeps a browser signed in or notified. Call it inside the transaction that also stores
+    /// Deletes what keeps a browser signed in or notified, and the device links it began. Call it inside the transaction that also stores
     /// <see cref="User.SessionsEndedAt"/>, and <see cref="IAccountSessionStates.Forget"/> after its commit.
     /// </summary>
     /// <param name="db">A context with an open transaction.</param>
@@ -23,6 +23,9 @@ internal static class BrowserSessionEnding
         var tokens = await AccountDeletionService.ResolveRefreshTokenOwnershipAsync(db, user, ct);
         await AccountDeletionService.EraseRefreshTokensAsync(db, tokens, ct);
         await db.PushSubscriptions.Where(s => s.UserId == user.Id).ExecuteDeleteAsync(ct);
+
+        // A device link that such a browser began and nobody finished.
+        await db.DeviceLinkCodes.Where(c => c.UserId == user.Id && c.UsedAt == null).ExecuteDeleteAsync(ct);
     }
 
     /// <summary>Now, in milliseconds as a session's own start: one that began in this very millisecond counts as ended.</summary>

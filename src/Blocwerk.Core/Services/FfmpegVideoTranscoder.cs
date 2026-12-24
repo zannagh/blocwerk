@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Services;
 /// web-safe, and otherwise re-encodes to the maximally compatible H.264/AAC MP4 profile (yuv420p,
 /// AAC-LC, faststart, ~720p cap) that plays on the kiosk Chromium and every mainstream browser/OS.
 /// </summary>
-public class FfmpegVideoTranscoder : IVideoTranscoder
+public partial class FfmpegVideoTranscoder : IVideoTranscoder
 {
     /// <summary>Video codecs that browsers decode natively, so only a container remux is needed.</summary>
     private static readonly HashSet<string> WebSafeVideoCodecs = new(StringComparer.OrdinalIgnoreCase) { "h264" };
@@ -275,6 +275,20 @@ public class FfmpegVideoTranscoder : IVideoTranscoder
     {
         // The poster is best-effort: any failure (missing ffmpeg, a killed/timed-out grab, an unreadable
         // frame) returns null so the normalizer keeps the clip Ready with whatever thumbnail it already had.
+        try
+        {
+            return await DecodeFrameAsync(normalizedMp4Path, durationSeconds, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not extract a poster frame for a beta clip; leaving the existing thumbnail.");
+            return null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<byte[]> DecodeFrameAsync(string normalizedMp4Path, double durationSeconds, CancellationToken cancellationToken)
+    {
         var posterPath = normalizedMp4Path + ".poster.jpg";
         try
         {
@@ -291,18 +305,8 @@ public class FfmpegVideoTranscoder : IVideoTranscoder
                 Quote(posterPath));
 
             await RunAsync(settings.BetaVideo.FfmpegPath, args, cancellationToken);
-            if (!File.Exists(posterPath))
-            {
-                return null;
-            }
-
-            var bytes = await File.ReadAllBytesAsync(posterPath, cancellationToken);
-            return bytes.Length > 0 ? bytes : null;
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Could not extract a poster frame for a beta clip; leaving the existing thumbnail.");
-            return null;
+            var bytes = File.Exists(posterPath) ? await File.ReadAllBytesAsync(posterPath, cancellationToken) : [];
+            return bytes.Length > 0 ? bytes : throw new VideoRefusedException("No picture could be decoded from the clip.");
         }
         finally
         {
@@ -322,13 +326,18 @@ public class FfmpegVideoTranscoder : IVideoTranscoder
 
     /// <summary>
     /// The seek time for the poster grab: ~10% of duration, clamped to ≥1s and strictly &lt; duration, or 1s
-    /// when the duration is unknown/zero. Pure so the clamp is testable without ffmpeg on the box.
+    /// when the duration is unknown/zero. The first frame of a clip too short to have one at 1s. Pure so the clamp is testable without ffmpeg on the box.
     /// </summary>
     public static double PosterSeekSeconds(double durationSeconds)
     {
         if (durationSeconds <= 0)
         {
             return 1.0;
+        }
+
+        if (durationSeconds < 1.2)
+        {
+            return 0;
         }
 
         var upper = Math.Max(1.0, durationSeconds - 0.1);
@@ -342,7 +351,7 @@ public class FfmpegVideoTranscoder : IVideoTranscoder
     {
         if (!File.Exists(outputPath))
         {
-            throw new InvalidOperationException("ffmpeg produced no output file.");
+            throw new VideoRefusedException("ffmpeg produced no output file.");
         }
 
         return new VideoTranscodeResult(new FileInfo(outputPath).Length, "video/mp4");
@@ -382,8 +391,7 @@ public class FfmpegVideoTranscoder : IVideoTranscoder
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException(
-                $"Could not start '{fileName}'. Is ffmpeg installed in the runtime image?", ex);
+            throw new InvalidOperationException($"Could not start '{fileName}'. Is ffmpeg installed in the runtime image?", ex);
         }
 
         // Best-effort: run the encode below the app's own threads so a backfill cannot starve request
@@ -422,7 +430,7 @@ public class FfmpegVideoTranscoder : IVideoTranscoder
 
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException($"'{fileName}' failed ({process.ExitCode}): {await stderr}");
+            throw VideoRefusedException.Of(fileName, process.ExitCode, await stderr);
         }
 
         return await stdout;

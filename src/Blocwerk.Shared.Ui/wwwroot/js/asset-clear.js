@@ -122,6 +122,7 @@ window.bwAssetClear = (function (win) {
     // Fill again from scratch: the manifests of the viewer's walls (and the open wall), each followed by a fill.
     async function rebuild(state) {
         state.stopped = false;
+        state.gaveUp = false;
         state.unsureRuns = 0;
         state.fresh.clear();
         const summary = await Cache().summary();
@@ -139,6 +140,7 @@ window.bwAssetClear = (function (win) {
             return false;
         }
         const partition = state.active;
+        win.bwAssetMirror.owe(win, [partition]); // before the wait for the fill: the page can be closed in it
         post({ type: 'clearing', partition });
         await stop(state);
         await wipe(state);

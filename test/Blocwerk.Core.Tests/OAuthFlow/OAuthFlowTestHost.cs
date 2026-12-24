@@ -3,6 +3,7 @@
 
 using Blocwerk.Authentication.Apple;
 using Blocwerk.Authentication.Controllers;
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Authentication.OAuth;
 using Blocwerk.Authentication.Providers;
@@ -47,6 +48,12 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
     /// <summary>As <see cref="EndEverywherePath"/>, and answers with the path that keeps the caller's own browser signed in.</summary>
     public const string EndOthersPath = "/test/end-others";
 
+    /// <summary>Tells the renewal that the caller's session is about to be renewed; answers with what takes that back.</summary>
+    public const string AnnouncePath = "/test/announce-renewal";
+
+    /// <summary>Takes one <see cref="AnnouncePath"/> back, by its answer.</summary>
+    public const string WithdrawPath = "/test/withdraw-renewal";
+
     /// <summary>Whether the request is signed in, without ever loading the account.</summary>
     public const string HasSessionPath = "/test/has-session";
 
@@ -72,6 +79,9 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
 
     public IAccountMergeService Merges { get; } = Substitute.For<IAccountMergeService>();
 
+    /// <summary>Knows no account; a password sign-in that gets as far as the check asks it for the name.</summary>
+    public IPasswordLoginService PasswordLogins { get; } = Substitute.For<IPasswordLoginService>();
+
     /// <summary>The only way the app could make an HTTP call of its own; nothing in the sign-in path should.</summary>
     public IHttpClientFactory OutboundHttp { get; } = Substitute.For<IHttpClientFactory>();
 
@@ -96,6 +106,9 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
 
     /// <summary>What an account's sessions are judged by; a real merge or suspension drops it.</summary>
     public IAccountSessionStates SessionStates => app.Services.GetRequiredService<IAccountSessionStates>();
+
+    /// <summary>What the server protects its cookies with.</summary>
+    public IDataProtectionProvider Protection => app.Services.GetRequiredService<IDataProtectionProvider>();
 
     public TestBrowser NewBrowser() => new(app.GetTestServer().CreateHandler(), Origin);
 
@@ -134,10 +147,13 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         services.AddSingleton<ISecurityTokenHandler>(Providers);
         services.AddSingleton(Merges);
         services.AddSingleton(kiosk);
-        services.AddSingleton(Substitute.For<IPasswordLoginService>());
+        services.AddSingleton(PasswordLogins);
+        services.AddWebPasswordSignInLimit();
         services.AddSingleton(Substitute.For<IPasswordService>());
         services.AddSingleton(Substitute.For<ILoginLockoutService>());
         services.AddSingleton(Substitute.For<ITotpService>());
+        services.AddSingleton(Substitute.For<IEmailSender>());
+        services.AddSingleton<SecondFactorMail>();
         services.AddSingleton<IAccountReauthTicketStore, AccountReauthTicketStore>();
         services.AddSingleton(OutboundHttp);
         services.AddSingleton<OAuthCodeExchange>();
@@ -191,6 +207,7 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
 
         var web = builder.Build();
         web.UseForwardedHeaders();
+        web.UseRateLimiter();
         web.UseAuthentication();
         web.UseAuthorization();
         web.UseAntiforgery();
@@ -199,6 +216,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
             $"token={antiforgery.GetAndStoreTokens(http).RequestToken}");
         web.MapGet(LogoutTicketPath, (LogoutTicket tickets, HttpContext http) => tickets.LogoutPathFor(http.User));
         web.MapGet(EndEverywherePath, (ISignOutEverywhereService sessions, HttpContext http) => sessions.EndAllAsync(http.RequestAborted));
+        web.MapGet(AnnouncePath, (SessionRenewal renewal, HttpContext http) => renewal.Announce(http.User).ToString());
+        web.MapGet(WithdrawPath, (SessionRenewal renewal, HttpContext http, Guid by) => renewal.Withdraw(SessionRenewal.AwaitedOf(http) ?? http.User, by));
         web.MapGet(EndOthersPath, async (
             ISignOutEverywhereService sessions, ICurrentUserService users, IAccountSessionStates states, SessionRenewal renewal, HttpContext http) =>
         {

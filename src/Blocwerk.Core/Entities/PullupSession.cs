@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Blocwerk.Core.Entities;
 
-public class PullupSession
+public class PullupSession : ITrainingSession
 {
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -13,6 +13,7 @@ public class PullupSession
     [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;
 
+    /// <summary>The repetitions of all sets together, not per set.</summary>
     public int Repetitions { get; set; }
 
     public double AdditionalWeightKg { get; set; }
@@ -32,6 +33,9 @@ public class PullupSession
     /// this row instead of saving a second one. Null for writes that came without one.
     /// </summary>
     public Guid? ClientRequestId { get; set; }
+
+    /// <summary>The number the client gave the state saved last; 0 when it numbers none. A lower one is an earlier state.</summary>
+    public int Revision { get; set; }
 
     [ForeignKey(nameof(ActivityId))]
     public Activity? Activity { get; set; }

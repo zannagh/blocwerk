@@ -51,7 +51,7 @@ const PAGES = [
     ['wall-landing', w => `/walls/${w.walls.landing.id}`, 'lena'],
     ['create wall', () => '/walls/create', 'alice'],
     ['profile', () => '/profile', 'alice'],
-    ['profile of another user', w => `/profile/${w.users.bob.id}`, 'alice'],
+    ['profile of another user', w => `/profile/${w.users.carol.id}`, 'alice'],
     ['activity', () => '/activity', 'erin'],
     ['session', () => '/session', 'alice'],
     ['api keys', () => '/settings/api-keys', 'alice'],
@@ -72,6 +72,7 @@ const PAGES = [
     ['add a gym', () => '/gyms/create', 'tara'],
     ['administration', () => '/administration', 'tara'],
     ['administration db stats', () => '/administration/db-stats', 'tara'],
+    ['administration earlier photos', () => '/administration/earlier-photos', 'tara'],
     ['administration jobs', () => '/administration/jobs', 'tara'],
     ['administration runners', () => '/administration/runners', 'tara'],
     ['administration wall training', () => '/administration/wall-training', 'tara'],
@@ -82,7 +83,7 @@ const PAGES = [
 const DIALOGS = [
     ['score info', () => '/activity', 'erin', page => clickUntil(
         page.getByRole('button', { name: /How the boulder score/ }), () => expect(page.getByRole('dialog')).toBeVisible({ timeout: 1500 }))],
-    ['which wall are you on', () => '/activity', 'erin', async page => {
+    ['where are you climbing', () => '/activity', 'erin', async page => {
         await clickUntil(page.locator('.btn-add-training'), () => expect(page.locator('.training-dropdown')).toBeVisible({ timeout: 1500 }));
         await page.getByRole('button', { name: 'Start session' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();

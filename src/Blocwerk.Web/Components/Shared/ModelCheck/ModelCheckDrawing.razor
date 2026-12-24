@@ -1,0 +1,79 @@
+@* The front view of a proposed 3D model: what the scan is sure about, the pieces it asks about with their numbers, and
+   where it stops. A tap on a number leads to the piece's question; the questions work without the picture too. *@
+@using Blocwerk.Core.Capture.Scan.Processing
+
+<section class="check-card check-picture">
+    <div class="check-stage">
+        <div class="check-drawing" style="--ratio: @ModelCheckView.N(view.Width / view.Height)">
+            <svg role="img" aria-label="@ModelCheckWords.Picture(Proposal, Answers)" viewBox="0 0 @ModelCheckView.N(view.Width) @ModelCheckView.N(view.Height)" preserveAspectRatio="none">
+                @foreach (var facet in Proposal.Facets)
+                {
+                    <polygon class="facet is-wall" points="@view.Corners(facet)" />
+                }
+                @foreach (var piece in Proposal.Unsure)
+                {
+                    <polygon class="facet @Look(piece) @(piece.Id == Now ? "is-now" : null)" points="@view.Corners(piece)" />
+                }
+                @foreach (var edge in Proposal.Edges.Where(e => !e.Sure))
+                {
+                    var from = view.At(edge.FromMm);
+                    var to = view.At(edge.ToMm);
+                    <line class="stop" x1="@ModelCheckView.N(from.X)" y1="@ModelCheckView.N(from.Y)" x2="@ModelCheckView.N(to.X)" y2="@ModelCheckView.N(to.Y)" />
+                }
+            </svg>
+            <div aria-hidden="true">
+                @foreach (var facet in Proposal.Facets)
+                {
+                    if (view.Middle(facet) is { } at)
+                    {
+                        <span class="facet-name" style="left: @ModelCheckView.N(at.X)%; top: @ModelCheckView.N(at.Y)%; width: @ModelCheckView.N(at.Width)%"><span>@facet.Name</span></span>
+                    }
+                }
+                @foreach (var (piece, i) in Proposal.Unsure.Select((p, i) => (p, i)))
+                {
+                    if (view.Middle(piece) is { } at)
+                    {
+                        <span class="piece-mark" style="left: @ModelCheckView.N(at.X)%; top: @ModelCheckView.N(at.Y)%" @onclick="() => OnPiece.InvokeAsync(piece.Id)"><span class="num @(Answers[piece.Id] == true ? "is-yes" : null)">@(i + 1)</span></span>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    <div class="check-legend">
+        <span><i class="is-wall"></i>Wall</span>
+        @if (Proposal.Unsure.Count > 0)
+        {
+            <span><i class="is-open"></i>Not sure</span>
+            <span><i class="is-out"></i>Left out</span>
+        }
+        @if (Proposal.Edges.Any(e => !e.Sure))
+        {
+            <span><i class="is-stop"></i>The scan stops here</span>
+        }
+    </div>
+</section>
+
+@code {
+    private ModelCheckView view = default!;
+
+    /// <summary>The model.</summary>
+    [Parameter, EditorRequired] public ScanModelProposal Proposal { get; set; } = default!;
+
+    /// <summary>The answers so far, which colour the pieces.</summary>
+    [Parameter, EditorRequired] public ModelCheckAnswers Answers { get; set; } = default!;
+
+    /// <summary>The piece being answered, drawn with a thicker line.</summary>
+    [Parameter] public string? Now { get; set; }
+
+    /// <summary>A piece's number was tapped.</summary>
+    [Parameter] public EventCallback<string> OnPiece { get; set; }
+
+    protected override void OnParametersSet() => view = new ModelCheckView(Proposal);
+
+    private string Look(ScanProposalFacet piece) => Answers[piece.Id] switch
+    {
+        true => "is-wall",
+        false => "is-out",
+        _ => "is-open",
+    };
+}

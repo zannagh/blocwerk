@@ -60,8 +60,7 @@ blocwerk:env:prod:BLOCWERK__HIDDENUSERIDS
 blocwerk:env:prod:BLOCWERK__DEMOWALLID
 blocwerk:env:prod:BLOCWERK__PUBLICWALLS__ENABLED
 blocwerk:env:prod:BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY
-blocwerk:env:prod:TOPLOGGER__MODE
-blocwerk:env:prod:TOPLOGGER__USERS
+blocwerk:env:prod:BLOCWERK__NEWEDITORWALLS
 blocwerk:env:prod:HOLDDETECTION__REDETECT__ENABLED
 blocwerk:env:prod:Logging__LogLevel__Default
 blocwerk:env:prod:Logging__LogLevel__Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry

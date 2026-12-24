@@ -1,23 +1,33 @@
 @inject IUserBlockService Blocks
+@inject ILogger<ContentMenu> Logger
 @inject IKioskContext KioskContext
 
 @* The "more" menu on other people's content: Report, and Block when the content has an author. A native details
-   disclosure, so it opens and closes from the keyboard and reads as a button with an expanded state. *@
+   disclosure, so it opens and closes from the keyboard and reads as a button with an expanded state. data-bw-part names
+   whose menu it is: open-parts.js must never open another one's in its place. *@
 
 @if (!KioskContext.IsKiosk)
 {
-<details class="content-menu">
+<details class="content-menu" data-bw-part="@($"menu-{Kind}-{TargetId}")">
     <summary class="content-menu-button" aria-label="@MenuLabel" title="@MenuLabel">&hellip;</summary>
-    <div class="content-menu-items" role="group" aria-label="@MenuLabel">
-        @if (WallId is not null || Kind != ReportTargetKind.Person)
-        {
-            <button type="button" class="content-menu-item" @onclick="OpenReport">Report</button>
-        }
-        @if (AuthorId is not null)
-        {
-            <button type="button" class="content-menu-item" disabled="@busy" @onclick="ToggleBlockAsync">@(Blocked ? "Unblock" : "Block") @AuthorName</button>
-        }
-    </div>
+    <UntilLive>
+        <div class="content-menu-items" role="group" aria-label="@MenuLabel">
+            @if (WallId is not null || Kind != ReportTargetKind.Person)
+            {
+                <button type="button" class="content-menu-item" @onclick="OpenReport">Report</button>
+            }
+            @if (BarGymId is not null)
+            {
+                <button type="button" class="content-menu-item" @onclick="OpenBar">Bar from this gym</button>
+            }
+            @if (AuthorId is not null)
+            {
+                @* The whole name for a screen reader and on hovering: over a clip it is shortened. *@
+                <button type="button" class="content-menu-item" disabled="@busy" aria-label="@BlockLabel" title="@BlockLabel"
+                        @onclick="ToggleBlockAsync">@(Blocked ? "Unblock" : "Block") <span class="content-menu-name">@AuthorName</span></button>
+            }
+        </div>
+    </UntilLive>
 </details>
 }
 @if (error != null)
@@ -26,8 +36,13 @@
 }
 @if (reporting)
 {
-    <ReportDialog Kind="Kind" TargetId="reportTarget" WallId="WallId" AuthorId="AuthorId" AuthorName="@AuthorName"
+    <ReportDialog Kind="Kind" TargetId="reportTarget" WallId="WallId" InSection="InSection" AuthorId="AuthorId" AuthorName="@AuthorName"
                   OnReported="OnReported" OnBlocked="OnBlocked" OnClose="CloseReport" />
+}
+
+@if (barring && BarGymId is { } gymId)
+{
+    <GymBarDialog GymId="gymId" Kind="Kind" TargetId="reportTarget" OnClose="() => barring = false" />
 }
 
 @code {
@@ -41,6 +56,12 @@
     [Parameter] public Guid? AuthorId { get; set; }
 
     [Parameter] public string AuthorName { get; set; } = "this person";
+
+    /// <summary>In a gym's section: the form says who reads the report.</summary>
+    [Parameter] public bool InSection { get; set; }
+
+    /// <summary>The gym whose admin reads this in one of its sections: they can bar whoever it is by.</summary>
+    [Parameter] public Guid? BarGymId { get; set; }
 
     /// <summary>Raised after a report went in and the dialog closed: hide the item.</summary>
     [Parameter] public EventCallback OnReported { get; set; }
@@ -56,8 +77,11 @@
 
     private Guid reportTarget;
     private bool reporting;
+    private bool barring;
     private bool busy;
     private string? error;
+
+    private string BlockLabel => $"{(Blocked ? "Unblock" : "Block")} {AuthorName}";
 
     private string MenuLabel => $"More actions for this {ReportReasonText.Noun(Kind)}";
 
@@ -65,6 +89,12 @@
     {
         reportTarget = TargetId; // frozen while the dialog is open
         reporting = true;
+    }
+
+    private void OpenBar()
+    {
+        reportTarget = TargetId;
+        barring = true;
     }
 
     private void CloseReport()
@@ -89,9 +119,9 @@
                 await OnBlocked.InvokeAsync();
             }
         }
-        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        catch (Exception ex)
         {
-            error = ex.Message;
+            error = ReportErrorText.Of(ex, Logger);
         }
         finally
         {

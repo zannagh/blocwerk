@@ -133,7 +133,7 @@ else
 
             @if (_isAdmin)
             {
-                <LazySettingsCard Title="Wall Settings" Reveals="wall-panels" Eager="@(_showBigUpdate || _resumePanelId is not null)">
+                <LazySettingsCard Title="Wall Settings" Reveals="wall-panels start-again-title" Eager="@(_showBigUpdate || _resumePanelId is not null)">
 
                     <div class="form-group">
                         <label class="filter-check">
@@ -201,6 +201,7 @@ else
                                 }
                             </div>
                             <WallUpdateUndo WallId="WallId" ShareToken="@ShareToken" OnUndone="OnUpdateUndone" />
+                            <ScanStartAgainSection WallId="WallId" ShareToken="@ShareToken" OnStartedAgain="OnUpdateUndone" />
                         </div>
                     }
                     </div>
@@ -301,6 +302,7 @@ else
                     <WallModelHolds WallId="_wall.Id" ShareToken="@ShareToken" />
                     @* "3D model: holds placed" (Wall3DHoldStats) is no longer shown: a diagnosis figure. *@
                     <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
+                    <EarlierWallPhotos WallId="_wall.Id" ShareToken="@ShareToken" />
                 </LazySettingsCard>
                 }
             }
@@ -394,10 +396,10 @@ else
                     <LazySettingsCard Title="Delete this wall" Class="settings-panel settings-card danger-card">
                             <section class="danger-zone" aria-labelledby="danger-zone-title">
                                 <h3 id="danger-zone-title">Danger zone</h3>
-                                <p class="hint">Deleting a wall removes its boulders, ascents, photos and members for good. This cannot be undone.</p>
+                                <p class="hint">Deleting a wall removes its boulders, ascents, photos, beta videos and members for good. This cannot be undone.</p>
                                 <ConfirmAction Label="Delete Wall" TriggerClass="btn-danger" ConfirmLabel="Delete this wall for good"
                                                RequiredText="@_wall.Name"
-                                               Question="@($"Delete \"{_wall.Name}\" with all its boulders, ascents and photos?")"
+                                               Question="@($"Delete \"{_wall.Name}\" with all its boulders, ascents, photos and beta videos?")"
                                                OnConfirm="DeleteWall" />
                             </section>
                     </LazySettingsCard>
@@ -528,20 +530,23 @@ else
             @if (PhotoAccess.Visible)
             {
                 <InitialPhotoStatus @key="WallId" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="@(_livePanels.Any(p => p.DetectionPending))" OnFinished="RefreshPhotoAsync" />
+                <ScanStatusLine @key="@((WallId, "scan", _panelGridKey))" WallId="WallId" Admin="PhotoAccess.CanRetry" Generation="@(_wall?.CurrentGeneration ?? 0)" OnUnderWay="on => scanUnderWay = on ? WallId : null"
+                                OnFinished="@(() => _isEditing ? Task.CompletedTask : RefreshPhotoAsync())" />
             }
             @* Overview (centre page — the wall itself) *@
             @* A prepared update waiting for its confirm: wall admins only, on their own device, never behind a share link. *@
             @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
             {
-                <WallUpdateReadyBanner WallId="WallId" />
-                <WallModelProposedBanner WallId="WallId" />
+                <WallUpdateReadyBanner @key="@((WallId, overlayVersion))" WallId="WallId" />
             }
             @* A pending look-over is the first thing an admin or moderator sees: one strip above photo and stats, on a
                phone and on a desktop (inside .wall-main it became a narrow column beside the photo). Renders nothing
                while none is waiting. *@
             @if (_canEditHolds && !_isAnonymous && string.IsNullOrEmpty(ShareToken))
             {
-                <Blocwerk.Web.Components.Shared.LookOver.WallLookOverBanner WallId="WallId" />
+                <Blocwerk.Web.Components.Shared.LookOver.WallLookOverBanner @key="@((WallId, "look-over", overlayVersion, _isEditing))" WallId="WallId"
+                                                                            OnCheckHolds="@(KioskContext.IsKiosk || _isEditing ? default : EventCallback.Factory.Create(this, ToggleEditing))"
+                                                                            OnStartAgain="@(KioskContext.IsKiosk || _isEditing || !_isAdmin ? default : EventCallback.Factory.Create(this, RevealStartAgainAsync))" />
             }
             <div class="wall-main">
                 <div class="wall-detail-card">
@@ -578,7 +583,7 @@ else
                     }
 
                     @* Members know which wall they opened; a guest often comes by a link. *@
-                    @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> }
+                    @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> <Blocwerk.Web.Components.Pages.Public.PublicWallGym WallId="WallId" /> }
                     @if (!string.IsNullOrEmpty(_wall.Description) && !_isEditing)
                     {
                         <p class="description">@_wall.Description</p>
@@ -672,10 +677,9 @@ else
                                              BorderPoints="new List<ShapePoint>()"
                                              CanEdit="true"
                                              BottomToolbar="true"
-                                             IsStaging="false"
-                                             ManualAlignment="false"
                                              ChangeReview="true"
                                              CarriedHoldIds="_editingPanelCarriedHoldIds"
+                                             HoldMoves="editingPanelMoves"
                                              OnBatchSave="OnPanelBatchSave"
                                              OnRedetectRequested="OnRedetectPanel"
                                              OnMarkHoldModified="OnMarkHoldModified"
@@ -719,7 +723,6 @@ else
                                              CanEditShape="_isAdmin"
                                              BottomToolbar="_isEditing"
                                              ShareToken="@ShareToken"
-                                             LiveGeneration="_wall.CurrentGeneration"
                                              OnBatchSave="OnBatchSave"
                                              OnBorderChanged="OnBorderChanged"
                                              OnMarkHoldModified="OnMarkHoldModified"
@@ -740,6 +743,10 @@ else
                                 <p>Upload a frontal photo of your wall to get started.</p>
                                 <SafeInputFile OnChange="OnPhotoSelected" accept="image/*" class="form-input" />
                             </div>
+                        }
+                        else if (panelsReadFor == _wall.Id)
+                        {
+                            <WallWithoutPhoto Name="@(IsPublicGuest ? null : _wall.Name)" CanAdd="_isAdmin && _canEditHolds && scanUnderWay != WallId" />
                         }
                     </div>
                 </div>
@@ -1061,7 +1068,7 @@ else
                 {
                     @foreach (var item in ActiveBoulders)
                     {
-                        <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
+                        <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" Marks="gradeMarks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
                                      CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
                                      IsWallAdmin="_isAdmin"
                                      ShowArchiveAction="true" ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
@@ -1074,7 +1081,7 @@ else
                             <summary class="archive-summary">Archive (@ArchivedBoulders.Count)</summary>
                             @foreach (var item in ArchivedBoulders)
                             {
-                                <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
+                                <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" Marks="gradeMarks" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
                                              CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
                                              IsWallAdmin="_isAdmin"
                                              ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
@@ -1183,12 +1190,16 @@ else
     private List<Hold> _holds = [];
     private List<ShapePoint> _borderPoints = [];
     private List<WallPanelInfo> _livePanels = [];
+
+    // The wall whose panels were read: before that, an empty list does not mean that the wall has no photo.
+    private Guid? panelsReadFor;
     private WallPanelInfo? _editingPanel;
     private List<Hold> _editingPanelHolds = [];
 
     // Which of _editingPanelHolds continue an earlier hold, read once per panel load. Brand-new holds
     // are not in here, which is how the editor keeps them out of the changed-holds overlay.
     private HashSet<Guid> _editingPanelCarriedHoldIds = [];
+    private Dictionary<Guid, Blocwerk.Core.HoldMoves.CarriedMove?> editingPanelMoves = [];
     private WallPhotoEditor? _panelEditor;
     private bool _confirmingPanelStep;
     private int _pendingPanelStepDelta;
@@ -1517,7 +1528,7 @@ else
 
         // Back from a boulder: the page as it was left renders at once, and the load below refreshes it.
         var restored = !IsPublicGuest && RestoreFromPageMemory();
-        await RefreshRestoredPageAsync(restored, () => LoadWallAndListFiltersAsync(restored));
+        await RefreshPageAsync(restored, () => LoadWallAndListFiltersAsync(restored));
     }
 
     // Navigating from one wall to another keeps this component alive — same route template, new
@@ -1542,6 +1553,9 @@ else
         _unavailable = false;
         _jobsOpen = false;
         _show3D = false;
+
+        // A tap on Edit that still waits was meant for the wall before.
+        _editAfterRefresh = false;
         CloseSearch();
         StateHasChanged();
         await DecideGuestAsync(WallId);
@@ -1735,7 +1749,13 @@ else
 
         _ = InvokeAsync(async () =>
         {
-            await LoadWall();
+            // Asked again: the tap on Edit may have come before this turn.
+            if (_isEditing || _disposed)
+            {
+                return;
+            }
+
+            await RefreshPageAsync(onScreen: true, () => LoadWall());
             if (change.Scope == WallCacheChangeScope.Wall)
             {
                 await OpenJobListForPhotoWorkAsync();
@@ -1958,11 +1978,18 @@ else
         {
             var panels = await WallPanelService.GetPanelsAsync(WallId);
             _livePanels = panels.Where(p => p.IsLive).ToList();
+            panelsReadFor = _wall.Id;
         }
         catch (Exception ex)
         {
             Logger.Log(ex is UnauthorizedAccessException ? LogLevel.Debug : LogLevel.Warning, ex, "Could not read the panels of wall {WallId}", WallId);
-            _livePanels = [];
+
+            // The panels of this wall that were read before stay, and an editor open on one of them with them.
+            if (ex is UnauthorizedAccessException || panelsReadFor != _wall.Id)
+            {
+                _livePanels = [];
+                panelsReadFor = null;
+            }
         }
 
         // Keep the edited-panel selection pointing at a panel that still exists after a reload.
@@ -1983,6 +2010,7 @@ else
         {
             _editingPanelHolds = [];
             _editingPanelCarriedHoldIds = [];
+            editingPanelMoves = [];
             return;
         }
 
@@ -1991,9 +2019,8 @@ else
 
         // One batched lineage read per panel load. The editor cannot derive this itself: a carried hold
         // is a fresh row at the new generation, indistinguishable on the entity from a brand-new one.
-        _editingPanelCarriedHoldIds = await WallPanelService.GetCarriedHoldIdsAsync(
-            WallId,
-            [.. _editingPanelHolds.Select(h => h.Id)]);
+        editingPanelMoves = await WallPanelService.GetCarriedHoldsAsync(WallId, [.. _editingPanelHolds.Select(h => h.Id)]);
+        _editingPanelCarriedHoldIds = [.. editingPanelMoves.Keys];
     }
 
     /// <summary>
@@ -2146,8 +2173,8 @@ else
 
     private async Task ToggleEditing()
     {
-        // A restored page is on screen while its refresh runs, and that refresh replaces the holds the editor works
-        // on: entering edit mode waits for it (see RefreshRestoredPageAsync).
+        // A page on screen that reloads gets other holds than the editor would work on: entering edit mode waits for
+        // it (see RefreshPageAsync).
         if (!_isEditing && DeferEditUntilRefreshed())
         {
             return;
@@ -2245,6 +2272,9 @@ else
 
     private (bool Visible, bool CanRetry) PhotoAccess =>
         InitialPhotoStatus.Access(_isMember, _isGuest, _isAdmin, KioskContext.IsKiosk, ShareToken);
+
+    // The wall whose first scan is on its way; another wall opened on this page is not meant.
+    private Guid? scanUnderWay;
 
     private async Task RefreshPhotoAsync()
     {

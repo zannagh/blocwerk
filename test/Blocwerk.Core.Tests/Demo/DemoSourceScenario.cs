@@ -93,7 +93,7 @@ internal sealed record DemoSourceScenario(
         }
     }
 
-    private static DemoWallCopy Copier(WallTestHarness h) => new(h.RootContextFactory, NullLogger<DemoWallCopy>.Instance);
+    private static DemoWallCopy Copier(WallTestHarness h) => new(h.RootContextFactory, h.BetaStorage, NullLogger<DemoWallCopy>.Instance);
 
     private static Boulder Boulder(WallTestHarness h, User by, string name, Guid[] holds)
     {

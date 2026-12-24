@@ -44,8 +44,18 @@ public sealed partial class WallRefreshService
             LookOver: refresh.Status == WallRefreshStatus.Done ? await LookOverAsync(db, refresh.WallId) : null,
             FullRevision: refresh.FullRevision,
             Revision: refresh.Status == WallRefreshStatus.ReadyToStart ? await RevisionPreviewAsync(db, refresh.WallId) : null,
-            VideosAccepted: available && captures.IsSplatConfigured);
+            VideosAccepted: available && captures.IsSplatConfigured,
+            UncheckedModel: refresh.Status == WallRefreshStatus.ReadyToApply ? await UncheckedModelAsync(db, refresh.WallId) : null);
     }
+
+    /// <summary>
+    /// A new wall's 3D model that was taken over by itself while its holds wait for a person, who reads here all that
+    /// the live wall would have said. After that person applies, no page says it any more.
+    /// </summary>
+    private static async Task<LookOver.WallUncheckedModel?> UncheckedModelAsync(BlocwerkDbContext db, Guid wallId) =>
+        await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.CurrentGeneration == 0)
+            ? await LookOver.WallUncheckedModel.ReadAsync(db, wallId, CancellationToken.None)
+            : null;
 
     /// <summary>The wall's look-over flag with its open findings, or null while the wall is not flagged.</summary>
     private static async Task<RefreshLookOver?> LookOverAsync(BlocwerkDbContext db, Guid wallId)

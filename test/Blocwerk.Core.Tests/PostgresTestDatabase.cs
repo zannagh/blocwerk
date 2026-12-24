@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Xunit.Sdk;
 
 namespace Blocwerk.Core.Tests;
 
@@ -96,8 +97,9 @@ public sealed class PostgresTestDatabase : IDisposable
     }
 }
 
-/// <summary>A <c>[Fact]</c> that needs the Postgres server of <see cref="PostgresTestDatabase"/> and is skipped without it.</summary>
-public sealed class PostgresFactAttribute : FactAttribute
+/// <summary>A <c>[Fact]</c> that needs the Postgres server of <see cref="PostgresTestDatabase"/> and is skipped without it. Marked Db=Postgres by itself.</summary>
+[TraitDiscoverer(PostgresTraitDiscoverer.TypeName, PostgresTraitDiscoverer.AssemblyName)]
+public sealed class PostgresFactAttribute : FactAttribute, ITraitAttribute
 {
     public PostgresFactAttribute()
     {

@@ -1,6 +1,7 @@
 @page "/gyms/{GymId:guid}"
 @rendermode InteractiveServer
 @attribute [Authorize]
+@using Blocwerk.Core.Gyms
 @using Blocwerk.Web.Components.Pages.Sessions
 
 <PageTitle>@(gym?.Name ?? "Gym") - Blocwerk</PageTitle>
@@ -31,13 +32,17 @@
             <p class="gym-address">@gym.Address</p>
             @if (gym.IsHidden)
             {
-                <p class="gym-note" role="status">This gym is hidden: only its maintainers see it, and nothing can be logged in it.</p>
+                <p class="gym-note" role="status">This gym is hidden: only the people who run it see it, and nothing can be logged in it.</p>
             }
             @if (gym.MyRole is { } role)
             {
                 <div class="gym-actions">
                     <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
                     <a href="/gyms/@GymId/settings" class="gym-action">Settings</a>
+                    @if (sections.Count > 0 || openReports > 0)
+                    {
+                        <a href="@GymReports.Href(gym.Id)" class="gym-action">Reports@(openReports > 0 ? $" ({openReports})" : null)</a>
+                    }
                     @if (!gym.IsHidden && PublicWalls.Enabled)
                     {
                         <a href="/gyms/@gym.Id/walls/create" class="gym-action">Add a wall</a>
@@ -46,15 +51,39 @@
             }
         </header>
 
+        @if (IsSessionHere && !gym.IsHidden)
+        {
+            <div class="gym-session">
+                <span class="gym-session-text">You're in a session here.</span>
+                <a href="/session" class="btn-secondary gym-session-go">Go to session</a>
+            </div>
+        }
+
+        @if (sections.Count > 0)
+        {
+            <GymSections GymId="gym.Id" Sections="sections" />
+        }
+        @if (gym.MyRole is not null && !gym.IsHidden)
+        {
+            <div class="section"><SectionAdd @key="@($"add-{gym.Id}")" GymId="gym.Id" First="sections.Count == 0" /></div>
+        }
+
         @if (!gym.IsHidden)
         {
             <section class="section gym-log" aria-labelledby="gym-log">
-                <h2 id="gym-log">Log by grade</h2>
-                @if (gym.SyncedFromTopLogger)
+                @if (sections.Count > 0)
                 {
-                    <p class="gym-note" role="note">You also import this gym from TopLogger. What you log here may count twice.</p>
+                    @* The sections come first there: the grade buttons are for what stands in none of them. *@
+                    <details class="gym-log-more">
+                        <summary><h2 id="gym-log">Not in a section? Log by grade</h2></summary>
+                        @Logger(gym)
+                    </details>
                 }
-                <GradeLogger @key="gym.Id" GymId="gym.Id" OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
+                else
+                {
+                    <h2 id="gym-log">Log by grade</h2>
+                    @Logger(gym)
+                }
             </section>
         }
 
@@ -84,5 +113,29 @@
                 </div>
             </section>
         }
+
+        @if (gym.MyRole is null && !gym.IsHidden)
+        {
+            <p class="hint gym-yours">Is this your gym? <a href="@OwnGymMail(gym.Name)">Write to us</a>. Once we have checked it, you can run its page.</p>
+        }
+
+        @if (asksSession)
+        {
+            <GymSessionSheet GymId="gym.Id" GymName="@gym.Name" Grade="@picked" OnClose="CloseSessionSheet" />
+        }
     }
 </div>
+
+@code {
+    private static string OwnGymMail(string gym) => $"mailto:{BlocwerkContact.Email}?subject={Uri.EscapeDataString($"This is my gym: {gym}")}";
+
+    private RenderFragment Logger(GymView at) =>
+        @<div>
+            @if (at.SyncedFromTopLogger)
+            {
+                <p class="gym-note" role="note">You have climbs from this gym that were imported from TopLogger. If you log one of them here again, it may count twice.</p>
+            }
+            <GradeLogger @key="at.Id" @ref="logger" GymId="at.Id" CanLog="CanLog" OnPick="PickAsync"
+                         OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
+        </div>;
+}

@@ -22,6 +22,7 @@ internal readonly record struct HoldShapeLook(
     string? StrokeWidth,
     string? Dash,
     bool Kept,
+    bool Aside,
     string? PointerEvents,
     string? Style,
     EventCallback<MouseEventArgs> OnClick,

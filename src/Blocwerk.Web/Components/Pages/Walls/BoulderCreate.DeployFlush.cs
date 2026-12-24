@@ -25,6 +25,10 @@ public partial class BoulderCreate
     private string? _pristineSnapshot;
     private bool _restoreChecked;
 
+    // The form has loaded and taken back a kept copy: only now may what was entered before that go in, or it would be
+    // overwritten, or count as "nothing to save". Saving waits for it too: the fields already show it.
+    private bool _formReady;
+
     [Inject]
     private CircuitEditFlush EditFlush { get; set; } = default!;
 
@@ -34,6 +38,10 @@ public partial class BoulderCreate
     private string KeepKey => KeptCopyKey.For(_flushUserId, KioskContext, $"boulder-create:{WallId}{VariantKeySuffix}");
 
     private string CreateUrl => $"/walls/{WallId}/boulders/create{VariantQuery}";
+
+    // The form is drawn only from here on. An earlier drawing would show an empty name, take in what was typed before the
+    // page was live (early-fields.js), and then lose it to the name suggested here.
+    private bool FormFilled => _pristineSnapshot is not null;
 
     private bool IsDirty => _pristineSnapshot is not null && SnapshotJson != _pristineSnapshot;
 

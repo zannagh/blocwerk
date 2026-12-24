@@ -37,7 +37,8 @@ public partial class AccountDeletionService
     /// they keep pointing at the tombstone and render as
     /// <see cref="PlaceholderIdentity.DisplayName"/>.
     /// </summary>
-    private static async Task ErasePersonalRowsAsync(
+    /// <returns>The files of their clips, to delete after the commit.</returns>
+    private static async Task<IReadOnlyList<BetaVideoFiles>> ErasePersonalRowsAsync(
         BlocwerkDbContext db,
         Guid userId,
         AccountRefreshTokenOwnership tokenOwnership,
@@ -78,7 +79,7 @@ public partial class AccountDeletionService
 
         // Beta clips SHOW the person climbing, which makes them personal data however useful they
         // are to the wall. The files themselves are unlinked by the caller after the commit.
-        await db.BetaVideos.Where(x => x.UploadedByUserId == userId).ExecuteDeleteAsync(ct);
+        var clips = await BetaVideoDeletion.DeleteRowsAsync(db, db.BetaVideos.Where(x => x.UploadedByUserId == userId), announce: false, logger, ct);
 
         // Training photos are theirs alone; the caller unlinks the files after the commit.
         await EraseWallTrainingAsync(db, userId, ct);
@@ -97,6 +98,7 @@ public partial class AccountDeletionService
 
         // Reports stay as their walls' moderation history; the notes and snapshots about the person go.
         await ContentReportErasure.EraseAsync(db, userId, ct);
+        return clips;
     }
 
     /// <summary>
@@ -118,6 +120,9 @@ public partial class AccountDeletionService
         await db.AppleLinks.Where(l => l.UserId == userId).ExecuteDeleteAsync(ct);
         await db.PushSubscriptions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
         await db.DeviceLinkCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
+
+        // The user row stays as a tombstone, so no cascade ever takes them.
+        await db.RecoveryCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
         await db.ApnsDevices.Where(d => d.UserId == userId).ExecuteDeleteAsync(ct);
         await db.GpuRunners.Where(r => r.OwnerUserId == userId).ExecuteDeleteAsync(ct);
     }
@@ -302,6 +307,8 @@ public partial class AccountDeletionService
         user.TotpSecretProtected = null;
         user.TotpEnabled = false;
         user.TotpLastUsedStep = null;
+        user.SecondFactorEvent = null;
+        user.SecondFactorEventAt = null;
 
         user.FailedAuthCount = 0;
         user.LockoutUntil = null;
@@ -311,10 +318,22 @@ public partial class AccountDeletionService
 
         user.HomeWallId = null;
         user.HealthSyncSince = null;
+        user.HealthRatingsCountSince = null;
+        user.TimeZoneId = null;
+
+        // Dates of what the person did. A tombstone may not sign in, whenever its sessions ended.
+        user.SessionsEndedAt = null;
+        user.TermsAcceptedAt = null;
+        user.SuspendedAt = null;
+        ResetChoices(user);
 
         // The consent goes with the person: a tombstone agrees to nothing.
         user.SharesInfoOnPublicWalls = false;
         user.SharedInfoBefore = false;
+        user.HiddenOnPublicWalls = false;
+        user.SharesInfoInGyms = false;
+        user.SharedInfoInGymsBefore = false;
+        user.HiddenInGyms = false;
         user.PublicWallNoticeSeenAt = null;
         user.PublicWallNoticeFirstSeenAt = null;
         user.DeletedAt = DateTimeOffset.UtcNow;

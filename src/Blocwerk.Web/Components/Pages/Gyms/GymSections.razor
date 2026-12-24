@@ -1,0 +1,40 @@
+@* A gym's sections to tap. The only place that shows them: a plan of the gym takes the place of these cards. *@
+@using Blocwerk.Core.Gyms
+<section class="section" aria-labelledby="gym-sections">
+    <h2 id="gym-sections">Sections</h2>
+    <div class="gym-sections">
+        @foreach (var section in Sections)
+        {
+            <a href="@SectionPage.Href(GymId, section.Id)" class="gym-section" @key="section.Id">
+                <span class="gym-section-name">@section.Name</span>
+                <span class="gym-section-meta">@SectionPage.Count(section.Boulders)</span>
+                @if (section.LastSet is { } day)
+                {
+                    <span class="gym-section-meta">Last set @SectionPage.Day(day)</span>
+                }
+                @if (section.Colors.Count > 0)
+                {
+                    <span class="visually-hidden">@string.Join(", ", section.Colors.Select(SectionColors.Name))</span>
+                    <span class="gym-section-colors">
+                        @foreach (var color in section.Colors)
+                        {
+                            <HoldColorDot @key="color" Color="@color" />
+                        }
+                    </span>
+                }
+            </a>
+        }
+    </div>
+</section>
+
+@code {
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets its sections as this reader may see them.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<GymSectionCard> Sections { get; set; } = [];
+}

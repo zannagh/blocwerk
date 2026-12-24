@@ -16,7 +16,8 @@ namespace Blocwerk.Core.Access;
 internal static class GuestWriteExemptions
 {
     // Written beside another change (feed, journal), or the person's own: their account and their training history,
-    // whose grouping row names the wall they climbed on without being part of it.
+    // whose grouping row names the wall they climbed on without being part of it. The journal's three are in
+    // WallLessEntities too, on purpose: either list alone lets them pass.
     private static readonly HashSet<Type> NotWallData =
     [
         typeof(WallChange), typeof(ChangeJournalBatch), typeof(ChangeJournalEntry), typeof(JournalBlob),

@@ -7,9 +7,11 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
+using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -33,12 +35,19 @@ internal sealed class GymPageKit : IComponentActivator
 
     public string Html { get; private set; } = string.Empty;
 
+    /// <summary>The page's HTML as it is now, for a test that taps while it is open.</summary>
+    public Func<string> HtmlNow { get; private set; } = () => string.Empty;
+
+    /// <summary>The live session as the page's circuit knows it.</summary>
+    public SessionState Sessions { get; private set; } = null!;
+
     public NavigationManager Navigation { get; }
 
     /// <summary>Renders <typeparamref name="TPage"/> at <paramref name="path"/> as <paramref name="who"/>.</summary>
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
-        IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null)
+        IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null,
+        IKioskContext? kiosk = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -49,18 +58,34 @@ internal sealed class GymPageKit : IComponentActivator
 
         publicWalls ??= PublicWallsSwitch.On;
         var kit = new GymPageKit(path);
+        var climber = who is null ? null : new ClimberKit(h, who);
+        ISessionService sessions = who is null ? Substitute.For<ISessionService>() : GymKit.SessionsAs(h, who);
+        kit.Sessions = new SessionState(sessions);
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
-            .AddSingleton(current).AddSingleton<IComponentActivator>(kit)
+            .AddSingleton(current).AddSingleton<IComponentActivator>(kit).AddSingleton(sessions).AddSingleton(kit.Sessions)
             .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
             .AddSingleton(requests ?? (who is null ? Substitute.For<IGymRequestService>() : GymKit.RequestsAs(h, who)))
             .AddSingleton<IGymHandOverService>(_ => GymKit.HandOversAs(h, who!))
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
+            .AddSingleton(boulders ?? new SectionBoulderService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionBoulderService>.Instance))
+            .AddSingleton(who is null ? Substitute.For<IGymSectionService>() : SectionKit.SectionsAs(h, who))
+            .AddSingleton<IAttemptService>(new AttemptService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<AttemptService>.Instance))
+            .AddSingleton<IBoulderFeedbackService>(new BoulderFeedbackService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<BoulderFeedbackService>.Instance))
+            .AddSingleton<IGradeVoteService>(new GradeVoteService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GradeVoteService>.Instance))
+            .AddSingleton<IGradeDisputeReader>(new GradeDisputeReader(h.DbContextFactory, current))
+            .AddSingleton<RootDbContextFactory>(h.RootContextFactory)
+            .AddSingleton(who is null ? Substitute.For<IGymReportService>() : GymSectionReportTests.ReportsAs(h, who))
+            .AddSingleton(who is null ? Substitute.For<IGymBarService>() : GymBarTests.BarsAs(h, who))
+            .AddSingleton(climber?.Comments as ICommentService ?? Substitute.For<ICommentService>())
+            .AddSingleton(climber?.Videos as IBetaVideoService ?? Substitute.For<IBetaVideoService>())
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory).AddSingleton(walls ?? Substitute.For<IWallService>())
+            .AddSingleton(kiosk ?? Substitute.For<IKioskContext>())
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
             .BuildServiceProvider();
         await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given));
-        kit.Html = await renderer.RenderAsync<TPage>(parameters ?? []);
+        kit.HtmlNow = await renderer.RenderLiveAsync<TPage>(parameters ?? []);
+        kit.Html = kit.HtmlNow();
         if (whileOpen is not null)
         {
             // On the renderer's own thread, as a tap arrives: only there may a component draw itself again.
@@ -80,6 +105,14 @@ internal sealed class GymPageKit : IComponentActivator
     /// <summary>The rendered instance of <typeparamref name="T"/>.</summary>
     public T The<T>() => made.OfType<T>().Single();
 
+    /// <summary>As a tap on one of its buttons: the handler runs as the component's own event, which draws it again.</summary>
+    public Task TapAsync<T>(Func<T, Task> handler)
+        where T : IComponent
+    {
+        var component = made.OfType<T>().Last();
+        return EventCallback.Factory.Create(component, () => handler(component)).InvokeAsync();
+    }
+
     /// <summary>Every string, id and name the rendered components of this app hold in their fields and properties, two levels deep.</summary>
     public string State()
     {
@@ -98,6 +131,8 @@ internal sealed class GymPageKit : IComponentActivator
         public SiteNavigation(string path) => Initialize("http://localhost/", "http://localhost/" + path);
 
         protected override void NavigateToCore(string uri, bool forceLoad) => Uri = ToAbsoluteUri(uri).ToString();
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) => NavigateToCore(uri, options.ForceLoad);
     }
 
     private static void Collect(object? value, int depth, List<string> found)

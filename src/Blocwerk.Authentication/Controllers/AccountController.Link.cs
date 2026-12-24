@@ -189,9 +189,9 @@ public partial class AccountController
             }
 
             // The provider identity belongs to a SECOND account: absorb it into the current one.
-            if (!await TryMergeAsync(existing.UserId, currentUser.Id))
+            if (await TryMergeAsync(existing.UserId, currentUser.Id) is { } refusal)
             {
-                return Redirect("/profile?link=error");
+                return refusal;
             }
 
             _currentUserService.InvalidateCache();
@@ -212,9 +212,9 @@ public partial class AccountController
         {
             // Absorb the legacy duplicate INTO the current (surviving) account, then record the identity
             // on the survivor. Merge direction always keeps the account the user is actively signed in as.
-            if (!await TryMergeAsync(legacyOwner.Id, currentUser.Id))
+            if (await TryMergeAsync(legacyOwner.Id, currentUser.Id) is { } refusal)
             {
-                return Redirect("/profile?link=error");
+                return refusal;
             }
 
             _currentUserService.InvalidateCache();
@@ -244,17 +244,18 @@ public partial class AccountController
         };
     }
 
-    private async Task<bool> TryMergeAsync(Guid sourceUserId, Guid targetUserId)
+    /// <summary>Joins the two accounts: null when it is done, otherwise where to send the browser.</summary>
+    private async Task<IActionResult?> TryMergeAsync(Guid sourceUserId, Guid targetUserId)
     {
         try
         {
             await _mergeService.MergeUsersAsync(sourceUserId, targetUserId);
-            return true;
+            return null;
         }
-        catch (AccountMergeRefusedException)
+        catch (AccountMergeRefusedException ex)
         {
             Log.Warning("[Web Authentication] Merging account {Source} into {Target} was refused.", sourceUserId, targetUserId);
-            return false;
+            return Redirect(ex.IsProtected ? "/profile?link=protected" : "/profile?link=error");
         }
     }
 

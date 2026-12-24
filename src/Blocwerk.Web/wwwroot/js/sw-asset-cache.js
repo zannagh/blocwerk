@@ -77,9 +77,13 @@ function readStoredPartition() {
         .catch(() => null);
 }
 
-function storePartition(label) {
+// Writes the label served NOW, read after the open: of two writes under way, the later one cannot leave an older label.
+// The old entry goes first: two writes at once leave WebKit with two entries, and a later put replaces only one of them,
+// so the label of a person who signed out would stay beside the new one. A worker that ends in between leaves none: locked.
+function storePartition() {
     return caches.open(ASSET_STATE_CACHE)
-        .then(cache => cache.put(ASSET_STATE_KEY, new Response(label)))
+        .then(cache => cache.delete(ASSET_STATE_KEY)
+            .then(() => cache.put(ASSET_STATE_KEY, new Response(assetPartitions.current))))
         .catch(() => undefined);
 }
 
@@ -104,7 +108,7 @@ function lookupPartition() {
                 assetPartitions.applied = seq;
                 if (label !== assetPartitions.current) {
                     assetPartitions.current = label;
-                    storePartition(label);
+                    storePartition();
                 }
             }
             return { label, settled: true };
@@ -191,13 +195,19 @@ function partitionFor(clientId) {
 // `sw-refresh-partition` from a page that saw the worker serve another label than its own (sw-info's `partition`):
 // forget what that page was told and ask the server again, so `current` follows the cookie even on a page that loads
 // no /a/ image (which is otherwise the only thing that makes the worker look). Resolves with the fresh label.
+// An answer of the server is written again even when `current` has it already: an earlier write can have failed, and
+// the offline client goes by what is written (asset-mirror.js). Resolves only once it is.
 function refreshPartition(clientId) {
     forgetLockedPartition();
     if (!clientId) {
-        return lookupPartition().then(result => result.label);
+        return lookupPartition().then(writtenLabel);
     }
     assetPartitions.byClient.delete(clientId);
-    return entryFor(clientId).lookup.then(result => result.label);
+    return entryFor(clientId).lookup.then(writtenLabel);
+}
+
+function writtenLabel(result) {
+    return result.settled ? storePartition().then(() => result.label) : result.label;
 }
 
 function assetCacheNames(partition) {

@@ -48,12 +48,33 @@ public interface IWallScanProcessService
     Task<ScanModelProposal> GetProposalAsync(Guid wallId, Guid scanId, CancellationToken ct);
 
     /// <summary>
+    /// The same for the web page on which it is confirmed or dropped, with what became of the model when none waits. An
+    /// administrator of the installation who does not administer the wall is told only that.
+    /// </summary>
+    Task<ScanModelCheck> GetModelCheckAsync(Guid wallId, Guid scanId, CancellationToken ct);
+
+    /// <summary>
     /// Confirms the scan's proposed model with the allowed edits (400 for an angle out of range or an unknown unsure piece):
     /// it becomes the wall's active model and the scan's update is prepared from its kept result. 409 when none waits, the
-    /// wall got another model meanwhile, or another update of the wall is open.
+    /// wall got another model meanwhile, another update of the wall is open, or the model waiting is not the one looked at.
     /// </summary>
     Task<ScanImportOutcome> ConfirmProposalAsync(Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct);
 
-    /// <summary>Discards the scan's proposed model; the wall stays without one and the scan fails with its result kept.</summary>
-    Task DiscardProposalAsync(Guid wallId, Guid scanId, CancellationToken ct);
+    /// <summary>
+    /// Discards the scan's proposed model; the wall stays without one and the scan fails with its result kept. For the same
+    /// people as confirming (403 for an administrator of the installation only). 409 when none waits, or not <paramref name="modelId"/>.
+    /// </summary>
+    Task DiscardProposalAsync(Guid wallId, Guid scanId, Guid? modelId, CancellationToken ct);
+
+    /// <summary>
+    /// What starting the wall again would take back; null when it is not offered: no first scan made the wall, it was updated since,
+    /// or somebody set a boulder. Anything else in the way comes as <see cref="ScanStartAgain.Stopped"/>.
+    /// </summary>
+    Task<ScanStartAgain?> GetStartAgainAsync(Guid wallId, CancellationToken ct);
+
+    /// <summary>
+    /// Takes back what the first scan gave the wall (model, segments, panels, holds, angle) and nothing else; the scan can be
+    /// tried again. 409 with the reason when something that is not the scan's would be lost, or work is under way.
+    /// </summary>
+    Task StartAgainAsync(Guid wallId, Guid scanId, CancellationToken ct);
 }

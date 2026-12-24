@@ -40,15 +40,28 @@ public static class BrowserSessionValidator
         }
 
         var check = context.HttpContext.RequestServices.GetRequiredService<BrowserSessionCheck>();
+        var renewal = context.HttpContext.RequestServices.GetRequiredService<SessionRenewal>();
         var verdict = await check.JudgeAsync(principal);
         if (verdict == BrowserSessionVerdict.Live)
+        {
+            if (renewal.WasSignedOut(principal))
+            {
+                await SignOutReason.RejectAsync(context, Contracts.Assets.SignOutReasons.SignedOut);
+                context.Response.Cookies.Delete(RememberedMethodCookie);
+            }
+
+            return;
+        }
+
+        if (verdict == BrowserSessionVerdict.Ended && await renewal.TrySpendAsync(context.HttpContext, principal))
         {
             return;
         }
 
-        var renewal = context.HttpContext.RequestServices.GetRequiredService<SessionRenewal>();
-        if (verdict == BrowserSessionVerdict.Ended && await renewal.TrySpendAsync(context.HttpContext, principal))
+        // Refused like any other, but this browser is about to get its new cookie: this answer must not delete it.
+        if (verdict == BrowserSessionVerdict.Ended && renewal.Awaits(context.HttpContext, principal))
         {
+            context.RejectPrincipal();
             return;
         }
 

@@ -31,6 +31,7 @@ public class ActionErrorTextTests
         Assert.Equal(
             $"Publish failed: {ImageRecognitionUnavailableException.QueueMessage}",
             Describe(new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.QueueMessage)));
+        Assert.Equal($"Publish failed: {TermsNotAcceptedException.Refusal}", Describe(new TermsNotAcceptedException()));
         Assert.Equal("Publish failed: Sign in", Describe(new KioskSettingRefusedException("Sign in")));
         Assert.Empty(logger.ReceivedCalls());
     }
@@ -83,6 +84,27 @@ public class ActionErrorTextTests
     [InlineData("ShapeRecognitionStep.razor.cs")]
     [InlineData("ShapeReviewStep.razor.cs")]
     [InlineData("WallPhotoEditor.razor")]
+    [InlineData("WallPhotoEditor.BatchChanges.cs")]
+    [InlineData("WallPhotoEditor.Border.cs")]
+    [InlineData("WallPhotoEditor.Drawing.cs")]
+    [InlineData("WallPhotoEditor.Escape.cs")]
+    [InlineData("WallPhotoEditor.HoldClick.cs")]
+    [InlineData("WallPhotoEditor.Keys.cs")]
+    [InlineData("WallPhotoEditor.LifeCycle.cs")]
+    [InlineData("WallPhotoEditor.Marks.cs")]
+    [InlineData("WallPhotoEditor.NewFace.cs")]
+    [InlineData("WallPhotoEditor.Parameters.cs")]
+    [InlineData("WallPhotoEditor.Pointer.cs")]
+    [InlineData("WallPhotoEditor.SelectedHold.cs")]
+    [InlineData("WallPhotoEditor.ShapePoints.cs")]
+    [InlineData("WallPhotoEditor.ShapeTilt.cs")]
+    [InlineData("WallPhotoEditor.Stamp.cs")]
+    [InlineData("WallPhotoEditor.State.cs")]
+    [InlineData("WallPhotoEditor.ToolState.cs")]
+    [InlineData("WallPhotoEditor.Toolbar.cs")]
+    [InlineData("WallPhotoEditor.Usage.cs")]
+    [InlineData("WallPhotoEditor.ViewPreference.cs")]
+    [InlineData("WallPhotoEditor.VirtualHolds.cs")]
     [InlineData("../Pages/Join.razor")]
     [InlineData("../Pages/Walls/WallGalleryPanel.razor")]
     [InlineData("../Pages/Walls/WallGalleryPanel.Feed.cs")]

@@ -37,98 +37,102 @@ else if (GymId is not null && gym is null)
     <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
 
     <EditForm Model="_model" OnValidSubmit="Submit" FormName="create-wall">
-        <div class="form-group">
-            <label>Wall Name</label>
-            <InputText @bind-Value="_model.Name" class="form-input" placeholder="e.g. Garage Wall" />
-        </div>
-
-        <div class="form-group">
-            <label>Description (optional)</label>
-            <InputTextArea @bind-Value="_model.Description" class="form-input" rows="2" placeholder="Describe your wall..." />
-        </div>
-
-        <div class="form-group">
-            <label>Wall Angle: @(_model.Angle)&deg; <span class="segment-angle-word">@WallAngleRange.Label(_model.Angle)</span></label>
-            <input type="range" min="@WallAngleRange.Min" max="@WallAngleRange.Max" @bind="_model.Angle" @bind:event="oninput" class="angle-slider" />
-            <div class="angle-labels">
-                <span>0&deg; Vertical</span>
-                <span>45&deg; Overhang</span>
-                <span>90&deg; Roof</span>
-            </div>
-            <p class="hint">
-                The angle of the wall as a whole. If your wall is built from planes at
-                different angles &mdash; a slab beside an overhang, a vertical side panel
-                &mdash; draw a <strong>segment</strong> per plane later, in the wall's
-                settings. This value then only applies where no segment covers the wall.
-            </p>
-        </div>
-
-        <div class="form-group">
-            <label>Wall Photo</label>
-            <SafeInputFile OnChange="OnFileSelected" disabled="@(readingPhoto || _isSubmitting || createdId != null)" class="form-input" accept="image/*" />
-            <p class="hint">Take a frontal photo of your climbing wall with all holds visible. JPEG, PNG, WebP or HEIC, up to 10 MB.</p>
-        </div>
-
-        @if (_photoPreview != null)
-        {
-            <div class="photo-preview">
-                <img src="@_photoPreview" alt="Wall preview" />
+        <UntilLive>
+            <div class="form-group">
+                <label>Wall Name</label>
+                <InputText @bind-Value="_model.Name" class="form-input" placeholder="e.g. Garage Wall" />
             </div>
 
-            <div class="form-group detect-choice">
-                <label>Hold Detection</label>
-                <div class="radio-group">
-                    <label class="radio-label">
-                        <input type="radio" name="detect" checked="@_autoDetect" @onchange="() => _autoDetect = true" />
-                        Auto-detect holds
-                    </label>
-                    <label class="radio-label">
-                        <input type="radio" name="detect" checked="@(!_autoDetect)" @onchange="() => _autoDetect = false" />
-                        Place holds manually
-                    </label>
+            <div class="form-group">
+                <label>Description (optional)</label>
+                <InputTextArea @bind-Value="_model.Description" class="form-input" rows="2" placeholder="Describe your wall..." />
+            </div>
+
+            <div class="form-group">
+                <label>Wall Angle: @(_model.Angle)&deg; <span class="segment-angle-word">@WallAngleRange.Label(_model.Angle)</span></label>
+                <input type="range" min="@WallAngleRange.Min" max="@WallAngleRange.Max" @bind="_model.Angle" @bind:event="oninput" class="angle-slider" />
+                <div class="angle-labels">
+                    <span>0&deg; Vertical</span>
+                    <span>45&deg; Overhang</span>
+                    <span>90&deg; Roof</span>
                 </div>
-            </div>
-        }
-
-        @if (gym is not null)
-        {
-            <div class="form-group gym-wall-points">
                 <p class="hint">
-                    A gym's wall is always public, and the gym's admins and moderators run it with you. You can take it out of
-                    the gym at any time, and so can the gym's admins. It is then a private home wall again, with its members and
-                    everything logged on it. Confirm each point:
+                    The angle of the wall as a whole. If your wall is built from planes at
+                    different angles &mdash; a slab beside an overhang, a vertical side panel
+                    &mdash; draw a <strong>segment</strong> per plane later, in the wall's
+                    settings. This value then only applies where no segment covers the wall.
                 </p>
-                <label class="checkbox-label">
-                    <input type="checkbox" @bind="visitorsSee" disabled="@_isSubmitting" />
-                    @PublicWallPoints.VisitorsSee
-                </label>
-                <label class="checkbox-label">
-                    <input type="checkbox" @bind="photosLookedOver" disabled="@_isSubmitting" />
-                    I looked over the wall's photo: no person, face or private room is in it. I do the same for each photo I add later.
-                </label>
-                <label class="checkbox-label">
-                    <input type="checkbox" @bind="settersAgreed" disabled="@_isSubmitting" />
-                    @PublicWallPoints.MembersKnow
-                </label>
             </div>
-        }
 
-        @* Printed markers are no longer offered: a new wall has none (HasMarkers stays false). *@
+            <div class="form-group">
+                <label>Wall Photo</label>
+                <SafeInputFile OnChange="OnFileSelected" disabled="@(readingPhoto || _isSubmitting || createdId != null)" class="form-input" accept="image/*" />
+                <p class="hint">Take a frontal photo of your climbing wall with all holds visible. JPEG, PNG, WebP or HEIC, up to 10 MB.</p>
+            </div>
 
-        <button type="submit" class="btn-submit" disabled="@(!CanSubmit)">
-            @if (readingPhoto)
+            @if (_photoPreview != null)
             {
-                <span>Reading photo...</span>
+                <div class="photo-preview">
+                    <img src="@_photoPreview" alt="Wall preview" />
+                </div>
+
+                <div class="form-group detect-choice">
+                    <label>Hold Detection</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="detect" checked="@_autoDetect" @onchange="() => _autoDetect = true" />
+                            Auto-detect holds
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="detect" checked="@(!_autoDetect)" @onchange="() => _autoDetect = false" />
+                            Place holds manually
+                        </label>
+                    </div>
+                </div>
             }
-            else if (_isSubmitting)
+
+            @if (gym is not null)
             {
-                <span>Creating...</span>
+                <div class="form-group gym-wall-points">
+                    <p class="hint">
+                        A gym's wall is always public, and the gym's admins and moderators run it with you. You can take it out of
+                        the gym at any time, and so can the gym's admins. It is then a private home wall again, with its members and
+                        everything logged on it. Confirm each point:
+                    </p>
+                    <ConfirmPoints>
+                        <label class="checkbox-label">
+                            <input type="checkbox" @bind="visitorsSee" disabled="@_isSubmitting" />
+                            @PublicWallPoints.VisitorsSee
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" @bind="photosLookedOver" disabled="@_isSubmitting" />
+                            I looked over the wall's photo: no person, face or private room is in it. I do the same for each photo I add later.
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" @bind="settersAgreed" disabled="@_isSubmitting" />
+                            @PublicWallPoints.MembersKnow
+                        </label>
+                    </ConfirmPoints>
+                </div>
             }
-            else
-            {
-                <span>Create Wall</span>
-            }
-        </button>
+
+            @* Printed markers are no longer offered: a new wall has none (HasMarkers stays false). *@
+
+            <button type="submit" class="btn-submit" disabled="@(!CanSubmit)">
+                @if (readingPhoto)
+                {
+                    <span>Reading photo...</span>
+                }
+                else if (_isSubmitting)
+                {
+                    <span>Creating...</span>
+                }
+                else
+                {
+                    <span>Create Wall</span>
+                }
+            </button>
+        </UntilLive>
     </EditForm>
 
     @if (!string.IsNullOrEmpty(_error))

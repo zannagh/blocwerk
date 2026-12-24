@@ -34,6 +34,20 @@ public sealed class LogByGradeWebTests
         Assert.DoesNotContain(">Flash</button>", html);
     }
 
+    // The finished HTML, before the page is live: a tap would reach nobody.
+    [Fact]
+    public async Task ThePad_IsOffAndSaysSo_UntilThePageIsLive()
+    {
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        await using var renderer = new InteractiveHtmlRenderer(services, interactive: false);
+        var html = await renderer.RenderAsync<GradePad>(new Dictionary<string, object?>());
+
+        // Which of the two shows is a matter of time: not-ready-until-live.spec.mjs.
+        Assert.Contains(">Which grade did you climb?</span>", html);
+        Assert.Contains(">Connecting", html);
+        Assert.Equal(html.Split("<button").Length, html.Split(" disabled").Length);
+    }
+
     [Fact]
     public async Task TheSheet_WithNoSessionOpen_OffersNowOrAPastSession()
     {
@@ -109,9 +123,9 @@ public sealed class LogByGradeWebTests
         ascents.ListWithoutGymAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(new GymAscentPage([new GymAscent { WithoutGym = true, Grade = "6B", Type = AttemptType.Send, LoggedAt = DateTimeOffset.UtcNow }], null));
 
-        await using var services = new ServiceCollection()
+        await using var services = new ServiceCollection().AddLogging()
             .AddSingleton(sessions).AddSingleton(state).AddSingleton(user).AddSingleton(ascents)
-            .AddSingleton(Substitute.For<IAttemptService>())
+            .AddSingleton(Substitute.For<IAttemptService>()).AddSingleton(Substitute.For<IGymService>())
             .AddSingleton(Substitute.For<IJSRuntime>())
             .AddSingleton<NavigationManager>(new StubNavigation())
             .BuildServiceProvider();

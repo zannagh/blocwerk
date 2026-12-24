@@ -5,7 +5,8 @@
 
 <PageTitle>Add a gym - Blocwerk</PageTitle>
 
-<div class="create-wall gym-form">
+@* data-bw-carry: what is entered before the page is live is kept (early-fields.js). *@
+<div class="create-wall gym-form" data-bw-carry="new-gym" data-bw-carry-ready="@RendererInfo.IsInteractive">
     <h1>Add a gym</h1>
     <p class="form-hint">A gym is public: everybody finds it by its name and address. You become its maintainer.</p>
 

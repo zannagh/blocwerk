@@ -30,8 +30,14 @@ public sealed partial class ScanResultImporter(
     public const string ImportingStage = "Preparing the update";
     public const string ImportedStage = "Update ready for review";
 
+    /// <summary>The stage of a new wall's first scan: its photos and holds go onto the wall without a review.</summary>
+    public const string FirstImportedStage = "Used to set up this wall";
+
     /// <summary>The scan's stage while the 3D model it made waits for a person to confirm it.</summary>
     public const string ProposedStage = "3D model ready to confirm";
+
+    /// <summary>Why a result is not imported as an administrator of the installation who does not administer the wall.</summary>
+    public const string ImportNeedsWallAdmin = "An admin of this wall has to bring the scan's result in.";
 
     private readonly ScanJobFiles jobFiles = new(files);
 
@@ -88,15 +94,15 @@ public sealed partial class ScanResultImporter(
         var folder = jobFiles.UnpackFolder(capture.Id, job.Id);
         try
         {
-            var (refreshId, placement) = await RunImportAsync(db, job, stored, folder, actingUserId, ct);
+            var (refreshId, asks, placement) = await RunImportAsync(db, job, stored, folder, actingUserId, wasProposed, ct);
             await KeepPlacementAsync(db, capture.Id, placement, ct);
             if (refreshId is null)
             {
-                return await ProposedAsync(db, capture, job, wasProposed);
+                return await ProposedAsync(db, capture, job, wasProposed, asks);
             }
 
             capture.Status = WallCaptureStatus.Imported;
-            capture.Stage = ImportedStage;
+            capture.Stage = await WallFirstSetup.IsFirstSetupAsync(db, job.WallId) ? FirstImportedStage : ImportedStage;
             job.InstalledAt = DateTimeOffset.UtcNow;
             job.Error = null;
             await db.SaveChangesAsync(CancellationToken.None);
@@ -109,6 +115,11 @@ public sealed partial class ScanResultImporter(
             // Anything (a malformed file the importer trips over included) fails the scan with its reason: it never stays
             // Importing, which would block the wall's other scans. A cancelled import is reset by the sweep.
             await FailAsync(db, capture, job, stored, ex);
+            if (push is not null && await WallFirstSetup.IsFirstSetupAsync(db, job.WallId))
+            {
+                await push.NotifyFirstScanFailedAsync(job.WallId, jobFiles.Read(job).RequestedBy);
+            }
+
             return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
         }
         finally
@@ -118,10 +129,11 @@ public sealed partial class ScanResultImporter(
     }
 
     /// <summary>
-    /// The update run the result opened (null when it proposed the wall's first model instead), and the result's placement
-    /// report.
+    /// The update run the result opened (null when it proposed the wall's first model instead, and then why a person is
+    /// asked), and the result's placement report.
     /// </summary>
-    private async Task<(Guid? RefreshId, ScanPlacementReport? Placement)> RunImportAsync(BlocwerkDbContext db, GpuJob job, string stored, string folder, Guid? actingUserId, CancellationToken ct)
+    private async Task<(Guid? RefreshId, IReadOnlyList<ScanAskReason> Asks, ScanPlacementReport? Placement)> RunImportAsync(
+        BlocwerkDbContext db, GpuJob job, string stored, string folder, Guid? actingUserId, bool wasProposed, CancellationToken ct)
     {
         var document = jobFiles.Read(job);
         if (actingUserId is { } acting && acting != document.RequestedBy)
@@ -135,8 +147,13 @@ public sealed partial class ScanResultImporter(
         var result = await ScanResultUnpacker.UnpackAsync(path, folder, document, ct);
         if (propose)
         {
-            await ProposeAsync(db, job, folder, document.RequestedBy, ct);
-            return (null, result.Placement);
+            var made = ScanCreatedModel.Read(folder);
+            var asks = await GoOnByItselfAsync(job, document, made, wasProposed, ct);
+            if (asks.Count > 0)
+            {
+                await ProposeAsync(db, job, made, document.RequestedBy, ct);
+                return (null, asks, result.Placement);
+            }
         }
 
         var photos = document.Photos.ToDictionary(p => p.Name, p => (p.Col, p.Row), StringComparer.Ordinal);
@@ -144,7 +161,7 @@ public sealed partial class ScanResultImporter(
         // This import holds the scan's lock for its whole run (the stuck-import sweep reads it); the cloud store must not take
         // it again.
         var refreshId = await importer.ImportAsync(job.WallId, folder, photos, scope.Actors.BigUpdate, document.RequestedBy, ct, heldScanLock: job.CaptureId);
-        return (refreshId, result.Placement);
+        return (refreshId, [], result.Placement);
     }
 
     /// <summary>
@@ -167,13 +184,20 @@ public sealed partial class ScanResultImporter(
     private static async Task<bool> EnsureStillValidAsync(BlocwerkDbContext db, GpuJob job, ScanJobDocument document, CancellationToken ct)
     {
         var wallId = job.WallId;
-        if (!(await WallAdminGuard.IsWallAdminAsync(db, wallId, document.RequestedBy, ct)
+        var wallAdmin = await WallAdminGuard.IsWallAdminAsync(db, wallId, document.RequestedBy, ct);
+        if (!(wallAdmin
               || await AppAdminGuard.IsAppAdminAsync(db, document.RequestedBy, ct)))
         {
             throw new UserFacingException("The admin who started processing no longer administers this wall; an admin of the wall should process the scan again.");
         }
 
         var model = await db.WallGeometryModels.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
+        if (model is not null && !wallAdmin)
+        {
+            // The update's own services take the wall's admins only.
+            throw new UserFacingException(ImportNeedsWallAdmin);
+        }
+
         if (document.IsCreate)
         {
             return model is null

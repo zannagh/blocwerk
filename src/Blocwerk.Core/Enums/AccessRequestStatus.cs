@@ -15,6 +15,9 @@ public enum AccessRequestStatus
     /// <summary>Declined. The requester may ask again after the cool-down.</summary>
     Declined = 2,
 
-    /// <summary>Declined and blocked: the requester may not ask this wall again.</summary>
+    /// <summary>Declined and blocked: the requester may not ask this wall again until an admin unblocks them.</summary>
     Blocked = 3,
+
+    /// <summary>Was blocked, and an admin took the block back: the requester may ask again at once.</summary>
+    Unblocked = 4,
 }

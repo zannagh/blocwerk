@@ -49,10 +49,14 @@ internal static class FeedBulkSites
     [
         Rows("Services/BetaVideoService.cs", typeof(BetaVideo), 1, "admin re-encode queue: video.status per queued clip (FeedVideoBulk.StatusAsync)"),
         Rows("Feed/FeedVideoBulk.cs", typeof(BetaVideo), 1, "the uploader's delete: video.deleted per clip, the clips locked and the delete narrowed to them"),
-        Rows("Services/BetaVideoNormalizer.cs", typeof(BetaVideo), 4, "Processing, Ready (file + poster in one transaction) and Failed: video.status"),
+        Rows("Services/BetaVideoNormalizer.cs", typeof(BetaVideo), 3, "Processing, Ready (file + poster in one write) and Failed: video.status"),
+        Rows("Services/BetaVideoCleaner.cs", typeof(BetaVideo), 2, "the file swapped for its clean copy, and one that cannot be cleaned taken from the members: video.status"),
         Rows("Services/BetaVideoNormalizationService.cs", typeof(BetaVideo), 1, "startup reset of stale Processing clips to Pending: video.status"),
         Rows("Services/WallPhotoPrivacyService.Slots.cs", typeof(WallImage), 2, "gallery rewrite and size/hash repair: gallery.changed in the rewrite's transaction"),
         Rows("Services/WallPhotoPrivacyService.Slots.cs", null, 1, "photo columns (wall, panel, reset; live and staged): wall.manifest per rewrite, Setters for staged"),
+        Rows("EarlierPhotos/WallPhotoEraser.cs", typeof(WallPanel), 1, "an earlier photo removed for good: wall.manifest and wall.updated in the removal's transaction"),
+        Rows("EarlierPhotos/WallPhotoEraser.cs", typeof(WallReset), 1, "an earlier photo removed for good: wall.manifest and wall.updated in the removal's transaction"),
+        Rows("EarlierPhotos/WallPhotoEraser.cs", typeof(Wall), 1, "an earlier photo removed for good: wall.manifest and wall.updated in the removal's transaction"),
         Rows("Capture/Retention/SupersededModelRetention.cs", typeof(WallGeometryModel), 1, "retired models stripped: view3d.changed in the strip's transaction"),
         Rows("LookOver/WallLookOverService.Missing.cs", typeof(Hold), 1, "Hold.NeedsReview after a tap-move: hold.changed, in one transaction with the settle"),
         Rows("Services/HoldProducts/HoldProductFeed.cs", typeof(Hold), 1, "a merge repoints the holds of a product: wall.resync for every wall showing either product, in the merge's transaction"),
@@ -63,7 +67,8 @@ internal static class FeedBulkSites
             "Data/AttemptActivityBackfill.cs", typeof(ActivityLogEntry), 2,
             "startup cleanup of old attempt entries: AttemptId (an unseen column), and orphans of deleted attempts, which lists drop on their next load"),
         Excluded("Feed/WallChangeRetention.cs", null, 1, "the feed's own retention of WallChange rows"),
-        Resync("Services/TopLogger/TopLoggerImportService.cs", typeof(ExternalAscent), 2, "grade mapping and disconnect: ticks.resync to the user"),
+        Resync("Services/TopLogger/TopLoggerImportService.cs", typeof(ExternalAscent), 1, "grade mapping: ticks.resync to the user"),
+        Resync("Services/StoredTopLoggerService.cs", typeof(ExternalAscent), 1, "the imported climbs deleted: ticks.resync to the user"),
         .. Quarantine(),
     ];
 
@@ -82,7 +87,7 @@ internal static class FeedBulkSites
     [
         Resync(Erase, typeof(ActivityLogEntry), 1, "user-typed log details blanked; " + ErasedWalls),
         Resync(Erase, typeof(Attempt), 1, "tick notes blanked; " + ErasedWalls),
-        Resync(Erase, typeof(BetaVideo), 1, "the user's clips deleted; " + ErasedWalls),
+        Resync(Core + "Services/BetaVideoDeletion.cs", typeof(BetaVideo), 1, "the erased person's clips deleted; " + ErasedWalls),
         Resync(Erase, typeof(WallMember), 1, "memberships deleted; " + ErasedWalls + "; their devices reload and lose the wall"),
         Resync(Erase, typeof(ExternalAscent), 1, "imported ascents deleted; the erasure scrubs every row addressed to the user"),
         Resync(Erase, typeof(BoulderFavorite), 1, "user-private (favorite.changed is User); the erasure scrubs every row addressed to the user"),
@@ -103,6 +108,11 @@ internal static class FeedBulkSites
             1,
             "an admin's single-use decision on a request (FeedCoverage: excluded); the membership it may add is a tracked WallMember save"),
         Excluded(
+            Core + "Public/AccessRequests/WallAccessRequestService.Blocked.cs",
+            typeof(WallAccessRequest),
+            1,
+            "an admin takes a block on a requester back (FeedCoverage: excluded)"),
+        Excluded(
             Core + "Public/AccessRequests/WallAccessRequestService.Notice.cs",
             typeof(WallAccessRequest),
             1,
@@ -120,6 +130,7 @@ internal static class FeedBulkSites
             4,
             "the owner's public flag and the way out of a gym: wall.updated in the change's transaction, so a visitor's stream decides again; whether visitors see the leaderboard: no row, an open page notices by its stamp; and the flag cleared "
             + "as a wall changes hands in the erasure's ownership transfer: " + ErasedWalls),
+        Excluded(Core + "Gyms/GymSectionOwner.cs", typeof(Wall), 1, "the owner of a gym's sections, which no wall view shows and no feed serves"),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),
         Resync(Merge, typeof(BoulderComment), 1, MergedWalls),
@@ -130,7 +141,9 @@ internal static class FeedBulkSites
         Resync(Merge, typeof(Wall), 2, "owner and staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallPanel), 1, "staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallReset), 1, MergedWalls),
+        Excluded(Merge, typeof(WallRemovedPhoto), 1, "who removed a photo; only the admins' list names them, read on demand (FeedCoverage: excluded)"),
         Resync(Core + "Services/AccountMergeService.Imports.cs", typeof(ExternalAscent), 1, "imported climbs moved; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
+        Resync(Core + "Services/AccountMergeService.Hidden.cs", typeof(User), 2, "what others see of the joined account; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Resync(MergeRest, typeof(Wall), 1, "update mode follows its holder; " + MergedWalls),
         Excluded(MergeRest, typeof(ContentReport), 5, "moderation queue, read on demand (FeedCoverage: excluded)"),
         Excluded(MergeRest, typeof(GpuRunnerApproval), 1, "whose approval it is, runner administration"),
@@ -144,6 +157,16 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
+        Excluded("Blocwerk.Authentication/Services/CurrentUserService.cs", typeof(User), 1, "User.TotpSecretProtected of a set-up not switched on yet: the second factor, not among UserProfileFeedMapper's columns and not a feed event"),
+        Excluded("Blocwerk.Authentication/Services/CurrentUserService.SecondFactor.cs", typeof(User), 1, "two-factor on (TotpEnabled, TotpLastUsedStep): shown on the profile and the app's security card, which read it when they open"),
+        Excluded("Blocwerk.Authentication/Services/RecoveryCodeSignIn.cs", typeof(User), 1, "User.FailedAuthCount and LockoutUntil at a sign-in: shown nowhere (UserProfileFeedMapper: logins and lockouts map to nothing)"),
+        Excluded("SecondFactor/SecondFactorRows.cs", typeof(User), 2, "two-factor off, read by whoever shows it when it opens; and SecondFactorEvent with its time, the web's notice for the owner's next visit, which no app shows"),
+
+        // The query of these three is AuthenticatorCodeUse.Unused, in another file: always the owner's row in Users.
+        Excluded("Blocwerk.Authentication/Services/CurrentUserService.SecondFactor.cs", null, 1, "User.TotpLastUsedStep only: no page, route or app shows it, and the server reads it for every code"),
+        Excluded("Blocwerk.Authentication/Services/AccountReauthService.cs", null, 1, "User.TotpLastUsedStep only: no page, route or app shows it, and the server reads it for every code"),
+        Excluded("Blocwerk.Authentication/Services/PasswordCredentialCheck.cs", null, 1, "User.TotpLastUsedStep, FailedAuthCount and LockoutUntil at a sign-in: shown nowhere (UserProfileFeedMapper: logins and lockouts map to nothing)"),
+        Excluded("Services/LoginLockoutService.cs", typeof(User), 3, "User.FailedAuthCount and LockoutUntil only: the count of sign-in tries, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/SignOutEverywhereService.cs", typeof(User), 1, "User.SessionsEndedAt only: when the owner ended their browser sessions, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Public/PublicWallNoticeService.cs", typeof(User), 2, "the two moments of the notice about public walls: the person's own, not among UserProfileFeedMapper's columns and not a feed event"),
@@ -154,7 +177,7 @@ internal static class FeedBulkSites
     [
         Excluded("Services/Health/HealthDataRemoval.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
         Excluded("Services/Health/HealthTimeService.Write.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
-        Excluded("Services/Health/HealthTimeService.cs", typeof(User), 3, "User.HealthSyncSince only (opt-in, opt-out and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),
+        Excluded("Services/Health/HealthTimeService.cs", typeof(User), 4, "User.HealthSyncSince and HealthRatingsCountSince only (opt-in, opt-out, the yes to its ratings and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),
     ];
 
     private static IEnumerable<FeedBulkSite> Workflow() =>
@@ -185,6 +208,7 @@ internal static class FeedBulkSites
         Excluded("Runners/GpuJobQueue.LeftoverRetention.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Scan.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Capture/Scan/Processing/ScanResultImporter.Failure.cs", typeof(GpuJob), 1, GpuQueue),
+        Excluded("EarlierPhotos/ScanOriginals.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Preview.cs", typeof(GpuJob), 2, GpuQueue),
         Excluded("Runners/GpuJobQueue.PreviewInstall.cs", typeof(GpuJob), 3, GpuQueue),
         Excluded("Runners/GpuJobQueue.Reattach.cs", typeof(GpuJob), 1, GpuQueue),
@@ -201,6 +225,7 @@ internal static class FeedBulkSites
             1,
             "a photo job the app did itself after the queue left it unserved is marked done in the app (progress display only); recognition jobs have no feed rows or pulse"),
         Excluded("Recognition/RecognitionQueue.Claim.cs", typeof(RecognitionJob), 1, RecognitionQueue),
+        Excluded("Recognition/RecognitionQueue.DeploymentNotice.cs", typeof(Wall), 1, "Wall.DeploymentRunnerNoticeAt only (an unseen column)"),
         Excluded("Recognition/RecognitionQueue.End.cs", typeof(RecognitionJob), 2, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Reattach.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Report.cs", typeof(RecognitionJob), 1, RecognitionQueue),
@@ -236,7 +261,7 @@ internal static class FeedBulkSites
 
     private static FeedBulkSite Excluded(string file, Type? entity, int count, string reason) => Site(file, entity, count, FeedBulkHandling.Excluded, reason);
 
-    // Files are named relative to Blocwerk.Core/, unless they already carry the prefix.
+    // Files are named relative to Blocwerk.Core/, unless they name their project themselves.
     private static FeedBulkSite Site(string file, Type? entity, int count, FeedBulkHandling handling, string reason) =>
-        new(file.StartsWith(Core, StringComparison.Ordinal) ? file : Core + file, entity, count, handling, reason);
+        new(file.StartsWith("Blocwerk.", StringComparison.Ordinal) ? file : Core + file, entity, count, handling, reason);
 }

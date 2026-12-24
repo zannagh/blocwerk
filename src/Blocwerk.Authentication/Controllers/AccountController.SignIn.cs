@@ -53,12 +53,10 @@ public partial class AccountController
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
                 Services.UserCookieSignIn.BuildProperties(persistent));
 
-            // Returning-visitor + remember-method bookkeeping. Both are best-effort UX cookies, so they
-            // ride on this successful sign-in and never affect the redirect below.
-            SetReturningVisitorCookie();
-            TrackProviderUsageAndMaybeRemember(info.Value.Provider, persistent);
+            Services.UserCookieSignIn.RememberVisitor(HttpContext, persistent);
 
-            var returnUrl = TempData["ReturnUrl"] as string ?? "/walls";
+            var returnUrl = await ByWayOfNoticeAsync(
+                info.Value.Provider, info.Value.ProviderUserId, TempData["ReturnUrl"] as string ?? "/walls");
             if (await AppleConfirmationDueAsync(info.Value.Provider, info.Value.ProviderUserId))
             {
                 return LocalRedirect(AppleConfirmPage(returnUrl));

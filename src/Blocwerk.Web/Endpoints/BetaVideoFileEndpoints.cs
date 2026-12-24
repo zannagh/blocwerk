@@ -45,8 +45,9 @@ public static class BetaVideoFileEndpoints
 
             // Withhold a clip that has not been verified web-safe yet: Pending is a brand-new,
             // un-normalized upload and Processing may be mid-swap. Ready serves the normalized
-            // rendition; Failed serves the ORIGINAL as a fallback so a clip that played before is
-            // never made unplayable (the player renders it with a "couldn't optimize" note).
+            // rendition; Failed serves the clip as uploaded, without its metadata, so one that played
+            // before is not made unplayable (the player renders it with a "couldn't optimize" note). A
+            // file not known to be clean is not even found for a stranger (BetaVideoGrants).
             if (video.EncodingStatus is BetaVideoEncodingStatus.Pending or BetaVideoEncodingStatus.Processing)
             {
                 return Results.NotFound();

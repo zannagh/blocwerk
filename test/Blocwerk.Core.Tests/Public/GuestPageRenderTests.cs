@@ -2,15 +2,20 @@
 // See License in the project root for license information.
 
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Public;
 using Blocwerk.Web.Components.Pages.Walls;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Public;
@@ -73,6 +78,40 @@ public sealed class GuestPageRenderTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGuestsPages_AreTheSame_WithAndWithoutGradeVotes(bool signedIn)
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var h = w.Harness;
+        var user = VisitorContentWorld.Nobody();
+        if (signedIn)
+        {
+            h.ActingUser = await w.VisitorBlockingAsync(w.Hidden);
+            user = h.CurrentUser;
+        }
+
+        await using var db = h.CreateContext();
+        var boulder = await db.Boulders.SingleAsync(b => b.Id == w.BoulderId);
+        (boulder.Grade, boulder.CreatedByUserId) = ("6A", w.Sharing.Id); // A named setter: the stand-in names change per drawing.
+        await db.SaveChangesAsync();
+        var before = await PagesAsync(w, user, RealServices(w, user));
+        Assert.Contains("boulder-card", before, StringComparison.Ordinal);
+        Assert.Equal(before, await PagesAsync(w, user, RealServices(w, user)));
+
+        // Not the setter's vote: that one never counts.
+        db.Attempts.Add(new Attempt { BoulderId = w.BoulderId, UserId = w.Hidden.Id, Type = AttemptType.Send });
+        db.GradeVotes.Add(new GradeVote { BoulderId = w.BoulderId, UserId = w.Hidden.Id, Grade = "7A", Against = "6A" });
+        await db.SaveChangesAsync();
+        Assert.Single(await new GradeDisputeReader(h.DbContextFactory, SignedInAs(w.Sharing)).ForWallAsync(h.WallId));
+
+        Assert.Equal(before, await PagesAsync(w, user, RealServices(w, user)));
+
+        // The pages' own gate: services that would tell anybody are not asked.
+        Assert.Equal(before, await PagesAsync(w, user, TellingServices(w)));
+    }
+
     [Fact]
     public async Task AGuestPage_OffersTheStaticCopy_AndSaysWhenABoulderIsNotPublic_OrTheAddressIsOutOfReads()
     {
@@ -119,16 +158,47 @@ public sealed class GuestPageRenderTests
         Assert.Equal(sections, markup.Split("@if (!IsPublicGuest").Length - 1);
     }
 
+    // Both pages, without the ids Blazor hands out anew on each drawing.
+    private static async Task<string> PagesAsync(VisitorContentWorld w, ICurrentUserService user, Action<IServiceCollection> add)
+    {
+        const string List = "?view=boulders&style=all";
+        var wall = await RenderAsync<WallDetail>(w, user, Route(w), query: List, add: add);
+        var boulder = await RenderAsync<BoulderDetail>(w, user, Route(w, w.BoulderId), add: add);
+        return Regex.Replace(wall.Html + boulder.Html, "[0-9a-f]{32}", "id");
+    }
+
+    private static Action<IServiceCollection> RealServices(VisitorContentWorld w, ICurrentUserService user) => services => services
+        .AddSingleton<IGradeDisputeReader>(new GradeDisputeReader(w.Harness.DbContextFactory, user))
+        .AddSingleton<IGradeVoteService>(new GradeVoteService(w.Harness.DbContextFactory, user, NullLogger.Instance));
+
+    // They answer everybody with a disputed 6A, so only a page that does not ask stays unmarked.
+    private static Action<IServiceCollection> TellingServices(VisitorContentWorld w)
+    {
+        var reader = Substitute.For<IGradeDisputeReader>();
+        reader.ForWallAsync(default, default).ReturnsForAnyArgs([new GradeDispute(w.BoulderId, 1, "6A", "6C")]);
+        var votes = Substitute.For<IGradeVoteService>();
+        var block = new GradeVoteBlock(
+            1, "6A", "6A", true, [new GradeVoteCount("7A", "7A", 1)], new GradeLabel("7A", "7A"), null, null, null, false, false,
+            new GradeAverage("6C", 6500, "6C"));
+        votes.GetAsync(default, default).ReturnsForAnyArgs([block]);
+        return services => services.AddSingleton(reader).AddSingleton(votes);
+    }
+
+    private static ICurrentUserService SignedInAs(User user)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(user);
+        return current;
+    }
+
     private static string Root([CallerFilePath] string here = "") => new FileInfo(here).Directory!.Parent!.Parent!.Parent!.FullName;
 
     internal static Dictionary<string, object?> Route(VisitorContentWorld w, Guid? boulder = null) => boulder is null
         ? new() { [nameof(WallDetail.WallId)] = w.Harness.WallId }
         : new() { [nameof(BoulderDetail.WallId)] = w.Harness.WallId, [nameof(BoulderDetail.BoulderId)] = boulder };
 
-    internal static async Task<(string Html, string[] Called)> RenderAsync<TPage>(
-        VisitorContentWorld w, ICurrentUserService user, Dictionary<string, object?> parameters, bool interactive = true, IGuestReadBudget? budget = null,
-        string query = "")
-        where TPage : IComponent
+    /// <summary>The real services of a rendered wall page; <see cref="GuestPageServices"/> stands in for the others.</summary>
+    internal static IServiceCollection Given(VisitorContentWorld w, ICurrentUserService user, IGuestReadBudget? budget = null, string query = "")
     {
         var h = w.Harness;
         if (budget is null)
@@ -137,14 +207,22 @@ public sealed class GuestPageRenderTests
             budget.TryTake().Returns(true);
         }
 
-        var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
+        return new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton(user).AddSingleton(budget)
             .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On))
             .AddSingleton(h.RootContextFactory).AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
             .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}{query}")).AddSupplyValueFromQueryProvider()
-            .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
-            .BuildServiceProvider();
-        var services = new GuestPageServices(given);
+            .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext());
+    }
+
+    internal static async Task<(string Html, string[] Called)> RenderAsync<TPage>(
+        VisitorContentWorld w, ICurrentUserService user, Dictionary<string, object?> parameters, bool interactive = true, IGuestReadBudget? budget = null,
+        string query = "", Action<IServiceCollection>? add = null)
+        where TPage : IComponent
+    {
+        var given = Given(w, user, budget, query);
+        add?.Invoke(given);
+        var services = new GuestPageServices(given.BuildServiceProvider());
         await using var renderer = new InteractiveHtmlRenderer(services, interactive);
         var html = await renderer.RenderAsync<TPage>(parameters);
         return (html, services.Called.ToArray());

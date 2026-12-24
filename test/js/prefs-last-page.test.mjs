@@ -2,26 +2,31 @@
 // on that list and not on the boulder browser's cards that a bare ?view=boulders opens.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, globSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/prefs.js', import.meta.url), 'utf8');
 const WALL = '11111111-1111-1111-1111-111111111111';
 const BOULDER = '22222222-2222-2222-2222-222222222222';
 
-// Loads prefs.js on a page at `path` + `search` and returns the last-page cookie it wrote.
-function lastPage(path, search = '') {
+// Loads prefs.js on a page at `path` + `search`, with the cookies `had`, and returns every cookie it wrote.
+function visit(path, search = '', had = '') {
     const cookies = [];
     const document = {
         readyState: 'complete',
-        get cookie() { return ''; },
+        get cookie() { return had; },
         set cookie(value) { cookies.push(value); },
         addEventListener() { },
     };
     const window = { addEventListener() { } };
     const location = { pathname: path, search, protocol: 'http:' };
     vm.runInNewContext(source, { window, document, location, setInterval: () => 0, clearInterval() { }, URLSearchParams });
-    const written = cookies.find(c => c.startsWith('blocwerk-last-page='));
+    return cookies.filter(c => c.startsWith('blocwerk-last-page='));
+}
+
+// The address remembered on that page, or null.
+function lastPage(path, search = '') {
+    const written = visit(path, search)[0];
     return written ? decodeURIComponent(written.split(';')[0].slice('blocwerk-last-page='.length)) : null;
 }
 
@@ -48,4 +53,42 @@ test('a boulder opened without a list resumes on the whole list, not on the card
 
 test('any other page is remembered as it is', () => {
     assert.equal(lastPage(`/walls/${WALL}`, '?view=boulders&browse=holds'), `/walls/${WALL}?view=boulders&browse=holds`);
+});
+
+// The pages that may be reopened. LastPageRedirectTests.cs holds the server to the same list.
+const REOPENED = JSON.parse(readFileSync(new URL('./fixtures/last-page-routes.json', import.meta.url), 'utf8'));
+const src = new URL('../../src/', import.meta.url).pathname;
+const ROUTES = [...new Set(globSync('*/{Pages,Components}/**/*.razor', { cwd: src })
+    .flatMap(f => [...readFileSync(src + f, 'utf8').matchAll(/^@page "([^"]+)"/gm)].map(m => m[1])))].sort();
+const DETAIL = '/walls/{WallId:guid}/boulders/{BoulderId:guid}'; // remembered as its list, see above
+const addressOf = route => route.replace(/\{[^}]*:guid\}/g, WALL).replace(/\{[^}]*\}/g, 'aToken123');
+
+test('only the listed pages are remembered: a new route is not, until somebody puts it on the list', () => {
+    assert.ok(ROUTES.includes('/visit/{Token}') && ROUTES.includes('/join/{ShareToken}'), 'the routes were not found');
+    assert.deepEqual(ROUTES.filter(r => r !== DETAIL && lastPage(addressOf(r)) !== null), REOPENED);
+});
+
+test('an address with a token or a code is never remembered', () => {
+    for (const [path, search] of [['/visit/aToken123'], ['/join/aToken123'], ['/kiosk/approve/ABC123'], ['/signing-in', '?state=s&code=c'],
+        ['/device-link', '?code_challenge=c'], ['/reset-password', '?email=a@b.c'], [`/walls/${WALL}/shared/aToken123`], [`/walls/${WALL}/shared/aToken123/3d`]]) {
+        assert.equal(lastPage(path, search), null, path);
+    }
+});
+
+test('of the query only what the pages themselves use is remembered', () => {
+    assert.equal(lastPage('/walls', '?code=secret&returnUrl=%2Fjoin%2Fx'), '/walls');
+    assert.equal(lastPage(`/walls/${WALL}`, '?view=boulders&token=secret'), `/walls/${WALL}?view=boulders`);
+});
+
+test('a remembered address that may not be reopened is cleared, on any page', () => {
+    for (const old of ['/visit/aToken123', '/signing-in?code=c', '/walls?token=secret', '%']) {
+        const written = visit('/about', '', `a=b; blocwerk-last-page=${old === '%' ? '%' : encodeURIComponent(old)}`);
+        assert.equal(written.length, 1, old);
+        assert.match(written[0], /^blocwerk-last-page=;path=\/;max-age=0/);
+    }
+});
+
+test('a remembered address that may be reopened stays', () => {
+    assert.deepEqual(visit('/about', '', `blocwerk-last-page=${encodeURIComponent(`/walls/${WALL}?view=boulders`)}`), []);
+    assert.deepEqual(visit('/about'), []);
 });

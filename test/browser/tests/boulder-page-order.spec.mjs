@@ -58,7 +58,12 @@ test('Project and Favorite are two pressed-state toggles side by side that each 
         }
     }
 
-    const [left, right] = await Promise.all([shown('.mark-project').boundingBox(), shown('.mark-favorite').boundingBox()]);
+    // The live page puts new buttons in place of these at some moment: one caught in it has no box, so measure again.
+    let left, right;
+    await expect(async () => {
+        [left, right] = await Promise.all([shown('.mark-project').boundingBox(), shown('.mark-favorite').boundingBox()]);
+        expect(left && right).toBeTruthy();
+    }).toPass({ timeout: 10000 });
     expect(Math.abs(left.y - right.y)).toBeLessThan(2);
     expect(left.x + left.width).toBeLessThanOrEqual(right.x);
     expect(right.x + right.width).toBeLessThanOrEqual(page.viewportSize().width);

@@ -85,10 +85,10 @@ services:
       SMTP__SECURITY: ${SMTP__SECURITY}
       ASPNETCORE_ENVIRONMENT: Production
       # Log levels (docker/prod/README.md, "Diagnostics"). Default = everything the app itself logs at Information
-      # and up; the circuit registry at Debug logs evictions, reconnect attempts and permanent disconnects (a few
-      # lines per circuit). Other categories: add Logging__LogLevel__<Category> here.
+      # and up, a circuit's life included; the circuit registry at Debug would add the framework's lines on evictions
+      # and reconnect attempts. Other categories: add Logging__LogLevel__<Category> here.
       Logging__LogLevel__Default: ${LOG_LEVEL:-Information}
-      Logging__LogLevel__Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry: ${LOG_LEVEL_CIRCUIT_REGISTRY:-Debug}
+      Logging__LogLevel__Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry: ${LOG_LEVEL_CIRCUIT_REGISTRY:-Warning}
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-dashboard:18889"
       OTEL_SERVICE_NAME: Blocwerk
       POSTGRES__HOST: postgres
@@ -155,9 +155,8 @@ services:
       # is reachable only through its proxy.
       BLOCWERK__PUBLICWALLS__ENABLED: ${PUBLIC_WALLS_ENABLED:-false}
       BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY: ${PUBLIC_WALLS_ALLOW_UNTRUSTED_PROXY:-false}
-      # TopLogger import: off | on | listed (only the comma-separated user ids in TOPLOGGER_USERS). docs/toplogger.md.
-      TOPLOGGER__MODE: ${TOPLOGGER_MODE:-off}
-      TOPLOGGER__USERS: ${TOPLOGGER_USERS:-}
+      # The new wall editor, until it is on for everybody: wall ids with commas between, or "all". Empty = today's editor.
+      BLOCWERK__NEWEDITORWALLS: ${NEW_EDITOR_WALLS:-}
       # Re-detect in the wall editor (proposals to accept or keep). OFF unless .env says otherwise.
       HOLDDETECTION__REDETECT__ENABLED: ${REDETECT_ENABLED:-false}
       # Hold recognition: queue (here the default: the recognition service below serves it) | queue+fallback (the app
@@ -175,7 +174,7 @@ services:
       - ./hold-segmenter-encoder.onnx:/app/models/hold-segmenter-encoder.onnx:ro
       - ./hold-segmenter-decoder.onnx:/app/models/hold-segmenter-decoder.onnx:ro
       # DataProtection keys, carried over verbatim. Losing these invalidates every kiosk
-      # device registration, TOTP secret and stored TopLogger token.
+      # device registration and TOTP secret.
       - ./dpkeys:/app/keys
       - ./beta-videos:/app/beta-videos
       # Wall gallery uploads AND the derived image-variant cache. Without this mount both

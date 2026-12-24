@@ -1,0 +1,22 @@
+@using Blocwerk.Core.Gyms
+
+@* Said before somebody writes in a gym's section, where everybody who is signed in can read it. *@
+<p class="naming-hint">
+    @TextFor(Naming)
+    <a href="/profile?tab=account#gym-sharing-section">@(Naming == SectionNaming.MadeUp ? "Show your name instead" : "Change this")</a>
+</p>
+
+@code {
+    /// <summary>How others see the reader.</summary>
+    [Parameter, EditorRequired]
+    public SectionNaming Naming { get; set; }
+
+    /// <summary>The sentence; the one about clips follows <see cref="SectionNames.ShowsClipsOfWhoDoesNotShare"/>.</summary>
+    internal static string TextFor(SectionNaming naming) => naming switch
+    {
+        SectionNaming.Named => "Everybody who is signed in sees your comments and videos here, with your name.",
+        SectionNaming.LeftOut => "Others do not see comments and videos you add here.",
+        _ when SectionNames.ShowsClipsOfWhoDoesNotShare => "Everybody who is signed in sees your comments and videos here, under a made-up name.",
+        _ => "Everybody who is signed in reads your comments here, under a made-up name. Videos you add are shown to you alone.",
+    };
+}

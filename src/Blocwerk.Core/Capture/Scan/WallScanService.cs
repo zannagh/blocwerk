@@ -133,10 +133,11 @@ public sealed partial class WallScanService(
     private ScanUploadState State(WallCapture capture, ScanManifest manifest)
     {
         var listed = manifest.AllFiles();
-        // Files that retention removed are not missing: the scan was received and takes nothing more.
+        // Files that retention or the removal of a wall photo took are not missing: the scan was received and takes nothing more.
+        var removed = storage.HasFolder ? ScanRawFiles.PhotosRemoved(storage, capture.Id) : new HashSet<string>();
         var missing = storage.HasFolder && ScanRawFiles.IsGone(storage, capture.Id)
             ? []
-            : listed.Where(f => !storage.HasFolder || !storage.Has(capture.Id, f.Name!, f.Bytes!.Value)).ToList();
+            : listed.Where(f => !storage.HasFolder || (!storage.Has(capture.Id, f.Name!, f.Bytes!.Value) && !removed.Contains(f.Name!))).ToList();
         var total = listed.Sum(f => f.Bytes ?? 0);
         return new ScanUploadState(
             capture.Id,

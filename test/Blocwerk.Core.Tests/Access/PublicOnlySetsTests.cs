@@ -81,6 +81,33 @@ public sealed class PublicOnlySetsTests
     }
 
     [Fact]
+    public async Task ASectionOfAVisibleGym_GivesNoRow_InAnySetAVisitorReads()
+    {
+        using var h = new WallTestHarness();
+        var sectionId = await SeedSectionAsync(h);
+        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On).CreateDbContext();
+        await using var all = h.CreateContext();
+        var leaking = new List<string>();
+        foreach (var type in BlocwerkDbContext.PublicReadableSets.Where(t => t != typeof(Gym) && t != typeof(Wall)))
+        {
+            Assert.True((await RowsOfAsync(all, type)).Count > 0, $"{type.Name}: the section has no row, so this shows nothing");
+            if ((await RowsOfAsync(db, type)).Count > 0)
+            {
+                leaking.Add(type.Name);
+            }
+        }
+
+        Assert.Empty(leaking);
+
+        // The same rows on a wall of the gym are public: only the kind closes them.
+        await all.Walls.IgnoreQueryFilters().Where(w => w.Id == sectionId).ExecuteUpdateAsync(s => s.SetProperty(w => w.Kind, WallKind.Board));
+        foreach (var type in BlocwerkDbContext.PublicReadableSets)
+        {
+            Assert.True((await RowsOfAsync(db, type)).Count > 0, $"{type.Name} is closed for another reason than the kind");
+        }
+    }
+
+    [Fact]
     public async Task WithTheInstanceSwitchOff_EverySet_GivesNothing_APublicWallIncluded()
     {
         using var h = new WallTestHarness();
@@ -178,6 +205,28 @@ public sealed class PublicOnlySetsTests
 
         await db.SaveChangesAsync();
         return (h.WallId, publicWall.Id);
+    }
+
+    private static async Task<Guid> SeedSectionAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        db.Users.Add(h.Owner);
+        var gym = new Gym { Name = "Blockhaus", Address = "Musterstr. 1, Freiburg", OwnerId = h.Owner.Id };
+        var section = new Wall { Name = "Cave", OwnerId = h.Owner.Id, GymId = gym.Id, Kind = WallKind.Section };
+
+        // Out of update mode, which the database refuses otherwise: so it is its kind that keeps it from visitors here.
+        await db.Database.OpenConnectionAsync();
+        await db.Database.ExecuteSqlRawAsync("PRAGMA ignore_check_constraints = ON");
+        db.AddRange(gym, section, new WallPanel { WallId = section.Id }, new WallSegment { WallId = section.Id, Name = "Left" });
+        var holds = new[] { 0.1, 0.2 }.Select(x => new Hold { WallId = section.Id, X = x, Y = x, Radius = 0.02 }).ToArray();
+        db.AddRange(holds);
+        db.Add(new HoldLink { WallId = section.Id, HoldAId = holds[0].Id, HoldBId = holds[1].Id });
+        db.AddRange(new WallStyle { WallId = section.Id, Name = "Crack" }, new WallHoldType { WallId = section.Id, Name = "Pinch" });
+        var boulder = new Boulder { WallId = section.Id, Name = "Red one", CreatedByUserId = h.Owner.Id };
+        db.AddRange(boulder, new BoulderHold { BoulderId = boulder.Id, HoldId = holds[0].Id, Type = HoldType.Normal });
+        AddModels(db, section.Id);
+        await db.SaveChangesAsync();
+        return section.Id;
     }
 
     private static void AddModels(BlocwerkDbContext db, Guid wallId)

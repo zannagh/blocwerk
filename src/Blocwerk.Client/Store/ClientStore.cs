@@ -24,7 +24,7 @@ namespace Blocwerk.Client.Store;
 /// <see cref="StoreWallRow.Member"/>), never the page's URL.</item>
 /// </list>
 /// </summary>
-public sealed class ClientStore
+public sealed partial class ClientStore
 {
     // A first read is retried this often while refreshes keep landing during it.
     private const int ReadAttempts = 3;
@@ -124,15 +124,6 @@ public sealed class ClientStore
         }
 
         return null;
-    }
-
-    /// <summary>"Clear offline data": the device's partition (and a locked one) go; the store then shows nothing.</summary>
-    /// <returns>True when the clear ran.</returns>
-    public async Task<bool> ClearAsync()
-    {
-        var cleared = await source.ClearAsync();
-        await RefreshAsync();
-        return cleared;
     }
 
     /// <summary>

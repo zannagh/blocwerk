@@ -20,6 +20,7 @@ namespace Blocwerk.Core.Gyms;
 /// True when the gym is linked to a TopLogger gym the reader has imported climbs from: what they also log here by grade
 /// counts twice, and nothing removes the double.
 /// </param>
+/// <param name="ClimbersAddBoulders">True when the gym lets climbers add boulders to its sections and mark any there as gone.</param>
 public sealed record GymView(
     Guid Id, string Name, GymKind Kind, string Address, double? Latitude, double? Longitude, Guid? ExternalGymId, bool IsHidden, bool IsOwner, GymRole? MyRole,
-    bool SyncedFromTopLogger = false);
+    bool SyncedFromTopLogger = false, bool ClimbersAddBoulders = false);

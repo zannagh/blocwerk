@@ -34,19 +34,27 @@
 
     @if (PasswordError == "code")
     {
-        <div class="oauth-error" role="alert">Your sign-in was not finished. Please enter your username and password again. If you have just changed your password, use the new one.</div>
+        <div class="oauth-error" role="alert">Your sign-in was not finished. Please enter your username or e-mail and your password again. If you have just changed your password, use the new one. @WrongTryLimit.AfterCodes</div>
+    }
+    else if (PasswordError == "last")
+    {
+        <div class="oauth-error" role="alert">That was your last recovery code, and it still works. Sign in again and tick "I lost my phone" when you enter it.</div>
+    }
+    else if (PasswordError == "limit")
+    {
+        <div class="oauth-error" role="alert">Too many sign-in attempts from your network. Wait a minute, then try again.</div>
     }
     else if (PasswordError is not null)
     {
-        <div class="oauth-error" role="alert">Invalid username or password.</div>
+        <div class="oauth-error" role="alert">Invalid username, e-mail or password. @WrongTryLimit.Sentence</div>
     }
 
     @if (ResetDone is not null)
     {
-        <div role="status" style="background:rgba(46,160,67,0.15);color:var(--text);border:1px solid rgba(46,160,67,0.4);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:0.9rem;">Your password was reset. Please sign in with your new password.</div>
+        <div role="status" style="background:rgba(46,160,67,0.15);color:var(--text);border:1px solid rgba(46,160,67,0.4);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:0.9rem;">Your password was reset. Please sign in with your new password. @WrongTryLimit.AfterReset</div>
     }
 
-    @* PRIMARY sign-in: username + password. A plain form POST to the AccountController — no Blazor circuit
+    @* PRIMARY sign-in: username or confirmed e-mail address + password. A plain form POST to the AccountController — no Blazor circuit
        needed. data-enhance-nav="false" so the browser does a real navigation and follows the controller's
        redirect. AntiforgeryToken emits the __RequestVerificationToken the [ValidateAntiForgeryToken] action
        requires. Below it: links to self-serve signup and password recovery. *@
@@ -54,9 +62,9 @@
         <form method="post" action="/account/password">
             <AntiforgeryToken />
             <input type="hidden" name="returnUrl" value="@ReturnUrl" />
-            <label class="field-label" for="pw-username">Username</label>
+            <label class="field-label" for="pw-username">Username or e-mail</label>
             <input id="pw-username" class="text-input" type="text" name="username"
-                   autocomplete="username" maxlength="64" required />
+                   autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="320" required />
             <label class="field-label" for="pw-password">Password</label>
             <input id="pw-password" class="text-input" type="password" name="password"
                    autocomplete="current-password" required />

@@ -1,0 +1,17 @@
+@* What a removal has not reached yet, said right after it. The privacy page has the same periods for the backups. *@
+<p class="earlier-photo-note" role="status">
+    <strong>The photo is removed here.</strong> A phone or tablet that is offline can keep its copy until it is online again,
+    and an iPhone with an older version of the app until the app is updated. Backups lose the photo within 7 days, its
+    close-ups and uploads within 6 months. The same person may still be in a scan, a 3D view or a snapshot of that day.
+    @if (Removal.ScanOriginalStays == true)
+    {
+        <text>The photo came with an iPhone scan, and it is not clear which of the scan's own photos it is. That one stays until the scan's files are deleted.</text>
+    }
+</p>
+
+@code {
+    /// <summary>What the removal could not reach.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Blocwerk.Core.EarlierPhotos.EarlierPhotoRemoval Removal { get; set; } = default!;
+}

@@ -66,17 +66,23 @@ public sealed partial class WallRefreshProcessor
 
         // The very payload the confirmed moves were planned from, so the promote derives the same plan.
         var confirmation = promotable.Scoped with { ExpectedMovesVersion = promotable.Moves.Version };
-        await actors.BigUpdate.PromoteAsync(refresh.WallId, confirmation, open.Id);
+        await actors.BigUpdate.PromoteAsync(refresh.WallId, confirmation, open.Id, onlyFirstSetup: AppliesByItself(refresh));
         await FinishPromotedAsync(refresh, actors, ct);
     }
 
     private async Task FinishPromotedAsync(WallRefresh refresh, WallRefreshActors actors, CancellationToken ct)
     {
         matches.Forget(refresh.WallId);
-        await StepAsync(refresh, RefreshTimeline.Review, RefreshStepState.Done, "Confirmed", ct);
+        var byItself = AppliesByItself(refresh);
+        await StepAsync(
+            refresh, RefreshTimeline.Review, byItself ? RefreshStepState.Skipped : RefreshStepState.Done, byItself ? AppliedByItselfDetail : "Confirmed", ct);
         await CheckLooksAsync(refresh.WallId, ct);
         var placed = await PlaceHoldsAsync(refresh, actors.Placement, ct);
         await FinishAsync(refresh, RefreshStepState.Done, "The new panel photos and holds are live", placed, ct);
+        if (byItself)
+        {
+            await NotifyFirstScanLiveAsync(refresh);
+        }
     }
 
     /// <summary>
@@ -131,7 +137,8 @@ public sealed partial class WallRefreshProcessor
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return (RefreshStepState.Failed, $"Could not place the holds: {ex.Message}");
+            logger.LogWarning(ex, "Wall refresh {RefreshId}: the holds could not be placed", refresh.Id);
+            return (RefreshStepState.Failed, $"Could not place the holds: {WrittenForPeople.Reason(ex)}");
         }
     }
 

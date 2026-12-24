@@ -24,8 +24,7 @@ public enum ToolbarItemKind
     Toggle,
 
     /// <summary>
-    /// One-shot: fires and returns, never sits "active". Re-detect, auto-align, link panels, the bulk
-    /// mark-all actions.
+    /// One-shot: fires and returns, never sits "active". Re-detect, link panels.
     /// </summary>
     Command,
 }

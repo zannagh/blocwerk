@@ -20,8 +20,8 @@ public interface IClientStoreSource
     Task<StoreDocs?> DocsAsync(string partition, Guid wallId);
 
     /// <summary>"Clear offline data": the active partition and a locked one go from the device.</summary>
-    /// <returns>True when the clear ran.</returns>
-    Task<bool> ClearAsync();
+    /// <returns>What the device holds afterwards. It may never answer: the browser's storage has no time limit.</returns>
+    Task<ClearResult> ClearAsync();
 
     /// <summary>Calls <paramref name="changed"/> whenever another tab or the identity may have changed what to show.</summary>
     /// <param name="changed">The callback.</param>

@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Demo;
@@ -36,7 +37,7 @@ public sealed class DemoAdminServiceTests
         var (_, demos) = await DemoAdminScenario.SeedAsync(h);
         await demos.CreateAsync(h.WallId, CancellationToken.None);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => demos.CreateAsync(h.WallId, CancellationToken.None));
+        await Assert.ThrowsAsync<UserFacingException>(() => demos.CreateAsync(h.WallId, CancellationToken.None));
     }
 
     [Fact]
@@ -168,8 +169,8 @@ public sealed class DemoAdminServiceTests
         using var h = new WallTestHarness();
         var (_, demos) = await DemoAdminScenario.SeedAsync(h);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => demos.RefreshAsync(h.WallId, CancellationToken.None));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => demos.LookOverAsync(h.WallId, CancellationToken.None));
+        await Assert.ThrowsAsync<UserFacingException>(() => demos.RefreshAsync(h.WallId, CancellationToken.None));
+        await Assert.ThrowsAsync<UserFacingException>(() => demos.LookOverAsync(h.WallId, CancellationToken.None));
     }
 
     private static async Task<string?> TokenAsync(WallTestHarness h, Guid wallId)

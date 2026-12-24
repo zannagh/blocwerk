@@ -43,15 +43,26 @@ public sealed partial class GradeVoteService(
 
         await using var db = await OpenAsync(user, ct);
         var boulder = await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct);
-        if (boulder is null || !await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct))
+        if (boulder is null)
         {
             return [];
         }
 
-        // Who can log can vote: a member, or one of the people who run the wall's gym, who need no member row.
-        var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
-            || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null;
-        return await BlocksAsync(db, boulder, user, mayVote, ct);
+        var inSection = await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read, ct);
+        if (!inSection && !await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct))
+        {
+            return [];
+        }
+
+        // Who can log can vote: a member, one of the people who run the wall's gym, who need no member row, and in a gym's
+        // section whoever may take part there.
+        var mayVote = boulder.TakenDown is null && (await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
+            || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null
+            || await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct));
+
+        // A read-only guest reads the votes, but is shown no mark and no average.
+        var marked = inSection || await GradeDeciders.SeesMarksAsync(db, boulder.WallId, user.Id, ct);
+        return await BlocksAsync(db, boulder, user, mayVote, marked, ct);
     }
 
     /// <inheritdoc/>
@@ -59,7 +70,7 @@ public sealed partial class GradeVoteService(
     {
         var user = await currentUser.GetCurrentUserAsync();
         await using var db = await OpenAsync(user, ct);
-        await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, user.Id);
+        await EnsureMemberAsync(db, boulderId, user.Id);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var boulder = await LockedAsync(db, boulderId, lap, ct);
         var setGrade = LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap);
@@ -111,16 +122,30 @@ public sealed partial class GradeVoteService(
         await transaction.CommitAsync(ct);
     }
 
+    // Somebody taken off the wall while the page was open reads why. The guard itself keeps its plain type: the offline
+    // queue's endpoints answer any UserFacingException with 400, and this refusal with 403 or 404.
+    private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid boulderId, Guid userId)
+    {
+        try
+        {
+            await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, userId);
+        }
+        catch (InvalidOperationException ex) when (ex.Message is BoulderMemberGuard.NotAMember or GymClimberAccess.NotNow)
+        {
+            throw new UserFacingException(ex.Message, ex);
+        }
+    }
+
     private static async Task EnsureMayVoteAsync(BlocwerkDbContext db, Boulder boulder, int lap, Guid userId, CancellationToken ct)
     {
         if (await IsCreditedAsync(db, boulder, userId, ct))
         {
-            throw new InvalidOperationException(SetterMessage);
+            throw new UserFacingException(SetterMessage);
         }
 
         if (!(await LoggedLapsAsync(db, boulder, userId, ct)).Contains(lap))
         {
-            throw new InvalidOperationException(NeedsLogMessage);
+            throw new UserFacingException(NeedsLogMessage);
         }
     }
 
@@ -138,7 +163,7 @@ public sealed partial class GradeVoteService(
     {
         if (seen is not null && !CountedGradeVote.SameGrade(seen.SetGrade, setGrade))
         {
-            throw new InvalidOperationException(ChangedMessage);
+            throw new UserFacingException(ChangedMessage);
         }
     }
 

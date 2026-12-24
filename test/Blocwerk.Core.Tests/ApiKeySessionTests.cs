@@ -110,8 +110,7 @@ public class ApiKeySessionTests
             Substitute.For<IPasswordLoginService>(),
             Substitute.For<ITotpService>(),
             apiKeySession: session);
-        await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => currentUser.SetPasswordAsync("me", "password1", null));
-        await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => currentUser.BeginTotpEnrollmentAsync());
+        await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => currentUser.BeginTotpEnrollmentAsync("password"));
         await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => currentUser.DisableTotpAsync("123456"));
 
         var deletion = new AccountDeletionService(

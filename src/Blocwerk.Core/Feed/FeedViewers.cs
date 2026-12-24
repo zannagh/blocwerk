@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,8 @@ public static class FeedViewers
     public static async Task<FeedViewer?> ForUserAsync(
         BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken cancellationToken = default)
     {
-        var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
+        // A gym's section has no feed of its own yet: its owner's row is the gym's, and gives nothing here.
+        var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards()
             .Where(w => w.Id == wallId)
             .Select(w => new
             {

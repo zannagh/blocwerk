@@ -30,10 +30,23 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>model</b> and <b>modelTwo</b>: Theo's walls with a 3D model that renders, for the app's 3D view (<see cref="SeedView3D"/>).</item>
 /// <item><b>visit</b>: Vic's wall with Mia as a member and an expired visitor link, for one-time visitor links (<see cref="SeedVisit"/>).</item>
 /// <item><b>updateReady</b>: Quinn's wall with a prepared update to review (<see cref="SeedUpdateReady"/>).</item>
+/// <item><b>scanRuns</b>, <b>scanModel</b>, <b>scanFailed</b>, <b>scanUpdateFailed</b> and <b>scanNotChecked</b>: Sina's new walls whose first 3D scan is on its way (<see cref="SeedScanLine"/>).</item>
+/// <item><b>scanOnly-chromium</b> and <b>scanOnly-webkit</b>: Sina's walls that have only their first scan, one per browser (<see cref="SeedScanLine.AddOnlyScan"/>).</item>
+/// <item><b>scanOwnHold</b>: the same with a hold added by hand (<see cref="SeedScanLine.AddScanWithOwnHold"/>).</item>
+/// <item><b>scanLive-chromium</b> and <b>scanLive-webkit</b>: the same, live by itself with holds nobody has checked (<see cref="SeedScanLine.AddUncheckedScan"/>).</item>
+/// <item><b>scanReview</b>: a new wall whose 3D model nobody confirmed and whose update waits in the review (<see cref="SeedScanLine.AddScanInReview"/>).</item>
+/// <item><b>modelCheck-*</b>: Sina's walls whose scan's 3D model waits to be checked (<see cref="SeedModelCheck"/>): <b>confirm</b> and <b>drop</b> one per browser, <b>sure</b>, <b>angle</b>, <b>content</b>, <b>other</b> and <b>update</b> only to look at.</item>
+/// <item><b>updateReview</b>: an ordinary update with old and new photos that waits in the review (<see cref="SeedUpdateReview"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
+/// <item><b>earlier</b>: Enya's wall after two updates, for removing its earlier photos (<see cref="SeedEarlierPhotos"/>).</item>
+/// <item><b>foreign</b>: another one of Enya's like it, for the administrator who is no member.</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
+/// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions and for circuits (<see cref="SeedBusyWall"/>).</item>
+/// <item><b>large</b>: Wes's wall of 800 holds, the only one with the new wall editor (<see cref="SeedLargeWall"/>).</item>
+/// <item><b>Runner shed</b>: Rudi's wall without photos, whose training failed on one of his 3D runners (<see cref="SeedRunners"/>).</item>
 /// </list>
+/// Besides the walls there is Hugo's gym with its sections, where Finn climbs (<see cref="SeedGym"/>).
 /// </summary>
 internal sealed class SeedWalls
 {
@@ -68,6 +81,12 @@ internal sealed class SeedWalls
         // Links the companion app in device-link.spec.mjs and owns nothing else, so the keys it mints touch no other spec.
         var dina = AddUser("dina@browser.test", "Dina");
 
+        // One for each engine: the spec switches it off.
+        var hedda = AddUser("hedda@browser.test", "Hedda");
+        var heidi = AddUser("heidi@browser.test", "Heidi");
+        SeedHealth.Add(db, hedda);
+        SeedHealth.Add(db, heidi);
+
         var alpha = AddWall("Alpha", alice, panels: 2, seed: 1);
         db.WallMembers.Add(new WallMember { WallId = alpha.Wall.Id, UserId = carol.Id, Role = WallRole.Member, KioskConsentedAt = DateTimeOffset.UtcNow });
         var geometry = await AddGeometryAsync(alpha.Wall.Id);
@@ -90,6 +109,14 @@ internal sealed class SeedWalls
         var widePanels = db.WallPanels.Local.Where(p => p.WallId == wide.Wall.Id).OrderBy(p => p.Col).Select(p => p.Id).ToList();
         var multiPanel = SeedMultiPanel.Add(db, wide.Wall.Id, widePanels, pia.Id);
         AddSpecBoulders(wide.Wall.Id, pia.Id);
+        // Two photos of different shapes, the second one upright (boulder-page-goes-live.spec.mjs). One hold more on the wide one: the page opens there.
+        var hana = AddUser("hana@browser.test", "Hana");
+        var shapes = AddWall("Shapes", hana, panels: 2, seed: 170, lastHeight: 2560);
+        var shapesPanels = db.WallPanels.Local.Where(p => p.WallId == shapes.Wall.Id).OrderBy(p => p.Col).Select(p => p.Id).ToList();
+        var shapesBoulder = SeedMultiPanel.Add(db, shapes.Wall.Id, shapesPanels, hana.Id).Boulder;
+        var oneMore = new Hold { WallId = shapes.Wall.Id, WallPanelId = shapesPanels[0], X = 0.25, Y = 0.7, Radius = 0.04 };
+        db.Holds.Add(oneMore);
+        db.BoulderHolds.Add(new BoulderHold { BoulderId = shapesBoulder, HoldId = oneMore.Id, Type = HoldType.Normal });
         var vera = AddUser("vera@browser.test", "Vera");
         var variants = AddWall("Variants", vera, panels: 1, seed: 60);
         SeedVariants.Add(db, variants.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == variants.Wall.Id).Id, vera.Id);
@@ -118,9 +145,17 @@ internal sealed class SeedWalls
         SeedView3D.AddGeometry(db, model.Wall.Id);
         SeedView3D.AddGeometry(db, modelTwo.Wall.Id);
         var uma = AddUser("uma@browser.test", "Uma");
+        (uma.LoginUsername, uma.PasswordHash) = ("uma", new PasswordService().Hash(SeedSignIn.PasswordToChange));
         var undo = AddWall("Undo", uma, panels: 1, seed: 130);
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
+        var enya = AddUser("enya@browser.test", "Enya");
+        var earlier = AddWall("Earlier photos", enya, panels: 2, seed: 135);
+        var earlierBoulder = SeedEarlierPhotos.Add(db, earlier.Wall, db.WallPanels.Local.Where(p => p.WallId == earlier.Wall.Id).ToList(), enya.Id, seed: 137);
+        var foreign = AddWall("Far away", enya, panels: 2, seed: 180);
+        SeedEarlierPhotos.Add(db, foreign.Wall, db.WallPanels.Local.Where(p => p.WallId == foreign.Wall.Id).ToList(), enya.Id, seed: 182);
         var lou = AddUser("lou@browser.test", "Lou");
+        var nils = AddUser("nils@browser.test", "Nils");
+        var (nora, neva, nuno, nick) = (AddUser("nora@browser.test", "Nora"), AddUser("neva@browser.test", "Neva"), AddUser("nuno@browser.test", "Nuno"), AddUser("nick@browser.test", "Nick"));
         var look = AddWall("Look", lou, panels: 1, seed: 140);
         SeedLookOver.Add(db, look.Wall, db.WallPanels.Local.Single(p => p.WallId == look.Wall.Id), lou.Id);
         var pam = AddUser("pam@browser.test", "Pam");
@@ -135,6 +170,50 @@ internal sealed class SeedWalls
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
         SeedUpdateReady.Add(db, updateReady.Wall, quinn.Id, remy.Id);
         var updateReadyKiosk = AddKioskKey(updateReady.Wall.Id, quinn.Id);
+        var sina = AddUser("sina@browser.test", "Sina");
+        var timo = AddUser("timo@browser.test", "Timo");
+        var scanRuns = AddWall("Scan runs", sina, panels: 0, seed: 0);
+        var scanModel = AddWall("Scan model", sina, panels: 0, seed: 0);
+        var scanFailed = AddWall("Scan failed", sina, panels: 0, seed: 0);
+        var scanUpdateFailed = AddWall("Scan update failed", sina, panels: 0, seed: 0);
+        var scanNotChecked = AddWall("Scan not checked", sina, panels: 0, seed: 0);
+        SeedScanLine.Add(
+            db, sina.Id, timo.Id, scanRuns.Wall.Id, scanModel.Wall.Id, scanFailed.Wall.Id, scanUpdateFailed.Wall.Id, scanNotChecked.Wall.Id);
+        var scanOnly = new[] { "chromium", "webkit" }.ToDictionary(b => b, b => AddWall($"Scan only {b}", sina, panels: 1, seed: 170));
+        foreach (var only in scanOnly.Values)
+        {
+            SeedScanLine.AddOnlyScan(db, only.Wall, sina.Id);
+        }
+
+        var scanOwnHold = AddWall("Scan and an own hold", sina, panels: 1, seed: 170);
+        SeedScanLine.AddScanWithOwnHold(db, scanOwnHold.Wall, sina.Id);
+
+        var scanLive = new[] { "chromium", "webkit" }.ToDictionary(b => b, b => AddWall($"Scan live {b}", sina, panels: 1, seed: 170));
+        foreach (var live in scanLive.Values)
+        {
+            SeedScanLine.AddUncheckedScan(db, live.Wall, sina.Id, timo.Id);
+        }
+
+        var scanReview = AddWall("Scan in review", sina, panels: 1, seed: 170);
+        SeedScanLine.AddScanInReview(db, scanReview.Wall, sina.Id);
+
+        var updateReview = AddWall("Update in review", sina, panels: 1, seed: 170);
+        SeedUpdateReview.Add(db, updateReview.Wall, sina.Id);
+
+        var modelChecks = AddModelChecks(sina);
+
+        var hugo = AddUser("hugo@browser.test", "Hugo");
+        var finn = AddUser("finn@browser.test", "Finn");
+        var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id, AddUser("nele@browser.test", "Nele"));
+        var emptyGyms = SeedGym.AddEmpty(db, hugo.Id);
+        var kit = AddUser("kit@browser.test", "Kit");
+        var pinMembers = Enumerable.Range(0, SeedTabletPin.Members).Select(i => AddUser($"pin{i}@browser.test", $"Pin climber {i}")).ToList();
+        var tablet = SeedTabletPin.Add(db, AddWall("Tablet", kit, panels: 1, seed: 170).Wall.Id, pinMembers);
+        var wes = AddUser("wes@browser.test", "Wes");
+        var large = AddWall("Large", wes, panels: 1, seed: 180);
+        SeedLargeWall.Add(db, large.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == large.Wall.Id));
+        var rudi = AddUser("rudi@browser.test", "Rudi");
+        SeedRunners.Add(db, AddWall("Runner shed", rudi, panels: 0, seed: 0).Wall, rudi.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -149,6 +228,7 @@ internal sealed class SeedWalls
                 ["cora"] = new(cora.Id, cora.DisplayName),
                 ["dave"] = new(dave.Id, dave.DisplayName),
                 ["pia"] = new(pia.Id, pia.DisplayName),
+                ["hana"] = new(hana.Id, hana.DisplayName),
                 ["stella"] = new(stella.Id, stella.DisplayName),
                 ["vera"] = new(vera.Id, vera.DisplayName),
                 ["noor"] = new(noor.Id, noor.DisplayName),
@@ -163,12 +243,26 @@ internal sealed class SeedWalls
                 ["ola"] = new(ola.Id, ola.DisplayName),
                 ["theo"] = new(theo.Id, theo.DisplayName),
                 ["uma"] = new(uma.Id, uma.DisplayName),
+                ["enya"] = new(enya.Id, enya.DisplayName),
                 ["lou"] = new(lou.Id, lou.DisplayName),
+                ["nils"] = new(nils.Id, nils.DisplayName),
+                ["nora"] = new(nora.Id, nora.DisplayName),
+                ["neva"] = new(neva.Id, neva.DisplayName),
+                ["nuno"] = new(nuno.Id, nuno.DisplayName),
+                ["nick"] = new(nick.Id, nick.DisplayName),
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
+                ["sina"] = new(sina.Id, sina.DisplayName),
+                ["timo"] = new(timo.Id, timo.DisplayName),
                 ["pam"] = new(pam.Id, pam.DisplayName),
+                ["wes"] = new(wes.Id, wes.DisplayName),
+                ["hugo"] = new(hugo.Id, hugo.DisplayName),
+                ["finn"] = new(finn.Id, finn.DisplayName),
+                ["kit"] = new(kit.Id, kit.DisplayName),
+                ["health-chromium"] = new(hedda.Id, hedda.DisplayName),
+                ["health-webkit"] = new(heidi.Id, heidi.DisplayName),
             },
-            new Dictionary<string, SeededWall>
+            new Dictionary<string, SeededWall>(modelChecks)
             {
                 ["alpha"] = new(alpha.Wall.Id, alpha.Shas, geometry.Texture, geometry.Mask, geometry.Splat, thumbnail, boulderId),
                 ["beta"] = new(beta.Wall.Id, beta.Shas, null, null, null, null),
@@ -176,6 +270,7 @@ internal sealed class SeedWalls
                 ["bobs"] = new(bobs.Wall.Id, bobs.Shas, null, null, null, null),
                 ["social"] = new(socialWall.Wall.Id, socialWall.Shas, null, null, null, null),
                 ["wide"] = new(wide.Wall.Id, wide.Shas, null, null, null, null),
+                ["shapes"] = new(shapes.Wall.Id, shapes.Shas, null, null, null, null, shapesBoulder),
                 ["variants"] = new(variants.Wall.Id, variants.Shas, null, null, null, null),
                 ["compare"] = new(compare.Wall.Id, compare.Shas, null, null, null, null, compareBoulder),
                 ["grips"] = new(grips.Wall.Id, grips.Shas, null, null, null, null),
@@ -185,15 +280,33 @@ internal sealed class SeedWalls
                 ["model"] = new(model.Wall.Id, model.Shas, null, null, null, null),
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
+                ["foreign"] = new(foreign.Wall.Id, foreign.Shas, null, null, null, null),
+                ["earlier"] = new(earlier.Wall.Id, earlier.Shas, null, null, null, null, earlierBoulder),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
                 ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null, circuit),
+                ["large"] = new(large.Wall.Id, large.Shas, null, null, null, null),
                 ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
+                ["scanRuns"] = new(scanRuns.Wall.Id, scanRuns.Shas, null, null, null, null),
+                ["scanModel"] = new(scanModel.Wall.Id, scanModel.Shas, null, null, null, null),
+                ["scanFailed"] = new(scanFailed.Wall.Id, scanFailed.Shas, null, null, null, null),
+                ["scanUpdateFailed"] = new(scanUpdateFailed.Wall.Id, scanUpdateFailed.Shas, null, null, null, null),
+                ["scanOnly-chromium"] = new(scanOnly["chromium"].Wall.Id, scanOnly["chromium"].Shas, null, null, null, null),
+                ["scanOnly-webkit"] = new(scanOnly["webkit"].Wall.Id, scanOnly["webkit"].Shas, null, null, null, null),
+                ["scanOwnHold"] = new(scanOwnHold.Wall.Id, scanOwnHold.Shas, null, null, null, null),
+                ["scanLive-chromium"] = new(scanLive["chromium"].Wall.Id, scanLive["chromium"].Shas, null, null, null, null),
+                ["scanLive-webkit"] = new(scanLive["webkit"].Wall.Id, scanLive["webkit"].Shas, null, null, null, null),
+                ["scanReview"] = new(scanReview.Wall.Id, scanReview.Shas, null, null, null, null),
+                ["updateReview"] = new(updateReview.Wall.Id, updateReview.Shas, null, null, null, null),
+                ["scanNotChecked"] = new(scanNotChecked.Wall.Id, scanNotChecked.Shas, null, null, null, null),
             },
             kioskToken,
             alpha.Wall.ShareToken,
             social,
             multiPanel,
-            expiredVisitToken);
+            expiredVisitToken,
+            gym,
+            emptyGyms,
+            tablet);
     }
 
     // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this
@@ -204,6 +317,22 @@ internal sealed class SeedWalls
         {
             db.Boulders.Add(new Boulder { WallId = wallId, Name = $"Logging boulder {i}", CreatedByUserId = setterId });
         }
+    }
+
+    private Dictionary<string, SeededWall> AddModelChecks(User owner)
+    {
+        string[] names = ["confirm-chromium", "confirm-webkit", "drop-chromium", "drop-webkit", "sure", "angle", "content", "other", "update"];
+        var walls = new Dictionary<string, SeededWall>();
+        foreach (var name in names)
+        {
+            var (wall, shas) = AddWall(name == "confirm-chromium" ? "Cellar wall" : $"Cellar wall {name}", owner, panels: name == "content" ? 1 : 0, seed: 170);
+            var scan = SeedModelCheck.Add(db, captures, wall, owner.Id, name);
+            walls[$"modelCheck-{name}"] = new SeededWall(wall.Id, shas, null, null, null, null, Scan: scan);
+        }
+
+        SeedModelCheck.AddOtherModel(db, walls["modelCheck-other"].Id);
+        SeedModelCheck.AddOpenUpdate(db, walls["modelCheck-update"].Id, owner.Id);
+        return walls;
     }
 
     private static string Hex(byte[] bytes) => ContentHash.ToHex(ContentHash.Of(bytes))!;
@@ -223,7 +352,7 @@ internal sealed class SeedWalls
         return user;
     }
 
-    private (Wall Wall, List<string> Shas) AddWall(string name, User owner, int panels, int seed)
+    private (Wall Wall, List<string> Shas) AddWall(string name, User owner, int panels, int seed, int lastHeight = 1024)
     {
         var wall = new Wall { Name = name, OwnerId = owner.Id };
         db.Walls.Add(wall);
@@ -233,7 +362,7 @@ internal sealed class SeedWalls
         for (var col = 0; col < panels; col++)
         {
             // Wider than the fit cap (1920) so every rendition the fill asks for is a real downscale.
-            var photo = SeedImages.Jpeg(2048, 1024, seed + col);
+            var photo = SeedImages.Jpeg(2048, col == panels - 1 ? lastHeight : 1024, seed + col);
             db.WallPanels.Add(new WallPanel { WallId = wall.Id, Col = col, Row = 0, Photo = photo, PhotoContentType = "image/jpeg" });
             shas.Add(Hex(photo));
         }
@@ -294,7 +423,7 @@ internal sealed class SeedWalls
         var thumbnail = SeedImages.Jpeg(320, 180, 42);
         var boulder = new Boulder { WallId = wallId, Name = "Seeded boulder", CreatedByUserId = uploaderId, CustomRule = "No heel hooks <b>here</b>" };
         db.Boulders.Add(boulder);
-        db.BetaVideos.Add(new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = uploaderId, ContentType = "video/mp4", Thumbnail = thumbnail });
+        db.BetaVideos.Add(new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = uploaderId, ContentType = "video/mp4", Thumbnail = thumbnail, MetadataRemovedAt = DateTimeOffset.UtcNow });
         return (Hex(thumbnail), boulder.Id);
     }
 
@@ -319,10 +448,11 @@ internal sealed class SeedWalls
 
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
-    SeededMultiPanel MultiPanel, string ExpiredVisitToken);
+    SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym,
+    Dictionary<string, Guid> EmptyGyms, SeededTablet Tablet);
 
 internal sealed record SeededUser(Guid Id, string Name);
 
 internal sealed record SeededWall(
     Guid Id, List<string> Panels, string? Texture, string? Mask, string? Splat, string? Thumbnail, Guid? Boulder = null,
-    string? Kiosk = null);
+    string? Kiosk = null, Guid? Scan = null);

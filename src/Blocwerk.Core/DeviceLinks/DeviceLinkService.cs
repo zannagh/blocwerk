@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
@@ -46,6 +47,7 @@ public sealed class DeviceLinkService(
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = Guid.Empty;
         await db.DeviceLinkCodes.Where(c => c.ExpiresAt < now - Retention).ExecuteDeleteAsync(ct);
+        await using var held = await LimitLock.HoldPersonAsync(db, userId, ct);
         var live = await db.DeviceLinkCodes.CountAsync(c => c.UserId == userId && c.UsedAt == null && c.ExpiresAt > now, ct);
         if (live >= DeviceLinkPolicy.MaxLiveCodes)
         {
@@ -62,6 +64,7 @@ public sealed class DeviceLinkService(
             ExpiresAt = now + Lifetime,
         });
         await db.SaveChangesAsync(ct);
+        await held.CommitAsync(ct);
         logger.LogInformation("Device link code made for user {UserId}", userId);
         return code;
     }
@@ -94,7 +97,7 @@ public sealed class DeviceLinkService(
 
         if (!await IsLiveUserAsync(row.UserId, ct))
         {
-            logger.LogWarning("Device link exchange refused for code {CodeId}: user {UserId} gone", row.Id, row.UserId);
+            logger.LogWarning("Device link exchange refused for code {CodeId}: user {UserId} gone or suspended", row.Id, row.UserId);
             return null;
         }
 
@@ -150,6 +153,6 @@ public sealed class DeviceLinkService(
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = Guid.Empty;
-        return await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct);
+        return await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null, ct);
     }
 }

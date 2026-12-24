@@ -6,7 +6,7 @@
 
 @* What the boulder felt like: one's own vote after a log, what others say while the setters have not decided, and
    their two buttons. Nothing of it for anybody who is no member. *@
-@if (_refusal is not null || _blocks.Any(b => b.CanVote || b.Leading is not null))
+@if (_refusal is not null || _blocks.Any(b => b.CanVote || b.Leading is not null || TakesBack(b)))
 {
     <div class="grade-votes">
         @foreach (var block in _blocks)
@@ -16,7 +16,15 @@
                 <section class="grade-dispute">
                     <h2>@Heading(block)</h2>
                     <GradeVoteBars Block="block" />
-                    @if (block.SetLabel is not null)
+                    @if (block.Average is { } average)
+                    {
+                        <div class="vote-key">
+                            <span class="key-set" aria-hidden="true"></span><span>The setter's grade. It counts as one vote.</span>
+                            <span class="key-average" aria-hidden="true"></span><span>The average: what an ascent counts as now.</span>
+                        </div>
+                        <p class="dispute-sentence">Until the setters decide, @(block.CanVote ? "your" : "an") ascent counts as about @average.Label.</p>
+                    }
+                    else if (block.SetLabel is not null)
                     {
                         <p class="dispute-note">The dashed line is the setter's grade. It counts as one vote.</p>
                     }
@@ -27,15 +35,19 @@
                     @if (block.CanDecide)
                     {
                         <div class="dispute-actions">
-                            <button type="button" class="proposal-btn accept" disabled="@_busy" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
-                            <button type="button" class="proposal-btn reject" disabled="@_busy" @onclick="() => DecideAsync(block, null)">@(block.SetLabel is { } set ? $"Keep {set}" : "Leave it without")</button>
+                            <button type="button" class="proposal-btn accept" disabled="@Off" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
+                            <button type="button" class="proposal-btn reject" disabled="@Off" @onclick="() => DecideAsync(block, null)">@(block.SetLabel is { } set ? $"Keep {set}" : "Leave it without")</button>
                         </div>
                     }
                 </section>
             }
             @if (block.CanVote)
             {
-                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="_busy" OnPick="grade => VoteAsync(block, grade)" />
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="Off" OnPick="grade => VoteAsync(block, grade)" />
+            }
+            else if (TakesBack(block))
+            {
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" Busy="Off" OnlyTakesBack="true" OnPick="_ => VoteAsync(block, null)" />
             }
         }
         @if (_refusal is not null)
@@ -49,11 +61,25 @@
     /// <summary>The boulder.</summary>
     [Parameter, EditorRequired] public Guid BoulderId { get; set; }
 
+    /// <summary>The votes the page has read already, or null to read them here.</summary>
+    [Parameter] public GradeVotesRead? First { get; set; }
+
     /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
     [Parameter] public bool InBetween { get; set; }
 
+    /// <summary>
+    /// Whether who can't vote any more can still take their own vote back. So in a gym's section; on a wall a guest changes nothing.
+    /// </summary>
+    [Parameter] public bool OffersTakeBack { get; set; }
+
     /// <summary>Raised after the setters decided, with the grade as it is now.</summary>
     [Parameter] public EventCallback<GradeVoteBlock> OnDecided { get; set; }
+
+    /// <summary>Raised after the votes were read here, with what was read.</summary>
+    [Parameter] public EventCallback<GradeVotesRead> OnRead { get; set; }
+
+    /// <summary>The votes shown.</summary>
+    internal IReadOnlyList<GradeVoteBlock> Blocks => _blocks;
 
     private IReadOnlyList<GradeVoteBlock> _blocks = [];
     private Guid _loaded;
@@ -61,12 +87,15 @@
     private bool _busy;
     private string? _refusal;
 
+    // Votes need the live page: in the finished HTML a tap would reach nobody.
+    private bool Off => _busy || !RendererInfo.IsInteractive;
+
     protected override async Task OnParametersSetAsync()
     {
         if (_loaded != BoulderId)
         {
             (_loaded, _blocks, _refusal) = (BoulderId, [], null);
-            await ReadAsync();
+            await ReadAsync(First?.BoulderId == BoulderId ? First.Blocks : null);
         }
     }
 
@@ -84,7 +113,9 @@
     private static string MoveText(GradeVoteBlock block, GradeLabel to) =>
         $"{(block.SetLabel is null ? "Make it" : "Move to")} {(to.Label == block.SetLabel ? to.Grade : to.Label)}";
 
-    private Task VoteAsync(GradeVoteBlock block, string? grade) => SaveAsync(() => grade is null
+    private bool TakesBack(GradeVoteBlock block) => OffersTakeBack && !block.CanVote && block.Mine is not null;
+
+    internal Task VoteAsync(GradeVoteBlock block, string? grade) => SaveAsync(() => grade is null
         ? Votes.WithdrawAsync(BoulderId, block.Lap)
         : Votes.CastAsync(BoulderId, block.Lap, grade, new GradeSeen(block.SetGrade)));
 
@@ -111,14 +142,10 @@
         {
             await save();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UserFacingException)
-        {
-            _refusal = ex.Message;
-        }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "A grade vote on boulder {BoulderId} could not be saved", BoulderId);
-            _refusal = "That could not be saved. Try again.";
+            using var scope = Logger.BeginScope("Grade votes of boulder {BoulderId}", BoulderId);
+            _refusal = ActionErrorText.Describe(ex, Logger, "That could not be saved", wallId: null, ActionErrorText.TryAgain);
         }
         finally
         {
@@ -128,16 +155,17 @@
         await ReadAsync();
     }
 
-    private async Task ReadAsync()
+    private async Task ReadAsync(IReadOnlyList<GradeVoteBlock>? read = null)
     {
         var boulderId = BoulderId;
         try
         {
-            var blocks = await Votes.GetAsync(boulderId);
+            var blocks = read ?? await Votes.GetAsync(boulderId);
             var useFont = blocks.Count == 0 || (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
             if (boulderId == BoulderId)
             {
                 (_blocks, _useFont) = (blocks, useFont);
+                await OnRead.InvokeAsync(new GradeVotesRead(boulderId, blocks));
             }
         }
         catch (Exception ex)

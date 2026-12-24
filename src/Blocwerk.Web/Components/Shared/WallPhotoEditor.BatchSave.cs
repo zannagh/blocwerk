@@ -36,7 +36,6 @@ public partial class WallPhotoEditor
             var added = _addedHolds.ToList();
             var addedIds = added.Select(h => h.Id).ToHashSet();
             var touched = new HashSet<Guid>(_updatedHoldIds);
-            touched.UnionWith(_alignmentChangedIds);
             var updated = Holds.Where(h => touched.Contains(h.Id) && !addedIds.Contains(h.Id)).ToList();
             List<Guid> deleted = includeDestructive ? [.. _deletedHoldIds] : [];
             List<Guid> markedChanged = includeDestructive ? [.. _markChangedHoldIds] : [];
@@ -57,12 +56,11 @@ public partial class WallPhotoEditor
             _addedHolds.RemoveAll(added.Contains);
             touched.UnionWith(addedIds);
             _updatedHoldIds.ExceptWith(touched);
-            _alignmentChangedIds.ExceptWith(touched);
             circleResetIds.ExceptWith(touched);
             restackedIds.ExceptWith(touched);
             _deletedHoldIds.ExceptWith(deleted);
             _markChangedHoldIds.ExceptWith(markedChanged);
-            if (_pendingChanges == 0 && _alignmentChangedIds.Count == 0)
+            if (_pendingChanges == 0)
             {
                 _snapshotHolds = null;
             }

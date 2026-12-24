@@ -1,8 +1,9 @@
 @using Blocwerk.Core.Public.AccessRequests
 @inject IWallAccessRequestService RequestService
-@* The wall admins' "Requests" card in the wall settings: who asked to join this public wall, with the four decisions. Only
-   the wall's owner and admins are shown the page that holds it, and the service refuses anybody else again. With nothing
-   waiting there is no card at all, so a wall that takes no requests looks as it always did. *@
+@* The wall admins' "Requests" card in the wall settings: who asked to join this public wall, with the four decisions, and who
+   is blocked from asking, with Unblock. Only the wall's owner and admins are shown the page that holds it, and the service
+   refuses anybody else again. With nobody waiting or blocked there is no card at all, so a wall that takes no requests looks
+   as it always did. *@
 
 @if (queue.Visible)
 {
@@ -13,7 +14,10 @@
             {
                 <p class="hint" role="status">@queue.Message</p>
             }
-            <p class="hint">Names are not checked. Make sure you know the person.</p>
+            @if (queue.Pending.Count > 0)
+            {
+                <p class="hint">Names are not checked. Make sure you know the person.</p>
+            }
             @foreach (var item in queue.Pending)
             {
                 <div class="report-row request-row" @key="item.Id">
@@ -34,11 +38,28 @@
                     <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.ApproveAsGuest)">Approve as guest</button>
                     <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.Decline)">Decline</button>
                     <ConfirmAction Label="Decline and block" TriggerClass="btn-secondary btn-quiet" ConfirmLabel="Decline and block" Disabled="busy"
-                                   Question="Decline this request and block this account from asking this wall again? Nothing unblocks it yet."
+                                   Question="Decline this request and block this account from asking this wall again? You can unblock it here later."
                                    OnConfirm="() => DecideAsync(item, AccessRequestAction.DeclineAndBlock)" />
                     <button type="button" class="btn-secondary btn-quiet" disabled="@busy" @onclick="() => reporting = item">Report</button>
                     </div>
                 </div>
+            }
+            @if (queue.Blocked.Count > 0)
+            {
+                <h3 class="request-blocked-title" id="blocked-requesters">Blocked from asking</h3>
+                <ul class="request-blocked" aria-labelledby="blocked-requesters">
+                    @foreach (var item in queue.Blocked)
+                    {
+                        <li class="report-row" @key="item.Id">
+                            <div class="report-head">
+                                <strong class="request-name">@item.Name</strong>
+                                <span class="hint">account @AccountAge(item.AccountAgeDays)</span>
+                                <span class="hint">blocked <LocalTime Value="@item.BlockedAt" Format="LocalTimeFormat.DateDmy" /></span>
+                            </div>
+                            <button type="button" class="btn-secondary" disabled="@busy" aria-label="@($"Unblock {item.Name}")" @onclick="() => UnblockAsync(item)">Unblock</button>
+                        </li>
+                    }
+                </ul>
             }
         </div>
     </details>
@@ -82,5 +103,12 @@
         {
             await OnApproved.InvokeAsync();
         }
+    }
+
+    private async Task UnblockAsync(BlockedRequesterItem item)
+    {
+        busy = true;
+        await queue.UnblockAsync(WallId, item);
+        busy = false;
     }
 }

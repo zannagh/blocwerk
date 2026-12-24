@@ -138,6 +138,12 @@ html, body {
     font: inherit;
 }
 
+.bw-client-clear-failed, .bw-client-empty .bw-client-clear-failed {
+    flex-basis: 100%;
+    margin: 8px 0 0;
+    color: inherit;
+}
+
 .bw-client-saved {
     display: flex;
     flex-wrap: wrap;

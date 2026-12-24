@@ -32,7 +32,15 @@ internal sealed class DevOwnerCurrentUserService(User owner) : ICurrentUserServi
 
     public Task SetPreferFontGradesAsync(bool preferFont) => throw NotSupported();
 
+    public Task SetTimeZoneAsync(string zoneId) => throw NotSupported();
+
     public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();
+
+    public Task SetSharesInfoInGymsAsync(bool shares) => throw NotSupported();
+
+    public Task SetShownOnPublicWallsAsync(ShownAs answer) => throw NotSupported();
+
+    public Task SetShownInGymsAsync(ShownAs answer) => throw NotSupported();
 
     public Task SetNotificationDisabledAsync(NotificationType type, bool disabled) => throw NotSupported();
 
@@ -40,13 +48,11 @@ internal sealed class DevOwnerCurrentUserService(User owner) : ICurrentUserServi
 
     public Task SetAvatarAsync(byte[]? image, string? contentType) => throw NotSupported();
 
-    public Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword) => throw NotSupported();
+    public Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword) => throw NotSupported();
 
-    public Task<TotpEnrollment> BeginTotpEnrollmentAsync() => throw NotSupported();
+    public Task<IReadOnlyList<string>?> ConfirmTotpAsync(string code) => throw NotSupported();
 
-    public Task<bool> ConfirmTotpAsync(string code) => throw NotSupported();
-
-    public Task<bool> DisableTotpAsync(string code) => throw NotSupported();
+    public Task<bool> DisableTotpAsync(string code, string? password = null) => throw NotSupported();
 
     private static NotSupportedException NotSupported() =>
         new("DevOwnerCurrentUserService only supports GetCurrentUserAsync.");

@@ -1,7 +1,9 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
@@ -67,7 +69,8 @@ public partial class BoulderService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
             var wallId = await db.Boulders.Where(b => b.Id == boulderId).Select(b => b.WallId).FirstOrDefaultAsync();
-            var leading = await GradeDeciders.BelongsAsync(db, wallId, user.Id) ? await LeadingVotesAsync(db, boulderId) : [];
+            var belongs = await GradeDeciders.BelongsAsync(db, wallId, user.Id) || await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read);
+            var leading = belongs ? await LeadingVotesAsync(db, boulderId) : [];
             if (leading.Count == 0)
             {
                 return null;

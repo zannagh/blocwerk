@@ -1,0 +1,9 @@
+.section-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+.section-filter-colors { display: flex; flex-wrap: wrap; gap: 2px; margin-left: -8px; }
+.section-filter-color {
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: none; color: inherit; cursor: pointer;
+}
+.section-filter-color.active { border-color: var(--accent); }
+.section-filter-color:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.section-filter-grades { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.9rem; }
+.section-filter-grades select { min-height: 40px; }

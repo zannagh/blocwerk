@@ -5,6 +5,7 @@
 @inject IAccountDeletionService AccountDeletion
 @inject IAccountReauthService Reauth
 @inject NavigationManager Navigation
+@inject ILogger<DeleteAccount> Logger
 @inject Blocwerk.Authentication.Services.LogoutTicket LogoutTicket
 @inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationState
 @using Blocwerk.Authentication.Services
@@ -49,17 +50,20 @@
             <h3 class="delete-account-subhead">Erased for good</h3>
             <ul class="delete-account-list">
                 <li>Your name, e-mail address and profile photo</li>
-                <li>Your password, your authenticator (two-factor) and your linked GitHub / Google / Microsoft logins</li>
+                <li>Your password, your authenticator (two-factor), your recovery codes and your linked GitHub / Google / Microsoft / Apple logins</li>
                 <li>Your personal API keys</li>
-                <li>Your hangboard, pull-up and climbing sessions (@preview.TrainingSessionsRemoved in total)</li>
+                <li>Your hangboard, pull-up and climbing sessions, and the climbs you logged by grade (@preview.TrainingSessionsRemoved in total)</li>
                 <li>Your favourites, projects and grade votes, your TopLogger connection and every ascent imported from it</li>
                 <li>Your membership of every wall, along with your kiosk PIN and kiosk consent (@preview.MembershipsRemoved membership(s))</li>
+                <li>Your roles in gyms. A gym you maintain passes to its longest-standing other admin; without one it is hidden</li>
                 <li>Beta clips you uploaded (@preview.BetaVideosRemoved) &mdash; those show you climbing</li>
                 @if (preview.TrainingPhotosRemoved > 0)
                 {
                     <li>Your Wall Training photos (@preview.TrainingPhotosRemoved)</li>
                 }
             </ul>
+
+            <AppleRemovalHint UserId="user.Id" />
 
             <h3 class="delete-account-subhead">Kept, credited to @PlaceholderIdentity.DisplayName</h3>
             <ul class="delete-account-list">
@@ -188,6 +192,7 @@
                         <label class="field-label" for="delete-totp">Code from your authenticator</label>
                         <input id="delete-totp" class="text-input" inputmode="numeric" maxlength="6"
                                autocomplete="one-time-code" @bind="totpInput" @bind:event="oninput" />
+                        <p class="hint">Lost your phone? <a href="/profile?tab=account#two-factor">Switch two-factor off</a> first, with a recovery code.</p>
                     </div>
                 }
 
@@ -244,7 +249,23 @@
 
     private bool CanSubmit => !busy && ConfirmationMatches && StepUpReady && preview?.CanDelete == true;
 
+    private string? Missing =>
+        requirements?.RequiresPassword == true && passwordInput.Length == 0 ? "Enter your password too."
+        : requirements?.RequiresTotp == true && string.IsNullOrWhiteSpace(totpInput) ? "Enter the code from your authenticator too."
+        : null;
+
+    // Only what the page has a field for.
+    private string Asked => requirements switch
+    {
+        { RequiresPassword: true, RequiresTotp: true } => "your password and authenticator code",
+        { RequiresTotp: true } => "your authenticator code",
+        _ => "your password",
+    };
+
     private static int ReauthWindowMinutes => (int)Math.Max(1, AccountReauthService.ProviderReauthWindow.TotalMinutes);
+
+    private static string BlockedSentence(IReadOnlyList<string> wallNames) =>
+        $"A wall still needs an owner: {string.Join(", ", wallNames)}. Hand it over first.";
 
     private static string ProviderLabel(string provider) => provider switch
     {
@@ -287,8 +308,10 @@
         {
             restricted = ex.Message;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read what deleting an account needs");
+
             // A transient failure (the database, the preview query) is a different message: the page
             // exists, it just could not be assembled this time.
             loadFailed = true;
@@ -329,8 +352,9 @@
         {
             providerReauthDone = await Reauth.RedeemProviderReauthAsync(ticket);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not redeem a provider's confirmation");
             providerReauthDone = false;
         }
 
@@ -358,12 +382,27 @@
 
         try
         {
+            // Before the proof, which uses the authenticator's code up.
+            preview = await AccountDeletion.PreviewAsync(user.Id);
+            if (!preview.CanDelete)
+            {
+                error = BlockedSentence(preview.BlockingWallNames);
+                return;
+            }
+
+            // Said here, not by the server: an empty field would count as a wrong try.
+            if (Missing is { } missing)
+            {
+                error = missing;
+                return;
+            }
+
             if (!await Reauth.VerifyAsync(passwordInput, totpInput))
             {
                 providerReauthDone = false;
                 error = requirements?.RequiresProviderReauth == true
                     ? "That confirmation is no longer valid. Re-authenticate with your provider and try again."
-                    : "That didn't match. Check your password and authenticator code and try again.";
+                    : $"That didn't match. Check {Asked} and try again. {WrongTryLimit.Sentence}";
                 return;
             }
 
@@ -371,17 +410,19 @@
         }
         catch (AccountDeletionBlockedException ex)
         {
-            error = $"A wall still needs an owner: {string.Join(", ", ex.WallNames)}. Hand it over first.";
+            error = BlockedSentence(ex.WallNames);
             preview = await AccountDeletion.PreviewAsync(user.Id);
             return;
         }
-        catch (ApiKeySessionRestrictedException ex)
+        catch (Exception ex) when (ex is ApiKeySessionRestrictedException or UsedAuthenticatorCodeException)
         {
             error = ex.Message;
             return;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Could not delete the account of user {UserId}", user.Id);
+
             // Reachable only BEFORE the deletion's transaction commits: the service treats the commit
             // as the point of no return and swallows (logging) anything that fails after it, so a
             // failure here really does mean nothing was deleted.

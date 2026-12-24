@@ -28,5 +28,6 @@ internal static class AppleWebTestKeys
         TeamId = TeamId,
         ServicesId = ServicesId,
         TokenUrl = tokenUrl,
+        RevokeUrl = "https://apple.test/auth/revoke",
     };
 }

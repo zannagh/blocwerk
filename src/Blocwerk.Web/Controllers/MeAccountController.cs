@@ -6,7 +6,6 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
-using Blocwerk.Core.Services.TopLogger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -33,21 +32,18 @@ public sealed class MeAccountController : ControllerBase
     private readonly IDbContextFactory<BlocwerkDbContext> contexts;
     private readonly IApiKeyService apiKeys;
     private readonly ICurrentUserService currentUser;
-    private readonly TopLoggerSettings topLogger;
 
     public MeAccountController(
         IDbContextFactory<BlocwerkDbContext> contexts,
         IApiKeyService apiKeys,
-        ICurrentUserService currentUser,
-        TopLoggerSettings topLogger)
+        ICurrentUserService currentUser)
     {
         this.contexts = contexts;
         this.apiKeys = apiKeys;
         this.currentUser = currentUser;
-        this.topLogger = topLogger;
     }
 
-    /// <summary>The key's owner: id, name, e-mail, avatar link (null without one), the key's own name and whether the TopLogger import is theirs to use.</summary>
+    /// <summary>The key's owner: id, name, e-mail, avatar link (null without one) and the key's own name.</summary>
     [HttpGet("account")]
     public async Task<IActionResult> GetAccount(CancellationToken ct)
     {
@@ -73,7 +69,6 @@ public sealed class MeAccountController : ControllerBase
         var name = string.IsNullOrWhiteSpace(account.CustomDisplayName) ? account.DisplayName : account.CustomDisplayName;
         return Ok(new MeAccountResponse(account.Id, name, account.Email, account.HasAvatar ? AvatarPath : null, keyName)
         {
-            TopLoggerImport = topLogger.Allows(userId),
             TermsAcceptedAt = account.TermsAcceptedAt,
         });
     }

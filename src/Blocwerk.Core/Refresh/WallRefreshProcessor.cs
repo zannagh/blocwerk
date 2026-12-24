@@ -120,13 +120,15 @@ public sealed partial class WallRefreshProcessor(
         }
 
         var applying = refresh.Status == WallRefreshStatus.Applying;
+        var byItself = applying && AppliesByItself(refresh);
+        var firstScan = !applying && await IsFirstScanAsync(refresh, CancellationToken.None);
         if (!applying && ex is not WallUpdateSessionConflictException)
         {
             refresh.UpdateSessionId = await OwnedSessionIdAsync(refresh, actors);
             await RefreshCleanup.ReleaseAsync(refresh, actors, files, logger);
         }
 
-        var message = ex is UserFacingException or InvalidOperationException ? ex.Message : UserFacingException.GenericMessage;
+        var message = WrittenForPeople.Reason(ex);
         var running = RefreshTimeline.Steps(refresh).FirstOrDefault(s => s.State == RefreshStepState.Running)?.Key;
         await SaveAsync(
             refresh,
@@ -142,9 +144,18 @@ public sealed partial class WallRefreshProcessor(
                 if (applying)
                 {
                     r.ConfirmedDecisionsVersion = null;
+                    HandToAPerson(r);
                     RefreshTimeline.Set(r, RefreshTimeline.Review, RefreshStepState.Waiting, "Could not apply the update; try again.");
                 }
             },
             CancellationToken.None);
+        if (byItself)
+        {
+            await NotifyReviewInsteadAsync(refresh);
+        }
+        else if (firstScan && push is not null)
+        {
+            await push.NotifyFirstScanFailedAsync(refresh.WallId, refresh.CreatedByUserId);
+        }
     }
 }

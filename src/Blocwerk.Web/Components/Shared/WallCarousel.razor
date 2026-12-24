@@ -4,27 +4,30 @@
 @implements IAsyncDisposable
 
 <div class="wall-carousel-root @(Locked ? "editing" : string.Empty)">
-    @* data-initial-page lets wall-carousel-nav.js land the track before the first paint; data-views lets it keep
-       ?view= in step with the page (see that file). *@
-    <div class="wall-carousel @(_initialized ? string.Empty : "carousel-pending")" @ref="_ref"
-         data-initial-page="@_currentPage" data-views="@PageViews">
-        @foreach (var (frag, idx) in Pages())
-        {
-            <div class="wall-page @(PageClass(idx))">
-                @frag
-            </div>
-        }
-    </div>
-    <div class="carousel-dots">
-        @for (var i = 0; i < _fragCount; i++)
-        {
-            var idx = i;
-            <button type="button"
-                    class="dot @(idx == _currentPage ? "active" : string.Empty)"
-                    aria-label="@($"Page {idx + 1}")"
-                    @onclick="() => GoTo(idx)"></button>
-        }
-    </div>
+    @* What stands on these pages is answered by the live page alone. Seen on Activity: a wall's page says "Loading..." until it is live. *@
+    <UntilLive>
+        @* data-initial-page lets wall-carousel-nav.js land the track before the first paint; data-views lets it keep
+           ?view= in step with the page (see that file). *@
+        <div class="wall-carousel @(_initialized ? string.Empty : "carousel-pending")" @ref="_ref"
+             data-initial-page="@_currentPage" data-views="@PageViews">
+            @foreach (var (frag, idx) in Pages())
+            {
+                <div class="wall-page @(PageClass(idx))">
+                    @frag
+                </div>
+            }
+        </div>
+        <div class="carousel-dots">
+            @for (var i = 0; i < _fragCount; i++)
+            {
+                var idx = i;
+                <button type="button"
+                        class="dot @(idx == _currentPage ? "active" : string.Empty)"
+                        aria-label="@($"Page {idx + 1}")"
+                        @onclick="() => GoTo(idx)"></button>
+            }
+        </div>
+    </UntilLive>
 </div>
 
 @code {

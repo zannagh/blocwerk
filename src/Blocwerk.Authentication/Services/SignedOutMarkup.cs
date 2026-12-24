@@ -22,11 +22,12 @@ internal static class SignedOutMarkup
     /// <summary>
     /// The scripts the page loads, by their static-asset labels (the paths under wwwroot; the cache modules are
     /// Blocwerk.Shared.Ui's, under <c>_content/</c>, since PR 3.7). Same order as BlocwerkApp: the ledger's IndexedDB
-    /// half before the ledger, the lock after the wipe.
+    /// half before the ledger, the lock after the wipe; the identity mirror, which both write, first.
     /// </summary>
     public static readonly string[] Scripts =
     [
         "js/deploy-drafts.js",
+        $"{SharedUi}js/asset-mirror.js",
         $"{SharedUi}js/asset-ledger-idb.js",
         $"{SharedUi}js/asset-ledger.js",
         $"{SharedUi}js/asset-wipe.js",
@@ -40,7 +41,7 @@ internal static class SignedOutMarkup
     {
         var url = assetUrl ?? (label => label);
         var scripts = string.Concat(Scripts.Select(s => $"<script src=\"/{WebUtility.HtmlEncode(url(s).TrimStart('/'))}\"></script>\n"));
-        var target = IsLocal(next) ? next : "/";
+        var target = LocalReturnUrl.Or(next, "/");
         var html = WebUtility.HtmlEncode(target);
         var js = JavaScriptEncoder.Default.Encode(target);
         return $$"""
@@ -66,7 +67,4 @@ internal static class SignedOutMarkup
             </html>
             """;
     }
-
-    private static bool IsLocal(string path) =>
-        path.StartsWith('/') && !path.StartsWith("//", StringComparison.Ordinal) && !path.StartsWith("/\\", StringComparison.Ordinal);
 }

@@ -5,30 +5,41 @@
 <PageTitle>Past session - Blocwerk</PageTitle>
 
 <div class="session-page">
-    <h1 class="page-title">Past session</h1>
-    @if (session is null)
+    <h1 class="page-title @(gym is null ? null : "past-title")">Past session</h1>
+    @if (gym is not null)
     {
-        <section class="session-card">
-            <label class="past-label" for="bw-past-start">When did you start?</label>
-            <input id="bw-past-start" type="datetime-local" class="past-input" value="@start" @onchange="PickStart" />
+        <p class="past-place">@gym.Name</p>
+    }
+    @if (gymMissing)
+    {
+        <p class="empty-msg">Gym not found.</p>
+        <a href="@WallBrowse.GymsHref" class="session-all-walls">Gyms</a>
+    }
+    else if (session is null)
+    {
+        <UntilLive>
+            <section class="session-card">
+                <label class="past-label" for="bw-past-start">When did you start?</label>
+                <input id="bw-past-start" type="datetime-local" class="past-input" value="@start" @onchange="PickStart" />
 
-            <span class="past-label" id="bw-past-length">How long?</span>
-            <div class="past-lengths" role="group" aria-labelledby="bw-past-length">
-                @foreach (var (text, length) in Lengths)
+                <span class="past-label" id="bw-past-length">How long?</span>
+                <div class="past-lengths" role="group" aria-labelledby="bw-past-length">
+                    @foreach (var (text, length) in Lengths)
+                    {
+                        <button type="button" class="past-length @(IsPicked(length) ? "picked" : null)" aria-pressed="@(IsPicked(length) ? "true" : "false")"
+                                @onclick="() => PickLength(length)">@text</button>
+                    }
+                    <button type="button" class="past-length @(custom ? "picked" : null)" aria-pressed="@(custom ? "true" : "false")" @onclick="() => custom = true">Other</button>
+                </div>
+                @if (custom)
                 {
-                    <button type="button" class="past-length @(IsPicked(length) ? "picked" : null)" aria-pressed="@(IsPicked(length) ? "true" : "false")"
-                            @onclick="() => PickLength(length)">@text</button>
+                    <label class="past-label" for="bw-past-minutes">Minutes</label>
+                    <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" @bind:after="FillStartAsync" />
                 }
-                <button type="button" class="past-length @(custom ? "picked" : null)" aria-pressed="@(custom ? "true" : "false")" @onclick="() => custom = true">Other</button>
-            </div>
-            @if (custom)
-            {
-                <label class="past-label" for="bw-past-minutes">Minutes</label>
-                <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" @bind:after="FillStartAsync" />
-            }
-        </section>
-        <button type="button" class="session-end" disabled="@adding" @onclick="AddAsync">Next: add climbs</button>
-        <a href="/activity" class="session-all-walls">Cancel</a>
+            </section>
+            <button type="button" class="session-end" disabled="@(adding || AwaitsGym)" @onclick="AddAsync">Next: add climbs</button>
+        </UntilLive>
+        <a href="@(gym is null ? "/activity" : $"/gyms/{gym.Id}")" class="session-all-walls">Cancel</a>
     }
     else
     {
@@ -36,7 +47,7 @@
             <LocalTime Value="@session.StartedAt" Format="LocalTimeFormat.Full" /> – <LocalTime Value="@session.EndedAt" Format="LocalTimeFormat.Time" />
         </p>
         <section class="session-card" aria-label="Add climbs">
-            <GradeLogger SessionId="session.Id" OnLogged="Add" OnUndone="Remove" OnScale="SetScale" />
+            <GradeLogger GymId="gym?.Id" SessionId="session.Id" StartWith="@Grade" OnLogged="Add" OnUndone="Remove" OnScale="SetScale" />
         </section>
         <SessionLoggedList Logged="SessionLoggedBoulder.FromGym(climbs, session.StartedAt)" PreferFont="font" />
         <button type="button" class="session-end" @onclick="Done">Done</button>

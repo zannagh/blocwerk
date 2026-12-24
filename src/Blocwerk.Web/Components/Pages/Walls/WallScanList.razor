@@ -22,6 +22,10 @@
                     {
                         <a class="wall-scan-review" href="/walls/@WallId/update"><strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong></a>
                     }
+                    else if (scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.ModelProposed)
+                    {
+                        <a class="wall-scan-review" href="@WallModelCheck.Address(WallId, scan.ScanId)"><strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong></a>
+                    }
                     else
                     {
                         <strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong>
@@ -48,7 +52,7 @@
                     @if (_mayProcess && ((ScanStates.MayStart(scan.Status) && scan.RawRemovedAt is null && !scan.RawRemoving) || scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported)
                         && _processing != scan.ScanId)
                     {
-                        @* An imported scan may be processed again only when its update was discarded; the panel says why not. *@
+                        @* An imported scan may be processed again only when its update was discarded or failed; the panel says why not. *@
                         <button type="button" class="btn btn-link btn-sm" disabled="@_busy" @onclick="() => _processing = scan.ScanId">
                             @(scan.Status switch
                             {

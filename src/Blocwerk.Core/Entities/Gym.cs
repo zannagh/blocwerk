@@ -53,6 +53,12 @@ public class Gym
     /// </summary>
     public bool IsHidden { get; set; }
 
+    /// <summary>
+    /// Whether any signed-in climber adds boulders to the gym's sections and marks any there as gone. <b>Default false</b>: only
+    /// the gym's admins and moderators do. Read through <c>GymClimberAccess</c>.
+    /// </summary>
+    public bool ClimbersAddBoulders { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

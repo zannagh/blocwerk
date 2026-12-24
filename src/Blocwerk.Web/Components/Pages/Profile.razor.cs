@@ -12,8 +12,8 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages;
 
 /// <summary>
-/// The profile page: a persistent identity column beside one screen — App, Account and, where this instance
-/// allows it or a connection is still stored, TopLogger — for your own profile (your progression is on the
+/// The profile page: a persistent identity column beside one screen — App, Account and, while a connection
+/// from the former import is still stored, TopLogger — for your own profile (your progression is on the
 /// Activity tab), and a reduced identity-and-progression view for anybody else's. The open screen is carried in
 /// the URL so it can be linked and survives a reload.
 /// </summary>
@@ -55,15 +55,13 @@ public partial class Profile
     [Inject]
     private Blocwerk.Core.Abstractions.IKioskContext KioskContext { get; set; } = default!;
 
-    [Inject]
-    private Blocwerk.Core.Services.TopLogger.TopLoggerSettings TopLogger { get; set; } = default!;
-
     private const ProfileTab DefaultTab = ProfileTab.App;
 
     [Inject]
-    private Blocwerk.Core.Services.TopLogger.ITopLoggerImportService TopLoggerImport { get; set; } = default!;
+    private StoredTopLoggerService TopLogger { get; set; } = default!;
 
-    private IReadOnlyList<ProfileTab> _tabs = ProfileTabs.For(topLogger: false);
+    private StoredTopLoggerData _topLogger = new(false, 0);
+    private IReadOnlyList<ProfileTab> _tabs = ProfileTabs.For(topLoggerStored: false);
 
     private ProfileTab _tab = DefaultTab;
 
@@ -158,8 +156,9 @@ public partial class Profile
         {
             _isSelf = true;
             _target = _viewer;
-            _tabs = ProfileTabs.For(
-                TopLogger.Allows(_viewer.Id) || await TopLoggerImport.HasConnectionAsync(_viewer.Id));
+            // Not offered on a wall tablet, where the service refuses it.
+            _topLogger = KioskContext.IsKiosk ? new(false, 0) : await TopLogger.GetAsync(_viewer.Id);
+            _tabs = ProfileTabs.For(_topLogger.Any);
             _myWalls = await WallService.GetMyWallsAsync();
             _linkedProviders = await CurrentUserService.GetLinkedProvidersAsync();
             _allProviders = EnabledProviders();
@@ -184,12 +183,17 @@ public partial class Profile
         _loading = false;
     }
 
-    // The disconnect-only screen has nothing left to offer once the connection is gone.
-    private async Task LeaveTopLoggerAsync()
+    // The screen stays while climbs are left that the person can still delete.
+    private async Task OnTopLoggerRemovedAsync()
     {
-        _tabs = ProfileTabs.For(topLogger: false);
-        SelectTab(DefaultTab);
-        await ShowToast("TopLogger disconnected.");
+        _topLogger = await TopLogger.GetAsync(_viewer!.Id);
+        _tabs = ProfileTabs.For(_topLogger.Any);
+        if (!_topLogger.Any)
+        {
+            SelectTab(DefaultTab);
+        }
+
+        await ShowToast(_topLogger.Any ? "TopLogger connection removed." : "TopLogger data removed.");
     }
 
     // Enabled providers, in a stable display order, for the linked-accounts list.
@@ -222,6 +226,7 @@ public partial class Profile
         "apple_elsewhere" => "That Apple ID already signs in to another Blocwerk account. Unlink it there first.",
         "apple_removed" => "Apple ID removed. Revoke the key of the device that linked it under API keys.",
         "apple_already" => "This account already has an Apple ID. Unlink it first to link another one.",
+        "protected" => $"That login belongs to another Blocwerk account with a password, two-factor or a confirmed address, so it isn't joined into this one. If both are yours, sign in to the other one and link this account's login there. If that doesn't work, write to {Blocwerk.Core.Configuration.BlocwerkContact.Email}.",
         "error" => "Couldn't link that account. Please try again.",
         "unavailable" => "That provider isn't available.",
         "apikey" => Blocwerk.Core.Services.ApiKeySessionRestrictedException.UserMessage,

@@ -7,7 +7,17 @@
 {
     <div class="panel-link-callout lookover-banner" role="status">
         <div class="panel-link-callout-text">
-            @if (state.CanLookOver)
+            @if (state.UncheckedHolds is { } holds)
+            {
+                <strong>@LookOverCopy.UncheckedHeadline(holds)</strong>
+                <span class="hint">@(state.CanLookOver ? LookOverCopy.UncheckedHint(state.OpenFindings) : "They come from the wall's 3D scan. Some may not be real holds.")</span>
+                @if (ShownModel is { } model)
+                {
+                    <span class="hint">@LookOverCopy.UncheckedModelHint(model)</span>
+                    <div class="hint lookover-banner-model"><UncheckedModelMore Model="model" StartAgainOffered="StartAgainOffered" /></div>
+                }
+            }
+            else if (state.CanLookOver)
             {
                 <strong>@LookOverCopy.BannerHeadline(state.OpenFindings)</strong>
                 <span class="hint">@LookOverCopy.BannerHint(state)</span>
@@ -18,19 +28,59 @@
                 <span class="hint">Some boulders may be marked for review until the update has been looked over.</span>
             }
         </div>
-        @if (state.CanLookOver)
+        @if (state is { CanLookOver: true, UncheckedHolds: not null })
+        {
+            <div class="lookover-banner-actions">
+                @if (OnCheckHolds.HasDelegate)
+                {
+                    <button type="button" class="btn-secondary" @onclick="OnCheckHolds">Check the holds</button>
+                }
+                @if (state.OpenFindings == 0)
+                {
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="FinishAsync">All checked</button>
+                }
+                else
+                {
+                    <a class="btn-secondary" href="/walls/@WallId/look-over">Look over the wall</a>
+                }
+                @if (StartAgainOffered)
+                {
+                    <button type="button" class="btn-secondary" @onclick="OnStartAgain">Start this wall again</button>
+                }
+            </div>
+        }
+        else if (state.CanLookOver)
         {
             <a class="btn-secondary" href="/walls/@WallId/look-over">@(state.OpenFindings == 0 ? "Finish the look-over" : "Look over the wall")</a>
         }
     </div>
+    @if (error is not null)
+    {
+        <p class="error-msg" role="alert">@error</p>
+    }
 }
 
 @code {
     private WallLookOverState? state;
     private Guid loadedWallId;
+    private bool busy;
+    private string? error;
 
     [Parameter]
     public Guid WallId { get; set; }
+
+    /// <summary>Opens the wall's hold editor; without it the button is not shown.</summary>
+    [Parameter]
+    public EventCallback OnCheckHolds { get; set; }
+
+    /// <summary>Leads to "Start this wall again" in the settings, which asks before it does anything; without it the button is not shown.</summary>
+    [Parameter]
+    public EventCallback OnStartAgain { get; set; }
+
+    /// <summary>Left out while the holds are being edited (there is no "Check the holds" then): on a phone it would push the photo off the screen.</summary>
+    private WallUncheckedModel? ShownModel => OnCheckHolds.HasDelegate ? state?.UncheckedModel : null;
+
+    private bool StartAgainOffered => state?.UncheckedModel is { CanStartAgain: true } && OnStartAgain.HasDelegate;
 
     [Inject]
     private IWallLookOverService LookOver { get; set; } = default!;
@@ -63,6 +113,43 @@
         {
             // Nobody signed in, or the wall is gone: there is nothing to say, and the wall page must still render.
             Logger.LogDebug(ex, "No look-over state for wall {WallId}", WallId);
+        }
+    }
+
+    private async Task FinishAsync()
+    {
+        (busy, error) = (true, null);
+        try
+        {
+            await LookOver.FinishAsync(WallId, leaveOpen: false);
+            state = await LookOver.GetStateAsync(WallId);
+        }
+        catch (UserFacingException ex)
+        {
+            error = ex.Message;
+            await ReadAgainAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not finish the look-over of wall {WallId}", WallId);
+            error = "Could not save that. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>After a refusal the numbers shown are the old ones: what refused it is usually a question that came up meanwhile.</summary>
+    private async Task ReadAgainAsync()
+    {
+        try
+        {
+            state = await LookOver.GetStateAsync(WallId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the look-over of wall {WallId} again", WallId);
         }
     }
 }

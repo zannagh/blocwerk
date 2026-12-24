@@ -137,6 +137,16 @@ public static class GradeScale
         return font ? label : ToFont(label!);
     }
 
+    /// <summary>
+    /// A grade sent for something that has one already: the stored grade as it is when the sent label reads as it, so that a
+    /// form which only changed the scale changes nothing. Any other text comes back as sent.
+    /// </summary>
+    /// <param name="sent">The grade as sent; null and empty pass.</param>
+    /// <param name="stored">The grade stored now.</param>
+    /// <returns>What to store.</returns>
+    public static string? KeepStored(string? sent, string? stored) =>
+        !string.IsNullOrEmpty(stored) && Spelling(sent) is { } label && FromLabel(label, stored) == stored ? stored : sent;
+
     private static string? Step(string? grade, bool useFont, bool inBetween, int by)
     {
         if (IsFont(grade) is not { } font)

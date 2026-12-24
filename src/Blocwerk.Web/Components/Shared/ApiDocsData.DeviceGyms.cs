@@ -3,7 +3,7 @@
 
 namespace Blocwerk.Web.Components.Shared;
 
-/// <summary>Public gyms (list, duplicate check, add, change, maintainers, walls), for the device key reference.</summary>
+/// <summary>Public gyms (list, duplicate check, add, change, maintainers, walls, sections), for the device key reference.</summary>
 internal static partial class ApiDocsData
 {
     private const string GymRules =
@@ -28,6 +28,8 @@ internal static partial class ApiDocsData
 
     private static ApiParamDoc GymParam => new("gymId", "path", "A gym.");
 
+    private static ApiParamDoc[] SectionBoulderParams => [GymParam, new("boulderId", "path", "A boulder of one of the gym's sections.")];
+
     private static ApiEndpointDoc[] DeviceGymEndpoints =>
     [
         new("GET", "/api/v1/gyms", "The gyms, by name, in pages.",
@@ -40,8 +42,14 @@ internal static partial class ApiDocsData
             null,
             "[ " + "{ … }" + " ]",
             LoggingNotes + " At most 50, by name; case is ignored. A shorter name answers an empty list."),
+        new("GET", "/api/v1/gyms/climbed-in", "The gyms you climb in, the latest climbed first.",
+            [new("limit", "query", "How many gyms, 1 to 50 (default 5).")],
+            null,
+            "{\n  \"gyms\": [ " + "{ … }" + " ]\n}",
+            LoggingNotes + " By your own climbs only: logged by grade, on a boulder of the gym's sections or walls, or imported from TopLogger. "
+            + "Hidden gyms are left out. An empty list without any."),
         new("GET", "/api/v1/gyms/{gymId}", "One gym.", [GymParam], null, GymJson,
-            LoggingNotes + " myRole is Admin, Moderator or null. A hidden gym is read by its maintainers and app admins only."),
+            LoggingNotes + " myRole is Admin, Moderator or null. A hidden gym is read by the people who run it and app admins only."),
         new("POST", "/api/v1/gyms", "Add a gym. App admins only; you become its owner and an admin.",
             [],
             "{\n  \"name\": \"Blockhaus\",\n  \"address\": \"Musterstr. 1, Freiburg\",\n  \"latitude\": 47.99,\n  \"longitude\": 7.85\n}",
@@ -68,8 +76,64 @@ internal static partial class ApiDocsData
             GymNotes + " 204. The owner cannot be removed (400)."),
         new("GET", "/api/v1/gyms/{gymId}/walls", "The gym's walls you may read.", [GymParam], null,
             "[\n  { \"id\": \"<guid>\", \"name\": \"Spray wall\", \"photoSha256\": \"<hex>\" }\n]",
-            GymNotes + " Every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has "
+            GymNotes + " Every wall for the people who run the gym; for anybody else the walls they are a member of and, while the server has "
             + "public walls switched on, the others that are not being updated. A gym's wall is public whatever its own setting says."),
+        new("GET", "/api/v1/gyms/{gymId}/sections", "The gym's open sections, by name.", [GymParam], null,
+            "[\n  { \"id\": \"<guid>\", \"name\": \"Cave\", \"boulderCount\": 12, \"lastSet\": \"2026-12-20\", \"holdColors\": [\"red\", \"blue\"] }\n]",
+            GymNotes + " An empty list when it has none. lastSet is the latest day a boulder there was set, or null. A hidden gym's sections are read by the people who run it only."),
+        new("GET", "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders", "A section and its boulders, the latest set first.",
+            [GymParam, new("sectionId", "path", "A section of the gym."), new("archived", "query", "true for the boulders that stood there before (default false).")],
+            null,
+            "{\n  \"id\": \"<guid>\", \"name\": \"Cave\", \"isClosed\": false, \"hasArchive\": true,\n  \"boulders\": [\n"
+            + "    { \"id\": \"<guid>\", \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\",\n"
+            + "      \"rule\": null, \"isTakenDown\": false, \"myBest\": \"Send\" }\n  ],\n"
+            + "  \"mayAdd\": true, \"mayManage\": true, \"lastReset\": { \"at\": \"2026-12-20T18:05:00.123456+00:00\", \"boulders\": 12 }\n}",
+            GymNotes + " grade, holdColor, setOn and rule can be null. myBest is your own best result, Attempt, Send or Flash, or null; nobody else is named. "
+            + "holdColor is a colour of the holds, or several. A closed section is not in the list but still answers here. 404 for a section of another gym. "
+            + "mayAdd, mayManage and lastReset say what to offer; a server without them has none of the write routes."),
+        new("GET", "/api/v1/gyms/{gymId}/sections/{sectionId}/grade-disputes", "Which grades of the section's boulders are disputed, for a mark in lists.",
+            [GymParam, new("sectionId", "path", "A section of the gym.")],
+            null,
+            "{\n  \"disputes\": [ { \"boulderId\": \"<guid>\", \"lap\": 1, \"grade\": \"6C\" } ]\n}",
+            GymNotes + " For a gym's section; a wall's boulders are answered by /api/v1/walls/{wallId}/grade-disputes. Same readers and 404s as the section's "
+            + "boulders. grade is what an ascent counts as now, null while that is still the set grade."),
+        new("GET", "/api/v1/gyms/{gymId}/boulders/{boulderId}", "A section's boulder as its web page shows it to you.", SectionBoulderParams, null,
+            "{\n  \"id\": \"<guid>\", \"gymId\": \"<guid>\", \"gymName\": \"Blockhaus\", \"sectionId\": \"<guid>\", \"sectionName\": \"Cave\",\n"
+            + "  \"isSectionClosed\": false, \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\", \"rule\": null,\n"
+            + "  \"isArchived\": false, \"isTakenDown\": false, \"addedBy\": null, \"addedByMe\": false, \"mayTakePart\": true, \"mayModerate\": false,\n"
+            + "  \"shownAs\": \"MadeUp\", \"rating\": { \"average\": 3.5, \"count\": 2, \"mine\": 4 },\n"
+            + "  \"logs\": [ { \"id\": \"<guid>\", \"type\": \"Send\", \"timestamp\": \"2026-12-20T18:05:00+00:00\", \"timeIsWallClock\": false, \"laps\": null } ],\n"
+            + "  \"mayEdit\": false, \"mayGrade\": false, \"mayArchive\": true, \"mayBringBack\": false, \"goneBySamePerson\": 0\n}",
+            GymNotes + " logs are your own only. Log, rate, comment and report on the routes a wall's boulder uses. A taken down boulder is "
+            + "answered to the gym's people and to whoever added it."),
+        new("GET", "/api/v1/gyms/{gymId}/boulders/{boulderId}/comments", "The boulder's comments, newest first.",
+            [.. SectionBoulderParams, new("limit", "query", "How many of the newest, 1 to 500 (default 10).")],
+            null,
+            "{\n  \"comments\": [ { \"id\": \"<guid>\", \"boulderId\": \"<guid>\", \"author\": { \"id\": null, \"name\": \"Sam\", \"hasAvatar\": false },\n"
+            + "      \"text\": \"Nice one\", \"createdAt\": \"2026-12-20T18:05:00+00:00\" } ],\n  \"total\": 1\n}",
+            GymNotes + " author.id is set on your own only. Who does not share their info in gyms stands under a made-up name, which may differ from one read to the next."),
+        new("GET", "/api/v1/gyms/{gymId}/boulders/{boulderId}/beta-videos", "The boulder's beta videos you are shown.", SectionBoulderParams, null,
+            "[\n  { … as for a wall's boulder … }\n]",
+            GymNotes + " As a wall's list; note says why others do not see your own clip, when they do not. Play them on /api/v1/beta-videos/{id}."),
+        new("POST", "/api/v1/gyms/{gymId}/boulders/{boulderId}/beta-videos", "Add a beta video, multipart as for a wall's boulder.",
+            [.. SectionBoulderParams, new("clientRequestId", "query", "Optional replay key.")], null,
+            "{\n  \"applied\": true, \"clientRequestId\": null, \"result\": { \"videoId\": \"<guid>\" }\n}",
+            GymNotes + " 403 when you can't add anything here now, 403 with code terms-not-accepted before you agreed to the community rules, "
+            + "409 past the day's limit or the quota."),
+        new("DELETE", "/api/v1/gyms/{gymId}/boulders/{boulderId}/beta-videos/{videoId}", "Delete your own beta video, or any as one of the gym's people.",
+            [.. SectionBoulderParams, new("videoId", "path", "The clip.")], null,
+            "{\n  \"applied\": true, \"clientRequestId\": null, \"result\": { \"videoId\": \"<guid>\" }\n}",
+            GymNotes + " 404 for a clip you are not shown or may not delete."),
+        new("GET", "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote", "The grade votes, as for a wall's boulder.", SectionBoulderParams, null, "{\n  \"laps\": [ { … } ]\n}",
+            GymNotes + " Body and answers as for a wall's boulder."),
+        new("PUT", "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote", "Set your vote.", SectionBoulderParams,
+            "{\n  \"grade\": \"6B\",\n  \"setGradeSeen\": \"6A\"\n}", "{\n  \"laps\": [ { … } ]\n}",
+            GymNotes + " 403 without a log of the boulder, for its setter, and when you can't take part there."),
+        new("DELETE", "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote", "Take your vote back.",
+            [.. SectionBoulderParams, new("lap", "query", "The number of laps (default 1).")], null, "{\n  \"laps\": [ { … } ]\n}", GymNotes),
+        new("POST", "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote/decide", "Keep or move the set grade. The gym's people.", SectionBoulderParams,
+            "{\n  \"action\": \"move\",\n  \"grade\": \"6B\",\n  \"setGradeSeen\": \"6A\",\n  \"votesSeen\": [ { \"grade\": \"6B\", \"count\": 1 } ]\n}",
+            "{\n  \"laps\": [ { … } ]\n}", GymNotes + " 409 when the grade or the votes changed meanwhile."),
         new("GET", "/api/v1/gyms/{gymId}/ascents", "Your own climbs logged by grade in the gym, newest first, in pages.",
             [GymParam, new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
             null,

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -166,7 +167,7 @@ public partial class BlocwerkDbContext : DbContext
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         // Last, and on every context: see GuestWriteInterceptor.
-        optionsBuilder.AddInterceptors(Access.GuestWriteInterceptor.Instance, Access.HiddenUserMarker.Instance);
+        optionsBuilder.AddInterceptors(Access.GuestWriteInterceptor.Instance, Access.SectionWriteInterceptor.Instance, Access.HiddenUserMarker.Instance);
         if (KeepsTimeline)
         {
             optionsBuilder.AddInterceptors(CaptureTimelineInterceptor.Instance, CaptureTimelineTransactionInterceptor.Instance);
@@ -197,6 +198,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureBetaVideo(modelBuilder);
         ConfigureGradeProposal(modelBuilder);
         ConfigureGradeVote(modelBuilder);
+        ConfigureRecoveryCode(modelBuilder);
         ConfigureBoulderRating(modelBuilder);
         ConfigureBoulderFavorite(modelBuilder);
         ConfigureBoulderProject(modelBuilder);
@@ -240,6 +242,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureHoldLinkSuggestions(modelBuilder);
         ConfigureReplayKeys(modelBuilder);
         ConfigurePanelCrops(modelBuilder);
+        ConfigureRemovedPhotos(modelBuilder);
         ConfigureLookOver(modelBuilder);
         ConfigureDemoLookOver(modelBuilder);
         ConfigureCaptureDetections(modelBuilder);
@@ -710,18 +713,28 @@ public partial class BlocwerkDbContext : DbContext
                     v => v == null ? null : JsonSerializer.Deserialize<List<ShapePoint>>(v, (JsonSerializerOptions?)null),
                     NullableShapePointsComparer);
 
-            // Two independent gates, ANDed. The first is the ordinary membership gate and is
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(SectionHasGymConstraint, "\"Kind\" = 0 OR \"GymId\" IS NOT NULL");
+                t.HasCheckConstraint(SectionInUpdateModeConstraint, "\"Kind\" = 0 OR (\"UnderMaintenance\" AND \"MaintenanceByUserId\" IS NULL)");
+            });
+
+            // Independent gates, ANDed. The first is the ordinary membership gate and is
             // unchanged (Guid.Empty still disables it for anonymous/share-token reads). The second
             // is the kiosk gate: a tablet is registered to exactly ONE wall, so a kiosk session sees
             // that wall and nothing else — including anonymous kiosk browsing, where the membership
             // gate is open. null means "not a kiosk" and leaves the filter as it always was.
             entity.HasQueryFilter(w =>
-                (PublicOnly || CurrentUserId == Guid.Empty
+                (PublicOnly || CurrentUserId == Guid.Empty || w.Id == OpenSectionId
                     || w.Members.Any(m => m.UserId == CurrentUserId)
 
                     // A gym's admins and moderators are those of its walls, with no member row of their own.
                     || (w.GymId != null && GymMembers.Any(m => m.GymId == w.GymId && m.UserId == CurrentUserId)))
                 && (KioskWallId == null || w.Id == KioskWallId)
+
+                // A gym's section is no wall: left out for everybody and with no user too, but for the one this context
+                // was opened for (GymClimberAccess).
+                && (w.Kind == WallKind.Board || w.Id == OpenSectionId)
 
                 // The third gate, fail closed: a context stamped PublicOnly reads public walls and nothing else,
                 // whoever the current user is, so a read that forgot its own predicate still shows no private wall.

@@ -212,6 +212,21 @@ public sealed class RequestAccessWebTests
     }
 
     [Fact]
+    public async Task TheCard_ListsABlockedAccountWithUnblock_AlsoWhenNobodyWaits()
+    {
+        using var h = await PublicWallAsync();
+        var sam = await StrangerAsync(h, "sam", sharesInfo: true);
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, h.Owner).DecideAsync(h.WallId, await PendingIdAsync(h, sam.Id), AccessRequestAction.DeclineAndBlock);
+
+        var html = await RenderCardAsync(h, h.Owner);
+
+        Assert.Contains("Blocked from asking", html, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Unblock sam\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Names are not checked", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheRequestPage_ReadsTheRequestersOwnState()
     {
         using var h = await PublicWallAsync();

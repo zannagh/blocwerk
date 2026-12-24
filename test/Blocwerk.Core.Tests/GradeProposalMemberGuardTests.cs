@@ -25,7 +25,7 @@ public sealed class GradeProposalMemberGuardTests
         }
 
         h.ActingUser = stranger;
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.ProposeGradeAsync(boulder.Id, "7A"));
+        var refused = await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ProposeGradeAsync(boulder.Id, "7A"));
 
         Assert.Equal(BoulderMemberGuard.NotAMember, refused.Message);
         await using var check = h.CreateContext();

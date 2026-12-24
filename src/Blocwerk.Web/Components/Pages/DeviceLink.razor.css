@@ -14,11 +14,6 @@
     overflow-wrap: anywhere;
 }
 
-/* FocusOnNavigate moves focus to the heading for screen readers; it is no control, so it draws no ring. */
-.device-link-page h1:focus {
-    outline: none;
-}
-
 .device-link-page p {
     margin: 0 0 14px;
     color: var(--text-secondary);

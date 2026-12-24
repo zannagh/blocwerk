@@ -541,6 +541,8 @@ jobs:
       - name: Lint the chart
         run: helm lint deploy/chart
 
+      # GHCR may not find a chart for some seconds after its upload, and then helm's own lookup right after it fails.
+      # Packaged once and the same file pushed again: its digest stays the same, so a repeat changes nothing.
       - name: Package and push
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -549,7 +551,7 @@ jobs:
         run: |
           helm package deploy/chart --version "$VERSION" --app-version "$VERSION" --destination dist
           printf '%s' "$GHCR_TOKEN" | helm registry login ghcr.io --username "$GHCR_USER" --password-stdin
-          helm push "dist/blocwerk-$VERSION.tgz" oci://ghcr.io/zannagh/charts
+          build/retry.sh helm push "dist/blocwerk-$VERSION.tgz" oci://ghcr.io/zannagh/charts
 
       # ArgoCD pulls the chart without credentials. A package GHCR creates is private on its first push, and GitHub has
       # no API to change a package's visibility: the owner switches it once in the UI (Package settings -> Danger
@@ -559,7 +561,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           export HELM_REGISTRY_CONFIG="$RUNNER_TEMP/no-login.json"   # no stored login: what ArgoCD sees
-          if ! helm show chart oci://ghcr.io/zannagh/charts/blocwerk --version "$VERSION" > /dev/null; then
+          if ! build/retry.sh helm show chart oci://ghcr.io/zannagh/charts/blocwerk --version "$VERSION" > /dev/null; then
             # A warning, not a failure: the release stays green; the infra pointer can use the chart from git meanwhile.
             echo "::warning::chart $VERSION was pushed but is not public. Make it public once at https://github.com/users/zannagh/packages/container/charts%2Fblocwerk/settings (Change visibility -> Public); nothing else is needed."
             exit 0

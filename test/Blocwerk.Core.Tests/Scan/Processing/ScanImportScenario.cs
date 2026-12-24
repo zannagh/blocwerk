@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
@@ -27,6 +28,9 @@ internal sealed class ScanImportScenario : IDisposable
 
     private readonly string storeDir = Path.Combine(Path.GetTempPath(), "bwk-scan-import", Guid.NewGuid().ToString("N"));
 
+    /// <summary>What the importer logged: the reason of a failure that the scan does not repeat.</summary>
+    public CapturingLogger<ScanResultImporter> Log { get; } = new();
+
     private ScanImportScenario(WallTestHarness harness, ScanUpdateWall wall)
     {
         Harness = harness;
@@ -40,7 +44,7 @@ internal sealed class ScanImportScenario : IDisposable
         var update = new ScanUpdateImporter(
             harness.DbContextFactory, new WallRefreshQueue(), new Capture.ScanImport.Viewer.ScanViewerImporter(harness.DbContextFactory, Files),
             new ScanPointCloud(harness.DbContextFactory, Files));
-        Importer = new ScanResultImporter(harness.DbContextFactory, Files, Actors, update, NullLogger<ScanResultImporter>.Instance, Push);
+        Importer = new ScanResultImporter(harness.DbContextFactory, Files, Actors, update, Log, Push);
         Service = new WallScanProcessService(
             harness.DbContextFactory, harness.CurrentUser, Files, Queue, NullLogger<WallScanProcessService>.Instance,
             uploadOptions: new ScanUploadOptions { CreateEnabled = true }, resultImporter: Importer);
@@ -71,9 +75,9 @@ internal sealed class ScanImportScenario : IDisposable
 
     public ScanJobDocument Job { get; private set; } = null!;
 
-    public static async Task<ScanImportScenario> CreateAsync(WallTestHarness harness, bool start = true)
+    public static async Task<ScanImportScenario> CreateAsync(WallTestHarness harness, bool start = true, IHoldOverlapMatcher? matcher = null)
     {
-        var wall = await ScanUpdateWall.SeedAsync(harness);
+        var wall = await ScanUpdateWall.SeedAsync(harness, matcher);
         var scenario = new ScanImportScenario(harness, wall);
         scenario.Actors.Actors = new WallRefreshActors(null!, null!, wall.Service, wall.Sessions, null);
         await scenario.SeedScanAsync();

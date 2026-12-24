@@ -1,0 +1,74 @@
+@using Blocwerk.Web.Components.Pages.Sessions
+@inject SessionState SessionState
+@inject ILogger<GymSessionSheet> Logger
+
+@* Asked when a grade is tapped in a gym and no session is open there: start one now, in place of the one it names, or add
+   one that is over. A start changes SessionState, and the page takes the sheet away. *@
+<Modal Title="@GymName" OnClose="CloseAsync">
+    @if (error is not null)
+    {
+        <p class="gym-sheet-note" role="alert"><strong>@error</strong></p>
+    }
+    <p class="gym-sheet-note">@(open is null ? "Your climbs here belong to a session. Are you climbing now, or was it earlier?" : LogByGradeSheet.Note(open))</p>
+    <div class="wall-pick-list">
+        <button type="button" class="wall-pick-item" disabled="@starting" @onclick="StartAsync">@(open is null ? "Climbing now" : "End it and start here")</button>
+        <a href="@PastSessionPage.Href(GymId, Grade)" class="wall-pick-item gym-sheet-link">Log a past session</a>
+    </div>
+    <div class="bw-modal-actions">
+        <button type="button" class="btn-secondary" disabled="@starting" @onclick="CloseAsync">Cancel</button>
+    </div>
+</Modal>
+
+@code {
+    private const string Changed = "Your session changed in the meantime, so nothing was started. Please try again.";
+    private const string NotStarted = "The session was not started. Please try again.";
+
+    // Kept while the sheet is open: a start whose answer was lost is not made twice.
+    private readonly Guid key = Guid.NewGuid();
+
+    // The session the sheet names, which is the only one a start may end.
+    private ClimbingSession? open;
+    private bool starting;
+    private string? error;
+
+    /// <summary>The gym the grade was tapped in.</summary>
+    [Parameter, EditorRequired] public Guid GymId { get; set; }
+
+    [Parameter, EditorRequired] public string GymName { get; set; } = string.Empty;
+
+    /// <summary>The grade that was tapped, as the pad shows it; it goes along to the past session.</summary>
+    [Parameter] public string? Grade { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized() => open = SessionState.Current;
+
+    // Not while a start is on its way: it would go on behind a sheet that looks cancelled.
+    internal Task CloseAsync() => starting ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    internal async Task StartAsync()
+    {
+        if (starting)
+        {
+            return;
+        }
+
+        (starting, error) = (true, null);
+        try
+        {
+            if (!await SessionState.StartInGymAsync(GymId, open?.Id, key))
+            {
+                (open, error) = (SessionState.Current, Changed);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not start a session in gym {GymId}", GymId);
+            error = NotStarted;
+        }
+        finally
+        {
+            starting = false;
+        }
+    }
+}

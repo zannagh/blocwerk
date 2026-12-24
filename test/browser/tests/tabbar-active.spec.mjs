@@ -2,6 +2,7 @@
 // colour schemes, after a full load and after in-app navigation, and always offers Tools: the profile has no switch
 // that moves it away. BW_SHOTS=<dir> also saves a screenshot per page, size and scheme.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { withoutSession } from '../harness/session.mjs';
 
 const active = page => page.locator('.bw-tabbar .nav-item.active');
 
@@ -9,17 +10,6 @@ async function expectActive(page, label) {
     await expect(active(page)).toHaveCount(1);
     await expect(active(page)).toHaveText(label);
     await expect(active(page)).toHaveAttribute('aria-current', 'page');
-}
-
-// Pia logs climbs in another spec, which starts a session and turns the Home tab into Session.
-async function withoutSession(page, world) {
-    await signIn(page, world.users.pia, '/session');
-    const end = page.locator('.session-end');
-    await expect(end.or(page.getByText('No session is running.'))).toBeVisible();
-    if (await end.isVisible()) {
-        await end.click();
-        await expect(page).toHaveURL(/\/activity$/);
-    }
 }
 
 async function shoot(page, name) {
@@ -46,7 +36,9 @@ for (const [size, options, viewport] of sizes) {
             test('the current page\'s tab is active, and Tools is always in the bar', async ({ page, world }) => {
                 await page.setViewportSize(viewport);
                 await page.emulateMedia({ colorScheme: scheme });
-                await withoutSession(page, world);
+                // Pia logs climbs in another spec, which starts a session and turns the Home tab into Session.
+                await signIn(page, world.users.pia, '/session');
+                await withoutSession(page);
                 await page.goto('/profile');
                 await expectActive(page, 'Profile');
                 await expect(page.locator('.bw-tabbar .nav-item', { hasText: 'Tools' })).toBeVisible();
@@ -65,7 +57,8 @@ for (const [size, options, viewport] of sizes) {
 }
 
 test('the Guides page marks Tools, and back and forward re-mark the tab of the page shown', async ({ page, world }) => {
-    await withoutSession(page, world);
+    await signIn(page, world.users.pia, '/session');
+    await withoutSession(page);
     await page.goto('/guides');
     await expectActive(page, 'Tools');
 

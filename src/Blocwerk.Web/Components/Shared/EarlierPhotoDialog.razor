@@ -1,0 +1,27 @@
+@* "Remove this photo?": shows the photo, what the removal does and, when it is so, that it ends the undo of the last
+   update. Used by the wall settings, the gallery and the administration. *@
+
+<Modal Title="Remove this photo?" OnClose="CloseAsync">
+    <img class="earlier-photo-large" src="@(UrlOf is null ? Url(WallId, Photo, ResponsiveImage.InitialWidth) : UrlOf(Photo, ResponsiveImage.InitialWidth))" alt="The photo to remove" />
+    <p class="hint">@Photo.Position, until <LocalTime Value="@Photo.Until" Format="LocalTimeFormat.DateDmy" /></p>
+    <ul class="earlier-photo-facts">
+        <li>A plain grey picture takes its place, for everybody, and the same picture in the gallery is deleted too. This cannot be undone.</li>
+        <li>Holds, boulders and their history stay.</li>
+        <li>Other photos of that day and the 3D view stay, also when the same person is in them.</li>
+    </ul>
+    @if (Photo.EndsUndoOf is { } until)
+    {
+        <p class="earlier-photo-warning">
+            The last update of this wall can still be undone until <LocalTime Value="@until" Format="LocalTimeFormat.DateDmy" />.
+            Without this photo it no longer can.
+        </p>
+    }
+    @if (failure is not null)
+    {
+        <p class="field-error" role="alert">@failure</p>
+    }
+    <div class="bw-modal-actions">
+        <button type="button" class="btn-secondary" disabled="@busy" @onclick="CloseAsync">Cancel</button>
+        <button type="button" class="btn-danger" disabled="@busy" @onclick="RemoveAsync">@(busy ? "Removing…" : "Remove photo")</button>
+    </div>
+</Modal>

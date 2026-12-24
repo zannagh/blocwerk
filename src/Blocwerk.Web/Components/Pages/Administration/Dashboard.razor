@@ -24,6 +24,13 @@
                 <span class="stat-value">@_overview.TotalWalls</span>
                 <span class="stat-label">Walls</span>
             </div>
+            @if (_overview.TotalSections > 0)
+            {
+                <div class="stat">
+                    <span class="stat-value">@_overview.TotalSections</span>
+                    <span class="stat-label">Gym sections</span>
+                </div>
+            }
             <div class="stat">
                 <span class="stat-value">@_overview.TotalUsers</span>
                 <span class="stat-label">Users</span>
@@ -82,6 +89,12 @@
             }
         </p>
         <a href="/administration/reports" class="apikey-btn">Open reports</a>
+    </div>
+
+    <div class="settings-panel">
+        <h2>Earlier wall photos</h2>
+        <p class="apikey-blurb">Remove an earlier photo of any wall for somebody who asked for it. Every look is logged.</p>
+        <a href="/administration/earlier-photos" class="apikey-btn">Remove an earlier photo</a>
     </div>
 
     <div class="settings-panel">

@@ -168,10 +168,10 @@ public sealed partial class TopLoggerImportService
                 unmapped++;
             }
 
-            // Cluster on the UTC instant: ActivityGrouping derives day/window bounds from this value and
-            // writes them to timestamptz columns, which reject a non-zero (local) offset.
+            // A tick knows its date only, so it counts as picked: the activity is on that date in the person's zone.
+            var date = PersonDay.OfImport(tick.LoggedAt.Value).ToDateTime(TimeOnly.MinValue);
             Guid activityId = await ActivityGrouping
-                .ResolveActivityIdAsync(db, userId, tick.LoggedAt.Value.ToUniversalTime(), wallId: null)
+                .ResolveActivityIdAsync(db, userId, new DateTimeOffset(date, TimeSpan.Zero), wallId: null, timeIsWallClock: true)
                 .ConfigureAwait(false);
             ascent.ActivityId = activityId;
             TopLoggerImportHelpers.AttachGymToActivity(db, activityId, gym);

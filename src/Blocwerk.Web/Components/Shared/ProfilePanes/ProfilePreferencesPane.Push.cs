@@ -32,8 +32,9 @@ public partial class ProfilePreferencesPane
             showEnablePush = false;
             pushEnableInfo = "Notifications are on for this device.";
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not save the push subscription of user {UserId}", Viewer.Id);
             pushEnableError = "Couldn't enable notifications on this device. Please try again.";
         }
 

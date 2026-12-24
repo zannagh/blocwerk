@@ -157,7 +157,8 @@ public class PostgresWallUndoTests
         Data.BlocwerkDbContext? save = null;
         Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? held = null;
         var plain = Guid.Empty;
-        var update = Task.Run(() => UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create(), beforeUpdate: async x =>
+        var database = PostgresTestDatabase.Create();
+        var update = Task.Run(() => UndoScenario.UpdatedAsync(postgres: database, beforeUpdate: async x =>
         {
             save = x.H.CreateContext();
             held = await WallVersionLock.ShareAsync(save, x.WallId);
@@ -170,7 +171,7 @@ public class PostgresWallUndoTests
 
         // The update's save waits for this transaction (on the wall row, or before the fix on its last statement); then this
         // save writes a boulder the update writes too.
-        await WaitForALockWaitAsync(update);
+        await PostgresLockWait.UntilAsync(database.ConnectionString, update);
         (await save!.Boulders.SingleAsync(b => b.Id == plain)).Name = "Renamed meanwhile";
         await save.SaveChangesAsync().WaitAsync(TimeSpan.FromSeconds(30));
         await held!.CommitAsync();
@@ -195,27 +196,6 @@ public class PostgresWallUndoTests
         await transaction.CommitAsync();
         await archive;
         Assert.True((await s.BoulderAsync(s.Frozen)).IsArchived);
-    }
-
-    /// <summary>On a connection of its own: inside a transaction PostgreSQL keeps the first reading of its statistics.</summary>
-    private static async Task WaitForALockWaitAsync(Task<UndoScenario> update)
-    {
-        var server = new Npgsql.NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(PostgresTestDatabase.EnvVar)) { Pooling = false };
-        await using var connection = new Npgsql.NpgsqlConnection(server.ConnectionString);
-        await connection.OpenAsync();
-        for (var i = 0; i < 600 && !update.IsCompleted; i++)
-        {
-            await using var count = new Npgsql.NpgsqlCommand(
-                "SELECT count(*) FROM pg_stat_activity WHERE datname LIKE 'blocwerk_test_%' AND wait_event_type = 'Lock'", connection);
-            if ((long)(await count.ExecuteScalarAsync())! > 0)
-            {
-                return;
-            }
-
-            await Task.Delay(100);
-        }
-
-        throw new TimeoutException("The update never waited for the save.");
     }
 
     private static WallGeometryModel Model(Guid wallId, int days, bool active) => new()

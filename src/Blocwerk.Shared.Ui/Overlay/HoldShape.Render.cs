@@ -20,7 +20,7 @@ public partial class HoldShape
     protected override void OnParametersSet()
     {
         var look = new HoldShapeLook(
-            HoldId, StackKeys, X, Y, Radius, Foot, FootScale, Fill, Stroke, StrokeWidth, Dash, Kept, PointerEvents, Style,
+            HoldId, StackKeys, X, Y, Radius, Foot, FootScale, Fill, Stroke, StrokeWidth, Dash, Kept, Aside, PointerEvents, Style,
             OnClick, OnPointerDown, OnMouseOver, OnMouseOut);
         changed = lastGeometry is null || !look.Equals(lastLook) || !HoldShapeLook.SameGeometry(lastGeometry, ShapePoints, ShapeHoles);
         if (changed)

@@ -17,6 +17,6 @@ public enum ProfileTab
     /// <summary>E-mail, password sign-in, two-factor, linked accounts, API keys, account deletion.</summary>
     Account,
 
-    /// <summary>The TopLogger logbook import.</summary>
+    /// <summary>A stored connection of the former TopLogger import, to remove it.</summary>
     TopLogger,
 }

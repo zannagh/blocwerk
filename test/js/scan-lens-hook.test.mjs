@@ -57,7 +57,7 @@ function overlayPage(shapes) {
     return { p, editor };
 }
 
-function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', bwScan: '{"width":4000,"height":3000}' }, overlay, webgl = true, found = true, status = 200, frames = null } = {}) {
+function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', bwScan: '{"width":4000,"height":3000}' }, overlay, webgl = true, found = true, status = 200, frames = null, frame = '.photo-editor' } = {}) {
     const timers = new Map();
     let next = 0;
     const calls = { fetches: [], shows: [], tilts: [], disposed: 0 };
@@ -81,7 +81,7 @@ function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', b
     }));
     const element = { children: [], appendChild(node) { this.children.push(node); } };
     const editor = { dataset: overlay ? { lensOverlay: 'true' } : {}, querySelector: () => (layer ? { dataset: layer } : null) };
-    const photo = { closest: () => editor };
+    const photo = { closest: selector => (selector.split(', ').includes(frame) ? editor : null) };
     const run = async ms => {
         const due = [...timers].filter(([, t]) => t.ms === ms);
         due.forEach(([id, t]) => { timers.delete(id); t.run(); });
@@ -101,6 +101,13 @@ test('a resting press shows the 3D picture of that photo point', async () => {
     assert.equal(p.calls.shows[0].px, 2000);
     assert.equal(p.calls.shows[0].py, 750);
     assert.equal(p.calls.shows[0].span, 280);
+});
+
+test('the photo in full screen shows its 3D picture too', async () => {
+    const p = page({ frame: '.bw-stage-world' });
+    p.open();
+    await p.run(200);
+    assert.equal(p.element.children.length, 1);
 });
 
 test('moving before 3D shows follows the finger, moving after it tilts', async () => {

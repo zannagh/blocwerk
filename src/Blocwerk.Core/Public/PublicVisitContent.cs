@@ -74,7 +74,7 @@ public static class PublicVisitContent
         var blocked = await BlockedByAsync(db, viewerId, ct);
         var reported = GuestReports.Open(db, ReportTargetKind.BetaVideo);
         var rows = await db.BetaVideos.AsNoTracking()
-            .Where(v => v.BoulderId == boulderId && !reported.Contains(v.Id) && v.EncodingStatus == BetaVideoEncodingStatus.Ready)
+            .Where(v => v.BoulderId == boulderId && !reported.Contains(v.Id) && v.EncodingStatus == BetaVideoEncodingStatus.Ready && v.MetadataRemovedAt != null)
             .OrderByDescending(v => v.CreatedAt).ThenBy(v => v.Id)
             .Select(v => new { v.Id, v.UploadedByUserId, HasThumbnail = v.Thumbnail != null })
             .ToListAsync(ct);

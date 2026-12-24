@@ -1,0 +1,36 @@
+@* "Earlier photos" in the wall settings: every photo an update has replaced, under the update that replaced it, and the way to
+   remove one for good. Wall admins only; the service checks that again. Hidden on a wall tablet and behind a share link. *@
+
+@if (!Hidden)
+{
+<section class="glyph-settings" aria-labelledby="earlier-photos-title">
+    <h3 class="glyph-heading" id="earlier-photos-title">Earlier photos</h3>
+    <p class="hint">
+        Photos an update has replaced. Old boulders are still shown on them. If somebody is in one and wants it gone,
+        tap the photo. You are asked before it is removed. Today's photos are not in this list: replace them with an update.
+    </p>
+    @if (failure is not null)
+    {
+        <p class="field-error" role="alert">@failure</p>
+        <button type="button" class="btn-secondary" @onclick="LoadAsync">Try again</button>
+    }
+    @if (removed is not null)
+    {
+        <EarlierPhotoRemovedNote Removal="removed" />
+    }
+    @if (photos is null && failure is null)
+    {
+        <p class="loading-small">Loading the earlier photos…</p>
+    }
+    else if (photos is { Count: 0 })
+    {
+        <p class="glyph-summary">No update has replaced a photo of this wall yet.</p>
+    }
+    <EarlierPhotoList Photos="photos ?? []" UrlOf="(photo, width) => EarlierPhotoDialog.Url(WallId, photo, width)" OnPick="photo => asked = photo" />
+</section>
+}
+
+@if (asked is { } open)
+{
+    <EarlierPhotoDialog WallId="WallId" Photo="open" OnClose="DismissAsync" OnRemoved="RemovedAsync" />
+}

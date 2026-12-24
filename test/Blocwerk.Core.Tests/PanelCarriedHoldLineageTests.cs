@@ -1,6 +1,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -9,7 +10,7 @@ namespace Blocwerk.Core.Tests;
 
 /// <summary>
 /// Cover for the batched lineage read behind the editor's changed-holds overlay
-/// (<see cref="WallPanelService.GetCarriedHoldIdsAsync"/>). Generations are immutable, so a hold
+/// (<see cref="WallPanelService.GetCarriedHoldsAsync"/>). Generations are immutable, so a hold
 /// carried through a wall update is a FRESH row at the new generation and nothing on the entity tells
 /// it apart from a hold placed for the first time — the <see cref="HoldGenerationLink"/> is the only
 /// record, and this read is what surfaces it to the client.
@@ -24,10 +25,29 @@ public class PanelCarriedHoldLineageTests
         using var h = new WallTestHarness();
         var w = await SeedPanelWithOneCarriedAndOneNewHoldAsync(h);
 
-        var carried = await NewPanelService(h).GetCarriedHoldIdsAsync(w.WallId, [w.CarriedHoldId, w.NewHoldId]);
+        var carried = await NewPanelService(h).GetCarriedHoldsAsync(w.WallId, [w.CarriedHoldId, w.NewHoldId]);
 
-        Assert.Equal(w.CarriedHoldId, Assert.Single(carried));
-        Assert.DoesNotContain(w.NewHoldId, carried);
+        Assert.Equal(w.CarriedHoldId, Assert.Single(carried).Key);
+        Assert.DoesNotContain(w.NewHoldId, carried.Keys);
+    }
+
+    [Fact]
+    public async Task AMeasuredMove_ComesWithTheHold_AndOfTwoLinksTheFarthestRealOne()
+    {
+        using var h = new WallTestHarness();
+        var w = await SeedPanelWithOneCarriedAndOneNewHoldAsync(h);
+        Assert.Null((await NewPanelService(h).GetCarriedHoldsAsync(w.WallId, [w.CarriedHoldId]))[w.CarriedHoldId]);
+
+        await using (var db = h.CreateContext())
+        {
+            db.HoldGenerationLinks.AddRange(
+                Move(w, 60, HoldMoveOutcome.Kept), Move(w, 40, HoldMoveOutcome.Kept), Move(w, 300, HoldMoveOutcome.Suspected));
+            await db.SaveChangesAsync();
+        }
+
+        var move = (await NewPanelService(h).GetCarriedHoldsAsync(w.WallId, [w.CarriedHoldId, w.NewHoldId]))[w.CarriedHoldId];
+
+        Assert.Equal(new CarriedMove(60, null, HoldMoveOutcome.Kept), move);
     }
 
     [Fact]
@@ -38,7 +58,7 @@ public class PanelCarriedHoldLineageTests
         using var h = new WallTestHarness();
         var w = await SeedPanelWithOneCarriedAndOneNewHoldAsync(h, withLineage: false);
 
-        var carried = await NewPanelService(h).GetCarriedHoldIdsAsync(w.WallId, [w.CarriedHoldId, w.NewHoldId]);
+        var carried = await NewPanelService(h).GetCarriedHoldsAsync(w.WallId, [w.CarriedHoldId, w.NewHoldId]);
 
         Assert.Empty(carried);
     }
@@ -49,8 +69,13 @@ public class PanelCarriedHoldLineageTests
         using var h = new WallTestHarness();
         var w = await SeedPanelWithOneCarriedAndOneNewHoldAsync(h);
 
-        Assert.Empty(await NewPanelService(h).GetCarriedHoldIdsAsync(w.WallId, []));
+        Assert.Empty(await NewPanelService(h).GetCarriedHoldsAsync(w.WallId, []));
     }
+
+    private static HoldGenerationLink Move(PanelFixture w, double mm, HoldMoveOutcome outcome) => new()
+    {
+        WallId = w.WallId, NewHoldId = w.CarriedHoldId, FromGeneration = 2, ToGeneration = 3, MoveDistanceMm = mm, MoveOutcome = outcome,
+    };
 
     private static WallPanelService NewPanelService(WallTestHarness h) =>
         new(

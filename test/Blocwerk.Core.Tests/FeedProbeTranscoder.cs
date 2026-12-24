@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Tests;
 
@@ -20,6 +21,14 @@ internal sealed class FeedProbeTranscoder : IVideoTranscoder
 
     public Task<VideoTranscodeResult> TranscodeAsync(string inputPath, string outputPath, CancellationToken cancellationToken) =>
         ThrowOnEncode ? throw new InvalidOperationException("ffmpeg failed (fake).") : WriteAsync(outputPath, cancellationToken);
+
+    public Task<byte[]> DecodeFrameAsync(string normalizedMp4Path, double durationSeconds, CancellationToken cancellationToken) =>
+        Task.FromResult<byte[]>([0x0A, 0x0B]);
+
+    public Task CopyWithoutMetadataAsync(string inputPath, string outputPath, CancellationToken cancellationToken) =>
+        throw new VideoRefusedException("ffmpeg failed (fake).");
+
+    public Task<bool> IsLadderCleanAsync(string ladderDirectory, CancellationToken cancellationToken) => Task.FromResult(true);
 
     public async Task TranscodeHlsAsync(string inputPath, string outputDirectory, VideoProbeResult probe, CancellationToken cancellationToken)
     {

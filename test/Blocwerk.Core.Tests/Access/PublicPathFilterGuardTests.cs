@@ -77,7 +77,7 @@ public sealed class PublicPathFilterGuardTests
 
         // The gym's walls that are public through it alone, to note in their logs that they close or open with it; in the app
         // admin's transaction that hides, shows or deletes the gym, never on a public reader's context.
-        "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic);",
+        "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => w.GymId == gymId && !w.IsPublic);",
 
         // AssetBlobLookups serves members, share links and kiosks on the request's own context, where the wall and its
         // resets are looked up by id past the membership filter (the access gate has decided already). The public path
@@ -86,6 +86,10 @@ public sealed class PublicPathFilterGuardTests
         "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: var row = await db.WallResets.IgnoreQueryFilters().AsNoTracking()",
         "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: AssetKind.WallPhoto => db.Walls.IgnoreQueryFilters().AsNoTracking()",
         "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: AssetKind.ResetPhoto => db.WallResets.IgnoreQueryFilters().AsNoTracking()",
+
+        // Only the reader's own blocks, for a clip in a gym's section and somebody signed in, never on the visitor path: the
+        // clip is handed out only once the section opened for them, and only if its author is one the section shows them.
+        "src/Blocwerk.Core/Services/BetaVideoService.Public.cs: var clip = db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter]).AsNoTracking().Where(v => v.Id == videoId);",
     ];
 
     [Fact]

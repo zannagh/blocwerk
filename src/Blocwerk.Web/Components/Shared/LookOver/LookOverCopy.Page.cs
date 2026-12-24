@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using System.Globalization;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.LookOver;
 
@@ -23,6 +24,55 @@ internal static partial class LookOverCopy
         1 => "This wall was updated. 1 finding is waiting for a look-over.",
         _ => $"This wall was updated. {open} findings are waiting for a look-over.",
     };
+
+    /// <summary>The headline while nobody has checked the holds a new wall's first scan put on it.</summary>
+    public static string UncheckedHeadline(int holds) =>
+        holds == 1 ? "1 hold found, nobody has checked it yet." : $"{holds} holds found, nobody has checked them yet.";
+
+    /// <summary>The line under <see cref="UncheckedHeadline"/> for whoever may edit the holds.</summary>
+    public static string UncheckedHint(int open) => "Delete what is not a hold and add what is missing." + open switch
+    {
+        0 => string.Empty,
+        1 => " For 1 more question, look over the wall.",
+        _ => $" For {open} more questions, look over the wall.",
+    };
+
+    /// <summary>The one line about a 3D model that a clear scan made the wall's own, for the wall's admins; the rest is folded.</summary>
+    public static string UncheckedModelHint(WallUncheckedModel model) => $"The 3D model is not checked either. Measured angle: {model.AngleDeg}°.";
+
+    /// <summary>The same on the review of a new wall's first update. Once somebody has applied it, nothing says so any more, so what the scan decided is folded under it.</summary>
+    public static string UncheckedModelInReview(WallUncheckedModel model) => $"Nobody has checked this wall's 3D model. Measured angle: {model.AngleDeg}°.";
+
+    /// <summary>The same as one short line, for a phone with little height.</summary>
+    public static string UncheckedModelShort(WallUncheckedModel model) => $"3D model not checked, {model.AngleDeg}°";
+
+    /// <summary>Whether the scan decided anything about the shape besides the angle.</summary>
+    public static bool HasModelFacts(WallUncheckedModel model) => model.PlainSurfaces > 0 || model.ClampedSurfaces.Count > 0;
+
+    /// <summary>What else the scan decided about the wall's shape without asking anybody, a line each; starting again is named only where its button is.</summary>
+    public static IEnumerable<string> UncheckedModelFacts(WallUncheckedModel model, bool startAgainOffered)
+    {
+        var area = model.PlainAreaM2.ToString("0.0", CultureInfo.InvariantCulture);
+        if (model.PlainSurfaces > 0)
+        {
+            yield return model.PlainSurfaces == 1
+                ? $"1 plain area beside the climbing wall was left out ({area}\u00A0m²)."
+                : $"{model.PlainSurfaces} plain areas beside the climbing wall were left out ({area}\u00A0m² in all).";
+        }
+
+        foreach (var surface in model.ClampedSurfaces)
+        {
+            yield return surface.MeasuredDeg < 0
+                ? $"{surface.Name} is a slab, {-surface.MeasuredDeg}° off vertical. Slab angles cannot be set, so it counts as vertical."
+                : $"{surface.Name} leans past a flat roof, so it counts as a roof (90°).";
+        }
+
+        yield return "Wrong angle? Change it in the settings.";
+        if (startAgainOffered)
+        {
+            yield return "Wrong shape? Start this wall again before anybody sets a boulder.";
+        }
+    }
 
     /// <summary>The line under <see cref="BannerHeadline"/>: the boulders it concerns, as counted, not as assumed.</summary>
     public static string BannerHint(WallLookOverState state)

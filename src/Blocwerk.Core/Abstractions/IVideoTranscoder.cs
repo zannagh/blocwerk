@@ -50,6 +50,20 @@ public interface IVideoTranscoder
     Task<VideoTranscodeResult> TranscodeAsync(string inputPath, string outputPath, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Copies picture and sound of <paramref name="inputPath"/> into a new file, without converting them and without anything
+    /// else: no metadata, chapters, data tracks or cover pictures. The extension of <paramref name="outputPath"/> picks the
+    /// container. Throws <see cref="Services.VideoRefusedException"/> when the file cannot be read or the container does not
+    /// take the codecs, and anything else when the server is at fault.
+    /// </summary>
+    Task CopyWithoutMetadataAsync(string inputPath, string outputPath, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether there is a ladder in <paramref name="ladderDirectory"/> and its pieces carry nothing of the clip's own tags. A
+    /// damaged one is not clean.
+    /// </summary>
+    Task<bool> IsLadderCleanAsync(string ladderDirectory, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Builds an HLS adaptive-bitrate ladder (master.m3u8 + one variant playlist and MPEG-TS segment set
     /// per rung) into <paramref name="outputDirectory"/> in a single ffmpeg invocation. The ladder is
     /// capped to the source height (from <paramref name="probe"/>) so no rung upscales, keyframes are
@@ -67,4 +81,10 @@ public interface IVideoTranscoder
     /// normalization.
     /// </summary>
     Task<byte[]?> ExtractPosterAsync(string normalizedMp4Path, double durationSeconds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As <see cref="ExtractPosterAsync"/>, but throws: <see cref="Services.VideoRefusedException"/> when no picture can be
+    /// decoded from the file, and anything else when the server is at fault.
+    /// </summary>
+    Task<byte[]> DecodeFrameAsync(string normalizedMp4Path, double durationSeconds, CancellationToken cancellationToken);
 }

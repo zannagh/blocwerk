@@ -194,6 +194,7 @@ public static class KioskRestrictions
         // Static assets from wwwroot, plus the operational endpoints that never carry identity.
         "/css",
         "/js",
+        "/fonts",
         "/icons",
 
         // Vendored libraries under wwwroot/lib: three.js and spark for the 3D view (an allowed kiosk
@@ -325,6 +326,11 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Gyms.GymSuggest",
         "Blocwerk.Web.Components.Pages.Gyms.GymPage",
         "Blocwerk.Web.Components.Pages.Gyms.GymSettings",
+        "Blocwerk.Web.Components.Pages.Gyms.GymReports",
+        "Blocwerk.Web.Components.Pages.Gyms.SectionPage",
+        "Blocwerk.Web.Components.Pages.Gyms.SectionBoulderPage",
+        "Blocwerk.Web.Components.Pages.Gyms.SectionBoulderAdd",
+        "Blocwerk.Web.Components.Pages.Gyms.SectionBoulderEdit",
         "Blocwerk.Web.Components.Pages.Gyms.GymInvitationPage",
         "Blocwerk.Web.Components.Pages.Public.PublicGymsPage",
 
@@ -339,6 +345,7 @@ public static class KioskRestrictions
 
         // Confirming (or removing) an Apple ID linked in the app: a way into the account that outlives the session.
         "Blocwerk.Web.Components.Pages.AppleConfirm",
+        "Blocwerk.Web.Components.Pages.SignInNotice",
 
         // The storage probe fills the device with up to 1.5 GB of test data and may crash the page: a
         // member's own-device diagnostic, not a tablet's. /storage-probe is under no allowed prefix either.
@@ -348,6 +355,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Administration.Dashboard",
         "Blocwerk.Web.Components.Pages.Administration.DbStats",
         "Blocwerk.Web.Components.Pages.Administration.DemoLookOverPage",
+        "Blocwerk.Web.Components.Pages.Administration.EarlierPhotosAdmin",
         "Blocwerk.Web.Components.Pages.Administration.GymRequests",
         "Blocwerk.Web.Components.Pages.Administration.HoldProductsAdmin",
         "Blocwerk.Web.Components.Pages.Administration.Jobs",
@@ -383,6 +391,10 @@ public static class KioskRestrictions
         // "Update panels + 3D": an admin uploading a visit's photos from their own device; WallRefreshService
         // refuses a kiosk too, which is the real gate.
         "Blocwerk.Web.Components.Pages.Walls.WallRefresh",
+
+        // Confirming or dropping a wall's first 3D model: an admin's decision, from their own device; WallScanProcessService
+        // refuses a kiosk too.
+        "Blocwerk.Web.Components.Pages.Walls.WallModelCheck",
 
         // "Look over the wall": an admin or moderator answering what a panel update left open, which can remove a
         // hold or move boulders onto another one. From their own device; WallLookOverService refuses a kiosk too.

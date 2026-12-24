@@ -39,8 +39,11 @@ public interface IPushNotificationService
     /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
     Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1);
 
-    /// <summary>Notifies the boulder's setters + creator (except the actor) of a new beta video.</summary>
-    Task NotifyBetaAsync(Guid boulderId, Guid actorId);
+    /// <summary>
+    /// Notifies the boulder's setters + creator (except the actor) of a new beta video. Called at the upload and again when the
+    /// clip is converted for the first time: a wall sends at the first, a gym's section, which shows no clip before, at the second.
+    /// </summary>
+    Task NotifyBetaAsync(Guid boulderId, Guid actorId, bool converted = false);
 
     /// <summary>
     /// Tells the wall's admins and owner that people asked to join: "N people asked to join", with no name and no text, under
@@ -60,6 +63,12 @@ public interface IPushNotificationService
 
     /// <summary>Tells a person that an app admin made them the maintainer of a gym. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
     Task NotifyGymHandedOverAsync(Guid userId, Guid gymId) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells people that they lost their role in a gym because it was handed over, and where to write. It does not say to
+    /// whom it went. Opt-out <see cref="NotificationType.GymRequests"/>.
+    /// </summary>
+    Task NotifyGymRoleEndedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) => Task.CompletedTask;
 
     /// <summary>Notifies the wall's members (except the actor) that someone joined.</summary>
     Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId);
@@ -93,15 +102,33 @@ public interface IPushNotificationService
     /// Tells the wall's owner and admins that a wall update (new panel photos, or a processed scan) is ready to review.
     /// Nobody is left out as the actor: a background job finished it. Opt-out <see cref="NotificationType.WallUpdateReady"/>.
     /// </summary>
-    Task NotifyWallUpdateReadyAsync(Guid wallId) => Task.CompletedTask;
+    /// <param name="wallId">The wall.</param>
+    /// <param name="startedBy">Told as well when not among them: who started it, a site admin for example.</param>
+    /// <returns>A task.</returns>
+    Task NotifyWallUpdateReadyAsync(Guid wallId, Guid? startedBy = null) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells the same people that a new wall's first scan is live, and how many holds it found that nobody has checked yet.
+    /// Opt-out <see cref="NotificationType.WallUpdateReady"/>.
+    /// </summary>
+    Task NotifyFirstScanLiveAsync(Guid wallId, Guid startedBy) => Task.CompletedTask;
+
+    /// <summary>Tells the same people that a new wall's first scan could not be put on the wall; the wall's page says why.</summary>
+    Task NotifyFirstScanFailedAsync(Guid wallId, Guid startedBy) => Task.CompletedTask;
 
     Task NotifyInitialPhotoReadyAsync(Guid wallId) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells the wall's owner and admins that the server's own runner has started to work on the wall's photos, and where to
+    /// turn it off. The caller sends it once per wall. Sent whatever notices they opted out of: it is about where the photos go.
+    /// </summary>
+    Task NotifyServerRunnerStartedAsync(Guid wallId) => Task.CompletedTask;
 
     /// <summary>
     /// Tells the wall's owner and admins that the 3D model a first scan made is ready for a person to check and confirm.
     /// Opt-out <see cref="NotificationType.WallModelReady"/>.
     /// </summary>
-    Task NotifyWallModelProposedAsync(Guid wallId) => Task.CompletedTask;
+    Task NotifyWallModelProposedAsync(Guid wallId, Capture.Scan.Processing.ScanAskKind ask = default) => Task.CompletedTask;
 
     /// <summary>
     /// Tells a scan's uploader that its processing still waits after <paramref name="minutes"/> minutes, and why: a runner
@@ -130,6 +157,13 @@ public interface IPushNotificationService
 
     /// <summary>Tells the app admins that a gym was reported; the same opt-out as <see cref="NotifyContentReportedAsync"/>.</summary>
     Task NotifyGymReportedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells a gym's team that one climber marked many boulders there as gone, without saying who; leads to
+    /// <paramref name="boulderId"/>, the last of them, where the team can bring them back. The same opt-out as
+    /// <see cref="NotifyContentReportedAsync"/>.
+    /// </summary>
+    Task NotifyManyArchivedAsync(Guid gymId, Guid boulderId, int boulders, IReadOnlyCollection<Guid> teamIds) => Task.CompletedTask;
 
     /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of

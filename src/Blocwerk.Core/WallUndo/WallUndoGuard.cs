@@ -37,11 +37,17 @@ internal static class WallUndoGuard
     /// <summary>The wall's latest update, when it is still the current version, has a full record and is young enough.</summary>
     public static async Task<WallUpdateRecord?> FindAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
-        var generation = await db.Walls.Where(w => w.Id == wallId).Select(w => (int?)w.CurrentGeneration).FirstOrDefaultAsync(ct);
+        // Past the filters: every caller has checked who asks, and an administrator of the installation is no member.
+        var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => (int?)w.CurrentGeneration).FirstOrDefaultAsync(ct);
         var record = await db.WallUpdateRecords.FirstOrDefaultAsync(
             r => r.WallId == wallId && r.ToGeneration == generation && r.UndoneAt == null && r.AfterJson != null, ct);
         return record is not null && DateTimeOffset.UtcNow - record.AppliedAt <= Limit ? record : null;
     }
+
+    /// <summary>Whether the update brought the wall its first photos and holds: there is no earlier version, so no undo is offered.</summary>
+    public static async Task<bool> IsFirstContentAsync(BlocwerkDbContext db, WallUpdateRecord record, CancellationToken ct) =>
+        !await db.WallPanels.AnyAsync(p => p.WallId == record.WallId && p.Photo != null && p.Generation <= record.FromGeneration, ct)
+        && !await db.Holds.AnyAsync(h => h.WallId == record.WallId && h.Generation <= record.FromGeneration, ct);
 
     /// <summary>Refuses while something else is about to change the wall or its 3D model.</summary>
     public static async Task EnsureQuietAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
@@ -53,10 +59,14 @@ internal static class WallUndoGuard
             throw new UserFacingException(OtherUpdateMessage);
         }
 
-        if (await db.WallCaptures.AnyAsync(c => c.WallId == wallId && Working.Contains(c.Status), ct)
-            || await CaptureRedoMarks.AnyOnWallAsync(db, wallId, ct))
+        if (await CaptureAtWorkAsync(db, wallId, ct))
         {
             throw new UserFacingException(CaptureMessage);
         }
     }
+
+    /// <summary>Whether a photo capture is being processed or rendered again: it can still put a 3D model on the wall.</summary>
+    public static async Task<bool> CaptureAtWorkAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        await db.WallCaptures.AnyAsync(c => c.WallId == wallId && Working.Contains(c.Status), ct)
+        || await CaptureRedoMarks.AnyOnWallAsync(db, wallId, ct);
 }

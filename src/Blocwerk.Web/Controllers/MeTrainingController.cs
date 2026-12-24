@@ -68,9 +68,9 @@ public sealed class MeTrainingController : ControllerBase
     [HttpPost("hangboard")]
     public async Task<IActionResult> SaveHangboard([FromBody] SaveHangboardRequest request)
     {
-        if (request.DurationSeconds <= 0 || request.Sets <= 0 || request.EdgeSizeMm <= 0)
+        if (TrainingRefusals.Hangboard(request.EdgeSizeMm, request.DurationSeconds, request.Sets) is { } wrong)
         {
-            return BadRequest(new ApiErrorResponse("edgeSizeMm, durationSeconds and sets must be positive."));
+            return BadRequest(new ApiErrorResponse(wrong));
         }
 
         if (request.ClientRequestId == Guid.Empty)
@@ -92,9 +92,9 @@ public sealed class MeTrainingController : ControllerBase
     [HttpPost("pullups")]
     public async Task<IActionResult> SavePullups([FromBody] SavePullupRequest request)
     {
-        if (request.Repetitions <= 0 || request.Sets <= 0)
+        if (TrainingRefusals.Pullups(request.Repetitions, request.Sets) is { } wrong)
         {
-            return BadRequest(new ApiErrorResponse("repetitions and sets must be positive."));
+            return BadRequest(new ApiErrorResponse(wrong));
         }
 
         if (request.ClientRequestId == Guid.Empty)

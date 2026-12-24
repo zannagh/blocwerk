@@ -4,7 +4,6 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Blocwerk.Authentication.Endpoints;
-using Blocwerk.Web.Endpoints.Feed;
 
 namespace Blocwerk.Web.Endpoints;
 

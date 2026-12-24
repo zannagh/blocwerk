@@ -16,6 +16,12 @@ namespace Blocwerk.Core.Geometry.Footprints;
 /// <param name="FocalPx">Focal length, px, or null when unknown (then self-calibrated from the homography).</param>
 public sealed record PanelPhotoInfo(int Width, int Height, double? FocalPx)
 {
+    /// <summary>Gets a value indicating whether the EXIF orientation turns the photo by a quarter, so it is shown with its sides swapped.</summary>
+    public bool QuarterTurned { get; init; }
+
+    /// <summary>Gets width over height as a browser shows the photo.</summary>
+    public double ShownAspect => QuarterTurned ? (double)Height / Width : (double)Width / Height;
+
     /// <summary>Reads the header size and EXIF focal length of an encoded photo; null when it is no image.</summary>
     /// <param name="photo">The encoded photo.</param>
     /// <returns>The info, or null.</returns>
@@ -36,7 +42,7 @@ public sealed record PanelPhotoInfo(int Width, int Height, double? FocalPx)
         var focal = exif.Focal35mm is { } f35 && f35 > 0
             ? f35 / 36.0 * Math.Max(size.Width, size.Height)
             : (double?)null;
-        return new PanelPhotoInfo(size.Width, size.Height, focal);
+        return new PanelPhotoInfo(size.Width, size.Height, focal) { QuarterTurned = ExifOrientation.Read(photo) >= 5 };
     }
 
     /// <summary>

@@ -76,6 +76,19 @@ public class BetaVideo
     /// <summary>When the normalizer last produced a web-safe rendition of this clip. Null until it has.</summary>
     public DateTimeOffset? LastEncodedUtc { get; set; }
 
+    /// <summary>
+    /// When the file (and the preview) was freed of what the recording device wrote into it, such as the place. Null: not
+    /// known to be clean, so no stranger gets it (<see cref="Access.BetaVideoGrants"/>). Speaks of the file in
+    /// <see cref="StoragePath"/> and is only ever written together with it.
+    /// </summary>
+    public DateTimeOffset? MetadataRemovedAt { get; set; }
+
+    /// <summary>
+    /// Whether the wall's members keep the file although it is not known to be clean: true for the clips from before the
+    /// cleaning, which they have had all along, until cleaning one was tried and did not work. Never true for a new clip.
+    /// </summary>
+    public bool MembersKeepUncleaned { get; set; }
+
     /// <summary>The last ffmpeg failure for this clip, if any. Cleared on a successful encode.</summary>
     [MaxLength(1024)]
     public string? EncodingError { get; set; }

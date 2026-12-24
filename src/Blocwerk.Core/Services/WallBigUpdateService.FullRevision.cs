@@ -61,7 +61,7 @@ public partial class WallBigUpdateService
             .OrderBy(h => h.Id)
             .ToListAsync();
         var centerImage = await db.WallPanels.Where(p => p.Id == centerPanelId).Select(p => p.StagedPhoto).FirstAsync()
-            ?? throw new InvalidOperationException("Centre panel has no staged photo.");
+            ?? throw new UserFacingException("Centre panel has no staged photo.");
         var (centerMatcher, centerIndex) = BuildMatcherHolds(centerHolds);
         var recorded = await RecordedUnalignedAsync(db, wall.Id);
         var stagedCentre = new OverlapSeedSide(centerPanelId, true, centerImage, centerHolds);

@@ -56,6 +56,7 @@ internal sealed class AppleSignInTestHost : IAsyncDisposable
         builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
         builder.Services.AddSingleton<IAppleIdentityTokenValidator, StubAppleValidator>();
         builder.Services.AddScoped<AppleNonceStore>();
+        builder.Services.AddSingleton(bed.Codes);
         builder.Services.AddScoped<IAppleSignInService, AppleSignInService>();
 
         var app = builder.Build();
@@ -82,10 +83,10 @@ internal sealed class AppleSignInTestHost : IAsyncDisposable
     }
 
     /// <summary>Signs in with a fresh nonce; a token of <c>ok:&lt;subject&gt;</c> verifies, anything else does not.</summary>
-    public async Task<HttpResponseMessage> SignInAsync(string token, string address = "10.0.0.1")
+    public async Task<HttpResponseMessage> SignInAsync(string token, string address = "10.0.0.1", string? code = null)
     {
         var nonce = await NonceAsync(address);
-        return await SendAsync("/api/device-link/apple", new { identityToken = token, nonce, device = "Test iPhone" }, address);
+        return await SendAsync("/api/device-link/apple", new { identityToken = token, nonce, device = "Test iPhone", authorizationCode = code }, address);
     }
 
     public Task<HttpResponseMessage> SendAsync(string path, object? body, string address)

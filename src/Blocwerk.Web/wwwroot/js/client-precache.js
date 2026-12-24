@@ -10,8 +10,10 @@
  *     that may keep nothing is `none`, and is never precached);
  *   - the worker answers `sw-info` with a `client` field (blocwerk-shell-v5 or later; an older one is left alone);
  *   - the worker's complete version is not already this page's;
- *   - no failed attempt for this version started within RETRY_MS (a failing fill is not retried on every page);
- * it posts `client-precache` and records the outcome in localStorage (MARKER_KEY: `{ version, at, complete, with3d, at3d }`), the
+ *   - no failed attempt for this version started within RETRY_MS (a failing fill is not retried on every page). Only the
+ *     worker's own answer says `failed`. An attempt whose page was left before the answer has no known end: this page asks
+ *     again, which joins a fill that still runs and resumes one that ended with its worker;
+ * it posts `client-precache` and records the outcome in localStorage (MARKER_KEY: `{ version, at, complete, failed, with3d, at3d }`), the
  * page's completeness marker. The worker's own record decides the hand-off; the marker only spares the repeat.
  * THE 3D CODE (PR 3.13). The message's `group3d` says whether the 3D view's code (~920 KiB) comes along: `precache` on a
  * kiosk tablet, always, and on a desktop with the 3D opt-in; `opened` on a phone or tablet (bwAssetPlan.isMobile, the
@@ -106,6 +108,9 @@ window.bwClientPrecache = (function (win) {
         return (await s.env.ledger.wallsOf(s.active)).length > 0;
     }
 
+    // Nobody answered: worker-watch.js asks again, and says so when the worker is back.
+    const suspect = () => win.bwWorkerWatch && win.bwWorkerWatch.suspect('precache', true);
+
     async function run(cache, store) {
         const version = pageVersion();
         if (!version || !cache || !store) {
@@ -119,7 +124,10 @@ window.bwClientPrecache = (function (win) {
         if (!(await hasOfflineWalls(cache))) {
             return 'skipped';
         }
-        const info = await store.askWorker(win);
+        const info = await store.askWorker(win, 'sw-info', 'sw-info', store.PATIENT_MS);
+        if (!info) {
+            suspect();
+        }
         if (!info || !('client' in info)) {
             return 'unsupported';
         }
@@ -133,15 +141,22 @@ window.bwClientPrecache = (function (win) {
             return 'complete';
         }
         // Only a failed attempt waits (a complete version that lacks the 3D code never does): a marker that says complete
-        // while the worker says not means it lost its copy.
-        if (info.client !== version && marker && marker.version === version && marker.complete === false && Date.now() - Number(marker.at) < RETRY_MS) {
+        // while the worker says not means it lost its copy, one that says neither that its page was left (see the header).
+        if (info.client !== version && !info.filling && mine && marker.failed === true && marker.complete === false && Date.now() - Number(marker.at) < RETRY_MS) {
             return 'waiting';
         }
         const at3d = group === 'precache' ? Date.now() : undefined;
         // A top-up of a complete version stays complete whatever its answer; a fill is not until it says so.
-        writeMarker({ version, at: Date.now(), complete: info.client === version, at3d });
+        const attempt = { version, at: Date.now(), complete: info.client === version, at3d };
+        writeMarker(attempt);
         const answer = await store.askWorker(win, 'client-precache', 'client-precached', ANSWER_MS, { group3d: group });
         if (!answer || !answer.complete) {
+            // No answer at all: the worker was ended, or is still at it. Not a failure to wait after.
+            if (answer) {
+                writeMarker({ ...attempt, failed: true });
+            } else {
+                suspect();
+            }
             return 'failed';
         }
         writeMarker({ version: answer.version, at: Date.now(), complete: true, with3d: answer.with3d === true, at3d });
@@ -176,6 +191,19 @@ window.bwClientPrecache = (function (win) {
         }
         return state.done;
     }
+
+    function again() {
+        if (state.done) {
+            const before = state.done;
+            state.done = null;
+            before.then(boot);
+        }
+    }
+
+    // The page's storage failed at first and works now (asset-retry.js): the first answer was 'skipped'.
+    win.addEventListener('bw:asset-cache-restarted', again);
+    // The worker had been silent and answers now (worker-watch.js); a precache that is complete only asks once more.
+    win.addEventListener('bw:worker-answers', again);
 
     // A 3D view opened online (see the header); nothing to wait for. Never without the opt-in and no wall saved for 3D.
     async function store3d() {

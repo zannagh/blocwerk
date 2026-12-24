@@ -15,10 +15,10 @@ internal static class ScanViewReader
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static async Task<ScanViewDocument?> ReadAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct, bool publicView = false)
+    public static async Task<ScanViewDocument?> ReadAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct, bool wholeTilesOnly = false)
     {
         var mesh = await MeshAsync(db, wallId, ct);
-        var panels = await PanelsAsync(db, wallId, mesh?.ModelId, ct, publicView);
+        var panels = await PanelsAsync(db, wallId, mesh?.ModelId, ct, wholeTilesOnly);
         if (mesh is { } live)
         {
             panels = await ScanViewFaceNormals.AddAsync(db, live.ModelId, panels, ct);
@@ -52,7 +52,7 @@ internal static class ScanViewReader
     }
 
     private static async Task<List<ScanViewPanel>> PanelsAsync(
-        BlocwerkDbContext db, Guid wallId, Guid? modelId, CancellationToken ct, bool publicView)
+        BlocwerkDbContext db, Guid wallId, Guid? modelId, CancellationToken ct, bool wholeTilesOnly)
     {
         var zooms = await LiveZoomsAsync(db, wallId, ct);
         var ids = zooms.Select(z => z.Zoom.Id).ToList();
@@ -61,7 +61,7 @@ internal static class ScanViewReader
                 .ToListAsync(ct))
             .ToLookup(f => f.ZoomId!.Value);
         return zooms
-            .Select(p => (p.PanelId, p.Zoom, p.Crop, Tiles: tiles[p.Zoom.Id].Where(t => !publicView || PublicScanTiles.Fits(t, p.Zoom, p.Crop)).ToList()))
+            .Select(p => (p.PanelId, p.Zoom, p.Crop, Tiles: tiles[p.Zoom.Id].Where(t => !wholeTilesOnly || PublicScanTiles.Fits(t, p.Zoom, p.Crop)).ToList()))
             .Where(p => p.Tiles.Count > 0)
             .Select(p => new ScanViewPanel(
                 p.PanelId,

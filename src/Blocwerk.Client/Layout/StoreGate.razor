@@ -15,7 +15,7 @@
         case StoreState.Locked:
             <section class="bw-client-empty bw-client-locked" role="region" aria-label="Offline data on this device">
                 <h1>Sign in to keep your offline data</h1>
-                <p>This device keeps the offline data of a session that ended, hidden until you sign in again.</p>
+                <p>The offline data on this device is hidden until you are online and signed in again.</p>
                 <a class="bw-client-online" href="@ClientRoutes.LoginPath(Online)">Sign in</a>
                 <ClearOfflineData />
             </section>
@@ -29,7 +29,7 @@
             <StoreNotice Title="Not available offline" Text="This kiosk has no offline copy of its wall." Online="@Online" />
             break;
         case StoreState.Unavailable:
-            <StoreNotice Title="Nothing saved offline" Text="This browser does not let Blocwerk read its offline data." Online="@Online" />
+            <StoreNotice Title="@UnavailableTitle" Text="This browser does not let Blocwerk read its offline data." Online="@Online" />
             break;
         case StoreState.Empty:
             @ChildContent
@@ -44,6 +44,9 @@
     /// <summary>Gets or sets the page, rendered only while the store is ready.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    // A clear that could not finish ends here too, with the rest still on the device.
+    private string UnavailableTitle => Store.Cleared == ClearResult.Reopen ? "Not everything was cleared" : "Nothing saved offline";
 
     // The Server twin of the path the client is on, so every way online opens the same page.
     private string Online => ClientRoutes.ServerPath(Navigation.ToBaseRelativePath(Navigation.Uri));

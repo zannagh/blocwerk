@@ -33,7 +33,7 @@ public sealed class ScanViewService(
 
         // The live mesh decision needs update history, which stays closed on the public-only context.
         // Project only the live scan, then check the public grant again before handing it out.
-        var view = await ScanViewReader.ReadAsync(db, wallId, ct, publicView: true);
+        var view = await ScanViewReader.ReadAsync(db, wallId, ct, wholeTilesOnly: true);
         await using var check = publicReads.CreateDbContext();
         return view is not null && (await PublicWalls.GrantAsync(check, wallId, ct)).IsGranted ? view : null;
     }
@@ -54,7 +54,7 @@ public sealed class ScanViewService(
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, kioskKeys, ct)
-            ? await ScanViewReader.ReadAsync(db, wallId, ct)
+            ? await ScanViewReader.ReadAsync(db, wallId, ct, wholeTilesOnly: kioskContext is { IsKiosk: true })
             : null;
     }
 }

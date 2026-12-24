@@ -48,7 +48,7 @@ public sealed partial class GpuRunnerService
         db.CurrentUserId = user.Id;
         KioskGuard.EnsureNotKiosk(kioskContext, db, AdminAction);
         await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, CancellationToken.None);
-        return await ProjectAsync(db, db.GpuRunners.Where(r => r.Scope == RunnerScope.Owned), user.Id, null);
+        return await ProjectAsync(db, db.GpuRunners.Where(r => r.Scope == RunnerScope.Owned && r.RemovedAt == null), user.Id, null);
     }
 
     private async Task<List<GpuRunnerInfo>> ProjectAsync(BlocwerkDbContext db, IQueryable<GpuRunner> runners, Guid userId, Guid? wallId)

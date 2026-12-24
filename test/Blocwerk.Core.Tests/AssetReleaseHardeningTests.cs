@@ -6,6 +6,7 @@ using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Assets.Manifest;
 using Blocwerk.Core.Assets.Partition;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;

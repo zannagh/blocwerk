@@ -137,7 +137,7 @@ public sealed partial class GpuJobQueue
 
         foreach (var job in jobs)
         {
-            await JobEndedAsync(db, job, reason, ct);
+            await JobEndedAsync(db, job, reason, ct, retryHelps: false);
         }
 
         logger.LogInformation("3D runners are off: cancelled {Count} waiting or running GPU job(s)", jobs.Count);

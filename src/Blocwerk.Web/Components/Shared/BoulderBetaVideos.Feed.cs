@@ -49,6 +49,12 @@ public partial class BoulderBetaVideos
         _feed = WallId == Guid.Empty || !string.IsNullOrEmpty(ShareToken)
             ? null
             : LeafFeed.Open(Cache, new LeafScope(WallId, BoulderId, Kinds), InvokeAsync, ApplyFeedAsync, logger: Logger);
+        if (First is { } first && first.BoulderId == BoulderId)
+        {
+            _videos = [.. first.Items];
+        }
+
+        // Also after the page's read: only a load through the feed knows which events it already holds.
         return LoadAsync();
     }
 

@@ -44,11 +44,43 @@ public interface ICurrentUserService
 
     /// <summary>
     /// Turns the current user's "allow sharing my info on public walls" on or off
-    /// (<see cref="Entities.User.SharesInfoOnPublicWalls"/>). Invalidates the cached user.
+    /// (<see cref="Entities.User.SharesInfoOnPublicWalls"/>). On ends "nothing"
+    /// (<see cref="Entities.User.HiddenOnPublicWalls"/>), off leaves it as it is. Invalidates the cached user.
     /// </summary>
     /// <param name="shares">True to allow it.</param>
     /// <returns>A task that completes when the setting is saved.</returns>
     Task SetSharesInfoOnPublicWallsAsync(bool shares);
+
+    /// <summary>
+    /// Turns the current user's "allow sharing my info in gyms" on or off (<see cref="Entities.User.SharesInfoInGyms"/>).
+    /// On ends "nothing" (<see cref="Entities.User.HiddenInGyms"/>), off leaves it as it is. Invalidates the cached user.
+    /// </summary>
+    /// <param name="shares">True to allow it.</param>
+    /// <returns>A task that completes when the setting is saved.</returns>
+    Task SetSharesInfoInGymsAsync(bool shares);
+
+    /// <summary>
+    /// Stores the current user's answer to what visitors of public walls see of them. Invalidates the cached user.
+    /// </summary>
+    /// <param name="answer">Nothing, a made-up name, or their name.</param>
+    /// <returns>A task that completes when the answer is saved.</returns>
+    /// <exception cref="MadeUpNameRefusedException">A made-up name, where their real one was shown before.</exception>
+    Task SetShownOnPublicWallsAsync(ShownAs answer);
+
+    /// <summary>The same for the sections of gyms (<see cref="SetShownOnPublicWallsAsync"/>); neither answer stands for the other.</summary>
+    /// <param name="answer">Nothing, a made-up name, or their name.</param>
+    /// <returns>A task that completes when the answer is saved.</returns>
+    /// <exception cref="MadeUpNameRefusedException">A made-up name, where their real one was shown before.</exception>
+    Task SetShownInGymsAsync(ShownAs answer);
+
+    /// <summary>
+    /// Stores the time zone the current user's own browser or phone reports (<see cref="Entities.User.TimeZoneId"/>).
+    /// Writes and invalidates the cached user only when it differs from the stored one.
+    /// </summary>
+    /// <param name="zoneId">A zone name such as "Europe/Berlin".</param>
+    /// <returns>A task that completes when the zone is saved.</returns>
+    /// <exception cref="ArgumentException">The name is unknown; nothing changes.</exception>
+    Task SetTimeZoneAsync(string zoneId);
 
     /// <summary>
     /// Enables or disables a single notification type for the current user. The stored value is an
@@ -73,38 +105,30 @@ public interface ICurrentUserService
     Task SetAvatarAsync(byte[]? image, string? contentType);
 
     /// <summary>
-    /// Sets (or changes) the current user's password-login username + password. The user must already
-    /// be authenticated (this only ever configures a credential on the existing signed-in user — never
-    /// a signup). Validates the username's format and case-insensitive uniqueness and the password
-    /// length; throws <see cref="InvalidOperationException"/> on failure and changes nothing. Invalidates
-    /// the cached user. When the user already has a password, <paramref name="currentPassword"/> must
-    /// match the existing one (step-up re-auth); a first-time set ignores it.
-    /// Ends every browser session of the user, this one included, and returns the moment they ended.
-    /// </summary>
-    Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword);
-
-    /// <summary>
     /// Begins TOTP enrolment for the signed-in user: generates a fresh secret, persists it in its
     /// encrypted form on the user (leaving <see cref="Entities.User.TotpEnabled"/> false — enrolment is
     /// pending until a code is confirmed), and returns the secret, provisioning URI and QR to display
-    /// once. The user must already have a password configured; otherwise an
+    /// once. Asks for the password (<paramref name="currentPassword"/>): whoever switches it on decides who can sign in
+    /// with that password afterwards. The user must already have one; otherwise an
     /// <see cref="InvalidOperationException"/> is thrown. Invalidates the cached user.
     /// </summary>
-    Task<TotpEnrollment> BeginTotpEnrollmentAsync();
+    Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword);
 
     /// <summary>
     /// Confirms a pending TOTP enrolment by verifying <paramref name="code"/> against the stored
     /// (decrypted) secret. On success sets <see cref="Entities.User.TotpEnabled"/> to true and returns
-    /// true; on an invalid code returns false and leaves the enrolment pending. Invalidates the cached
-    /// user on success.
+    /// the ten recovery codes, to be shown this once; on an invalid code returns null and leaves the enrolment
+    /// pending. Invalidates the cached user on success.
     /// </summary>
-    Task<bool> ConfirmTotpAsync(string code);
+    Task<IReadOnlyList<string>?> ConfirmTotpAsync(string code);
 
     /// <summary>
     /// Disables TOTP for the signed-in user after verifying <paramref name="code"/> against their current
-    /// authenticator (step-up re-auth): clears the stored secret and sets
-    /// <see cref="Entities.User.TotpEnabled"/> to false, then returns true. Returns false and changes
-    /// nothing when the code is wrong or TOTP is not enabled. Invalidates the cached user on success.
+    /// authenticator (step-up re-auth), or as one of their recovery codes together with <paramref name="password"/>: clears
+    /// the stored secret and the recovery codes and sets <see cref="Entities.User.TotpEnabled"/> to false, then returns
+    /// true. Returns false and changes nothing when the code or the password is wrong or TOTP is not enabled. A code that
+    /// was used before, or that cannot be one, throws a <see cref="Services.UserFacingException"/> and is no wrong try.
+    /// Invalidates the cached user on success.
     /// </summary>
-    Task<bool> DisableTotpAsync(string code);
+    Task<bool> DisableTotpAsync(string code, string? password = null);
 }

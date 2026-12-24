@@ -43,6 +43,7 @@
     <link rel="stylesheet" href="@Assets["css/scan-zoom.css"]" />
     <link rel="stylesheet" href="@Assets["css/boulder-focus.css"]" />
     <link rel="stylesheet" href="@Assets["css/components.css"]" />
+    <link rel="stylesheet" href="@Assets["css/wall-editor-new.css"]" />
     <link rel="stylesheet" href="@Assets["css/training.css"]" />
     <link rel="stylesheet" href="@Assets["css/guides.css"]" />
     <link rel="stylesheet" href="@Assets["css/fullscreen-stage.css"]" />
@@ -148,6 +149,7 @@
     @* The shared wheel recogniser must load before both surfaces that page off a trackpad
        (the panel stepper in viewport.js and the carousel around it). *@
     <script src="@Assets["js/wheel-pager.js"]"></script>
+    <script src="@Assets["js/photo-lens.js"]"></script>
     <script src="@Assets["js/viewport-gestures.js"]"></script>
     <script src="@Assets["js/viewport.js"]"></script>
     <script src="@Assets["js/usage-heat.js"]"></script>
@@ -160,6 +162,9 @@
     <script src="@Assets["js/hold-dial.js"]"></script>
     <script src="@Assets["js/wall-editor.js"]"></script>
     <script src="@Assets["js/wall-hold-drag.js"]"></script>
+    <script src="@Assets["js/wall-dark-marks.js"]"></script>
+    <script src="@Assets["js/wall-dark.js"]"></script>
+    <script src="@Assets["js/wall-highlight.js"]"></script>
     <script src="@Assets["js/hold-pull-geometry.js"]"></script>
     <script src="@Assets["js/wall-pull-drag.js"]"></script>
     <script src="@Assets["js/shape-geometry.js"]"></script>
@@ -227,6 +232,11 @@
     <script src="@Assets["js/offline-rejected.js"]"></script>
     <script src="@Assets["js/offline-queue.js"]"></script>
     <script src="@Assets["js/offline-actions.js"]"></script>
+    <script src="@Assets["js/begun-tap.js"]"></script>
+    <script src="@Assets["js/page-drafts.js"]"></script>
+    @* In this order: a part is open again before the cursor goes back into its field. *@
+    <script src="@Assets["js/open-parts.js"]"></script>
+    <script src="@Assets["js/early-fields.js"]"></script>
     <script src="@Assets["js/offline-boulder.js"]"></script>
     @* Before blazor-boot.js, which calls it around a resume; maintenance.js calls it before a reload. *@
     <script src="@Assets["js/scroll-keeper.js"]"></script>
@@ -257,18 +267,24 @@
     @* The worker-loss guard (PR 3.9): a controller that no longer answers sw-info reloads the page once the server is
        reachable, so the next offline navigation has a worker to catch it. The offline client's shell loads it too. *@
     <script src="@Assets["js/sw-guard.js"]"></script>
+    @* A worker lost in the middle of the page's life: asks again on a sign, and has the guard reload while nobody uses the
+       page. Before the asset cache, which reports to it; it reads that one lazily. Not for the offline client. *@
+    <script src="@Assets["js/worker-watch.js"]"></script>
     @* The page side of the on-device wall-asset cache: the ledger, budgets, wipe rules, manifests, data documents and
        the viewer's own marks (asset-mine.js, u- pages only), the page's partition session, the fill plan and its runner, then
        the coordinator, which reads the others lazily off window and boots on DOM-ready. After pwa.js only for
        readability; it works with any worker, or none. asset-notice.js feeds StorageNotice.razor; asset-3d.js the 3D
        view's mobile-data notice and "Save 3D offline" (Wall3DStage); asset-report.js (with asset-clear.js)
        OfflineStorageCard.razor and the "Offline mode available" bubble. asset-lock.js is the 401 lock (PR 3.5) and drives
-       #bw-offline-lock below; asset-ledger-idb.js is the ledger's IndexedDB half. The ledger, wipe, lock, session
+       #bw-offline-lock below; asset-ledger-idb.js is the ledger's IndexedDB half,
+       asset-mirror.js what localStorage keeps for a page whose storage fails. The mirror, ledger, wipe, lock, session
        and clear modules live in Blocwerk.Shared.Ui (PR 3.7), so the offline client loads the same files; the order
        is unchanged. *@
+    <script src="@Assets["_content/Blocwerk.Shared.Ui/js/asset-mirror.js"]"></script>
     <script src="@Assets["_content/Blocwerk.Shared.Ui/js/asset-ledger-idb.js"]"></script>
     <script src="@Assets["_content/Blocwerk.Shared.Ui/js/asset-ledger.js"]"></script>
     <script src="@Assets["js/asset-budget.js"]"></script>
+    <script src="@Assets["js/asset-retry.js"]"></script>
     <script src="@Assets["_content/Blocwerk.Shared.Ui/js/asset-wipe.js"]"></script>
     <script src="@Assets["_content/Blocwerk.Shared.Ui/js/asset-lock.js"]"></script>
     <script src="@Assets["js/asset-manifest.js"]"></script>

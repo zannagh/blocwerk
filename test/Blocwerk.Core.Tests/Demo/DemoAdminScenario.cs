@@ -24,5 +24,5 @@ internal static class DemoAdminScenario
     }
 
     public static IDemoAdminService Service(WallTestHarness h) =>
-        new DemoAdminService(h.RootContextFactory, h.CurrentUser, new DemoWallCopy(h.RootContextFactory, NullLogger<DemoWallCopy>.Instance));
+        new DemoAdminService(h.RootContextFactory, h.CurrentUser, new DemoWallCopy(h.RootContextFactory, h.BetaStorage, NullLogger<DemoWallCopy>.Instance));
 }

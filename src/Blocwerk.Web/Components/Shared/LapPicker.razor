@@ -6,7 +6,7 @@
 {
     <label class="lap-picker">
         <span>Laps</span>
-        <select id="@Id" @onchange="Handler">
+        <select id="@Id" disabled="@(OnServer && !RendererInfo.IsInteractive)" @onchange="Handler">
             @for (var laps = 1; laps <= Blocwerk.Core.Helpers.LapGrades.MaxLoggedLaps; laps++)
             {
                 <option @key="laps" value="@laps">@Label(laps)</option>

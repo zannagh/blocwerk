@@ -1,0 +1,52 @@
+@* One boulder in the list of a section: the colour to look for, its name, its grade and the reader's own result. *@
+@using Blocwerk.Core.Gyms
+<a class="section-boulder" href="@SectionBoulderPage.Href(GymId, Boulder.Id)">
+    <HoldColorDot Color="@Boulder.HoldColor" Class="hold-dot-large" />
+    <span class="section-boulder-text">
+        <span class="boulder-name">@Boulder.Name</span>
+        @if (Meta(Boulder) is { Length: > 0 } meta)
+        {
+            <span class="boulder-meta">@meta</span>
+        }
+    </span>
+    @if (Mine is { } best)
+    {
+        <BoulderStatusIcon Summary="new AttemptSummary(1, best >= AttemptType.Send, best == AttemptType.Flash)" />
+    }
+    @if (Boulder.Grade is { Length: > 0 } grade)
+    {
+        var shown = GradeScale.Display(grade, PreferFont);
+        <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="Marks.On(shown, Boulder.Id)"><span class="boulder-grade">@shown</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
+    }
+</a>
+
+@code {
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets the boulder.</summary>
+    [Parameter]
+    [EditorRequired]
+    public SectionBoulderView Boulder { get; set; } = null!;
+
+    /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale, else on the V scale.</summary>
+    [Parameter]
+    public bool PreferFont { get; set; } = true;
+
+    /// <summary>Gets or sets the disputed grades of the section.</summary>
+    [Parameter]
+    public Blocwerk.Core.Grades.GradeMarks Marks { get; set; } = Blocwerk.Core.Grades.GradeMarks.None;
+
+    /// <summary>Gets or sets the reader's best result on it, null when they have not logged it.</summary>
+    [Parameter]
+    public AttemptType? Mine { get; set; }
+
+    /// <summary>The colour in words, unless the boulder is called by it, and what else has to be known before climbing.</summary>
+    internal static string Meta(SectionBoulderView boulder)
+    {
+        var color = boulder.HoldColor is { } key ? SectionColors.Name(key) : null;
+        return string.Join(" · ", new[] { color == boulder.Name ? null : color, boulder.Rule, boulder.IsTakenDown ? "Taken down" : null }.Where(t => !string.IsNullOrEmpty(t)));
+    }
+}

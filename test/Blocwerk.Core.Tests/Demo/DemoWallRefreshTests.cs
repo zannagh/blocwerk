@@ -5,6 +5,7 @@ using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Demo;
@@ -151,8 +152,8 @@ public sealed class DemoWallRefreshTests
         using var h = new WallTestHarness();
         await DemoSourceScenario.SeedAsync(h);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.RefreshAsync(h, h.WallId));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.RefreshAsync(h, Guid.NewGuid()));
+        await Assert.ThrowsAsync<UserFacingException>(() => DemoSourceScenario.RefreshAsync(h, h.WallId));
+        await Assert.ThrowsAsync<UserFacingException>(() => DemoSourceScenario.RefreshAsync(h, Guid.NewGuid()));
     }
 
     private static async Task<List<Guid>> DemoAccountsAsync(WallTestHarness h)

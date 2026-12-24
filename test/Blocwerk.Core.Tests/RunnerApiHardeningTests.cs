@@ -39,6 +39,22 @@ public class RunnerApiHardeningTests
     }
 
     [Fact]
+    public async Task RefusedKeys_AreCountedPerNetwork_ForAnIpv6Caller()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        await using var host = await RunnerApiTestHost.StartAsync(f);
+
+        for (var i = 1; i <= RunnerRefusedKeys.MaxPerWindow; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, await HelloFromAsync(host, $"2001:db8:1:2::{i:x}"));
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await HelloFromAsync(host, "2001:db8:1:2:aaaa:bbbb:cccc:dddd"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await HelloFromAsync(host, "2001:db8:1:3::1"));
+    }
+
+    [Fact]
     public async Task AnAuthenticatedRunner_HasItsOwnLimit()
     {
         using var h = new WallTestHarness();
@@ -113,5 +129,15 @@ public class RunnerApiHardeningTests
 
         Assert.Equal(HttpStatusCode.NotFound, (await host.PostJsonAsync($"{Api}/hello", key, "{}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await host.PostJsonAsync($"{Api}/claim", key, "{}")).StatusCode);
+    }
+
+    private static async Task<HttpStatusCode> HelloFromAsync(RunnerApiTestHost host, string address)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Api}/hello");
+        request.Headers.Add(RunnerApiTestHost.AddressHeader, address);
+        request.Headers.Authorization = new("Bearer", GpuRunnerTokens.Create().Token);
+        request.Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+        using var response = await host.Client.SendAsync(request);
+        return response.StatusCode;
     }
 }

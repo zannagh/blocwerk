@@ -15,19 +15,25 @@
                 This wall was made public, but public walls are switched off on this server, so nobody reads it without an
                 account now. Make it private, so it stays private if public walls are switched on again.
             </p>
-            <button class="btn btn-secondary" disabled="@busy" @onclick="MakePrivateAsync">Make this wall private</button>
+            <div class="public-wall-actions">
+                <button class="btn btn-secondary" disabled="@busy" @onclick="MakePrivateAsync">Make this wall private</button>
+            </div>
         }
         else if (shown.IsPublicNow)
         {
             <p class="apikey-blurb">
                 This wall is public. @PublicWallPoints.VisitorsSee
             </p>
-            <label class="checkbox-label">
-                <input type="checkbox" @key="attempt" checked="@shown.LeaderboardShown" disabled="@busy" @onchange="ShowLeaderboardAsync" />
-                Visitors can see the leaderboard, with members' hardest send and score. Members who don't share their info
-                appear on it under a made-up name.
-            </label>
-            <button class="btn btn-secondary" disabled="@busy" @onclick="MakePrivateAsync">Make this wall private</button>
+            <ConfirmPoints>
+                <label class="checkbox-label">
+                    <input type="checkbox" @key="attempt" checked="@shown.LeaderboardShown" disabled="@busy" @onchange="ShowLeaderboardAsync" />
+                    Visitors can see the leaderboard, with members' hardest send and score. Members who don't share their info
+                    appear on it under a made-up name, or not at all if they chose that.
+                </label>
+            </ConfirmPoints>
+            <div class="public-wall-actions">
+                <button class="btn btn-secondary" disabled="@busy" @onclick="MakePrivateAsync">Make this wall private</button>
+            </div>
         }
         else if (!confirming)
         {
@@ -35,23 +41,27 @@
                 This wall is private: only its members and people with a share link can read it. You can make it public, so
                 anyone can read it without an account.
             </p>
-            <button class="btn btn-secondary" disabled="@busy" @onclick="() => confirming = true">Make this wall public…</button>
+            <div class="public-wall-actions">
+                <button class="btn btn-secondary" disabled="@busy" @onclick="() => confirming = true">Make this wall public…</button>
+            </div>
         }
         else
         {
             <p class="apikey-blurb">Before the wall goes public, confirm each point:</p>
-            <label class="checkbox-label">
-                <input type="checkbox" @bind="visitorsSee" disabled="@busy" />
-                @PublicWallPoints.VisitorsSee
-            </label>
-            <label class="checkbox-label">
-                <input type="checkbox" @bind="photosLookedOver" disabled="@busy" />
-                I looked over the wall's photos and panel photos: no person, face or private room is in them.
-            </label>
-            <label class="checkbox-label">
-                <input type="checkbox" @bind="settersAgreed" disabled="@busy" />
-                @PublicWallPoints.MembersKnow
-            </label>
+            <ConfirmPoints>
+                <label class="checkbox-label">
+                    <input type="checkbox" @bind="visitorsSee" disabled="@busy" />
+                    @PublicWallPoints.VisitorsSee
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" @bind="photosLookedOver" disabled="@busy" />
+                    I looked over the wall's photos and panel photos: no person, face or private room is in them.
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" @bind="settersAgreed" disabled="@busy" />
+                    @PublicWallPoints.MembersKnow
+                </label>
+            </ConfirmPoints>
             <div class="public-wall-actions">
                 <button class="btn btn-primary" disabled="@(busy || !Checklist.IsComplete)" @onclick="MakePublicAsync">Make this wall public</button>
                 <button class="btn btn-secondary" disabled="@busy" @onclick="Cancel">Cancel</button>

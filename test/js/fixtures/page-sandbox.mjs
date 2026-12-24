@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { moduleUrl } from './page-modules.mjs';
 
-const MODULES = ['asset-ledger-idb.js', 'asset-ledger.js', 'asset-budget.js', 'asset-wipe.js', 'asset-lock.js', 'asset-manifest.js', 'asset-data.js', 'asset-mine.js', 'asset-store.js', 'asset-session.js', 'asset-plan.js', 'asset-fill.js', 'asset-cache.js', 'asset-notice.js', 'asset-3d.js', 'asset-clear.js', 'asset-report.js'];
+const WATCH = ['sw-guard.js', 'worker-watch.js'];
+const MODULES = ['asset-mirror.js', 'asset-ledger-idb.js', 'asset-ledger.js', 'asset-budget.js', 'asset-retry.js', 'asset-wipe.js', 'asset-lock.js', 'asset-manifest.js', 'asset-data.js', 'asset-mine.js', 'asset-store.js', 'asset-session.js', 'asset-plan.js', 'asset-fill.js', 'asset-cache.js', 'asset-notice.js', 'asset-3d.js', 'asset-clear.js', 'asset-report.js'];
 export const ORIGIN = 'https://blocwerk.test';
 export const USER_A = 'u-aaaaaaaaaaaaaaaaaaaa';
 export const USER_B = 'u-bbbbbbbbbbbbbbbbbbbb';
@@ -16,8 +17,15 @@ export function json(body, status = 200, headers = {}) {
     return new Response(JSON.stringify(body), { status, headers: Object.assign({ 'content-type': 'application/json' }, headers) });
 }
 
+// What a cache keeps: the text, and a new Response at each read. A kept Response that is cloned at each read can become
+// unusable in Node when its clones are collected ("Body has already been consumed").
+function entry(text, status, headers) {
+    const read = () => new Response(text, { status, headers });
+    return { clone: read, text: async () => text };
+}
+
 export function fakeCaches(initial = {}) {
-    const stores = new Map(Object.entries(initial).map(([name, keys]) => [name, new Map(keys.map(k => [k, new Response('x', { headers: { 'content-length': '1000' } })]))]));
+    const stores = new Map(Object.entries(initial).map(([name, keys]) => [name, new Map(keys.map(k => [k, entry('x', 200, { 'content-length': '1000' })]))]));
     const api = {
         stores,
         failOpen: false,
@@ -33,7 +41,7 @@ export function fakeCaches(initial = {}) {
             }
             const store = stores.get(name);
             return {
-                put: async (key, value) => { store.set(String(key), value); },
+                put: async (key, value) => { store.set(String(key), entry(await value.text(), value.status, [...value.headers])); },
                 match: async key => store.get(String(key.url || key))?.clone(),
                 delete: async key => store.delete(String(key.url || key)),
                 keys: async () => [...store.keys()].map(url => ({ url })),
@@ -50,10 +58,14 @@ export function manifest(wallId, assets, extra = {}) {
 
 /**
  * opts: { label (meta content, null = no meta), path, search, caches, routes: { path → fn(init, url) }, partitionOfWorker,
+ *         swSilentFor (the worker leaves this many of the first sw-info unanswered, then answers; `worker.silentFor` changes it later, `worker.slowMs` delays every answer),
+ *         watch (loads the worker-loss guard and worker-watch.js too; `reloads` counts what they do, `session` is sessionStorage),
  *         swReply ('v4' | 'none' | 'v3' | null = no controller), maxTouchPoints, coarse (a coarse pointer), refuse (worker posts asset-refused), silent (worker
  *         neither stores nor answers: a slow write), prefs3d (or realPrefs: prefs.js itself, with `cookie`), ua, quota, ledger, user, connection, persisted (persisted()'s answer),
+ *         swLater (a first visit: no controller until `takeOver()`),
  *         gate (awaited before an asset fetch), bus (a shared Set: BroadcastChannel between pages given the same one),
  *         degraded (the ledger's refused-storage fallback instead of the plain memory ledger), storage (a Map shared as localStorage between pages),
+ *         indexedDB (with `degraded`: what the real open() finds instead of nothing), console,
  *         storageBlocked (localStorage throws), signOut (the meta's data-signout), banner (an #bw-offline-lock element) }
  */
 export function loadPage(opts = {}) {
@@ -61,6 +73,7 @@ export function loadPage(opts = {}) {
     const listeners = {};
     const docListeners = {};
     const swListeners = [];
+    const takenOver = [];
     const fetches = [];
     const posted = [];
     const storage = opts.storage || new Map();
@@ -70,7 +83,7 @@ export function loadPage(opts = {}) {
     const caches = opts.caches || fakeCaches();
     const label = opts.label === undefined ? USER_A : opts.label;
     const meta = label === null ? null : { getAttribute: name => (name === 'content' ? label : name === 'data-signout' ? (opts.signOut ?? null) : null) };
-    const worker = { label: opts.workerLabel || label, refuse: !!opts.refuse, silent: !!opts.silent };
+    const worker = { label: opts.workerLabel || label, refuse: !!opts.refuse, silent: !!opts.silent, silentFor: opts.swSilentFor || 0 };
 
     const timer = (fn, ms) => {
         // Short waits (verify, sw-info, the logout cap) run scaled down; long ones (the pending refetch, retries) wait for fireLong().
@@ -147,6 +160,9 @@ export function loadPage(opts = {}) {
     const controller = swReply === null ? null : {
         postMessage: (message, ports) => {
             posted.push(message);
+            if (message && message.type === 'sw-refresh-partition' && opts.swAsks) {
+                opts.swAsks(); // the worker asks the server, and writes the answer (sw-asset-cache.js)
+            }
             if (message && message.type === 'sw-refresh-partition' && opts.swRefreshed !== undefined && ports && ports[0]) {
                 ports[0].postMessage({ proto: 1, type: 'partition-refreshed', partition: opts.swRefreshed });
                 return; // `swRefreshed`: a worker that answers the refresh with this label (else it stays silent)
@@ -154,9 +170,17 @@ export function loadPage(opts = {}) {
             if (swReply === 'none' || !message || message.type !== 'sw-info') {
                 return; // an old worker ignores sw-info
             }
+            if (worker.silentFor > 0) {
+                worker.silentFor--;
+                return;
+            }
             const reply = { proto: 1, type: 'sw-info', shell: swReply === 'v3' ? 'blocwerk-shell-v3' : 'blocwerk-shell-v4' };
             if (opts.swPartition !== undefined) {
                 reply.partition = opts.swPartition;
+            }
+            if (worker.slowMs) {
+                timer(() => ports[0].postMessage(reply), worker.slowMs);
+                return;
             }
             ports[0].postMessage(reply);
         },
@@ -165,10 +189,14 @@ export function loadPage(opts = {}) {
     // The 3D opt-in (bwPrefs.getCache3d): a device that turned it on, unless a test says otherwise (prefs.js's own default
     // is off; asset-cache-kiosk.test.mjs checks it).
     let keep3d = opts.prefs3d === undefined ? true : opts.prefs3d;
+    const session = new Map();
+    const reloads = [];
     const sandbox = {
+        __bwSwGuardManual: true,
+        sessionStorage: { getItem: k => session.get(k) ?? null, setItem: (k, v) => session.set(k, String(v)) },
         routes: opts.routes || {},
         __bwAssetCacheManual: true,
-        console, URL, URLSearchParams, Response, Promise, Map, Set, JSON, Math, Date, Number, String, Object, Array, Error,
+        console: opts.console || console, indexedDB: opts.indexedDB, URL, URLSearchParams, Response, Promise, Map, Set, JSON, Math, Date, Number, String, Object, Array, Error,
         crypto: globalThis.crypto, TextEncoder,
         setTimeout: timer,
         clearTimeout: t => { if (t) { t.done = true; } },
@@ -183,7 +211,7 @@ export function loadPage(opts = {}) {
         fetch: routedFetch,
         innerWidth: 400,
         devicePixelRatio: 3,
-        location: { pathname: opts.path || '/', search: opts.search || '', origin: ORIGIN, href: ORIGIN + (opts.path || '/'), assign: u => assigned.push(String(u)) },
+        location: { pathname: opts.path || '/', search: opts.search || '', origin: ORIGIN, href: ORIGIN + (opts.path || '/'), assign: u => assigned.push(String(u)), reload: () => reloads.push(Date.now()) },
         navigator: {
             userAgent: opts.ua || 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36',
             maxTouchPoints: opts.maxTouchPoints ?? 0,
@@ -191,7 +219,7 @@ export function loadPage(opts = {}) {
             connection: opts.connection,
             onLine: opts.onLine ?? true,
             userAgentData: opts.userAgentData,
-            serviceWorker: { controller, addEventListener: (type, fn) => { if (type === 'message') { swListeners.push(fn); } } },
+            serviceWorker: { controller: opts.swLater ? null : controller, addEventListener: (type, fn, how) => { if (type === 'message') { swListeners.push(fn); } else if (type === 'controllerchange') { takenOver.push({ fn, once: !!(how && how.once) }); } } },
             storage: { estimate: async () => ({ quota: opts.quota ?? 50e9, usage: 41e9 }), persisted: async () => !!opts.persisted, persist: async () => { persisted.push(Date.now()); return true; } },
         },
         matchMedia: q => ({ matches: q === '(pointer: coarse)' ? !!opts.coarse : !!opts.standalone }),
@@ -233,7 +261,7 @@ export function loadPage(opts = {}) {
     if (opts.realPrefs) {
         vm.runInContext(readFileSync(new URL('../../../src/Blocwerk.Web/wwwroot/js/prefs.js', import.meta.url), 'utf8'), context, { filename: 'prefs.js' });
     }
-    for (const name of MODULES) {
+    for (const name of opts.watch ? [...WATCH, ...MODULES] : MODULES) {
         vm.runInContext(readFileSync(moduleUrl(name), 'utf8'), context, { filename: name });
     }
     if (opts.ledger) {
@@ -254,11 +282,16 @@ export function loadPage(opts = {}) {
     };
 
     return {
-        win: sandbox, caches, fetches, posted, timers, events, assigned, storage, worker, persisted,
+        win: sandbox, caches, fetches, posted, timers, events, assigned, storage, worker, persisted, session, reloads,
         cache: sandbox.bwAssetCache,
         ledger: () => sandbox.bwAssetLedger.open(),
         boot: async () => { await sandbox.bwAssetCache.boot(); await settle(); await sandbox.bwAssetCache.filled(); await settle(); },
         settle,
+        // The worker, installed meanwhile, takes the page over (`swLater`).
+        takeOver: () => {
+            sandbox.navigator.serviceWorker.controller = controller;
+            takenOver.splice(0).forEach(l => { if (!l.once) { takenOver.push(l); } l.fn(); });
+        },
         // Fires the long timers (the pending refetch) that are due.
         fireLong: async () => { for (const t of timers.filter(t => !t.done && t.ms >= 10000)) { t.done = true; t.fn(); } await settle(); await sandbox.bwAssetCache.filled(); await settle(); },
         docEvent: (type, event) => (docListeners[type] || []).forEach(fn => fn(event)),

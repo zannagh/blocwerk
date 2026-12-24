@@ -40,10 +40,10 @@ public class PasswordSignInWithoutHashTests
         var url = Substitute.For<IUrlHelper>();
         url.IsLocalUrl(Arg.Any<string>()).Returns(true);
 
-        // No lockout, TOTP or cookie collaborator: the refusal must come before any of them is needed.
+        // No TOTP or cookie collaborator: the refusal must come before any of them is needed.
         return new AccountController(
             null!, null!, null!, null!, null!, null!, new PasswordLoginService(h.DbContextFactory, passwords), passwords,
-            null!, null!, null!, null!, new EphemeralDataProtectionProvider(), null!)
+            new LoginLockoutService(h.DbContextFactory), null!, null!, null!, new EphemeralDataProtectionProvider(), null!, null!)
         {
             Url = url,
         };

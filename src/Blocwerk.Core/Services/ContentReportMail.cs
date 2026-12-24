@@ -20,19 +20,21 @@ internal static class ContentReportMail
         ContentReport report,
         string placeName,
         string reporterName,
+        bool inSection,
         ILogger logger)
     {
         var isGym = report.GymId is not null;
+        var (place, staff) = inSection ? ("Section", "gym's admins and moderators") : ("Wall", "wall's admins");
         var subject = $"Blocwerk report: {report.TargetKind} {(isGym ? string.Empty : "on ")}{placeName}";
         var lines = new[]
         {
-            isGym ? $"Gym: {placeName} ({report.GymId})" : $"Wall: {placeName} ({report.WallId})",
+            isGym ? $"Gym: {placeName} ({report.GymId})" : $"{place}: {placeName} ({report.WallId})",
             $"What: {report.TargetKind} {report.TargetId}",
             $"Reason: {report.Reason}",
             $"Note: {report.Note ?? "-"}",
             $"Content: {report.Snapshot ?? "-"}",
             $"Reported by: {reporterName} ({report.ReporterId})",
-            isGym ? "Only app admins see it." : report.AppAdminsOnly ? "About one of the wall's admins: only app admins see it." : "The wall's admins were told too.",
+            isGym ? "Only app admins see it." : report.AppAdminsOnly ? $"About one of the {staff}: only app admins see it." : $"The {staff} were told too.",
             "Please handle it as soon as possible.",
         };
         var text = string.Join("\n", lines);

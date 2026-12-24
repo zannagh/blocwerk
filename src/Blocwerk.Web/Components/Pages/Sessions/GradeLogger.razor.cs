@@ -16,7 +16,9 @@ public partial class GradeLogger
 
     private GymAscent? last;
     private (GradeTick Tick, Guid Key)? unsaved;
+    private GradePad? pad;
     private bool font = true;
+    private bool scaleRead;
     private bool saving;
     private string? error;
 
@@ -27,6 +29,18 @@ public partial class GradeLogger
     /// <summary>The session added afterwards the climbs belong to; null while climbing now.</summary>
     [Parameter]
     public Guid? SessionId { get; set; }
+
+    /// <summary>False while there is no session for the climb: a grade can be picked, not logged.</summary>
+    [Parameter]
+    public bool CanLog { get; set; } = true;
+
+    /// <summary>A grade that is picked from the start, in the climber's scale.</summary>
+    [Parameter]
+    public string? StartWith { get; set; }
+
+    /// <summary>A grade was picked, or let go (null).</summary>
+    [Parameter]
+    public EventCallback<string?> OnPick { get; set; }
 
     /// <summary>A climb was logged.</summary>
     [Parameter]
@@ -45,6 +59,9 @@ public partial class GradeLogger
 
     [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
+
+    /// <summary>Lets the picked grade go.</summary>
+    public void LetGo() => pad?.LetGo();
 
     /// <summary>Saves one tap.</summary>
     internal Task LogAsync(GradeTick tick) => SaveAsync(async () =>
@@ -68,7 +85,11 @@ public partial class GradeLogger
         }
     });
 
-    protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+    protected override async Task OnInitializedAsync()
+    {
+        font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+        scaleRead = true;
+    }
 
     private Task SaveScaleAsync(bool preferFont) => SaveAsync(async () =>
     {

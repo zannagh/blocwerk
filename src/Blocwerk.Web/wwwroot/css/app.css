@@ -266,6 +266,9 @@ h2 { font-size: 1.15rem; }
     border-radius: var(--r-sm);
 }
 
+/* FocusOnNavigate focuses each page's heading for screen readers. Nobody gets there with Tab, so it draws no ring. */
+h1[tabindex="-1"]:focus { outline: none; }
+
 .app-shell {
     display: flex;
     flex-direction: column;
@@ -673,29 +676,6 @@ body.bw-tabbar-collapsed .tabbar-restore { display: flex; }
     to   { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
-/* The app-wide "your TopLogger session expired" banner. Sits a little higher than a transient
-   toast, stays until dismissed, and carries the reconnect link + a dismiss button. */
-.toast-reauth {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: var(--accent);
-}
-.toast-reauth a {
-    color: white;
-    font-weight: 600;
-    text-decoration: underline;
-}
-.toast-reauth-dismiss {
-    background: none;
-    border: none;
-    color: white;
-    font-size: 1.2rem;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0 2px;
-}
-
 .error-toast {
     position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
     background: var(--accent); color: var(--on-accent); padding: 12px 24px;
@@ -745,7 +725,7 @@ body.bw-tabbar-collapsed .tabbar-restore { display: flex; }
         0 4px 12px -6px var(--accent-soft);
 }
 .btn-submit:hover:not(:disabled) { background: var(--accent-hover); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 18px -6px var(--accent-soft); }
-.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.btn-submit[disabled] { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 
 .btn-secondary {
     width: 100%; padding: 12px;
@@ -820,7 +800,8 @@ body.bw-swipe-back .back-link:not(.back-link-keep) { display: none; }
     background: none; border: none; color: var(--text-secondary); cursor: pointer;
     font-size: 1.1rem; line-height: 1; padding: 2px 6px;
 }
-.comment-header .delete-btn { margin-left: auto; }
+.comment-header .delete-btn, .comment-header .content-menu { margin-left: auto; }
+.comment-header:has(.delete-btn) .content-menu { margin-left: 0; }
 .delete-btn:hover { color: var(--accent); }
 
 .pager-btn {
@@ -1307,11 +1288,29 @@ body.bw-tabbar-collapsed .bw-conn-panel { bottom: calc(54px + env(safe-area-inse
     font-size: 0.78rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
 }
 
-/* Disabled actions must look disabled everywhere (they used to keep the enabled fill). */
-.btn-primary:disabled,
-.btn-secondary:disabled,
-.btn-danger:disabled,
-.btn-submit:disabled {
+/* What is off only until the page is live, or while something is saved, looks as ever for half a second and dims after that:
+   a page that goes live in time does not flash. An animation, because it goes before every :disabled rule. */
+@keyframes off-dims {
+    to { opacity: 0.6; }
+}
+
+/* The same moment for words: what stands there as ever goes, and "Connecting…" takes its place. */
+@keyframes off-hides {
+    from { visibility: visible; }
+    to { visibility: hidden; }
+}
+
+@keyframes off-shows {
+    from { visibility: hidden; }
+    to { visibility: visible; }
+}
+
+/* Disabled actions must look disabled everywhere (they used to keep the enabled fill). By the attribute, so not what is
+   off with its group (UntilLive). */
+.btn-primary[disabled],
+.btn-secondary[disabled],
+.btn-danger[disabled],
+.btn-submit[disabled] {
     opacity: 0.45;
     cursor: not-allowed;
     box-shadow: none;

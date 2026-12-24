@@ -1,9 +1,12 @@
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Services;
 
@@ -31,9 +34,17 @@ public sealed partial class ChangeJournalReverter
 {
     private readonly IDbContextFactory<BlocwerkDbContext> factory;
     private readonly ChangeJournal journal;
+    private readonly IBetaVideoStorage? clipStorage;
+    private readonly ILogger logger;
 
-    public ChangeJournalReverter(IDbContextFactory<BlocwerkDbContext> factory, ChangeJournal journal)
+    public ChangeJournalReverter(
+        IDbContextFactory<BlocwerkDbContext> factory,
+        ChangeJournal journal,
+        IBetaVideoStorage? clipStorage = null,
+        ILogger<ChangeJournalReverter>? logger = null)
     {
+        this.clipStorage = clipStorage;
+        this.logger = logger ?? NullLogger<ChangeJournalReverter>.Instance;
         this.factory = factory;
         this.journal = journal;
     }
@@ -81,6 +92,7 @@ public sealed partial class ChangeJournalReverter
         }
 
         Guid? revertBatchId;
+        IReadOnlyList<BetaVideoFiles> clips;
         using (JournalFeedScope.Begin(batch.ScopeKind, batch.ScopeId, "revert"))
         using (journal.BeginBatch($"revert:{batch.Label}", batch.ScopeKind, batch.ScopeId))
         {
@@ -94,11 +106,13 @@ public sealed partial class ChangeJournalReverter
 
             // Not allow-listed, so this status flip is not itself journalled.
             batch.Status = ChangeJournalStatus.Reverted;
+            clips = await ClipsOfDeletedBoulders.DeleteRowsOfRemovedAsync(db, logger, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             revertBatchId = journal.Current?.BatchId;
         }
 
         await transaction.CommitAsync(cancellationToken);
+        ClipsOfDeletedBoulders.DeleteFiles(clipStorage, clips, logger);
         return new ChangeJournalRevertResult(true, batchId, revertBatchId, conflicts, null);
     }
 

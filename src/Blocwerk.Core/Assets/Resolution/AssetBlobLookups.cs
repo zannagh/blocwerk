@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Assets.Resolution;
@@ -52,10 +53,11 @@ internal static class AssetBlobLookups
 
     /// <summary>
     /// A beta video's poster frame, under the legacy thumbnail route's rules: a share-token viewer never sees one of
-    /// a draft boulder, and an anonymous kiosk sees none (that route needs a signed-in member or a token).
+    /// a draft boulder or of a clip that is not converted, of one not known to be clean see <c>BetaVideoGrants</c>
+    /// (<paramref name="ownDevice"/>: a member who is not on a tablet), and an anonymous kiosk sees none (that route needs a signed-in member or a token).
     /// </summary>
     public static async Task<ResolvedAsset?> VideoThumbnailAsync(
-        BlocwerkDbContext db, Guid wallId, byte[] sha, AssetAccess access, CancellationToken ct)
+        BlocwerkDbContext db, Guid wallId, byte[] sha, AssetAccess access, bool ownDevice, CancellationToken ct)
     {
         if (access is not (AssetAccess.Member or AssetAccess.ShareToken))
         {
@@ -64,7 +66,9 @@ internal static class AssetBlobLookups
 
         var drafts = access == AssetAccess.Member;
         var row = await db.BetaVideos.AsNoTracking()
-            .Where(v => v.Boulder.WallId == wallId && (drafts || !v.Boulder.IsDraft)
+            .Where(v => v.Boulder.WallId == wallId && (drafts
+                    ? v.MetadataRemovedAt != null || (ownDevice && v.MembersKeepUncleaned)
+                    : v.MetadataRemovedAt != null && !v.Boulder.IsDraft && v.EncodingStatus == BetaVideoEncodingStatus.Ready)
                 && v.Thumbnail != null && v.ThumbnailSha256 == sha)
             .Select(v => new { v.Id, Length = v.Thumbnail!.Length })
             .FirstOrDefaultAsync(ct);

@@ -92,7 +92,8 @@ public partial class SessionService
             var session = await ReplayedPastAsync(db, user.Id, gymId, clientRequestId)
                 ?? await SavePastAsync(db, new ClimbingSession
                 {
-                    UserId = user.Id, GymId = gymId, StartedAt = from, EndedAt = from.AddMinutes(minutes), AddedAfterwards = true, ClientRequestId = clientRequestId,
+                    UserId = user.Id, GymId = gymId, StartedAt = from, EndedAt = from.AddMinutes(minutes), AddedAfterwards = true, EndedFrom = _side?.Side,
+                    ClientRequestId = clientRequestId,
                 });
             await SessionDetails.PlaceAsync(db, session);
             await SessionDetails.FillAsync(db, session, now);

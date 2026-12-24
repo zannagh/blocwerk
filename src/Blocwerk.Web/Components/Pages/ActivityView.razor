@@ -1,7 +1,9 @@
 @page "/activity/{ActivityId:guid}"
 @rendermode InteractiveServer
+@using System.Globalization
 @attribute [Authorize]
 @inject IProgressionService ProgressionService
+@inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 
 <PageTitle>Activity - Blocwerk</PageTitle>
 
@@ -19,9 +21,18 @@
     else
     {
         <div class="page-header">
-            <h1><LocalTime Value="@_activity.StartedAt" Format="LocalTimeFormat.WeekdayDate" /></h1>
+            @* The same day as in the list, not one the browser converts: a climb with a mere date has no moment. *@
+            <h1>@_activity.Date.ToString("dddd, dd MMM yyyy")</h1>
             <span class="detail-sub">
-                Started <LocalTime Value="@_activity.StartedAt" Format="LocalTimeFormat.Time" />@(_activity.WallName != null ? $" · {_activity.WallName}" : "")@(_activity.WallName == null && _activity.GymName != null ? $" · TopLogger · {_activity.GymName}" : "")
+                @if (_activity.PickedStart is { } picked)
+                {
+                    <text>Started @picked.ToString("HH:mm", CultureInfo.InvariantCulture)@(Place is null ? "" : " · ")</text>
+                }
+                else if (_activity.HasStartTime)
+                {
+                    <text>Started <LocalTime Value="@_activity.StartedAt" Format="LocalTimeFormat.Time" />@(Place is null ? "" : " · ")</text>
+                }
+                @Place
             </span>
         </div>
 
@@ -42,7 +53,11 @@
             }
         </div>
 
-        <EffortPicker Value="_activity.Effort" Disabled="_savingEffort" OnPick="SaveEffort" />
+        @* Not on a wall's tablet, where others look too: the service keeps it back there. *@
+        @if (!KioskContext.IsKiosk)
+        {
+            <EffortPicker Value="_activity.Effort" Disabled="_savingEffort" OnPick="SaveEffort" />
+        }
         <SessionRatingPicker Value="_activity.SessionRating" Disabled="_savingEffort" OnPick="SaveRating" />
 
         @if (_activity.Boulders.Count > 0)
@@ -74,8 +89,8 @@
                     <div class="summary-row">
                         <span class="summary-name">@h.EdgeSizeMm mm edge</span>
                         <span class="summary-meta">
-                            @h.Sets x @h.Duration.TotalSeconds.ToString("F0")s
-                            @if (h.AdditionalWeightKg > 0) { <text>+@h.AdditionalWeightKg kg</text> }
+                            @TrainingText.Hangs(h.Sets, h.Duration)
+                            @if (h.AdditionalWeightKg > 0) { @($" +{h.AdditionalWeightKg} kg") }
                         </span>
                     </div>
                 }
@@ -89,7 +104,7 @@
                 @foreach (var p in _activity.Pullups)
                 {
                     <div class="summary-row">
-                        <span class="summary-name">@p.Sets x @p.Repetitions reps</span>
+                        <span class="summary-name">@TrainingText.Pullups(p.Sets, p.Repetitions)</span>
                         <span class="summary-meta">
                             @if (p.AdditionalWeightKg > 0) { <text>+@p.AdditionalWeightKg kg</text> }
                         </span>
@@ -124,8 +139,16 @@
         _loading = false;
     }
 
+    private string? Place => _activity switch
+    {
+        { WallName: { } wall } => wall,
+        { GymName: { } gym } => $"TopLogger · {gym}",
+        _ => null,
+    };
+
     private string DurationHint() => _activity?.TimeSource switch
     {
+        ActivityTimeSource.Health when KioskContext.IsKiosk => "set it to override",
         ActivityTimeSource.Health => "taken from a workout in Apple Health — set it to override",
         ActivityTimeSource.LiveSession => "taken from your session's start and end — set it to override",
         _ => "auto-estimated from the span of logged items — set it to override",

@@ -43,8 +43,9 @@ window.bwAssetFill = (function () {
     /**
      * A stopped run resumes on what stopped it: the page coming back ('hidden'), the network coming back ('offline'),
      * or a timer: 'locked' after RETRY_MS, 'unsure'/'mismatch' after backoffMs and not at all past UNSURE_RUNS_LIMIT
-     * (`holder.stopped`), 'flaky' after backoffMs on its own count and never giving up. One timer at a time, held in
-     * `holder.retry`; `holder.unsureRuns` / `holder.flakyRuns` count, a 'done' resets both.
+     * (`holder.gaveUp`, which only an answering worker takes back: worker-watch.js; `stopped` is a lock or a clear),
+     * 'flaky' after backoffMs on its own count and never giving up. One timer at a time, held in `holder.retry`;
+     * `holder.unsureRuns` / `holder.flakyRuns` count, a 'done' resets both.
      */
     function resumeAfter(win, result, again, holder) {
         if (result === 'done') {
@@ -58,7 +59,7 @@ window.bwAssetFill = (function () {
         if (result === 'unsure' || result === 'mismatch') {
             holder.unsureRuns = (holder.unsureRuns || 0) + 1;
             if (holder.unsureRuns >= UNSURE_RUNS_LIMIT) {
-                holder.stopped = true;
+                holder.gaveUp = true;
                 return;
             }
         }

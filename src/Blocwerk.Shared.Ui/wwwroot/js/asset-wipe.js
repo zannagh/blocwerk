@@ -23,6 +23,9 @@
  *      announces only when the device was not anonymous before.
  * KEEP SETS (PR 3.5). A wipe spares the active label plus a `u-` partition locked after its session expired: it survives
  * `anon` wipes for up to 7 days and goes with the lock (dropPartition). The client's own-rows cursor goes with its label.
+ * NOTED FIRST. dropPartition and a sign-out write their labels into the mirror's `cleared` (asset-mirror.js) before they
+ * wait for anything, and take them off once a ledger with storage has deleted them. Without storage (a degraded ledger),
+ * or when the page is closed half way through, they stay, and the next start with storage deletes them.
  */
 window.bwAssetWipe = (function () {
     'use strict';
@@ -32,7 +35,6 @@ window.bwAssetWipe = (function () {
     const LOGOUT_PATH = '/account/logout';
     const LOGOUT_WAIT_MS = 1500;
     const REAL_LABEL = /^(anon|[uk]-[a-z2-7]{20})$/;
-    const MIRROR_KEY = 'blocwerk-asset-identity';
 
     /** The share token in a page URL: `/…/shared/{token}[/…]` or `?token=`. */
     function tokenOf(location) {
@@ -115,6 +117,10 @@ window.bwAssetWipe = (function () {
 
     /** Deletes one partition: its two caches, then its wall, asset and mine rows (a dropped lock, Clear offline data). */
     async function dropPartition(env, partition) {
+        const Mirror = window.bwAssetMirror;
+        if (Mirror) {
+            Mirror.owe(window, [partition]);
+        }
         for (const suffix of ['img', '3d']) {
             try {
                 await env.caches.delete(`${PREFIX}${partition}-${suffix}`);
@@ -132,6 +138,10 @@ window.bwAssetWipe = (function () {
             await env.ledger.deleteMine(partition, mine.wallId);
         }
         window.bwAssetSession && window.bwAssetSession.forgetMeCursor && window.bwAssetSession.forgetMeCursor(window, p => p !== partition);
+        // Asked after the deletes: the storage can fail in the middle of them.
+        if (Mirror && !env.ledger.degraded) {
+            Mirror.settle(window, [partition]);
+        }
     }
 
     /** Deletes `keys` (`{sha}[/{width}]`) from a partition's caches and its ledger. */
@@ -215,23 +225,24 @@ window.bwAssetWipe = (function () {
         }
     }
 
-    // The identity mirror (asset-session.js) says nothing is active and nothing locked, so a degraded next start agrees.
-    function forgetMirror(win) {
-        try {
-            const value = JSON.parse(win.localStorage.getItem(MIRROR_KEY) || '{}') || {};
-            win.localStorage.setItem(MIRROR_KEY, JSON.stringify(Object.assign(value, { activePartition: null, locked: null })));
-        } catch (e) {
-            /* no mirror to correct */
+    // A sign-out is noted before the ledger is even opened: that can take longer than the page stays.
+    function noteSignOut(win) {
+        if (win.bwAssetMirror) {
+            win.bwAssetMirror.signOut(win, null);
         }
     }
 
-    // Logout and the signed-out page: everything goes, a locked partition and its lock included.
-    async function wipeAll(win, ledger) {
+    // Logout (`leaving`) and the signed-out page: everything goes, a locked partition and its lock included.
+    async function wipeAll(win, ledger, leaving) {
+        const Mirror = win.bwAssetMirror;
+        const owed = Mirror ? Mirror.signOut(win, await ledger.getMeta()) : [];
         await ledger.setMeta({ activePartition: null, locked: null });
-        forgetMirror(win);
         await wipe({ caches: win.caches, ledger, origin: win.location.origin }, null);
+        if (Mirror && !ledger.degraded) {
+            Mirror.settle(win, owed);
+        }
         if (win.bwAssetLock && typeof win.bwAssetLock.forget === 'function') {
-            await win.bwAssetLock.forget(ledger);
+            await win.bwAssetLock.forget(ledger, leaving);
         }
     }
 
@@ -242,6 +253,10 @@ window.bwAssetWipe = (function () {
      * nothing to delete.
      */
     function signedOut(win) {
+        noteSignOut(win);
+        if (win.bwAssetMirror) {
+            win.bwAssetMirror.askWorker(win); // the cookie is gone by now, and the ledger may never open
+        }
         return win.bwAssetLedger.open().then(ledger => wipeAll(win, ledger)).catch(() => undefined);
     }
 
@@ -296,8 +311,12 @@ window.bwAssetWipe = (function () {
             }
         };
         win.setTimeout(go, LOGOUT_WAIT_MS);
+        noteSignOut(win);
+        if (win.bwAssetMirror) {
+            win.bwAssetMirror.forgetWorkerLabel(win);
+        }
         announceIdentityChange(win);
-        Promise.resolve().then(getLedger).then(ledger => wipeAll(win, ledger)).catch(() => undefined).then(go);
+        Promise.resolve().then(getLedger).then(ledger => wipeAll(win, ledger, true)).catch(() => undefined).then(go);
     }
 
     return { tokenOf, decide, wipe, dropPartition, deleteKeys, dropWall, userTagOf, announceIdentityChange, installLogout, cacheUrl, signedOut: () => signedOut(window) };

@@ -68,7 +68,7 @@ public sealed class AppleIdentityTokenValidator(
             return null;
         }
 
-        return new AppleIdentity(jwt.Subject);
+        return new AppleIdentity(jwt.Subject, jwt.Audiences.First());
     }
 
     private static string? CheckNonce(JsonWebToken jwt, string nonce)

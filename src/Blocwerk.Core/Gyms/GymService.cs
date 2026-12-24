@@ -44,6 +44,9 @@ public sealed partial class GymService(
     /// <summary>The refusal of anybody but an app admin adding a gym.</summary>
     public const string AppAdminsOnlyMessage = "Only the app's admins can add a gym.";
 
+    /// <summary>The refusal to delete a gym that has sections: what climbers wrote there would go with it.</summary>
+    public const string HasSectionsMessage = "This gym has sections, so it can't be deleted. Hide it instead.";
+
     /// <inheritdoc />
     public async Task<bool> MayAddAsync(CancellationToken ct = default)
     {
@@ -165,7 +168,7 @@ public sealed partial class GymService(
         var mine = userId == Guid.Empty ? [] : await db.Walls.Where(w => w.GymId == gymId).Select(w => w.Id).ToListAsync(ct);
         var open = publicWalls.Enabled && !gym.IsHidden;
         var rows = await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => w.GymId == gymId && !w.IsDemo && (mine.Contains(w.Id) || (open && !w.UnderMaintenance)))
+            .OnlyBoards().Where(w => w.GymId == gymId && !w.IsDemo && (mine.Contains(w.Id) || (open && !w.UnderMaintenance)))
             .OrderBy(w => w.Name).ThenBy(w => w.Id)
             .Select(w => new { w.Id, w.Name })
             .ToListAsync(ct);
@@ -176,11 +179,12 @@ public sealed partial class GymService(
     private static IQueryable<GymView> Views(BlocwerkDbContext db, IQueryable<Gym> gyms, Guid userId) => gyms.AsNoTracking().Select(g => new GymView(
         g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId,
         g.Members.Where(m => m.UserId == userId).Select(m => (GymRole?)m.Role).FirstOrDefault(),
-        g.ExternalGymId != null && db.ExternalAscents.Any(a => a.UserId == userId && a.ExternalGymId == g.ExternalGymId)));
+        g.ExternalGymId != null && db.ExternalAscents.Any(a => a.UserId == userId && a.ExternalGymId == g.ExternalGymId),
+        g.ClimbersAddBoulders));
 
     private static async Task<GymView> ViewOfAsync(BlocwerkDbContext db, Gym g, Guid userId, GymRole? role, CancellationToken ct) =>
         new(g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId, role,
-            g.ExternalGymId is { } linked && await db.ExternalAscents.AnyAsync(a => a.UserId == userId && a.ExternalGymId == linked, ct));
+            g.ExternalGymId is { } linked && await db.ExternalAscents.AnyAsync(a => a.UserId == userId && a.ExternalGymId == linked, ct), g.ClimbersAddBoulders);
 
     /// <summary>The name and address trimmed and allowed, or the refusal; a request for a gym is held to the same.</summary>
     internal static (string Name, string Address) Validate(GymDraft draft)

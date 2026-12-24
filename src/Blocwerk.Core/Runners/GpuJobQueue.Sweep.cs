@@ -72,7 +72,7 @@ public sealed partial class GpuJobQueue
         logger.LogWarning(
             "GPU job {JobId}: the lease of runner {RunnerId} expired (lost {Lost} of {Max})",
             job.Id, job.ClaimedByRunnerId, job.LostLeaseCount + 1, options.MaxLostLeases);
-        await ReleaseAsync(db, job, ReleaseKind.LostLease, "the 3D runner stopped responding (its lease expired)", ct);
+        await ReleaseAsync(db, job, ReleaseKind.LostLease, RunnerFailureWords.NoAnswer, ct);
     }
 
     /// <summary>

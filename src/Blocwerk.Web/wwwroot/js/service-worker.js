@@ -184,9 +184,11 @@ self.addEventListener('message', event => {
         // `partition`: the label the asset cache serves right now (sw-asset-cache.js), null before any lookup.
         // `client`: the offline client's complete version whose shell is in its cache, else null. Read before answering,
         // so a worker that just started never reports null for a version it has.
+        // `filling`: a precache of it is running. Read before the record, so a fill that ends in between is never missed.
         // Every page asks this, so it also tops up what the install missed of the shell (offline.html above all).
+        const filling = !!clientState.filling;
         lifetime(event, Promise.all([presentClient().then(record => reply(event,
-            { proto: PROTO, type: 'sw-info', shell: CACHE, partition: assetPartitions.current, client: record ? record.version : null })), topUpShell()]));
+            { proto: PROTO, type: 'sw-info', shell: CACHE, partition: assetPartitions.current, client: record ? record.version : null, filling })), topUpShell()]));
     } else if (data.type === 'deploy-pending' || data.type === 'deploy-done') {
         // An announced deploy holds the offline client's hand-off until the new instance is seen (the offline client section).
         lifetime(event, data.type === 'deploy-pending' ? holdForDeploy() : endDeployHold());
@@ -245,7 +247,6 @@ function isOwnAsset(url) {
         || url.pathname.startsWith('/js/')
         || url.pathname.startsWith('/_content/')
         || url.pathname.startsWith('/icons/')
-        || url.pathname.startsWith('/fonts/')
         || url.pathname === '/manifest.webmanifest';
 }
 
@@ -257,6 +258,16 @@ function fetchAndCache(request) {
         }
         return response;
     });
+}
+
+// The web fonts, from this worker's own shell cache first; only a file missing there is fetched, and then kept. Every page
+// asks for them, and network-first fetched and stored each one again on every load. So a changed font never reaches a device
+// that has the old one, unless its file gets a new name or CACHE does (a new shell starts empty, and activate deletes the
+// old one). test/js/sw-fonts.test.mjs fails when neither happened.
+function respondWithFont(request) {
+    return caches.match(request, { cacheName: CACHE, ignoreVary: true })
+        .catch(() => undefined)
+        .then(cached => cached || fetchAndCache(request));
 }
 
 self.addEventListener('fetch', event => {
@@ -297,6 +308,11 @@ self.addEventListener('fetch', event => {
         event.respondWith(
             caches.match(request).then(cached => cached || fetchAndCache(request))
         );
+        return;
+    }
+
+    if (url.pathname.startsWith('/fonts/')) {
+        event.respondWith(respondWithFont(request));
         return;
     }
 

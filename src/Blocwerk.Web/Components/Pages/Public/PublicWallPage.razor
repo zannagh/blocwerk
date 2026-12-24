@@ -11,7 +11,7 @@
 <PageTitle>@(view?.Wall.Name ?? "Wall") - Blocwerk</PageTitle>
 
 <div class="public-wall-page">
-    <a href="/public/walls">Public walls</a>
+    <PublicWallGym WallId="WallId" Back="true" />
     @if (view is null)
     {
         <PublicHead Tags="@(new[] { ("robots", "noindex") })" />

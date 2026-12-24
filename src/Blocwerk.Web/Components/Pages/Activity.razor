@@ -44,7 +44,7 @@
                                     }
                                     else
                                     {
-                                        <button class="dropdown-item" @onclick="OpenWallPicker">Start session</button>
+                                        <button class="dropdown-item" @onclick="OpenStart">Start session</button>
                                     }
                                     @if (!KioskContext.IsKiosk)
                                     {
@@ -148,8 +148,8 @@
                                 <div class="summary-row">
                                     <span class="summary-name">@h.EdgeSizeMm mm edge</span>
                                     <span class="summary-meta">
-                                        @h.Sets x @h.Duration.TotalSeconds.ToString("F0")s
-                                        @if (h.AdditionalWeightKg > 0) { <text>+@h.AdditionalWeightKg kg</text> }
+                                        @TrainingText.Hangs(h.Sets, h.Duration)
+                                        @if (h.AdditionalWeightKg > 0) { @($" +{h.AdditionalWeightKg} kg") }
                                         <button class="delete-btn" @onclick="() => DeleteHangboard(h.Id)" title="Delete session" aria-label="Delete session">&times;</button>
                                     </span>
                                 </div>
@@ -162,7 +162,7 @@
                             @foreach (var p in _selectedDay.Pullups)
                             {
                                 <div class="summary-row">
-                                    <span class="summary-name">@p.Sets x @p.Repetitions reps</span>
+                                    <span class="summary-name">@TrainingText.Pullups(p.Sets, p.Repetitions)</span>
                                     <span class="summary-meta">
                                         @if (p.AdditionalWeightKg > 0) { <text>+@p.AdditionalWeightKg kg</text> }
                                         <button class="delete-btn" @onclick="() => DeletePullup(p.Id)" title="Delete session" aria-label="Delete session">&times;</button>
@@ -242,6 +242,11 @@
                         <ProgressionChart Title="Volume" Caption="minutes trained" Stroke="#2e9e6b"
                                           Points="VolumePoints()" YTicks="VolumeYTicks()"
                                           ShowTrendline="true" EmptyText="No activity in this window yet." />
+
+                        @if (!KioskContext.IsKiosk)
+                        {
+                            <EffortStatisticsPane For="_progression" />
+                        }
                     </div>
                 }
 
@@ -324,6 +329,10 @@
                         bar totals only that period's own hangboard/pull-up work and minutes trained, rather
                         than rolling forward.
                     </p>
+                    <p>
+                        <strong>Effort</strong> is the average of your own ratings, and <strong>load</strong> is
+                        effort times minutes, added up. Activities without a rating are left out of both.
+                    </p>
                 </div>
                 <div class="bw-modal-actions">
                     <button class="btn-primary" @onclick="() => _showScoreInfo = false">Got it</button>
@@ -336,19 +345,9 @@
         <Blocwerk.Web.Components.Pages.Sessions.LogByGradeSheet OnClose="() => _showLogByGrade = false" />
     }
 
-    @if (_showWallPicker)
+    @if (_showStart)
     {
-        <Modal Title="Which wall are you on?" OnClose="() => _showWallPicker = false">
-                <WallPicker OnPick="StartSession">
-                    <Empty>
-                        <p class="empty-day">You're not a member of any wall yet. You can still log what you climb by its grade.</p>
-                        <button type="button" class="wall-pick-item" @onclick="OpenLogByGrade">Log by grade</button>
-                    </Empty>
-                </WallPicker>
-                <div class="bw-modal-actions">
-                    <button class="btn-secondary" @onclick="() => _showWallPicker = false">Cancel</button>
-                </div>
-        </Modal>
+        <Blocwerk.Web.Components.Pages.Sessions.StartSessionSheet OnClose="() => _showStart = false" OnByGrade="OpenLogByGrade" />
     }
 </div>
 
@@ -359,7 +358,7 @@
     private List<DayActivity>? _grid;
     private List<int> _years = [];
     private int _selectedYear;
-    private bool _showWallPicker;
+    private bool _showStart;
     private bool _showLogByGrade;
     private bool _showScoreInfo;
     private int _weekCount;
@@ -386,8 +385,7 @@
     protected override async Task OnInitializedAsync()
     {
         _years = await ProgressionService.GetActivityYearsAsync();
-        var currentYear = DateTime.UtcNow.Year;
-        _selectedYear = _years.Contains(currentYear) ? currentYear : _years.Max();
+        _selectedYear = _years.Max(); // The list ends with this year, by the person's own day.
         _grid = await ProgressionService.GetActivityGridForYearAsync(_selectedYear);
         _weekCount = (_grid.Count + 6) / 7;
         _progression = await ProgressionService.GetProgressionAsync();
@@ -398,24 +396,17 @@
 
     private Task GoToActivities() => _carousel?.GoToPageAsync(1) ?? Task.CompletedTask;
 
-    private void OpenWallPicker()
+    private void OpenStart()
     {
         _showTrainingMenu = false;
-        _showWallPicker = true;
+        _showStart = true;
     }
 
     private void OpenLogByGrade()
     {
         _showTrainingMenu = false;
-        _showWallPicker = false;
+        _showStart = false;
         _showLogByGrade = true;
-    }
-
-    private async Task StartSession(Guid wallId)
-    {
-        _showWallPicker = false;
-        await SessionState.StartAsync(wallId);
-        Navigation.NavigateTo($"/walls/{wallId}?view=boulders");
     }
 
     private async Task EndSession()

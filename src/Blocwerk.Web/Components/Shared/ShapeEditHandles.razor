@@ -22,8 +22,8 @@
         {
             var p = Points[i];
             <circle data-shape-handle="@i" cx="@F((Hold.X + p.Dx) * 100)" cy="@F((Hold.Y + p.Dy) * 100)"
-                    r="@F(HandleRadius)" fill="white" stroke="var(--accent)" stroke-width="@F(StrokeWidth)"
-                    style="cursor: grab" />
+                    r="@F(HandleRadius)" fill="white" stroke="var(--accent)" stroke-width="@(BrowserSized ? BrowserSize.Length(StrokeWidth) : F(StrokeWidth))"
+                    style="cursor: grab@(BrowserSized ? $"; r: {BrowserSize.Length(HandleRadius)}" : null)" />
         }
     }
 </g>
@@ -53,6 +53,10 @@
     /// <summary>The handle outline width in viewBox units.</summary>
     [Parameter]
     public double StrokeWidth { get; set; }
+
+    /// <summary>The browser keeps the handles' size on screen (<see cref="BrowserSize"/>); the sizes are those at zoom 1.</summary>
+    [Parameter]
+    public bool BrowserSized { get; set; }
 
     /// <summary>The eraser's or brush's radius in screen (CSS) pixels.</summary>
     [Parameter]

@@ -39,6 +39,7 @@ public sealed class SecretUrlPartsTests
     [InlineData("/join//{0}", "/join//REDACTED")]
     [InlineData("?returnUrl=%2Fwalls%3Ftoken={0}", "?returnUrl=%2Fwalls%3Ftoken=REDACTED")]
     [InlineData("/kiosk/approve/{0}", "/kiosk/approve/REDACTED")]
+    [InlineData("https://api.push.apple.com/3/device/{0}", "https://api.push.apple.com/3/device/REDACTED")]
     [InlineData("?w=640&token={0}", "?w=640&token=REDACTED")]
     [InlineData("token={0}&w=640", "token=REDACTED&w=640")]
     [InlineData("/account/callback?code={0}%2Fy&state={0}", "/account/callback?code=REDACTED&state=REDACTED")]

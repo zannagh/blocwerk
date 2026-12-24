@@ -1,17 +1,20 @@
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Authentication.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Blocwerk.Authentication.Controllers;
 
 /// <summary>
-/// Password-login endpoint. Authenticates an EXISTING user (one created via OAuth) by their chosen
-/// login username + password. It never creates a user and never reveals whether a username exists.
+/// Password-login endpoint. Authenticates an EXISTING user by their login username or confirmed e-mail address
+/// (the form's one <c>username</c> field) + password. It never creates a user and never reveals whether a name exists.
 /// </summary>
 public partial class AccountController
 {
     [HttpPost("/account/password")]
     [AllowAnonymous]
+    [EnableRateLimiting(WebPasswordSignInRateLimit.Policy)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PasswordLogin(
         [FromForm] string? username,
@@ -58,17 +61,17 @@ public partial class AccountController
         Core.Entities.User user, string? returnUrl, bool isPersistent)
     {
         // The "uid"-claim cookie principal, the persistent/session properties ("keep me signed in") and
-        // the returning-visitor marker all live in UserCookieSignIn, so the API-key login and the dev
-        // login produce this exact session too. Provider-usage counting is OAuth-only and stays in
-        // Callback.
+        // the returning-visitor marker all live in UserCookieSignIn, so the dev login produces this exact
+        // session too.
         await UserCookieSignIn.SignInAsync(HttpContext, user, isPersistent);
 
         if (!isPersistent)
         {
             Response.Cookies.Delete(RememberedMethodCookie);
+            Response.Cookies.Delete(UserCookieSignIn.ReturningVisitorCookie);
         }
 
-        var target = string.IsNullOrEmpty(returnUrl) ? "/walls" : returnUrl;
+        var target = await ByWayOfNoticeAsync(user.Id, string.IsNullOrEmpty(returnUrl) ? "/walls" : returnUrl);
         return LocalRedirect(AppleConfirmationDue(user.Id) ? AppleConfirmPage(target) : target);
     }
 

@@ -160,7 +160,7 @@ internal static class UnchangedLooks
     {
         if (!photos.TryGetValue(panelId, out var bitmap))
         {
-            var bytes = await db.WallPanels.AsNoTracking().Where(p => p.Id == panelId).Select(p => p.Photo).FirstOrDefaultAsync(ct);
+            var bytes = await db.WallPanels.AsNoTracking().Where(p => p.Id == panelId && p.PhotoRemovedAt == null).Select(p => p.Photo).FirstOrDefaultAsync(ct);
             using var decoded = bytes is null ? null : SKBitmap.Decode(bytes);
             bitmap = decoded?.Copy(SKColorType.Rgba8888);
             photos[panelId] = bitmap;

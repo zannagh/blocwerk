@@ -18,8 +18,9 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>
 /// The 3D model a scan of a wall without one proposed (<c>docs/scan-processing.md</c>, "A wall's first model from a scan"),
 /// for the companion app's confirmation screen: read it, confirm it with the main surface's angle and the unsure pieces to
-/// keep, or discard it. Through <see cref="IWallScanProcessService"/>, for whoever may process the wall's scans (its owner
-/// and admins, administrators of the installation); a member without the role gets 403, anyone else 404.
+/// keep, or discard it. Through <see cref="IWallScanProcessService"/>. Whoever may process the wall's scans reads it (its
+/// owner and admins, administrators of the installation); only the wall's own admins confirm or discard it, an administrator
+/// of the installation gets 403 with a sentence. A member without the role gets 403, anyone else 404.
 /// </summary>
 [ApiController]
 [Route("api/v1/walls/{wallId:guid}/scans/{scanId:guid}/proposed-model")]
@@ -55,15 +56,15 @@ public sealed class DeviceScanProposalController(
             },
             ct);
 
-    /// <summary>Discards the proposal ("scan again"): the wall keeps no model, the scan fails with its result kept.</summary>
+    /// <summary>Discards the proposal ("scan again"): the wall keeps no model, the scan fails with its result kept. The body is optional.</summary>
     [HttpPost("discard")]
     [DeviceKeyWriteRateLimit]
-    public Task<IActionResult> Discard(Guid wallId, Guid scanId, CancellationToken ct) =>
+    public Task<IActionResult> Discard(Guid wallId, Guid scanId, [FromBody] ScanModelDiscard? discard, CancellationToken ct) =>
         RunAsync(
             wallId,
             async () =>
             {
-                await processing.DiscardProposalAsync(wallId, scanId, ct);
+                await processing.DiscardProposalAsync(wallId, scanId, discard?.ModelId, ct);
                 return NoContent();
             },
             ct);

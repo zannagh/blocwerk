@@ -7,8 +7,9 @@ namespace Blocwerk.Core.Helpers;
 /// <summary>
 /// Groups logged events (attempts, hangboard/pull-up sessions) into <see cref="Activity"/> clusters.
 /// Two consecutive events belong to the same activity when they are within <see cref="Gap"/> of each
-/// other AND fall on the same calendar day; otherwise the later one starts a new activity. The same
-/// rule drives both live logging (<see cref="ResolveActivityIdAsync"/>) and history backfill.
+/// other AND fall on the same calendar day; otherwise the later one starts a new activity. Live logging
+/// (<see cref="ResolveActivityIdAsync"/>) goes by the person's day (<see cref="PersonDay"/>); the backfill of rows from
+/// before there were activities goes by the UTC day.
 /// </summary>
 public static class ActivityGrouping
 {
@@ -17,10 +18,18 @@ public static class ActivityGrouping
 
     /// <summary>
     /// Whether an event at <paramref name="current"/> starts a new activity relative to the previous
-    /// event at <paramref name="previous"/> (both in ascending time order). Pure — used by backfill.
+    /// event at <paramref name="previous"/> (both in ascending time order), by the UTC day. Pure — used by backfill.
     /// </summary>
     public static bool StartsNewActivity(DateTimeOffset previous, DateTimeOffset current) =>
         current - previous > Gap || previous.UtcDateTime.Date != current.UtcDateTime.Date;
+
+    /// <summary>Whether an event at <paramref name="at"/> still belongs to <paramref name="activity"/>, by the person's day.</summary>
+    /// <param name="activity">The activity.</param>
+    /// <param name="at">When the event was.</param>
+    /// <param name="zone">The person's zone.</param>
+    /// <returns>False after more than <see cref="Gap"/>, and on another day.</returns>
+    public static bool Continues(Activity activity, DateTimeOffset at, TimeZoneInfo zone) =>
+        at - activity.LastEventAt <= Gap && PersonDay.Of(activity.LastEventAt, zone) == PersonDay.Of(at, zone);
 
     /// <summary>
     /// Finds the activity a new event at <paramref name="timestamp"/> belongs to — extending it in
@@ -28,14 +37,29 @@ public static class ActivityGrouping
     /// responsible for the surrounding <c>SaveChanges</c>; the new/updated Activity is tracked here.
     /// Robust to out-of-order arrivals (offline replay): matching is by time window, not just "latest".
     /// </summary>
+    /// <param name="db">The context the event is saved with.</param>
+    /// <param name="userId">Whose event it is.</param>
+    /// <param name="timestamp">When it was.</param>
+    /// <param name="wallId">The wall it was on, if any.</param>
+    /// <param name="timeIsWallClock">
+    /// Whether <paramref name="timestamp"/> is a picked clock time stored at offset zero (<see cref="Attempt.TimeIsWallClock"/>).
+    /// The activity then gets the instant the person's clock showed it, to compare with taps.
+    /// </param>
     public static async Task<Guid> ResolveActivityIdAsync(
-        BlocwerkDbContext db, Guid userId, DateTimeOffset timestamp, Guid? wallId)
+        BlocwerkDbContext db, Guid userId, DateTimeOffset timestamp, Guid? wallId, bool timeIsWallClock = false)
     {
+        var zone = await PersonDay.ZoneOfAsync(db, userId);
+        if (timeIsWallClock)
+        {
+            timestamp = PersonDay.At(timestamp.DateTime, zone);
+        }
+
         // Activities never span a calendar day (enforced below), so a candidate is same-day and its
         // [StartedAt, LastEventAt] window must come within Gap of the timestamp. Bounds are computed
         // here so the query has no per-row date arithmetic to translate.
-        var dayStart = new DateTimeOffset(timestamp.UtcDateTime.Date, TimeSpan.Zero);
-        var dayEnd = dayStart.AddDays(1);
+        var day = PersonDay.Of(timestamp, zone);
+        var dayStart = PersonDay.Start(day, zone);
+        var dayEnd = PersonDay.End(day, zone);
         var lo = timestamp - Gap;
         var hi = timestamp + Gap;
 

@@ -43,7 +43,8 @@ test('the client keeps its wall live, and a comment from another device reaches 
 
     await openClient(page, world);
     await expect(syncState(page)).toHaveAttribute('data-bw-sync', 'live', { timeout: 20000 });
-    expect(streams.length).toBeGreaterThan(0);
+    // The page says "live" as it opens the stream; the browser reports the request a moment later.
+    await expect.poll(() => streams.length).toBeGreaterThan(0);
     expect(streams[0]).toContain(`/api/walls/${wallId}/feed/stream`);
     const commentsBefore = (await ledger(page, alice)).walls.find(w => w.wallId === wallId).data.comments.sha;
 

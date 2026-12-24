@@ -30,13 +30,19 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/walls/{wallId}/public", "Whether the wall is public, and whether you may change that.",
             [WallParam],
             null,
-            "{\n  \"available\": true,\n  \"isPublic\": false\n}",
+            "{\n  \"available\": true,\n  \"isPublic\": false,\n  \"switchedOn\": true,\n  \"leaderboardShown\": false\n}",
             "Device key only; members of the wall. available is true for the wall's owner only (not other admins, never the demo wall). "
-            + "404 while the server has public walls switched off."),
+            + "404 while the server has public walls switched off, except for the owner of a wall still marked public (switchedOn false: it can only be made private)."),
+        new("PUT", "/api/v1/walls/{wallId}/public/leaderboard", "Show the public wall's leaderboard to visitors, or hide it from them.",
+            [WallParam],
+            "{\n  \"shown\": true\n}",
+            "{\n  \"available\": true,\n  \"isPublic\": true,\n  \"switchedOn\": true,\n  \"leaderboardShown\": true\n}",
+            "Device key only; the wall's owner only. Off until the owner switches it on, and off again once the wall is private. "
+            + "shown true is a 400 for a wall that is not public, and a 404 while the server has public walls switched off; shown false works in both cases."),
         new("PUT", "/api/v1/walls/{wallId}/public", "Make the wall public (anyone reads it without an account) or private again.",
             [WallParam],
             "{\n  \"isPublic\": true,\n  \"visitorsSeeTheWall\": true,\n  \"photosLookedOver\": true,\n  \"settersAgreed\": true\n}",
-            "{\n  \"available\": true,\n  \"isPublic\": true\n}",
+            "{\n  \"available\": true,\n  \"isPublic\": true,\n  \"switchedOn\": true,\n  \"leaderboardShown\": false\n}",
             "Device key only; the wall's owner only (403 for anybody else, admins included). Going public needs all three checklist "
             + "fields true (400 otherwise); going private needs only isPublic false and takes effect at once. "
             + "404 while the server has public walls switched off."),
@@ -80,7 +86,7 @@ internal static partial class ApiDocsData
             "Device key only; the wall's owner and admins and administrators of the installation. 404 for a wall you are not a "
                 + "member of (unless you administer the installation), 403 { message } for a member without the role, 404 { message } for an unknown scan. "
                 + "Start with POST /api/walls/{wallId}/scans/{scanId}/process."),
-        new("DELETE", "/api/v1/walls/{wallId}", "Delete the wall for good, with its boulders, ascents and photos.",
+        new("DELETE", "/api/v1/walls/{wallId}", "Delete the wall for good, with its boulders, ascents, photos and beta videos.",
             [WallParam],
             "{\n  \"confirmName\": \"The Attic\"\n}",
             null,

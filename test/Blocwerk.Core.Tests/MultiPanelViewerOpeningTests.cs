@@ -48,6 +48,39 @@ public class MultiPanelViewerOpeningTests
     }
 
     [Fact]
+    public async Task HoldsReadAgain_AreDrawn_WithoutWaitingForTheScan()
+    {
+        var viewer = new MultiPanelViewer();
+        var activator = Substitute.For<IComponentActivator>();
+        activator.CreateInstance(Arg.Any<Type>()).Returns(call =>
+            call.Arg<Type>() == typeof(MultiPanelViewer) ? viewer : (IComponent)Activator.CreateInstance(call.Arg<Type>())!);
+        var scans = Substitute.For<IScanViewService>();
+        await using var services = Services(scans, activator: activator);
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        var again = new TaskCompletionSource<IReadOnlyList<PanelHold>>();
+        var opened = false;
+        var root = await BeginAsync<MultiPanelViewer>(
+            renderer, Parameters(_ => opened ? again.Task : Task.FromResult<IReadOnlyList<PanelHold>>([])));
+        await root.QuiescenceTask;
+        opened = true;
+        var scan = new TaskCompletionSource<ScanViewDocument?>();
+        scans.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(scan.Task);
+
+        var reload = renderer.Dispatcher.InvokeAsync(() => viewer.SetParametersAsync(
+            ParameterView.FromDictionary(new Dictionary<string, object?> { ["OverlayVersion"] = 1 })));
+        again.SetResult([Hold()]);
+        for (var i = 0; i < 250 && OverlayContent(await HtmlAsync(renderer, root)).Length == 0; i++)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.NotEmpty(OverlayContent(await HtmlAsync(renderer, root)));
+        Assert.False(reload.IsCompleted);
+        scan.SetResult(null);
+        await reload;
+    }
+
+    [Fact]
     public async Task ThePhoto_WaitsForItsHolds_AndAppearsWithThem()
     {
         var holds = new TaskCompletionSource<IReadOnlyList<PanelHold>>();
@@ -66,6 +99,24 @@ public class MultiPanelViewerOpeningTests
 
         Assert.Contains("wall-photo", shown);
         Assert.NotEmpty(OverlayContent(shown));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhileItWaits_OnlyTheBouldersPageKeepsThePhotosPlace(bool boulderPage)
+    {
+        var holds = new TaskCompletionSource<IReadOnlyList<PanelHold>>();
+        await using var services = Services(Substitute.For<IScanViewService>());
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        var parameters = Parameters(_ => holds.Task).ToDictionary().ToDictionary(p => p.Key, p => p.Value);
+        parameters[nameof(MultiPanelViewer.LensOverlay)] = boulderPage;
+
+        var root = await BeginAsync<MultiPanelViewer>(renderer, ParameterView.FromDictionary(parameters));
+
+        Assert.Equal(boulderPage, (await HtmlAsync(renderer, root)).Contains("photo-viewport photo-section"));
+        holds.SetResult([Hold()]);
+        await root.QuiescenceTask;
     }
 
     [Fact]

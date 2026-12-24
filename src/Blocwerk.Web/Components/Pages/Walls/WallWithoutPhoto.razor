@@ -1,0 +1,19 @@
+@* In place of the photo while a wall has none: the wall's name, which nothing else on the page says then, and what is
+   missing. It also gives the edit pencil a place of its own; without it the pencil lay on the numbers below. *@
+@if (Name is not null)
+{
+    <h1 class="wall-without-photo-name">@Name</h1>
+}
+<div class="upload-prompt wall-without-photo">
+    <p>This wall has no photo yet.@(CanAdd ? " Tap the pencil to add one." : null)</p>
+</div>
+
+@code {
+    /// <summary>The wall's name; null where the page shows it already, as for a visitor.</summary>
+    [Parameter]
+    public string? Name { get; set; }
+
+    /// <summary>Whether the reader can add the photo behind the pencil.</summary>
+    [Parameter]
+    public bool CanAdd { get; set; }
+}

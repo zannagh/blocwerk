@@ -31,11 +31,11 @@
         <p class="error-msg">This boulder no longer exists.</p>
         <a href="/walls/@WallId" class="back-link back-link-keep">&larr; Back to wall</a>
     }
-    else if (_boulder == null || _wall == null)
+    else if (_boulder == null || _wall == null || !(FormFilled || _notAllowed))
     {
         <p class="loading">Loading...</p>
     }
-    else if (!_isCreator && !_isAdmin && !_isSetter)
+    else if (_notAllowed)
     {
         <p class="error-msg">Only the creator, a setter, or a wall admin can edit this boulder.</p>
     }
@@ -86,7 +86,8 @@
             }
         }
 
-        <div class="form-section">
+        @* data-bw-carry: what is entered before the page is live is kept (early-fields.js). *@
+        <div class="form-section" data-bw-carry="name-and-grade" data-bw-carry-ready="@_formReady">
             <div class="form-group">
                 <label>Name</label>
                 <input @bind="_name" class="form-input" placeholder="e.g. Crimpy Traverse" />
@@ -94,8 +95,8 @@
 
             <div class="form-group">
                 <label>Grade</label>
-                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" InBetween="_wall.AllowInBetweenGrades" />
-                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" InBetween="_wall.AllowInBetweenGrades" />
+                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" UseFontChanged="@(font => _gradeInFont = font)" InBetween="_wall.AllowInBetweenGrades" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" UseFont="_gradeInFont" InBetween="_wall.AllowInBetweenGrades" />
             </div>
         </div>
 
@@ -149,22 +150,26 @@
                     AllHolds="_pickerHolds"
                     WallAngle="_wall.Angle"
                     HandsFollowFeet="_handsFollowFeet"
-                    FootColorOnly="_footColorOnly"
+                    FootColorOnly="@_footColorOnly"
                     HoldTwins="_holdTwins"
                     GuessedHoldIds="GuessedHoldIds"
                     SelectedHolds="_selectedHolds"
                     SelectedHoldsChanged="OnSelectionChanged" />
 
-        <BoulderNewRules @bind-AllKickboardOn="_allKickboardOn"
-                         @bind-FootColorOnly="_footColorOnly"
-                         @bind-NoMatch="_noMatch"
-                         @bind-CustomRule="_customRule"
-                         WallHolds="_displayHolds" />
+        <div data-bw-carry="rules" data-bw-carry-ready="@_formReady">
+            <BoulderNewRules @bind-AllKickboardOn="_allKickboardOn"
+                             @bind-FootColorOnly="_footColorOnly"
+                             @bind-NoMatch="_noMatch"
+                             @bind-CustomRule="_customRule"
+                             WallHolds="_displayHolds" />
+        </div>
 
         <details class="settings-panel settings-card" open>
             <summary class="settings-card-summary"><h2>Styles</h2></summary>
             <div class="settings-card-body">
-                <BoulderStyleChips @bind-Value="_styles" Styles="_styleCatalog" />
+                <UntilLive>
+                    <BoulderStyleChips @bind-Value="_styles" Styles="_styleCatalog" />
+                </UntilLive>
             </div>
         </details>
 
@@ -172,7 +177,9 @@
             <summary class="settings-card-summary"><h2>Hold types</h2></summary>
             <div class="settings-card-body">
                 @* None set, the boulder's holds decide (shown on the boulder page as "from holds"). *@
-                <HoldTypeChips @bind-Value="_holdTypes" Types="_holdTypeCatalog" />
+                <UntilLive>
+                    <HoldTypeChips @bind-Value="_holdTypes" Types="_holdTypeCatalog" />
+                </UntilLive>
             </div>
         </details>
 
@@ -182,7 +189,7 @@
                 <summary class="settings-card-summary"><h2>Setter(s)</h2></summary>
                 <div class="settings-card-body">
                     <p class="hint">Who set this boulder? Ticking these replaces the current setter list.</p>
-                    <div class="setter-select">
+                    <div class="setter-select" data-bw-carry="setters" data-bw-carry-ready="@_formReady">
                         @foreach (var member in _members)
                         {
                             var uid = member.UserId;
@@ -210,7 +217,7 @@
                 data-bw-boulder-action="revise" data-bw-boulder-form="#bw-boulder-form"
                 data-bw-boulder-nav="@DetailUrl" data-bw-mode="offline-only"
                 data-bw-boulder-blocked="@OfflineSaveBlock()"
-                disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting)">
+                disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting || !_formReady)">
             @SaveLabel()
         </button>
     }
@@ -265,10 +272,16 @@
     // The current user's preferred grade scale, seeded into the GradePicker so the grade input opens
     // on Fontainebleau or V-Scale to match their profile setting.
     private bool _preferFont = true;
+
+    // The scale the grade picker was switched to; null while it shows the grade in its own.
+    private bool? _gradeInFont;
     private bool _isCreator;
     private bool _isAdmin;
     private bool _isSetter;
     private bool _notFound;
+
+    // Neither the creator, nor a setter, nor an admin: known only once all three are read.
+    private bool _notAllowed;
     private bool _isDraft;
     private int? _referenceGeneration;
 
@@ -296,6 +309,8 @@
         if (!_restoreChecked && _pristineSnapshot is not null)
         {
             await RestoreKeptAsync();
+            _formReady = true;
+            StateHasChanged();
         }
     }
 
@@ -387,7 +402,7 @@
         DisarmDeployFlush();
         _wall = null;
         _boulder = null;
-        _notFound = false;
+        _notFound = _notAllowed = false;
         _isCreator = _isAdmin = _isSetter = false;
         _displayHolds = [];
         _pickerHolds = [];
@@ -400,6 +415,7 @@
         _referenceGeneration = null;
         _referencePhotoSha = null;
         _showOriginal = false;
+        _gradeInFont = null;
         _isSubmitting = false;
         _error = null;
     }
@@ -442,7 +458,8 @@
         _isAdmin = (await Standings.OfAsync(_wall, user.Id)).IsAdmin;
         // A setter (or co-setter) of this boulder may revise it too — same rule the server enforces.
         _isSetter = _boulder.Setters.Any(s => s.UserId == user.Id);
-        if (!_isCreator && !_isAdmin && !_isSetter)
+        _notAllowed = !_isCreator && !_isAdmin && !_isSetter;
+        if (_notAllowed)
         {
             return;
         }

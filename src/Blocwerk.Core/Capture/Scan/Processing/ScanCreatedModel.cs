@@ -89,8 +89,8 @@ public sealed record ScanCreatedModel(string Json, WallGeometryDocument Document
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var piece in (unsure as JsonArray ?? []).OfType<JsonObject>())
         {
-            var id = Text(piece["facet"]?["id"]);
-            Require(piece["facet"] is JsonObject && WallGeometryValidator.IsValidFacetId(id), "An unsure piece has no facet with a usable id.");
+            var id = piece["facet"] is JsonObject facet ? Text(facet["id"]) : null; // a text or a number has no keys to ask for
+            Require(id is not null && WallGeometryValidator.IsValidFacetId(id), "An unsure piece has no facet with a usable id.");
             Require(!kept.Contains(id!) && ids.Add(id!), $"The unsure piece \"{id}\" has the id of another facet.");
             Require(piece["reason"] is null || Text(piece["reason"]) is not null, $"The unsure piece \"{id}\" has a reason that is not a text.");
         }

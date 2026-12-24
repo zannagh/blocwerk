@@ -3,6 +3,7 @@
 
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using Blocwerk.Authentication.Endpoints;
 
 namespace Blocwerk.Web.Endpoints;
 
@@ -21,7 +22,7 @@ public sealed class WallScanBeginGate : IEndpointFilter, IDisposable
 
     /// <summary>The user, once authenticated, else (never on these routes) the address.</summary>
     public static string CallerKey(HttpContext http) =>
-        http.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } user ? $"user:{user}" : $"address:{http.Connection.RemoteIpAddress}";
+        http.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } user ? $"user:{user}" : $"address:{FeedAddress.PartitionOf(http.Connection.RemoteIpAddress)}";
 
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {

@@ -28,7 +28,7 @@ public static class DeviceLinkRateLimit
         services.AddRateLimitPolicy(
             Policy,
             http => RateLimitPartition.GetFixedWindowLimiter(
-                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                FeedAddress.PartitionOf(http.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = PermitsPerWindow,

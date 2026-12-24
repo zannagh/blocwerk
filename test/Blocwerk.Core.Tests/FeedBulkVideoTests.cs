@@ -146,7 +146,13 @@ public sealed class FeedBulkVideoTests
         new(new FeedDbContextFactory(h, signal), h.CurrentUser, h.ActivityLog, h.BetaStorage, NullLogger<BetaVideoService>.Instance);
 
     private static BetaVideoNormalizer Normalizer(WallTestHarness h, RecordingFeedSignal signal, FeedProbeTranscoder transcoder) =>
-        new(new FeedRootDbContextFactory(h, signal), h.BetaStorage, transcoder, new BlocwerkSettings(), NullLogger<BetaVideoNormalizer>.Instance);
+        new(
+            new FeedRootDbContextFactory(h, signal),
+            h.BetaStorage,
+            transcoder,
+            new BetaVideoCleaner(new FeedRootDbContextFactory(h, signal), h.BetaStorage, transcoder, NullLogger<BetaVideoCleaner>.Instance),
+            new BlocwerkSettings(),
+            NullLogger<BetaVideoNormalizer>.Instance);
 
     private static async Task<(Guid Boulder, Guid Video)> SeedClipAsync(WallTestHarness h)
     {

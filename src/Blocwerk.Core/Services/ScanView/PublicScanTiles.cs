@@ -5,7 +5,7 @@ using Blocwerk.Core.Entities;
 
 namespace Blocwerk.Core.Services.ScanView;
 
-/// <summary>Whether the whole tile fits inside the photo shown to a public visitor.</summary>
+/// <summary>Whether the whole tile fits inside the photo shown to a public visitor or on the wall's tablet.</summary>
 internal static class PublicScanTiles
 {
     public static bool Fits(WallScanFile tile, WallScanZoom zoom, double[]? crop)

@@ -15,12 +15,20 @@ public interface IPasswordLoginService
     /// <paramref name="userId"/>. Validates the username (3–64 chars, letters/digits/._-) and its
     /// case-insensitive uniqueness across all other users, and the password (min 8 chars), then
     /// stores a salted hash. When the user ALREADY has a password, <paramref name="currentPassword"/>
-    /// must match it (step-up re-auth); a first-time set (no existing password) ignores it. Throws
+    /// must match it (step-up re-auth). A first password on an account with a confirmed address needs
+    /// <paramref name="addressProven"/>: the caller has checked a code sent there. The code of an
+    /// authenticator is not asked for here but by the one caller for somebody signed in, OwnPasswordService. Throws
     /// <see cref="InvalidOperationException"/> on any validation failure (invalid username, taken
     /// username, short password, wrong current password, or unknown user) and changes nothing.
     /// Ends every browser session of the user and returns the moment they ended.
     /// </summary>
-    Task<DateTimeOffset> SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword);
+    Task<DateTimeOffset> SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword, bool addressProven = false);
+
+    /// <summary>Whether <paramref name="password"/> is the user's. False for an account without one.</summary>
+    Task<bool> IsPasswordAsync(Guid userId, string? password);
+
+    /// <summary>The same for a user the caller has just read, under a lock for example.</summary>
+    bool IsPassword(User user, string? password);
 
     /// <summary>
     /// Finds the single user whose <see cref="User.LoginUsername"/> matches

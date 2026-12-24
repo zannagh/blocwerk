@@ -97,7 +97,7 @@ public static class WallGeometryTextureEndpoints
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var texture = await WallCaptureService.FindTextureAsync(db, wallId, modelId, facetId, ct);
-        if (texture is null)
+        if (texture is null || !await GeometryModelAccess.AllowsAsync(db, wallId, modelId, token, currentUserService, ct))
         {
             return Results.NotFound();
         }

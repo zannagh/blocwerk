@@ -35,7 +35,7 @@ public static class AppleSignInRateLimit
         services.AddRateLimitPolicy(
             policy,
             http => RateLimitPartition.GetFixedWindowLimiter(
-                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                FeedAddress.PartitionOf(http.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = permits,

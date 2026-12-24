@@ -26,20 +26,9 @@ public interface ITopLoggerImportService
     Task<TopLoggerSyncResult> SyncAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes the user's TopLogger connection, optionally deleting every ascent imported from it.
-    /// </summary>
-    Task DisconnectAsync(Guid userId, bool deleteImportedAscents, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Reads the current connection state for rendering the profile section.
     /// </summary>
     Task<TopLoggerStatus> GetStatusAsync(Guid userId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Whether a connection (with its tokens) is stored for the user, also where the import is off for them: they can
-    /// still disconnect.
-    /// </summary>
-    Task<bool> HasConnectionAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the distinct raw grade tokens among the user's TopLogger ascents that still need a manual

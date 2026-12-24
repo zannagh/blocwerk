@@ -41,7 +41,12 @@ public sealed class BoulderProjectService(
             var user = await SignedInUserAsync();
             await using var db = await dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
-            await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, user.Id);
+
+            // In a gym's section one's own mark can always go, as a favourite can.
+            if (project || !await Access.GymClimberAccess.MayTakeBackAsync(db, boulderId))
+            {
+                await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, user.Id);
+            }
 
             var existing = await db.BoulderProjects
                 .FirstOrDefaultAsync(p => p.BoulderId == boulderId && p.UserId == user.Id);

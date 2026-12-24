@@ -20,6 +20,8 @@ function precachePage({ version = VERSION, saveData = false, active = ALICE, wal
     const caches = { open: async name => ({ put: async (key, response) => state.set(`${name} ${key}`, await response.text()) }) };
     const win = {
         __bwAssetCacheManual: true,
+        listeners: {},
+        addEventListener: (type, fn) => { win.listeners[type] = fn; },
         setTimeout: (fn, ms) => timers.push({ fn, ms }),
         document: { querySelector: () => (version === null ? null : { getAttribute: () => version }) },
         navigator: { connection: { saveData }, userAgent: ua || '', maxTouchPoints: 0 },
@@ -94,6 +96,32 @@ test('an old worker (no client field) or none is left alone; a complete one is n
     assert.deepEqual(done.asked, ['sw-info']);
 });
 
+test('the precache waits as long as the guard for a worker that has to start first', async () => {
+    const page = precachePage();
+    const ask = page.win.bwAssetStore.askWorker;
+    page.win.bwAssetStore.PATIENT_MS = 4000;
+    page.win.bwAssetStore.askWorker = (w, type = 'sw-info', reply = type, ms = 0, ...rest) => (type === 'sw-info' && !(ms >= 4000) ? Promise.resolve(null) : ask(w, type, reply, ms, ...rest));
+    assert.equal(await page.run(), 'complete');
+    assert.match(js('sw-guard.js'), /PING_MS = 4000;/);
+    assert.match(js('asset-store.js'), /PATIENT_MS = 4000;/);
+});
+
+test('a silent worker is reported, and the precache runs once more when it answers', async () => {
+    const said = [];
+    let info = null;
+    const page = precachePage();
+    page.win.bwWorkerWatch = { suspect: (reason, silent) => said.push([reason, silent]) };
+    const ask = page.win.bwAssetStore.askWorker;
+    page.win.bwAssetStore.askWorker = (w, type = 'sw-info', ...rest) => (type === 'sw-info' ? Promise.resolve(info) : ask(w, type, ...rest));
+    assert.equal(await page.run(), 'unsupported');
+    assert.deepEqual(said, [['precache', true]]);
+    info = { proto: 1, type: 'sw-info', client: null };
+    page.win.listeners['bw:worker-answers']();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(await page.win.bwClientPrecache.done, 'complete');
+    assert.equal(said.length, 1);
+});
+
 test('a failed attempt is not retried for 10 minutes, then is', async () => {
     const storage = new Map();
     assert.equal(await precachePage({ storage, answer: { complete: false, version: null } }).run(), 'failed');
@@ -104,6 +132,34 @@ test('a failed attempt is not retried for 10 minutes, then is', async () => {
     assert.equal(await precachePage({ storage }).run(), 'complete');
     assert.equal(await precachePage({ storage, worker: { client: null } }).run(), 'complete',
         'a marker never stops a worker that lost its copy from being asked again');
+});
+
+test('an attempt whose page was left is asked for again at once, whether its fill still runs or ended with its worker', async () => {
+    for (const filling of [true, false]) {
+        const storage = new Map([['bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: false })]]);
+        const page = precachePage({ storage, worker: { client: null, filling } });
+        assert.equal(await page.run(), 'complete', `filling: ${filling}`);
+        assert.deepEqual(page.asked, ['sw-info', 'client-precache']);
+        assert.equal(JSON.parse(storage.get('bw-client-precache')).complete, true);
+    }
+});
+
+test('a fill that still runs is joined even after an earlier failure', async () => {
+    const storage = new Map([['bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: false, failed: true })]]);
+    assert.equal(await precachePage({ storage, worker: { client: null, filling: true } }).run(), 'complete');
+    storage.set('bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: false, failed: true }));
+    assert.equal(await precachePage({ storage, worker: { client: null, filling: false } }).run(), 'waiting');
+});
+
+test('a complete copy whose 3D code failed to come is asked for at once when the worker lost it', async () => {
+    const storage = new Map([['bw-client-precache', JSON.stringify({ version: VERSION, at: Date.now(), complete: true, failed: true })]]);
+    assert.equal(await precachePage({ storage, worker: { client: null } }).run(), 'complete');
+});
+
+test('a worker that ends without an answer is no failure: the next page asks again', async () => {
+    const storage = new Map();
+    assert.equal(await precachePage({ storage, answer: null }).run(), 'failed');
+    assert.equal(await precachePage({ storage }).run(), 'complete');
 });
 
 const DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
@@ -183,7 +239,7 @@ test('a desktop top-up whose 3D code failed is asked again only after 10 minutes
 });
 
 // sw-guard.js: `answers` is how the controller answers each sw-info in turn (true answers, false stays silent).
-function guardPage({ controller = true, answers = [true], alive = true, editing = false, lastReload = null, active = null } = {}) {
+function guardPage({ controller = true, answers = [true], alive = true, editing = false, lastReload = null, active = null, signedInTablet = false } = {}) {
     const timers = [];
     const session = new Map(lastReload === null ? [] : [['bw-sw-guard-reload', String(lastReload)]]);
     const page = { reloads: 0, events: [], attr: null, pings: 0 };
@@ -210,7 +266,7 @@ function guardPage({ controller = true, answers = [true], alive = true, editing 
         fetch: async url => { page.fetched = url; if (!alive) { throw new TypeError('down'); } return { ok: true }; },
         sessionStorage: { getItem: k => session.get(k) ?? null, setItem: (k, v) => session.set(k, v) },
         location: { reload: () => { page.reloads++; } },
-        document: { visibilityState: 'visible', activeElement: active, addEventListener: () => undefined, documentElement: { setAttribute: (k, v) => { page.attr = v; } } },
+        document: { visibilityState: 'visible', activeElement: active, getElementById: id => (signedInTablet && id === 'bw-kiosk-release' ? {} : null), addEventListener: () => undefined, documentElement: { setAttribute: (k, v) => { page.attr = v; } } },
         dispatchEvent: e => page.events.push(e.type),
         CustomEvent: class { constructor(type) { this.type = type; } },
         bwEditGuard: { isEditing: () => editing },
@@ -237,7 +293,7 @@ test('a controller that answers nothing twice reloads the page once the server i
 
 test('a lost worker falls back instead of reloading: server down, an editor open, or a reload within 5 minutes', async () => {
     const cases = {
-        'server down': { alive: false }, editing: { editing: true }, 'reloaded just now': { lastReload: Date.now() - 1000 },
+        'server down': { alive: false }, editing: { editing: true }, 'somebody signed in on the tablet': { signedInTablet: true }, 'reloaded just now': { lastReload: Date.now() - 1000 },
         'text typed in an input': { active: { tagName: 'INPUT', value: 'a comment' } },
         'text typed in a textarea': { active: { tagName: 'TEXTAREA', value: 'beta notes' } },
         'text in a contenteditable': { active: { tagName: 'DIV', isContentEditable: true, textContent: ' draft ' } },
@@ -283,4 +339,18 @@ test('a kiosk page stamps its last online fill for the worker; no other label, a
         assert.equal(await page.win.bwClientPrecache.stamped, null, JSON.stringify(options));
         assert.equal(page.state.size, 0, JSON.stringify(options));
     }
+});
+
+test('storage that failed at first and works now (asset-retry.js) gets the precache after all', async () => {
+    const ledger = { degraded: true };
+    const page = precachePage();
+    const { active, env } = page.win.bwAssetCache.state();
+    page.win.bwAssetCache.state = () => ({ active, env: { ledger: Object.assign(env.ledger, ledger) } });
+    assert.equal(await page.run(), 'skipped');
+
+    ledger.degraded = false;
+    page.win.listeners['bw:asset-cache-restarted']();
+    await new Promise(resolve => setImmediate(resolve)); // no run() in between: that would start it itself
+    assert.deepEqual(page.asked, ['sw-info', 'client-precache']);
+    assert.equal(await page.run(), 'complete');
 });

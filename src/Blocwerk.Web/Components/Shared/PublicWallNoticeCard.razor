@@ -35,20 +35,20 @@
         if (notice.Shares)
         {
             return "Visitors see your name, your comments (also old ones, and those you wrote before the wall was public), your videos, "
-                + "boulders you set and climbs you logged, because you share your info. "
-                + "The owner can also show them the wall's leaderboard, with your name, hardest send and score.";
+                + "boulders you set and climbs you logged, because your answer for public walls is \"My name\". "
+                + "On a home wall, the owner can also show them the leaderboard, with your name, hardest send and score.";
         }
 
         if (notice.LeftOut)
         {
-            return "You shared your info before and stopped, so visitors see none of your comments, nothing you did, no scores of yours and \"a setter\" on your boulders.";
+            return "Your answer for public walls is \"Nothing\", so visitors see none of your comments, nothing you did, no scores of yours and \"a setter\" on your boulders.";
         }
 
         var comments = notice.CommentsSince is { } since
             ? $"the comments you wrote there since {since.UtcDateTime.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}"
             : "the comments you write there from now on";
         return $"Visitors can read {comments}, and see boulders you set and climbs you logged. They see a made-up name instead of yours. "
-            + "The owner can also show them the wall's leaderboard, with your hardest send and score under a made-up name.";
+            + "On a home wall, the owner can also show them the leaderboard, with your hardest send and score under a made-up name.";
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

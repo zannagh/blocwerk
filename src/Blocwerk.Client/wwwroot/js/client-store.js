@@ -6,7 +6,8 @@
  * THE PARTITION is the ledger's `activePartition`, never the shell's `offline` meta (which decides nothing). Only the
  * active label's rows and caches are read, and each read re-checks it.
  *   locked       any lock (bwAssetLock.current(): the ledger, or the mirror on a degraded ledger): nothing is read,
- *                whatever the active label. The page shows only "Sign in to keep your offline data" and Clear.
+ *                whatever the active label. The page shows only "Sign in to keep your offline data" and Clear. Also a
+ *                person's copy that the worker's last label does not confirm (asset-mirror.js): nothing is written.
  *   updating     the ledger's v2 upgrade waits for another tab (upgradePending): "Updating offline data…".
  *   unavailable  storage refused (a degraded ledger) or the shared modules missing.
  *   kiosk        a kiosk tablet with nothing it may show (PR 3.15): a `k-` label without its bound wall's row and
@@ -19,7 +20,7 @@
  * `anon` is a share link's class: only the wall whose stored token hash the /v/ path's token matches is read
  * (client-store-rows.js); a tokenless /v/ wipes `anon`.
  * THE START (once per page): a lock past 7 days goes with its partition, rule 6 above, and on a durable ledger a
- * degraded Clear's leftovers (the mirror's `cleared` label, and a lock the mirror dropped) and the every-start sweep of
+ * degraded page's leftovers (the mirror's `cleared` labels, with a lock on one of them) and the every-start sweep of
  * every other partition (the locked one kept).
  * WEB-ONLY GLOBALS (bwAssetStore, bwAssetCache, bwAssetReport, bwDeployDrafts) are not loaded here. asset-lock.js
  * posts to the worker itself without bwAssetStore; asset-clear.js's clear() is a silent no-op without bwAssetCache, so
@@ -31,17 +32,18 @@ window.bwClientStore = (function (win) {
 
     const REAL_LABEL = /^(anon|[uk]-[a-z2-7]{20})$/;
     const USER_LABEL = /^u-[a-z2-7]{20}$/;
-    const MIRROR_KEY = 'blocwerk-asset-identity';
 
     const Ledger = () => win.bwAssetLedger;
     const Wipe = () => win.bwAssetWipe;
     const Lock = () => win.bwAssetLock;
     const Session = () => win.bwAssetSession;
     const Clear = () => win.bwAssetClear;
+    const Mirror = () => win.bwAssetMirror;
     const Rows = () => win.bwClientStoreRows;
-    const modules = () => !!(Ledger() && Wipe() && Lock() && Session() && Clear() && Rows());
+    const modules = () => !!(Ledger() && Wipe() && Lock() && Session() && Clear() && Mirror() && Rows());
     const envOf = ledger => ({ caches: win.caches, ledger, origin: win.location.origin });
     let started = null;
+    let owed = []; // the labels a clear could not remove: the lock that named one may be gone already
 
     // The active label as the last start recorded it: the ledger's meta, or the mirror on a degraded ledger.
     async function activeOf(ledger) {
@@ -52,17 +54,21 @@ window.bwClientStore = (function (win) {
         return saved ? saved.activePartition ?? null : null;
     }
 
-    // What a degraded Clear could not reach (asset-session.js): its `cleared` label, and a lock the mirror dropped.
+    // What pages without storage could not write here (asset-mirror.js): the labels they had to delete. A lock goes with
+    // its label; any other lock stands, whatever the mirror says about it.
     async function leftovers(env, ledger) {
-        const saved = Session().mirror(win);
-        const cleared = Session().clearedOf(saved);
-        if (cleared) {
-            await Wipe().dropPartition(env, cleared);
-            Session().mirror(win, { cleared: null });
-        }
+        const saved = Mirror().read(win);
+        const cleared = Mirror().clearedOf(saved);
         const stored = Lock().valid((await ledger.getMeta()).locked);
-        if (stored && saved && 'locked' in saved && saved.locked === null) {
-            await Wipe().dropPartition(env, stored.label);
+        const dropped = !!stored && Mirror().dropped(saved, stored.label);
+        for (const label of new Set(cleared.concat(dropped ? [stored.label] : []))) {
+            await Wipe().dropPartition(env, label);
+        }
+        if (ledger.degraded) {
+            return; // it failed just now: the mirror keeps all of it for the next start
+        }
+        Mirror().settle(win, cleared);
+        if (dropped) {
             await Lock().forget(ledger);
         }
     }
@@ -72,11 +78,15 @@ window.bwClientStore = (function (win) {
         const env = envOf(ledger);
         if (!ledger.degraded) {
             await leftovers(env, ledger);
+            await Session().checkOwner(win, env);
         }
         const plan = Lock().plan(await activeOf(ledger), await Lock().current(), { label: 'offline', reason: null, userChanged: false }, Date.now());
         if (plan.drop) {
             await Wipe().dropPartition(env, plan.drop);
             await Lock().forget(ledger);
+        }
+        if (plan.lock) {
+            await Lock().sync(plan.lock, false);
         }
         const active = await activeOf(ledger);
         if (active === 'anon' && !Rows().shareOf()) {
@@ -104,6 +114,7 @@ window.bwClientStore = (function (win) {
             }
             await start();
             const ledger = await Ledger().open();
+            await Session().checkOwner(win, envOf(ledger));
             if (await Lock().current()) {
                 return nothing('locked');
             }
@@ -114,10 +125,13 @@ window.bwClientStore = (function (win) {
                 return nothing('unavailable');
             }
             const active = await activeOf(ledger);
-            if (!REAL_LABEL.test(String(active))) {
+            if (!REAL_LABEL.test(String(active)) || owesDelete(active)) {
                 return nothing(kioskDevice() ? 'kiosk' : 'empty');
             }
             const { share, walls, mine } = await Rows().rows(ledger, active);
+            if (walls.length > 0 && !(await Mirror().confirmed(win, active))) {
+                return nothing('locked');
+            }
             const none = String(active).startsWith('k-') ? 'kiosk' : 'empty';
             return { state: walls.length > 0 ? 'ready' : none, partition: active, shareWall: share ? share.wallId : null, walls, mine };
         } catch (e) {
@@ -125,16 +139,20 @@ window.bwClientStore = (function (win) {
         }
     }
 
+    // Another tab without storage had to delete `label` and could not: it counts as gone at once, the next start deletes it.
+    const owesDelete = label => Mirror().clearedOf(Mirror().read(win)).includes(label);
+
     // A tablet by its last Server page (asset-session.js keeps `kiosk` in the identity mirror).
     function kioskDevice() {
         const saved = Session().mirror(win);
         return !!(saved && saved.kiosk === true);
     }
 
-    // Still the label to read: active, not locked, and the ledger durable.
+    /** Still the label to read: active, not locked, confirmed by the worker's label, and the ledger durable. */
     async function readable(ledger, partition) {
         return REAL_LABEL.test(String(partition)) && !ledger.degraded && !Ledger().upgradePending()
-            && (await activeOf(ledger)) === partition && !(await Lock().current());
+            && (await activeOf(ledger)) === partition && !(await Lock().current()) && !owesDelete(partition)
+            && Mirror().confirmed(win, partition);
     }
 
     /**
@@ -159,34 +177,71 @@ window.bwClientStore = (function (win) {
         }
     }
 
+    // Whether anything of `labels` or a lock is still on the device: asked of the device itself, because the shared
+    // modules swallow a refused delete (the start rules and the sign-out must go on). An empty cache holds nothing: the
+    // worker makes one again as soon as a page asks it for a picture.
+    async function remains(env, ledger, labels) {
+        for (const label of labels) {
+            for (const name of [`bw-a1-${label}-img`, `bw-a1-${label}-3d`]) {
+                if (await env.caches.has(name) && (await (await env.caches.open(name)).keys()).length > 0) {
+                    return true;
+                }
+            }
+            for (const rows of [await ledger.wallsOf(label), await ledger.assetsOf(label), await ledger.mineOf(label)]) {
+                if (rows.length > 0) {
+                    return true;
+                }
+            }
+        }
+        return !!(await Lock().current());
+    }
+
     /**
      * "Clear offline data" inside the client: the active partition's caches and rows (walls, assets, mine), and a locked
      * partition with its lock. The active label stays (a Server page refills it), so the client shows nothing until then.
-     * On a degraded ledger (refused storage, a pending upgrade) the caches go by the mirror's label, but the durable rows
-     * are out of reach: the mirror's `cleared` names the label, and the next durable start (a Server page's or this
-     * file's) drops its rows before anything reads them. The Server tabs of the partition hear `clearing` / `cleared`
-     * (asset-clear.js), so they stop and refill.
+     * Answers what the device holds afterwards, not that the steps ran: 'cleared', 'failed' (something is left; the next
+     * call tries the same labels again) or 'reopen' (a degraded ledger). On a degraded ledger (refused storage, a pending
+     * upgrade, a delete that failed) the caches go by the mirror's label, but the durable rows are out of reach: the
+     * mirror's `cleared` names the label (asset-wipe.js dropPartition), and the next durable start (a Server page's or
+     * this file's) drops its rows before anything reads them. The Server tabs of the partition hear `clearing` / `cleared` (asset-clear.js), so they
+     * stop and refill; the device is asked before `cleared`, or their refill would look like something left.
      */
     async function clear() {
         try {
             if (!modules()) {
-                return false;
+                return 'failed';
             }
             await start();
             const ledger = await Ledger().open();
+            const env = envOf(ledger);
             const active = await activeOf(ledger);
-            if (REAL_LABEL.test(String(active))) {
+            const real = REAL_LABEL.test(String(active));
+            const lock = await Lock().current();
+            // This clear's own list: another one running beside it may end first and change `owed`.
+            const labels = [...new Set([...owed, ...(real ? [active] : []), ...(lock ? [lock.label] : [])])];
+            owed = labels;
+            Mirror().owe(win, labels);
+            if (real) {
                 Clear().announce({ type: 'clearing', partition: active });
-                await Wipe().dropPartition(envOf(ledger), active);
-                if (ledger.degraded) {
-                    Session().mirror(win, { cleared: active });
-                }
-                Clear().announce({ type: 'cleared', partition: active });
             }
-            await Lock().clear();
-            return true;
+            try {
+                for (const label of labels) {
+                    await Wipe().dropPartition(env, label);
+                }
+                await Lock().clear();
+                const left = await remains(env, ledger, labels);
+                if (ledger.degraded) {
+                    return 'reopen';
+                }
+                owed = left ? [...new Set([...owed, ...labels])] : owed.filter(label => !labels.includes(label));
+                return left ? 'failed' : 'cleared';
+            } finally {
+                if (real) {
+                    Clear().announce({ type: 'cleared', partition: active });
+                }
+            }
         } catch (e) {
-            return false;
+            return 'failed';
         }
     }
 
@@ -228,7 +283,7 @@ window.bwClientStore = (function (win) {
         if (Clear()) {
             Clear().subscribe(fire);
         }
-        win.addEventListener('storage', event => { if (event.key === MIRROR_KEY) { fire(); } });
+        win.addEventListener('storage', event => { if (Mirror() && event.key === Mirror().KEY) { fire(); } });
         win.document.addEventListener('visibilitychange', () => { if (win.document.visibilityState === 'visible') { fire(); } });
     }
 
@@ -236,7 +291,7 @@ window.bwClientStore = (function (win) {
     const asJson = value => (value === null || value === undefined ? null : JSON.stringify(value));
 
     return {
-        start, snapshot, docs, clear, refused, listen,
+        start, snapshot, docs, readable, clear, refused, listen,
         snapshotJson: () => snapshot().then(asJson),
         docsJson: (partition, wallId) => docs(partition, wallId).then(asJson),
         listenDotNet: ref => listen(() => ref.invokeMethodAsync('OnStoreChanged').catch(() => undefined))

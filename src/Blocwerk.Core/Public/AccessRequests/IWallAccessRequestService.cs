@@ -47,4 +47,24 @@ public interface IWallAccessRequestService
     /// <exception cref="AccessRequestsUnavailableException">The caller is not on the wall, or the switch is off.</exception>
     /// <exception cref="Services.UserFacingException">The request is gone or was decided already.</exception>
     Task DecideAsync(Guid wallId, Guid requestId, AccessRequestAction action, CancellationToken ct = default);
+
+    /// <summary>The accounts that may not ask this wall again, last blocked first. Wall admins and the owner only.</summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The blocked accounts.</returns>
+    /// <exception cref="UnauthorizedAccessException">The caller is a member who is not an admin.</exception>
+    /// <exception cref="AccessRequestsUnavailableException">The caller is not on the wall, or the switch is off.</exception>
+    Task<IReadOnlyList<BlockedRequesterItem>> BlockedAsync(Guid wallId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Takes a block back, so the account may ask again at once. Wall admins and the owner only. A request that is not blocked
+    /// (any more) is left as it is. An account blocked more than once on the wall is freed of every block there.
+    /// </summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="requestId">The blocked request.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes when the block is gone.</returns>
+    /// <exception cref="UnauthorizedAccessException">The caller is a member who is not an admin.</exception>
+    /// <exception cref="AccessRequestsUnavailableException">The caller is not on the wall, or the switch is off.</exception>
+    Task UnblockAsync(Guid wallId, Guid requestId, CancellationToken ct = default);
 }

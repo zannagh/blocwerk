@@ -27,6 +27,14 @@ public static class BetaVideoArguments
         "-c", "copy", MetadataScrub, "-movflags", "+faststart",
         Quote(outputPath));
 
+    /// <summary>Copies the first picture and sound track, nothing else, into the container <paramref name="outputPath"/> names.</summary>
+    public static string CopyWithoutMetadata(string inputPath, string outputPath) => string.Join(' ',
+        "-y", "-hide_banner", "-loglevel", "error",
+        "-i", Quote(inputPath),
+        "-map", "0:V:0", "-map", "0:a:0?", "-c", "copy", MetadataScrub,
+        outputPath.EndsWith(".webm", StringComparison.OrdinalIgnoreCase) ? string.Empty : "-movflags +faststart",
+        Quote(outputPath));
+
     /// <summary>
     /// Scale filter that only ever shrinks: the bounding box is the cap clamped to the frame's own size
     /// (<c>min(1280,iw)</c> × <c>min(1280,ih)</c>), so a clip already inside the cap keeps its size, and

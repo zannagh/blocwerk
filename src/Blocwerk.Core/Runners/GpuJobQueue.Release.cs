@@ -51,8 +51,11 @@ public sealed partial class GpuJobQueue
     /// Back to the queue (within the budget <paramref name="kind"/> costs) or failed for good. Conditional on the job
     /// still being in the state and hands <paramref name="job"/> was read in; false when something else moved it first.
     /// On success <paramref name="job"/> carries the new status (<see cref="GpuJobStatus.Queued"/>: it gets another try).
+    /// <paramref name="reason"/> is shown on the wall's pages; <paramref name="ownReason"/>, what the runner itself said, only
+    /// in the runner overview. A scan that fails for good is told that Retry processes it again, unless <paramref name="retryHelps"/>
+    /// is false: its reason then says itself what helps.
     /// </summary>
-    internal async Task<bool> ReleaseAsync(BlocwerkDbContext db, GpuJob job, ReleaseKind kind, string reason, CancellationToken ct)
+    internal async Task<bool> ReleaseAsync(BlocwerkDbContext db, GpuJob job, ReleaseKind kind, string reason, CancellationToken ct, string? ownReason = null, bool retryHelps = true)
     {
         var (from, holder) = (job.Status, job.ClaimedByRunnerId);
         var retry = ApplyBudget(job, kind);
@@ -90,7 +93,7 @@ public sealed partial class GpuJobQueue
         PulseJob(job.WallId, job.Id, progress, ended: !retry);
         if (kind is ReleaseKind.Failure or ReleaseKind.Fatal && holder is { } failedOn)
         {
-            await RecordFailureAsync(job, failedOn, error, CancellationToken.None);
+            await RecordFailureAsync(job, failedOn, ownReason ?? error, CancellationToken.None);
         }
 
         job.Status = status;
@@ -107,7 +110,7 @@ public sealed partial class GpuJobQueue
         }
 
         // A preview still pending went with the failure (same update); an installed one stays as the job's leftover.
-        await JobEndedAsync(db, job, reason, ct);
+        await JobEndedAsync(db, job, reason, ct, retryHelps);
         DeleteSpent(await db.GpuJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id, ct), job.PreviewPath);
         return true;
     }

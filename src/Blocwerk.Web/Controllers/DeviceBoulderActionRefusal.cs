@@ -24,6 +24,8 @@ internal static class DeviceBoulderActionRefusal
         UnauthorizedAccessException => DeviceWallRefusal.Refused(StatusCodes.Status401Unauthorized, "Your session has expired. Sign in again."),
         InvalidOperationException { Message: "Boulder not found" or "Proposal not found" or "Only wall members can do this" } =>
             DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, ex.Message),
+        InvalidOperationException { Message: GymClimberAccess.NotNow } =>
+            DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException { Message: BoulderService.VariantPermissionMessage or BoulderService.GradeDecisionMessage or BoulderService.VariantTargetPermissionMessage } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException { Message: GradeVoteService.NeedsLogMessage or GradeVoteService.SetterMessage } =>

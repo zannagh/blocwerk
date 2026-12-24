@@ -1,0 +1,9 @@
+@* Points to tick about a public wall: one look in the wall's settings and in the form for a gym's wall. *@
+<div class="confirm-points">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>The points, each a checkbox-label.</summary>
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+}

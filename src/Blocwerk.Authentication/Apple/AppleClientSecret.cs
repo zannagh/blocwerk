@@ -12,7 +12,7 @@ namespace Blocwerk.Authentication.Apple;
 
 /// <summary>
 /// The client secret Apple's token endpoint expects: a JWT signed with ES256 by the Sign in with Apple key, with
-/// <c>iss</c> the team id, <c>sub</c> the Services ID and <c>aud</c> <c>https://appleid.apple.com</c>.
+/// <c>iss</c> the team id, <c>sub</c> the client (the Services ID, or the app's bundle id) and <c>aud</c> <c>https://appleid.apple.com</c>.
 /// </summary>
 /// <remarks>
 /// Apple accepts at most six months of lifetime. One secret lives <see cref="Lifetime"/> and is made again once less
@@ -33,8 +33,7 @@ public sealed class AppleClientSecret
     private readonly TimeProvider clock;
     private readonly ECDsa? key;
     private readonly Lock gate = new();
-    private string? current;
-    private DateTimeOffset currentExpiry;
+    private readonly Dictionary<string, (string Secret, DateTimeOffset Expiry)> current = new(StringComparer.Ordinal);
 
     public AppleClientSecret(AppleWebSettings settings, TimeProvider? clock = null, ILogger<AppleClientSecret>? logger = null)
     {
@@ -53,8 +52,11 @@ public sealed class AppleClientSecret
     /// <summary>Gets a value indicating whether the configured private key loaded.</summary>
     public bool HasKey => key is not null;
 
-    /// <summary>A valid client secret, or null when no usable key is configured.</summary>
-    public string? Get()
+    /// <summary>A valid client secret for the Services ID, or null when no usable key is configured.</summary>
+    public string? Get() => Get(settings.ServicesId);
+
+    /// <summary>A valid client secret for <paramref name="clientId"/>, or null when no usable key is configured.</summary>
+    public string? Get(string clientId)
     {
         if (key is null)
         {
@@ -64,17 +66,17 @@ public sealed class AppleClientSecret
         lock (gate)
         {
             var now = clock.GetUtcNow();
-            if (current is null || currentExpiry - now < RenewBefore)
+            if (!current.TryGetValue(clientId, out var made) || made.Expiry - now < RenewBefore)
             {
-                currentExpiry = now + Lifetime;
-                current = Create(key, now, currentExpiry);
+                made = (Create(key, clientId, now, now + Lifetime), now + Lifetime);
+                current[clientId] = made;
             }
 
-            return current;
+            return made.Secret;
         }
     }
 
-    private string Create(ECDsa signingKey, DateTimeOffset issuedAt, DateTimeOffset expires)
+    private string Create(ECDsa signingKey, string clientId, DateTimeOffset issuedAt, DateTimeOffset expires)
     {
         var credentials = new SigningCredentials(
             new ECDsaSecurityKey(signingKey) { KeyId = settings.KeyId },
@@ -83,7 +85,7 @@ public sealed class AppleClientSecret
         {
             Issuer = settings.TeamId,
             Audience = Audience,
-            Subject = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, settings.ServicesId)]),
+            Subject = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, clientId)]),
             IssuedAt = issuedAt.UtcDateTime,
             NotBefore = issuedAt.UtcDateTime,
             Expires = expires.UtcDateTime,

@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Access;
@@ -69,12 +70,15 @@ public sealed class WallReadGrantQueryTests
         var boulderId = BoulderId;
         string? shareToken = "tok";
 
+        // Beyond the hand-written form: only what is converted and known to be clean.
+        var clean = db.BetaVideos.Where(v => v.EncodingStatus == BetaVideoEncodingStatus.Ready && v.MetadataRemovedAt != null);
         Assert.Equal(
-            db.BetaVideos.Where(v => v.BoulderId == boulderId && v.Boulder.Wall.ShareToken == shareToken && !v.Boulder.IsDraft).ToQueryString(),
-            db.BetaVideos.Where(v => v.BoulderId == boulderId).OnSharedWall(shareToken).ToQueryString());
-        Assert.Equal(
-            db.BetaVideos.Where(v => v.Boulder.Wall.ShareToken == shareToken && !v.Boulder.IsDraft).ToQueryString(),
+            clean.Where(v => v.Boulder.Wall.ShareToken == shareToken && !v.Boulder.IsDraft).ToQueryString(),
             db.BetaVideos.OnSharedWall(shareToken).ToQueryString());
+        Assert.Equal(
+            db.BetaVideos.Where(v => v.BoulderId == boulderId && v.EncodingStatus == BetaVideoEncodingStatus.Ready
+                && v.MetadataRemovedAt != null && v.Boulder.Wall.ShareToken == shareToken && !v.Boulder.IsDraft).ToQueryString(),
+            db.BetaVideos.Where(v => v.BoulderId == boulderId).OnSharedWall(shareToken).ToQueryString());
     }
 
     private static BlocwerkDbContext NewContext() => new(

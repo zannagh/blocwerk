@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Shared;
@@ -119,16 +120,15 @@ public partial class ReportQueue
             await LoadAsync();
             await OnChanged.InvokeAsync();
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is UserFacingException || ModerationAnswers.IsGone(ex))
         {
-            // "Report not found" (handled elsewhere meanwhile) and the services' own refusals read as they are.
-            error = ex.Message;
+            // Handled elsewhere meanwhile, or refused: the list as it is now, then why (reading the list clears the text).
             await LoadAsync();
+            error = ReportErrorText.Of(ex, Logger);
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Handling a report failed");
-            error = "That didn't work. Please try again.";
+            error = ReportErrorText.Of(ex, Logger);
         }
         finally
         {

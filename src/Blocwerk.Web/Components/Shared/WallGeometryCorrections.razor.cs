@@ -80,10 +80,9 @@ public partial class WallGeometryCorrections
             surfacesOpen = false;
             await OnCorrected.InvokeAsync(result.Summary);
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "A correction of wall {WallId}'s model failed", WallId);
-            failure = ex.Message;
+            failure = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.", WallId);
         }
         finally
         {

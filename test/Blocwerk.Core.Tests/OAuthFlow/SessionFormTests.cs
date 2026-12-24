@@ -97,13 +97,13 @@ public sealed class SessionFormTests : IAsyncLifetime
     [Fact]
     public async Task TheRememberChoice_IsSetByTheFormOnly()
     {
-        await browser.GetAsync("/account/external?provider=github&remember=1");
+        await browser.GetAsync("/account/external?provider=github&keepSignedIn=true");
         Assert.Null(browser.Cookie("bw_login_method"));
 
         var refused = await browser.PostFormAsync("/account/external", new Dictionary<string, string>
         {
             ["provider"] = "github",
-            ["remember"] = "1",
+            ["keepSignedIn"] = "true",
         });
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Null(browser.Cookie("bw_login_method"));
@@ -111,7 +111,7 @@ public sealed class SessionFormTests : IAsyncLifetime
         var chosen = await browser.PostFormAsync("/account/external", new Dictionary<string, string>
         {
             ["provider"] = "github",
-            ["remember"] = "1",
+            ["keepSignedIn"] = "true",
             ["__RequestVerificationToken"] = await browser.AntiforgeryTokenAsync(),
         });
         Assert.StartsWith("https://github.com/", chosen.Headers.Location?.ToString());
@@ -128,6 +128,8 @@ public sealed class SessionFormTests : IAsyncLifetime
     public async Task ProviderCookieFollowsTheFormChoice(string provider, bool keep)
     {
         await RememberGitHubAsync();
+        browser.SetCookie("blocwerk-returning", "1"); // both from an earlier version, which set them without the tick
+        browser.SetCookie("bw_method_counts", "github:2");
         var fields = new Dictionary<string, string>
         {
             ["provider"] = provider,
@@ -146,6 +148,38 @@ public sealed class SessionFormTests : IAsyncLifetime
         var cookie = Assert.Single(done.Headers.GetValues("Set-Cookie"), c => c.StartsWith(".AspNetCore.Cookies=", StringComparison.Ordinal));
         Assert.Equal(keep, cookie.Contains("expires=", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(keep ? provider : null, browser.Cookie("bw_login_method"));
+        Assert.Equal(keep ? "1" : null, browser.Cookie("blocwerk-returning"));
+        Assert.Null(browser.Cookie("bw_method_counts"));
+    }
+
+    [Fact]
+    public async Task AFirstSignInWithoutTheTick_LeavesNothingOfItselfBehind()
+    {
+        var state = await StartAsync("github", keep: false);
+        var code = host.Providers.Issue("github", "1234");
+        await browser.ReturnFromProviderAsync(state, code);
+        await browser.CompleteAsync(state, code);
+
+        Assert.NotEqual("anonymous", await browser.WhoAmIAsync());
+        Assert.Null(browser.Cookie("bw_login_method"));
+        Assert.Null(browser.Cookie("blocwerk-returning"));
+    }
+
+    /// <summary>A remembered provider signs in again with no form in between, so there is no tick to read.</summary>
+    [Fact]
+    public async Task ARememberedProviderSigningInByItself_KeepsTheEarlierChoice()
+    {
+        await RememberGitHubAsync();
+        browser.SetCookie("blocwerk-returning", "1");
+        var start = await browser.GetAsync("/account/external?provider=github");
+        var state = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(start.Headers.Location!.Query)["state"].ToString();
+        var code = host.Providers.Issue("github", "1234");
+        await browser.ReturnFromProviderAsync(state, code);
+        await browser.CompleteAsync(state, code);
+
+        Assert.NotEqual("anonymous", await browser.WhoAmIAsync());
+        Assert.Equal("github", browser.Cookie("bw_login_method"));
+        Assert.Equal("1", browser.Cookie("blocwerk-returning"));
     }
 
     [Theory]
@@ -214,7 +248,7 @@ public sealed class SessionFormTests : IAsyncLifetime
         await browser.PostFormAsync("/account/external", new Dictionary<string, string>
         {
             ["provider"] = "github",
-            ["remember"] = "1",
+            ["keepSignedIn"] = "true",
             ["__RequestVerificationToken"] = await browser.AntiforgeryTokenAsync(),
         });
         Assert.Equal("github", browser.Cookie("bw_login_method"));

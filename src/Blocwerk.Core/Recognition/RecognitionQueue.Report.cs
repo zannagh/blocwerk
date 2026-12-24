@@ -83,7 +83,8 @@ public sealed partial class RecognitionQueue
 
     /// <summary>
     /// The runner gave the job up: a shutdown goes back to the queue at no cost; a retryable failure costs an attempt and
-    /// leaves the job to other runners first; anything else fails it now.
+    /// leaves the job to other runners first; anything else fails it now, and so do photos that do not line up, whatever the
+    /// runner says of a retry: every try gives the same answer. The runner's own reason is only logged.
     /// </summary>
     public async Task<RunnerJobOutcome> FailAsync(GpuRunner runner, Guid jobId, RunnerFailure failure, CancellationToken ct)
     {
@@ -98,9 +99,10 @@ public sealed partial class RecognitionQueue
             "Runner {RunnerId} failed recognition job {JobId} ({Kind}): {Reason} (retryable {Retryable}, shutdown {Shutdown})",
             runner.Id, job.Id, job.Kind, reason, failure.Retryable, failure.Shutdown);
         await using var db = dbContextFactory.CreateDbContext();
-        var changed = failure.Shutdown ? await ReleaseAsync(db, job, reason, failedBy: null, free: true, ct)
-            : failure.Retryable ? await ReleaseAsync(db, job, reason, failedBy: runner.Id, free: false, ct)
-            : await FinishAsync(db, job, GpuJobStatus.Failed, reason, null, ct);
+        var words = RunnerFailureWords.ForRecognition(failure);
+        var changed = failure.Shutdown ? await ReleaseAsync(db, job, words, failedBy: null, free: true, ct)
+            : failure.Retryable && words != RunnerFailureWords.PhotosDoNotLineUp ? await ReleaseAsync(db, job, words, failedBy: runner.Id, free: false, ct)
+            : await FinishAsync(db, job, GpuJobStatus.Failed, words, null, ct);
         return changed ? RunnerJobOutcome.Ok : await LostAsync(runner, jobId, ct);
     }
 

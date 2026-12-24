@@ -13,23 +13,62 @@ public partial class MultiPanelViewer
     private bool opening;
     private int loadedOverlayVersion;
 
+    /// <summary>
+    /// Moves when the panels or their holds were read again: the viewer takes them over in place and stays where it is,
+    /// panel and zoom.
+    /// </summary>
     [Microsoft.AspNetCore.Components.Parameter]
     public int OverlayVersion { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
-        if (loadedOverlayVersion == OverlayVersion || _panel is not { } panel)
+        if (loadedOverlayVersion == OverlayVersion || _panel is not { } shown)
         {
             return;
         }
 
         var version = loadedOverlayVersion = OverlayVersion;
+        var panel = PanelAfterReload(shown) ?? shown;
         var holds = await FetchHoldsOrNoneAsync(panel);
-        if (version == OverlayVersion && _panel?.Id == panel.Id)
+        var newPhoto = PhotoUrl(panel) != PhotoUrl(shown);
+        if (newPhoto)
         {
-            UseHolds(panel, holds);
+            // As in GoToAsync: the new holds must not stand on the old photo until the new one has loaded.
+            await PreloadOpeningPhotoAsync(panel);
         }
+
+        if (version != OverlayVersion || _panel?.Id != shown.Id)
+        {
+            return;
+        }
+
+        if (newPhoto)
+        {
+            _fitBoxForPanelId = null;
+        }
+
+        _panel = panel;
+        UseHolds(panel, holds);
+
+        // Drawn now: Blazor draws by itself only at the first await above and at the end, after the scan read.
+        StateHasChanged();
+        await LoadScanOrNoneAsync();
     }
+
+    // The same panel, or the one with the new photo at its place. The start panel when there is none, or when the boulder has
+    // left this one: no arrow might lead from there to its holds.
+    private WallPanelInfo? PanelAfterReload(WallPanelInfo shown)
+    {
+        var live = LivePanels;
+        var here = live.FirstOrDefault(p => p.Id == shown.Id)
+            ?? live.FirstOrDefault(p => p.Col == shown.Col && p.Row == shown.Row);
+        var left = here is not null && ArrowMode == ArrowDisplayMode.HoldsOnly
+            && HighlightedPanelIds is { Count: > 0 } marked && !marked.Contains(here.Id) && Compare?.HasHoldsAt(here.Col, here.Row) != true;
+        return here is null || left ? StartPanel(live) : here;
+    }
+
+    private WallPanelInfo? StartPanel(List<WallPanelInfo> live) =>
+        live.FirstOrDefault(p => p.Col == StartCol && p.Row == StartRow) ?? live.FirstOrDefault();
 
     /// <summary>
     /// How long the first panel waits for its holds before the photo is shown without them: the same
@@ -44,8 +83,7 @@ public partial class MultiPanelViewer
     protected override async Task OnInitializedAsync()
     {
         loadedOverlayVersion = OverlayVersion;
-        var live = LivePanels;
-        var start = live.FirstOrDefault(p => p.Col == StartCol && p.Row == StartRow) ?? live.FirstOrDefault();
+        var start = StartPanel(LivePanels);
         if (start is null)
         {
             return;

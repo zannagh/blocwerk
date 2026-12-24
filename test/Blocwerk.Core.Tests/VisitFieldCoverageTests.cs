@@ -40,6 +40,7 @@ public sealed class VisitFieldCoverageTests
             ["PublicGuestPage.Wall"] = "name, description, angle, border, segments, live holds and published boulders; no owner, member, token or setter id is filled",
             ["PublicGuestPage.PhotoSha"] = "the live photo's content hash, for its public asset address",
             ["PublicGuestPage.Panels"] = "live panels: position, generation and photo hash",
+            ["PublicGuestPage.PhotoAspects"] = "width over height of the photos a guest is shown anyway, by panel or wall id",
             ["PublicGuestPage.Links"] = "same-hold pairs of live holds",
             ["PublicGuestPage.Styles"] = "the wall's style names",
             ["PublicGuestPage.HoldTypes"] = "the wall's hold type names",
@@ -81,6 +82,9 @@ public sealed class VisitFieldCoverageTests
         [
             nameof(VisitorPerson), nameof(PublicSetterCredits), nameof(PublicWallChecklist), nameof(PublicWallState),
             nameof(PublicWallListItem), nameof(PublicWallListPage),
+
+            // The gym a public wall is in: id and name of a gym that is not hidden, for the link to its public page.
+            nameof(PublicWallGymView),
 
             // For the members of a public wall, in the app: names of their own walls.
             nameof(PublicWallNotice),

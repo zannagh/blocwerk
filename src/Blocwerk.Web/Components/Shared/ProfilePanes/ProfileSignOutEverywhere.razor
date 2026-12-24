@@ -11,7 +11,7 @@
 
 @if (!ApiKeySession.IsApiKeySession)
 {
-    <div class="section profile-section-card" id="sign-out-everywhere">
+    <div class="section profile-section-card" id="@Anchor">
         <h2>Sign out everywhere</h2>
         <p class="member-since">
             Signs you out of Blocwerk in every browser, this one included, and stops the notifications there. Linked apps
@@ -20,14 +20,16 @@
         @if (!confirming)
         {
             <div class="profile-links">
-                <button type="button" class="btn-secondary" @onclick="() => confirming = true">Sign out everywhere</button>
+                <UntilLive>
+                    <button type="button" class="btn-secondary" @onclick="() => confirming = true">Sign out everywhere</button>
+                </UntilLive>
             </div>
         }
         else
         {
             <p class="member-since">
-                You will have to sign in again in every browser. If a browser is still signed in to Google, GitHub or
-                Microsoft, sign out there too.
+                You will have to sign in again in every browser. If a browser is still signed in to Google, GitHub,
+                Microsoft or Apple, sign out there too.
             </p>
             <div class="profile-links profile-links-even">
                 <button type="button" class="btn-primary" @onclick="EndAllAsync" disabled="@busy">Yes, sign out everywhere</button>
@@ -42,6 +44,9 @@
 }
 
 @code {
+    /// <summary>The card's anchor, for links to it.</summary>
+    public const string Anchor = "sign-out-everywhere";
+
     private bool confirming;
     private bool busy;
     private string? error;

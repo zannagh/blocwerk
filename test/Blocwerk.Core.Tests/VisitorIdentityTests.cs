@@ -85,50 +85,11 @@ public sealed class VisitorIdentityTests
     }
 
     [Fact]
-    public void WithoutACollision_JoiningLeavingOrChangingConsent_MovesNobodyElsesName()
-    {
-        // Fixed ids and a fixed secret: the same names on every run. People whose own first name nobody else has.
-        var visit = VisitKey.Restore(WallA, Enumerable.Range(1, VisitKey.SecretBytes).Select(i => (byte)i).ToArray());
-        var people = Numbered(0, 400).GroupBy(p => SoloName(visit, p)).Where(g => g.Count() == 1).Select(g => g.Single()).Take(40).ToList();
-        var newcomer = Numbered(1000, 400).First(p => people.All(q => SoloName(visit, q) != SoloName(visit, p)));
-        var before = VisitorIdentities.Assign(visit, people);
-
-        var joined = VisitorIdentities.Assign(visit, people.Append(newcomer));
-        var left = VisitorIdentities.Assign(visit, people.Skip(1));
-        var consented = VisitorIdentities.Assign(visit, people.Skip(1).Append(people[0] with { Shares = true }));
-
-        Assert.Equal(40, people.Count);
-        Assert.All(people, p => Assert.Equal(SoloName(visit, p), before[p.Id].Name));
-        Assert.All(people, p => Assert.Equal(before[p.Id].Name, joined[p.Id].Name));
-        Assert.All(people.Skip(1), p => Assert.Equal(before[p.Id].Name, left[p.Id].Name));
-        Assert.All(people.Skip(1), p => Assert.Equal(before[p.Id].Name, consented[p.Id].Name));
-        Assert.Equal(people[0].Name, consented[people[0].Id].Name);
-    }
-
-    [Fact]
-    public void InACollision_OnlyTheCollisionPartnerMoves()
-    {
-        var visit = VisitKey.Restore(WallA, Enumerable.Range(1, VisitKey.SecretBytes).Select(i => (byte)i).ToArray());
-        var pair = Numbered(0, 4000).GroupBy(p => SoloName(visit, p)).First(g => g.Count() == 2).ToList();
-        var others = Numbered(5000, 400).Where(p => SoloName(visit, p) != SoloName(visit, pair[0])).Take(20).ToList();
-        var together = VisitorIdentities.Assign(visit, others.Concat(pair));
-        var keeper = pair.Single(p => together[p.Id].Name == SoloName(visit, p));
-        var mover = pair.Single(p => p != keeper);
-
-        var withoutTheKeeper = VisitorIdentities.Assign(visit, others.Append(mover));
-
-        Assert.NotEqual(together[keeper.Id].Name, together[mover.Id].Name);
-        Assert.NotEqual(SoloName(visit, mover), together[mover.Id].Name);
-        Assert.Equal(SoloName(visit, mover), withoutTheKeeper[mover.Id].Name);
-        Assert.All(others, p => Assert.Equal(together[p.Id].Name, withoutTheKeeper[p.Id].Name));
-    }
-
-    [Fact]
     public void WhenNoFreeNameIsLeft_APersonIsLeftOut_NotShownUnderATakenOrRealName()
     {
         var visit = VisitKey.New(WallA);
         var real = new VisitorPerson(Guid.NewGuid(), "Bold Calm Otter", Shares: false, HasAvatar: false);
-        var people = Numbered(0, 12).Append(real).ToList();
+        var people = VisitorNameCollisionTests.Numbered(0, 12).Append(real).ToList();
 
         // A pool of one name and two prefixes: two possible names, one of which is a member's real name.
         var identities = VisitorIdentities.Assign(visit, people, ["Calm Otter"], ["Bold", "Keen"]);
@@ -245,9 +206,4 @@ public sealed class VisitorIdentityTests
         Assert.Equal(rows.Skip(2).Select(r => r.Name).Order(StringComparer.Ordinal), rows.Skip(2).Select(r => r.Name));
         Assert.Contains(Enumerable.Range(0, 6), _ => !Order(VisitKey.New(WallA)).SequenceEqual(Order(visit)));
     }
-
-    private static IEnumerable<VisitorPerson> Numbered(int from, int count) =>
-        Enumerable.Range(from, count).Select(i => new VisitorPerson(new Guid(i + 1, 0, 0, new byte[8]), $"P{i}", false, false));
-
-    private static string SoloName(VisitKey visit, VisitorPerson person) => VisitorIdentities.Assign(visit, [person])[person.Id].Name;
 }

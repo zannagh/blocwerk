@@ -1,0 +1,17 @@
+.page-title { margin: 8px 0 4px; }
+.page-title:has(+ .add-note) { margin-bottom: 12px; }
+.add-hint { margin: 0 0 20px; color: var(--text-secondary); }
+.add-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); font-size: 0.9rem; }
+.add-similar { display: grid; gap: 8px; margin: 0 0 8px; padding: 12px; border-radius: var(--r-lg); background: var(--warning-bg); }
+.add-similar p { margin: 0; font-size: 0.9rem; }
+/* In reach of the thumb while the grades scroll under it. Its ground reaches the page's edges and the tab bar, so nothing
+   shows through beside or below the button. --bottomnav-h is a little more than the tab bar takes: the ground goes on behind it. */
+.add-bar { position: sticky; bottom: calc(var(--bottomnav-h) - 12px); margin: 4px -16px 0; padding: 8px 16px 16px; background: var(--bg); }
+.add-bar .btn-primary { width: 100%; }
+.add-said { margin: 0 0 8px; padding: 10px 14px; border-radius: var(--r-md); background: var(--success-bg); color: var(--text); font-size: 0.95rem; }
+.add-said:empty { display: none; }
+.add-bar .field-error { margin: 0 0 8px; padding: 10px 14px; border-radius: var(--r-md); background: var(--danger-bg); }
+/* Over the grades it must not let them shine through. */
+.add-bar .btn-primary:disabled { opacity: 1; background: var(--bg-surface-alt); color: var(--text-secondary); box-shadow: 0 0 0 1px var(--border); }
+.add-added { margin: 28px 0 8px; font-size: 1.1rem; font-weight: 600; color: var(--text-heading); }
+.add-list { display: grid; gap: 8px; }

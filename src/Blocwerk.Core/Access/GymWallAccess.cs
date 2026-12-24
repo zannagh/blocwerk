@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Access;
 /// <summary>
 /// The one rule that carries a gym role onto the gym's walls: a gym admin is an admin of each of its walls, a gym
 /// moderator a moderator, with no member row on the wall. A home wall (no gym) gives and takes nothing here, and a role
-/// on a wall never reaches the gym.
+/// on a wall never reaches the gym. A gym's section is no wall: there <see cref="GymClimberAccess"/> decides.
 /// </summary>
 public static class GymWallAccess
 {
@@ -22,7 +22,7 @@ public static class GymWallAccess
     /// <returns>The gym role, or null.</returns>
     public static Task<GymRole?> RoleAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct = default) =>
         db.GymMembers.IgnoreQueryFilters().AsNoTracking()
-            .Where(m => m.UserId == userId && db.Walls.IgnoreQueryFilters().Any(w => w.Id == wallId && w.GymId == m.GymId))
+            .Where(m => m.UserId == userId && db.Walls.IgnoreQueryFilters().Any(w => w.Id == wallId && w.GymId == m.GymId && w.Kind == WallKind.Board))
             .Select(m => (GymRole?)m.Role)
             .FirstOrDefaultAsync(ct);
 
@@ -31,7 +31,7 @@ public static class GymWallAccess
     /// <param name="userId">The person.</param>
     /// <returns>The walls' ids, as a query.</returns>
     public static IQueryable<Guid> AdministeredWalls(BlocwerkDbContext db, Guid userId) =>
-        db.Walls.IgnoreQueryFilters().AsNoTracking()
+        db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards()
             .Where(w => db.GymMembers.IgnoreQueryFilters().Any(m => m.UserId == userId && m.Role == GymRole.Admin && m.GymId == w.GymId))
             .Select(w => w.Id);
 
@@ -41,7 +41,7 @@ public static class GymWallAccess
     /// <param name="userB">The other.</param>
     /// <returns>Whether there is such a wall.</returns>
     public static Task<bool> ShareAWallAsync(BlocwerkDbContext db, Guid userA, Guid userB) =>
-        db.Walls.IgnoreQueryFilters().Where(w => w.GymId != null).AnyAsync(w =>
+        db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => w.GymId != null).AnyAsync(w =>
             (w.Members.Any(m => m.UserId == userA) || db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userA))
             && (w.Members.Any(m => m.UserId == userB) || db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userB)));
 

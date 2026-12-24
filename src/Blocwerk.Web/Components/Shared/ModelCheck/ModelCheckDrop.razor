@@ -1,0 +1,64 @@
+@* "Drop this model" and its question, beside whatever else can be done with the model. *@
+
+@if (asking)
+{
+    <div class="check-ask" role="group" aria-label="Drop this model?">
+        <p>
+            <strong>Drop this model?</strong>
+            @(WallHasOther
+                ? "The wall keeps the 3D model it has, and the scan is kept too."
+                : "The wall stays without a 3D model. The scan is kept: \"Retry\" on the wall's page brings this same model back. For another one, scan the wall again.")
+        </p>
+        <div class="check-ask-buttons">
+            <button type="button" class="btn-danger" disabled="@Busy" @onclick="OnDrop">Drop it</button>
+            <button type="button" class="btn-secondary" disabled="@Busy" @ref="cancel" @onclick="() => Ask(false)">Cancel</button>
+        </div>
+    </div>
+}
+else
+{
+    <div class="check-buttons">
+        @ChildContent
+        <button type="button" class="btn-secondary" disabled="@Busy" @ref="drop" @onclick="() => Ask(true)">Drop this model</button>
+    </div>
+}
+
+@code {
+    private ElementReference cancel;
+    private ElementReference drop;
+    private bool asking;
+    private bool moveFocus;
+
+    /// <summary>A decision is on its way.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The wall has another active model, which it keeps.</summary>
+    [Parameter] public bool WallHasOther { get; set; }
+
+    /// <summary>The person said yes.</summary>
+    [Parameter] public EventCallback OnDrop { get; set; }
+
+    /// <summary>The button beside it.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!moveFocus)
+        {
+            return;
+        }
+
+        // The button that was pressed is gone: the focus goes to the harmless one of what took its place.
+        moveFocus = false;
+        try
+        {
+            await (asking ? cancel : drop).FocusAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // Best effort: the question is on the page all the same.
+        }
+    }
+
+    private void Ask(bool ask) => (asking, moveFocus) = (ask, true);
+}

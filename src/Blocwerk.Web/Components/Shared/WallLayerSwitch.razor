@@ -1,0 +1,23 @@
+@* One switch of the Layers panel. *@
+<label>
+    <input type="checkbox" checked="@On" @onchange="() => OnToggle.InvokeAsync()" />
+    <span>@Name</span>
+    @if (Count is { } count)
+    {
+        <b>@count</b>
+    }
+</label>
+
+@code {
+    /// <summary>What it shows.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    /// <summary>Whether it is shown now.</summary>
+    [Parameter] public bool On { get; set; }
+
+    /// <summary>How many there are, where that helps.</summary>
+    [Parameter] public int? Count { get; set; }
+
+    /// <summary>Raised to show or hide it.</summary>
+    [Parameter] public EventCallback OnToggle { get; set; }
+}

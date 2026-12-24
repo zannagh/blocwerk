@@ -20,9 +20,9 @@
  * The fullscreen/orientation request itself lives in fullscreen-stage-lock.js, which arms it from
  * the tap and unwinds it if no overlay ever comes up — see there for why the two must be paired.
  *
- * The long-press magnifier lens is deliberately NOT available here: it reads the image's own
- * getBoundingClientRect() directly (viewport-gestures.js), so no adapter could fix it under a
- * rotated stage. It arms only on `.photo-editor img.wall-photo`, which the world layer is not.
+ * The long-press magnifier lens (viewport-gestures.js) works here too, on a world marked data-lens.
+ * It reads the image's own getBoundingClientRect(), so it asks the rotation adapter whether the
+ * stage is turned (quarterTurned) and then reads and places everything a quarter turn round.
  *
  * There is no dispose in the gesture recogniser, so detach() kills the model (every intent
  * becomes a no-op) and drops our own listeners; the element goes with the Blazor render.

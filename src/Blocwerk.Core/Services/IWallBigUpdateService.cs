@@ -92,7 +92,11 @@ public interface IWallBigUpdateService
     /// session, so a stale circuit cannot promote a LATER admin's staged photos under its own decisions.
     /// Null only for a legacy staged update that has no session row (and for service-level tests).
     /// </param>
-    Task PromoteAsync(Guid wallId, BigUpdateConfirmation confirmation, Guid? expectedSessionId = null);
+    /// <param name="onlyFirstSetup">
+    /// Nobody pressed Apply: refuse with <see cref="WallNoLongerEmptyException"/> unless the wall is still in its first setup,
+    /// checked under the lock every photo and hold is saved under; and flag the wall for a look-over, as nobody saw its holds.
+    /// </param>
+    Task PromoteAsync(Guid wallId, BigUpdateConfirmation confirmation, Guid? expectedSessionId = null, bool onlyFirstSetup = false);
 
     /// <summary>
     /// Abandons the in-flight update: deletes every update-staged panel and its staged holds, leaving

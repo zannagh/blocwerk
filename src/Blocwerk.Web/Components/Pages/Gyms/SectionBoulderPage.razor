@@ -1,0 +1,107 @@
+@page "/gyms/{GymId:guid}/boulders/{BoulderId:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Globalization
+@using Blocwerk.Core.Grades
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Web.Components.Pages.Walls
+
+<PageTitle>@(detail?.Boulder.Name ?? "Boulder") - Blocwerk</PageTitle>
+
+<div class="gym-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (detail is null)
+    {
+        @* One that does not exist, one of another gym, a hidden gym's and one that was taken down answer alike. *@
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <h1 class="page-title">Boulder</h1>
+        <p class="empty-msg">Boulder not found.</p>
+    }
+    else
+    {
+        var boulder = detail.Boulder;
+        <a href="@SectionHref" class="back-link">&larr; @(boulder.IsArchived ? $"Archive of {detail.SectionName}" : detail.SectionName)</a>
+        <header class="boulder-head">
+            <HoldColorDot Color="@boulder.HoldColor" Class="hold-dot-large" />
+            <h1 class="page-title">@boulder.Name</h1>
+            @if (boulder.Grade is { Length: > 0 } grade)
+            {
+                var shown = GradeScale.Display(grade, preferFont);
+                var mark = readVotes?.BoulderId == BoulderId ? GradeMarks.Of(BoulderId, readVotes.Blocks).On(shown, BoulderId) : null;
+                <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="mark"><span class="boulder-grade">@shown</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
+            }
+            @if (!detail.AddedByReader && !boulder.IsTakenDown)
+            {
+                <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" OnReported="LeaveReported" BarGymId="BarGymId" InSection="true" />
+            }
+        </header>
+        <p class="boulder-facts">@Facts</p>
+        @if (Note is { } note)
+        {
+            <p class="boulder-note" role="status">@note</p>
+        }
+
+        <SectionBoulderActions @key="@($"do-{BoulderId}")" Detail="detail" OnChanged="ReloadAsync" />
+
+        @if (detail.MayTakePart)
+        {
+            @* The buttons and the stars are written by offline-actions.js, which calls OnOfflineQueueFlushed afterwards. *@
+            <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" />
+        }
+        <GradeVotes @ref="votes" BoulderId="BoulderId" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
+        <div class="rating-section">
+            <div class="rating-summary">
+                @if (rating.Count > 0)
+                {
+                    <StarRating Value="@(rating.Average ?? 0)" ReadOnly="true" />
+                    <span class="rating-avg">@rating.Average?.ToString("0.0", CultureInfo.InvariantCulture)</span>
+                    <span class="rating-count">(@rating.Count rating@(rating.Count != 1 ? "s" : ""))</span>
+                }
+                else
+                {
+                    <span class="rating-empty">No ratings yet</span>
+                }
+            </div>
+            @if (detail.MayTakePart || rating.MyRating is not null)
+            {
+                <div class="rating-mine">
+                    <span class="rating-mine-label">Your rating</span>
+                    @if (detail.MayTakePart)
+                    {
+                        <StarRating Value="@(rating.MyRating ?? 0)" ActionBoulderId="BoulderId" ContainerId="bw-my-rating" />
+                    }
+                    else
+                    {
+                        <StarRating Value="@(rating.MyRating ?? 0)" ReadOnly="true" />
+                    }
+                    @if (rating.MyRating is not null)
+                    {
+                        <UntilLive>
+                            <button type="button" class="rating-clear" title="Clear your rating" aria-label="Clear your rating" @onclick="ClearRatingAsync">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                            </button>
+                        </UntilLive>
+                    }
+                </div>
+            }
+        </div>
+        @if (error is not null)
+        {
+            <p class="boulder-note" role="alert">@error</p>
+        }
+        <SectionBoulderLogs @ref="logs" BoulderId="BoulderId" OnDeleted="LogDeletedAsync" />
+        @if (detail.MayTakePart && !boulder.IsTakenDown)
+        {
+            <SectionNamingHint Naming="detail.ReaderNaming" />
+        }
+
+        @* No WallId: a section has no live feed, so both read again after an action and not while the page is open. *@
+        <BoulderComments @ref="comments" BoulderId="BoulderId" CurrentUserId="readerId" CanModerate="detail.MayModerate" BarGymId="BarGymId"
+                         InSection="true" MayWrite="detail.MayTakePart" />
+        <BoulderBetaVideos @ref="clips" BoulderId="BoulderId" CurrentUserId="readerId" CanModerate="detail.MayModerate" BarGymId="BarGymId"
+                           InSection="true" MayWrite="detail.MayTakePart" />
+    }
+</div>

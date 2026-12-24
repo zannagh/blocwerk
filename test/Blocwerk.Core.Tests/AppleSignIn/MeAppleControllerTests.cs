@@ -33,6 +33,21 @@ public sealed class MeAppleControllerTests
     }
 
     [Fact]
+    public async Task ALinkWithACode_KeepsTheToken_AndARefusedLinkSendsNoCode()
+    {
+        using var bed = AppleSignInTestBed.Create();
+        var user = await bed.AddUserAsync("climber");
+        var controller = Controller(bed, user, await bed.DeviceKeyAsync(user.Id));
+
+        Assert.IsType<NoContentResult>(await controller.Link(Body(bed, "apple-sub-1") with { AuthorizationCode = "code-1" }, CancellationToken.None));
+        Assert.IsType<ConflictObjectResult>(await controller.Link(Body(bed, "apple-sub-2") with { AuthorizationCode = "code-2" }, CancellationToken.None));
+
+        Assert.Equal("code-1", Assert.Single(bed.Apple.Forms)["code"]);
+        await using var db = bed.Harness.CreateContext();
+        Assert.Equal(AppleSignInSettings.IosBundleId, Assert.Single(db.AppleGrants).ClientId);
+    }
+
+    [Fact]
     public async Task AnAppleIdOnAnotherAccount_Answers409()
     {
         using var bed = AppleSignInTestBed.Create();
@@ -103,7 +118,7 @@ public sealed class MeAppleControllerTests
     }
 
     private static MeAppleController Controller(AppleSignInTestBed bed, User user, Guid keyId) =>
-        new(MeProfileControllerTests.RealCurrentUser(bed.Harness, user), bed.Service) { ControllerContext = Context(keyId) };
+        new(MeProfileControllerTests.RealCurrentUser(bed.Harness, user), bed.Service, bed.Codes) { ControllerContext = Context(keyId) };
 
     private static ControllerContext Context(Guid? keyId = null) =>
         new() { HttpContext = new DefaultHttpContext { User = keyId is { } id ? DeviceKeyTestPrincipals.Device(id) : DeviceKeyTestPrincipals.Device() } };

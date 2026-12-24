@@ -17,6 +17,12 @@ namespace Blocwerk.Core.LookOver;
 /// <param name="MoreBoulders">Current boulders that are NOT marked but use a hold an open finding is about.</param>
 /// <param name="MissingHolds">Of the open findings: holds the update could not find and nobody has confirmed (they are not drawn on the wall).</param>
 /// <param name="LeftOutDetections">Detections the updates left out of the live photos and nobody answered, whether they are asked about or not.</param>
+/// <param name="UncheckedHolds">
+/// The wall's holds while it waits because its first scan went live by itself: nobody has seen them in a review. Null otherwise.
+/// </param>
+/// <param name="UncheckedModel">
+/// With <paramref name="UncheckedHolds"/>, for the wall's admins only: its 3D model was taken over by itself and nobody has checked it. Null otherwise.
+/// </param>
 public sealed record WallLookOverState(
     bool Pending,
     DateTimeOffset? PendingSince,
@@ -29,4 +35,6 @@ public sealed record WallLookOverState(
     int BouldersMarked = 0,
     int MoreBoulders = 0,
     int MissingHolds = 0,
-    int LeftOutDetections = 0);
+    int LeftOutDetections = 0,
+    int? UncheckedHolds = null,
+    WallUncheckedModel? UncheckedModel = null);

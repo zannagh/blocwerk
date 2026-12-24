@@ -1,0 +1,77 @@
+@* The wall's angle: the measured one, to be corrected when it is off. Confirming writes it into the wall's settings. *@
+
+<section class="check-card check-angle-card @(Lacks ? "is-missing" : null)" id="@Anchor">
+    <h2 id="check-angle-name">Wall angle</h2>
+    <div class="check-angle">
+        <div class="angle-set">
+            <button type="button" aria-label="One degree less" disabled="@(Answers.Angle <= 0)" @onclick="() => SetAsync(Answers.Angle - 1)">−</button>
+            <output aria-live="polite">@(Answers.AngleOpen ? "?" : $"{Answers.Angle}°")</output>
+            <button type="button" aria-label="One degree more" disabled="@(Answers.Angle >= 90)" @onclick="() => SetAsync(Answers.Angle + 1)">+</button>
+        </div>
+        <svg viewBox="0 0 84 84" aria-hidden="true">
+            <line class="ground" x1="8" y1="75" x2="80" y2="75" />
+            <line class="plumb" x1="24" y1="74" x2="24" y2="12" />
+            @if (Answers.AngleMeasured && Answers.Angle != Measured)
+            {
+                <line class="measured" x1="24" y1="74" x2="@X(Measured)" y2="@Y(Measured)" />
+            }
+            @if (!Answers.AngleOpen)
+            {
+                <line class="set" x1="24" y1="74" x2="@X(Answers.Angle)" y2="@Y(Answers.Angle)" />
+            }
+        </svg>
+        <p class="check-sub">
+            @(Answers.AngleMeasured ? $"Measured by the scan: {Measured}°. Change it only if that is off." : "The scan found no usable angle. Set it here.")
+        </p>
+        <input type="range" min="0" max="90" value="@Answers.Angle" aria-labelledby="check-angle-name" @oninput="Slide" @onchange="e => SetAsync(Read(e))" />
+    </div>
+    @if (Answers.AngleOpen)
+    {
+        <p class="check-sub">The wall's settings say @(WallAngle)° today.</p>
+        <button type="button" class="btn-secondary check-keep-angle" @onclick="() => SetAsync(WallAngle)">Keep @(WallAngle)°</button>
+        @if (Lacks)
+        {
+            <p class="check-missing">Set the angle or keep it.</p>
+        }
+    }
+    else if (WallAngle != Answers.Angle)
+    {
+        <p class="check-sub">The wall's settings say @(WallAngle)° today. This angle takes its place.</p>
+    }
+</section>
+
+@code {
+    /// <summary>The id of the question about the angle.</summary>
+    internal const string Anchor = "check-angle";
+
+    private bool Lacks => Missing && Answers.AngleOpen;
+
+    /// <summary>Marks the angle when it needs an answer and has none.</summary>
+    [Parameter] public bool Missing { get; set; }
+
+    /// <summary>The answers, whose angle this sets.</summary>
+    [Parameter, EditorRequired] public ModelCheckAnswers Answers { get; set; } = default!;
+
+    /// <summary>The angle the scan measured.</summary>
+    [Parameter] public int Measured { get; set; }
+
+    /// <summary>The angle the wall's settings say.</summary>
+    [Parameter] public int WallAngle { get; set; }
+
+    /// <summary>The angle was set: a button, or the slider let go.</summary>
+    [Parameter] public EventCallback OnSet { get; set; }
+
+    private static string X(int angle) => ModelCheckView.N(24 + (58 * Math.Sin(angle * Math.PI / 180)));
+
+    private static string Y(int angle) => ModelCheckView.N(74 - (58 * Math.Cos(angle * Math.PI / 180)));
+
+    private int Read(ChangeEventArgs e) => int.TryParse(e.Value as string, out var angle) ? angle : Answers.Angle;
+
+    private void Slide(ChangeEventArgs e) => Answers.Turn(Read(e));
+
+    private Task SetAsync(int angle)
+    {
+        Answers.Turn(angle);
+        return OnSet.InvokeAsync();
+    }
+}

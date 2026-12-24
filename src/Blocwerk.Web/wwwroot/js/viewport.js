@@ -31,6 +31,8 @@ window.bwViewport = (function () {
     // editor's drag handles stop shrinking past the old cap.
     const SCROLL_ZOOM_MAX = 12.0;
     const DOUBLE_TAP_ZOOM = 2.5;
+    /** How long a zoom rests before the marks take their size again. */
+    const MARKS_AFTER_MS = 120;
 
     /**
      * Scroll model. `viewport` scrolls; its content element is widened by the
@@ -39,7 +41,32 @@ window.bwViewport = (function () {
      */
     function scrollModel(viewport, dotnet) {
         let zoom = 1;
-        const notify = makeNotifier(dotnet, 'SetZoomFromJs', function () { return [zoom]; });
+        // Room above the photo, px, only while zoomed in: its top edge can be pulled down to the middle of the view, so the
+        // magnifier, which stands above the finger, shows a hold at the very top too. Not at fit, where the page scrolls.
+        let headroom = 0;
+        const send = makeNotifier(dotnet, 'SetZoomFromJs', function () { return [zoom]; });
+        let markTimer = 0;
+        // The new wall editor sizes its marks and handles in css from --mark-zoom, so its server has nothing to do after
+        // a zoom. Written once the gesture rests, not per frame: with 800 holds that doubled the time of every frame.
+        // The attribute is asked for each time: the same element shows the wall before and after editing.
+        const inBrowser = function () { return viewport.hasAttribute('data-zoom-in-browser'); };
+        // The zoom each side heard last: whoever takes over when the wall is opened for editing, or closed, may be behind.
+        const told = { css: 1, server: 1 };
+        const notify = function () {
+            told[inBrowser() ? 'css' : 'server'] = zoom;
+            if (!inBrowser()) {
+                send();
+                return;
+            }
+
+            clearTimeout(markTimer);
+            markTimer = setTimeout(function () {
+                const el = viewport.firstElementChild;
+                if (el) {
+                    el.style.setProperty('--mark-zoom', zoom);
+                }
+            }, MARKS_AFTER_MS);
+        };
 
         // A re-render can swap the content element (photo <-> map). A fresh element
         // starts at `--zoom: 1`, so adopt that as the truth rather than scaling from
@@ -48,6 +75,7 @@ window.bwViewport = (function () {
             const el = viewport.firstElementChild;
             if (el && el._bwZoom !== zoom) {
                 zoom = 1;
+                headroom = 0;
                 el._bwZoom = 1;
                 el.style.setProperty('--zoom', 1);
             }
@@ -67,12 +95,33 @@ window.bwViewport = (function () {
             viewport.style.touchAction = isZoomed() ? 'none' : 'pan-y';
         }
 
+        // Only where the magnifier is (viewport-gestures.js), so not in the hold picker. And only where the box keeps its
+        // height: one that is as tall as its photo would grow with the room, and the room would stand open. Such a box gets
+        // it once it is as tall as it may be.
+        function makeHeadroom(el) {
+            headroom = 0;
+            el.style.marginTop = '';
+            if (!isZoomed() || !viewport.querySelector('.photo-editor img.wall-photo')) {
+                return;
+            }
+
+            const height = viewport.clientHeight;
+            const room = Math.round(height / 2);
+            el.style.marginTop = room + 'px';
+            if (viewport.clientHeight === height) {
+                headroom = room;
+            } else {
+                el.style.marginTop = '';
+            }
+        }
+
         function applyZoom(z) {
             zoom = z;
             const el = viewport.firstElementChild;
             if (el) {
                 el._bwZoom = z;
                 el.style.setProperty('--zoom', z);
+                makeHeadroom(el);
             }
 
             refreshTouchAction();
@@ -98,6 +147,16 @@ window.bwViewport = (function () {
 
         return {
             getZoom: function () { return zoom; },
+            // After a render: tells the side now in charge of the marks the zoom, if the other one was told last.
+            catchUp: function () {
+                if (told[inBrowser() ? 'css' : 'server'] !== zoom) {
+                    notify();
+                }
+            },
+            headroom: function () {
+                syncContent();
+                return headroom;
+            },
             // Drop straight back to fit and re-assert touch-action. Used by the orientation
             // coordinator: a viewport left zoomed carries `touch-action: none`, and nothing
             // re-ran refreshTouchAction on a rotation — so after turning the phone the photo
@@ -132,13 +191,16 @@ window.bwViewport = (function () {
                 const ax = cx == null ? rect.width / 2 : cx - rect.left;
                 const ay = cy == null ? rect.height / 2 : cy - rect.top;
                 const contentX = (viewport.scrollLeft + ax) / zoom;
-                const contentY = (viewport.scrollTop + ay) / zoom;
+                const top = viewport.scrollTop - headroom; // below 0: the photo is pulled down
+                const contentY = (top + ay) / zoom;
 
                 applyZoom(next);
 
                 // The anchored content point ends up at (ax, ay) shifted by the pan.
                 viewport.scrollLeft = (contentX * next) - (ax + (panDx || 0));
-                viewport.scrollTop = (contentY * next) - (ay + (panDy || 0));
+                // Zooming alone never opens the room above the photo; only the fingers' own way down does.
+                const wanted = (contentY * next) - (ay + (panDy || 0));
+                viewport.scrollTop = headroom + Math.max(wanted, Math.min(0, top) - Math.max(0, panDy || 0));
                 notify();
             },
             toggleDoubleTapZoom: function (cx, cy) {
@@ -155,9 +217,9 @@ window.bwViewport = (function () {
                 }
 
                 const sw = viewport.scrollWidth;
-                const sh = viewport.scrollHeight;
+                const sh = viewport.scrollHeight - headroom;
                 viewport.scrollLeft = clamp(xNorm * sw - viewport.clientWidth / 2, 0, sw);
-                viewport.scrollTop = clamp(yNorm * sh - viewport.clientHeight / 2, 0, sh);
+                viewport.scrollTop = headroom + clamp(yNorm * sh - viewport.clientHeight / 2, 0, sh);
                 notify();
             },
         };
@@ -201,7 +263,12 @@ window.bwViewport = (function () {
             // reports as an *unhandled circuit error* and tears the whole circuit down, which the
             // user sees as "something went wrong — Reload". If it is not a live element there is
             // nothing to attach to, so bail quietly.
-            if (!viewport || !viewport.style || viewport._bwModel) {
+            if (!viewport || !viewport.style) {
+                return;
+            }
+
+            if (viewport._bwModel) {
+                viewport._bwModel.catchUp();
                 return;
             }
 
@@ -273,9 +340,11 @@ window.bwViewport = (function () {
                     // region sits centred (which, with the box at the region's aspect, is also flush).
                     void viewport.scrollWidth;
                     const sw = viewport.scrollWidth;
-                    const sh = viewport.scrollHeight;
+                    const model = modelOf(viewport);
+                    const above = model ? model.headroom() : 0;
+                    const sh = viewport.scrollHeight - above;
                     viewport.scrollLeft = clamp((fx0 + fw / 2) * sw - viewport.clientWidth / 2, 0, sw);
-                    viewport.scrollTop = clamp((fy0 + fh / 2) * sh - viewport.clientHeight / 2, 0, sh);
+                    viewport.scrollTop = above + clamp((fy0 + fh / 2) * sh - viewport.clientHeight / 2, 0, sh);
                     return;
                 }
 
@@ -571,12 +640,36 @@ window.bwViewport = (function () {
             }
 
             this.setupScroll(viewport, null);
+            this.fitNextPanel(viewport);
             if (dotnet) {
                 this.attachSwipe(viewport, dotnet);
             }
 
             viewport.setAttribute('data-bw-swipe-left', canLeft ? 'true' : 'false');
             viewport.setAttribute('data-bw-swipe-right', canRight ? 'true' : 'false');
+        },
+
+        /**
+         * Another panel's photo starts at fit: its element is reused, so the zoom of the one before would carry over. Done
+         * here as soon as the photo changes, not by a call from the server: on a slow connection that came seconds later
+         * and threw away a zoom somebody had made on the new photo meanwhile. data-bw-panel-place is the panel's
+         * place on the wall, so a panel photographed anew keeps the zoom. Fit shows the whole photo because this viewer
+         * calls fitBox without a frame; a framed photo is wider than its box at fit and would have to be centred.
+         */
+        fitNextPanel: function (viewport) {
+            if (viewport._bwPanelWatch) {
+                return;
+            }
+
+            let shown = viewport.dataset.bwPanelPlace;
+            viewport._bwPanelWatch = new MutationObserver(function () {
+                const m = modelOf(viewport);
+                if (m && viewport.dataset.bwPanelPlace !== shown) {
+                    shown = viewport.dataset.bwPanelPlace;
+                    m.resetToFit();
+                }
+            });
+            viewport._bwPanelWatch.observe(viewport, { attributes: true, attributeFilter: ['data-bw-panel-place'] });
         },
 
         detachSwipe: function (viewport) {

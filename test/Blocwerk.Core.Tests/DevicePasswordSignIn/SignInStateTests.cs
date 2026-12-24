@@ -5,6 +5,7 @@ using Blocwerk.Authentication.Controllers;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.SecondFactor;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.DevicePasswordSignIn;
@@ -24,6 +26,7 @@ public sealed class SignInStateTests : IDisposable
 
     private readonly WallTestHarness h = new();
     private readonly EphemeralDataProtectionProvider protection = new();
+    private readonly IKioskContext kiosk = Substitute.For<IKioskContext>();
     private readonly IAuthenticationService auth = Substitute.For<IAuthenticationService>();
     private readonly ServiceProvider services;
 
@@ -132,6 +135,69 @@ public sealed class SignInStateTests : IDisposable
         Assert.Null((await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).TotpLastUsedStep);
     }
 
+    /// <summary>The person waits for the next code and need not type the password again; no wrong try is counted.</summary>
+    [Fact]
+    public async Task AUsedCode_StaysOnTheSecondStep_AndSaysSo()
+    {
+        var (user, secret) = await AddUserAsync(withTotp: true);
+        var code = DevicePasswordSignInTestHost.CodeFor(secret);
+        await Check(new PasswordService()).CheckTotpAsync(user.Id, code, null);
+        var controller = Controller();
+        await controller.PasswordLogin("anna", Password);
+
+        controller = Next(controller);
+        var used = await controller.TotpVerify(code);
+        controller = Next(controller);
+        var next = await controller.TotpVerify(DevicePasswordSignInTestHost.CodeFor(secret, next: true));
+
+        Assert.StartsWith("/account/totp?terror=used", Assert.IsType<RedirectResult>(used).Url, StringComparison.Ordinal);
+        Assert.IsType<LocalRedirectResult>(next);
+    }
+
+    /// <summary>None of these ends the sign-in: the person reads what is wrong and enters the code again.</summary>
+    [Fact]
+    public async Task TheLastRecoveryCode_StaysOnTheSecondStep_UntilTheTickIsSet()
+    {
+        var (user, _) = await AddUserAsync(withTotp: true);
+        var code = await AddRecoveryCodeAsync(user.Id);
+        var controller = Controller();
+        await controller.PasswordLogin("anna", Password);
+
+        controller = Next(controller);
+        var malformed = await controller.TotpVerify(code[..^1], recovery: true);
+        controller = Next(controller);
+        var malformedTicked = await controller.TotpVerify(code[..^1], recovery: true, switchOff: true);
+        controller = Next(controller);
+        var wrongTicked = await controller.TotpVerify(RecoveryCodeFormat.New(), recovery: true, switchOff: true);
+        controller = Next(controller);
+        var last = await controller.TotpVerify(code, recovery: true);
+        controller = Next(controller);
+        var ticked = await controller.TotpVerify(code, recovery: true, switchOff: true);
+
+        Assert.Equal("/account/totp?terror=form&recovery=true", Assert.IsType<RedirectResult>(malformed).Url);
+        Assert.Equal("/account/totp?terror=form&recovery=true&switchOff=true", Assert.IsType<RedirectResult>(malformedTicked).Url);
+        Assert.Equal("/account/totp?terror=1&recovery=true&switchOff=true", Assert.IsType<RedirectResult>(wrongTicked).Url);
+        Assert.Equal("/account/totp?terror=last&recovery=true", Assert.IsType<RedirectResult>(last).Url);
+        Assert.IsType<LocalRedirectResult>(ticked);
+    }
+
+    [Fact]
+    public async Task AWallTablet_TakesNoRecoveryCode()
+    {
+        var (user, _) = await AddUserAsync(withTotp: true);
+        var code = await AddRecoveryCodeAsync(user.Id);
+        kiosk.IsKiosk.Returns(true);
+        var controller = Controller();
+        await controller.PasswordLogin("anna", Password);
+
+        controller = Next(controller);
+        var refused = await controller.TotpVerify(code, recovery: true, switchOff: true);
+
+        Assert.Equal("/account/totp?terror=tablet&recovery=true", Assert.IsType<RedirectResult>(refused).Url);
+        await using var db = h.CreateContext();
+        Assert.Equal(1, await db.RecoveryCodes.CountAsync());
+    }
+
     /// <summary>A sign-in begun on the version before this one, whose cookie has no moment, starts again.</summary>
     [Fact]
     public async Task ACookieOfTheVersionBefore_LeadsBackToTheSignInPage()
@@ -193,8 +259,19 @@ public sealed class SignInStateTests : IDisposable
         return (user, secret);
     }
 
+    // One code, so it is the last one.
+    private async Task<string> AddRecoveryCodeAsync(Guid userId)
+    {
+        await using var db = h.CreateContext();
+        var code = RecoveryCodeFormat.New();
+        db.RecoveryCodes.Add(new RecoveryCode { UserId = userId, CodeHash = RecoveryCodeFormat.Hash(userId, RecoveryCodeFormat.Read(code)!) });
+        await db.SaveChangesAsync();
+        return code;
+    }
+
     private PasswordCredentialCheck Check(IPasswordService passwords) => new(
-        new PasswordLoginService(h.DbContextFactory, passwords), passwords, new LoginLockoutService(h.DbContextFactory), new TotpService(protection), h.DbContextFactory);
+        new PasswordLoginService(h.DbContextFactory, passwords), passwords, new LoginLockoutService(h.DbContextFactory), new TotpService(protection), h.DbContextFactory,
+        new SecondFactorMail(Substitute.For<IEmailSender>(), NullLogger<SecondFactorMail>.Instance));
 
     // The next request of the same browser: the pending cookie of the last answer goes back.
     private AccountController Next(AccountController last)
@@ -212,7 +289,8 @@ public sealed class SignInStateTests : IDisposable
         url.IsLocalUrl(Arg.Any<string>()).Returns(true);
         return new AccountController(
             null!, null!, null!, null!, h.DbContextFactory, null!, new PasswordLoginService(h.DbContextFactory, passwords), passwords,
-            new LoginLockoutService(h.DbContextFactory), new TotpService(protection), null!, null!, protection, null!)
+            new LoginLockoutService(h.DbContextFactory), new TotpService(protection), kiosk, null!, protection, null!,
+            new SecondFactorMail(Substitute.For<IEmailSender>(), NullLogger<SecondFactorMail>.Instance))
         {
             Url = url,
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = services } },

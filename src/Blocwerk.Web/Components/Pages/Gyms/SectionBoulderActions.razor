@@ -1,0 +1,34 @@
+@* Editing a boulder, marking it as gone, and bringing it back: each only for whom the service allows it. *@
+@if (Error is not null)
+{
+    <p class="field-error" role="alert">@Error</p>
+}
+@if (Said is not null)
+{
+    <p class="actions-said" role="status">@Said</p>
+}
+@if (Detail.MayEdit || Detail.MayArchive || Detail.MayBringBack)
+{
+    <div class="boulder-actions" role="group" aria-label="@(RendererInfo.IsInteractive ? "Change this boulder" : "Connecting…")">
+        @if (Detail.MayEdit)
+        {
+            <a href="@SectionBoulderEdit.Href(Detail.GymId, Detail.Boulder.Id)" class="btn-secondary">Edit</a>
+        }
+        <UntilLive>
+            @if (Detail.MayArchive)
+            {
+                <ConfirmAction Label="It's gone from the wall" Neutral="true" ConfirmClass="btn-primary" ConfirmLabel="It's gone" Disabled="busy" OnConfirm="ArchiveAsync"
+                               Question="@($"Is this boulder off the wall? It goes to the archive, with everything people logged and wrote.{(Detail.MayGrade ? null : " Only the gym's team can bring it back.")}")" />
+            }
+            @if (Detail.MayBringBack)
+            {
+                <button type="button" class="btn-secondary" disabled="@busy" @onclick="BringBackAsync">Bring it back</button>
+            }
+            @if (Detail.GoneBySamePerson > 1)
+            {
+                <ConfirmAction Label="@($"Bring back {Detail.GoneBySamePerson} this climber marked as gone")" Neutral="true" ConfirmClass="btn-primary" ConfirmLabel="Bring them back"
+                               Disabled="busy" OnConfirm="BringBackAllAsync" Question="@BringBackAllQuestion(Detail.GoneBySamePerson)" />
+            }
+        </UntilLive>
+    </div>
+}

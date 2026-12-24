@@ -44,10 +44,11 @@ internal static class ReportText
 
     /// <summary>
     /// The label of the button that closes a report as acted on: a comment, clip or photo is deleted; a boulder or a
-    /// person is only marked handled (the admin edits the boulder or removes the member themselves).
+    /// person is only marked handled, except a boulder in a gym's section, which is archived (the admin edits the boulder or removes the member themselves).
     /// </summary>
-    internal static string RemoveLabel(ReportTargetKind kind) => kind switch
+    internal static string RemoveLabel(ReportTargetKind kind, bool inSection = false) => kind switch
     {
+        ReportTargetKind.Boulder when inSection => "Archive boulder",
         ReportTargetKind.Comment or ReportTargetKind.BetaVideo or ReportTargetKind.GalleryImage => "Remove content",
         ReportTargetKind.Gym => "Hide the gym",
         _ => "Mark handled",

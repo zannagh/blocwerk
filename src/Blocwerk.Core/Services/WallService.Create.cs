@@ -2,12 +2,14 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
-using Blocwerk.Core.Capture;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldStacks;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Recognition.Remote;
+using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -154,5 +156,86 @@ public partial class WallService
 
         var kept = newHolds.Count - enrichment.DroppedMarkerHolds.Count;
         return (newHolds, kept);
+    }
+
+    public Task<Wall> CreateWallAsync(string name, string? description, int angle = 0) =>
+        CreateCoreAsync(name, description, angle, null, null, CancellationToken.None);
+
+    private async Task<Wall> CreateCoreAsync(
+        string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false,
+        Gyms.GymWallPlacement? gym = null)
+    {
+        using var op = BlocwerkMetrics.TimeOperation("Wall.Create");
+        try
+        {
+            var user = await _currentUserService.GetCurrentUserAsync().WaitAsync(ct);
+            await using var db = await _dbContextFactory.CreateDbContextAsync(ct);
+            db.CurrentUserId = Guid.Empty;
+
+            // A tablet is registered to exactly one wall and can never be registered to a wall
+            // created after the fact. Creating one from the kiosk only ever produces a wall the
+            // acting user owns and cannot see from here — and it is a write outside the kiosk's wall.
+            KioskGuard.EnsureNotKiosk(_kioskContext, db, "Creating a wall");
+
+            var cap = creationOptions.MaxOwnedPerUser;
+            await using var held = cap > 0 ? await LimitLock.HoldPersonAsync(db, user.Id, ct) : null;
+            if (cap > 0 && await db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
+            {
+                throw new UserFacingException(WallLimitMessage);
+            }
+
+            ProhibitedWordList.EnsureAllowed(name, description);
+            var wall = new Wall
+            {
+                Id = key ?? Guid.NewGuid(),
+                Name = name,
+                Description = description,
+                OwnerId = user.Id,
+                Angle = angle,
+                Photo = photo,
+                PhotoContentType = contentType,
+            };
+
+            if (gym is not null)
+            {
+                await gym.ApplyAsync(db, wall, publicWalls, ct);
+            }
+
+            db.Walls.Add(wall);
+
+            db.WallMembers.Add(new WallMember
+            {
+                UserId = user.Id,
+                WallId = wall.Id,
+                Role = WallRole.Admin,
+            });
+
+            WallCenterPanelConvergence.EnsureCenterPanel(db, wall, [], []);
+            if (detect && photo != null)
+            {
+                var panel = db.WallPanels.Local.Single(p => p.WallId == wall.Id);
+                panel.PendingDetectionRevision = panel.PhotoRevision;
+            }
+
+            if (photo != null)
+            {
+                db.ActivityLog.Add(new ActivityLogEntry { WallId = wall.Id, UserId = user.Id, Type = ActivityType.WallPhotoUploaded });
+            }
+
+            await db.SaveChangesAsync(ct);
+            if (held is not null)
+            {
+                await held.CommitAsync(ct);
+            }
+
+            BlocwerkMetrics.RecordWallCreated(wall.Id);
+            _logger.LogInformation("Wall {WallId} created by {UserId}", wall.Id, user.Id);
+            return wall;
+        }
+        catch (Exception ex)
+        {
+            op.Fail(ex);
+            throw;
+        }
     }
 }

@@ -46,6 +46,14 @@ internal static class CurrentWallPhoto
         return row is null ? null : new WallPhoto(row.Photo!, row.PhotoContentType);
     }
 
+    /// <summary>The live centre panel, whose photo it is.</summary>
+    /// <param name="db">The context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The panel's id, or null without a live centre panel.</returns>
+    public static Task<Guid?> PanelIdAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct = default) =>
+        Centre(db, wallId).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
+
     private static IQueryable<WallPanel> Centre(BlocwerkDbContext db, Guid wallId) => db.WallPanels.AsNoTracking()
         .Where(p => p.WallId == wallId && p.Col == 0 && p.Row == 0 && p.Photo != null)
         .OrderByDescending(p => p.Generation).ThenBy(p => p.Id);

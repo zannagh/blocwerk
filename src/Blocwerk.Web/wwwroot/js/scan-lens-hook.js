@@ -1,5 +1,5 @@
 /*
- * Turns the photo magnifier (viewport-gestures.js) into 3D where the wall has a scan mesh. The magnifier opens at once
+ * Turns the photo magnifier (photo-lens.js) into 3D where the wall has a scan mesh. The magnifier opens at once
  * with the photo, as always; the 3D picture of the same spot fades in over it when it is ready, and from then on moving
  * the finger tilts it. Anything missing or failing leaves the photo magnifier.
  *
@@ -192,7 +192,7 @@
         /** The magnifier opened. `point`: { fx, fy (share of the photo), photoWidth (px in the magnifier), x, y }. */
         open: function (element, photo, size, point) {
             this.close();
-            const editor = photo.closest('.photo-editor');
+            const editor = photo.closest('.photo-editor, .bw-stage-world');
             const layer = editor && editor.querySelector('.scan-zoom-layer[data-bw-lens]');
             if (layer) {
                 clearTimeout(releaseTimer);

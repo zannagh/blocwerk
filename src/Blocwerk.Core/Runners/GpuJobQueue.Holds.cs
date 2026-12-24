@@ -129,7 +129,7 @@ public sealed partial class GpuJobQueue
     /// A job that ended for good (failed, cancelled, expired): the capture pipeline hears of it the way its kind needs. A
     /// textures job wakes the re-render, a hold detection job nothing (its search polls), a splat prepare / finish job wakes the capture parked on it, a scan job marks its scan failed, a splat job marks the capture.
     /// </summary>
-    private async Task JobEndedAsync(BlocwerkDbContext db, GpuJob job, string reason, CancellationToken ct)
+    private async Task JobEndedAsync(BlocwerkDbContext db, GpuJob job, string reason, CancellationToken ct, bool retryHelps = true)
     {
         switch (job.Kind)
         {
@@ -142,7 +142,7 @@ public sealed partial class GpuJobQueue
                 await HandBackAsync(db, job.CaptureId, job.Kind, ct);
                 break;
             case GpuJobKind.ProcessScan:
-                await ScanJobEndedAsync(db, job, reason, ct);
+                await ScanJobEndedAsync(db, job, retryHelps ? $"{reason}. {RunnerFailureWords.Retry}" : reason, ct);
                 break;
             default:
                 await MarkCaptureWithoutSplatAsync(db, job, reason, ct);

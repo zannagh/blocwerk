@@ -35,7 +35,6 @@ Blocwerk is built around the thing that makes home walls annoying to track: the 
 * **Training log.** Hangboard and pull-up sets, counted into the same progression.
 * **Installable as a PWA.** Attempts, ratings, favourites and comments are queued offline and replayed when the wifi comes back.
 * **A public REST API.** Personal and wall-scoped API keys. I use a wall key for a Raspberry Pi that posts the attic temperature and uploads a photo of the wall.
-* **TopLogger import.** Pull your gym ascents in and map the gym's grades onto your own. Off unless the instance switches it on ([`docs/toplogger.md`](docs/toplogger.md)).
 * **Sign-in.** Email and password with optional two-factor, GitHub, Google and Microsoft sign-in, and Sign in with Apple when the instance configures it.
 * **The iPhone app.** [Blocwerk for iPhone](https://github.com/zannagh/blocwerk-companion) uses the same accounts and walls, scans walls, works offline and can sync sessions with Apple Health. Push notifications to the app need the instance's Apple push key ([`docs/runbooks/apns.md`](docs/runbooks/apns.md)).
 * **Optional extras.** Web Push notifications, SMTP for signup and password recovery, an admin dashboard, and a Prometheus endpoint.
@@ -91,15 +90,17 @@ The app listens on port 5050 over plain HTTP and expects a reverse proxy in fron
 A few things worth knowing before you run it:
 
 * **`appsettings.json` wins over environment variables, key by key.** A key that is present in the JSON is used; the env var is the fallback for that key. If you set `WALLIMAGE__STORAGEPATH` but the mounted JSON also has `Blocwerk:WallImage:StoragePath`, the JSON wins and your volume mount quietly does nothing. Leave the key out of the JSON if you want to drive it from the environment.
-* **Mount `./dpkeys:/app/keys`.** That is the DataProtection key ring. Without it, every redeploy logs everyone out and makes kiosk registrations, TOTP secrets and TopLogger tokens unreadable.
-* **The detection model is not in the repository.** It is large, so it is gitignored. Put `climbingcrux.onnx` in a `models/` folder next to the app (for `dotnet run`, `src/Blocwerk.Web/models/`), or point `HOLDDETECTION__MODELPATH` at wherever you keep it. The model comes from [climbingcrux_model](https://github.com/mkurc1/climbingcrux_model).
-* **Email, push and TopLogger are all optional.** Leave `SMTP__*` and `VAPID__*` empty and those features stay dormant instead of breaking.
+* **Mount `./dpkeys:/app/keys`.** That is the DataProtection key ring. Without it, every redeploy logs everyone out and makes kiosk registrations and TOTP secrets unreadable.
+* **The detection model is not in the repository.** It is large, so it is gitignored. Put `climbingcrux.onnx` in a `models/` folder next to the app (for `dotnet run`, `src/Blocwerk.Web/models/`), or point `HOLDDETECTION__MODELPATH` at wherever you keep it. The model comes from [climbingcrux_model](https://github.com/mkurc1/climbingcrux_model) by Michał Kurcewicz. That repository is under the MIT licence; the model file itself names Ultralytics YOLOv9c and AGPL-3.0. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+* **Email and push are optional.** Leave `SMTP__*` and `VAPID__*` empty and those features stay dormant instead of breaking.
 * **Signing in with a personal API key is off by default.** It exists for automation (Playwright) against an instance you control. See [`docs/api-key-login.md`](docs/api-key-login.md) before setting `BLOCWERK__AUTH__APIKEYLOGIN__ENABLED`. It also needs an allow-list of user ids, and the same page covers `Blocwerk:Server:TrustedProxies` for the forwarded-headers trust.
 * **Wall roles.** The owner and admins run a wall, moderators may edit holds, members climb, and a **guest** is read-only. Admins change roles in the wall's members list.
 * **Hidden accounts.** `BLOCWERK__HIDDENUSERIDS` (comma-separated user ids) hides accounts, such as an app store review account, from everyone but themselves. See [`docs/hidden-accounts.md`](docs/hidden-accounts.md).
 * **Contact address and community rules.** The legal pages name `info@blocwerk.app` as the operator's address (`BlocwerkContact`) and show the community rules in `src/Blocwerk.Core/Legal/CommunityRules.md`. If you run your own instance, replace both before you open it to other people.
 * **Demo wall.** `BLOCWERK__DEMOWALLID` names a wall marked as the demo, which anyone can read without an account (`GET /api/v1/demo`). It can't be joined or shared. See *Demo wall* in [`docs/companion-api.md`](docs/companion-api.md).
 * **Public walls.** `BLOCWERK__PUBLICWALLS__ENABLED=true` lets a wall's owner make the wall readable by anyone without an account (name, photos, holds and published boulders; visitors change nothing). Off by default. The app refuses to start with it on while `Blocwerk:Server:TrustedProxies` is empty, unless `BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY=true`.
+* **New wall editor.** `BLOCWERK__NEWEDITORWALLS` (comma-separated wall ids, or `all`) gives these walls the new editor. Empty by default. The setting goes when the new editor is on for everybody.
+* **Database connections.** The app opens at most 60 connections and closes unused ones after 30 seconds. `POSTGRES__MAXPOOLSIZE` and `POSTGRES__IDLELIFETIMESECONDS` (at least 10) change that; keep the first below Postgres' own `max_connections` (100 by default).
 * Wall photos, panel photos and avatars live in Postgres. Gallery uploads, beta video clips and the derived image cache live on disk, so give them volumes.
 
 #### 3D scans and the optional runner
@@ -114,7 +115,7 @@ To use a runner:
 * Scans are large (a 30-minute scan is about 12 GB; a package may be up to 14 GB by default, `SCAN__MAXPACKAGEGB`). Allow request bodies of 2 GiB on the reverse proxy and keep disk free (`SCAN__MINFREEDISKGB`, default 10).
 * `RUNNERS__WAKE__*` can wake a sleeping machine when there is a job.
 
-The photo-real 3D training runner is in this repository (`docker/splat-worker`, `python -m splatworker.gpurunner`). 3D scans need a runner that runs the scan pipeline (`process-scan`). That pipeline is a separate project, it is not part of this repository and it is not published yet, so a self-hosted instance cannot process scans today. What it exchanges with the server is specified in [`docs/scan-processing.md`](docs/scan-processing.md). [`docs/scan-package.md`](docs/scan-package.md) and [`docs/3d-capture.md`](docs/3d-capture.md) describe the rest.
+The photo-real 3D training runner is in this repository (`docker/splat-worker`, `python -m splatworker.gpurunner`). 3D scans need a runner that runs the scan pipeline (`process-scan`). That is a project of its own, [blocwerk-3d-generation](https://github.com/zannagh/blocwerk-3d-generation), under the same license. Its `scan-runner` needs Linux, Python, `ffmpeg`, Docker with an NVIDIA GPU, and a CUDA image of COLMAP that you pull yourself. By default it takes no job with less than 60 GB of free disk. There is no release or ready-made image of it yet: you install it from the source, as its [README](https://github.com/zannagh/blocwerk-3d-generation/blob/main/scan-pipeline/README.md) describes. What it exchanges with the server is specified in [`docs/scan-processing.md`](docs/scan-processing.md). [`docs/scan-package.md`](docs/scan-package.md) and [`docs/3d-capture.md`](docs/3d-capture.md) describe the rest.
 
 <p align="center">
 <img alt="Administration dashboard" src="images/admin.webp" />
@@ -197,7 +198,7 @@ For example `feat(gyms): log climbs by grade` or `fix: blank 404 on public pages
 | any type with `!`, as in `feat!:` or `fix(api)!:` | a change that breaks an API client, a deployment or stored data | major |
 | `refactor`, `chore`, `ci`, `docs`, `build`, `test`, `style`, `revert` | everything users do not notice | none |
 
-The version column is what a type stands for. Today GitVersion still numbers every build of `main` as the next patch, whatever the type.
+The version column is what a type asks for, and GitVersion follows it. `none` asks for nothing, but every build of `main` counts on from the last release by at least a patch.
 
 Two titles that GitHub writes are rejected and need a new title: `Revert "…"` from the revert button (use `revert: …`) and Dependabot's `Bump x from 1 to 2` (use `chore(deps): …`).
 

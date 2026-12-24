@@ -1,6 +1,5 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
-using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -26,6 +25,8 @@ public partial class CurrentUserService : ICurrentUserService
     private readonly IApiKeySessionContext? _apiKeySession;
     private readonly ActingUser? _actingUser;
     private readonly PublicOnlyDbContextFactory? _publicReads;
+    private readonly AccountReauthThrottle _throttle;
+    private readonly SecondFactorMail? _secondFactorMail;
 
     // Scoped service = one instance per circuit / HTTP request. The signed-in identity is stable for
     // that lifetime (sign-in/out does a full reload that starts a fresh scope), so resolve the User
@@ -49,8 +50,12 @@ public partial class CurrentUserService : ICurrentUserService
         IKioskContext? kioskContext = null,
         IApiKeySessionContext? apiKeySession = null,
         ActingUser? actingUser = null,
-        PublicOnlyDbContextFactory? publicReads = null)
+        PublicOnlyDbContextFactory? publicReads = null,
+        AccountReauthThrottle? throttle = null,
+        SecondFactorMail? secondFactorMail = null)
     {
+        _secondFactorMail = secondFactorMail;
+        _throttle = throttle ?? new AccountReauthThrottle();
         _publicReads = publicReads;
         _actingUser = actingUser;
         _kioskContext = kioskContext;
@@ -121,6 +126,30 @@ public partial class CurrentUserService : ICurrentUserService
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
         dbUser.SharedInfoBefore |= shares || dbUser.SharesInfoOnPublicWalls;
         dbUser.SharesInfoOnPublicWalls = shares;
+        dbUser.HiddenOnPublicWalls &= !shares;
+        await dbContext.SaveChangesAsync();
+
+        InvalidateCache();
+    }
+
+    public async Task SetTimeZoneAsync(string zoneId)
+    {
+        // A wall tablet stands where the wall is, not where the person lives.
+        EnsureNotKiosk("Changing your time zone");
+        if (!PersonDay.IsZone(zoneId))
+        {
+            throw new ArgumentException("Unknown time zone.", nameof(zoneId));
+        }
+
+        var user = await GetCurrentUserAsync();
+        if (user.TimeZoneId == zoneId)
+        {
+            return;
+        }
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
+        dbUser.TimeZoneId = zoneId;
         await dbContext.SaveChangesAsync();
 
         InvalidateCache();
@@ -213,17 +242,17 @@ public partial class CurrentUserService : ICurrentUserService
         {
             if (image.LongLength > MaxAvatarBytes)
             {
-                throw new InvalidOperationException("Avatar image is too large (max 30 MB).");
+                throw new UserFacingException("Avatar image is too large (max 30 MB).");
             }
 
             if (string.IsNullOrEmpty(contentType) || !AllowedAvatarContentTypes.Contains(contentType))
             {
-                throw new InvalidOperationException("Avatar image must be a JPEG, PNG or WebP file.");
+                throw new UserFacingException("Avatar image must be a JPEG, PNG or WebP file.");
             }
 
             if (!AvatarImageSignature.Matches(image, contentType))
             {
-                throw new InvalidOperationException("That file is not the image type it says it is.");
+                throw new UserFacingException("That file is not the image type it says it is.");
             }
 
             // Downscale + re-encode server-side so avatars are stored small regardless of the source
@@ -243,21 +272,7 @@ public partial class CurrentUserService : ICurrentUserService
         InvalidateCache();
     }
 
-    public async Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword)
-    {
-        EnsureNotKiosk("Changing the password");
-
-        // Resolve the signed-in user first: this asserts an authenticated identity and gives the id
-        // the credential is attached to. There is no path here that creates a user.
-        var user = await GetCurrentUserAsync();
-
-        var ended = await _passwordLoginService.SetPasswordAsync(user.Id, loginUsername, password, currentPassword);
-
-        InvalidateCache();
-        return ended;
-    }
-
-    public async Task<TotpEnrollment> BeginTotpEnrollmentAsync()
+    public async Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword)
     {
         EnsureNotKiosk("Enrolling a second factor");
 
@@ -267,103 +282,37 @@ public partial class CurrentUserService : ICurrentUserService
         // until a password exists so the account can never end up with 2FA but no first factor.
         if (!user.HasPassword)
         {
-            throw new InvalidOperationException("Set a password before enabling two-factor authentication.");
+            throw new UserFacingException("Set a password before enabling two-factor authentication.");
         }
+
+        CountTry(user.Id, AccountProof.CurrentPassword);
+        if (!await _passwordLoginService.IsPasswordAsync(user.Id, currentPassword))
+        {
+            throw new WrongCurrentPasswordException();
+        }
+
+        _throttle.Reset(user.Id, AccountProof.CurrentPassword);
 
         var secret = _totpService.GenerateSecret();
         var label = string.IsNullOrWhiteSpace(user.LoginUsername) ? user.Name : user.LoginUsername;
         var uri = _totpService.BuildOtpAuthUri(secret, label);
         var qr = _totpService.BuildQrPng(uri);
 
+        // Store the secret PROTECTED; TotpEnabled stays false, this enrolment is pending until a code is confirmed.
+        // Overwriting a previous pending secret is intentional (a restarted enrolment), overwriting one in use never
+        // happens: the write itself asks, so a page from before two-factor was switched on cannot switch it off.
+        var protectedSecret = _totpService.Protect(secret);
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
-
-        // Store the secret PROTECTED and keep TotpEnabled false — this enrolment is pending until a code
-        // is confirmed. Overwriting any previous pending secret is intentional (a restarted enrolment).
-        dbUser.TotpSecretProtected = _totpService.Protect(secret);
-        dbUser.TotpEnabled = false;
-        await dbContext.SaveChangesAsync();
+        var stored = await dbContext.Users.Where(u => u.Id == user.Id && !u.TotpEnabled)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotpSecretProtected, protectedSecret));
 
         InvalidateCache();
+        if (stored == 0)
+        {
+            throw new TotpAlreadyOnException();
+        }
+
         return new TotpEnrollment(secret, uri, qr);
-    }
-
-    public async Task<bool> ConfirmTotpAsync(string code)
-    {
-        EnsureNotKiosk("Enrolling a second factor");
-
-        var user = await GetCurrentUserAsync();
-
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
-
-        if (string.IsNullOrEmpty(dbUser.TotpSecretProtected))
-        {
-            return false;
-        }
-
-        string secret;
-        try
-        {
-            secret = _totpService.Unprotect(dbUser.TotpSecretProtected);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-
-        if (!_totpService.Verify(secret, code))
-        {
-            return false;
-        }
-
-        dbUser.TotpEnabled = true;
-        await AppleLinkReset.StageAsync(dbContext, user.Id);
-        await dbContext.SaveChangesAsync();
-
-        InvalidateCache();
-        return true;
-    }
-
-    public async Task<bool> DisableTotpAsync(string code)
-    {
-        EnsureNotKiosk("Disabling the second factor");
-
-        var user = await GetCurrentUserAsync();
-
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
-
-        // Step-up re-auth: a current, valid authenticator code is required to turn 2FA off, so a hijacked
-        // session cannot strip the second factor. Refuse (without change) when TOTP isn't actually on.
-        if (!dbUser.TotpEnabled || string.IsNullOrEmpty(dbUser.TotpSecretProtected))
-        {
-            return false;
-        }
-
-        string secret;
-        try
-        {
-            secret = _totpService.Unprotect(dbUser.TotpSecretProtected);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-
-        if (!_totpService.Verify(secret, code))
-        {
-            return false;
-        }
-
-        dbUser.TotpSecretProtected = null;
-        dbUser.TotpEnabled = false;
-        dbUser.TotpLastUsedStep = null;
-        await AppleLinkReset.StageAsync(dbContext, user.Id);
-        await dbContext.SaveChangesAsync();
-
-        InvalidateCache();
-        return true;
     }
 
     public async Task<User?> GetUserByIdAsync(Guid id)
@@ -391,6 +340,15 @@ public partial class CurrentUserService : ICurrentUserService
             .ToListAsync();
     }
 
+
+    // Signing in stays possible: this count is not the sign-in's lockout.
+    private void CountTry(Guid userId, AccountProof proof)
+    {
+        if (!_throttle.TryCount(userId, proof))
+        {
+            throw new UserFacingException($"Too many wrong attempts. Please wait {WrongTryLimit.Wait.TotalMinutes:0} minutes and try again.");
+        }
+    }
 
     /// <summary>
     /// Refuses an account-security change while the session belongs to a kiosk tablet.

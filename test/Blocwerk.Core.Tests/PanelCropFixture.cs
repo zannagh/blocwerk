@@ -23,8 +23,14 @@ public sealed class PanelCropFixture : IDisposable
     public const int PhotoHeight = 300;
 
     public PanelCropFixture()
+        : this(null)
     {
-        Harness = new WallTestHarness();
+    }
+
+    /// <summary>The same over a PostgreSQL database (disposed with it), or SQLite when null.</summary>
+    public PanelCropFixture(PostgresTestDatabase? postgres)
+    {
+        Harness = new WallTestHarness(postgres);
         Queue = Substitute.For<IHoldRefinementQueue>();
         Service = new PanelCropService(Harness.DbContextFactory, Harness.CurrentUser, NullLogger<PanelCropService>.Instance, refinementQueue: Queue);
     }

@@ -18,7 +18,7 @@ internal static class VisitLinkCreators
 {
     public static Expression<Func<WallVisitLink, bool>> StillMayInvite(BlocwerkDbContext db) =>
         l => db.Walls.IgnoreQueryFilters()
-                 .Any(w => w.Id == l.WallId && (w.OwnerId == l.CreatedByUserId || w.Members.Any(m => m.UserId == l.CreatedByUserId
+                 .Any(w => w.Id == l.WallId && w.Kind == WallKind.Board && (w.OwnerId == l.CreatedByUserId || w.Members.Any(m => m.UserId == l.CreatedByUserId
                      && (m.Role != WallRole.Guest || l.Scope == WallVisitScope.View3D))
                      || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == l.CreatedByUserId)))
              || db.Users.IgnoreQueryFilters().Any(u => u.Id == l.CreatedByUserId && u.Role == IdentityRole.Admin);

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Authentication.Apple;
 
-/// <summary>Trades an Apple authorization code for its identity token at Apple's token endpoint.</summary>
+/// <summary>Trades an Apple authorization code for its tokens at Apple's token endpoint, and withdraws a token again.</summary>
 public sealed class AppleTokenClient(
     IHttpClientFactory httpClients,
     AppleWebSettings settings,
@@ -17,25 +17,31 @@ public sealed class AppleTokenClient(
     public const string HttpClientName = "apple-web";
 
     /// <summary>
-    /// The identity token for <paramref name="code"/>, or null when Apple refuses the code or the provider has no key.
-    /// <paramref name="redirectUri"/> must be the one the authorize request named.
+    /// The tokens for <paramref name="code"/>, which Apple gave to <paramref name="clientId"/>, or null when Apple refuses the
+    /// code or the provider has no key. <paramref name="redirectUri"/> must be the one the authorize request named; null for a
+    /// code from the app, whose request names none.
     /// </summary>
-    public async Task<string?> ExchangeAsync(string code, string redirectUri, CancellationToken ct = default)
+    public async Task<AppleTokens?> ExchangeAsync(string code, string clientId, string? redirectUri, CancellationToken ct = default)
     {
-        var secret = clientSecret.Get();
+        var secret = clientSecret.Get(clientId);
         if (secret is null)
         {
             return null;
         }
 
-        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        var form = new Dictionary<string, string>
         {
-            ["client_id"] = settings.ServicesId,
+            ["client_id"] = clientId,
             ["client_secret"] = secret,
             ["code"] = code,
             ["grant_type"] = "authorization_code",
-            ["redirect_uri"] = redirectUri,
-        });
+        };
+        if (redirectUri is not null)
+        {
+            form["redirect_uri"] = redirectUri;
+        }
+
+        using var content = new FormUrlEncodedContent(form);
 
         try
         {
@@ -48,8 +54,8 @@ public sealed class AppleTokenClient(
             }
 
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            return json.RootElement.TryGetProperty("id_token", out var idToken) && idToken.ValueKind == JsonValueKind.String
-                ? idToken.GetString()
+            return Text(json.RootElement, "id_token") is { } idToken
+                ? new AppleTokens(idToken, Text(json.RootElement, "refresh_token"))
                 : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
@@ -58,4 +64,45 @@ public sealed class AppleTokenClient(
             return null;
         }
     }
+
+    /// <summary>
+    /// Withdraws <paramref name="refreshToken"/>, which Apple gave to <paramref name="clientId"/>. True once Apple has taken it
+    /// back, also when it was invalid already; false when Apple refused, did not answer, or the provider has no key.
+    /// </summary>
+    public async Task<bool> RevokeAsync(string refreshToken, string clientId, CancellationToken ct = default)
+    {
+        var secret = clientSecret.Get(clientId);
+        if (secret is null)
+        {
+            return false;
+        }
+
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = clientId,
+            ["client_secret"] = secret,
+            ["token"] = refreshToken,
+            ["token_type_hint"] = "refresh_token",
+        });
+
+        try
+        {
+            using var client = httpClients.CreateClient(HttpClientName);
+            using var response = await client.PostAsync(settings.RevokeUrl, content, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Apple refused to withdraw a token with status {Status}", (int)response.StatusCode);
+            }
+
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            logger.LogWarning("Withdrawing an Apple token failed: {Reason}", ex.GetType().Name);
+            return false;
+        }
+    }
+
+    private static string? Text(JsonElement answer, string name) =>
+        answer.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

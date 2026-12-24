@@ -1,0 +1,32 @@
+@using System.Globalization
+@* The reader's own logs of one boulder in a gym, newest first, each with a way to delete it. Nothing without a log. *@
+@if (error is not null)
+{
+    <p class="boulder-logs-error" role="alert">@error</p>
+}
+@if (Listed.Count > 0)
+{
+    <section class="section" aria-labelledby="boulder-logs">
+        <h2 id="boulder-logs">Your logs</h2>
+        @foreach (var log in Listed)
+        {
+            <div class="summary-row" @key="log.Id">
+                <span class="result-badge @log.Type.ToString().ToLowerInvariant()">@log.Type</span>
+                <span class="summary-meta">
+                    @if (log.TimeIsWallClock == true)
+                    {
+                        @* The time the person picked, the same wherever they read it. *@
+                        <span>@log.Timestamp.UtcDateTime.ToString("MMM d, HH:mm", CultureInfo.InvariantCulture)</span>
+                    }
+                    else
+                    {
+                        <LocalTime Value="@log.Timestamp" Format="LocalTimeFormat.DateTime" />
+                    }
+                    <UntilLive>
+                        <button type="button" class="boulder-log-remove" disabled="@busy" aria-label="@($"Delete this {log.Type.ToString().ToLowerInvariant()}")" @onclick="() => DeleteAsync(log.Id)">×</button>
+                    </UntilLive>
+                </span>
+            </div>
+        }
+    </section>
+}

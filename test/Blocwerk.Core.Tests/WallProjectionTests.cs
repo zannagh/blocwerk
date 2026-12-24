@@ -36,6 +36,7 @@ public class WallProjectionTests
         full.ShowScanViewOnKiosk = true;
         full.AllowInBetweenGrades = true;
         full.DeploymentRunnerOptOut = true;
+        full.DeploymentRunnerNoticeAt = DateTimeOffset.UtcNow;
         full.IsDemo = true;
         full.LinksFinalizedGeneration = 3;
         full.GlyphsEnabled = true;

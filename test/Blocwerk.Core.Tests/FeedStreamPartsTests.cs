@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Feed;
 using Blocwerk.Web.Endpoints.Feed;

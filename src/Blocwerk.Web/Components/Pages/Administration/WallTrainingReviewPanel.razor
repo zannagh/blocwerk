@@ -2,6 +2,7 @@
 @using Blocwerk.Core.WallTraining
 @using Blocwerk.Core.WallTraining.Bundles
 @inject ITrainingReviewService Review
+@inject ILogger<WallTrainingReviewPanel> Logger
 
 <div class="settings-panel review-panel">
     <h2>Photos for training</h2>
@@ -66,22 +67,19 @@
     private bool includeDecided;
     private string? message;
 
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            await LoadAsync();
-        }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or TrainingRefusedException)
-        {
-            message = ex.Message;
-        }
-    }
+    protected override Task OnInitializedAsync() => LoadAsync();
 
     private async Task LoadAsync()
     {
-        counts = await Review.CountsAsync();
-        items = await Review.ListAsync(includeDecided);
+        try
+        {
+            counts = await Review.CountsAsync();
+            items = await Review.ListAsync(includeDecided);
+        }
+        catch (Exception ex)
+        {
+            message = ActionErrorText.Sentence(ex, Logger, "The photos could not be loaded. Reload the page and try again.");
+        }
     }
 
     private async Task DecideAsync(TrainingReviewItem item, bool approve)
@@ -92,9 +90,9 @@
             message = !done ? "That version was withdrawn meanwhile." : approve ? $"Version {item.Version} approved." : $"Version {item.Version} will not be used.";
             await LoadAsync();
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or TrainingRefusedException)
+        catch (Exception ex)
         {
-            message = ex.Message;
+            message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
         }
     }
 

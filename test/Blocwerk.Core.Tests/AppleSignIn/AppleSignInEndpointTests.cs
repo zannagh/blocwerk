@@ -4,6 +4,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Web.Controllers;
 using Blocwerk.Web.Endpoints;
 
@@ -30,6 +31,22 @@ public sealed class AppleSignInEndpointTests
         Assert.StartsWith(Blocwerk.Core.Entities.ApiKey.TokenPrefix, body.GetProperty("token").GetString());
         Assert.NotEqual(Guid.Empty, body.GetProperty("keyId").GetGuid());
         Assert.Equal("iPhone: Test iPhone", body.GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task ASignInWithACode_TradesIt_AndOneThatOpensNoAccountDoesNot()
+    {
+        await using var host = await AppleSignInTestHost.StartAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await host.SignInAsync(StubAppleValidator.Token("apple-sub-1"), code: "code-1")).StatusCode);
+        Assert.Empty(host.Bed.Apple.Forms);
+        var user = await host.Bed.AddUserAsync("climber");
+        await host.Bed.LinkAsync(user.Id, "apple-sub-1");
+
+        Assert.Equal(HttpStatusCode.OK, (await host.SignInAsync(StubAppleValidator.Token("apple-sub-1"), code: "code-2")).StatusCode);
+
+        Assert.Equal("code-2", Assert.Single(host.Bed.Apple.Forms)["code"]);
+        await using var db = host.Bed.Harness.CreateContext();
+        Assert.Equal(AppleSignInSettings.IosBundleId, Assert.Single(db.AppleGrants).ClientId);
     }
 
     [Fact]

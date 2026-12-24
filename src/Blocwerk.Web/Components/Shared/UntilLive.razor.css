@@ -1,0 +1,5 @@
+.until-live { display: contents; }
+/* What is off for a reason of its own keeps its own look. The page dots are faint anyway; dimmed, the others would look like the one shown. */
+.until-live:disabled ::deep :is(button, input, select, textarea):not([disabled], .dot) { animation: off-dims 0.5s step-end forwards; cursor: default; }
+/* Chromium's own rule makes a list that is off faint at once. */
+.until-live:disabled ::deep select:not([disabled]) { opacity: 1; }

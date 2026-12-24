@@ -50,7 +50,8 @@ public partial class AccountController : Controller
         IKioskContext kioskContext,
         Services.IAccountReauthTicketStore reauthTicketStore,
         IDataProtectionProvider dataProtectionProvider,
-        Apple.AppleWebSignIn apple)
+        Apple.AppleWebSignIn apple,
+        Services.SecondFactorMail secondFactorMail)
     {
         _configuration = settings;
         _redirectUriProvider = redirectUriProvider;
@@ -66,9 +67,10 @@ public partial class AccountController : Controller
             passwordService,
             loginLockout,
             totpService,
-            dbContextFactory);
+            dbContextFactory,
+            secondFactorMail);
         _linkProtector = dataProtectionProvider.CreateProtector(LinkIntentPurpose);
-        _totpPendingProtector = dataProtectionProvider.CreateProtector(TotpPendingPurpose);
+        _totpPendingProtector = dataProtectionProvider.CreateProtector(Services.TotpPendingCookie.Purpose);
         _reauthProtector = dataProtectionProvider.CreateProtector(ReauthIntentPurpose);
         _roundTripCookie = new OAuth.OAuthRoundTripCookie(dataProtectionProvider);
         _logoutTicket = new Services.LogoutTicket(dataProtectionProvider);
@@ -104,6 +106,7 @@ public partial class AccountController : Controller
         // provider is still enabled, challenge it straight away and skip the selection page. Not in the request
         // whose session was just refused: the provider would sign the browser in again without a click.
         if (!Services.SignOutReason.WasRefused(HttpContext)
+            && Services.SessionRenewal.AwaitedOf(HttpContext) is null
             && Request.Cookies.TryGetValue(RememberedMethodCookie, out var remembered)
             && !string.IsNullOrEmpty(remembered)
             && GetProviderAuthConfig(remembered) is not null)

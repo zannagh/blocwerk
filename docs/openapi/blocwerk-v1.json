@@ -230,6 +230,12 @@
       "AppleLinkRequest": {
         "description": "Body of `POST /api/v1/me/apple`.",
         "properties": {
+          "authorizationCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "identityToken": {
             "type": [
               "null",
@@ -485,6 +491,75 @@
         ],
         "type": "object"
       },
+      "ClampedSurface": {
+        "description": "A surface of a scan's model whose measured angle a wall cannot have.",
+        "properties": {
+          "measuredDeg": {
+            "description": "What the scan measured; negative leans back.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The surface.",
+            "type": "string"
+          },
+          "setDeg": {
+            "description": "What the wall has instead.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "measuredDeg",
+          "setDeg"
+        ],
+        "type": "object"
+      },
+      "CommentsDocumentComment": {
+        "description": "One comment of a CommentsDocument, shaped like a hydrated `comment.added` envelope.",
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/FeedActor",
+            "description": "The author as the class sees them, by the feed's rule: an erased, deleted or Ghost author is the placeholder; the id\nonly for the wall's members, or for an author with an avatar."
+          },
+          "boulderId": {
+            "description": "The boulder it is on.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "When it was posted.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The comment (the `entityId` of its `comment.added` and `comment.deleted`).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "description": "The full text.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "boulderId",
+          "author",
+          "text",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "CreateBoulderRequest": {
         "description": "Full form snapshot the client captures at boulder-create submit time. Guid CreateBoulderRequest.Id is\nminted on the client so create is an idempotent upsert on it; Guid? CreateBoulderRequest.ClientRequestId\nis carried for parity with the other offline actions and to line the entry up with its queue\nrow. Replaying the same snapshot never creates a second boulder.",
         "properties": {
@@ -705,6 +780,16 @@
             "format": "uuid",
             "type": "string"
           },
+          "laps": {
+            "description": "On the boulder feed, for members: how many laps of a circuit were climbed, or null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
           "subjectUserId": {
             "description": "The person a member row is about (joined, role changed, removed, left), or null.",
             "format": "uuid",
@@ -797,6 +882,98 @@
           "totalCount",
           "page",
           "pageSize"
+        ],
+        "type": "object"
+      },
+      "DeviceBetaVideoResponse": {
+        "description": "One beta clip of a boulder for the companion app: what the web carousel shows, plus where to play it.",
+        "properties": {
+          "contentType": {
+            "description": "The stored rendition's type.",
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "When it was uploaded.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "encodingStatus": {
+            "description": "Pending, Processing, Ready or Failed; a Pending or Processing clip does not play yet.",
+            "type": "string"
+          },
+          "hlsUrl": {
+            "description": "The adaptive ladder's master playlist, or null when the clip has none (play string DeviceBetaVideoResponse.VideoUrl).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The clip.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "mine": {
+            "description": "True for the caller's own clip, which they may delete.",
+            "type": "boolean"
+          },
+          "note": {
+            "description": "What the web's player says under the caller's own clip that others do not see as they would expect, or null. Gym sections only.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizeBytes": {
+            "description": "The stored rendition's size.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "thumbnailSha": {
+            "description": "The poster frame's sha (also readable as `/api/walls/{w}/a/{sha}`), or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "thumbnailUrl": {
+            "description": "The poster frame, or null when there is none.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "uploadedByUserId": {
+            "description": "Who uploaded it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "uploaderName": {
+            "description": "Their display name.",
+            "type": "string"
+          },
+          "videoUrl": {
+            "description": "The progressive file, with range requests: `/api/v1/beta-videos/{id}`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "uploadedByUserId",
+          "uploaderName",
+          "createdAt",
+          "contentType",
+          "sizeBytes",
+          "encodingStatus",
+          "thumbnailSha",
+          "videoUrl",
+          "hlsUrl",
+          "thumbnailUrl",
+          "mine"
         ],
         "type": "object"
       },
@@ -1004,6 +1181,54 @@
           "grade",
           "setGradeSeen",
           "votesSeen"
+        ],
+        "type": "object"
+      },
+      "DeviceGradeDispute": {
+        "description": "One disputed grade, for the mark in the app's lists.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "grade": {
+            "description": "The Font grade an ascent counts as now, or null while that is still the set grade.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lap": {
+            "description": "The graded number of laps.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "boulderId",
+          "lap",
+          "grade"
+        ],
+        "type": "object"
+      },
+      "DeviceGradeDisputes": {
+        "description": "The answer of `GET …/grade-disputes`.",
+        "properties": {
+          "disputes": {
+            "description": "The disputed grades, ordered by boulder and number of laps.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceGradeDispute"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "disputes"
         ],
         "type": "object"
       },
@@ -1509,6 +1734,17 @@
             "description": "Hand or Foot.",
             "type": "string"
           },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePanelHoldChange",
+                "description": "What the last wall update did to the hold, or null when it stayed as it was."
+              }
+            ]
+          },
           "color": {
             "description": "The hold's colour, if any.",
             "type": [
@@ -1688,7 +1924,8 @@
           "revision",
           "pull",
           "productId",
-          "squeeze"
+          "squeeze",
+          "change"
         ],
         "type": "object"
       },
@@ -1971,6 +2208,24 @@
         ],
         "type": "object"
       },
+      "DevicePanelHoldChange": {
+        "description": "What the last wall update did to a hold, as the wall editor highlights it.",
+        "properties": {
+          "kind": {
+            "description": "New, Moved, Changed or NotFound. A hold is of one kind at most.",
+            "type": "string"
+          },
+          "text": {
+            "description": "One line to show, for example \"Moved 6 cm\" or \"Not found by the last update\".",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "type": "object"
+      },
       "DevicePanelHoldUpdate": {
         "description": "A hold the editor changed. Without bool DevicePanelHoldUpdate.KeepAbsent it is the hold's whole new state, as the web editor sends\nit (HoldEdit HoldEdit.FromEditorState(double x, double y, double radius, string? color, HoldCategory category, bool isOnKickboard, List&lt;ShapePoint&gt;? shapePoints, string? name, HoldMaterial? material, HoldHandType? handType, bool flagBouldersOnMove = true, bool colorStillProposed = false, bool resetToCircle = false, List&lt;ShapePoint&gt;? shapeControlPoints = null, FieldUpdate&lt;Guid?&gt; stackedOn = default(FieldUpdate&lt;Guid?&gt;), FieldUpdate&lt;ShapePoint?&gt; pull = default(FieldUpdate&lt;ShapePoint?&gt;), FieldUpdate&lt;Guid?&gt; product = default(FieldUpdate&lt;Guid?&gt;), FieldUpdate&lt;ShapePoint?&gt; squeeze = default(FieldUpdate&lt;ShapePoint?&gt;))): colour, category, kickboard, material and hand type are written as sent\n(left out or null clears), the position always, and the outline, name and base are kept when left out. With\nbool DevicePanelHoldUpdate.KeepAbsent only the fields sent are written: left out keeps, an explicit null clears.",
         "properties": {
@@ -2120,6 +2375,19 @@
         },
         "required": [
           "accepted"
+        ],
+        "type": "object"
+      },
+      "DeviceRedetectAvailableResponse": {
+        "description": "Whether the hold editor offers re-detect.",
+        "properties": {
+          "available": {
+            "description": "Whether re-detect is switched on for this installation.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
         ],
         "type": "object"
       },
@@ -2379,7 +2647,7 @@
         "description": "The body of `POST /api/v1/reports`.",
         "properties": {
           "kind": {
-            "description": "Comment, BetaVideo, GalleryImage, Boulder, Person or Gym.",
+            "description": "Comment, BetaVideo, GalleryImage, Boulder, Person, AccessRequest (a request to join a wall) or Gym.",
             "type": [
               "null",
               "string"
@@ -2400,7 +2668,7 @@
             ]
           },
           "targetId": {
-            "description": "The comment, video, gallery image, boulder or person.",
+            "description": "The comment, video, gallery image, boulder, person, request to join or gym.",
             "format": "uuid",
             "type": [
               "null",
@@ -2592,6 +2860,448 @@
           "canChangeRunners",
           "runners",
           "jobs"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionBoulder": {
+        "description": "A boulder in a gym's section as the companion app lists it. It names nobody.",
+        "properties": {
+          "grade": {
+            "description": "Its grade as a Font label, or null; the app shows it in the scale of the profile.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdColor": {
+            "description": "The key of its hold colour (IReadOnlyList&lt;string&gt; SectionColors.Keys), or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isTakenDown": {
+            "description": "Whether it was taken down: only the gym's people and whoever added it are answered it.",
+            "type": "boolean"
+          },
+          "myBest": {
+            "description": "The caller's best result on it, Attempt, Send or Flash; null when they have not logged it.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Its name, or its colour's.",
+            "type": "string"
+          },
+          "rule": {
+            "description": "Its own rule, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "setOn": {
+            "description": "The day it was set, or null.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "grade",
+          "holdColor",
+          "setOn",
+          "rule",
+          "isTakenDown",
+          "myBest"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionBoulderPage": {
+        "description": "One boulder of a gym's section as the companion app reads it: what the web's page shows the same reader.",
+        "properties": {
+          "addedBy": {
+            "description": "Who added it, only somebody who shares their info in gyms; null otherwise and for the caller's own.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addedByMe": {
+            "description": "Whether the caller added it.",
+            "type": "boolean"
+          },
+          "goneBySamePerson": {
+            "description": "For the people who run the gym, when somebody who doesn't marked it as gone: how many are gone because of that person, this\none included. Else 0.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "grade": {
+            "description": "Its grade as a Font label, or null; the app shows it in the scale of the profile.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gymId": {
+            "description": "The gym.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "gymName": {
+            "description": "The gym's name.",
+            "type": "string"
+          },
+          "holdColor": {
+            "description": "The key of its hold colour (IReadOnlyList&lt;string&gt; SectionColors.Keys), or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isArchived": {
+            "description": "Whether it stands there no more; it can still be logged.",
+            "type": "boolean"
+          },
+          "isSectionClosed": {
+            "description": "Whether the section is closed: read, and nothing more.",
+            "type": "boolean"
+          },
+          "isTakenDown": {
+            "description": "Whether it was taken down: only the gym's people and whoever added it are answered it.",
+            "type": "boolean"
+          },
+          "logs": {
+            "description": "The caller's own logs, newest first. Nobody else's are in any answer.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceSectionLog"
+            },
+            "type": "array"
+          },
+          "mayArchive": {
+            "description": "Whether the caller may mark it as gone.",
+            "type": "boolean"
+          },
+          "mayBringBack": {
+            "description": "Whether the caller may bring it back from the archive.",
+            "type": "boolean"
+          },
+          "mayEdit": {
+            "description": "Whether the caller may change it.",
+            "type": "boolean"
+          },
+          "mayGrade": {
+            "description": "Whether the caller's changes may set its grade: the people who run the gym.",
+            "type": "boolean"
+          },
+          "mayModerate": {
+            "description": "Whether the caller may delete anybody's comments and videos there.",
+            "type": "boolean"
+          },
+          "mayTakePart": {
+            "description": "Whether the caller may log, rate, comment and add videos now.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The boulder's name, or its colour's.",
+            "type": "string"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/DeviceSectionRating",
+            "description": "The stars."
+          },
+          "rule": {
+            "description": "Its own rule, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sectionId": {
+            "description": "The section.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "sectionName": {
+            "description": "The section's name.",
+            "type": "string"
+          },
+          "setOn": {
+            "description": "The day it was set, or null.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "shownAs": {
+            "description": "How others see the caller there: `MadeUp`, `Named` or `LeftOut`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "gymId",
+          "gymName",
+          "sectionId",
+          "sectionName",
+          "isSectionClosed",
+          "name",
+          "grade",
+          "holdColor",
+          "setOn",
+          "rule",
+          "isArchived",
+          "isTakenDown",
+          "addedBy",
+          "addedByMe",
+          "mayTakePart",
+          "mayModerate",
+          "shownAs",
+          "rating",
+          "logs",
+          "mayEdit",
+          "mayGrade",
+          "mayArchive",
+          "mayBringBack",
+          "goneBySamePerson"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionBoulderRequest": {
+        "description": "What the companion app sends about a boulder in a section: to add one, or what it is from now on.",
+        "properties": {
+          "clientRequestId": {
+            "description": "The app's replay key for an add; a change takes none.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grade": {
+            "description": "A Font or V grade; left out of a change, the grade stays.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdColor": {
+            "description": "One of IReadOnlyList&lt;string&gt; SectionColors.Keys.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "A name, or null: it is then called by its colour.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rule": {
+            "description": "A rule of its own, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "setOn": {
+            "description": "The day it was set, or null.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "clientRequestId",
+          "grade",
+          "holdColor",
+          "name",
+          "setOn",
+          "rule"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionComments": {
+        "description": "The newest comments of a boulder in a gym's section.",
+        "properties": {
+          "comments": {
+            "description": "Newest first, in the shape of a wall's comments document. `author.id` is set on the caller's own and on a deleted\naccount's only: everybody else comes under a name and no account.",
+            "items": {
+              "$ref": "#/components/schemas/CommentsDocumentComment"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "How many there are for the caller; more than listed means a larger `limit` answers more.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "comments",
+          "total"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionLog": {
+        "description": "One of the caller's own logs of a boulder in a gym's section.",
+        "properties": {
+          "id": {
+            "description": "The log, deleted with `DELETE /api/v1/me/attempts/{id}`.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "laps": {
+            "description": "The laps of a send or flash on a circuit, or null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "timeIsWallClock": {
+            "description": "Whether the time was picked by hand: show it as it is, not moved into the phone's time zone.",
+            "type": "boolean"
+          },
+          "timestamp": {
+            "description": "When it was.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "description": "Attempt, Send or Flash.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "timestamp",
+          "timeIsWallClock",
+          "laps"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionName": {
+        "description": "A section of a gym by id and name: a closed one, or the one just added.",
+        "properties": {
+          "id": {
+            "description": "The section.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionNameRequest": {
+        "description": "The name of a section the companion app adds or renames.",
+        "properties": {
+          "name": {
+            "description": "The name.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionRating": {
+        "description": "The stars of a boulder in a gym's section.",
+        "properties": {
+          "average": {
+            "description": "The average, or null without a rating.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "count": {
+            "description": "How many rated it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "mine": {
+            "description": "The caller's stars, or null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "average",
+          "count",
+          "mine"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionUndoResetRequest": {
+        "description": "Which reset of a section the companion app undoes.",
+        "properties": {
+          "at": {
+            "description": "When it was, exactly as the section's `lastReset.at` answered it.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "at"
         ],
         "type": "object"
       },
@@ -3458,6 +4168,41 @@
         ],
         "type": "object"
       },
+      "FeedActor": {
+        "description": "Who made a change, as the viewer may see them: resolved at read time, never stored in the feed.",
+        "properties": {
+          "avatarSha": {
+            "description": "The avatar's SHA-256 (hex) once avatars are hashed (PR 2.1); null until then.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasAvatar": {
+            "description": "Whether `/api/users/{id}/avatar` has an image.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The user id (the Ghost id for an erased or unknown person), or null when this viewer may not see it: a viewer who is\nnot a member of the wall (share link, anonymous kiosk) gets it only for an author with an avatar, whose id the avatar\nURL carries anyway, exactly as the server-rendered pages show it.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The display name, or the placeholder name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "hasAvatar",
+          "avatarSha"
+        ],
+        "type": "object"
+      },
       "FlatSidesRequest": {
         "description": "Body of the flat-sides endpoints (WallVolumesController).",
         "properties": {
@@ -3796,11 +4541,78 @@
         ],
         "type": "object"
       },
+      "HangboardTotalsRequest": {
+        "description": "Body of `PUT /api/v1/me/training/hangboard/by-key/{key}`: the session with all sets so far.",
+        "properties": {
+          "additionalWeightKg": {
+            "description": "The added weight of the whole session.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "durationSeconds": {
+            "description": "The seconds hung in all sets together, not per set; at most a day.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "edgeSizeMm": {
+            "description": "The edge of the whole session.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "lastSetAt": {
+            "description": "When the last set was finished; omitted means now, and so does a time still to come.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "description": "Counts up with every change of the session (a set, the weight), from 1. A state with a number that is not higher than\nthe saved one's changes nothing, so an earlier send that arrives late does no harm.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sets": {
+            "description": "How many sets are finished so far.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "description": "When the first set was finished; omitted means with the last.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "HealthOptInRequest": {
-        "description": "Body of `PUT /api/v1/me/health`.",
+        "description": "Body of `PUT /api/v1/me/health` and `PUT /api/v1/me/health/ratings-count`.",
         "properties": {
           "enabled": {
-            "description": "Must be there, so an empty body never opts out and deletes.",
+            "description": "Must be there, so an empty body never opts out, which deletes.",
             "type": "boolean"
           }
         },
@@ -5446,6 +6258,64 @@
         ],
         "type": "object"
       },
+      "PullupTotalsRequest": {
+        "description": "Body of `PUT /api/v1/me/training/pullups/by-key/{key}`: the session with all sets so far.",
+        "properties": {
+          "additionalWeightKg": {
+            "description": "The added weight of the whole session.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "lastSetAt": {
+            "description": "When the last set was finished; omitted means now, and so does a time still to come.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "repetitions": {
+            "description": "The repetitions of all sets together, not per set.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "revision": {
+            "description": "Counts up with every change of the session (a set, the weight), from 1. A state with a number that is not higher than\nthe saved one's changes nothing, so an earlier send that arrives late does no harm.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sets": {
+            "description": "How many sets are finished so far.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "description": "When the first set was finished; omitted means with the last.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "RedetectEarlier": {
         "description": "An earlier answer about a spot. It is shown on the card; it is not taken as the truth.",
         "properties": {
@@ -5782,7 +6652,7 @@
             ]
           },
           "durationSeconds": {
-            "description": "Hang duration in seconds; the domain model stores a TimeSpan.",
+            "description": "The seconds hung in all sets together, not per set: 5 sets of 7 seconds are 35.",
             "format": "double",
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
             "type": [
@@ -5805,6 +6675,7 @@
             ]
           },
           "sets": {
+            "description": "How many sets the total was done in.",
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -5841,6 +6712,7 @@
             ]
           },
           "repetitions": {
+            "description": "The repetitions of all sets together, not per set: 4 sets of 8 are 32.",
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -5849,6 +6721,7 @@
             ]
           },
           "sets": {
+            "description": "How many sets the total was done in.",
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -5924,12 +6797,35 @@
               "null",
               "array"
             ]
+          },
+          "modelId": {
+            "description": "The proposed model the person looked at; another one waiting by now is a 409. Null does not check.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
           "angleDeg",
           "keepUnsure"
         ],
+        "type": "object"
+      },
+      "ScanModelDiscard": {
+        "additionalProperties": false,
+        "description": "Which proposed 3D model a person drops.",
+        "properties": {
+          "modelId": {
+            "description": "The proposed model the person looked at; another one waiting by now is a 409. Null does not check.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
         "type": "object"
       },
       "ScanModelProposal": {
@@ -5941,6 +6837,28 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
+              "string"
+            ]
+          },
+          "askedBecause": {
+            "description": "Why it did not go on by itself, names of ScanAskReason; empty for one proposed before that was written down.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "checksModelId": {
+            "default": true,
+            "description": "Confirming and discarding take the model's id and refuse when another model waits; a server without this refuses or ignores the id.",
+            "type": "boolean"
+          },
+          "confirmBlocked": {
+            "description": "Why the reader cannot confirm it, a sentence; null when they can.",
+            "type": [
+              "null",
               "string"
             ]
           },
@@ -6169,6 +7087,34 @@
           "frontMm",
           "reason",
           "areaM2"
+        ],
+        "type": "object"
+      },
+      "SectionBringBack": {
+        "description": "What came of bringing several boulders back at once.",
+        "properties": {
+          "broughtBack": {
+            "description": "How many stand there again.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "left": {
+            "description": "How many stay in the archive, because their section is full.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "broughtBack",
+          "left"
         ],
         "type": "object"
       },
@@ -6498,6 +7444,19 @@
         },
         "type": "object"
       },
+      "ShowLeaderboardRequest": {
+        "description": "The body of `PUT /api/v1/walls/{wallId}/public/leaderboard`.",
+        "properties": {
+          "shown": {
+            "description": "Whether visitors of the public wall see its leaderboard.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "SplatQuality": {
         "default": 1,
         "description": "How sharp a photo-real view (Gaussian splat) the splat worker trains: its quality profile\n(`docker/splat-worker/splatworker/profiles.py`). Higher profiles train on larger images for\nmore steps and grow more splats; the worker steps down a profile when its memory cannot fit one.\nStored as its integer value; never renumber.",
@@ -6507,6 +7466,23 @@
           "Max",
           "Ultra"
         ]
+      },
+      "StartAgainRequest": {
+        "description": "The body of `POST /api/v1/walls/{wallId}/start-again`.",
+        "properties": {
+          "scanId": {
+            "description": "The scan the offer named; another one is refused.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "scanId"
+        ],
+        "type": "object"
       },
       "StartSessionRequest": {
         "description": "Body of `POST /api/v1/me/sessions`.",
@@ -6578,6 +7554,31 @@
           "OpenLicence",
           "Other"
         ]
+      },
+      "UndoUpdateRequest": {
+        "description": "The body of `POST /api/v1/walls/{wallId}/update-undo`.",
+        "properties": {
+          "recordId": {
+            "description": "The update, as the offer named it.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "description": "The offer's version: a wall that changed since is refused.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "recordId",
+          "version"
+        ],
+        "type": "object"
       },
       "UpdateExceptionAnswer": {
         "enum": [
@@ -6843,6 +7844,27 @@
               "integer",
               "string"
             ]
+          },
+          "uncheckedHolds": {
+            "description": "The wall's holds while it waits because its first scan went live by itself: nobody has seen them in a review. Null otherwise.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "uncheckedModel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WallUncheckedModel",
+                "description": "With UncheckedHolds, for the wall's admins only: its 3D model was taken over by itself and nobody has checked it. Null otherwise."
+              }
+            ]
           }
         },
         "required": [
@@ -6889,6 +7911,57 @@
         },
         "required": [
           "enabled"
+        ],
+        "type": "object"
+      },
+      "WallUncheckedModel": {
+        "description": "What the wall's admins are told about a 3D model that a clear scan made the wall's own without asking anybody.",
+        "properties": {
+          "angleDeg": {
+            "description": "The main surface's angle the scan measured, which the wall took over.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "canStartAgain": {
+            "description": "Nobody has set a boulder yet, so an admin may still empty the wall and start again.",
+            "type": "boolean"
+          },
+          "clampedSurfaces": {
+            "description": "Other surfaces that lean outside the 0 to 90° a wall can have, and still have the nearest angle.",
+            "items": {
+              "$ref": "#/components/schemas/ClampedSurface"
+            },
+            "type": "array"
+          },
+          "plainAreaM2": {
+            "description": "Their area in all, square metres.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "plainSurfaces": {
+            "description": "Plain surfaces beside the wall that the scan left out of the model.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "angleDeg",
+          "plainSurfaces",
+          "plainAreaM2",
+          "clampedSurfaces",
+          "canStartAgain"
         ],
         "type": "object"
       }
@@ -7862,6 +8935,37 @@
         ]
       }
     },
+    "/api/v1/gyms/climbed-in": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 5,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The gyms the caller climbs in, by their own climbs, the latest first: `?limit=5` (1 to 50).",
+        "tags": [
+          "DeviceGyms"
+        ]
+      }
+    },
     "/api/v1/gyms/search": {
       "get": {
         "parameters": [
@@ -8156,6 +9260,620 @@
         ]
       }
     },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionBoulderPage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The boulder, what the caller may do there, the stars and the caller's own logs.",
+        "tags": [
+          "DeviceGymBoulders"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionBoulder"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Changes the boulder. A name, day or rule left out is cleared; a grade left out stays.",
+        "tags": [
+          "DeviceGymBoulderWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/archive": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Marks the boulder as gone.",
+        "tags": [
+          "DeviceGymBoulderWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/beta-videos": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceBetaVideoResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The clips the caller is shown, newest first.",
+        "tags": [
+          "DeviceGymBetaVideos"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "clientRequestId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Uploads one clip as multipart/form-data, as a wall's boulder takes it.",
+        "tags": [
+          "DeviceGymBetaVideos"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/beta-videos/{videoId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "videoId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "clientRequestId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Deletes a clip: the caller's own, or any for who moderates there.",
+        "tags": [
+          "DeviceGymBetaVideos"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/bring-back": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Brings the boulder back from the archive.",
+        "tags": [
+          "DeviceGymBoulderWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/bring-back-all": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionBringBack"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Brings back all that is gone because of whoever marked this one as gone.",
+        "tags": [
+          "DeviceGymBoulderWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/comments": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionComments"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The newest comments, 10 unless limit asks for more, as the web's \"Load more\" does.",
+        "tags": [
+          "DeviceGymBoulders"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap",
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Takes the caller's vote back.",
+        "tags": [
+          "DeviceGymGradeVotes"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The votes, and what the caller may do.",
+        "tags": [
+          "DeviceGymGradeVotes"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeVoteRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeVoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeVoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Sets the caller's vote.",
+        "tags": [
+          "DeviceGymGradeVotes"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote/decide": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDecisionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDecisionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Keeps or moves the set grade.",
+        "tags": [
+          "DeviceGymGradeVotes"
+        ]
+      }
+    },
     "/api/v1/gyms/{gymId}/members": {
       "get": {
         "parameters": [
@@ -8290,6 +10008,620 @@
         "summary": "Changes the role of one of the gym's maintainers; admins only. Somebody new accepts an invitation first.",
         "tags": [
           "DeviceGyms"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections": {
+      "get": {
+        "description": "An app admin is shown a hidden gym, but reads its sections only with a role there: a 404 for them too, not a gym without sections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The gym's open sections, by name; none is an empty list.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionName"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Adds a section.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/closed": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceSectionName"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The gym's closed sections, by name, for the people who run it; anybody else is refused.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionNameRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Renames the section.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A section and the boulders there now, or with `?archived=true` those that stood there before. A closed section answers too.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionBoulderRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionBoulder"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Adds a boulder, or answers the one an earlier send of the same add made.",
+        "tags": [
+          "DeviceGymBoulderAdd"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders/similar": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grade",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "holdColor",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceSectionBoulder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Boulders there now that could be the one about to be added: the same colour, at most one grade away.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/close": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Closes the section: still read, and nothing new is added.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/grade-disputes": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDisputes"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The disputed grades of a section's boulders, those that stood there before included, for the same readers as the\nsection's boulders. A wall has its own route.",
+        "tags": [
+          "DeviceGymSections"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/open": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Opens a closed section again.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/reset": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The section was set anew: archives every boulder there.",
+        "tags": [
+          "DeviceGymSectionWrites"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sections/{sectionId}/undo-reset": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionUndoResetRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionUndoResetRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSectionUndoResetRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionBringBack"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Undoes a reset that was a mistake.",
+        "tags": [
+          "DeviceGymSectionWrites"
         ]
       }
     },
@@ -8622,7 +10954,7 @@
             "description": "OK"
           }
         },
-        "summary": "The key's owner: id, name, e-mail, avatar link (null without one), the key's own name and whether the TopLogger import is theirs to use.",
+        "summary": "The key's owner: id, name, e-mail, avatar link (null without one) and the key's own name.",
         "tags": [
           "MeAccount"
         ]
@@ -9443,7 +11775,7 @@
             "description": "OK"
           }
         },
-        "summary": "What the caller did on date (yyyy-MM-dd, UTC), inside the progression window or not.",
+        "summary": "What the caller did on date (yyyy-MM-dd, in the time zone of their profile; UTC while it has none), inside the progression window or not.",
         "tags": [
           "MeActivity"
         ]
@@ -9496,6 +11828,22 @@
         "summary": "Stores the caller's device token. 204; 400 when it is not valid; 409 when it lost a race twice.",
         "tags": [
           "MeApnsDevice"
+        ]
+      }
+    },
+    "/api/v1/me/effort-statistics": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Average effort and load over the caller's saved progression window and grouping.",
+        "tags": [
+          "MeEffortStatistics"
         ]
       }
     },
@@ -9802,6 +12150,42 @@
           }
         },
         "summary": "Opts in or out; opting out deletes the stored Health times and ratings.",
+        "tags": [
+          "MeHealth"
+        ]
+      }
+    },
+    "/api/v1/me/health/ratings-count": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthOptInRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthOptInRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthOptInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lets ratings from Health count in the caller's effort statistics, or takes that back.",
         "tags": [
           "MeHealth"
         ]
@@ -10463,6 +12847,78 @@
         ]
       }
     },
+    "/api/v1/me/training/hangboard/by-key/{key}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Throws a hangboard session away, whether any of it was saved or not.",
+        "tags": [
+          "MeTraining"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/HangboardTotalsRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HangboardTotalsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HangboardTotalsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Saves a hangboard session with all its sets so far. The same state again, or an earlier one that arrives late,\nchanges nothing and answers the session as saved; 410 once it was thrown away.",
+        "tags": [
+          "MeTraining"
+        ]
+      }
+    },
     "/api/v1/me/training/hangboard/{id}": {
       "delete": {
         "parameters": [
@@ -10519,6 +12975,78 @@
             "description": "OK"
           }
         },
+        "tags": [
+          "MeTraining"
+        ]
+      }
+    },
+    "/api/v1/me/training/pullups/by-key/{key}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Throws a pull-up session away, whether any of it was saved or not.",
+        "tags": [
+          "MeTraining"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullupTotalsRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullupTotalsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullupTotalsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Saves a pull-up session with all its sets so far, by the rules of the hangboard route.",
         "tags": [
           "MeTraining"
         ]
@@ -12337,6 +14865,33 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/access-requests/blocked": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The accounts that may not ask this wall again, last blocked first; the wall's admins only.",
+        "tags": [
+          "DeviceAccessRequests"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/access-requests/pending": {
       "get": {
         "parameters": [
@@ -12435,6 +14990,42 @@
           }
         },
         "summary": "Decides a pending request; the wall's admins only.",
+        "tags": [
+          "DeviceAccessRequests"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/access-requests/{requestId}/unblock": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Takes a block back, so the account may ask again; one that is not blocked (any more) is no error. The wall's admins only.",
         "tags": [
           "DeviceAccessRequests"
         ]
@@ -13625,6 +16216,77 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/earlier-photos": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The wall's earlier photos, newest first, the removed ones included; admins only.",
+        "tags": [
+          "DeviceEarlierPhotos"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/earlier-photos/{kind}/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Removes one for good, with every copy on the server; admins only. One that is removed already is no error.",
+        "tags": [
+          "DeviceEarlierPhotos"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/gallery": {
       "get": {
         "parameters": [
@@ -13806,6 +16468,37 @@
         "summary": "The wall's panels at a generation: per grid cell the newest promoted panel at or below it.",
         "tags": [
           "DeviceGenerationReads"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/grade-disputes": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGradeDisputes"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The disputed grades of the wall.",
+        "tags": [
+          "DeviceGradeDisputes"
         ]
       }
     },
@@ -15971,6 +18664,64 @@
       }
     },
     "/api/v1/walls/{wallId}/panels/{panelId}/redetect": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRedetectAvailableResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Whether re-detect is switched on for this installation, so an editor offers it only where it runs.",
+        "tags": [
+          "DevicePanelRedetect"
+        ]
+      },
       "post": {
         "parameters": [
           {
@@ -16416,7 +19167,7 @@
             "description": "OK"
           }
         },
-        "summary": "Whether the caller may change the setting (the owner only) and whether the wall is public.",
+        "summary": "Whether the caller may change the setting (the owner only), whether the wall is public, and what visitors see of the leaderboard.",
         "tags": [
           "DevicePublicWall"
         ]
@@ -16462,6 +19213,53 @@
           }
         },
         "summary": "Makes the wall public (every checklist point must be true) or private again; the owner only.",
+        "tags": [
+          "DevicePublicWall"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/public/leaderboard": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowLeaderboardRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowLeaderboardRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShowLeaderboardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Shows the public wall's leaderboard to visitors, or hides it from them; the owner only.",
         "tags": [
           "DevicePublicWall"
         ]
@@ -17036,6 +19834,46 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelDiscard"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelDiscard"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelDiscard"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -17044,7 +19882,7 @@
             "description": "OK"
           }
         },
-        "summary": "Discards the proposal (\"scan again\"): the wall keeps no model, the scan fails with its result kept.",
+        "summary": "Discards the proposal (\"scan again\"): the wall keeps no model, the scan fails with its result kept. The body is optional.",
         "tags": [
           "DeviceScanProposal"
         ]
@@ -17122,6 +19960,78 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/start-again": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What starting again would take back, or that it is not offered; admins only.",
+        "tags": [
+          "DeviceStartAgain"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAgainRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAgainRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAgainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Empties the wall: what its first scan brought goes, for good. Admins only.",
+        "tags": [
+          "DeviceStartAgain"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/temperature": {
       "get": {
         "parameters": [
@@ -17154,6 +20064,78 @@
         "summary": "The latest temperature and one window's bucket averages: range 24h (default), 7d, 30d, 1y or all.",
         "tags": [
           "DeviceWallReads"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/update-undo": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What an undo would do, why it is not possible, or that there is nothing to undo; admins only.",
+        "tags": [
+          "DeviceUpdateUndo"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoUpdateRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoUpdateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Undoes the update as it was read; admins only.",
+        "tags": [
+          "DeviceUpdateUndo"
         ]
       }
     },
@@ -22494,7 +25476,13 @@
       "name": "DeviceBoulders"
     },
     {
+      "name": "DeviceEarlierPhotos"
+    },
+    {
       "name": "DeviceGenerationReads"
+    },
+    {
+      "name": "DeviceGradeDisputes"
     },
     {
       "name": "DeviceGradeVotes"
@@ -22503,7 +25491,28 @@
       "name": "DeviceGymAscents"
     },
     {
+      "name": "DeviceGymBetaVideos"
+    },
+    {
+      "name": "DeviceGymBoulderAdd"
+    },
+    {
+      "name": "DeviceGymSections"
+    },
+    {
+      "name": "DeviceGymBoulders"
+    },
+    {
+      "name": "DeviceGymBoulderWrites"
+    },
+    {
+      "name": "DeviceGymGradeVotes"
+    },
+    {
       "name": "DeviceGyms"
+    },
+    {
+      "name": "DeviceGymSectionWrites"
     },
     {
       "name": "DeviceHoldLinks"
@@ -22543,6 +25552,12 @@
     },
     {
       "name": "DeviceScanProposal"
+    },
+    {
+      "name": "DeviceStartAgain"
+    },
+    {
+      "name": "DeviceUpdateUndo"
     },
     {
       "name": "DeviceView3D"
@@ -22621,6 +25636,9 @@
     },
     {
       "name": "MeBoulderMarks"
+    },
+    {
+      "name": "MeEffortStatistics"
     },
     {
       "name": "MeGradeAscents"

@@ -33,13 +33,24 @@ public sealed class MeHealthController : ControllerBase
 
     [HttpGet("health")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
-    public async Task<IActionResult> GetOptIn() => Ok(OptIn(await health.GetOptInAsync()));
+    public async Task<IActionResult> GetOptIn() => Ok(await OptInAsync());
 
     /// <summary>Opts in or out; opting out deletes the stored Health times and ratings.</summary>
     [HttpPut("health")]
     [DeviceKeyWriteRateLimit]
-    public async Task<IActionResult> SetOptIn([FromBody] HealthOptInRequest request) =>
-        Ok(OptIn(await health.SetOptInAsync(request.Enabled)));
+    public async Task<IActionResult> SetOptIn([FromBody] HealthOptInRequest request)
+    {
+        await health.SetOptInAsync(request.Enabled);
+        return Ok(await OptInAsync());
+    }
+
+    /// <summary>Lets ratings from Health count in the caller's effort statistics, or takes that back.</summary>
+    [HttpPut("health/ratings-count")]
+    [DeviceKeyWriteRateLimit]
+    public async Task<IActionResult> SetRatingsCount([FromBody] HealthOptInRequest request) =>
+        await health.SetRatingsCountAsync(request.Enabled) || !request.Enabled
+            ? Ok(await OptInAsync())
+            : Refuse("notEnabled", "Apple Health is switched off for this account, so there are no ratings to count.");
 
     /// <summary>Stores a workout's times on an activity.</summary>
     [HttpPut("activities/{activityId:guid}/time")]
@@ -80,7 +91,11 @@ public sealed class MeHealthController : ControllerBase
         return Ok((await health.GetActivitiesAsync(from)).ToResponse());
     }
 
-    private static HealthOptInResponse OptIn(DateTimeOffset? since) => new(since is not null, since);
+    private async Task<HealthOptInResponse> OptInAsync()
+    {
+        var use = await health.GetUseAsync();
+        return new HealthOptInResponse(use is not null, use?.Since, use?.RatingsCountSince);
+    }
 
     private ConflictObjectResult Refuse(string reason, string message) => Conflict(new HealthRefusalResponse(message, reason));
 }

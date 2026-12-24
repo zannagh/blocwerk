@@ -82,6 +82,7 @@ public partial class WallPhotoEditor
         builder.AddComponentParameter(3, nameof(HoldPullMarks.Scale), HandleScale);
         builder.AddComponentParameter(4, nameof(HoldPullMarks.Dots), !squeezeMode);
         builder.AddComponentParameter(5, nameof(HoldPullMarks.DotClick), (Func<Guid, EventCallback<MouseEventArgs>>)HoldClickCallback);
+        builder.AddComponentParameter(6, nameof(HoldPullMarks.BrowserSized), HasNewFace);
         builder.CloseComponent();
 
         foreach (var hold in Holds.Where(h => h.SqueezeDx is not null))
@@ -103,7 +104,7 @@ public partial class WallPhotoEditor
             builder.AddAttribute(21, "r", F((aimed.Radius * 100) + 0.8));
             builder.AddAttribute(22, "fill", "none");
             builder.AddAttribute(23, "stroke", "#ffd700");
-            builder.AddAttribute(24, "stroke-width", F(0.3 * HandleScale));
+            builder.AddAttribute(24, "stroke-width", HandleStroke(0.3));
             builder.AddAttribute(25, "style", "pointer-events: none");
             builder.CloseElement();
         }
@@ -112,7 +113,7 @@ public partial class WallPhotoEditor
     /// <summary>The holds on the overlay as the Pull tool's marks see them: the ones drawn, at their drawn size.</summary>
     private List<HoldPullMark> PullMarks() =>
     [
-        .. Holds.Where(h => h.KeptUnconfirmedGeneration is null || ShowKeptHolds).Select(h =>
+        .. Holds.Where(h => h.KeptUnconfirmedGeneration is null || DrawsKept).Select(h =>
         {
             var foot = h.Category == HoldCategory.Foot;
             var shape = h.ShapePoints.AsDocumentRing();
