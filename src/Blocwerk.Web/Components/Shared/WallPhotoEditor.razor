@@ -30,7 +30,7 @@
      data-hold-squeeze="@(CanEdit && _mode == HoldTouchupTool.Pull && squeezeMode ? "true" : null)"
      data-shape-tool="@ShapeToolAttribute"
      data-hold-drag-key="@holdDragKey">
-    <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />@DarkLayer
+    <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />@HeatLayer@DarkLayer
     @* Moving a HOLD never comes through here: wall-hold-drag.js runs that drag in the browser and
        calls CommitHoldMove once on release, and the Shape tool's points, eraser and brush run in
        wall-shape-drag.js the same way (CommitShapeEdit). The pointer events below serve the handle drags (border,
@@ -227,6 +227,7 @@
             @if (!string.IsNullOrEmpty(hold.Name) && (_showNames || _revealNameHoldId == hold.Id || isNaming))
             {
                 <foreignObject data-hold="@hold.Id" x="@F((hold.X - 0.08) * 100)" y="@F((hold.Y - hold.Radius - 0.025) * 100)"
+                               data-in-hand="@(HasNewFace && (isInHand || pullHoldId == hold.Id) ? "true" : null)"
                                width="16" height="3" style="pointer-events: none; overflow: visible;">
                     <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;
                                  font-family: sans-serif; font-weight: 600; white-space: nowrap;
@@ -292,7 +293,7 @@
 @* What is left down here is the save bar, not tool state: it appears with the first pending change and
    never when you switch tool, so it cannot make the image jump under the cursor. Everything that DID
    depend on the tool now lives in the toolbar's fixed-height row. *@
-@HighlightWalk@PhoneOnPhoto<div class="editor-bottom">
+@HighlightWalk@HeatScale@PhoneOnPhoto<div class="editor-bottom">
     @if (CanEdit && _pendingChanges > 0)
     {
         <div class="batch-bar">
@@ -320,6 +321,10 @@
     @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
     private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Highlights="Highlights" /> : null;
 
+    private RenderFragment? HeatLayer => !HeatShown || shownUsage is null ? null : @<WallHeatLayer Points="HeatPoints" Max="HeatMax" />;
+
+    private RenderFragment? HeatScale => !HeatShown ? null : @<WallHeatScale Max="@(shownUsage is null ? null : HeatMax)" Failed="shownUsageFailed" />;
+
     private RenderFragment? HighlightWalk => !HasNewFace ? null :
         @<WallHighlightWalk>
             @if (usageHighlighted && !filledScreen && Holds.FirstOrDefault(h => h.Id == _selectedHoldId) is { } sel && ShownUsageOf(sel).Count > 0)
@@ -338,6 +343,10 @@
             @if (!HoldsOnly)
             {
                 <WallLayerSwitch Name="Pull directions" On="layerPull" OnToggle="() => layerPull = !layerPull" />
+            }
+            @if (UsageOffered)
+            {
+                <WallLayerSwitch Name="Heat map" On="layerHeat" OnToggle="ToggleHeat" />
             }
             @if (KeptCount > 0 && !ShowKeptHolds)
             {

@@ -20,6 +20,18 @@ public partial class WallPhotoEditor
 
     private bool usageHighlighted => chosenHighlight == WallUsageHighlight.Key && UsageOffered;
 
+    private bool layerHeat;
+
+    private bool HeatShown => layerHeat && UsageOffered;
+
+    /// <summary>All holds' boulders are shown somewhere, not only the picked hold's.</summary>
+    private bool AllUsageShown => usageHighlighted || HeatShown;
+
+    private int HeatMax => shownUsage is { Count: > 0 } ? shownUsage.Values.Max(boulders => boulders.Count) : 0;
+
+    private List<WallHeatPoint> HeatPoints =>
+        [.. HoldsOnPhoto.Select(h => new WallHeatPoint(h.X, h.Y, h.Radius, ShownUsageOf(h).Count)).Where(p => p.C > 0)];
+
     private bool UsageOffered => HasNewFace && OnRequestHoldUsage is not null;
 
     private WallHighlight UsageHighlight => WallUsageHighlight.Of(
@@ -30,11 +42,21 @@ public partial class WallPhotoEditor
     private List<HoldUsageRef> ShownUsageOf(Hold hold) =>
         shownUsage is not null && shownUsage.TryGetValue(hold.Id, out var boulders) ? boulders : [];
 
+    private void ToggleHeat()
+    {
+        layerHeat = !layerHeat;
+        shownUsageAsked &= shownUsage is not null;      // the render after this reads it
+        if (!AllUsageShown && !filledScreen)
+        {
+            shownUsage = null;
+        }
+    }
+
     /// <summary>Another highlight is on.</summary>
     private async Task ShownUsageForHighlightAsync()
     {
         shownUsageAsked = false;
-        if (usageHighlighted || !filledScreen)
+        if (usageHighlighted || !(filledScreen || HeatShown))
         {
             shownUsage = null;      // read afresh: boulders may have changed since; or nobody needs it now
         }
@@ -45,7 +67,7 @@ public partial class WallPhotoEditor
     /// <summary>Once for all holds, when the highlight is on or a hold is picked on a phone. Both do without when it cannot be read.</summary>
     private async Task LoadShownUsageAsync()
     {
-        if (shownUsageAsked || OnRequestHoldUsage is null || !(usageHighlighted || (filledScreen && _selectedHoldId is not null)))
+        if (shownUsageAsked || OnRequestHoldUsage is null || !(AllUsageShown || (filledScreen && _selectedHoldId is not null)))
         {
             return;
         }
@@ -54,7 +76,7 @@ public partial class WallPhotoEditor
         try
         {
             var read = await OnRequestHoldUsage();
-            shownUsage = usageHighlighted || filledScreen ? read : null;      // turned off meanwhile: nobody shows it
+            shownUsage = AllUsageShown || filledScreen ? read : null;      // turned off meanwhile: nobody shows it
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -69,7 +91,7 @@ public partial class WallPhotoEditor
     private void ForgetShownUsage()
     {
         shownUsageAsked = false;
-        if (!usageHighlighted)
+        if (!AllUsageShown)
         {
             shownUsage = null;
         }
