@@ -17,7 +17,7 @@ public enum HoldCompletenessCriteria
     Color = 1,
 
     /// <summary>
-    /// Badge hand holds with no grip sub-type. Opt-in: nothing ever stamps a sub-type, so on a wall
+    /// Badge hand holds with no grip type. Opt-in: nothing ever stamps a grip type, so on a wall
     /// whose owner does not record them this is true of every hand hold at once.
     /// </summary>
     HandType = 2,
@@ -37,11 +37,11 @@ public enum HoldCompletenessCriteria
 /// <para>
 /// The criteria are CHOSEN, and the default is colour alone (<see cref="Default"/>). "Missing"
 /// is not the same thing as "wanted": nothing ever stamps a <see cref="Hold.HandType"/>, so on a
-/// mature wall whose owner records grip sub-types for a handful of project holds, folding that
+/// mature wall whose owner records grip types for a handful of project holds, folding that
 /// criterion in unconditionally badged nearly every hand hold — a sea of "?" markers that could
 /// never be worked down and that drowned the holds genuinely missing a colour. Worse, a hold left
 /// uncoloured on purpose had no way to be dismissed. Colour alone is the criterion an owner can
-/// actually finish; sub-type is available for the pass where they want it.
+/// actually finish; grip type is available for the pass where they want it.
 /// </para>
 /// <para>
 /// Still honest about its limits: neither criterion can distinguish "not filled in yet" from
@@ -59,7 +59,7 @@ public static class HoldCompleteness
     /// <summary>True when the hold has no colour assigned.</summary>
     public static bool MissingColor(Hold hold) => string.IsNullOrEmpty(hold.Color);
 
-    /// <summary>True when a hand hold has no grip sub-type. Always false for foot holds.</summary>
+    /// <summary>True when a hand hold has no grip type. Always false for foot holds.</summary>
     public static bool MissingHandType(Hold hold) =>
         hold.Category == HoldCategory.Hand && hold.HandType is null;
 
@@ -88,7 +88,7 @@ public static class HoldCompleteness
         criteria == HoldCompletenessCriteria.None ? 0 : holds.Count(h => IsIncomplete(h, criteria));
 
     /// <summary>
-    /// The toggle's cycle: off → colour → colour and sub-type → off. One control, so the owner can
+    /// The toggle's cycle: off → colour → colour and grip type → off. One control, so the owner can
     /// widen the search for a pass and drop back without a settings surface of its own.
     /// </summary>
     public static HoldCompletenessCriteria Next(HoldCompletenessCriteria criteria) => criteria switch
@@ -108,11 +108,11 @@ public static class HoldCompleteness
             "Missing-information overlay (I): off. Press again to badge holds with no colour.",
         HoldCompletenessCriteria.Color =>
             "Missing-information overlay (I): holds with no colour set. Press again to include hand holds "
-            + "with no sub-type. Type and material cannot be checked — every hold gets one by default. "
+            + "with no grip type. Type and material cannot be checked — every hold gets one by default. "
             + "Tap a badged hold in Select / Move to fill it in.",
         _ =>
-            "Missing-information overlay (I): holds with no colour set, or hand holds with no sub-type. "
-            + "Nothing ever stamps a sub-type, so on a mature wall most hand holds will badge. Press again "
+            "Missing-information overlay (I): holds with no colour set, or hand holds with no grip type. "
+            + "Nothing ever stamps a grip type, so on a mature wall most hand holds will badge. Press again "
             + "to turn the overlay off.",
     };
 }

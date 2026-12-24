@@ -290,7 +290,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 ## press "Highlight incomplete holds"
 script: bwPrefs.setWallView("n0.b1.c1.i3.s1.tNone")
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
-+ 35: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no sub-type. Nothing ever stamps a sub-type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
++ 35: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set, or hand holds with no grip type. Nothing ever stamps a grip type, so on a mature wall most hand holds will badge. Press again to turn the overlay off.">
 + 36: 2 ?
 + 37: </span>
 + 228: <circle class="hold-missing-mark strong" data-hold="00000000-0000-0000-0000-000000000003" cx="42.87" cy="32.87" r="0.45" pointer-events="none" role="img" aria-label="Missing information">
@@ -528,7 +528,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 227: </div>
 + 228: <div class="option-group">
 + 229: <label>
-+ 230: Sub-type:
++ 230: Grip type:
 + 231: </label>
 + 232: ~
 + 233: <select class="color-select" value="none" on:change>
@@ -680,7 +680,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 227: </div>
 - 228: <div class="option-group">
 - 229: <label>
-- 230: Sub-type:
+- 230: Grip type:
 - 231: </label>
 - 232: ~
 - 233: <select class="color-select" value="none" on:change>
@@ -845,15 +845,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 236: </label>
 + 237: ~
 + 238: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-+ 239: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
++ 239: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 + 240: Points
 + 241: </button>
 + 242: ~
-+ 243: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
++ 243: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 + 244: Eraser
 + 245: </button>
 + 246: ~
-+ 247: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
++ 247: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 + 248: Brush
 + 249: </button>
 + 251: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>
@@ -919,15 +919,15 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 236: </label>
 - 237: ~
 - 238: <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
-- 239: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed on:click>
+- 239: <button class="opt-btn active" title="Drag the outline&#x27;s points (1)" aria-pressed="true" on:click>
 - 240: Points
 - 241: </button>
 - 242: ~
-- 243: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" on:click>
+- 243: <button class="opt-btn " title="Drag over the outline, or tap, to remove the points it touches (2)" aria-pressed="false" on:click>
 - 244: Eraser
 - 245: </button>
 - 246: ~
-- 247: <button class="opt-btn " title="Paint to add area to the outline (3)" on:click>
+- 247: <button class="opt-btn " title="Paint to add area to the outline (3)" aria-pressed="false" on:click>
 - 248: Brush
 - 249: </button>
 - 251: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>
@@ -1105,8 +1105,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 220: <button class="opt-btn " title="Hand or foot." on:click>
 + 221: Type
 + 222: </button>
-+ 223: <button class="opt-btn " title="The hand sub-type (crimp, jug, sloper &#x2026;)." on:click>
-+ 224: Sub-type
++ 223: <button class="opt-btn " title="The grip type (crimp, jug, sloper &#x2026;)." on:click>
++ 224: Grip type
 + 225: </button>
 + 226: <button class="opt-btn " title="Kickboard" on:click>
 + 227: Kickboard
@@ -1153,8 +1153,8 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 220: <button class="opt-btn " title="Hand or foot." on:click>
 - 221: Type
 - 222: </button>
-- 223: <button class="opt-btn " title="The hand sub-type (crimp, jug, sloper &#x2026;)." on:click>
-- 224: Sub-type
+- 223: <button class="opt-btn " title="The grip type (crimp, jug, sloper &#x2026;)." on:click>
+- 224: Grip type
 - 225: </button>
 - 226: <button class="opt-btn " title="Kickboard" on:click>
 - 227: Kickboard

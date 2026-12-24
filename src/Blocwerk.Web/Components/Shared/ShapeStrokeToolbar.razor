@@ -3,11 +3,11 @@
 
 <div class="option-group shape-stroke-tools" role="group" aria-label="Shape editing">
     <button class="opt-btn @(Tool == ShapeStrokeTool.Points ? "active" : "")" title="Drag the outline's points (1)"
-            aria-pressed="@(Tool == ShapeStrokeTool.Points)" @onclick="() => Pick(ShapeStrokeTool.Points)">Points</button>
+            aria-pressed="@(Tool == ShapeStrokeTool.Points ? "true" : "false")" @onclick="() => Pick(ShapeStrokeTool.Points)">Points</button>
     <button class="opt-btn @(Tool == ShapeStrokeTool.Eraser ? "active" : "")" title="Drag over the outline, or tap, to remove the points it touches (2)"
-            aria-pressed="@(Tool == ShapeStrokeTool.Eraser)" @onclick="() => Pick(ShapeStrokeTool.Eraser)">Eraser</button>
+            aria-pressed="@(Tool == ShapeStrokeTool.Eraser ? "true" : "false")" @onclick="() => Pick(ShapeStrokeTool.Eraser)">Eraser</button>
     <button class="opt-btn @(Tool == ShapeStrokeTool.Brush ? "active" : "")" title="Paint to add area to the outline (3)"
-            aria-pressed="@(Tool == ShapeStrokeTool.Brush)" @onclick="() => Pick(ShapeStrokeTool.Brush)">Brush</button>
+            aria-pressed="@(Tool == ShapeStrokeTool.Brush ? "true" : "false")" @onclick="() => Pick(ShapeStrokeTool.Brush)">Brush</button>
 </div>
 @if (Tool == ShapeStrokeTool.Brush)
 {

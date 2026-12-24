@@ -84,7 +84,7 @@ public partial class Hold
     public HoldCategory Category { get; set; } = HoldCategory.Hand;
 
     /// <summary>
-    /// The grip sub-type of a hand hold (jug, crimp, sloper, …). Only meaningful when
+    /// The grip type of a hand hold (jug, crimp, sloper, …). Only meaningful when
     /// <see cref="Category"/> is <see cref="HoldCategory.Hand"/>. Null means unspecified.
     /// </summary>
     public HoldHandType? HandType { get; set; }

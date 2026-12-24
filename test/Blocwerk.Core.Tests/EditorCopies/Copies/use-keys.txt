@@ -689,7 +689,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 script: bwPrefs.setWallView("n1.b1.c1.i1.s1.tName")
 script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 9: <span class="hold-count" title="Missing-information overlay (I): off. Press again to badge holds with no colour.">
-+ 9: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set. Press again to include hand holds with no sub-type. Type and material cannot be checked &#x2014; every hold gets one by default. Tap a badged hold in Select / Move to fill it in.">
++ 9: <span class="hold-count" title="Missing-information overlay (I): holds with no colour set. Press again to include hand holds with no grip type. Type and material cannot be checked &#x2014; every hold gets one by default. Tap a badged hold in Select / Move to fill it in.">
 - 27: <button type="button" class="tb-btn tb-toggle" aria-pressed="false" title="Highlight incomplete holds" on:click>
 + 27: <button type="button" class="tb-btn tb-toggle is-active" aria-pressed="true" title="Highlight incomplete holds" on:click>
 - 399: <circle class="hold-missing-mark" data-hold="00000000-0000-0000-0000-000000000009" cx="88.52" cy="88.52" r="0.45" pointer-events="none" role="img" aria-label="No colour set">

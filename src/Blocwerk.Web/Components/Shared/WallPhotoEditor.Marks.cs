@@ -86,7 +86,7 @@ public partial class WallPhotoEditor
     // what the overlay is able to detect.
     private string IncompleteHint => HasNewFace ? "Holds without a colour. The key I highlights them." : HoldCompleteness.Describe(_incompleteCriteria);
 
-    // Off -> colour -> colour + sub-type -> off.
+    // Off -> colour -> colour + grip type -> off.
     private void CycleIncompleteCriteria()
     {
         _incompleteCriteria = HoldCompleteness.Next(_incompleteCriteria);

@@ -481,7 +481,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 368: </div>
 + 369: <div class="option-group">
 + 370: <label>
-+ 371: Sub-type:
++ 371: Grip type:
 + 372: </label>
 + 373: ~
 + 374: <select class="color-select" value="Jug" on:change>
@@ -771,7 +771,7 @@ keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 368: </div>
 - 369: <div class="option-group">
 - 370: <label>
-- 371: Sub-type:
+- 371: Grip type:
 - 372: </label>
 - 373: ~
 - 374: <select class="color-select" value="none" on:change>

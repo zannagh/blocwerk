@@ -25,7 +25,7 @@ public sealed class EditorInUseTests : EditorCopyTests
         await copy.PressAsync(Move);
         await copy.TapAsync(EditorWall.Pocket);
         await MoveAsync(copy, EditorWall.Pocket, 0.05, -0.02);
-        await SelectAsync(copy, "Jug", "Sub-type to jug");
+        await SelectAsync(copy, "Jug", "Grip type to jug");
         await SelectAsync(copy, "Wood", "material to wood");
         await copy.PressAsync("Paint colour");
         await copy.PressAsync("Red");

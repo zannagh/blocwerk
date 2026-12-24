@@ -36,7 +36,7 @@ public sealed record HoldStamp
     /// <summary>The sampled material.</summary>
     public HoldMaterial? Material { get; init; }
 
-    /// <summary>The sampled hand sub-type.</summary>
+    /// <summary>The sampled grip type.</summary>
     public HoldHandType? HandType { get; init; }
 
     /// <summary>The sampled category.</summary>
