@@ -48,6 +48,16 @@ public sealed class GymMapRulesTests
     }
 
     [Fact]
+    public void ACornerOnTheEdgeOfAnUnevenFloor_IsInsideIt()
+    {
+        var floor = Bare() with { Width = 9.9996, Height = 7.0006, Outline = [new(0, 0), new(9.9996, 0), new(9.9996, 7.0006)] };
+
+        var stored = GymMapRules.Check(One(floor)).Floors[0];
+
+        Assert.Equal((10, 7.001, new GymMapPoint(10, 7.001)), (stored.Width, stored.Height, stored.Outline![2]));
+    }
+
+    [Fact]
     public void IdsNamesAndShapes_AreChecked()
     {
         var floor = Bare();

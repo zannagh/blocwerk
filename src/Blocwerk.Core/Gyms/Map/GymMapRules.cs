@@ -39,7 +39,7 @@ public static class GymMapRules
     public const string CrossingMessage = "The lines of a shape can't cross.";
     public const string TooBigMessage = "The map is too large.";
 
-    /// <summary>The map as it is stored: texts trimmed, points rounded.</summary>
+    /// <summary>The map as it is stored: texts trimmed, sizes and points rounded.</summary>
     /// <exception cref="UserFacingException">It breaks a rule.</exception>
     public static GymMapDocument Check(GymMapDocument document)
     {

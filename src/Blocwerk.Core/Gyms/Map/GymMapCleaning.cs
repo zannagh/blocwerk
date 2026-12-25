@@ -3,7 +3,7 @@
 
 namespace Blocwerk.Core.Gyms.Map;
 
-/// <summary>Trims the texts and rounds the points of a map as it comes in; a list that was left out is an empty one.</summary>
+/// <summary>Trims the texts and rounds the sizes and points of a map as it comes in; a list that was left out is an empty one.</summary>
 internal static class GymMapCleaning
 {
     public static GymMapDocument Clean(GymMapDocument document) => new([.. (document.Floors ?? []).Select(Floor)]);
@@ -11,6 +11,8 @@ internal static class GymMapCleaning
     private static GymMapFloor Floor(GymMapFloor floor) => floor with
     {
         Name = floor.Name?.Trim() ?? string.Empty,
+        Width = Round(floor.Width),
+        Height = Round(floor.Height),
         Outline = floor.Outline is null ? null : Points(floor.Outline),
         Walls = [.. (floor.Walls ?? []).Select(l => l with { Points = Points(l.Points) })],
         Sections = [.. (floor.Sections ?? []).Select(s => s with { Name = s.Name?.Trim(), Points = s.Points is null ? null : Points(s.Points) })],
