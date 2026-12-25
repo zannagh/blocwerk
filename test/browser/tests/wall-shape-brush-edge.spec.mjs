@@ -1,23 +1,18 @@
-// The Shape tool's brush at the photo's edge, in today's editor (Alice's wall) and in the new one (Wes's Large wall): a
+// The Shape tool's brush at the photo's edge, on Alice's wall and on Wes's Large wall: a
 // stroke may run out over the edge and back. What is beyond the photo does not count, and the outline that is left is
 // taken, where it was refused with "The outline would cross itself." Nothing here is saved.
-import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { pickTool, discardChanges } from '../harness/wall-wide.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+import { pickTool, discardChanges, startEditing } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
 const holdIds = page => page.locator('.editing svg.hold-overlay')
     .evaluate(svg => [...new Set([...svg.querySelectorAll('[data-hold]')].map(e => e.dataset.hold))]);
 
-const pick = async (page, label) => {
-    await expect(page.locator(`.bw-toolbar button[title^="${label}"]`)).not.toHaveClass(/is-active/);
-    await pickTool(page, label);
-};
-
 /** A new hold at a place of the photo (shares of it), picked in the Shape tool with the brush. */
 const brushNewHold = async (page, x, y) => {
     const before = await holdIds(page);
-    await pick(page, 'Add hold');
+    await pickTool(page, 'Add hold');
     await page.locator('.editing svg.hold-overlay').evaluate((svg, [sx, sy]) => {
         const b = svg.getBoundingClientRect();
         svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: b.x + (b.width * sx), clientY: b.y + (b.height * sy) }));
@@ -25,7 +20,7 @@ const brushNewHold = async (page, x, y) => {
     await expect(page.locator('.batch-save')).toContainText('(1)');
     const added = (await holdIds(page)).filter(id => !before.includes(id));
     expect(added, 'one new hold').toHaveLength(1);
-    await pick(page, 'Edit hold shape');
+    await pickTool(page, 'Edit hold shape');
     await page.locator(`.editing svg.hold-overlay [data-hold="${added[0]}"]`).first().dispatchEvent('click');
     await expect(page.locator(`.editing g.shape-edit[data-shape-hold="${added[0]}"]`)).toBeAttached();
     await page.getByRole('button', { name: 'Brush', exact: true }).click();
@@ -54,16 +49,12 @@ const paint = async (page, steps) => {
     await page.mouse.up();
 };
 
-for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the new editor', 'wes', 'large']]) {
-    test(`${face}: the brush paints out over the photo's edge and back`, async ({ page, world }) => {
+// Alice's panel has no hold to wait for.
+for (const [where, user, wall, holds] of [['on Alice\'s wall', 'alice', 'alpha', null], ['on the Large wall', 'wes', 'large', '[data-hold]']]) {
+    test(`${where}: the brush paints out over the photo's edge and back`, async ({ page, world }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await signIn(page, world.users[user], `/walls/${world.walls[wall].id}`);
-        await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
-        await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
-        if (wall === 'large') {
-            // The holds come after the tools (Alice's panel has none to wait for).
-            await expect(page.locator('.editing svg.hold-overlay [data-hold]').first()).toBeAttached();
-        }
+        await startEditing(page, holds);
 
         await brushNewHold(page, 0.03, 0.5);
         const refusal = page.locator('.shape-stroke-refusal');

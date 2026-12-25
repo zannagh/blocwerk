@@ -21,7 +21,7 @@ public sealed class EditorAtRestTests : EditorCopyTests
     [Fact]
     public async Task APanel()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await EveryButtonAsync(copy);
         copy.AssertMatches("rest-panel");
     }
@@ -29,7 +29,7 @@ public sealed class EditorAtRestTests : EditorCopyTests
     [Fact]
     public async Task ASinglePhoto_Edited()
     {
-        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: true, admin: true);
+        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: true, admin: true, more: OldFace.SwitchOn);
         await EveryButtonAsync(copy);
         copy.AssertMatches("rest-single-photo-edited");
     }
@@ -49,7 +49,7 @@ public sealed class EditorAtRestTests : EditorCopyTests
     [Fact]
     public async Task TheBorderOnly()
     {
-        await using var copy = await EditorPlaces.BorderOnlyAsync();
+        await using var copy = await EditorPlaces.BorderOnlyAsync(OldFace.SwitchOn);
         await copy.FireAsync(
             "press the first point of the border", "mousedown", p => p.Find("mousedown", e => e.Tag == "circle"), new MouseEventArgs());
         await copy.FireAsync(
@@ -64,7 +64,7 @@ public sealed class EditorAtRestTests : EditorCopyTests
     [Fact]
     public async Task OneShapeOfAnUpdate()
     {
-        await using var copy = await EditorPlaces.AdjustShapeAsync();
+        await using var copy = await EditorPlaces.AdjustShapeAsync(OldFace.SwitchOn);
         await copy.PressAsync("Add a point");
         await copy.PressAsync("Save shape");
         await copy.PressAsync("Cancel");
@@ -75,7 +75,7 @@ public sealed class EditorAtRestTests : EditorCopyTests
     [Fact]
     public async Task TrainingLabels()
     {
-        await using var copy = await EditorPlaces.TrainingAsync();
+        await using var copy = await EditorPlaces.TrainingAsync(OldFace.SwitchOn);
         await EveryButtonAsync(copy, holdsPerTool: 1);
         copy.AssertMatches("rest-training-labels");
     }

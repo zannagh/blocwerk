@@ -17,7 +17,7 @@ public sealed class EditorInUseTests : EditorCopyTests
     [Fact]
     public async Task HoldsAreAddedMovedPaintedAndSaved()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync("Add hold");
         await copy.PressAsync("Foot");
         await copy.FireAsync(
@@ -41,7 +41,7 @@ public sealed class EditorInUseTests : EditorCopyTests
     [Fact]
     public async Task OutlinesAreChangedAndSaved()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync(Shape);
         await copy.TapAsync(EditorWall.Pocket);
         await ShapeAsync(copy, "drag a point", EditorWall.Pocket, EditorWall.Octagon(0.05), smooth: false);
@@ -68,7 +68,7 @@ public sealed class EditorInUseTests : EditorCopyTests
     [Fact]
     public async Task DiscardBringsEverythingBack()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync("Paint colour");
         await copy.TapAsync(EditorWall.Outline);
         await copy.PressAsync("Delete hold");
@@ -84,7 +84,7 @@ public sealed class EditorInUseTests : EditorCopyTests
     [Fact]
     public async Task StackPullPipetteAndDeleteAreSaved()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync(Move);
         await copy.TapAsync(EditorWall.Changed);
         await copy.PressAsync("Say that this hold is mounted ON another hold");
@@ -109,7 +109,7 @@ public sealed class EditorInUseTests : EditorCopyTests
     [Fact]
     public async Task ADeploySavesWhatIsPending()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync(Move);
         await MoveAsync(copy, EditorWall.Circle, 0.02, 0.03);
         await copy.PressAsync("Delete hold");
@@ -127,7 +127,7 @@ public sealed class EditorInUseTests : EditorCopyTests
     [Fact]
     public async Task TheWallToolsAskAndAct()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync("Mark a hold changed");
         await copy.TapAsync(EditorWall.Circle);
         await copy.PressAsync("Mark changed");

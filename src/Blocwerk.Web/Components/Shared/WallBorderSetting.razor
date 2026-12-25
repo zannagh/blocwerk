@@ -51,7 +51,7 @@ else
     [Inject]
     private BlocwerkSettings InstallationSettings { get; set; } = default!;
 
-    private bool HasNewFace => CanEditShape && InstallationSettings.NewEditorWalls.Has(WallId);
+    private bool HasNewFace => CanEditShape && !InstallationSettings.OldWallEditor;
 
     private WallEditorPage EditorPage => new(1, 1, false, EventCallback.Factory.Create(this, () => open = false), default, default, "Wall border");
 }

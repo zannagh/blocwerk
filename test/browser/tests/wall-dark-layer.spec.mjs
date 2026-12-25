@@ -149,7 +149,8 @@ test('the hole follows a hold while it is dragged, before the server knows', asy
     await page.mouse.up();
 });
 
-test('a wall without the switch has today\'s editor', async ({ page, world }) => {
+test('the old editor has no dark layer', async ({ page, world }) => {
+    test.skip(!process.env.BW_OLD_EDITOR, 'only the old editor, BW_OLD_EDITOR=true');
     await openEditor(page, world.users.pam, world.walls.busy);
     await expect(page.locator('.editing svg.hold-overlay')).toBeVisible();
     await expect(page.locator('.wall-dark')).toHaveCount(0);

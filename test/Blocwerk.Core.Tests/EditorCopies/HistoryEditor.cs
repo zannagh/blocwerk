@@ -2,12 +2,10 @@
 // See License in the project root for license information.
 
 using System.Reflection;
-using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.Components.Shared.HoldHistory;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
@@ -31,11 +29,6 @@ internal sealed class HistoryEditor : IAsyncDisposable
     /// <summary>The editor of a wall with one photo, where "mark as changed" is a draft.</summary>
     public static Task<HistoryEditor> SinglePhotoAsync() =>
         OpenAsync(more => EditorPlaces.SinglePhotoAsync(editing: true, admin: true, more: more));
-
-    /// <summary>The wall has the new face, the only one that records.</summary>
-    public static void WithNewFace(IServiceCollection services) => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-        .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
-        .Build()));
 
     /// <summary>More than a second goes by: the next edit is a step of its own.</summary>
     public void Wait() => clock.Advance(TimeSpan.FromSeconds(2));
@@ -131,11 +124,7 @@ internal sealed class HistoryEditor : IAsyncDisposable
     private static async Task<HistoryEditor> OpenAsync(Func<Action<IServiceCollection>, Task<PageCopy>> open)
     {
         var clock = new MutableTestClock(new DateTimeOffset(2026, 12, 24, 20, 0, 0, TimeSpan.Zero));
-        return new HistoryEditor(await open(services =>
-        {
-            WithNewFace(services);
-            services.AddSingleton<TimeProvider>(clock);
-        }), clock);
+        return new HistoryEditor(await open(services => services.AddSingleton<TimeProvider>(clock)), clock);
     }
 
     private async Task<bool> AskAsync(string step, Func<WallPhotoEditor, bool> ask)

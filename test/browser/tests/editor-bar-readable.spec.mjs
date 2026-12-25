@@ -3,6 +3,8 @@
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
+// The old editor's dark bar.
+test.skip(!process.env.BW_OLD_EDITOR, 'only the old editor, BW_OLD_EDITOR=true');
 
 // What the bar's hints reach today, the faintest text on it. It is less than the 4.5:1 WCAG asks for text of this size.
 const LEAST = 3;

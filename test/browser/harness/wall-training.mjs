@@ -1,5 +1,6 @@
 // Helpers of wall-training.spec: drawn stand-ins for photos (never a real one), and the layout checks every page gets.
 import { clickUntil, expect, signIn } from './fixtures.mjs';
+import { top, railTool, save, pickWide } from './wall-wide.mjs';
 
 /** A JPEG drawn in the page: a grey wall with coloured round holds. `seed` makes pictures differ. */
 export async function drawnPhoto(page, seed, width = 1600, height = 1200) {
@@ -60,32 +61,35 @@ export async function checkLayout(page, testInfo, name) {
     }
 }
 
+/** Opens the editor's window over a training photo, and picks a tool in it; the cookie note is out of the way. */
+export async function editHolds(page, label) {
+    await clickUntil(page.getByRole('button', { name: 'Edit the holds' }), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
+    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+    await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
+    await pickWide(page, label);
+}
+
+/** A click on the photo in the window, at (`x`, `y`), fractions of the photo. */
+export async function tapPhoto(page, x, y) {
+    const photo = page.locator('.training-editor img.wall-photo');
+    await expect.poll(() => photo.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+    const box = await photo.boundingBox();
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+}
+
 /**
  * Adds a hold with the editor's Add tool at (`x`, `y`), fractions of the photo, and presses Save. The spot must be free:
  * a tap on a hold selects it instead.
  */
 export async function addHoldAndSave(page, x, y) {
-    await clickUntil(page.getByRole('button', { name: 'Add hold' }), async () => {
-        await expect(page.getByRole('button', { name: 'Add hold' })).toHaveClass(/is-active/, { timeout: 1000 });
-    });
-    // The cookie notice lies over the lower part of the window: out of the way, and the photo scrolled into view.
-    const notice = page.getByRole('button', { name: 'OK', exact: true });
-    if (await notice.isVisible()) {
-        await notice.click();
-    }
-
-    const photo = page.locator('.training-editor img.wall-photo');
-    const save = page.getByRole('button', { name: /Save Changes/ });
+    await editHolds(page, 'Add hold');
     // A tap right after the tool switch can land while the editor re-renders: tap again only while no change is
     // pending, so one hold is added, never two.
     await expect(async () => {
-        if (!(await save.isVisible())) {
-            await photo.scrollIntoViewIfNeeded();
-            const box = await photo.boundingBox();
-            await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+        if (await save(page).textContent() !== 'Save 1') {
+            await tapPhoto(page, x, y);
         }
-        await expect(save).toBeVisible({ timeout: 2000 });
+        await expect(save(page)).toHaveText('Save 1', { timeout: 2000 });
     }).toPass({ timeout: 20000 });
-    await expect(page.getByRole('button', { name: /Save Changes \(1\)/ })).toBeVisible();
-    await page.getByRole('button', { name: /Save Changes \(1\)/ }).click();
+    await save(page).click();
 }

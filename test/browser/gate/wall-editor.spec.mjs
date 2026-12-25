@@ -1,6 +1,6 @@
 // The wall editor's speed on Wes's Large wall (800 holds) on a phone profile: opening, tap to selected, the frames of a
-// pinch, and what a zoom and a highlight send. It prints numbers and checks none. Today's editor for comparison:
-// BW_NEW_EDITOR_WALLS= (empty) switches the new one off, BW_KEEP_PUBLISH=1 spares the second publish.
+// pinch, and what a zoom and a highlight send. It prints numbers and checks none. The old editor for comparison:
+// BW_OLD_EDITOR=true brings it back, BW_KEEP_PUBLISH=1 spares the second publish.
 // `BW_GATE_PROFILES=android-mid npx playwright test -c playwright.gate.config.mjs wall-editor`.
 import { signIn, leaveEditors } from '../harness/fixtures.mjs';
 import { test, expect, newGateContext, throttle } from './gate-fixtures.mjs';
@@ -59,7 +59,7 @@ const frames = async page => {
     const runs = [];
     for (let i = 0; i < RUNS; i++) {
         runs.push(await pinch(page));
-        await page.waitForTimeout(700);        // today's editor renders after a zoom; that is not the pinch's time
+        await page.waitForTimeout(700);        // the old editor renders after a zoom; that is not the pinch's time
     }
 
     return `${middle(runs.map(r => r.p95)).toFixed(0)} / ${Math.max(...runs.map(r => r.max)).toFixed(0)} ms`;
@@ -114,7 +114,7 @@ test('the wall editor on 800 holds', async ({ browser, baseURL, world, profile }
     const canvas = page.locator('.editing .wall-dark'), viewport = page.locator('.editing .photo-viewport');
     const isNew = await canvas.count() > 0;
     await expect.poll(() => viewport.evaluate(v => !!v._bwModel)).toBe(true);
-    say('editor', isNew ? 'new' : 'today');
+    say('editor', isNew ? 'new' : 'old');
     say('opening', `${middle(opened)} ms, slowest ${Math.max(...opened)}`);
     say('pinch, marks as they are', await frames(page));
     say('a zoom to 12x', await traffic(() => viewport.evaluate(v => v._bwModel.centerOn(0.5, 0.5, 12))));

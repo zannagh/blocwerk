@@ -1,6 +1,7 @@
 // A page whose browser went away without a goodbye (a locked phone) is kept by the server and only notes what changes
 // meanwhile. When the browser is back, the same page, not a fresh load, shows it, and keeps what somebody was doing in it.
-import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+import { startEditing } from '../harness/wall-wide.mjs';
 
 // Once a service worker has taken the page over, WebKit's requests no longer pass page.route: the way back through long
 // polling then slipped through the gate below, and the page was not away at all.
@@ -161,7 +162,7 @@ test('an open wall editor stays open when the wall changed while the browser was
     const connection = await gatedConnection(page);
     const { id: wall, boulder } = world.walls.shapes;
     await openLive(page, world.users.hana, `/walls/${wall}`);
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    await startEditing(page, '[data-hold]');
     await page.locator('.bw-toolbar').evaluate(e => { e.pwSame = true; });
 
     await elsewhere(browser, baseURL, world.users.hana, async (other, request) => {
@@ -172,7 +173,7 @@ test('an open wall editor stays open when the wall changed while the browser was
             // Longer than a reload of the page would take.
             await page.waitForTimeout(3000);
             expect(await page.locator('.bw-toolbar').evaluate(e => e.pwSame === true)).toBe(true);
-            await expect(page.locator('.wall-edit-fab.editing')).toBeVisible();
+            await expect(page.locator('.wall-top')).toBeVisible();
         } finally {
             await gradeFromElsewhere(request, world.users.hana, boulder, '6B');
         }
