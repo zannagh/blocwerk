@@ -31,7 +31,7 @@ public class GymPrivacyTextTests
     [InlineData("switched it on for visitors, never on a gym's wall")]
     [InlineData("<strong>When you last signed out everywhere or set a new password</strong>")]
     [InlineData("the climbs you logged by grade, your training activities")]
-    [InlineData("<li>Your roles in gyms, and the gyms you suggested, with your reasons</li>")]
+    [InlineData("<li>Your roles in gyms, your name on the versions of a gym's map, and the gyms you suggested, with your reasons</li>")]
     [InlineData("<strong>When you agreed to the community rules</strong>")]
     [InlineData("all members can get one when you join the wall or start a session on it yourself, and the setters of a boulder when you comment on it, send it or add a video to it")]
     [InlineData("It stops being public when it is taken out of the gym, or when the gym is hidden or deleted")]
