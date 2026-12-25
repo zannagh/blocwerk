@@ -70,8 +70,10 @@ public interface IWallService
     /// <summary>
     /// Makes a virtual (placeholder) hold actual by merging it into an existing detected hold.
     /// The virtual hold survives (keeping its Id so its boulders stay linked) and adopts the
-    /// detected hold's geometry and appearance; the detected hold's own boulder links are
-    /// re-pointed onto the survivor and it is then deleted. Not gated to staging.
+    /// detected hold's geometry and appearance; the detected hold's boulders and its links to neighbouring
+    /// photos move onto the survivor, its name, grip type, pull, squeeze and product fill what the survivor
+    /// has not, and it is then deleted. Refused when both are linked to different holds of one photo. Not
+    /// gated to staging.
     /// </summary>
     Task MergeVirtualHoldAsync(Guid virtualHoldId, Guid actualHoldId, CancellationToken ct = default);
 
