@@ -23,8 +23,8 @@ public partial class WallPhotoEditor
         public IReadOnlySet<Guid> ResetToCircle { get; init; } = new HashSet<Guid>();
 
         /// <summary>
-        /// The <see cref="Updated"/> holds that were put on another hold or taken off one here: only for those
-        /// <c>StackedOnHoldId</c> is to be written (its base may be an <see cref="Added"/> hold).
+        /// The <see cref="Updated"/> and <see cref="Added"/> holds that were put on another hold or taken off one here: only
+        /// for those <c>StackedOnHoldId</c> is to be written (its base may be an <see cref="Added"/> hold).
         /// </summary>
         public IReadOnlySet<Guid> Restacked { get; init; } = new HashSet<Guid>();
 

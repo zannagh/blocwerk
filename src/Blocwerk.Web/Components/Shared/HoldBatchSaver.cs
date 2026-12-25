@@ -32,6 +32,7 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
             });
         }
 
+        await SaveBasesOfAddedAsync(changes);
         foreach (var hold in changes.Updated)
         {
             await TryAsync(hold.Id, outcome.NotUpdated, async () =>
@@ -57,14 +58,34 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
             });
         }
 
-        // What is still to be saved sits on its new base under the id that base has now.
-        foreach (var hold in changes.Updated.Where(h => outcome.NotUpdated.Contains(h.Id)))
+        // Every hold sits on its new base under the id that base has now, also what is still to be saved.
+        foreach (var hold in changes.Added.Concat(changes.Updated))
         {
             hold.StackedOnHoldId = Saved(hold.StackedOnHoldId);
         }
 
         changes.Outcome = outcome;
         return outcome;
+    }
+
+    /// <summary>
+    /// What a new hold was put on here, or that it was left on the wall. After all new holds: its base may be one of them,
+    /// and each of them stacks what lies on it by the rule. Those on the wall first, or such a stack could close a loop.
+    /// </summary>
+    private async Task SaveBasesOfAddedAsync(WallPhotoEditor.BatchChanges changes)
+    {
+        var chosen = changes.Restacked.Where(savedIds.ContainsKey).Select(id => savedIds[id]).ToHashSet();
+        foreach (var hold in changes.Added.Where(h => chosen.Contains(h.Id)).OrderBy(h => h.StackedOnHoldId is not null))
+        {
+            await TryAsync(hold.Id, outcome.NotUpdated, () => walls.UpdateHoldAsync(hold.Id, new HoldEdit
+            {
+                X = hold.X,
+                Y = hold.Y,
+                Radius = hold.Radius,
+                KeepGeometry = true,
+                StackedOn = FieldUpdate<Guid?>.Set(Saved(hold.StackedOnHoldId)),
+            }));
+        }
     }
 
     private async Task TryAsync(Guid id, HashSet<Guid> left, Func<Task> save)
