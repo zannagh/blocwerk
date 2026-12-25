@@ -23,6 +23,9 @@ public partial class GymMapPart : IAsyncDisposable
     private GymSectionCard? open;
     private bool list;
 
+    // The script did not load: the list stands by itself, and nothing about it goes into the address.
+    private bool broken;
+
     // The script and the address are behind what is shown.
     private bool stale;
 
@@ -68,7 +71,7 @@ public partial class GymMapPart : IAsyncDisposable
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
-    private bool Listed => list || !IsDrawn(floor);
+    private bool Listed => list || broken || !IsDrawn(floor);
 
     // The floor's sections, the latest set first.
     private List<GymSectionCard> OnFloor => Sorted(Sections.Where(c => floor.Sections.Any(s => s.Id == c.Id)));
@@ -166,6 +169,11 @@ public partial class GymMapPart : IAsyncDisposable
         catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {
             Log.LogWarning(ex, "The map of gym {GymId} could not be drawn", GymId);
+            if (handle is null && !broken)
+            {
+                broken = true;
+                StateHasChanged();
+            }
         }
     }
 
