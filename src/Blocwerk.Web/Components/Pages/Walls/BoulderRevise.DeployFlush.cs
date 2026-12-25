@@ -163,12 +163,12 @@ public partial class BoulderRevise
             return;
         }
 
+        var changedSince = kept.Base != _pristineSnapshot;
         if (copy is { FromDeploy: false })
         {
-            await DeployDraftInterop.SayRestoredAsync(JS, KeepKey);
+            await DeployDraftInterop.SayRestoredAsync(JS, KeepKey, changedSince ? BaseKeep.RestoredOverChange : null);
         }
-
-        if (kept.Base != _pristineSnapshot)
+        else if (changedSince)
         {
             await DeployDraftInterop.ShowAsync(JS, BaseKeep.ChangedSince, ReviseUrl);
         }

@@ -60,10 +60,13 @@ public static class DeployDraftInterop
         await TryAsync(js, DefaultTimeout, "bwDeployDrafts.drop", key);
     }
 
-    /// <summary>Says that the copy just taken under <paramref name="key"/> is back in the form, with a Discard button.</summary>
-    public static async Task<bool> SayRestoredAsync(IJSRuntime js, string key)
+    /// <summary>
+    /// Says that the copy just taken under <paramref name="key"/> is back in the form, with a Discard button; in the words
+    /// of <paramref name="text"/> when there is more to say.
+    /// </summary>
+    public static async Task<bool> SayRestoredAsync(IJSRuntime js, string key, string? text = null)
     {
-        return await TryAsync(js, DefaultTimeout, "bwDeployDrafts.sayRestored", key);
+        return await TryAsync(js, DefaultTimeout, "bwDeployDrafts.sayRestored", key, text);
     }
 
     /// <summary>

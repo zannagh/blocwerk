@@ -112,8 +112,8 @@ test.describe('an edit of a boulder', () => {
         await putBack(page, copy);
         await revise(page, url);
         await expect(rule(page)).toHaveValue('Not saved');
-        await expect(notices(page).filter({ hasText: 'were restored' })).toHaveCount(1);
-        await expect(notices(page).filter({ hasText: 'changed since' })).toHaveCount(1);
+        // One notice, so one tap on OK.
+        await expect(notices(page)).toHaveText(/were restored, but this boulder changed since/);
     });
 
     test('a save that fails keeps the form', async ({ page, world }) => {

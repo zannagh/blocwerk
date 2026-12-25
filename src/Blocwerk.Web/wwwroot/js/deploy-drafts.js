@@ -14,7 +14,7 @@
  *
  * Exposes window.bwDeployDrafts (called from DeployDraftInterop.cs):
  *   keep(key, payloadJson, notice?, href?)  notice(text, href?, links?: [{text, href}])  drop(key)
- *   take(key, quiet?) -> { payload, reason }|null   sayRestored(key)  (after a quiet take the editor used)
+ *   take(key, quiet?) -> { payload, reason }|null   sayRestored(key, text?)  (after a quiet take the editor used)
  *   show(text, href?)  (a notice right now, for state the server already saved)
  *   clearAll()  forgetVisible()   (identity switch; the offline queue took the form)
  *
@@ -161,8 +161,9 @@
             return { payload: entry.payload, reason: entry.reason };
         }
 
-        function sayRestored(key) {
-            show(RESTORED, null, key);
+        // text: more than that it was restored, said in the same notice.
+        function sayRestored(key, text) {
+            show(text || RESTORED, null, key);
         }
 
         function drop(key) {
@@ -235,49 +236,62 @@
         const b = doc.createElement('button');
         b.type = 'button';
         b.textContent = label;
-        b.style.cssText = 'font:inherit;color:inherit;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:2px 10px;cursor:pointer;';
         b.addEventListener('click', onClick);
         return b;
     }
 
+    function link(doc, text, href) {
+        const a = doc.createElement('a');
+        a.href = href;
+        a.textContent = text;
+        return a;
+    }
+
+    // One place for all of them, a bottom banner (app.css; bottom-banners.js keeps the page clear of it). Gone with the last.
+    function noticesPlace(doc) {
+        const there = doc.querySelector('.bw-kept-notices');
+        if (there) {
+            return there;
+        }
+
+        const place = doc.createElement('div');
+        place.className = 'bw-kept-notices';
+        doc.body.appendChild(place);
+        return place;
+    }
+
     function banner(doc, text, href, onDiscard, links) {
+        const place = noticesPlace(doc);
         const el = doc.createElement('div');
         el.className = 'bw-deploy-notice';
         el.setAttribute('role', 'status');
-        el.style.cssText = 'position:fixed;z-index:2100;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(92vw,520px);'
-            + 'display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:10px;'
-            + 'font:500 14px/1.35 system-ui,sans-serif;color:#fff;background:rgba(20,20,28,0.92);box-shadow:0 4px 18px rgba(0,0,0,.3);';
-        const message = doc.createElement(href ? 'a' : 'span');
+        const close = function () {
+            el.remove();
+            if (!place.firstElementChild) {
+                place.remove();
+            }
+        };
+        const message = href ? link(doc, text, href) : doc.createElement('span');
         message.textContent = text;
-        if (href) {
-            message.href = href;
-            message.style.color = 'inherit';
-        }
-
-        const close = button(doc, 'OK', function () { el.remove(); });
-        close.style.marginLeft = 'auto';
         el.appendChild(message);
         if (links && links.length) {
-            el.style.flexWrap = 'wrap';
             const list = doc.createElement('ul');
-            list.style.cssText = 'flex-basis:100%;order:3;margin:4px 0 0;padding-left:18px;max-height:40vh;overflow:auto;';
             links.forEach(function (l) {
                 const item = doc.createElement('li');
-                const a = doc.createElement('a');
-                a.href = l.href;
-                a.textContent = l.text;
-                a.style.color = 'inherit';
-                item.appendChild(a);
+                item.appendChild(link(doc, l.text, l.href));
                 list.appendChild(item);
             });
             el.appendChild(list);
         }
 
-        el.appendChild(close);
+        const actions = doc.createElement('div');
+        actions.className = 'bw-deploy-actions';
+        actions.appendChild(button(doc, 'OK', close));
         if (onDiscard) {
-            el.appendChild(button(doc, 'Discard', function () { el.remove(); onDiscard(); }));
+            actions.appendChild(button(doc, 'Discard', function () { close(); onDiscard(); }));
         }
-        doc.body.appendChild(el);
+        el.appendChild(actions);
+        place.appendChild(el);
     }
 
     function install(win) {

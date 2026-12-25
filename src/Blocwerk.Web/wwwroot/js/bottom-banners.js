@@ -1,4 +1,5 @@
-// Bottom banners (cookie consent, "get notified", the storage and offline-lock notices) never cover the page.
+// Bottom banners (cookie consent, what became of an unsaved edit, "get notified", the storage and offline-lock notices)
+// never cover the page.
 //
 // The banners are fixed above the tab bar, one at a time (app.css). This keeps --bw-banner-h on
 // <html> at the height of the one showing (plus a gap), and app.css adds it to --bottomnav-h, the
@@ -8,7 +9,7 @@
 (function () {
     'use strict';
 
-    const SELECTOR = '.bw-consent, .bw-install';
+    const SELECTOR = '.bw-consent, .bw-kept-notices, .bw-install';
     const GAP_PX = 8;
     let observed = null;
     let last = -1;

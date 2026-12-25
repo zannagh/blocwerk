@@ -50,6 +50,8 @@ test('a quiet take says nothing until the editor has used the copy', () => {
     assert.deepEqual(shown, []);
     store.sayRestored('u1|boulder-revise:1');
     assert.deepEqual(shown, [[drafts.RESTORED, null, 'u1|boulder-revise:1']]);
+    store.sayRestored('u1|boulder-revise:1', 'Restored, but it changed since.');
+    assert.deepEqual(shown[1], ['Restored, but it changed since.', null, 'u1|boulder-revise:1']);
     assert.equal(store.discard('u1|boulder-revise:1'), true, 'Discard reloads: the editor has it');
 });
 
