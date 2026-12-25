@@ -143,7 +143,7 @@ public partial class WallPhotoEditor
     {
         var before = (_snapshotHolds ?? []).DistinctBy(h => h.Id).ToDictionary(h => h.Id);
         var rest = Holds.Where(h => !_addedHolds.Any(a => a.Id == h.Id))
-            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : Stored(h.Id) ?? WithoutBase((asSent.Find(h.Id) ?? h).Clone()));
+            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : Stored(h.Id) ?? WithoutUnsaved((asSent.Find(h.Id) ?? h).Clone(), outcome));
         return [.. rest, .. _deletedHoldIds.Where(id => Holds.All(h => h.Id != id)).Select(Stored).OfType<Hold>()];
 
         Hold? Stored(Guid id) => outcome?.NotUpdated.Contains(id) == true
@@ -151,10 +151,17 @@ public partial class WallPhotoEditor
             : asSent.Find(id) ?? before.GetValueOrDefault(id);
     }
 
-    // Of a hold that was new in this save, only the base can be left to be saved.
-    private static Hold WithoutBase(Hold hold)
+    // A hold that was new in this save, without what the server does not have of it.
+    private static Hold WithoutUnsaved(Hold hold, HoldBatchOutcome? outcome)
     {
         hold.StackedOnHoldId = null;
+
+        // Marked and then not written again: the mark left it without pull, squeeze and product.
+        if (outcome?.NotUpdated.Contains(hold.Id) == true && outcome.Marked.ContainsKey(hold.Id))
+        {
+            hold.ForgetMountedHold();
+        }
+
         return hold;
     }
 

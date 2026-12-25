@@ -150,6 +150,27 @@ public sealed class HoldBatchMarkedValuesTests : IDisposable
         await AssertStoredAndShownAsync(hold, (-0.1, null));
     }
 
+    [Fact]
+    public async Task ANewHoldWhoseWriteAfterTheMarkFailed_IsDiscardedToWhatIsStored()
+    {
+        var (editor, _) = await SeedAsync();
+        walls = FailingCallProxy<IWallService>.Wrap(walls, nameof(IWallService.UpdateHoldAsync), 1, new TimeoutException());
+        var fresh = new Hold { WallId = harness.WallId, X = 0.6, Y = 0.6, Radius = 0.02 };
+        fresh.SetPull(new() { Dx = -0.1, Dy = 0.05 });
+        Snapshot(editor);
+        editor.Holds.Add(fresh);
+        ((List<Hold>)Field(editor, "_addedHolds")).Add(fresh);
+        Mark(editor, fresh);
+
+        await SaveAsync(editor);
+        Assert.Equal([fresh.Id], outcomes[^1].NotUpdated);
+        Assert.Equal(-0.1, fresh.PullDx);
+        typeof(WallPhotoEditor).GetMethod("DiscardChanges", Private)!.Invoke(editor, []);
+
+        Assert.Null((await StoredAsync(fresh.Id)).PullDx);
+        Assert.Null(editor.Holds.Single(h => h.Id == fresh.Id).PullDx);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
