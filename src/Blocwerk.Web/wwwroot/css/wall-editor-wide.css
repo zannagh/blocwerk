@@ -38,7 +38,8 @@
     .wall-phone { --side: clamp(304px, 19rem, 34vw); --panel: 0px; --field-name: min(6.25rem, 38%); }
     .wall-phone:has(.wall-hold-card) { --over: 0px; --panel: var(--side); }
     .wall-phone .bw-toolbar.docked-bottom:has(.wall-hold-card) {
-        grid-area: photo; justify-self: end; width: var(--side); max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; z-index: 7;
+        grid-area: photo; justify-self: end; width: var(--side); max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+        z-index: 9;      /* above the photo's part, which an open menu lifts to 8; the menus keep clear of it */
         border-left: 1px solid var(--border);
     }
     .wall-phone .bw-toolbar.docked-bottom .bw-toolbar-row:has(.wall-hold-card) { max-height: none; overflow: visible; }
@@ -74,10 +75,10 @@
     }
     .wall-sheet {
         --from: max(8px, min(var(--group, 0) * 60px + 8px - var(--options-low), 100% - 72px - var(--rows, 0) * 48px));
-        left: 8px; top: var(--from); max-height: calc(100% - var(--from) - 8px); min-width: 230px; max-width: calc(100% - 16px);
+        left: 8px; top: var(--from); max-height: calc(100% - var(--from) - 8px); min-width: 230px; max-width: calc(100% - 16px - var(--panel));
     }
-    .wall-sheet[data-menu="wall"] { --from: 8px; left: auto; right: 8px; }
-    .wall-phone .wall-layers { inset: auto 68px 10px auto; width: 300px; max-height: calc(100% - 20px); }
+    .wall-sheet[data-menu="wall"] { --from: 8px; left: auto; right: calc(8px + var(--panel)); }
+    .wall-phone .wall-layers { inset: auto calc(68px + var(--panel)) 10px auto; width: min(300px, 100% - 76px - var(--panel)); max-height: calc(100% - 20px); }
     .wall-row kbd { margin-left: auto; padding: 1px 7px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font: 600 0.75rem var(--font-body); }
     /* It has its place in the rail. */
     .wall-row[data-item="border"] { display: none; }
@@ -99,7 +100,6 @@
     .wall-phone .bw-toolbar.docked-bottom:has(.wall-hold-card) { max-height: 60%; }
     .wall-phone:has(.wall-hold-card) .wall-layers.wall-layers { top: var(--options-h, 60%); }
     .wall-phone .wall-layers .wall-top-button, .wall-float[aria-label="Layers and highlights"] { display: none; }
-    .wall-sheet[data-menu="wall"] { right: 8px; z-index: 6; }
 }
 /* Too low for both. */
 @media (min-width: 1000px) and (max-height: 600px) {

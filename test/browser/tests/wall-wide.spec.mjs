@@ -141,6 +141,37 @@ test('in the dark', async ({ page, world }) => {
     await walkThrough(page, 'dark-1280x900');
 });
 
+for (const width of [1280, 1000, 900, 721]) {
+    test(`a menu and the picked hold's card do not cover each other (${width} px)`, async ({ page, world }) => {
+        await openWideEditor(page, world, { width, height: 900 });
+        await pickAHold(page);
+        const apart = async what => {
+            await fits(page, what);
+            const [card, open] = await Promise.all(['.bw-toolbar', '.wall-sheet, .wall-layers.is-open'].map(css => page.locator(css).first().boundingBox()));
+            expect(open.x + open.width, `${what} ends before the card`).toBeLessThanOrEqual(card.x + 1);
+        };
+        for (const group of Object.keys(GROUPS)) {
+            await railTool(page, group).locator('i').click();
+            await expect(menu(page)).toBeVisible();
+            await apart(`the menu ${group}`);
+            await page.keyboard.press('Escape');
+            await expect(menu(page)).toHaveCount(0);
+        }
+
+        await wallMenu(page).click();
+        await expect(menu(page)).toBeVisible();
+        await apart('the wall menu');
+        await picture(page, `menu-and-card-${width}`);
+        await page.keyboard.press('Escape');
+        await expect(menu(page)).toHaveCount(0);
+        if (width < 1000) {
+            await showLayers(page);
+            await apart('the layers');
+            await picture(page, `layers-and-card-${width}`);
+        }
+    });
+}
+
 test('every tool is picked from the rail, and the options never move the photo', async ({ page, world }) => {
     test.slow();
     await openWideEditor(page, world);
