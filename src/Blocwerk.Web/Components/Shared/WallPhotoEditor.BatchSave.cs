@@ -96,7 +96,7 @@ public partial class WallPhotoEditor
             }
             else if (outcome is { Complete: false })
             {
-                _snapshotHolds = SnapshotOfTheRest();
+                _snapshotHolds = SnapshotOfTheRest(outcome);
             }
 
             EndHistory();
@@ -133,18 +133,25 @@ public partial class WallPhotoEditor
     }
 
     /// <summary>What Discard goes back to when only a part was saved: the holds as they are now, without what is still to be saved.</summary>
-    private List<Hold> SnapshotOfTheRest()
+    private List<Hold> SnapshotOfTheRest(HoldBatchOutcome outcome)
     {
         var before = (_snapshotHolds ?? []).DistinctBy(h => h.Id).ToDictionary(h => h.Id);
         var rest = Holds.Where(h => !_addedHolds.Any(a => a.Id == h.Id))
-            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : before.GetValueOrDefault(h.Id) ?? WithoutBase(h.Clone()));
+            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : before.GetValueOrDefault(h.Id) ?? WithoutUnsaved(h.Clone(), outcome));
         return [.. rest, .. _deletedHoldIds.Where(id => before.ContainsKey(id) && Holds.All(h => h.Id != id)).Select(id => before[id])];
     }
 
-    // Of a hold that was new in this save, only the base can be left to be saved.
-    private static Hold WithoutBase(Hold hold)
+    // A hold that was new in this save, without what the server does not have of it.
+    private static Hold WithoutUnsaved(Hold hold, HoldBatchOutcome outcome)
     {
         hold.StackedOnHoldId = null;
+
+        // Marked and then not written again: the mark left it without pull, squeeze and product.
+        if (outcome.NotUpdated.Contains(hold.Id) && outcome.Marked.ContainsKey(hold.Id))
+        {
+            hold.ForgetMountedHold();
+        }
+
         return hold;
     }
 
