@@ -43,16 +43,18 @@ jobs:
             {"project": "chromium", "shard": 1, "shards": 3},
             {"project": "chromium", "shard": 2, "shards": 3},
             {"project": "chromium", "shard": 3, "shards": 3},
-            {"project": "webkit", "shard": 1, "shards": 3, "listed": true},
-            {"project": "webkit", "shard": 2, "shards": 3, "listed": true},
-            {"project": "webkit", "shard": 3, "shards": 3, "listed": true}
+            {"project": "webkit", "shard": 1, "shards": 4, "listed": true},
+            {"project": "webkit", "shard": 2, "shards": 4, "listed": true},
+            {"project": "webkit", "shard": 3, "shards": 4, "listed": true},
+            {"project": "webkit", "shard": 4, "shards": 4, "listed": true}
           ]' || '[
             {"project": "chromium", "shard": 1, "shards": 3},
             {"project": "chromium", "shard": 2, "shards": 3},
             {"project": "chromium", "shard": 3, "shards": 3},
-            {"project": "webkit", "shard": 1, "shards": 3},
-            {"project": "webkit", "shard": 2, "shards": 3},
-            {"project": "webkit", "shard": 3, "shards": 3}
+            {"project": "webkit", "shard": 1, "shards": 4},
+            {"project": "webkit", "shard": 2, "shards": 4},
+            {"project": "webkit", "shard": 3, "shards": 4},
+            {"project": "webkit", "shard": 4, "shards": 4}
           ]') }}
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
     # On a PR it reports and never blocks. A nightly run that fails is red, or nobody would see it.
