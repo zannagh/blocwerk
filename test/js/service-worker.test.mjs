@@ -1,5 +1,5 @@
 // The service worker's activate purge, message protocol and wall-asset routing (service-worker.js and the
-// sw-asset-cache.js it imports): run by `node --test test/js/`. The real worker files run in a vm sandbox with fake
+// asset cache in it): run by `node --test test/js/`. The real worker file runs in a vm sandbox with fake
 // `self`, `caches`, `fetch` and `clients` (fixtures/sw-sandbox.mjs), and the tests dispatch events to the listeners
 // the worker registers.
 import { test } from 'node:test';
@@ -397,9 +397,8 @@ test("the shared UI library's assets (/_content/) are shell assets: network-firs
     assert.equal(await (await offline.settle()).text(), 'shine', 'offline, the shell copy answers');
 });
 
-test('the worker imports exactly one script (Linux WebKit hangs its first install now and then on more)', async () => {
+test('the worker imports no script (Linux WebKit hangs its first install now and then on one)', async () => {
     const { readFileSync } = await import('node:fs');
     const source = readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/service-worker.js', import.meta.url), 'utf8');
-    const calls = [...source.matchAll(/^importScripts\(([^)]*)\);/gm)].map(m => m[1]);
-    assert.deepEqual(calls, ["'/js/sw-asset-cache.js'"]);
+    assert.doesNotMatch(source, /^\s*(importScripts\(|import\s)/m);
 });

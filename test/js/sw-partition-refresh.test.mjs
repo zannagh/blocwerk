@@ -1,4 +1,4 @@
-// The worker's answer to `sw-refresh-partition` (sw-asset-cache.js, service-worker.js): run by `node --test test/js/`.
+// The worker's answer to `sw-refresh-partition` (service-worker.js): run by `node --test test/js/`.
 // The page waits for `partition-refreshed` so a page whose worker served another identity can fill at once.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

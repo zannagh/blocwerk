@@ -14,7 +14,7 @@
  * what is missing: `locked: null` beside a lock on the disk says nothing, the lock stands (neither shown nor deleted). Only
  * a label in `cleared` makes a start delete what the disk has locked, and every delete writes it.
  *
- * THE WORKER'S LABEL is the second witness: the last label the server named to the worker (sw-asset-cache.js, in the
+ * THE WORKER'S LABEL is the second witness: the last label the server named to the worker (service-worker.js, in the
  * cache `bw-sw-state`). Where nothing was locked, a lost note of a sign-out leaves ledger and mirror agreeing on the
  * person who left, so the offline client shows a person's copy only while the worker's label names the same person, else
  * it says "locked" (client-store.js). Every page whose label differs has the worker ask the server again, before its
