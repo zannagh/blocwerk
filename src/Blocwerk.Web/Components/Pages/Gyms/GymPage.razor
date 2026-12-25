@@ -77,6 +77,11 @@
                 <div class="gym-actions">
                     <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
                     <a href="/gyms/@GymId/settings" class="gym-action">Settings</a>
+                    @if (!gym.IsHidden)
+                    {
+                        <a href="/gyms/@gym.Id/map" class="gym-action">@(map is null ? "Draw a map of this gym" : "Change the map")</a>
+                        <span class="gym-role">Only the people who run the gym see this button.</span>
+                    }
                     @if (sections.Count > 0 || openReports > 0)
                     {
                         <a href="@GymReports.Href(gym.Id)" class="gym-action">Reports@(openReports > 0 ? $" ({openReports})" : null)</a>

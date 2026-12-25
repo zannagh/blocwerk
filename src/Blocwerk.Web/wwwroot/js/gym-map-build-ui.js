@@ -1,6 +1,7 @@
 /* The builder's bars and where its cards go: the top bar, the row above the tools, the tools, the side or the dock. */
 import { many } from './gym-map-draft.js';
 import { CARDS } from './gym-map-build-cards.js';
+import { PUBLISH_CARDS } from './gym-map-publish-cards.js';
 import { button, el, fill, icon, iconButton } from './gym-map-build-dom.js';
 
 const TOOLS = [['move', 'Move'], ['outline', 'Outline'], ['wall', 'Wall'], ['section', 'Section'], ['label', 'Label']];
@@ -9,16 +10,17 @@ const TAPS = { wall: 'Tap along the wall.', outline: 'Tap the corners of the flo
 const STATES = { saved: ['Saved'], saving: ['Saving'], retry: ['Not saved', ', trying again'], stale: ['Not saved'], refused: ['Not saved'] };
 
 /* These ask something: they also keep keys and taps off the map beside them. */
-const QUESTIONS = ['name', 'delete', 'stale', 'leave'];
+const QUESTIONS = ['name', 'delete', 'publish', 'discard', 'stale', 'leave'];
+const ALL_CARDS = { ...CARDS, ...PUBLISH_CARDS };
 
 export const WIDE = '(min-width: 900px), (orientation: landscape) and (min-width: 640px) and (max-height: 520px)';
 
 export class BuildUi {
-    /* build and saver are set once they are made. */
+    /* build, saver, pub and trace are set once they are made. */
     constructor(root, draft, media) {
         const part = name => root.querySelector(`[data-part="${name}"]`);
         const parts = Object.fromEntries(['top', 'ctx', 'bar', 'rail', 'side', 'dock', 'toast', 'state'].map(n => [n, part(n)]));
-        Object.assign(this, { root, draft, media, parts, sheet: null, build: null, saver: null, theirs: null, timer: 0 });
+        Object.assign(this, { root, draft, media, parts, sheet: null, build: null, saver: null, pub: null, trace: null, theirs: null, timer: 0 });
         media.addEventListener('change', () => this.render());
     }
 
@@ -27,7 +29,7 @@ export class BuildUi {
     /* A card that stays until it is answered. */
     get held() { return this.sheet?.is === 'stale' || this.sheet?.is === 'leave'; }
 
-    get covered() { return !!this.sheet && (!this.wide || QUESTIONS.includes(this.sheet.is)); }
+    get covered() { return !!this.pub?.busy || (!!this.sheet && (!this.wide || QUESTIONS.includes(this.sheet.is))); }
 
     /* After a call of the draft that was not made by the canvas. */
     act(answer) { this.build.after(answer); }
@@ -52,6 +54,9 @@ export class BuildUi {
 
     /* Escape and a tap on the map: true when there was a card. */
     escape() {
+        if (this.pub?.busy) {
+            return true;
+        }
         if (!this.sheet) {
             return false;
         }
@@ -115,6 +120,7 @@ export class BuildUi {
         }
         this.draft.revert();
         this.draft.setSections(theirs.sections);
+        this.pub.take(theirs);
         this.sheet = null;
         this.act(this.draft.replace(theirs.document, 'Their map shown'));
         this.saver.adopt(theirs.revision);
@@ -154,12 +160,13 @@ export class BuildUi {
     top() {
         const { draft } = this;
         fill(this.parts.top,
-            button('floor', { class: 'gb-b gb-title', 'aria-label': `Floor: ${draft.floor.name}`, tap: () => this.open({ is: 'floors' }) },
+            button('floor', { class: 'gb-b gb-title', disabled: this.pub.busy, 'aria-label': `Floor: ${draft.floor.name}`, tap: () => this.open({ is: 'floors' }) },
                 el('span', {}, draft.floor.name), icon('down', 16)),
             el('span', { class: 'gb-space' }),
-            iconButton('undo', 'undo', 'Undo', { disabled: !draft.canUndo, tap: () => this.act(draft.undo()) }),
-            iconButton('redo', 'redo', 'Redo', { disabled: !draft.canRedo, tap: () => this.act(draft.redo()) }),
-            iconButton('menu', 'dots', 'More', { tap: () => this.open({ is: 'menu' }) }));
+            iconButton('undo', 'undo', 'Undo', { disabled: !draft.canUndo || this.pub.busy, tap: () => this.act(draft.undo()) }),
+            iconButton('redo', 'redo', 'Redo', { disabled: !draft.canRedo || this.pub.busy, tap: () => this.act(draft.redo()) }),
+            iconButton('menu', 'dots', 'More', { disabled: this.pub.busy, tap: () => this.open({ is: 'menu' }) }),
+            this.pub.button());
     }
 
     /* The row above the tools; it has one height, so the map never moves. */
@@ -171,7 +178,9 @@ export class BuildUi {
         const set = draft.drawing?.points.length ?? 0;
         const shape = draft.shape;
         let row;
-        if (draft.drawsNow && !set) {
+        if (this.pub.busy) {
+            row = [words('Publishing')];
+        } else if (draft.drawsNow && !set) {
             row = [words(`${TAPS[draft.tool]} Two fingers move the map.`)];
         } else if (draft.drawsNow) {
             const least = draft.tool === 'wall' ? 2 : 3;
@@ -199,7 +208,7 @@ export class BuildUi {
     tools() {
         const { draft } = this;
         const tools = () => TOOLS.map(([tool, label], i) => button(tool, {
-            class: 'gb-tool', 'aria-pressed': String(draft.tool === tool), title: `${label} (${i + 1})`, tap: () => {
+            class: 'gb-tool', disabled: this.pub.busy, 'aria-pressed': String(draft.tool === tool), title: `${label} (${i + 1})`, tap: () => {
                 if (!this.held) {
                     this.sheet = null;
                 }
@@ -216,14 +225,14 @@ export class BuildUi {
         const host = this.wide ? side : dock;
         fill(this.wide ? dock : side);
         dock.classList.toggle('high', sheet?.is === 'name');
-        if (sheet?.is === 'name') {
-            // Made once: what is typed stays.
-            sheet.node ??= el('div', { class: 'gb-card' }, ...CARDS.name(this, sheet).filter(Boolean));
+        // Made once: what is typed stays, and the versions' pictures.
+        if (sheet?.is === 'name' || sheet?.rows) {
+            sheet.node ??= el('div', { class: 'gb-card' }, ...ALL_CARDS[sheet.is](this, sheet).filter(Boolean));
             if (sheet.node.parentNode !== host) {
                 host.replaceChildren(sheet.node);
             }
         } else if (sheet || this.wide) {
-            const content = CARDS[sheet?.is ?? 'items'](this, sheet);
+            const content = ALL_CARDS[sheet?.is ?? 'items'](this, sheet);
             fill(host, el('div', { class: 'gb-card' }, ...content.filter(Boolean)));
         } else {
             fill(host);

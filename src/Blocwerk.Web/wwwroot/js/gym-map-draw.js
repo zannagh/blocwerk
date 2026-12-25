@@ -158,6 +158,15 @@ export function drawWords(g, view, floor, colours, { dots = [], memory = {} } = 
     }
 }
 
+/* The picture to trace: in the middle of the floor's area, keeping its proportions. */
+function trace(g, view, { width, height, under: { image, strength } }) {
+    const k = Math.min(width / image.width, height / image.height);
+    const [x, y] = view.toS([(width - image.width * k) / 2, (height - image.height * k) / 2]);
+    g.globalAlpha = strength;
+    g.drawImage(image, x, y, image.width * k * view.s, image.height * k * view.s);
+    g.globalAlpha = 1;
+}
+
 export function drawFloor(g, view, floor, colours, chosen, memory) {
     g.lineJoin = g.lineCap = 'round';
     if (floor.outline) {
@@ -165,9 +174,13 @@ export function drawFloor(g, view, floor, colours, chosen, memory) {
         g.fillStyle = colours.floor;
         g.fill();
     }
+    if (floor.under) {
+        trace(g, view, floor);
+    }
     for (const s of floor.sections) {
         path(g, view, s.points, true);
-        g.globalAlpha = s.pale ? 0.4 : 1;
+        // Over a picture the sections let it through.
+        g.globalAlpha = (s.pale ? 0.4 : 1) * (floor.under ? 0.45 : 1);
         g.fillStyle = s.pale ? colours.older : colours[s.age] ?? colours.older;
         g.fill();
         g.globalAlpha = 1;

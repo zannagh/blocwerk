@@ -38,6 +38,29 @@ internal static class SeedGymMap
         }),
     };
 
+    /// <summary>
+    /// Gyms without a map for the walk that publishes one, each with a section of two boulders: one for each browser, width
+    /// and try ("browser-width-try"). No other spec reads them.
+    /// </summary>
+    public static Dictionary<string, SeededGym> AddForWalks(BlocwerkDbContext db, Guid ownerId)
+    {
+        var gyms = new Dictionary<string, SeededGym>();
+        foreach (var browser in new[] { "chromium", "webkit" })
+        {
+            foreach (var key in new[] { "390-0", "390-1", "1280-0", "1280-1" })
+            {
+                var gym = new Gym { Name = "Kletterhalle Nord", Address = $"Hafenweg {gyms.Count + 1}, 23552 Luebeck", OwnerId = ownerId };
+                db.Gyms.Add(gym);
+                db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = ownerId, Role = GymRole.Admin });
+                var ids = new Dictionary<string, Guid>();
+                AddSection(db, gym, ids, "Old wall", 2, 5, null);
+                gyms.Add($"{browser}-{key}", new SeededGym(gym.Id, gym.Name, ids, []));
+            }
+        }
+
+        return gyms;
+    }
+
     private static SeededGym Publish(BlocwerkDbContext db, Guid ownerId, string name, string address, Func<Draw, GymMapFloor[]> floors)
     {
         var gym = new Gym { Name = name, Address = address, OwnerId = ownerId };

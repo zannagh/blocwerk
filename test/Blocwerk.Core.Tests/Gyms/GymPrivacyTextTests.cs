@@ -42,6 +42,8 @@ public class GymPrivacyTextTests
     [InlineData("The days the account was made and deleted stay on it")]
     [InlineData("If you connect a runner, we store the name you give it")]
     [InlineData("the runners you connected, and photos you gave to Wall Training</li>")]
+    [InlineData("undoing a reset, publishing the gym's map, letting climbers add boulders,")]
+    [InlineData("A picture of a floor plan that is put under the drawing is stored until it is taken away. Only the people who run the gym see it. We do not store who put it there.")]
     public void ThePrivacyPage_Says(string claim) =>
         Assert.Contains(claim, Page("Privacy.razor"), StringComparison.Ordinal);
 

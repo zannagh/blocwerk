@@ -108,10 +108,10 @@ test('gym-map-draft: a section with boulders asks and may only leave the map; th
     d.pick('section', 'slab');
     assert.deepEqual(d.remove(), { asks: 'delete', id: 'slab', name: 'Slab', boulders: 2 });
     undoable(d, () => d.takeOffMap('slab'), () => assert.ok(d.offMap().some(s => s.id === 'slab')));
-    // One the gym has only leaves the map, with boulders or without.
+    // One the gym has without a boulder is deleted at once.
     d.pick('section', 'cave');
-    assert.equal(d.remove().said, 'Grotto taken off the map');
-    assert.deepEqual(d.offMap().map(x => x.id), ['slab', 'cave', 'roof']);
+    assert.equal(d.remove().said, 'Grotto deleted');
+    assert.deepEqual(d.offMap().map(x => x.id), ['slab', 'roof']);
     d.setTool('section');
     tap(d, [14, 2], [18, 2], [18, 6]);
     d.saveName(d.finish(), 'Arch');
@@ -270,5 +270,45 @@ test('gym-map-draft: while a drag is on, nothing else changes the map', () => {
     assert.equal(d.keep('Label moved').said, 'Label moved');
     d.undo();
     d.undo();
+    assert.deepEqual(toServer(d), server());
+});
+
+test('gym-map-draft: a wall line may end where it began, and nothing else may be twice', () => {
+    const { d } = draft();
+    d.setTool('wall');
+    tap(d, [3, 8], [5, 8], [5, 9]);
+    assert.ok(tap(d, [5, 8]).refused);
+    assert.equal(tap(d, [3, 8]).said, 'Wall line drawn');
+    assert.deepEqual(toServer(d).floors[0].walls[1].points.map(p => [p.x, p.y]), [[3, 8], [5, 8], [5, 9], [3, 8]]);
+    tap(d, [1, 1], [2, 1], [2, 2]);
+    assert.equal(d.addPoint({ p: [1, 1], kind: 'start' }).said, 'Wall line drawn');
+});
+
+test('gym-map-draft: a deleted section of the gym is listed, its name is free, and undo takes it back', () => {
+    const { d } = draft();
+    undoable(d, () => d.removeSection('slab', 'cave'), () => {
+        assert.deepEqual(toServer(d).removed, [{ sectionId: 'slab', moveTo: 'cave' }]);
+        assert.deepEqual(d.offMap().map(x => x.id), ['roof']);
+        assert.deepEqual(d.targets('roof').map(x => [x.name, x.floor]), [['Grotto', 'Ground']]);
+    });
+    d.pick('section', 'cave');
+    assert.equal(d.remove().refused, 'Boulders can\'t move to a section that is removed as well.');
+    d.setTool('section');
+    tap(d, [14, 2], [18, 2], [18, 6]);
+    assert.equal(d.saveName(d.finish(), 'Slab').said, 'Slab added');
+    d.undo();
+    d.undo();
+    assert.ok(!('removed' in toServer(d)));
+    assert.equal(draft({ ...server(), removed: [{ sectionId: 'roof' }] }).d.offMap().map(x => x.id).join(), '');
+});
+
+test('gym-map-draft: another map takes the draft\'s place as one step, or anew without any', () => {
+    const { d, changes } = draft();
+    const other = server();
+    other.floors[0].sections = [{ id: 'slab', name: 'Slab', points: rect(1, 1, 3, 3) }];
+    undoable(d, () => d.replace(other, 'Back'), () => assert.ok(!('name' in toServer(d).floors[0].sections[0])));
+    const told = changes.length;
+    d.load(server());
+    assert.deepEqual([d.canUndo, d.canRedo, changes.length], [false, false, told]);
     assert.deepEqual(toServer(d), server());
 });

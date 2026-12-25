@@ -7,6 +7,7 @@ const ICONS = {
     outline: 'M4 4h16v11l-5 5H4z', wall: 'M4 18l6-8 5 4 5-9', section: 'M5 6l9-2 6 7-4 8-10 1z', label: 'M5 6h14M12 6v13M9 19h6',
     floors: 'M12 4l9 4.5-9 4.5-9-4.5zM3 14l9 4.5 9-4.5', list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
     magnet: 'M6 4v8a6 6 0 0012 0V4M6 8h4M14 8h4M10 4v8a2 2 0 004 0V4M6 4h4M14 4h4', pen: 'M4 20l1-4L16 5l3 3L8 19z',
+    image: 'M4 5h16v14H4zM4 16l5-5 5 5 3-3 3 3', clock: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z',
     bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', map: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
 };
 

@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -48,7 +49,7 @@ internal sealed class GymPageKit : IComponentActivator
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
         IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null,
-        IKioskContext? kiosk = null, IGymMapService? maps = null)
+        IKioskContext? kiosk = null, IGymMapService? maps = null, IJSRuntime? js = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -62,7 +63,13 @@ internal sealed class GymPageKit : IComponentActivator
         var climber = who is null ? null : new ClimberKit(h, who);
         ISessionService sessions = who is null ? Substitute.For<ISessionService>() : GymKit.SessionsAs(h, who);
         kit.Sessions = new SessionState(sessions);
-        var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
+        var services = new ServiceCollection();
+        if (js is not null)
+        {
+            services.AddSingleton(js);
+        }
+
+        var given = services.AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton(current).AddSingleton<IComponentActivator>(kit).AddSingleton(sessions).AddSingleton(kit.Sessions)
             .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
             .AddSingleton(requests ?? (who is null ? Substitute.For<IGymRequestService>() : GymKit.RequestsAs(h, who)))
@@ -82,6 +89,8 @@ internal sealed class GymPageKit : IComponentActivator
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory).AddSingleton(walls ?? Substitute.For<IWallService>())
             .AddSingleton(kiosk ?? Substitute.For<IKioskContext>())
             .AddSingleton(maps ?? Substitute.For<IGymMapService>())
+            .AddSingleton<IGymPlanPictureService>(new GymPlanPictureService(
+                h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymPlanPictureService>.Instance, kiosk))
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
             .BuildServiceProvider();

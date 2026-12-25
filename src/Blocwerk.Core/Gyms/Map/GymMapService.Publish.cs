@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -49,14 +50,35 @@ public sealed partial class GymMapService
         return new GymMapPublished(true, saved.Revision, number, saved.ChangedBy, saved.ChangedAt);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<GymMapChange>> ChangesAsync(Guid gymId, CancellationToken ct = default)
+    {
+        var (db, _) = await OpenForPeopleAsync(gymId, ct);
+        await using var held = db;
+        if (await GymMapReads.PlanAsync(db, gymId, ct) is not { } plan)
+        {
+            return [];
+        }
+
+        var sections = await GymMapGymSections.LoadAsync(db, gymId, ct);
+        return (await CompareAsync(db, plan, sections, hold: false, ct)).Changes;
+    }
+
     // The draft as it is to be published, checked again, and what it changes; refused when that is nothing.
     private static async Task<(GymMapDocument Map, IReadOnlyList<GymMapChange> Changes)> ChangedAsync(
         GymMapWrite write, GymMapGymSections sections, CancellationToken ct)
     {
-        var plan = write.Plan;
+        var (map, changes) = await CompareAsync(write.Db, write.Plan, sections, hold: true, ct);
+        return map is not null && changes.Count > 0 ? (map, changes) : throw new UserFacingException(NothingChangedMessage);
+    }
+
+    // hold: the boulders of removed sections are locked before they are counted, for the transaction that publishes.
+    private static async Task<(GymMapDocument? Map, IReadOnlyList<GymMapChange> Changes)> CompareAsync(
+        BlocwerkDbContext db, GymPlan plan, GymMapGymSections sections, bool hold, CancellationToken ct)
+    {
         if (plan.Draft is null)
         {
-            throw new UserFacingException(NothingChangedMessage);
+            return (null, []);
         }
 
         // A section that was closed meanwhile is left as it is, with its boulders.
@@ -64,11 +86,14 @@ public sealed partial class GymMapService
             GymMapGymSections.Map(GymMapRules.Check(GymMapJson.Read(plan.Draft)), s => !sections.IsClosed(s.Id), s => s),
             r => !sections.IsClosed(r.SectionId));
         sections.EnsureRemovalsKnown(map);
-        var published = await GymMapReads.VersionAsync(write.Db, plan.GymId, plan.PublishedNumber, ct);
+        var published = await GymMapReads.VersionAsync(db, plan.GymId, plan.PublishedNumber, ct);
         published = published is null ? null : GymMapGymSections.Map(published, s => sections.IsOpen(s.Id), s => s);
-        await GymMapBoulderWrites.LockAsync(write.Db, GymMapBoulderWrites.Touched(map), ct);
-        var standing = await GymMapBoulderWrites.StandingAsync(write.Db, map, ct);
-        var changes = GymMapChanges.Between(published, map, sections.Names, standing);
-        return changes.Count > 0 ? (map, changes) : throw new UserFacingException(NothingChangedMessage);
+        if (hold)
+        {
+            await GymMapBoulderWrites.LockAsync(db, GymMapBoulderWrites.Touched(map), ct);
+        }
+
+        var standing = await GymMapBoulderWrites.StandingAsync(db, map, ct);
+        return (map, GymMapChanges.Between(published, map, sections.Names, standing));
     }
 }

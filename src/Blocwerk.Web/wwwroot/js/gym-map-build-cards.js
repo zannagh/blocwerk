@@ -1,11 +1,11 @@
 /*
  * The builder's cards: each makes the content of one, from the page (gym-map-build-ui.js) and the sheet that asks for it.
- * ui has draft, build, saver, wide and act(answer), open(sheet), shut().
+ * ui has draft, build, saver, pub, trace, wide and act(answer), open(sheet), shut().
  */
 import { many } from './gym-map-draft.js';
 import { button, el, icon, iconButton } from './gym-map-build-dom.js';
 
-function head(title, ui, back) {
+export function head(title, ui, back) {
     const way = back === 'menu' && !ui.wide
         ? iconButton('back', 'back', 'Back', { class: 'gb-b gb-sq gb-back', tap: () => ui.open({ is: 'menu' }) })
         : back !== 'none' && iconButton('shut', 'x', 'Close', { tap: () => ui.shut() });
@@ -15,7 +15,7 @@ function head(title, ui, back) {
 const row = (key, symbol, title, more, props) => button(key, { class: 'gb-row', ...props },
     symbol && icon(symbol), el('span', { class: 'gb-text' }, el('b', {}, title), el('small', {}, more)));
 
-const plain = (key, label, tap, look = 'gb-line') => button(key, { class: `gb-b ${look}`, tap }, label);
+export const plain = (key, label, tap, look = 'gb-line') => button(key, { class: `gb-b ${look}`, tap }, label);
 
 function name(ui, { q }) {
     const title = { label: 'What does the label say?', floor: 'Name of the floor' }[q.of]
@@ -44,7 +44,16 @@ function menu(ui) {
     return [
         head('Map', ui),
         row('floors', 'floors', 'Floors', `${many(floors, 'floor')}: add, rename, put in order`, { tap: () => ui.open({ is: 'floors' }) }),
+        row('trace', 'image', 'Picture to trace', ui.trace.floor(ui.draft.floor.id).image ? 'Lies under the drawing now'
+            : 'Lay a floor plan under the drawing', { tap: () => ui.open({ is: 'trace' }) }),
         row('items', 'list', 'Everything on this floor', 'Pick a section or a label by its name', { tap: () => ui.open({ is: 'items' }) }),
+        row('history', 'clock', 'Earlier versions', ui.pub.published ? 'Look at them, or go back to one' : 'None yet', {
+            tap: () => {
+                const sheet = { is: 'history' };
+                ui.open(sheet);
+                ui.pub.history(sheet);
+            },
+        }),
         button('snap', {
             class: 'gb-row', role: 'switch', 'aria-checked': String(ui.build.snapping), tap: () => {
                 ui.build.snapping = !ui.build.snapping;
@@ -91,11 +100,27 @@ function items(ui, sheet) {
     return [head(floor.name, ui, sheet ? 'menu' : 'none'), ...(all.length ? all : [el('p', { class: 'gb-tiny' }, 'Nothing here yet.')])];
 }
 
-function remove(ui, { q }) {
+function moveTo(ui, q) {
+    return [
+        head('Where do they go?', ui),
+        el('p', { class: 'gb-tiny' }, `${many(q.boulders, 'boulder')} of “${q.name}”`),
+        ...ui.draft.targets(q.id).map(to => row(to.id, null, to.name, to.floor, { tap: () => ui.shut(ui.draft.removeSection(q.id, to.id)) })),
+    ];
+}
+
+function remove(ui, sheet) {
+    const { q, move } = sheet;
+    if (move) {
+        return moveTo(ui, q);
+    }
     const hang = q.boulders === 1 ? 'One boulder hangs' : `${q.boulders} boulders hang`;
     return [
-        head(`Take “${q.name}” off the map?`, ui),
-        el('p', {}, `${hang} there. What people logged and wrote stays.`),
+        head(`Delete “${q.name}”?`, ui),
+        el('p', {}, `${hang} there. What people logged and wrote stays in every case.`),
+        el('p', { class: 'gb-tiny' }, 'Nothing happens to it before you publish.'),
+        ui.draft.targets(q.id).length > 0 && row('move', 'section', 'Move them to another section', 'They keep hanging, somewhere else',
+            { tap: () => ui.open({ ...sheet, move: true }) }),
+        row('archive', 'bin', 'Archive them', 'They are off the wall', { tap: () => ui.shut(ui.draft.removeSection(q.id)) }),
         row('off', 'map', 'Only take it off the map', 'The section stays in the list', { tap: () => ui.shut(ui.draft.takeOffMap(q.id)) }),
     ];
 }

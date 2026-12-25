@@ -23,11 +23,15 @@ function ring(g, [x, y], radius, fill, edge) {
     g.stroke();
 }
 
-function grid(g, view, { width, height }, colours) {
+function grid(g, view, { width, height, under }, colours) {
     const [left, top] = view.toS([0, 0]);
     const [right, bottom] = view.toS([width, height]);
     g.fillStyle = colours.surface;
     g.fillRect(left, top, right - left, bottom - top);
+    // No grid under a picture: its own lines are what is traced.
+    if (under) {
+        return;
+    }
     g.beginPath();
     for (let x = 0; x <= width; x += 2) {
         const at = Math.round(view.toS([x, 0])[0]) + 0.5;
@@ -131,9 +135,9 @@ function holding(g, view, held, colours) {
     g.restore();
 }
 
-/* held: what snapTo gave for the finger that is down, else null. */
-export function drawScene(g, view, draft, held, colours, inLens = false) {
-    const floor = draft.drawn();
+/* held: what snapTo gave for the finger that is down, else null. under: the picture to trace, else null. */
+export function drawScene(g, view, draft, held, colours, { inLens = false, under = null } = {}) {
+    const floor = { ...draft.drawn(), under };
     grid(g, view, floor, colours);
     drawFloor(g, view, { ...floor, labels: [] }, colours, draft.chosen?.kind === 'section' ? draft.chosen.id : null);
     if (!inLens) {
