@@ -1,0 +1,49 @@
+@using Blocwerk.Core.Gyms
+@inject IGymService Gyms
+@inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
+
+@* The gyms somebody can pick as their home, by name. None on a kiosk tablet. *@
+@if (gyms.Count > 0)
+{
+    <h2 class="wall-pick-title">Gyms</h2>
+    <div class="wall-pick-list">
+        @foreach (var gym in gyms)
+        {
+            <button type="button" class="wall-pick-item" @onclick="() => OnPick.InvokeAsync(gym.Id)">@gym.Name</button>
+        }
+    </div>
+    @if (nextPage is not null)
+    {
+        <button type="button" class="btn-link" @onclick="LoadAsync">Show more</button>
+    }
+}
+
+@code {
+    private readonly List<GymView> gyms = [];
+    private int? nextPage = 0;
+
+    /// <summary>The id of the gym that was picked.</summary>
+    [Parameter, EditorRequired] public EventCallback<Guid> OnPick { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!KioskContext.IsKiosk)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        // Taken before the read, so a double tap does not add a page twice.
+        if (nextPage is not { } wanted)
+        {
+            return;
+        }
+
+        nextPage = null;
+        var page = await Gyms.ListAsync(wanted, GymService.MaxPageSize);
+        gyms.AddRange(page.Gyms);
+        nextPage = page.NextPage;
+    }
+}

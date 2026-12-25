@@ -36,6 +36,12 @@ public interface ICurrentUserService
     Task SetHomeWallAsync(Guid? wallId);
 
     /// <summary>
+    /// As <see cref="SetHomeWallAsync"/> for a gym: it must not be hidden, or the current user helps run it, else a
+    /// <see cref="GymNotVisibleException"/> is thrown. Setting a gym or a wall clears the other; null leaves the other alone.
+    /// </summary>
+    Task SetHomeGymAsync(Guid? gymId);
+
+    /// <summary>
     /// Sets the current user's preferred grade scale: true seeds grade inputs with the Fontainebleau
     /// scale, false with the V-Scale. Persisted on the user row and read back via
     /// <see cref="Entities.User.PreferFontGrades"/>. Invalidates the cached user.

@@ -4,10 +4,10 @@
 @inject ICurrentUserService CurrentUserService
 @inject NavigationManager Navigation
 
-<PageTitle>Choose your home wall - Blocwerk</PageTitle>
+<PageTitle>Choose your home - Blocwerk</PageTitle>
 
 <div class="choose-home">
-    <h1 class="page-title">Choose your home wall</h1>
+    <h1 class="page-title">Choose your home</h1>
     <p>Home in the bar below then opens it with one tap. You can change it in your profile.</p>
     <WallPicker OnPick="SaveAsync">
         <Empty>
@@ -15,6 +15,7 @@
             <a href="/walls" class="btn-secondary choose-home-link">Create or join a wall</a>
         </Empty>
     </WallPicker>
+    <GymHomePicker OnPick="SaveGymAsync" />
     @if (error is not null)
     {
         <p class="field-error" role="alert">@error</p>
@@ -38,5 +39,21 @@
         }
 
         Navigation.NavigateTo($"/walls/{wallId}");
+    }
+
+    private async Task SaveGymAsync(Guid gymId)
+    {
+        error = null;
+        try
+        {
+            await CurrentUserService.SetHomeGymAsync(gymId);
+        }
+        catch (Exception)
+        {
+            error = "Your home gym was not saved. Please try again.";
+            return;
+        }
+
+        Navigation.NavigateTo($"/gyms/{gymId}");
     }
 }

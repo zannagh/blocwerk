@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -26,6 +27,7 @@ internal static class GymAccountChanges
     public static async Task EraseAsync(BlocwerkDbContext db, Guid userId, ILogger logger, CancellationToken ct)
     {
         var closed = new List<(Guid Id, int Generation)>();
+        var hidden = new List<Guid>();
         await GymRoleLock.TakeAsync(
             db,
             await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId || g.Members.Any(m => m.UserId == userId)).Select(g => g.Id).ToListAsync(ct),
@@ -41,6 +43,7 @@ internal static class GymAccountChanges
             if (heir is null && !gym.IsHidden)
             {
                 gym.IsHidden = true;
+                hidden.Add(gym.Id);
                 db.GymLog.Add(new GymLogEntry { GymId = gym.Id, ActorId = GhostUser.Id, Type = GymLogType.Hidden, Details = "owner erased" });
                 await GymWallRevocation.RecordAsync(db, gym.Id, ct);
                 closed.AddRange(await GymWallRevocation.WallsAsync(db, gym.Id, ct));
@@ -62,6 +65,11 @@ internal static class GymAccountChanges
         db.GymMembers.RemoveRange(await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == userId).ToListAsync(ct));
         db.GymInvitations.RemoveRange(await db.GymInvitations.IgnoreQueryFilters().Where(i => i.InvitedById == userId).ToListAsync(ct));
         await db.SaveChangesAsync(ct);
+        foreach (var gymId in hidden)
+        {
+            await HiddenGymHomes.ClearAsync(db, gymId, logger, ct);
+        }
+
         if (db.Database.CurrentTransaction is not null)
         {
             await GymWallRevocation.ClosedAsync(db, closed, logger, ct);

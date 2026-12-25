@@ -584,6 +584,13 @@ public partial class BlocwerkDbContext : DbContext
                 .HasForeignKey(u => u.HomeWallId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            // A gym may be home instead of a wall, never both.
+            entity.HasOne<Gym>()
+                .WithMany()
+                .HasForeignKey(u => u.HomeGymId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.ToTable(t => t.HasCheckConstraint("CK_Users_OneHome", "NOT (\"HomeWallId\" IS NOT NULL AND \"HomeGymId\" IS NOT NULL)"));
+
             // The Ghost system row. Seeded through the MODEL rather than by startup code so it
             // arrives with the migration in production AND with EnsureCreated in tests: every
             // Boulder.CreatedByUserId is a required, restrict-deleted FK, so a boulder set at an

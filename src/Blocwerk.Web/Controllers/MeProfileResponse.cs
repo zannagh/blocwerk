@@ -15,6 +15,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="MemberSince">When the account was made.</param>
 /// <param name="AvatarUrl">The avatar's path (<c>/api/users/{id}/avatar</c>, no key needed), or null without one.</param>
 /// <param name="HomeWallId">The wall the Home shortcut opens, or null.</param>
+/// <param name="HomeGymId">The gym the Home shortcut opens, or null; never set together with a wall.</param>
 /// <param name="GradeScale"><c>font</c> or <c>v</c>: the scale grade entry opens on.</param>
 /// <param name="Notifications">Each push notification type, true when the owner receives it.</param>
 /// <param name="AppleLinked">True when an Apple ID is linked, so the app can sign in with Apple on this instance.</param>
@@ -32,6 +33,7 @@ public sealed record MeProfileResponse(
     DateTimeOffset MemberSince,
     string? AvatarUrl,
     Guid? HomeWallId,
+    Guid? HomeGymId,
     string GradeScale,
     IReadOnlyDictionary<string, bool> Notifications,
     bool AppleLinked,
@@ -54,6 +56,7 @@ public sealed record MeProfileResponse(
         user.CreatedAt,
         AvatarOf(user),
         user.HomeWallId,
+        user.HomeGymId,
         user.PreferFontGrades ? ProfilePatch.FontScale : ProfilePatch.VScale,
         ProfileNotifications.Enabled(user.DisabledNotifications),
         appleLinked,
