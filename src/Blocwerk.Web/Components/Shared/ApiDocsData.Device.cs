@@ -163,6 +163,7 @@ internal static partial class ApiDocsData
             .. DeviceGymRequestEndpoints,
             .. DeviceSectionEndpoints,
             .. DeviceStartAgainEndpoints,
+            .. DeviceWallStandingEndpoints,
             .. DeviceGradeSessionEndpoints,
             .. DeviceRunnerEndpoints,
             .. DeviceWallReadEndpoints,
