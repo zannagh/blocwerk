@@ -37,11 +37,13 @@ const fullRow = page => page.locator('.wall-top').evaluate(row => {
     photo.className = 'wall-top-photo';
     photo.innerHTML = `${button}<span>1<span class="wall-top-of"> of </span>2</span>${button}`;
     row.firstElementChild.after(photo);
-    const save = row.querySelector('.wall-top-save'), text = save.textContent;
-    save.textContent = 'Save 12';
+    // A stand-in for Save: the page goes on writing into the text of its own button.
+    const save = row.querySelector('.wall-top-save'), full = save.cloneNode();
+    full.textContent = 'Save 12';
+    save.replaceWith(full);
     const right = Math.max(...[...row.children].map(e => e.getBoundingClientRect().right));
     const small = [...row.querySelectorAll('button')].map(b => b.getBoundingClientRect()).filter(r => r.width < 43.5 || r.height < 43.5).map(r => r.width);
-    save.textContent = text;
+    full.replaceWith(save);
     return { over: Math.max(0, Math.round(right - innerWidth)), small };
 });
 
