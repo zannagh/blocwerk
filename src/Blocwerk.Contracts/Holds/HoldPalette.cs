@@ -24,7 +24,7 @@ public static class HoldPalette
         new("green", "Green", "#33aa44", "#1B5E20"),
         new("purple", "Purple", "#8833bb", "#4A148C"),
         new("white", "White", "#eeeeee", "#BDBDBD"),
-        new("gray", "Gray", "#9aa0a6", "#5f6368"),
+        new("gray", "Grey", "#9aa0a6", "#5f6368"),
         new("black", "Black", "#444444", "#212121"),
     ];
 
@@ -40,7 +40,7 @@ public static class HoldPalette
     public static readonly IReadOnlyList<HoldColor> All = [.. PlasticColors, .. WoodColors];
 
     /// <summary>Fallback rendering for a hold with no color, or an unrecognised one.</summary>
-    public static readonly HoldColor Unknown = new("none", "No color", "#e94560", "#C62828");
+    public static readonly HoldColor Unknown = new("none", "No colour", "#e94560", "#C62828");
 
     /// <summary>
     /// The colors selectable for the given material. Wooden holds are restricted to

@@ -477,7 +477,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 367: </button>
 + 368: <button class="color-swatch " style="background: #eeeeee;" on:click title="White (9)">
 + 369: </button>
-+ 370: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Gray">
++ 370: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Grey">
 + 371: </button>
 + 372: <button class="color-swatch " style="background: #444444;" on:click title="Black">
 + 373: </button>
@@ -584,7 +584,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 349: </button>
 - 350: <button class="color-swatch " style="background: #eeeeee;" on:click title="White (9)">
 - 351: </button>
-- 352: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Gray">
+- 352: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Grey">
 - 353: </button>
 - 354: <button class="color-swatch " style="background: #444444;" on:click title="Black">
 - 355: </button>
@@ -805,12 +805,12 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 397: ~
 + 398: <div class="option-group">
 + 399: <label>
-+ 400: Color:
++ 400: Colour:
 + 401: </label>
 + 402: ~
 + 403: <select class="color-select" value="white" on:change>
 + 404: <option value="none">
-+ 405: No color
++ 405: No colour
 + 406: </option>
 + 407: <option value="yellow">
 + 408: Yellow
@@ -840,7 +840,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 432: White
 + 433: </option>
 + 434: <option value="gray">
-+ 435: Gray
++ 435: Grey
 + 436: </option>
 + 437: <option value="black">
 + 438: Black
@@ -998,12 +998,12 @@ keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 397: ~
 - 398: <div class="option-group">
 - 399: <label>
-- 400: Color:
+- 400: Colour:
 - 401: </label>
 - 402: ~
 - 403: <select class="color-select" value="white" on:change>
 - 404: <option value="none">
-- 405: No color
+- 405: No colour
 - 406: </option>
 - 407: <option value="yellow">
 - 408: Yellow
@@ -1033,7 +1033,7 @@ keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0
 - 432: White
 - 433: </option>
 - 434: <option value="gray">
-- 435: Gray
+- 435: Grey
 - 436: </option>
 - 437: <option value="black">
 - 438: Black

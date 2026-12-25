@@ -50,7 +50,7 @@ public sealed class EditorHistoryWalkTests : EditorCopyTests
         await editor.StepAsync("category back", () => copy.PressAsync("Hand"));
         await editor.StepAsync("kickboard", editor.CheckAsync);
         await editor.StepAsync("grip type", () => editor.SelectAsync("\"Jug\"", "Crimp"));
-        await editor.StepAsync("colour", () => editor.SelectAsync("No color", "blue"));
+        await editor.StepAsync("colour", () => editor.SelectAsync("No colour", "blue"));
         await editor.StepAsync("material", () => editor.SelectAsync("\"DualTex\"", "Wood"));
         await editor.StepAsync("product", () => editor.InvokeAsync("SetSelectedProduct", editor.Editor.Holds.First(h => h.Id == EditorWall.Circle), EditorWall.Id(0xF1)));
         await copy.TapAsync(EditorWall.Outline);

@@ -500,13 +500,13 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 286: </select>
 + 288: ~
 - 267: Points: 8
-+ 291: Color:
++ 291: Colour:
 - 270: <button class="opt-btn" on:click title="Remove a point">
 - 271: −
 - 272: </button>
 + 294: <select class="color-select" value="none" on:change>
 + 295: <option value="none">
-+ 296: No color
++ 296: No colour
 + 297: </option>
 + 298: <option value="yellow">
 + 299: Yellow
@@ -536,7 +536,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 323: White
 + 324: </option>
 + 325: <option value="gray">
-+ 326: Gray
++ 326: Grey
 + 327: </option>
 + 328: <option value="black">
 + 329: Black
@@ -635,12 +635,12 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 288: ~
 - 289: <div class="option-group">
 - 290: <label>
-- 291: Color:
+- 291: Colour:
 - 292: </label>
 - 293: ~
 - 294: <select class="color-select" value="none" on:change>
 - 295: <option value="none">
-- 296: No color
+- 296: No colour
 - 297: </option>
 - 298: <option value="yellow">
 - 299: Yellow
@@ -670,7 +670,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 323: White
 - 324: </option>
 - 325: <option value="gray">
-- 326: Gray
+- 326: Grey
 - 327: </option>
 - 328: <option value="black">
 - 329: Black
@@ -774,12 +774,12 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 324: ~
 + 325: <div class="option-group">
 + 326: <label>
-+ 327: Color:
++ 327: Colour:
 + 328: </label>
 + 329: ~
 + 330: <select class="color-select" value="none" on:change>
 + 331: <option value="none">
-+ 332: No color
++ 332: No colour
 + 333: </option>
 + 334: <option value="yellow">
 + 335: Yellow
@@ -809,7 +809,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 359: White
 + 360: </option>
 + 361: <option value="gray">
-+ 362: Gray
++ 362: Grey
 + 363: </option>
 + 364: <option value="black">
 + 365: Black
@@ -921,12 +921,12 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 324: ~
 - 325: <div class="option-group">
 - 326: <label>
-- 327: Color:
+- 327: Colour:
 - 328: </label>
 - 329: ~
 - 330: <select class="color-select" value="none" on:change>
 - 331: <option value="none">
-- 332: No color
+- 332: No colour
 - 333: </option>
 - 334: <option value="yellow">
 - 335: Yellow
@@ -956,7 +956,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 359: White
 - 360: </option>
 - 361: <option value="gray">
-- 362: Gray
+- 362: Grey
 - 363: </option>
 - 364: <option value="black">
 - 365: Black
@@ -1168,7 +1168,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 273: </button>
 + 274: <button class="color-swatch " style="background: #eeeeee;" on:click title="White (9)">
 + 275: </button>
-+ 276: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Gray">
++ 276: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Grey">
 + 277: </button>
 + 278: <button class="color-swatch " style="background: #444444;" on:click title="Black">
 + 279: </button>
@@ -1221,7 +1221,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 273: </button>
 - 274: <button class="color-swatch " style="background: #eeeeee;" on:click title="White (9)">
 - 275: </button>
-- 276: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Gray">
+- 276: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Grey">
 - 277: </button>
 - 278: <button class="color-swatch " style="background: #444444;" on:click title="Black">
 - 279: </button>

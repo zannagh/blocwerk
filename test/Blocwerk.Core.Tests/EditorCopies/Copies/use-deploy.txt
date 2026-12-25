@@ -533,12 +533,12 @@ keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 418: ~
 + 419: <div class="option-group">
 + 420: <label>
-+ 421: Color:
++ 421: Colour:
 + 422: </label>
 + 423: ~
 + 424: <select class="color-select" value="red" on:change>
 + 425: <option value="none">
-+ 426: No color
++ 426: No colour
 + 427: </option>
 + 428: <option value="yellow">
 + 429: Yellow
@@ -568,7 +568,7 @@ keys: a m s p e n d b t u k j c x w l o r i f v 1 2 3 4 5 6 7 8 9 [ ] + - 0 ctrl
 + 453: White
 + 454: </option>
 + 455: <option value="gray">
-+ 456: Gray
++ 456: Grey
 + 457: </option>
 + 458: <option value="black">
 + 459: Black
@@ -706,12 +706,12 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 418: ~
 - 419: <div class="option-group">
 - 420: <label>
-- 421: Color:
+- 421: Colour:
 - 422: </label>
 - 423: ~
 - 424: <select class="color-select" value="red" on:change>
 - 425: <option value="none">
-- 426: No color
+- 426: No colour
 - 427: </option>
 - 428: <option value="yellow">
 - 429: Yellow
@@ -741,7 +741,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 453: White
 - 454: </option>
 - 455: <option value="gray">
-- 456: Gray
+- 456: Grey
 - 457: </option>
 - 458: <option value="black">
 - 459: Black
