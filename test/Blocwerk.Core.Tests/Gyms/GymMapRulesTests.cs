@@ -57,6 +57,29 @@ public sealed class GymMapRulesTests
         Assert.Equal((10, 7.001, new GymMapPoint(10, 7.001)), (stored.Width, stored.Height, stored.Outline![2]));
     }
 
+    [Theory]
+    [InlineData("0,0 4,0 0,0", GymMapRules.SamePointMessage)]
+    [InlineData("0,0 4,0 4,0", GymMapRules.SamePointMessage)]
+    [InlineData("1,1 1.0001,1 5,1 5,5", GymMapRules.SamePointMessage)]
+    [InlineData("0,0 2,2 4,4", GymMapRules.NoRoomMessage)]
+    [InlineData("0,0 1,0 0,0.02", GymMapRules.NoRoomMessage)]
+    public void AShapeWithPointsInOnePlace_OrNoRoomInside_IsRefused(string corners, string message)
+    {
+        GymMapPoint[] shape = [.. corners.Split(' ').Select(c => c.Split(',')).Select(c => new GymMapPoint(Number(c[0]), Number(c[1])))];
+
+        Refused(message, One(Bare() with { Outline = shape }));
+        Refused(message, One(Bare() with { Sections = [new(Guid.NewGuid(), null, shape)] }));
+    }
+
+    [Fact]
+    public void AWallLine_MayComeBack_ButNotStandStill()
+    {
+        GymMapRules.Check(One(Bare() with { Walls = [new(Guid.NewGuid(), [new(0, 0), new(4, 0), new(0, 0)])] }));
+        Refused(GymMapRules.SamePointMessage, One(Bare() with { Walls = [new(Guid.NewGuid(), [new(1, 1), new(1.0001, 1)])] }));
+    }
+
+    private static double Number(string text) => double.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
     [Fact]
     public void IdsNamesAndShapes_AreChecked()
     {

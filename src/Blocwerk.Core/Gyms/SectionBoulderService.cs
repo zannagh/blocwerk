@@ -125,7 +125,7 @@ public sealed partial class SectionBoulderService(
             .Select(g => new { g.Key, Best = g.Max(a => a.Type) })
             .ToDictionaryAsync(g => g.Key, g => g.Best, ct);
 
-    private static SectionBoulderView View(Boulder b) => new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null);
+    private static SectionBoulderView View(Boulder b) => new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null, Place(b.PlanX, b.PlanY));
 
     // The place on the Font scale, or -1 for a grade that is no whole one.
     private static int Step(string? grade) =>

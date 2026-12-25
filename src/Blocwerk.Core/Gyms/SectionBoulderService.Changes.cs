@@ -72,6 +72,7 @@ public sealed partial class SectionBoulderService
         await EnsureNotFullAsync(db, sectionId, ct);
         var boulder = new Boulder { WallId = sectionId, Name = string.Empty, CreatedByUserId = user.Id, PublishedAt = DateTimeOffset.UtcNow };
         Fill(boulder, input);
+        await PutAsync(db, boulder, gym, input.Place, ct);
         boulder.Grade = Font(input.Grade);
         db.Boulders.Add(boulder);
 
@@ -81,6 +82,9 @@ public sealed partial class SectionBoulderService
             WallId = sectionId, BoulderId = boulder.Id, UserId = user.Id, Type = ActivityType.BoulderCreated, Details = boulder.Name,
         });
         await db.SaveChangesAsync(ct);
+
+        // The save waited for a map that was being published: it may have closed the section or filled it.
+        await EnsureStillTakesAsync(db, sectionId, ct);
         await transaction.CommitAsync(ct);
         logger.LogInformation("Boulder {BoulderId} added to section {SectionId} by {UserId}", boulder.Id, sectionId, user.Id);
         return View(boulder);
@@ -89,10 +93,11 @@ public sealed partial class SectionBoulderService
     /// <inheritdoc />
     public async Task<SectionBoulderView> EditAsync(Guid boulderId, SectionBoulderInput input, CancellationToken ct = default)
     {
-        var (db, boulder, _, runs) = await ChangeAsync(boulderId, SectionBoulders.MayChange, ct);
+        var (db, boulder, gymId, runs) = await ChangeAsync(boulderId, SectionBoulders.MayChange, ct);
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         Fill(boulder, input);
+        await PutAsync(db, boulder, gymId, input.Place, ct);
         var before = boulder.Grade;
         var grade = input.Grade is null ? before : Font(input.Grade, before);
         if (!CountedGradeVote.SameGrade(before, grade))
@@ -158,6 +163,10 @@ public sealed partial class SectionBoulderService
         }
 
         var section = await db.Walls.AsNoTracking().Where(w => w.Id == sectionId).Select(w => new { w.GymId, w.Name }).SingleAsync(ct);
+
+        // After the gym's lock: a map being published may move these boulders away first.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GymRoleLock.TakeAsync(db, [section.GymId!.Value], ct);
         var standing = await db.Boulders.Where(b => b.WallId == sectionId && !b.IsArchived).ToListAsync(ct);
         if (standing.Count == 0)
         {
@@ -175,6 +184,7 @@ public sealed partial class SectionBoulderService
         var details = $"{standing.Count} boulders in {section.Name}";
         db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = user.Id, Type = GymLogType.SectionReset, Details = details, Timestamp = now });
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         logger.LogInformation("Section {SectionId} reset by {UserId}: {Count} boulders archived", sectionId, user.Id, standing.Count);
         return standing.Count;
     }
@@ -225,6 +235,19 @@ public sealed partial class SectionBoulderService
     private static async Task EnsureNotFullAsync(BlocwerkDbContext db, Guid sectionId, CancellationToken ct)
     {
         if (await db.Boulders.CountAsync(b => b.WallId == sectionId && !b.IsArchived, ct) >= MaxStanding)
+        {
+            throw new UserFacingException(FullMessage);
+        }
+    }
+
+    private static async Task EnsureStillTakesAsync(BlocwerkDbContext db, Guid sectionId, CancellationToken ct)
+    {
+        if (!await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == sectionId && w.IsActive, ct))
+        {
+            throw new UnauthorizedAccessException(NotAllowed);
+        }
+
+        if (await db.Boulders.CountAsync(b => b.WallId == sectionId && !b.IsArchived, ct) > MaxStanding)
         {
             throw new UserFacingException(FullMessage);
         }

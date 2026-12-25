@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 
@@ -13,6 +14,7 @@ public partial class SectionBoulderEdit
 {
     private SectionBoulderDetail? detail;
     private SectionBoulderForm? form;
+    private SectionSpot? spot;
     private bool preferFont = true;
     private bool loading = true;
     private bool busy;
@@ -33,6 +35,9 @@ public partial class SectionBoulderEdit
 
     [Inject]
     private ISectionBoulderService Boulders { get; set; } = null!;
+
+    [Inject]
+    private IGymMapService Maps { get; set; } = null!;
 
     [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
@@ -84,6 +89,7 @@ public partial class SectionBoulderEdit
         {
             var found = await Boulders.GetAsync(BoulderId);
             detail = found is { MayEdit: true } && found.GymId == GymId ? found : null;
+            spot = detail is null ? null : await SectionSpot.ReadAsync(Maps, GymId, detail.SectionId, Logger);
             preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
         }
         catch (UnauthorizedAccessException)

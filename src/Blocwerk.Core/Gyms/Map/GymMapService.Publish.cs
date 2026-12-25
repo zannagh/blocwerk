@@ -25,13 +25,14 @@ public sealed partial class GymMapService
         var sections = await GymMapGymSections.LoadAsync(db, gymId, ct);
         var (map, changes) = await ChangedAsync(write, sections, ct);
         map = await GymMapSectionWrites.ApplyAsync(db, gymId, map, sections, write.User, ct);
+        await GymMapBoulderWrites.ApplyAsync(db, gymId, map, write.User, ct);
 
         var number = (plan.PublishedNumber ?? 0) + 1;
         db.GymPlanVersions.Add(new GymPlanVersion
         {
             GymId = gymId,
             Number = number,
-            Content = GymMapJson.Write(GymMapGymSections.Map(map, _ => true, s => s with { Name = null })),
+            Content = GymMapJson.Write(GymMapGymSections.Map(map, _ => true, s => s with { Name = null }) with { Removed = null }),
             Summary = GymMapChanges.Summary(changes),
             PublishedById = write.User.Id,
             PublishedAt = DateTimeOffset.UtcNow,
@@ -40,6 +41,8 @@ public sealed partial class GymMapService
         plan.Revision++;
         db.GymLog.Add(new GymLogEntry { GymId = gymId, ActorId = write.User.Id, Type = GymLogType.MapPublished, Details = $"version {number}" });
         await db.GymPlanVersions.Where(v => v.GymId == gymId && v.Number <= number - MaxVersions).ExecuteDeleteAsync(ct);
+        var floors = map.Floors.Select(f => f.Id).ToList();
+        await db.GymPlanPictures.Where(p => p.GymId == gymId && !floors.Contains(p.FloorId)).ExecuteDeleteAsync(ct);
         await write.CommitAsync(ct);
         logger.LogInformation("Map version {Number} of gym {GymId} published by {UserId}", number, gymId, write.User.Id);
         var saved = await write.AnswerAsync(true, ct);
@@ -56,10 +59,16 @@ public sealed partial class GymMapService
             throw new UserFacingException(NothingChangedMessage);
         }
 
-        var map = GymMapGymSections.Map(GymMapRules.Check(GymMapJson.Read(plan.Draft)), s => !sections.IsClosed(s.Id), s => s);
+        // A section that was closed meanwhile is left as it is, with its boulders.
+        var map = GymMapGymSections.Keeping(
+            GymMapGymSections.Map(GymMapRules.Check(GymMapJson.Read(plan.Draft)), s => !sections.IsClosed(s.Id), s => s),
+            r => !sections.IsClosed(r.SectionId));
+        sections.EnsureRemovalsKnown(map);
         var published = await GymMapReads.VersionAsync(write.Db, plan.GymId, plan.PublishedNumber, ct);
         published = published is null ? null : GymMapGymSections.Map(published, s => sections.IsOpen(s.Id), s => s);
-        var changes = GymMapChanges.Between(published, map, sections.Names);
+        await GymMapBoulderWrites.LockAsync(write.Db, GymMapBoulderWrites.Touched(map), ct);
+        var standing = await GymMapBoulderWrites.StandingAsync(write.Db, map, ct);
+        var changes = GymMapChanges.Between(published, map, sections.Names, standing);
         return changes.Count > 0 ? (map, changes) : throw new UserFacingException(NothingChangedMessage);
     }
 }
