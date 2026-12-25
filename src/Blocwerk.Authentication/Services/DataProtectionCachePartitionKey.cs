@@ -17,7 +17,8 @@ namespace Blocwerk.Authentication.Services;
 /// <remarks>
 /// Never fatal, and never throws: a file that cannot be unprotected is moved aside (<c>*.bad</c>, so a key ring restored
 /// from a backup can still read it) and replaced; any other failure gives a key for this run only (logged as an error). A
-/// new key gives every device a new label, which only makes each of them wipe and refill its asset cache once. With no
+/// new key gives every device a new label, which only makes each of them wipe and refill its asset cache once. The made-up names of public walls and gyms
+/// (<see cref="Blocwerk.Core.Public.GuestNameParts"/>) are chosen with it too, so it has to be kept and never changed on purpose. With no
 /// <paramref name="keyFile"/> (Development) the key lives in memory, so labels change with each restart.
 /// </remarks>
 public sealed class DataProtectionCachePartitionKey(

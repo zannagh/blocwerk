@@ -12,9 +12,9 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// DB-backed <see cref="IEmailVerificationService"/>. Codes are 6-digit, cryptographically random, hashed
-/// with <see cref="IPasswordService"/> (PBKDF2) before storage, and expire 10 minutes after issue. The
-/// only abuse guard is a per-(email, purpose) rate limit: a minimum interval between sends plus a ceiling
-/// over a rolling window.
+/// with <see cref="IPasswordService"/> (PBKDF2) before storage, and expire 10 minutes after issue. Sends are
+/// limited per (email, purpose): a minimum interval between them plus a ceiling over a rolling window.
+/// Codes to new addresses are also limited by <see cref="ISignupCodeLimit"/>.
 /// </summary>
 public class EmailVerificationService : IEmailVerificationService
 {
@@ -47,17 +47,20 @@ public class EmailVerificationService : IEmailVerificationService
     private readonly IPasswordService passwordService;
     private readonly IEmailSender emailSender;
     private readonly ILogger<EmailVerificationService> logger;
+    private readonly ISignupCodeLimit? signupCodes;
 
     public EmailVerificationService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         IPasswordService passwordService,
         IEmailSender emailSender,
-        ILogger<EmailVerificationService> logger)
+        ILogger<EmailVerificationService> logger,
+        ISignupCodeLimit? signupCodes = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.passwordService = passwordService;
         this.emailSender = emailSender;
         this.logger = logger;
+        this.signupCodes = signupCodes;
     }
 
     public async Task<IssueResult> IssueCodeAsync(
@@ -66,8 +69,7 @@ public class EmailVerificationService : IEmailVerificationService
         Guid? userId,
         CancellationToken ct = default)
     {
-        var normalized = NormalizeEmail(email);
-        if (!IsValidEmail(normalized))
+        if (ReadAddress(purpose, email) is not { } normalized)
         {
             return new IssueResult(EmailVerificationStatus.Invalid);
         }
@@ -99,25 +101,12 @@ public class EmailVerificationService : IEmailVerificationService
             return new IssueResult(EmailVerificationStatus.Throttled);
         }
 
-        // The plaintext code lives only in this email, never in a log or the result.
-        try
+        if (await SendOrGiveBackAsync(dbContext, entry, code, ct) is { } refusal)
         {
-            await SendCodeEmailAsync(purpose, normalized, code, ct);
-        }
-        catch (Exception ex)
-        {
-            // Not delivered: the place is free again, so the user can retry immediately, and an earlier code still works.
-            logger.LogError(ex, "Failed to send a {Purpose} verification code.", purpose);
-            await dbContext.EmailVerificationCodes.Where(c => c.Id == entry.Id).ExecuteDeleteAsync(CancellationToken.None);
-            throw;
+            return new IssueResult(refusal);
         }
 
-        // The mail is out, so nothing is cancelled any more: the code becomes valid, and only the newest one stays so.
-        await dbContext.EmailVerificationCodes.Where(c => c.Id == entry.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ExpiresUtc, now + CodeLifetime), CancellationToken.None);
-        await dbContext.EmailVerificationCodes
-            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null && c.Id != entry.Id && c.CreatedUtc <= now)
-            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedUtc, (DateTimeOffset?)now), CancellationToken.None);
+        await MakeValidAsync(dbContext, entry, now);
         return new IssueResult(EmailVerificationStatus.Success);
     }
 
@@ -127,8 +116,7 @@ public class EmailVerificationService : IEmailVerificationService
         string code,
         CancellationToken ct = default)
     {
-        var normalized = NormalizeEmail(email);
-        if (!IsValidEmail(normalized) || string.IsNullOrWhiteSpace(code))
+        if (ReadAddress(purpose, email) is not { } normalized || string.IsNullOrWhiteSpace(code))
         {
             return new VerifyResult(EmailVerificationStatus.Invalid);
         }
@@ -175,6 +163,45 @@ public class EmailVerificationService : IEmailVerificationService
         return await UseUpAsync(dbContext, entry.Id, now, ct)
             ? new VerifyResult(EmailVerificationStatus.Success, entry.UserId)
             : new VerifyResult(EmailVerificationStatus.Invalid);
+    }
+
+    // Mails the code of the place just taken. When it is not sent, the place is free again, so the user can retry
+    // immediately, and an earlier code still works. The answer of the limit for new addresses, or null once the mail is out.
+    private async Task<EmailVerificationStatus?> SendOrGiveBackAsync(
+        BlocwerkDbContext db, EmailVerificationCode entry, string code, CancellationToken ct)
+    {
+        // Asked only now, so an address that is refused or got a code moments ago takes nothing from the limit.
+        if (signupCodes?.Refusal(entry.Purpose) is { } refusal)
+        {
+            await GiveBackAsync(db, entry.Id);
+            return refusal;
+        }
+
+        // The plaintext code lives only in this email, never in a log or the result.
+        try
+        {
+            await VerificationCodeMail.SendAsync(emailSender, entry.Purpose, entry.Email, code, ct);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError("Failed to send a {Purpose} verification code: {Failure}.", entry.Purpose, MailFailure.Describe(ex));
+            await GiveBackAsync(db, entry.Id);
+            throw;
+        }
+    }
+
+    private static Task GiveBackAsync(BlocwerkDbContext db, Guid id) =>
+        db.EmailVerificationCodes.Where(c => c.Id == id).ExecuteDeleteAsync(CancellationToken.None);
+
+    // The mail is out, so nothing is cancelled any more: the code becomes valid, and only the newest one stays so.
+    private static async Task MakeValidAsync(BlocwerkDbContext db, EmailVerificationCode entry, DateTimeOffset now)
+    {
+        await db.EmailVerificationCodes.Where(c => c.Id == entry.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ExpiresUtc, now + CodeLifetime), CancellationToken.None);
+        await db.EmailVerificationCodes
+            .Where(c => c.Email == entry.Email && c.Purpose == entry.Purpose && c.ConsumedUtc == null && c.Id != entry.Id && c.CreatedUtc <= now)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedUtc, (DateTimeOffset?)now), CancellationToken.None);
     }
 
     /// <summary>
@@ -236,34 +263,6 @@ public class EmailVerificationService : IEmailVerificationService
         passwordService.Verify(dummyCodeHash, code);
     }
 
-    private async Task SendCodeEmailAsync(
-        EmailVerificationPurpose purpose,
-        string email,
-        string code,
-        CancellationToken ct)
-    {
-        var action = purpose switch
-        {
-            EmailVerificationPurpose.PasswordReset => "set your password",
-            EmailVerificationPurpose.Signup => "finish signing up",
-            _ => "verify your email address",
-        };
-
-        // The code is in the body only. A subject line is the one part of a message that travels in
-        // clear through relay logs, lock-screen notifications and mail-client previews, so it must not
-        // carry the secret.
-        var subject = "Your Blocwerk verification code";
-        var htmlBody =
-            $"<p>Use this code to {action}:</p>" +
-            $"<p style=\"font-size:28px;font-weight:700;letter-spacing:4px\">{code}</p>" +
-            "<p>It expires in 10 minutes. If you didn't request it, you can ignore this email.</p>";
-        var textBody =
-            $"Use this code to {action}: {code}\n\n" +
-            "It expires in 10 minutes. If you didn't request it, you can ignore this email.";
-
-        await emailSender.SendAsync(email, subject, htmlBody, textBody, ct);
-    }
-
     // A 6-digit code drawn uniformly from 000000..999999 with a cryptographic RNG (no modulo bias since
     // 1_000_000 divides the sampled range evenly).
     private static string GenerateCode()
@@ -272,8 +271,16 @@ public class EmailVerificationService : IEmailVerificationService
         return value.ToString("D6");
     }
 
-    private static string NormalizeEmail(string email) => email?.Trim().ToLowerInvariant() ?? string.Empty;
+    // Null when the text is no address. A reset code goes to what an account already has stored, which may be an older
+    // form such as "name <x@y.example>": that is read more widely, so the account keeps its way in.
+    private static string? ReadAddress(EmailVerificationPurpose purpose, string email)
+    {
+        if (purpose != EmailVerificationPurpose.PasswordReset)
+        {
+            return EmailAddressRule.TryRead(email, out var address) ? address : null;
+        }
 
-    private static bool IsValidEmail(string email) =>
-        !string.IsNullOrWhiteSpace(email) && MailAddress.TryCreate(email, out _);
+        var stored = email?.Trim().ToLowerInvariant() ?? string.Empty;
+        return !string.IsNullOrWhiteSpace(stored) && MailAddress.TryCreate(stored, out _) ? stored : null;
+    }
 }
