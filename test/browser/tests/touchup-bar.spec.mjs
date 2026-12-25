@@ -111,6 +111,16 @@ for (const size of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, {
         await expect(page.locator('.hold-touchup-toolbar')).toHaveCount(0);
         expect(await wrongPlaces(page)).toEqual([]);
 
+        // The photo, the bar and the way on are on the screen together, above the page's tab bar.
+        await page.locator('.bigupdate .panel-step-view').evaluate(e => e.scrollIntoView({ block: 'start', inline: 'nearest' }));
+        if (size.width > 720) {
+            await expect(page.locator('.bigupdate').getByRole('button', { name: 'Continue' })).toBeInViewport({ ratio: 1 });
+            const [photo, tabs, on] = await page.evaluate(() => ['.bigupdate .panel-step-viewport', '.bw-tabbar', '.touchup-bar']
+                .map(css => { const r = document.querySelector(css).getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+            expect(photo.top).toBeGreaterThanOrEqual(0);
+            expect(on.bottom).toBeLessThanOrEqual(tabs.top);
+        }
+
         const hint = bar(page).locator('.touchup-hint');
         await expect(hint).toHaveText(HINTS.none);
         for (const name of ['Select', 'Add', 'Copy size', 'Delete']) {
