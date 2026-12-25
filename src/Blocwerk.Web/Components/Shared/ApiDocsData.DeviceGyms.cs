@@ -48,6 +48,9 @@ internal static partial class ApiDocsData
             "{\n  \"gyms\": [ " + "{ … }" + " ]\n}",
             LoggingNotes + " By your own climbs only: logged by grade, on a boulder of the gym's sections or walls, or imported from TopLogger. "
             + "Hidden gyms are left out. An empty list without any."),
+        new("GET", "/api/v1/gyms/mine", "The gyms you help run, by name.", [], null,
+            "{\n  \"gyms\": [ " + "{ … }" + " ]\n}",
+            GymNotes + " Those where you are an admin or a moderator, hidden ones too. An empty list without any."),
         new("GET", "/api/v1/gyms/{gymId}", "One gym.", [GymParam], null, GymJson,
             LoggingNotes + " myRole is Admin, Moderator or null. A hidden gym is read by the people who run it and app admins only."),
         new("POST", "/api/v1/gyms", "Add a gym. App admins only; you become its owner and an admin.",

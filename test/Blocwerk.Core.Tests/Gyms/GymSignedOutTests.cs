@@ -113,10 +113,13 @@ public sealed class GymSignedOutTests
             await Assert.ThrowsAsync<UnauthorizedAccessException>(write);
         }
 
+        Assert.Empty(await gyms.MineAsync());
+
         // With the installation's public walls switched off, the reads are refused too.
         var closed = GymKit.ServiceAs(h, null, PublicWallsSwitch.Off);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => closed.GetAsync(gymId));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => closed.ListAsync(0, 20));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => closed.MineAsync());
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => closed.SearchAsync("block", null));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => closed.WallsAsync(gymId));
 

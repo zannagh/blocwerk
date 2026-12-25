@@ -9000,6 +9000,22 @@
         ]
       }
     },
+    "/api/v1/gyms/mine": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The gyms the caller helps run, by name, hidden ones too: those are in no list and no search.",
+        "tags": [
+          "DeviceGyms"
+        ]
+      }
+    },
     "/api/v1/gyms/search": {
       "get": {
         "parameters": [

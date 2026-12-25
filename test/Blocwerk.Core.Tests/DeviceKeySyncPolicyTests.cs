@@ -48,6 +48,7 @@ public sealed class DeviceKeySyncPolicyTests
         var policy = DeviceKeyPolicies.BuildDeviceApiKey(new AuthorizationPolicyBuilder());
 
         Assert.True(await AllowsAsync(policy, DeviceKeyTestPrincipals.Device()));
+        Assert.False(await AllowsAsync(policy, new ClaimsPrincipal(new ClaimsIdentity())), "somebody signed out came in");
         Assert.False(await AllowsAsync(policy, DeviceKeyTestPrincipals.Plain()));
         Assert.False(await AllowsAsync(policy, DeviceKeyTestPrincipals.Wall()));
         Assert.False(await AllowsAsync(policy, FeedRouteFixture.SignedIn()));

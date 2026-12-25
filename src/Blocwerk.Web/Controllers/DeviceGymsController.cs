@@ -32,6 +32,12 @@ public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
     public Task<IActionResult> Create([FromBody] DeviceGymRequest? body, CancellationToken ct) =>
         WithDraft(body, async draft => StatusCode(StatusCodes.Status201Created, DeviceGym.From(await gyms.CreateAsync(draft, ct))), GymService.AppAdminsOnlyMessage);
 
+    /// <summary>The gyms the caller helps run, by name, hidden ones too: those are in no list and no search.</summary>
+    [HttpGet("mine")]
+    [DeviceKeySyncRateLimit]
+    public Task<IActionResult> Mine(CancellationToken ct) =>
+        GymAnswers.RunAsync(async () => Ok(new { gyms = (await gyms.MineAsync(ct)).Select(DeviceGym.From) }));
+
     /// <summary>Changes a gym; its admins only.</summary>
     [HttpPut("{gymId:guid}")]
     [DeviceKeyWriteRateLimit]
