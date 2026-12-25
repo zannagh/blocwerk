@@ -198,6 +198,15 @@ The web's "link holds across panels" tool, its reminder's *Finalize links*, and 
 
 **Linked twin holds.** On a wall photographed in several panels, one physical hold can appear on two panels as two holds, linked by an editor. `pairs` lists every link row of the wall as `[holdAId, holdBId]`, ordered by the first id and then the second. Links of older generations are included, because the server's `BoulderHoldReconciler` uses them too. To count or list a boulder's holds as the web does, merge each connected group of linked ids into one hold. A boulder may name only one twin or both. `linkCount` counts only the links between live holds of live panels, so it can be smaller than the number of pairs.
 
+### Virtual holds and the wall border
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `POST /api/v1/walls/{w}/holds/{h}/make-actual` | hold editors (owner, admins, moderators) | none, or `{ detectedHoldId }` | `{ holdId }`, the virtual hold, now actual. With `detectedHoldId` it takes over that hold's place and look, and the detected one goes. A resend whose work is done answers the same. 400 `{ message }`: a hold that is no live hold of this wall, one that is not virtual, a virtual `detectedHoldId` |
+| `POST /api/v1/walls/{w}/holds/join-virtual` | hold editors | `{ firstId, secondId }` | `{ holdId }`, the first one, which stays virtual; the second goes into it. A `secondId` no hold has any more is done already. 400 `{ message }`: a hold that is no live hold of this wall, one that is not virtual, a hold joined into itself, holds of two generations, the wall busy |
+| `GET /api/v1/walls/{w}/border` | members | none | `{ panelId, points: [{ dx, dy }], canEdit }`: the points are 0..1 of the live centre panel's photo (`panelId`, null without one); no border is `points: []` |
+| `PUT /api/v1/walls/{w}/border` | admins (the owner included) | `{ points: [{ dx, dy }] }` | as `GET`. Empty `points` removes the border; otherwise 3 to 200 points from 0 to 1, else 400 `{ message }` |
+
 ## 3D view
 
 The app shows the web's 3D wall page in a web view, with no Authorization header and no script bridge. It asks the server for a one-time URL; opening it turns the URL's token into a cookie that shows that wall's 3D page and nothing else.
