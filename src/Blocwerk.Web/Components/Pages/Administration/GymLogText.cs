@@ -36,6 +36,7 @@ internal static class GymLogText
             GymLogType.ClimbersMayAdd => $"{who} let climbers add boulders and mark them as gone.",
             GymLogType.ClimbersMayNotAdd => $"{who} no longer lets climbers add boulders or mark them as gone.",
             GymLogType.BouldersBroughtBack => $"{who} brought back what {whom} had marked as gone.",
+            GymLogType.MapPublished => $"{who} published {entry.Details} of the gym's map.",
             _ => $"{who}: {entry.Type}",
         };
     }
