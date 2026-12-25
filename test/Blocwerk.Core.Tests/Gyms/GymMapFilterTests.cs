@@ -1,0 +1,63 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Web.Components.Pages.Gyms;
+
+namespace Blocwerk.Core.Tests.Gyms;
+
+/// <summary>What a gym's map is filtered to.</summary>
+public sealed class GymMapFilterTests
+{
+    private static readonly ShownGrades Font = new(["7A", "6A", "6C", null, "6A"], true);
+
+    [Theory]
+    [InlineData("red,blue", null, null, "red", "7A", true)]
+    [InlineData("red,blue", null, null, "green", "7A", false)]
+    [InlineData("red", null, null, null, "7A", false)]
+    [InlineData(null, "6C", null, "red", "6A", false)]
+    [InlineData(null, "6C", null, "red", "7A", true)]
+    [InlineData(null, null, "6C", "red", "V5", true)]
+    [InlineData(null, null, "6C", "red", null, false)]
+    [InlineData(null, null, null, null, null, true)]
+    public void Matches_ByAnyOfTheColours_AndTheRange(string? colors, string? from, string? to, string? color, string? grade, bool stays) =>
+        Assert.Equal(stays, GymMapFilter.Read(colors, from, to, ["red", "blue", "green"], Font).Matches(color, grade, Font));
+
+    [Fact]
+    public void TheRange_IsComparedByWhatTheReaderSees()
+    {
+        var shown = new ShownGrades(["6C", "7A"], false);
+
+        Assert.Equal(["V5", "V6"], shown.All);
+        Assert.True(shown.Within("6C", "V5", "V5"));
+        Assert.False(shown.Within("7A", "V5", "V5"));
+    }
+
+    [Fact]
+    public void OneEndPastTheOther_PullsItAlong()
+    {
+        var up = GymMapFilter.None.Hardest("6A", Font).Easiest("7A", Font);
+        var down = GymMapFilter.None.Easiest("7A", Font).Hardest("6A", Font);
+
+        Assert.Equal(("7A", "7A"), (up.From, up.To));
+        Assert.Equal(("6A", "6A"), (down.From, down.To));
+    }
+
+    [Fact]
+    public void WhatIsNotOffered_IsNotRead()
+    {
+        var read = GymMapFilter.Read("mauve,red", "9A", "x", ["red"], Font);
+
+        Assert.Equal(["red"], read.Colors);
+        Assert.Null(read.From);
+        Assert.Null(read.To);
+    }
+
+    [Theory]
+    [InlineData("6A", null, "Red, Blue · 6A and up")]
+    [InlineData(null, "6C", "Red, Blue · up to 6C")]
+    [InlineData("6A", "6C", "Red, Blue · 6A to 6C")]
+    [InlineData("6C", "6C", "Red, Blue · 6C")]
+    [InlineData(null, null, "Red, Blue")]
+    public void Words_SayTheFilter(string? from, string? to, string words) =>
+        Assert.Equal(words, new GymMapFilter(["red", "blue"], from, to).Words());
+}

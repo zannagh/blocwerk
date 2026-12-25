@@ -3,11 +3,17 @@
  * [x, y], as the drawing scripts want them, and null where nothing is.
  */
 
+import { floorNamed } from './gym-map-naming.js';
+
 const pairs = points => points?.map(p => [p.x, p.y]) ?? null;
 const places = points => points?.map(([x, y]) => ({ x, y }));
 const given = fields => Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null && value !== undefined));
 
+/* A map without a floor gets its first: there is always one to draw on. */
 export function fromServer(document) {
+    if (!document.floors.length) {
+        return { floors: [floorNamed('Ground floor')] };
+    }
     return {
         floors: document.floors.map(f => ({
             id: f.id,

@@ -131,7 +131,7 @@ public partial class GymMapPart : IAsyncDisposable
 
     internal void ShowAs(bool asList) => (list, stale) = (asList, true);
 
-    internal void Open(GymSectionCard card) => (floor, open, stale) = (FloorOf(card.Id) ?? floor, card, true);
+    internal void Open(GymSectionCard card) => (floor, open, filtering, stale) = (FloorOf(card.Id) ?? floor, card, false, true);
 
     internal void Close() => (open, stale) = (null, true);
 
@@ -139,7 +139,9 @@ public partial class GymMapPart : IAsyncDisposable
     protected override void OnInitialized()
     {
         var query = QueryHelpers.ParseQuery(Navigation.ToAbsoluteUri(Navigation.Uri).Query);
-        Guid? Named(string name) => query.TryGetValue(name, out var value) && Guid.TryParse(value, out var id) ? id : null;
+        string? Asked(string name) => query.TryGetValue(name, out var value) ? value.ToString() : null;
+        Guid? Named(string name) => Guid.TryParse(Asked(name), out var id) ? id : null;
+        ReadFilter(Asked);
         floor = Map.Floors.FirstOrDefault(f => f.Id == Named("floor")) ?? Map.Floors.First(IsDrawn);
         list = query.TryGetValue("view", out var view) && view == "list";
         if (Sections.FirstOrDefault(c => c.Id == Named("section")) is { } card)
@@ -193,6 +195,11 @@ public partial class GymMapPart : IAsyncDisposable
             await handle.InvokeVoidAsync("show", Drawing(), open?.Id);
         }
 
+        await WriteAddressAsync();
+    }
+
+    private async Task WriteAddressAsync()
+    {
         await using var address = await JS.InvokeAsync<IJSObjectReference>("import", "/js/page-address.js");
         if (address is not null)
         {
@@ -200,6 +207,9 @@ public partial class GymMapPart : IAsyncDisposable
             await address.InvokeVoidAsync("setQuery", path, "floor", floor.Id == Map.Floors[0].Id ? null : floor.Id.ToString());
             await address.InvokeVoidAsync("setQuery", path, "section", open?.Id.ToString());
             await address.InvokeVoidAsync("setQuery", path, "view", list ? "list" : null);
+            await address.InvokeVoidAsync("setQuery", path, "color", filter.Colors.Count > 0 ? string.Join(',', filter.Colors) : null);
+            await address.InvokeVoidAsync("setQuery", path, "from", filter.From);
+            await address.InvokeVoidAsync("setQuery", path, "to", filter.To);
         }
     }
 
@@ -209,6 +219,9 @@ public partial class GymMapPart : IAsyncDisposable
         floor.Id,
         floor.Width,
         floor.Height,
+        Filtered = filter.IsSet,
+        Filtering = filtering,
+        Dots = Dots(floor),
         Outline = Points(floor.Outline),
         Walls = floor.Walls.Select(w => Points(w.Points)),
         Labels = floor.Labels.Select(l => new { l.Text, At = new[] { l.X, l.Y } }),
@@ -221,7 +234,8 @@ public partial class GymMapPart : IAsyncDisposable
                        card.Name,
                        Points = Points(section.Points),
                        Age = GymMapWords.Age(GymMapWords.Days(card.LastSet, Today)),
-                       Lines = GymMapWords.Lines(card, Today),
+                       Pale = filter.IsSet && !matching[card.Id].Any(),
+                       Lines = filter.IsSet ? [[$"{matching[card.Id].Count()} of {standing[card.Id].Count()}"]] : GymMapWords.Lines(card, Today),
                    },
     };
 }

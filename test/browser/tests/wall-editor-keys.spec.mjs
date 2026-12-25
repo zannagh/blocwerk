@@ -1,14 +1,13 @@
-// The wall editor's keys, in today's editor (Pam's Busy wall) and in the new one (Wes's Large wall): every key the help
+// The wall editor's keys, on Pam's Busy wall and on Wes's Large wall: every key the help
 // page lists is pressed and does what it says there, and every key a tool's button names is on the help page. The keys are
 // read from that page, so a new row without a check here fails. The update wizard's keys, on the same page, are not its subject.
-import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { showLayers } from '../harness/wall-wide.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+import { showLayers, startEditing } from '../harness/wall-wide.mjs';
 
 const EDITORS = [
-    // The border is edited on a wall without panels only: EditorKeysTests.cs presses its key. A panel has no border to show,
-    // and only today's editor has a button for it all the same.
-    { name: "today's editor", user: 'pam', wall: 'busy', without: ['b', 'Ctrl+Z', 'Ctrl+Shift+Z'] },
-    { name: 'the new editor', user: 'wes', wall: 'large', without: ['b', 'o'] },
+    // The border is edited on a wall without panels only: EditorKeysTests.cs presses its key. A panel has no border to show.
+    { name: "on Pam's Busy wall", user: 'pam', wall: 'busy', holds: '[data-hold]', without: ['b', 'o'] },
+    { name: 'on the Large wall', user: 'wes', wall: 'large', holds: '[data-hold-on]', without: ['b', 'o'] },
 ];
 
 const TOOLS = ['a', 'm', 's', 'p', 'e', 'n', 'd', 't', 'w', 'k', 'j', 'c', 'x', 'f', 'v'];
@@ -108,7 +107,9 @@ function checks(page, isNew) {
     all.o = () => changesASwitch(page, 'o', () => button(page, 'o').getAttribute('aria-pressed'));
     // In the new editor it is a highlight.
     const highlighted = key => () => page.locator('.editing .wall-dark').evaluate((c, k) => (c.getAttribute('data-highlight') || '').includes(k), key);
-    all.u = () => changesASwitch(page, 'u', isNew ? highlighted('u1') : () => button(page, 'u').getAttribute('aria-pressed'));
+    // Whether it is on, not what is lit: no boulder uses a hold of the Busy wall.
+    const usage = () => page.locator('.wall-highlight input[value="usage"]').evaluate(i => i.checked);
+    all.u = () => changesASwitch(page, 'u', isNew ? usage : () => button(page, 'u').getAttribute('aria-pressed'));
     all.i = async () => {
         if (isNew) {
             return changesASwitch(page, 'i', highlighted('nc'));
@@ -156,6 +157,14 @@ function checks(page, isNew) {
     const undone = () => expect(page.locator('.wall-top-save')).toHaveText('Saved');
     all['Ctrl+Z'] = async () => {
         await press('m');
+        // The Shape tool has given a round hold an outline to work on: that is taken back first.
+        await expect(async () => {
+            if (await page.locator('.wall-top-save').textContent() !== 'Saved') {
+                await press('Control+z');
+            }
+
+            await expect(page.locator('.wall-top-save')).toHaveText('Saved', { timeout: 2000 });
+        }).toPass();
         await tapAHold(page);
         const size = page.locator('.option-group', { hasText: 'Size:' }).locator('input[type="range"]');
         await size.focus();
@@ -187,7 +196,7 @@ function checks(page, isNew) {
         // Twice, so that the wall is as it was for the other specs.
         for (let i = 0; i < 2; i++) {
             await page.locator('.bw-toolbar-row .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
-            // The new editor keeps today's bar in the page, hidden.
+            // The new editor keeps the old bar in the page, hidden.
             const unsaved = expect(page.locator('.batch-save'));
             await (isNew ? unsaved.toHaveCount(1) : unsaved.toBeVisible());
             // Again until it is saved: the editor takes the key only a moment after the button is drawn.
@@ -206,18 +215,14 @@ function checks(page, isNew) {
     return all;
 }
 
-for (const { name, user, wall, without } of EDITORS) {
-    test(`every key of the help page works in ${name}`, async ({ page, world }) => {
+for (const { name, user, wall, holds, without } of EDITORS) {
+    test(`every key of the help page works ${name}`, async ({ page, world }) => {
         test.slow();
         await page.setViewportSize({ width: 1280, height: 900 });
         await signIn(page, world.users[user], '/walls');
         const listed = await keysOfTheHelpPage(page);
         await page.goto(`/walls/${world.walls[wall].id}`);
-        await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
-        const consent = page.locator('.bw-consent button');
-        if (await consent.isVisible()) {
-            await consent.click();
-        }
+        await startEditing(page, holds);
 
         const named = await page.locator('.bw-toolbar button[title]').evaluateAll(all =>
             all.map(b => /\(([A-Z])\)$/.exec(b.title)?.[1].toLowerCase()).filter(Boolean));

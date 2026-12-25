@@ -183,7 +183,7 @@ public sealed class EditorHistoryRulesTests : EditorCopyTests
             parameters[nameof(WallPhotoEditor.InitialShapeEditHoldId)] = EditorWall.New;
             parameters.Remove(nameof(WallPhotoEditor.ResetToken));      // the page that opens an outline gives none
             return parameters;
-        }, HistoryEditor.WithNewFace);
+        });
 
         var editor = (WallPhotoEditor)copy.Component;
 
@@ -194,7 +194,7 @@ public sealed class EditorHistoryRulesTests : EditorCopyTests
     [Fact]
     public async Task TodaysEditorRecordsNothing()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync("Select / Move");
         await copy.CallAsync<WallPhotoEditor>("drag", e => Task.FromResult($"{e.CommitHoldMove(EditorWall.Foot.ToString(), 0.02, 0)}"));
 

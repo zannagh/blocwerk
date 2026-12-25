@@ -18,13 +18,14 @@ namespace Blocwerk.Web.Controllers;
 /// (<see cref="IWallPanelService.GetPanelHoldEntitiesAsync"/>), and saving the editor's changes in the web's order and
 /// with its calls (<c>WallDetail.OnPanelBatchSave</c>): added holds through <see cref="IWallPanelService.AddPanelHoldAsync"/>,
 /// changed ones through <see cref="IWallService.UpdateHoldAsync"/> (a move never flags boulders here, as on the web),
-/// then "Mark changed" (<see cref="IWallService.MarkHoldModifiedAsync"/>), then deletions
+/// then "Mark changed" (<see cref="IWallService.MarkHoldModifiedAsync"/>) and "Mark unchanged"
+/// (<see cref="IWallService.RestoreBouldersForUnchangedHoldAsync"/>), then deletions
 /// (<see cref="IWallService.DeleteHoldRetiringAsync"/>).
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. The hold editors (owner, wall admins and moderators), as on the web: anyone who
 /// is not a member (and an unknown wall) gets a bare 404, a member without the role 403 <c>{ message }</c>. Every hold
-/// the batch updates or marks must be a live hold of this panel, checked before anything is written (400 otherwise); a
+/// the batch updates or marks (changed or unchanged) must be a live hold of this panel, checked before anything is written (400 otherwise); a
 /// deleted id that no hold has any more is done already; one that is still another panel's or wall's hold is 400.
 /// <para>
 /// An update may carry the hold's <c>expectedRevision</c> (<see cref="DevicePanelHold.Revision"/>): a hold changed since is
@@ -58,7 +59,7 @@ public sealed partial class DevicePanelHoldsController(
     public const string ReceiptKind = "panel-hold";
 
     /// <summary>The refusal for a batch that names a hold the panel does not have.</summary>
-    public const string UnknownHold = "Every id in updated and markedChanged must be a live hold of this panel.";
+    public const string UnknownHold = "Every id in updated, markedChanged and markedUnchanged must be a live hold of this panel.";
 
     /// <summary>The refusal for a deleted id that is a hold, but no live hold of this panel.</summary>
     public const string NotThisPanels =
@@ -113,16 +114,17 @@ public sealed partial class DevicePanelHoldsController(
 
     /// <summary>
     /// Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's
-    /// <c>clientId</c>), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's
+    /// <c>clientId</c>), the boulders the deletions retired, how many <c>markedUnchanged</c> restored, and the panel's holds
+    /// after the save. The steps are the web's
     /// separate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an
     /// unexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped
     /// connection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,
-    /// updates and marks write the same state again, and deleted ids that no hold has any more count as done. An update
+    /// updates and marks (both ways) write the same state again, and deleted ids that no hold has any more count as done. An update
     /// with an <c>expectedRevision</c> the hold has moved past is not written when it would change the hold: the rest of
     /// the batch is saved and the answer is 409 with those holds in <c>saved.stale</c> and their state in <c>current</c>
     /// (a resend of an update that landed changes nothing, so it is done, not stale). A hold whose name is too long is left
     /// out in the same way: the rest is saved, and the answer is 400 (409 when others were stale) with the reason in
-    /// <c>message</c> and the hold in <c>saved.refused</c>.
+    /// <c>message</c> and the hold in <c>saved.refused</c>; so is a hold whose pull or squeeze has no direction.
     /// </summary>
     [HttpPost("batch")]
     [DeviceKeyWriteRateLimit]
@@ -203,7 +205,7 @@ public sealed partial class DevicePanelHoldsController(
                 StatusCodes.Status409Conflict,
                 new DevicePanelHoldBatchFailed($"{reasons} {StaleHolds}".TrimStart(), done, [.. after.Where(h => done.Stale.Contains(h.Id))])),
             { Refused.Count: > 0 } => BadRequest(new DevicePanelHoldBatchFailed($"{reasons} {RestSaved}", done)),
-            _ => Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after)),
+            _ => Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after, done.RestoredBoulders)),
         };
     }
 

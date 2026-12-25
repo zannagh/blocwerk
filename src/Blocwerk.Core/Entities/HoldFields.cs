@@ -83,6 +83,15 @@ public static class HoldFields
         }
     }
 
+    /// <summary>Writes into <paramref name="to"/> only what differs between <paramref name="before"/> and <paramref name="now"/>, as it is now.</summary>
+    public static void WriteChanges(Hold before, Hold now, Hold to)
+    {
+        foreach (var field in All.Where(f => !f.Same(before, now)))
+        {
+            field.Write(now, to);
+        }
+    }
+
     private static (string, Func<Hold, Hold, bool>, Action<Hold, Hold>) Field<T>(
         string name,
         Func<Hold, T> get,

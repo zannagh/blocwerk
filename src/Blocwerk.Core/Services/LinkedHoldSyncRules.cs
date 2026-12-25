@@ -24,36 +24,45 @@ public static class LinkedHoldSyncRules
     /// <param name="ordered">The group's holds, winner panel first and then most central first.</param>
     /// <param name="report">Receives the counts and conflicts.</param>
     /// <param name="photoSizes">Pixel sizes of the panel photos by panel id, for the pull direction; null copies it as it is.</param>
+    /// <param name="readOnly">Holds that give their values to the others and are not written themselves; null when all may be.</param>
     public static void Apply(
-        IReadOnlyList<Hold> ordered, HoldSyncReport report, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes = null)
+        IReadOnlyList<Hold> ordered,
+        HoldSyncReport report,
+        IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes = null,
+        IReadOnlySet<Guid>? readOnly = null)
     {
         if (ordered.Count < 2)
         {
             return;
         }
 
+        bool Writes(Hold hold) => readOnly?.Contains(hold.Id) != true;
+
         report.Groups++;
-        Sync(ordered, report, "Name", h => h.Name, (h, v) => h.Name = v, v => !string.IsNullOrWhiteSpace(v));
-        SyncColor(ordered, report);
-        Sync(ordered, report, "Material", h => h.Material, (h, v) => h.Material = v, v => v is not null);
-        Sync(ordered, report, "GripType", h => h.HandType, (h, v) => h.HandType = v, v => v is not null);
-        Sync(ordered, report, "Usage", h => h.Category, (h, v) => h.Category = v, v => v != HoldCategory.Hand);
-        Sync(ordered, report, "Kickboard", h => h.IsOnKickboard, (h, v) => h.IsOnKickboard = v, v => v);
-        Sync(ordered, report, "Product", h => h.HoldProductId, (h, v) => h.HoldProductId = v, v => v is not null);
-        SyncPull(ordered, report, photoSizes);
-        SyncSqueeze(ordered, report, photoSizes);
+        Sync(ordered, report, Writes, "Name", h => h.Name, (h, v) => h.Name = v, v => !string.IsNullOrWhiteSpace(v));
+        SyncColor(ordered, report, Writes);
+        Sync(ordered, report, Writes, "Material", h => h.Material, (h, v) => h.Material = v, v => v is not null);
+        Sync(ordered, report, Writes, "GripType", h => h.HandType, (h, v) => h.HandType = v, v => v is not null);
+        Sync(ordered, report, Writes, "Usage", h => h.Category, (h, v) => h.Category = v, v => v != HoldCategory.Hand);
+        Sync(ordered, report, Writes, "Kickboard", h => h.IsOnKickboard, (h, v) => h.IsOnKickboard = v, v => v);
+        Sync(ordered, report, Writes, "Product", h => h.HoldProductId, (h, v) => h.HoldProductId = v, v => v is not null);
+        SyncPull(ordered, report, Writes, photoSizes);
+        SyncSqueeze(ordered, report, Writes, photoSizes);
     }
 
     /// <summary>The squeeze axis fills the gaps only, as the pull direction does (<see cref="SyncPull"/>).</summary>
     private static void SyncSqueeze(
-        IReadOnlyList<Hold> ordered, HoldSyncReport report, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
+        IReadOnlyList<Hold> ordered,
+        HoldSyncReport report,
+        Func<Hold, bool> writes,
+        IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
     {
         if (ordered.FirstOrDefault(h => h.SqueezeDx is not null) is not { } winner)
         {
             return;
         }
 
-        foreach (var hold in ordered.Where(h => h.SqueezeDx is null))
+        foreach (var hold in ordered.Where(h => h.SqueezeDx is null && writes(h)))
         {
             HoldPullConversion.CopySqueeze(winner, hold, photoSizes);
             report.Updated("Squeeze", hold.Id);
@@ -66,14 +75,17 @@ public static class LinkedHoldSyncRules
     /// from photo to photo, so a difference is not a conflict, and a direction a person set on a panel is never replaced.
     /// </summary>
     private static void SyncPull(
-        IReadOnlyList<Hold> ordered, HoldSyncReport report, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
+        IReadOnlyList<Hold> ordered,
+        HoldSyncReport report,
+        Func<Hold, bool> writes,
+        IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
     {
         if (ordered.FirstOrDefault(h => h.PullDx is not null) is not { } winner)
         {
             return;
         }
 
-        foreach (var hold in ordered.Where(h => h.PullDx is null))
+        foreach (var hold in ordered.Where(h => h.PullDx is null && writes(h)))
         {
             HoldPullConversion.CopyPull(winner, hold, photoSizes);
             report.Updated("Pull", hold.Id);
@@ -85,18 +97,18 @@ public static class LinkedHoldSyncRules
     /// (<see cref="Hold.HasProposedColor"/>), whatever the panel order, and a hold that takes its colour from a proposal
     /// is a proposal too. So a proposal never replaces a set colour, and one physical hold has one proposal.
     /// </summary>
-    private static void SyncColor(IReadOnlyList<Hold> ordered, HoldSyncReport report)
+    private static void SyncColor(IReadOnlyList<Hold> ordered, HoldSyncReport report, Func<Hold, bool> writes)
     {
         var setFirst = ordered.OrderBy(h => h.HasProposedColor ? 1 : 0).ToList();
         var before = ordered.ToDictionary(h => h.Id, h => h.Color);
         var shown = ordered.ToDictionary(h => h.Id, h => h.HasProposedColor);
         var winner = setFirst.FirstOrDefault(h => !string.IsNullOrWhiteSpace(h.Color));
         var proposed = winner is { HasProposedColor: true } ? winner.Color : null;
-        Sync(setFirst, report, "Color", h => h.Color, (h, v) => h.Color = v, v => !string.IsNullOrWhiteSpace(v));
+        Sync(setFirst, report, writes, "Color", h => h.Color, (h, v) => h.Color = v, v => !string.IsNullOrWhiteSpace(v));
 
         // Every member now has the winner's colour (or none), and the mark follows the winner. A mark left over from an
         // earlier proposal is dropped, so a hold later set to that same colour does not read as suggested again.
-        foreach (var hold in ordered)
+        foreach (var hold in ordered.Where(writes))
         {
             var shownBefore = shown[hold.Id];
             hold.ProposedColor = string.IsNullOrWhiteSpace(hold.Color) ? null : proposed;
@@ -110,6 +122,7 @@ public static class LinkedHoldSyncRules
     private static void Sync<T>(
         IReadOnlyList<Hold> ordered,
         HoldSyncReport report,
+        Func<Hold, bool> writes,
         string property,
         Func<Hold, T> get,
         Action<Hold, T> set,
@@ -122,13 +135,13 @@ public static class LinkedHoldSyncRules
         }
 
         var value = get(winner);
-        var replaced = ordered.Select(get).Where(isSet).Where(v => !Equals(v, value)).Distinct().ToList();
+        var replaced = ordered.Where(writes).Select(get).Where(isSet).Where(v => !Equals(v, value)).Distinct().ToList();
         if (replaced.Count > 0)
         {
             report.Conflicted(new HoldSyncConflict(property, winner.Id, $"{value}", [.. replaced.Select(v => $"{v}")]));
         }
 
-        foreach (var hold in ordered.Where(h => !Equals(get(h), value)))
+        foreach (var hold in ordered.Where(h => writes(h) && !Equals(get(h), value)))
         {
             set(hold, value);
             report.Updated(property, hold.Id);

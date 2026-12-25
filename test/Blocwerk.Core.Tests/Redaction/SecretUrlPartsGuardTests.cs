@@ -61,6 +61,9 @@ public sealed partial class SecretUrlPartsGuardTests
         // The floor and the section a gym's map shows: ids of what whoever opens the gym's page reads there anyway.
         "floor", "section",
 
+        // What a gym's map is filtered to: hold colours and two grades.
+        "color", "from", "to",
+
         // The colour entered when looking for a boulder of a section that is there already.
         "holdColor",
 
@@ -73,7 +76,7 @@ public sealed partial class SecretUrlPartsGuardTests
     {
         ["src/Blocwerk.Authentication/View3D/View3DSessionRedeemMiddleware.cs"] = [View3DViewerPaths.TokenQueryKey],
         ["src/Blocwerk.Web/Components/Layout/MainLayout.razor"] = ["kiosk_pin_error"],
-        ["src/Blocwerk.Web/Components/Pages/Gyms/GymMapPart.razor.cs"] = ["floor", "section", "view"],
+        ["src/Blocwerk.Web/Components/Pages/Gyms/GymMapPart.razor.cs"] = ["floor", "section", "view", "color", "from", "to"],
         ["src/Blocwerk.Web/Components/Pages/Settings/DeleteAccount.razor"] = [AccountReauthRoutes.TicketQueryParameter],
     };
 

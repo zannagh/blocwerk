@@ -168,3 +168,60 @@ test('gym-map-build: the magnifier\'s clock ends with the finger', () => {
     frames.splice(0).forEach(step => step(0));
     assert.equal(frames.length, 0);
 });
+
+test('gym-map-build: a corner dragged onto its neighbour goes back', () => {
+    const told = [];
+    const { draft, tap, drag, changes } = built({ answered: a => told.push(a) });
+    tap(40, 40);
+    drag([20, 20], [20, 60]);
+    assert.deepEqual([corner(draft, 0, 0), changes.length], [[2, 2], 0]);
+    assert.equal(told.at(-1).refused, 'Two points can\'t be in the same place.');
+});
+
+test('gym-map-build: a held Delete takes the point and not the shape', () => {
+    const { draft, tap, key } = built();
+    tap(40, 40);
+    tap(20, 20);
+    key('Delete');
+    key('Delete', { repeat: true });
+    key('Backspace', { repeat: true });
+    assert.equal(draft.floor.sections[0].points.length, 3);
+});
+
+test('gym-map-build: under a card only Escape works', () => {
+    let covered = false;
+    const { draft, tap, key } = built({ covered: () => covered, escape: () => { covered = false; return true; } });
+    tap(40, 40);
+    covered = true;
+    key('Delete');
+    key('3');
+    key('z', { ctrlKey: true });
+    assert.deepEqual([draft.floor.sections.length, draft.floor.sections[0].points.length, draft.tool], [2, 4, 'move']);
+    key('Escape');
+    assert.equal(covered, false);
+});
+
+test('gym-map-build: dispose during a drag leaves no drag behind', () => {
+    const { build, draft, tap, finger } = built();
+    tap(40, 40);
+    finger('pointerdown', 1, 20, 20);
+    finger('pointermove', 1, 40, 30);
+    build.dispose();
+    assert.deepEqual([draft.before, corner(draft, 0, 0)], [null, [2, 2]]);
+});
+
+test('gym-map-build: a canvas of another size keeps what is shown, unless that was the whole floor', () => {
+    const { build } = built();
+    const { view } = build;
+    Object.assign(view, { w: 200, h: 100 });
+    build.resized();
+    const whole = view.s;
+    Object.assign(view, { w: 400, h: 200 });
+    build.resized();
+    assert.ok(view.s > whole * 1.5, 'the whole floor is fitted anew');
+    Object.assign(view, { s: 40, x: -200, y: -100 });
+    const middle = view.toW([200, 100]);
+    Object.assign(view, { w: 400, h: 150 });
+    build.resized();
+    assert.deepEqual([view.s, view.toW([200, 75])], [40, middle]);
+});

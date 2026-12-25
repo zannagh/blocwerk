@@ -79,10 +79,21 @@ export class View {
         const step = now => {
             const k = Math.max(0, Math.min(1, (now - start) / 240));
             set(1 - (1 - k) ** 3);
+            this.stir();
             this.flying = k < 1 ? requestAnimationFrame(step) : 0;
             this.draw();
         };
         this.flying = requestAnimationFrame(step);
+    }
+
+    /* Moving until it has rested for 120 ms; then it is drawn once more. */
+    stir() {
+        this.moving = true;
+        clearTimeout(this.rest);
+        this.rest = setTimeout(() => {
+            this.moving = false;
+            this.paint();
+        }, 120);
     }
 
     stop() {
@@ -105,6 +116,7 @@ export class View {
         const [w, h] = this.size;
         this.x = Math.min(this.w / 2, Math.max(this.w / 2 - w * this.s, this.x));
         this.y = Math.min(this.h / 2, Math.max(this.h / 2 - h * this.s, this.y));
+        this.stir();
         this.paint();
     }
 
@@ -186,7 +198,7 @@ export class View {
             } else {
                 this.drop();
                 if (!this.moved) {
-                    this.hooks.tap(this.at(e));
+                    this.hooks.tap(this.at(e), e.pointerType !== 'mouse');
                 }
             }
         }
@@ -210,5 +222,6 @@ export class View {
         this.observer.disconnect();
         this.stop();
         cancelAnimationFrame(this.due);
+        clearTimeout(this.rest);
     }
 }

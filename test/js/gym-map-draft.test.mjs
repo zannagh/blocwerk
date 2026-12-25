@@ -108,8 +108,15 @@ test('gym-map-draft: a section with boulders asks and may only leave the map; th
     d.pick('section', 'slab');
     assert.deepEqual(d.remove(), { asks: 'delete', id: 'slab', name: 'Slab', boulders: 2 });
     undoable(d, () => d.takeOffMap('slab'), () => assert.ok(d.offMap().some(s => s.id === 'slab')));
+    // One the gym has only leaves the map, with boulders or without.
     d.pick('section', 'cave');
-    undoable(d, () => d.remove(), () => assert.equal(d.floor.sections.length, 1));
+    assert.equal(d.remove().said, 'Grotto taken off the map');
+    assert.deepEqual(d.offMap().map(x => x.id), ['slab', 'cave', 'roof']);
+    d.setTool('section');
+    tap(d, [14, 2], [18, 2], [18, 6]);
+    d.saveName(d.finish(), 'Arch');
+    d.pick('section', d.floor.sections.at(-1).id);
+    assert.equal(d.remove().said, 'Arch deleted');
     d.pick('wall', 'w');
     undoable(d, () => d.remove(), () => assert.equal(d.floor.walls.length, 0));
     d.pick('label', 'l');
@@ -203,4 +210,65 @@ test('gym-map-draft: while something is dragged the stored map is the one before
     d.begin();
     d.floor.labels[0].at = [1, 1];
     assert.deepEqual([d.keep('Moved').said, changes.length, toServer(d).floors[0].labels[0].x], ['Moved', 1, 1]);
+});
+
+const SAME = 'Two points can\'t be in the same place.';
+
+test('gym-map-draft: no two points of a shape in one place, and a closed one needs room inside', () => {
+    const { d } = draft();
+    d.setTool('section');
+    tap(d, [14, 2], [18, 2]);
+    assert.equal(tap(d, [14, 2]).refused, SAME);
+    tap(d, [16, 2]);
+    assert.equal(d.finish().refused, 'A section needs some room inside.');
+    d.setTool('wall');
+    tap(d, [14, 4], [15, 4], [16, 4]);
+    assert.equal(d.finish().said, 'Wall line drawn');
+    d.pick('section', 'slab');
+    assert.equal(d.insertPoint(1, [2, 2]).refused, SAME);
+    d.shape.points.splice(1, 3, [4, 4], [8, 8], [6, 6.1]);
+    d.shape.points[3] = [9, 2];
+    d.point = 3;
+    assert.equal(d.removePoint().refused, 'A section needs some room inside.');
+});
+
+test('gym-map-draft: the map\'s sections and points are counted as the server does', () => {
+    const { d } = draft();
+    const square = [[0, 0], [1, 0], [1, 1]];
+    d.floor.sections.push(...Array.from({ length: 198 }, (_, i) => ({ id: `s${i}`, name: `S${i}`, points: null })));
+    assert.equal(d.saveName({ of: 'section', points: square }, 'One more').refused, 'The map can have at most 200 sections.');
+    assert.equal(d.place('roof', square).refused, 'The map can have at most 200 sections.');
+    assert.ok(d.place('slab', square).said, 'one that is on the map takes no room');
+    d.document.floors[0].walls = Array.from({ length: 15 }, (_, i) => ({ id: `w${i}`, points: Array(200).fill([1, 1]) }));
+    d.setTool('wall');
+    assert.equal(tap(d, [3, 3]).refused, 'The map can have at most 3000 points.');
+    d.pick('section', 'slab');
+    assert.equal(d.insertPoint(1, [2, 0]).refused, 'The map can have at most 3000 points.');
+});
+
+test('gym-map-draft: a floor without a drawn section goes, and its sections stay off the map', () => {
+    const { d } = draft();
+    d.takeOffMap('slab');
+    assert.equal(d.removeFloor('g').refused, 'Delete or move its 1 section first');
+    d.takeOffMap('cave');
+    d.showFloor('u');
+    undoable(d, () => d.removeFloor('g'), () => assert.deepEqual(d.offMap().map(x => x.id), ['slab', 'cave', 'roof']));
+});
+
+test('gym-map-draft: a map without a floor, put in its place, has one to draw on', () => {
+    const { d } = draft();
+    d.replace({ floors: [] }, 'Theirs');
+    assert.equal(d.drawn().name, 'Ground floor');
+});
+
+test('gym-map-draft: while a drag is on, nothing else changes the map', () => {
+    const { d } = draft();
+    d.takeOffMap('cave');
+    d.begin();
+    d.floor.labels[0].at = [1, 1];
+    assert.deepEqual([d.undo(), d.redo(), d.takeOffMap('slab')], [{}, {}, {}]);
+    assert.equal(d.keep('Label moved').said, 'Label moved');
+    d.undo();
+    d.undo();
+    assert.deepEqual(toServer(d), server());
 });

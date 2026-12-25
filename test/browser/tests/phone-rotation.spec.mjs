@@ -2,7 +2,8 @@
 // on the page it was on: same slide, same dot, same ?view=. The browser re-snaps the mandatory track against the new
 // page width before any resize signal arrives, and WebKit's `scrollend` for that snap used to be measured as a swipe:
 // 3 x 390px is 1.95 pages of 600px, so the list "became" the overview and that was reported to the server for good.
-import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+import { startEditing } from '../harness/wall-wide.mjs';
 
 test.use({ phone: 'iPhone 13' });
 
@@ -81,7 +82,7 @@ test('turning the phone while the wall is edited keeps the photo on screen', asy
     };
     await page.setViewportSize(PORTRAIT);
     await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}`);
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    await startEditing(page, null);
     await page.waitForTimeout(600);
     const start = await track(page);
     expect(start.page, 'a page with others before it, or turning could not move it').toBeGreaterThan(0);

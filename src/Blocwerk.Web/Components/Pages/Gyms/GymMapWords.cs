@@ -17,9 +17,12 @@ internal static class GymMapWords
     /// <summary>On a card: "Set 2 days ago".</summary>
     public static string SetAgo(int days) => days switch { 0 => "Set today", 1 => "Set yesterday", _ => $"Set {Ago(days)} ago" };
 
-    /// <summary>A section's boulders and the latest set, as its card and the sheet's head say it.</summary>
-    public static string Meta(GymSectionCard card, DateOnly today) =>
-        Days(card.LastSet, today) is { } days ? $"{SectionPage.Count(card.Boulders)} · {SetAgo(days)}" : SectionPage.Count(card.Boulders);
+    /// <summary>A section's boulders and the latest set, as its card and the sheet's head say it; filtered, "2 of 9 boulders".</summary>
+    public static string Meta(GymSectionCard card, DateOnly today, (int Matching, int Of)? filtered = null)
+    {
+        var count = filtered is { Of: > 0 } f ? $"{f.Matching} of {SectionPage.Count(f.Of)}" : SectionPage.Count(card.Boulders);
+        return Days(card.LastSet, today) is { } days ? $"{count} · {SetAgo(days)}" : count;
+    }
 
     /// <summary>What may stand under a section's name on the map, the longest first.</summary>
     public static string[][] Lines(GymSectionCard card, DateOnly today)

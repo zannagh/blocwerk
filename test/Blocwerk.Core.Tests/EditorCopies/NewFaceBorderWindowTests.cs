@@ -73,16 +73,16 @@ public sealed class NewFaceBorderWindowTests
     }
 
     [Fact]
-    public async Task WithTheSwitchOff_TheOldEditorIsThere_AndNoButton()
+    public async Task WithTheOldEditorBack_ItIsThere_AndNoButton()
     {
-        await using var copy = await OpenAsync(switchOn: false);
+        await using var copy = await OpenAsync(old: true);
 
         Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == "btn-secondary");
         Assert.Empty(NewFaceWindow.OfClass(copy, "wall-phone"));
         Assert.Single(NewFaceWindow.OfClass(copy, "editor-shell"));
     }
 
-    private Task<PageCopy> OpenAsync(bool canEdit = true, bool switchOn = true, List<ShapePoint>? border = null) =>
+    private Task<PageCopy> OpenAsync(bool canEdit = true, bool old = false, List<ShapePoint>? border = null) =>
         PageCopy.OpenAsync<WallBorderSetting>(
             _ => new Dictionary<string, object?>
             {
@@ -93,5 +93,5 @@ public sealed class NewFaceBorderWindowTests
                 [nameof(WallBorderSetting.OnBorderChanged)] =
                     EventCallback.Factory.Create<List<ShapePoint>>(this, points => changed.Add(points.Count)),
             },
-            switchOn ? NewFaceWindow.SwitchOn : null);
+            old ? OldFace.SwitchOn : null);
 }

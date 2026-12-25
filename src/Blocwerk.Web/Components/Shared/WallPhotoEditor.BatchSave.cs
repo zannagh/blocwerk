@@ -3,6 +3,7 @@
 // </copyright>
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -21,7 +22,7 @@ public partial class WallPhotoEditor
     /// <summary>
     /// Sends the pending batch. <paramref name="includeDestructive"/> false leaves deletions and "Mark as changed"
     /// drafts pending (the pre-deploy flush's adds-and-moves-only scope). Returns false when a save was already under way.
-    /// Only what was sent is forgotten afterwards, so an edit made while the save was in flight stays pending.
+    /// Only what was sent is forgotten afterwards: <see cref="KeepChangedMeanwhile"/>.
     /// </summary>
     private async Task<bool> SaveBatchAsync(bool includeDestructive)
     {
@@ -32,6 +33,7 @@ public partial class WallPhotoEditor
 
         CloseHistoryStep();
         _isSavingBatch = true;
+        var subject = _lastResetToken;
         try
         {
             var added = _addedHolds.ToList();
@@ -40,11 +42,17 @@ public partial class WallPhotoEditor
             var updated = Holds.Where(h => touched.Contains(h.Id) && !addedIds.Contains(h.Id)).ToList();
             List<Guid> deleted = includeDestructive ? [.. _deletedHoldIds] : [];
             List<Guid> markedChanged = includeDestructive ? [.. _markChangedHoldIds] : [];
+            var asSent = new HoldsAsSent(Holds);
 
-            var (accepted, outcome) = await SendBatchAsync(added, updated, deleted, markedChanged);
-            if (!accepted)
+            var set = SetOnMarkedHolds();
+            var restackedNew = added.Where(h => restackedIds.Contains(h.Id)).ToList();
+            var afterMark = set.Where(s => markedChanged.Contains(s.Hold.Id)).ToDictionary(s => s.Hold.Id, s => s.Edit);
+
+            var (accepted, outcome) = await SendBatchAsync(added, updated, deleted, markedChanged, afterMark);
+            if (!accepted || subject != _lastResetToken)
             {
                 // The host did not save it: everything stays pending, to be saved again or flushed as not saved.
+                // Or the editor shows another panel by now: its lists have nothing to do with this save.
                 return true;
             }
 
@@ -64,26 +72,25 @@ public partial class WallPhotoEditor
                 touched.ExceptWith(outcome.NotUpdated);
                 deleted.RemoveAll(outcome.NotDeleted.Contains);
                 markedChanged.RemoveAll(outcome.NotMarked.Contains);
+                markedChanged.RemoveAll(outcome.NotAdded.Contains);
                 ForgetGone(outcome.Gone);
             }
 
-            _addedHolds.RemoveAll(added.Contains);
-            stackMemo = null; // what is saved is drawn in its place by size
-            _updatedHoldIds.ExceptWith(touched);
-            circleResetIds.ExceptWith(touched);
-            restackedIds.ExceptWith(touched);
-            _deletedHoldIds.ExceptWith(deleted);
-            _markChangedHoldIds.ExceptWith(markedChanged);
-            KeepBasesNotSaved(added, outcome);
-            if (_pendingChanges == 0)
+            ForgetSaved(added, touched, deleted, markedChanged);
+            KeepBasesNotSaved(restackedNew, outcome);
+            asSent.TakeNewIds();
+            var changedMeanwhile = asSent.Changed();
+            if (outcome is not null)
             {
-                _snapshotHolds = null;
-            }
-            else if (outcome is { Complete: false })
-            {
-                _snapshotHolds = SnapshotOfTheRest();
+                // Also a new hold's mark, now under its saved id, and a hold whose values could not be written again.
+                _markChangedHoldIds.UnionWith(outcome.NotMarked);
+                _updatedHoldIds.UnionWith(outcome.NotUpdated);
+                ShowAsStored(outcome, asSent);
             }
 
+            KeepChangedMeanwhile(asSent, changedMeanwhile, touched, outcome);
+            RememberSetBeforeMarks(set);
+            _snapshotHolds = _pendingChanges == 0 ? null : SnapshotOfTheRest(asSent, outcome);
             EndHistory();
             return true;
         }
@@ -91,6 +98,17 @@ public partial class WallPhotoEditor
         {
             _isSavingBatch = false;
         }
+    }
+
+    private void ForgetSaved(List<Hold> added, HashSet<Guid> touched, List<Guid> deleted, List<Guid> markedChanged)
+    {
+        _addedHolds.RemoveAll(added.Contains);
+        stackMemo = null; // what is saved is drawn in its place by size
+        _updatedHoldIds.ExceptWith(touched);
+        circleResetIds.ExceptWith(touched);
+        restackedIds.ExceptWith(touched);
+        _deletedHoldIds.ExceptWith(deleted);
+        _markChangedHoldIds.ExceptWith(markedChanged);
     }
 
     /// <summary>A new hold that was saved without the base it was put on is a changed hold from now on, under its new id.</summary>
@@ -117,24 +135,39 @@ public partial class WallPhotoEditor
         }
     }
 
-    /// <summary>What Discard goes back to when only a part was saved: the holds as they are now, without what is still to be saved.</summary>
-    private List<Hold> SnapshotOfTheRest()
+    /// <summary>
+    /// What Discard goes back to when something is still to be saved: the holds as they are now, without that. A hold that
+    /// was saved goes back to what was sent, one that was not to what it was before.
+    /// </summary>
+    private List<Hold> SnapshotOfTheRest(HoldsAsSent asSent, HoldBatchOutcome? outcome)
     {
         var before = (_snapshotHolds ?? []).DistinctBy(h => h.Id).ToDictionary(h => h.Id);
         var rest = Holds.Where(h => !_addedHolds.Any(a => a.Id == h.Id))
-            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : before.GetValueOrDefault(h.Id) ?? WithoutBase(h.Clone()));
-        return [.. rest, .. _deletedHoldIds.Where(id => before.ContainsKey(id) && Holds.All(h => h.Id != id)).Select(id => before[id])];
+            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : Stored(h.Id) ?? WithoutUnsaved((asSent.Find(h.Id) ?? h).Clone(), outcome));
+        return [.. rest, .. _deletedHoldIds.Where(id => Holds.All(h => h.Id != id)).Select(Stored).OfType<Hold>()];
+
+        Hold? Stored(Guid id) => outcome?.NotUpdated.Contains(id) == true
+            ? before.GetValueOrDefault(id)
+            : asSent.Find(id) ?? before.GetValueOrDefault(id);
     }
 
-    // Of a hold that was new in this save, only the base can be left to be saved.
-    private static Hold WithoutBase(Hold hold)
+    // A hold that was new in this save, without what the server does not have of it.
+    private static Hold WithoutUnsaved(Hold hold, HoldBatchOutcome? outcome)
     {
         hold.StackedOnHoldId = null;
+
+        // Marked and then not written again: the mark left it without pull, squeeze and product.
+        if (outcome?.NotUpdated.Contains(hold.Id) == true && outcome.Marked.ContainsKey(hold.Id))
+        {
+            hold.ForgetMountedHold();
+        }
+
         return hold;
     }
 
     /// <summary>Hands the batch to the host: false when the host rejected it, and what became of it where the host says so.</summary>
-    private async Task<(bool Accepted, HoldBatchOutcome? Outcome)> SendBatchAsync(List<Hold> added, List<Hold> updated, List<Guid> deleted, List<Guid> markedChanged)
+    private async Task<(bool Accepted, HoldBatchOutcome? Outcome)> SendBatchAsync(
+        List<Hold> added, List<Hold> updated, List<Guid> deleted, List<Guid> markedChanged, Dictionary<Guid, HoldEdit> afterMark)
     {
         if (OnBatchSave.HasDelegate)
         {
@@ -145,6 +178,7 @@ public partial class WallPhotoEditor
             {
                 ResetToCircle = resetToCircle,
                 Restacked = restacked,
+                AfterMark = afterMark,
                 Names = NamesOf([.. updated.Select(h => h.Id), .. deleted, .. markedChanged]),
             };
             await OnBatchSave.InvokeAsync(batch);

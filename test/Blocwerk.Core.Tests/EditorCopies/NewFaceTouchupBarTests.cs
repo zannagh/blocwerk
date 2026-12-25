@@ -1,15 +1,12 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Configuration;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
-/// <summary>The touch-up bar's new face: which walls have it in each of the five steps, and what its buttons do.</summary>
+/// <summary>The touch-up bar's new face: that each of the five steps has it, and what its buttons do.</summary>
 public sealed class NewFaceTouchupBarTests : EditorCopyTests
 {
     private const string NewBar = "class=\"touchup-bar\"";
@@ -21,9 +18,9 @@ public sealed class NewFaceTouchupBarTests : EditorCopyTests
     [InlineData(nameof(CarryoverStepper))]
     [InlineData(nameof(PanelOverlapStepper))]
     [InlineData(nameof(CrossGenLinkTool))]
-    public async Task AStep_ShowsTheNewFace_WhenTheSwitchHasItsWall(string step)
+    public async Task AStep_ShowsTheNewFace(string step)
     {
-        await using var copy = await OpenAsync(step, EditorWall.WallId);
+        await using var copy = await OpenAsync(step);
 
         Assert.Contains(NewBar, copy.Page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain(OldBar, copy.Page.Html, StringComparison.Ordinal);
@@ -35,9 +32,9 @@ public sealed class NewFaceTouchupBarTests : EditorCopyTests
     [InlineData(nameof(CarryoverStepper))]
     [InlineData(nameof(PanelOverlapStepper))]
     [InlineData(nameof(CrossGenLinkTool))]
-    public async Task AStep_ShowsTodaysFace_WhenTheSwitchNamesAnotherWall(string step)
+    public async Task AStep_ShowsTheOldFace_WhenTheOldEditorIsBack(string step)
     {
-        await using var copy = await OpenAsync(step, EditorWall.Id(0xA1));
+        await using var copy = await OpenAsync(step, old: true);
 
         Assert.Contains(OldBar, copy.Page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain(NewBar, copy.Page.Html, StringComparison.Ordinal);
@@ -48,7 +45,7 @@ public sealed class NewFaceTouchupBarTests : EditorCopyTests
     [InlineData(nameof(PanelOverlapStepper), false)]
     public async Task TheToolsTitles_NameTheKeys_OnlyWhereTheStepHasThem(string step, bool hasKeys)
     {
-        await using var copy = await OpenAsync(step, EditorWall.WallId);
+        await using var copy = await OpenAsync(step);
 
         var titles = copy.Page.Elements.Where(e => e.Tag == "button" && e["class"] == "wall-tool").Select(e => e["title"]).ToList();
 
@@ -60,7 +57,7 @@ public sealed class NewFaceTouchupBarTests : EditorCopyTests
     [Fact]
     public async Task Add_IsPressedByOnePress_AndLetGoByTheNext()
     {
-        await using var copy = await OpenAsync(nameof(TouchupStep), EditorWall.WallId);
+        await using var copy = await OpenAsync(nameof(TouchupStep));
         Assert.Equal("false", Pressed(copy));
 
         await copy.PressAsync("Add a hold");
@@ -73,7 +70,7 @@ public sealed class NewFaceTouchupBarTests : EditorCopyTests
     [Fact]
     public async Task Bigger_ByTheKeyboard_MakesTheSizeOneLarger()
     {
-        await using var copy = await OpenAsync(nameof(TouchupStep), EditorWall.WallId);
+        await using var copy = await OpenAsync(nameof(TouchupStep));
         var before = Size(copy);
 
         await copy.FireAsync("bigger by the keyboard", "click", p => p.Button("Bigger"), new MouseEventArgs { Detail = 0 });
@@ -86,9 +83,6 @@ public sealed class NewFaceTouchupBarTests : EditorCopyTests
     private static int Size(PageCopy copy) =>
         int.Parse(Assert.Single(copy.Page.Elements, e => e.Tag == "output").Text, System.Globalization.CultureInfo.InvariantCulture);
 
-    private static Task<PageCopy> OpenAsync(string step, Guid switched) => TouchupBarPlaces.OpenAsync(
-        step,
-        services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = switched.ToString() })
-            .Build())));
+    private static Task<PageCopy> OpenAsync(string step, bool old = false) =>
+        TouchupBarPlaces.OpenAsync(step, old ? OldFace.SwitchOn : null);
 }

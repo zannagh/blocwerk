@@ -11,7 +11,9 @@ namespace Blocwerk.Core.Services;
 /// <summary>
 /// Applies <see cref="LinkedHoldSyncRules"/> to a wall's linked holds. It only changes tracked entities and never saves:
 /// the caller saves, inside the journal batch it owns, so the sync and the edit that triggered it revert together.
-/// Works on the wall's current generation only (links of an older generation describe holds that were replaced).
+/// Works on the wall's live holds only (links of replaced ones describe an older photo). A panel the last wall update left
+/// out is live at its own, older generation; what it shares with a hold the update called changed ends there
+/// (<see cref="LinkedHoldChanges"/>).
 /// </summary>
 public static class LinkedHoldSync
 {
@@ -41,14 +43,18 @@ public static class LinkedHoldSync
             .FirstOrDefault();
     }
 
-    /// <summary>Reconciles every link group of the wall's current generation, or only the group of one hold.</summary>
+    /// <summary>Reconciles every link group of the wall's live holds, or only the group of one hold.</summary>
     /// <param name="db">The context; changes are left unsaved.</param>
     /// <param name="wallId">The wall.</param>
     /// <param name="onlyGroupOf">When set, only the link group containing this hold.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="keepLeftOut">
+    /// Set by a wall update: the panels it left out give their values to the re-shot ones and are not written themselves.
+    /// The undo of the update restores only the panels it re-shot.
+    /// </param>
     /// <returns>What changed.</returns>
     public static async Task<HoldSyncReport> ReconcileAsync(
-        BlocwerkDbContext db, Guid wallId, Guid? onlyGroupOf = null, CancellationToken ct = default)
+        BlocwerkDbContext db, Guid wallId, Guid? onlyGroupOf = null, CancellationToken ct = default, bool keepLeftOut = false)
     {
         var report = new HoldSyncReport();
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(w => w.Id == wallId, ct);
@@ -71,8 +77,9 @@ public static class LinkedHoldSync
         }
 
         var wanted = groups.SelectMany(g => g).ToList();
-        var holds = await db.Holds
-            .Where(h => h.WallId == wallId && h.Generation == wall.CurrentGeneration && wanted.Contains(h.Id))
+        var live = LiveWallHolds.Query(db, wallId, wall.CurrentGeneration, await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct));
+        var holds = await live
+            .Where(h => wanted.Contains(h.Id))
             .ToDictionaryAsync(h => h.Id, ct);
 
         var position = (await db.WallPanels.AsNoTracking().Where(p => p.WallId == wallId)
@@ -83,13 +90,42 @@ public static class LinkedHoldSync
             ? await LookOver.LookOverFrameSource.SizesAsync(db, [.. holds.Values.Select(h => h.WallPanelId).OfType<Guid>().Distinct()], ct)
             : null;
 
-        foreach (var group in groups)
+        var readOnly = keepLeftOut
+            ? holds.Values.Where(h => h.Generation != wall.CurrentGeneration).Select(h => h.Id).ToHashSet()
+            : null;
+        var changes = await LinkedHoldChanges.LoadAsync(db, wallId, holds.Values, ct);
+        foreach (var part in groups.SelectMany(g => changes.Split([.. g.Where(holds.ContainsKey).Select(id => holds[id])])))
         {
-            var members = group.Where(holds.ContainsKey).Select(id => holds[id]);
-            LinkedHoldSyncRules.Apply(Order(members, winner, position), report, sizes);
+            LinkedHoldSyncRules.Apply(Order(part, winner, position), report, sizes, readOnly);
         }
 
         return report;
+    }
+
+    /// <summary>
+    /// The holds of <paramref name="linkedIds"/> an edit of <paramref name="source"/> reaches, tracked: the live ones that
+    /// are the same physical hold still. A source that is not live itself (staged, or of an older photo) reaches those of
+    /// its own generation.
+    /// </summary>
+    /// <param name="db">The context.</param>
+    /// <param name="source">The edited hold.</param>
+    /// <param name="linkedIds">The holds linked to it, over any number of links.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The holds, without the source.</returns>
+    public static async Task<List<Hold>> ReachedByEditAsync(
+        BlocwerkDbContext db, Hold source, IReadOnlyCollection<Guid> linkedIds, CancellationToken ct = default)
+    {
+        // Past the wall's member filter: an owner without a member row edits too.
+        var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == source.WallId).Select(w => w.CurrentGeneration).FirstAsync(ct);
+        var live = LiveWallHolds.Query(db, source.WallId, generation, await LiveWallHolds.LoadPanelIdsAsync(db, source.WallId, ct));
+        if (!await live.AnyAsync(h => h.Id == source.Id, ct))
+        {
+            return await db.Holds.Where(h => linkedIds.Contains(h.Id) && h.Generation == source.Generation).ToListAsync(ct);
+        }
+
+        var linked = await live.Where(h => linkedIds.Contains(h.Id) && h.Id != source.Id).ToListAsync(ct);
+        var changes = await LinkedHoldChanges.LoadAsync(db, source.WallId, [source, .. linked], ct);
+        return [.. changes.Split([source, .. linked]).Single(part => part.Contains(source)).Where(h => h != source)];
     }
 
     private static List<Hold> Order(

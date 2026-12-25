@@ -44,7 +44,7 @@ public sealed class EditorUndoTests : EditorCopyTests
     [Fact]
     public async Task TodaysEditorHasNeitherButtonsNorKeys()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
 
         Assert.Null(copy.Page.Button("Undo"));
         Assert.Null(copy.Page.Button("Redo"));

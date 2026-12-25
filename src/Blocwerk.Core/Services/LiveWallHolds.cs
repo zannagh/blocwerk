@@ -11,8 +11,11 @@ namespace Blocwerk.Core.Services;
 /// generations, and the superseded rows a re-shoot leaves behind — with their historic holds — never count.
 /// Staged panels carry only a StagedPhoto, so they are not live either.
 /// </summary>
-internal static class LiveWallHolds
+public static class LiveWallHolds
 {
+    /// <summary>The refusal for a new hold on a panel whose photo a newer one has replaced.</summary>
+    public const string PanelReplaced = "This panel photo has been replaced by a newer one. Reload the wall and add the hold there.";
+
     /// <summary>The ids of the wall's live panels: per (Col, Row), the newest panel that has a Photo.</summary>
     /// <param name="db">The context.</param>
     /// <param name="wallId">The wall.</param>

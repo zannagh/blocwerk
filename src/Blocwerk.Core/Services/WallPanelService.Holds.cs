@@ -64,7 +64,16 @@ public partial class WallPanelService
         // placed. Matching AddStagedHoldAsync's generation is the whole fix: the row is then promoted in
         // place with the rest of the panel's staged detections, exactly once.
         var stagedPanel = panel.StagedPhoto is not null && panel.Generation == wall.CurrentGeneration + 1;
-        var generation = stagedPanel ? panel.Generation : wall.CurrentGeneration;
+
+        // An older photo keeps the holds it had.
+        if (panel.Photo is not null && !(await LiveWallHolds.LoadPanelIdsAsync(db, wallId)).Contains(panelId))
+        {
+            throw new UserFacingException(LiveWallHolds.PanelReplaced);
+        }
+
+        // The panel's generation, never the wall's: a panel the last update left out is older than the wall, and its
+        // holds are read by its own.
+        var generation = panel.Generation;
 
         var hold = new Hold
         {

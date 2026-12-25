@@ -2,6 +2,7 @@
 import { box, inside } from './gym-map-shapes.js';
 import { View } from './gym-map-view.js';
 import { drawFloor } from './gym-map-draw.js';
+import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
 
 const COLOURS = {
@@ -16,17 +17,17 @@ function readColours(root) {
 
 class GymMap {
     constructor(root, dotnet) {
-        Object.assign(this, { root, dotnet, floor: null, chosen: null, colours: readColours(root), abort: new AbortController() });
+        Object.assign(this, { root, dotnet, floor: null, chosen: null, colours: readColours(root), memory: {}, abort: new AbortController() });
         this.stage = root.querySelector('.gym-map-stage');
         this.button = root.querySelector('.gym-map-whole');
         this.view = new View(root.querySelector('canvas'), {
-            draw: g => this.floor && drawFloor(g, this.view, this.floor, this.colours, this.chosen),
+            draw: g => this.floor && drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory),
             resized: () => {
                 this.sheet.to(this.sheet.at);
                 this.frame(false);
             },
             away: on => this.stage.toggleAttribute('data-away', on),
-            tap: p => this.tap(p),
+            tap: (p, touch) => this.tap(p, touch),
         });
         this.sheet = new Sheet(root.querySelector('.gym-map-sheet'), () => {
             this.button.style.bottom = `${this.sheet.cover() + 10}px`;
@@ -47,7 +48,12 @@ class GymMap {
         document.fonts.ready.then(() => this.view.paint());
     }
 
-    tap(p) {
+    tap(p, touch) {
+        const dot = this.floor && nearest(shownDots(this.view, this.floor, this.chosen), p, touch ? 22 : 14);
+        if (dot) {
+            this.dotnet.invokeMethodAsync('BoulderTapped', dot.id);
+            return;
+        }
         const hit = this.floor?.sections.findLast(s => inside(s.points, this.view.toW(p)));
         if (hit || this.chosen) {
             this.dotnet.invokeMethodAsync('SectionTapped', hit?.id ?? null);
@@ -75,10 +81,10 @@ class GymMap {
 
     show(next, selected) {
         const moved = this.floor?.id !== next.id;
-        const changed = moved || selected !== this.chosen;
+        const changed = moved || selected !== this.chosen || next.filtering !== this.floor.filtering;
         Object.assign(this, { floor: next, chosen: selected });
         this.view.size = [next.width, next.height];
-        this.sheet.to(changed ? (selected ? 'half' : 'low') : this.sheet.at);
+        this.sheet.to(changed ? (selected || next.filtering ? 'half' : 'low') : this.sheet.at);
         this.view.resize();
         if (changed) {
             this.frame(!moved);
