@@ -15,7 +15,7 @@ public class EditorKeysTests
     [Fact]
     public async Task EveryKeyAToolNames_IsClaimed()
     {
-        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: true, admin: true);
+        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: true, admin: true, more: OldFace.SwitchOn);
         var named = copy.Page.Elements
             .Where(e => e.Tag == "button")
             .Select(e => Regex.Match(e["title"], @"\(([A-Z])\)$"))
@@ -31,7 +31,7 @@ public class EditorKeysTests
     [Fact]
     public async Task TheBordersKey_PicksItsTool()
     {
-        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: true, admin: true);
+        await using var copy = await EditorPlaces.SinglePhotoAsync(editing: true, admin: true, more: OldFace.SwitchOn);
         await copy.KeyAsync("b");
         Assert.Contains("is-active", copy.Page.Button("Edit wall border")!["class"]);
     }

@@ -4,25 +4,18 @@
 // (Chromium's protocol) drags, taps right after and pinches; a short finger drag is not also a tap, and a swipe off
 // the dots still scrolls the page. BW_SHOT_DIR=<dir> also writes the screenshots of the wall
 // (the default view, the Pull tool, the missing-information overlay) for a before/after comparison.
-import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+import { pickTool, discardChanges, startEditing } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
 const openEditor = async (page, world) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page, world.users.pam, `/walls/${world.walls.busy.id}`);
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
-    const consent = page.locator('.bw-consent button');
-    if (await consent.isVisible()) {
-        await consent.click();
-    }
+    await startEditing(page, '[data-hold]');
 };
 
-const pickPull = async (page) => {
-    const pull = page.getByTitle('Pull direction (W)');
-    await pull.click();
-    await expect(pull).toHaveClass(/is-active/);
-};
+const pickPull = page => pickTool(page, 'Pull direction');
 
 /** The centre of a hold's dot (or of any element) in page pixels. */
 const centre = locator => locator.evaluate(el => {
@@ -91,7 +84,7 @@ test('screenshots of the busy wall', async ({ page, world }, info) => {
     await page.waitForTimeout(300);
     await photo.screenshot({ path: `${dir}/${tag}-3-pull-chosen.png` });
     await page.keyboard.press('Escape');
-    await page.getByTitle('Pull direction (W)').click();
+    await pickTool(page, 'Select / Move');
     await page.keyboard.press('i');
     await page.waitForTimeout(300);
     await photo.screenshot({ path: `${dir}/${tag}-4-missing-info.png` });
@@ -123,7 +116,7 @@ test('a drag from a hold\'s dot sets its direction, with an arrow that follows',
     await expect(chosenDot(page, 12)).toHaveCount(1);
     await expect(page.locator('.batch-save')).toContainText('(1)');
     expect(await holdArrow(page, 1)).toEqual(arrow);
-    await page.locator('.batch-discard').click();
+    await discardChanges(page);
 });
 
 test('a pen or a finger drag sets the direction too', async ({ page, world }) => {
@@ -145,7 +138,7 @@ test('a pen or a finger drag sets the direction too', async ({ page, world }) =>
         expect(arrow.dy).toBeLessThan(0);
         expect(Math.abs(arrow.dx)).toBeLessThan(-arrow.dy / 3);
     }
-    await page.locator('.batch-discard').click();
+    await discardChanges(page);
 });
 
 test('while a hold is chosen, a tap on another hold aims it and Escape lets go', async ({ page, world }) => {
@@ -185,7 +178,7 @@ test('while a hold is chosen, a tap on another hold aims it and Escape lets go',
     await expect(chosenDot(page, 12)).toHaveCount(1);
     const twelve = await dot(page, 12).getAttribute('data-pull-dot');
     await expect(page.locator(`.editing [data-pull-chosen]:not([data-pull-chosen="${twelve}"])`)).toHaveCount(0);
-    await page.locator('.batch-discard').click();
+    await discardChanges(page);
 });
 
 test('a real finger drags a direction, a quick tap after it lands, and a second finger cancels', async ({ page, world, browserName }) => {
@@ -229,7 +222,7 @@ test('a real finger drags a direction, a quick tap after it lands, and a second 
     expect((await viewportState(page)).zoom).toBeGreaterThan(before.zoom);
     await page.waitForTimeout(300);
     await expect(page.locator('.batch-save')).toContainText('(1)');
-    await page.locator('.batch-discard').click();
+    await discardChanges(page);
 });
 
 test('a short finger drag is not also a tap on the dragged hold', async ({ page, world, browserName }) => {
@@ -248,7 +241,7 @@ test('a short finger drag is not also a tap on the dragged hold', async ({ page,
     await page.waitForTimeout(600);
     await expect(page.locator('.batch-save')).toContainText('(1)');
     await expect(chosenDot(page, 3)).toHaveCount(1);
-    await page.locator('.batch-discard').click();
+    await discardChanges(page);
 });
 
 test('a quick tap right after a long finger drag still chooses the tapped hold', async ({ page, world, browserName }) => {
@@ -264,10 +257,12 @@ test('a quick tap right after a long finger drag still chooses the tapped hold',
     await touch.detach();
     await expect(chosenDot(page, 9)).toHaveCount(1);
     await expect(page.locator('.batch-save')).toContainText('(1)');
-    await page.locator('.batch-discard').click();
+    await discardChanges(page);
 });
 
 test('a finger swipe that starts off the dots scrolls the page', async ({ page, world, browserName }) => {
+    // The new editor fills the window: there is no page to scroll.
+    test.skip(!process.env.BW_OLD_EDITOR, 'only the old editor, BW_OLD_EDITOR=true');
     test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
     await openEditor(page, world);
     await pickPull(page);

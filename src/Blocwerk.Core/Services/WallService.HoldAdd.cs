@@ -131,7 +131,7 @@ public partial class WallService
         // would be invisible from the start.
         if (!(await LiveWallHolds.LoadPanelIdsAsync(db, wall.Id)).Contains(panel.Id))
         {
-            throw new UserFacingException("This panel photo has been replaced by a newer one. Reload the wall and add the hold there.");
+            throw new UserFacingException(LiveWallHolds.PanelReplaced);
         }
 
         return (panel.Id, panel.Generation);
@@ -147,9 +147,7 @@ public partial class WallService
     /// Same staging rule as <see cref="ResolvePanelStampAsync"/>: while <c>wall.StagedAt</c> is set the
     /// hold belongs to the staged set at <c>CurrentGeneration + 1</c>, and pinning it to a live panel
     /// would make it vanish at promotion — so no stamp is taken and the null-panel center fallback
-    /// keeps rendering it. <c>Hold.Generation</c> is deliberately NOT touched by this stamp: it keys
-    /// cross-generation lineage (<see cref="HoldGenerationLink"/>), the outdated-panel flag and the
-    /// change journal, while every read that shows such a hold today resolves it by panel id alone.
+    /// keeps rendering it.
     /// </remarks>
     private static async Task<Guid?> ResolveCenterPanelStampAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
@@ -172,9 +170,27 @@ public partial class WallService
     }
 
     /// <summary>
+    /// Gives a hold that becomes a real one the live center panel if it has none, and its panel's generation if its own
+    /// is newer: the panel's lists and the merge tool read by the panel's generation, so they would leave it out. That
+    /// happens on a panel the last wall update did not re-shoot. Nothing changes without a panel that has a photo.
+    /// </summary>
+    private static async Task StampPanelAsync(BlocwerkDbContext db, Hold hold, CancellationToken ct)
+    {
+        hold.WallPanelId ??= await ResolveCenterPanelStampAsync(db, hold.WallId, ct);
+        var generation = await db.WallPanels
+            .Where(p => p.Id == hold.WallPanelId && p.Photo != null)
+            .Select(p => (int?)p.Generation)
+            .FirstOrDefaultAsync(ct);
+        if (generation < hold.Generation)
+        {
+            hold.Generation = generation.Value;
+        }
+    }
+
+    /// <summary>
     /// Moves the merge survivor onto the panel its new geometry belongs to. The survivor has just
     /// adopted the detected hold's coordinates, and those are panel-LOCAL — kept on another panel they
-    /// would be drawn against the wrong image — so it takes the target's panel AND that target's
+    /// would be drawn against the wrong image — so it takes the target's panel AND that panel's
     /// generation, the pair the panel overlay reads key on together. Only a LIVE target panel is
     /// adopted: inheriting a superseded panel row would drop the survivor out of the live-panel window.
     /// A target with no panel (legacy single-image row) leaves the survivor's own stamp alone, and a
@@ -191,12 +207,8 @@ public partial class WallService
         {
             survivor.WallPanelId = targetPanelId;
             survivor.Generation = target.Generation;
-            return;
         }
 
-        if (survivor.WallPanelId is null)
-        {
-            survivor.WallPanelId = await ResolveCenterPanelStampAsync(db, survivor.WallId, ct);
-        }
+        await StampPanelAsync(db, survivor, ct);
     }
 }

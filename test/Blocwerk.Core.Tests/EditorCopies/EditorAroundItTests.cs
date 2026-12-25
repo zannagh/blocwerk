@@ -18,7 +18,7 @@ public sealed class EditorAroundItTests : EditorCopyTests
     [Fact]
     public async Task HoldsAreMergedAndSplit_AndBothUndone()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync(Merge);
         await copy.TapAsync(EditorWall.Outline);
         await copy.TapAsync(EditorWall.Circle);
@@ -37,7 +37,7 @@ public sealed class EditorAroundItTests : EditorCopyTests
     [Fact]
     public async Task TheHostGivesNewHolds_AndAnotherPanel()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await copy.PressAsync(Move);
         await copy.TapAsync(EditorWall.Circle);
         await MoveAsync(copy, EditorWall.Circle);
@@ -60,7 +60,7 @@ public sealed class EditorAroundItTests : EditorCopyTests
     [Fact]
     public async Task KeysArePressed_AndThePageIsLeft()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         foreach (var key in new[] { "p", "3", "]", "[" })
         {
             await copy.KeyAsync(key);
@@ -84,7 +84,7 @@ public sealed class EditorAroundItTests : EditorCopyTests
     [Fact]
     public async Task ThePhotoIsZoomed()
     {
-        await using var copy = await EditorPlaces.PanelAsync();
+        await using var copy = await EditorPlaces.PanelAsync(OldFace.SwitchOn);
         await ZoomAsync(copy, 4);
         await copy.PressAsync("Edit hold shape");
         await copy.TapAsync(EditorWall.Outline);
@@ -98,7 +98,7 @@ public sealed class EditorAroundItTests : EditorCopyTests
     [Fact]
     public async Task TrainingLabelsAreSaved()
     {
-        await using var copy = await EditorPlaces.TrainingAsync();
+        await using var copy = await EditorPlaces.TrainingAsync(OldFace.SwitchOn);
         await copy.PressAsync("Paint colour");
         await copy.PressAsync("Red");
         await copy.TapAsync(EditorWall.Outline);

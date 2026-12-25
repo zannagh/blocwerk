@@ -227,14 +227,15 @@ public partial class WallBigUpdateService
 
     /// <summary>
     /// The carried links are all in place and the new generation is current: apply rule 2 to them (defaults fill from the
-    /// twin, explicit disagreements go to the wall's winner panel). Runs inside the still-open wall-update batch. The
-    /// promote is already committed, so a failure here only logs.
+    /// twin, explicit disagreements go to the wall's winner panel). A panel the update left out is only read, as the undo
+    /// would not restore it. Runs inside the still-open wall-update batch. The promote is already committed, so a failure
+    /// here only logs.
     /// </summary>
     private async Task SyncLinkedHoldsAfterPromoteAsync(BlocwerkDbContext db, Guid wallId)
     {
         try
         {
-            var sync = await LinkedHoldSync.ReconcileAsync(db, wallId);
+            var sync = await LinkedHoldSync.ReconcileAsync(db, wallId, keepLeftOut: true);
             if (sync.Any)
             {
                 await db.SaveChangesAsync();

@@ -1,8 +1,8 @@
 // Two editors are open on one wall. In one, holds are deleted that the other has changed and deleted: the other's Save says
-// so, saves everything else and leaves the editor open. In today's editor (Pam's Busy wall) and in the new one (Wes's Large
-// wall). The marks, which a panel's editor does not save this way, are in HoldBatchSaverTests.cs.
-import { test, expect, signIn, clickUntil, leaveEditors, leaveCircuit } from '../harness/fixtures.mjs';
-import { pickTool, saveChanges } from '../harness/wall-wide.mjs';
+// so, saves everything else and leaves the editor open. On Pam's Busy wall and on Wes's Large
+// wall. The marks, which a panel's editor does not save this way, are in HoldBatchSaverTests.cs.
+import { test, expect, signIn, leaveEditors, leaveCircuit } from '../harness/fixtures.mjs';
+import { pickTool, saveChanges, startEditing } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -13,15 +13,7 @@ const unsaved = page => page.locator('.batch-save');
 const openEditor = async (page, wall) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/walls/${wall.id}`);
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
-    await expect(page.locator(HOLDS).first()).toBeAttached();
-    if (await page.locator('.wall-phone').count() > 0) {
-        // The new one picks Select itself when it has opened (startEditing in harness/wall-wide.mjs): a tool picked before that is lost.
-        await expect(page.locator('.wall-tool[data-group="Select"]')).toHaveAttribute('aria-pressed', 'true');
-    }
-
-    // The editor opens with a tool until the browser has said which one is stored; a click before that puts it away.
-    await expect(page.locator('.bw-toolbar button[title="Add hold (A)"]')).not.toHaveClass(/is-active/);
+    await startEditing(page, '[data-hold]');
 };
 
 const tap = (page, id) => page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]:not([pointer-events="none"])`).first().dispatchEvent('click');
@@ -55,8 +47,8 @@ const remove = async (page, holds) => {
 
 const kind = (page, name) => page.locator('.bw-toolbar-row .opt-btn').filter({ hasText: new RegExp(`^${name}$`) });
 
-for (const [face, user, wall] of [["today's editor", 'pam', 'busy'], ['the new editor', 'wes', 'large']]) {
-    test(`${face}: holds somebody else removed do not keep the rest from being saved`, async ({ page, world }) => {
+for (const [where, user, wall] of [["on Pam's Busy wall", 'pam', 'busy'], ['on the Large wall', 'wes', 'large']]) {
+    test(`${where}: holds somebody else removed do not keep the rest from being saved`, async ({ page, world }) => {
         test.slow();
         const place = world.walls[wall];
         await signIn(page, world.users[user], '/walls');

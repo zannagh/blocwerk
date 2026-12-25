@@ -10,7 +10,7 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// <summary>Saves what the editor of this wall hands over: of the wall's one photo, or of the panel that is edited.</summary>
 public partial class WallDetail
 {
-    // Long enough to read which holds are gone. Not awaited: the save is over, and the editor may save again.
+    // Long enough to read which holds are gone.
     private const int LongToast = 9000;
 
     private async Task OnBatchSave(WallPhotoEditor.BatchChanges changes)
@@ -42,7 +42,7 @@ public partial class WallDetail
             });
         }
 
-        await TellAsync(outcome, changes);
+        Tell(outcome, changes);
     }
 
     /// <summary>Like <see cref="OnBatchSave"/>, but new holds go to the edited panel, and its holds are read again.</summary>
@@ -70,16 +70,23 @@ public partial class WallDetail
             shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
             name: hold.Name,
             isOnKickboard: hold.IsOnKickboard));
+        if (_editingPanel?.Id != panel.Id)
+        {
+            // Another panel is edited by now: its holds stay as they are.
+            Tell(outcome, changes);
+            return;
+        }
+
         await ReadAgainAsync(async () =>
         {
             var edited = _editingPanelHolds;
             await LoadEditingPanelHolds();
-            if (outcome.Left > 0)
+            if (outcome.Left > 0 && _editingPanel?.Id == panel.Id)
             {
                 _editingPanelHolds = outcome.Merge(edited, _editingPanelHolds);
             }
         });
-        await TellAsync(outcome, changes);
+        Tell(outcome, changes);
     }
 
     private async Task<HoldBatchOutcome> SaveBatchAsync(WallPhotoEditor.BatchChanges changes, Func<Hold, Task<Guid>> add)
@@ -102,15 +109,10 @@ public partial class WallDetail
         }
     }
 
-    private Task TellAsync(HoldBatchOutcome outcome, WallPhotoEditor.BatchChanges changes)
+    // The toast is not awaited: the save is over, and the editor may save again.
+    private void Tell(HoldBatchOutcome outcome, WallPhotoEditor.BatchChanges changes)
     {
         var text = HoldBatchNotice.Text(outcome, changes.Names);
-        if (outcome.Complete)
-        {
-            return ShowToast(text);
-        }
-
-        _ = ShowToast(text, LongToast);
-        return Task.CompletedTask;
+        _ = outcome.Complete ? ShowToast(text) : ShowToast(text, LongToast);
     }
 }

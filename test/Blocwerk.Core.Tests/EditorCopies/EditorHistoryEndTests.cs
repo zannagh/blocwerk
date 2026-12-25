@@ -69,7 +69,7 @@ public sealed class EditorHistoryEndTests : EditorCopyTests
                 batch.Outcome.NotUpdated.Add(EditorWall.Foot);
             });
             return parameters;
-        }, HistoryEditor.WithNewFace);
+        });
         await copy.PressAsync("Select / Move");
         await copy.CallAsync<WallPhotoEditor>("drag two", e => Task.FromResult(
             $"{e.CommitHoldMove(EditorWall.Foot.ToString(), 0.02, 0)} {e.CommitHoldMove(EditorWall.Circle.ToString(), 0.02, 0)}"));
@@ -119,7 +119,7 @@ public sealed class EditorHistoryEndTests : EditorCopyTests
                 batch.Rejected = true;
             });
             return parameters;
-        }, HistoryEditor.WithNewFace);
+        });
         saving = (WallPhotoEditor)copy.Component;
         await copy.PressAsync("Select / Move");
         await copy.CallAsync<WallPhotoEditor>("drag", e => Task.FromResult($"{e.CommitHoldMove(EditorWall.Foot.ToString(), 0.02, 0)}"));

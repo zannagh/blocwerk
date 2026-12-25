@@ -1,12 +1,9 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Configuration;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
@@ -122,13 +119,5 @@ public sealed class NewHoldDeletedTests : EditorCopyTests
                 c, batch => sent.Add((batch.Added.Count, batch.Updated.Count, batch.Deleted.Count, batch.MarkedChanged.Count)));
             return given;
         },
-        services =>
-        {
-            if (newFace)
-            {
-                services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-                    .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
-                    .Build()));
-            }
-        });
+        newFace ? null : OldFace.SwitchOn);
 }

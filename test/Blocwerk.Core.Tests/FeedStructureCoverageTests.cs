@@ -4,18 +4,18 @@
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Logging.Abstractions;
 using static Blocwerk.Core.Tests.StructureFeedKit;
 
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// PR 1.2b's part of the coverage guard (every wall-structure entity is mapped, none is still pending), and a bulk call
-/// site that now opens a <see cref="FeedScope"/>: its save writes one resync instead of a row per hold.
+/// PR 1.2b's part of the coverage guard (every wall-structure entity is mapped, none is still pending), and a bulk
+/// delete inside a <see cref="FeedScope"/>: its save writes one resync instead of a row per hold.
 /// </summary>
 public sealed class FeedStructureCoverageTests
 {
@@ -39,26 +39,23 @@ public sealed class FeedStructureCoverageTests
     }
 
     [Fact]
-    public async Task ClearingAutoDetectedHolds_WritesOneResync_NotARowPerHold()
+    public async Task ABulkDeleteInAScope_WritesOneResync_NotARowPerHold()
     {
         using var harness = new WallTestHarness();
         await harness.SeedWallAsync(holdCount: 5);
-        await using (var seed = harness.CreateContext())
-        {
-            await seed.Holds.ExecuteUpdateAsync(s => s.SetProperty(h => h.IsAutoDetected, true));
-        }
-
         var cs = harness.DbContextFactory.ConnectionString;
         var journal = new ChangeJournal(() => TestDb.Create(cs));
         IInterceptor[] interceptors = [new ChangeJournalInterceptor(journal), Interceptor()];
-        var service = new WallService(
-            new InterceptedDbContextFactory(cs, interceptors), harness.CurrentUser, harness.HoldDetection, harness.ActivityLog,
-            NullLogger<WallService>.Instance, changeJournal: journal);
-
-        await service.ClearAutoDetectedHoldsAsync(harness.WallId);
+        await using (var db = new InterceptedDbContextFactory(cs, interceptors).CreateDbContext())
+        using (FeedScope.Begin(harness.WallId, "bulk-delete"))
+        using (journal.BeginBatch("bulk-delete", ChangeJournalScopeKind.Wall, harness.WallId))
+        {
+            db.Holds.RemoveRange(await db.Holds.Where(h => h.WallId == harness.WallId).ToListAsync());
+            await db.SaveChangesAsync();
+        }
 
         var row = Assert.Single(await RowsAsync(harness));
         Assert.Equal((FeedKinds.WallResync, harness.WallId), (row.Kind, row.WallId!.Value));
-        Assert.Contains("hold-clear-autodetected", row.DataJson);
+        Assert.Contains("bulk-delete", row.DataJson);
     }
 }

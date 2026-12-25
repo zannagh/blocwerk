@@ -135,6 +135,6 @@ public sealed class NewFaceWindowTests
             [nameof(ShapeAdjustOverlay.OnSave)] = EventCallback.Factory.Create<List<ShapePoint>>(this, points => saved.Add(points)),
             [nameof(ShapeAdjustOverlay.OnCancel)] = EventCallback.Factory.Create(this, () => cancelled++),
         },
-        NewFaceWindow.SwitchOn,
+        null,
         phone);
 }

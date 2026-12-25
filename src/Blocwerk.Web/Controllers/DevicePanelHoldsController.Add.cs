@@ -10,8 +10,9 @@ namespace Blocwerk.Web.Controllers;
 public sealed partial class DevicePanelHoldsController
 {
     /// <summary>
-    /// Adds the new holds, each after the one it sits on. One with too long a name is recorded as refused, and so is what
-    /// was to sit on it: without its base it would be saved as something else than was sent.
+    /// Adds the new holds, each after the one it sits on. One with too long a name, or a pull or squeeze without a
+    /// direction, is recorded as refused, and so is what was to sit on it: without its base it would be saved as something
+    /// else than was sent.
     /// </summary>
     /// <param name="wallId">The wall.</param>
     /// <param name="panelId">The panel.</param>
@@ -28,6 +29,13 @@ public sealed partial class DevicePanelHoldsController
             if (hold.ChosenBase is { } on && done.Refused.ContainsKey(on))
             {
                 done.Refused[hold.ClientId] = BaseRefused;
+                continue;
+            }
+
+            // The service throws an ArgumentException for these, which would answer 500.
+            if (hold.DirectionProblem() is { } direction)
+            {
+                done.Refused[hold.ClientId] = direction;
                 continue;
             }
 
@@ -98,6 +106,9 @@ public sealed partial class DevicePanelHoldsController
         {
             saved = await panels.AddPanelHoldAsync(
                 wallId, panelId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType,
+                pull: hold.Pull,
+                productId: hold.ProductId,
+                squeeze: hold.Squeeze,
                 shapeControlPoints: hold.ShapeControlPoints,
                 name: hold.Name,
                 isOnKickboard: hold.IsOnKickboard ?? false,

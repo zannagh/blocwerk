@@ -108,10 +108,10 @@ public class BlocwerkSettings
     public PublicWallsSettings PublicWalls { get; private set; } = PublicWallsSettings.Off;
 
     /// <summary>
-    /// The walls whose editor has the new face (<c>Blocwerk:NewEditorWalls</c>, env <c>BLOCWERK__NEWEDITORWALLS</c>);
-    /// none by default. See <see cref="NewWallEditorWalls"/>.
+    /// Brings the old wall editor back on all walls, without a release, until its code is removed
+    /// (<c>Blocwerk:OldWallEditor</c>). Off by default.
     /// </summary>
-    public NewWallEditorWalls NewEditorWalls { get; private set; } = NewWallEditorWalls.None;
+    public bool OldWallEditor { get; private set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BlocwerkSettings"/> class.
@@ -172,7 +172,9 @@ public class BlocwerkSettings
 
         PublicWalls = PublicWallsSettings.Read(section, Server.TrustedProxies);
 
-        NewEditorWalls = NewWallEditorWalls.Read(section);
+        OldWallEditor = bool.TryParse(
+            section["OldWallEditor"] ?? Environment.GetEnvironmentVariable("BLOCWERK__OLDWALLEDITOR"),
+            out var oldWallEditor) && oldWallEditor;
 
         Postgres = new PostgresSettings
         {

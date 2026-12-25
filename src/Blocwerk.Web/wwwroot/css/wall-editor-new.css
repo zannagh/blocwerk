@@ -1,5 +1,5 @@
-/* The new face of the wall editor, only where BLOCWERK__NEWEDITORWALLS names the wall. Nothing in here may match an
-   element of today's editor. */
+/* The new face of the wall editor. Nothing in here may match an element of the old editor, which
+   Blocwerk:OldWallEditor brings back. */
 
 /* The dark layer (WallDarkLayer.razor, wall-dark.js): above the photo, below .hold-overlay, which comes after it. The
    script sets size and place. */

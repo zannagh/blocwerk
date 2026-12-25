@@ -1,0 +1,41 @@
+@* The + of the Activity page, in the app's order: the session first, ending it last. A wall tablet logs nothing by grade. *@
+<div class="training-dropdown">
+    @if (HasSession)
+    {
+        <a href="/session" class="dropdown-item">Go to session</a>
+    }
+    else
+    {
+        <button class="dropdown-item" @onclick="OnStart">Start session</button>
+    }
+    @if (!IsKiosk)
+    {
+        <button class="dropdown-item" @onclick="OnLogByGrade">Log by grade</button>
+        <a href="/session/past" class="dropdown-item">Log a past session</a>
+    }
+    <div class="dropdown-line" role="separator"></div>
+    <a href="/training/hangboard" class="dropdown-item">Hangboard</a>
+    <a href="/training/pullups" class="dropdown-item">Pull-ups</a>
+    @if (HasSession)
+    {
+        <div class="dropdown-line" role="separator"></div>
+        <button class="dropdown-item danger" @onclick="OnEnd">End session</button>
+    }
+</div>
+
+@code {
+    /// <summary>Whether the reader has a session running.</summary>
+    [Parameter] public bool HasSession { get; set; }
+
+    /// <summary>Whether this is a wall tablet.</summary>
+    [Parameter] public bool IsKiosk { get; set; }
+
+    /// <summary>"Start session" was tapped.</summary>
+    [Parameter] public EventCallback OnStart { get; set; }
+
+    /// <summary>"Log by grade" was tapped.</summary>
+    [Parameter] public EventCallback OnLogByGrade { get; set; }
+
+    /// <summary>"End session" was tapped.</summary>
+    [Parameter] public EventCallback OnEnd { get; set; }
+}

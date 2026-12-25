@@ -2,13 +2,10 @@
 // See License in the project root for license information.
 
 using System.Text.Json;
-using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
@@ -207,8 +204,5 @@ public sealed class NewFaceUsageTests
     }
 
     private Task<PageCopy> OpenAsync(bool editing = true) => PageCopy.OpenAsync<WallPhotoEditor>(
-        copy => Given(copy, editing),
-        services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
-            .Build())));
+        copy => Given(copy, editing));
 }

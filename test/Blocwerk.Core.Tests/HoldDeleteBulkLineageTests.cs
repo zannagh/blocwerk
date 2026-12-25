@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -11,8 +12,8 @@ namespace Blocwerk.Core.Tests;
 /// Two things are pinned here. First, lineage: a set delete has to tombstone the dying ends of
 /// <see cref="HoldGenerationLink"/> the same way the single delete does, including the case where BOTH
 /// ends die in the SAME pass (the row is removed outright, a branch two sequential deletes never take).
-/// Second, and more important, boulder safety: the wall-wide clean-ups delete by a FILTER, not by a
-/// reviewed list, so they must keep failing loudly on the Restrict FK when a live boulder uses one of
+/// Second, and more important, boulder safety: a delete by a FILTER, not by a reviewed list,
+/// leaves boulders untouched, so it must keep failing loudly on the Restrict FK when a live boulder uses one of
 /// the matched holds — detaching there would silently retire real routes for a clean-up action.
 /// </summary>
 public class HoldDeleteBulkLineageTests
@@ -52,19 +53,18 @@ public class HoldDeleteBulkLineageTests
     }
 
     [Fact]
-    public async Task ClearAutoDetectedHolds_DeletingBOTHLineageEndsInOnePass_RemovesTheRow()
+    public async Task ASetDelete_WithBOTHLineageEnds_RemovesTheRow()
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0, generation: 0);
 
-        // Both ends are auto-detected at the current generation, so ONE call matches both and the row
-        // loses both ends in a single preparation — the two-nulls-then-Remove branch, which sequential
-        // deletes (Update, then Delete) never exercise.
+        // ONE call deletes both holds, so the row loses both ends in a single preparation — the
+        // two-nulls-then-Remove branch, which sequential deletes (Update, then Delete) never exercise.
         var oldId = await SeedWallHoldAsync(h, x: 0.2, generation: 0, isAutoDetected: true);
         var newId = await SeedWallHoldAsync(h, x: 0.3, generation: 0, isAutoDetected: true);
         await SeedGenerationLinkAsync(h, oldId, newId, fromGeneration: 0, toGeneration: 0);
 
-        await h.WallService.ClearAutoDetectedHoldsAsync(h.WallId);
+        await DeleteAsync(h, oldId, newId);
 
         await using var db = h.CreateContext();
         Assert.Empty(await db.Holds.AsNoTracking().Where(x => x.WallId == h.WallId).ToListAsync());
@@ -72,62 +72,38 @@ public class HoldDeleteBulkLineageTests
     }
 
     [Fact]
-    public async Task ClearAutoDetectedHolds_WithABoulderOnAMatchedHold_FailsLoudly_AndRetiresNothing()
+    public async Task ASetDelete_ThatLeavesBouldersUntouched_FailsLoudlyOnOne_AndRetiresNothing()
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0, generation: 0);
 
-        // Auto-detected holds are exactly what users build boulders from, and this clean-up matches
-        // every one of them with no boulder filter. Detaching here would retire live routes silently,
-        // so the Restrict FK must still stop the whole delete.
-        var holdId = await SeedWallHoldAsync(h, x: 0.2, generation: 0, isAutoDetected: true);
-        var boulderId = await AttachBoulderAsync(h, holdId);
-
-        await Assert.ThrowsAnyAsync<DbUpdateException>(
-            () => h.WallService.ClearAutoDetectedHoldsAsync(h.WallId));
-
-        await AssertNothingWasDestroyedAsync(h, holdId, boulderId);
-    }
-
-    [Fact]
-    public async Task CleanOutsideBorder_WithABoulderOnAnOutsideHold_FailsLoudly_AndRetiresNothing()
-    {
-        using var h = new WallTestHarness();
-        await h.SeedWallAsync(holdCount: 0, generation: 0);
-        await SetBorderAsync(h);
-
-        // Well outside the border below, and carrying a live boulder. The user must move the border or
-        // the hold; the clean-up may not decide on its own that the route is over.
+        // A delete by a filter may not decide on its own that a route is over: the Restrict FK stops the whole of it.
         var holdId = await SeedWallHoldAsync(h, x: 0.95, generation: 0);
         var boulderId = await AttachBoulderAsync(h, holdId);
 
-        await Assert.ThrowsAnyAsync<DbUpdateException>(
-            () => h.WallService.CleanOutsideBorderAsync(h.WallId));
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => DeleteAsync(h, holdId));
 
         await AssertNothingWasDestroyedAsync(h, holdId, boulderId);
     }
 
     [Fact]
-    public async Task CleanOutsideBorder_RemovesAnUnreferencedOutsideHold_AndTombstonesItsLineage()
+    public async Task ASetDelete_OfAnUnusedHold_TombstonesItsLineage()
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0, generation: 0);
-        await SetBorderAsync(h);
 
-        var insideId = await SeedWallHoldAsync(h, x: 0.5, generation: 0);
-        var outsideId = await SeedWallHoldAsync(h, x: 0.95, generation: 0);
-        await SeedGenerationLinkAsync(h, insideId, outsideId, fromGeneration: 0, toGeneration: 0);
+        var keptId = await SeedWallHoldAsync(h, x: 0.5, generation: 0);
+        var deletedId = await SeedWallHoldAsync(h, x: 0.95, generation: 0);
+        await SeedGenerationLinkAsync(h, keptId, deletedId, fromGeneration: 0, toGeneration: 0);
 
-        var removed = await h.WallService.CleanOutsideBorderAsync(h.WallId);
-
-        Assert.Equal(1, removed);
+        await DeleteAsync(h, deletedId);
 
         await using var db = h.CreateContext();
-        Assert.False(await db.Holds.AnyAsync(x => x.Id == outsideId));
-        Assert.True(await db.Holds.AnyAsync(x => x.Id == insideId));
+        Assert.False(await db.Holds.AnyAsync(x => x.Id == deletedId));
+        Assert.True(await db.Holds.AnyAsync(x => x.Id == keptId));
 
         var link = Assert.Single(await db.HoldGenerationLinks.AsNoTracking().ToListAsync());
-        Assert.Equal(insideId, link.OldHoldId);
+        Assert.Equal(keptId, link.OldHoldId);
         Assert.Null(link.NewHoldId);
     }
 
@@ -158,6 +134,15 @@ public class HoldDeleteBulkLineageTests
         Assert.Equal(2, links.Count);
         Assert.All(links, l => Assert.Null(l.OldHoldId));
         Assert.All(links, l => Assert.Equal(survivorId, l.NewHoldId));
+    }
+
+    /// <summary>Deletes the holds as one set, as the deletes by a filter do.</summary>
+    private static async Task DeleteAsync(WallTestHarness h, params Guid[] ids)
+    {
+        await using var db = h.CreateContext();
+        await HoldDeletion.PrepareHoldsForDeleteAsync(db, ids, HoldDeleteBoulderPolicy.LeaveUntouched);
+        db.Holds.RemoveRange(await db.Holds.Where(x => ids.Contains(x.Id)).ToListAsync());
+        await db.SaveChangesAsync();
     }
 
     private static async Task AssertNothingWasDestroyedAsync(WallTestHarness h, Guid holdId, Guid boulderId)
@@ -236,22 +221,6 @@ public class HoldDeleteBulkLineageTests
         db.Holds.Add(hold);
         await db.SaveChangesAsync();
         return (panel.Id, hold.Id);
-    }
-
-    /// <summary>A square border around the centre of the wall; a hold at 0.95 sits well outside it.</summary>
-    private static async Task SetBorderAsync(WallTestHarness h)
-    {
-        await using var db = h.CreateContext();
-
-        var wall = await db.Walls.SingleAsync(w => w.Id == h.WallId);
-        wall.BorderPoints =
-        [
-            new ShapePoint { Dx = 0.1, Dy = 0.1 },
-            new ShapePoint { Dx = 0.8, Dy = 0.1 },
-            new ShapePoint { Dx = 0.8, Dy = 0.8 },
-            new ShapePoint { Dx = 0.1, Dy = 0.8 },
-        ];
-        await db.SaveChangesAsync();
     }
 
     private static async Task SeedGenerationLinkAsync(

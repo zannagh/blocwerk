@@ -1,7 +1,7 @@
-// Two holds overlap, the small one saved first and the large one last: the small one lies on top, so a tap picks it. In
-// today's editor (Pam's Busy wall) and in the new one (Wes's Large wall). The order itself is in HoldStackOrderTests.cs.
-import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { pickTool, saveChanges } from '../harness/wall-wide.mjs';
+// Two holds overlap, the small one saved first and the large one last: the small one lies on top, so a tap picks it. On
+// Pam's Busy wall and on Wes's Large wall. The order itself is in HoldStackOrderTests.cs.
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+import { pickTool, saveChanges, startEditing } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -13,11 +13,7 @@ const unsaved = page => page.locator('.batch-save');
 
 const openEditor = async (page, wall) => {
     await page.goto(`/walls/${wall.id}`);
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
-    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
-    await expect(page.locator(HOLDS).first()).toBeAttached();
-    // The editor opens with a tool until the browser has said which one is stored; a click before that puts it away.
-    await expect(page.locator('.bw-toolbar button[title="Add hold (A)"]')).not.toHaveClass(/is-active/);
+    await startEditing(page, '[data-hold]');
 };
 
 const save = async page => {
@@ -57,8 +53,8 @@ const met = (page, id) => shape(page, id).evaluate(e => {
     return document.elementFromPoint(r.x + (r.width / 2), r.y + (r.height / 2))?.dataset.hold;
 });
 
-for (const [face, user, wall] of [["today's editor", 'pam', 'busy'], ['the new editor', 'wes', 'large']]) {
-    test(`${face}: a small hold under a large one that was saved later is the one a tap picks`, async ({ page, world }) => {
+for (const [where, user, wall] of [["on Pam's Busy wall", 'pam', 'busy'], ['on the Large wall', 'wes', 'large']]) {
+    test(`${where}: a small hold under a large one that was saved later is the one a tap picks`, async ({ page, world }) => {
         test.slow();
         await page.setViewportSize({ width: 1280, height: 900 });
         await signIn(page, world.users[user], '/walls');

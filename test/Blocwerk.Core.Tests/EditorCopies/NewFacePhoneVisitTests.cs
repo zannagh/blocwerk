@@ -1,11 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Configuration;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
@@ -95,9 +92,7 @@ public sealed class NewFacePhoneVisitTests
 
     private static Task<PageCopy> OpenAsync(bool editing, bool phone = true) => PageCopy.OpenAsync<WallPhotoEditor>(
         c => Wall(c, editing),
-        services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
-            .Build())),
+        null,
         phone);
 
     private static Task TapAsync(PageCopy copy, string button) =>

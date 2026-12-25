@@ -69,7 +69,7 @@ public sealed class MeWallsController : ControllerBase
                 x.Wall.Id,
                 x.Wall.Name,
                 x.Wall.Members.Count,
-                x.Wall.PhotoContentType is not null,
+                x.Wall.PhotoContentType is not null || photos.ContainsKey(x.Wall.Id),
                 photos.GetValueOrDefault(x.Wall.Id),
                 x.Caller.RoleName,
                 x.Caller.IsOwner))
