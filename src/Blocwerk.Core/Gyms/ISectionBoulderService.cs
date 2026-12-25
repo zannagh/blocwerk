@@ -15,6 +15,12 @@ public interface ISectionBoulderService
     /// <returns>The sections, none when the reader may not read them, on a tablet, or when the gym has none.</returns>
     Task<IReadOnlyList<GymSectionCard>> SectionsAsync(Guid gymId, CancellationToken ct = default);
 
+    /// <summary>Every boulder that stands in the gym's open sections, for its map: the latest set first.</summary>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The boulders, none for the same readers as <see cref="SectionsAsync"/>.</returns>
+    Task<IReadOnlyList<GymMapBoulder>> OnMapAsync(Guid gymId, CancellationToken ct = default);
+
     /// <summary>A section and its boulders.</summary>
     /// <param name="sectionId">The section.</param>
     /// <param name="archived">The archived boulders instead of those that stand there now.</param>
