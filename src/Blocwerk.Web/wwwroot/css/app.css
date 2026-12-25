@@ -615,10 +615,10 @@ body.bw-tabbar-collapsed .tabbar-restore { display: flex; }
    the bar would have needed — same shape as the docked-editor rule below. */
 .app-shell:not(:has(.bw-tabbar)) .content { padding-bottom: 0; }
 
-/* A visitor's 3D view inside the app: the app has its own title and way back, and the page has no tab bar. The room of a
-   banner (the cookie note) stays, so it never covers the stage's buttons. */
+/* A visitor's 3D view inside the app: the app has its own title and way back, and the page has no tab bar. No cookie note
+   either: it only tells what the privacy page says. The room of another banner stays, so it never covers the stage's buttons. */
 .app-shell:has(.wall3d-in-app) { --topbar-h: 0px; --bottomnav-h: var(--bw-banner-h, 0px); }
-.app-shell:has(.wall3d-in-app) .bw-topbar { display: none; }
+.app-shell:has(.wall3d-in-app) :is(.bw-topbar, .bw-consent) { display: none; }
 
 /* When the wall is in edit mode, the docked editor toolbar replaces the bottom nav. */
 .app-shell:has(.bw-toolbar.docked-bottom) .bw-tabbar { display: none; }

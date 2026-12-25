@@ -28,7 +28,7 @@ public partial class WallPhotoEditor
     private bool HasPhoneFace => HasNewFace && Page is not null;
 
     private string ShellClass =>
-        HasPhoneFace ? "wall-phone" : placement == ToolbarPlacement.Sidebar ? "with-sidebar" : string.Empty;
+        HasPhoneFace ? IsForOneTask ? "wall-phone is-one-task" : "wall-phone" : placement == ToolbarPlacement.Sidebar ? "with-sidebar" : string.Empty;
 
     /// <summary>
     /// After the photo has its size: on a phone it fills the height. Each visit begins with Select and the first tool of each
@@ -44,7 +44,7 @@ public partial class WallPhotoEditor
             isOpen = true;      // not before: a call that fails is made again, and is the opening then
 
             // Whatever was touched while the browser answered stays: a menu that was opened, a tool that was picked.
-            var toSelect = (opened && _mode == held) || (filledScreen && _mode == HoldTouchupTool.None);
+            var toSelect = !IsForOneTask && ((opened && _mode == held) || (filledScreen && _mode == HoldTouchupTool.None));
             if (toSelect)
             {
                 tools.SetTool(HoldTouchupTool.Move);
@@ -71,6 +71,15 @@ public partial class WallPhotoEditor
         }
     }
 
+    /// <summary>Closes the menu that is open, for a host that has Escape itself.</summary>
+    /// <returns>Whether one was open.</returns>
+    public bool CloseMenu()
+    {
+        var wasOpen = phoneMenu is not null;
+        phoneMenu = null;
+        return wasOpen;
+    }
+
     private void PickOnPhone(HoldTouchupTool tool)
     {
         phoneMenu = null;
@@ -83,7 +92,7 @@ public partial class WallPhotoEditor
     /// </summary>
     private void PutToolAway()
     {
-        if (!filledScreen)
+        if (!filledScreen && !IsForOneTask)
         {
             PickOnPhone(HoldTouchupTool.None);
         }

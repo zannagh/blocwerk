@@ -101,10 +101,7 @@ public partial class WallPhotoEditor
                 _markChangedHoldId = _markChangedHoldId == hold.Id ? null : hold.Id;
                 return;
             case HoldTouchupTool.ShapeTilt:
-                _shapeTiltHoldId = hold.Id;
-                CaptureShapeTiltSnapshot(hold);
-                _shapeTiltAngleX = 0;
-                _shapeTiltAngleY = 0;
+                BeginShapeTilt(hold);
                 return;
             case HoldTouchupTool.MergeHolds or HoldTouchupTool.SplitHold:
                 await OnMergeSplitHoldClickAsync(hold);
