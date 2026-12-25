@@ -5,6 +5,10 @@
 @using Blocwerk.Core.Geometry.View3D
 @implements IDisposable
 
+@if (InApp)
+{
+    <span class="wall3d-in-app" hidden></span>
+}
 @if (PublicAccessLost)
 {
     <p role="status">@PublicEndText</p>
@@ -12,11 +16,7 @@
 }
 @if (IsPublicGuest)
 {
-    <PublicGuestWatch @key="WallId" WallId="WallId" Revoked="EndPublicView" />
-    @if (InApp)
-    {
-        <span class="wall3d-in-app" hidden></span>
-    }
+    <PublicGuestWatch @key="WallId" WallId="WallId" Revoked="EndPublicView" OffersSimplePage="@(!InApp)" />
 }
 
 <PageTitle>@(_result?.WallName ?? "Wall") in 3D - Blocwerk</PageTitle>
