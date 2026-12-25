@@ -13,7 +13,10 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Gyms.Map;
 
 /// <inheritdoc />
-/// <remarks>It leaves <c>GymPlans</c> and the gym's log alone and logs no account: nothing keeps who put a picture there.</remarks>
+/// <remarks>
+/// It leaves a gym's draft and its log alone and logs no account: nothing keeps who put a picture there. Only a gym nobody has
+/// drawn yet gets its first, empty draft here, without a person.
+/// </remarks>
 public sealed class GymPlanPictureService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
@@ -41,6 +44,13 @@ public sealed class GymPlanPictureService(
         var content = await GymPlanPictureImage.PrepareAsync(upload, converter, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await LockAsync(db, gymId, ct);
+        if (await GymMapReads.PlanAsync(db, gymId, ct) is null)
+        {
+            // Nobody has drawn yet: the empty map with this floor begins here. It names nobody, so it does not say who put the picture there.
+            db.GymPlans.Add(new GymPlan { GymId = gymId, Draft = GymMapJson.Write(GymMapService.Empty(floorId)), Revision = 1 });
+            await db.SaveChangesAsync(ct);
+        }
+
         var floors = await FloorsAsync(db, gymId, ct);
         if (!floors.Contains(floorId))
         {

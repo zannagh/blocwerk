@@ -35,19 +35,19 @@ export class Trace {
         return image ? { image, strength: strength / 100 } : null;
     }
 
-    /* The floor has to be stored before it can have a picture. */
+    /* What was drawn is stored first: the server knows the floor then. */
     async put(sheet, id, file) {
         const { ui } = this;
         Object.assign(sheet, { loading: true, refused: null });
         ui.render();
         try {
-            // A gym whose map was never stored has no floor on the server yet.
-            if (ui.saver.revision === 0) {
-                ui.saver.changed();
-            }
             sheet.refused = await ui.saver.flush()
                 ? await this.publishing.call('PutPicture', id, globalThis.DotNet.createJSStreamReference(file))
                 : 'The map is not saved yet. Try again.';
+            // A map nobody has drawn on began on the server with the picture, naming nobody: go on from that.
+            if (!sheet.refused && ui.saver.revision === 0) {
+                ui.saver.revision = (await this.publishing.call('Latest')).revision;
+            }
         } catch {
             sheet.refused = AWAY;
         }

@@ -81,5 +81,7 @@ public sealed partial class GymMapService
         return await write.StoreDraftAsync(GymMapJson.Write(sections.AsDraft(map)), ct);
     }
 
-    private static GymMapDocument Empty() => new([new GymMapFloor(Guid.NewGuid(), "Ground floor", 20, 20, null, [], [], [])]);
+    // What a gym without a map begins with.
+    internal static GymMapDocument Empty(Guid? floorId = null) =>
+        new([new GymMapFloor(floorId ?? Guid.NewGuid(), "Ground floor", 20, 20, null, [], [], [])]);
 }

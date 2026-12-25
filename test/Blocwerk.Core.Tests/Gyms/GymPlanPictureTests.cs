@@ -50,6 +50,22 @@ public sealed class GymPlanPictureTests
         Assert.DoesNotContain(log.Lines, e => e.Message.Contains(w.Moderator.Id.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public async Task OnAMapNobodyHasDrawn_AnEmptyDraftBegins_ThatNamesNobody()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var shown = (await GymMapKit.MapsAs(h, w.Owner).DraftAsync(w.GymId)).Document.Floors[0].Id;
+
+        await PicturesAs(h, w.Owner).PutAsync(w.GymId, shown, TestImages.Noise(30, 20));
+
+        Assert.NotNull(await PicturesAs(h, w.Moderator).GetAsync(w.GymId, shown));
+        var plan = await GymMapKit.PlanAsync(h, w.GymId);
+        Assert.Equal((1, null, null), (plan.Revision, plan.DraftById, plan.DraftAt));
+        var draft = await GymMapKit.MapsAs(h, w.Moderator).DraftAsync(w.GymId);
+        Assert.Equal((shown, null), (Assert.Single(draft.Document.Floors).Id, draft.ChangedBy));
+    }
+
     [Theory]
     [InlineData("climber")]
     [InlineData("signed out")]

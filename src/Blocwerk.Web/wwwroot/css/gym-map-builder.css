@@ -53,7 +53,7 @@
 .gym-build .gb-name input:focus-visible { outline: none; }
 .gb-free { display: flex; flex-wrap: wrap; gap: 6px; }
 .gb-free .gb-b { max-width: 100%; overflow: hidden; }
-.gb-two { display: flex; justify-content: flex-end; gap: 8px; }
+.gb-two { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .gb-diff { display: grid; gap: 4px; padding: 0; list-style: none; }
 .gb-diff li { display: flex; align-items: center; gap: 11px; min-height: 42px; }
 .gb-diff i { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: var(--r-md); font-style: normal; font-weight: 700; background: var(--border-light); color: var(--text-heading); }
@@ -99,8 +99,13 @@ html:has(.gym-build), body:has(.gym-build) { height: var(--bw-app-h, 100dvh); ov
     .gym-build-rail svg { width: 20px; height: 20px; }
 }
 
-/* On a phone the tab bar goes, as under the wall editor's tools: more room, and nobody leaves by a slip. */
-@media not ((min-width: 900px) or ((orientation: landscape) and (min-width: 640px) and (max-height: 520px))) {
+/* Upright the bar has no room for "Saved" beside the floor's name and Publish: only what is not saved is written, all of it is spoken. */
+@media (max-width: 639.98px) {
+    .gym-build-state:not([data-state="retry"], [data-state="stale"], [data-state="refused"]) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* On a phone, upright or on its side, the tab bar goes, as under the wall editor's tools: more room, and nobody leaves by a slip. */
+@media (max-width: 899.98px) {
     .app-shell:has(.gym-build) :is(.bw-tabbar, .tabbar-restore) { display: none; }
     .app-shell:has(.gym-build) > .content { padding-bottom: calc(var(--bw-banner-h, 0px) + var(--bw-safe-bottom, 0px)); }
 }
