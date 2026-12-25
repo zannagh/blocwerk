@@ -43,16 +43,18 @@ jobs:
             {"project": "chromium", "shard": 1, "shards": 3},
             {"project": "chromium", "shard": 2, "shards": 3},
             {"project": "chromium", "shard": 3, "shards": 3},
-            {"project": "webkit", "shard": 1, "shards": 3, "listed": true},
-            {"project": "webkit", "shard": 2, "shards": 3, "listed": true},
-            {"project": "webkit", "shard": 3, "shards": 3, "listed": true}
+            {"project": "webkit", "shard": 1, "shards": 4, "listed": true},
+            {"project": "webkit", "shard": 2, "shards": 4, "listed": true},
+            {"project": "webkit", "shard": 3, "shards": 4, "listed": true},
+            {"project": "webkit", "shard": 4, "shards": 4, "listed": true}
           ]' || '[
             {"project": "chromium", "shard": 1, "shards": 3},
             {"project": "chromium", "shard": 2, "shards": 3},
             {"project": "chromium", "shard": 3, "shards": 3},
-            {"project": "webkit", "shard": 1, "shards": 3},
-            {"project": "webkit", "shard": 2, "shards": 3},
-            {"project": "webkit", "shard": 3, "shards": 3}
+            {"project": "webkit", "shard": 1, "shards": 4},
+            {"project": "webkit", "shard": 2, "shards": 4},
+            {"project": "webkit", "shard": 3, "shards": 4},
+            {"project": "webkit", "shard": 4, "shards": 4}
           ]') }}
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
     # On a PR it reports and never blocks. A nightly run that fails is red, or nobody would see it.
@@ -75,6 +77,7 @@ jobs:
         tests/boulder-page-goes-live
         tests/boulder-page-keeps-
         tests/cache-js-move
+        tests/carousel-stall
         tests/clear-site-data
         tests/clicks-after-
         tests/client-
@@ -183,7 +186,7 @@ jobs:
       # One engine's shard per job, plus CI's retries.
       - name: Browser tests
         working-directory: test/browser
-        timeout-minutes: 30
+        timeout-minutes: 40
         env:
           CI: "true"
           BW_BROWSER_PG: postgres://postgres:blocwerk@postgres:5432/bw_browser_ci

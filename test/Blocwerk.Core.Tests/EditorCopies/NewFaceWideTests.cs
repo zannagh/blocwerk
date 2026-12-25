@@ -48,6 +48,7 @@ public sealed class NewFaceWideTests
         Assert.Equal("true", Tool(copy, "Select")["aria-pressed"]);
         Assert.Equal("true", Tool(copy, "Shape")["aria-expanded"]);
         Assert.Single(copy.Page.Elements, e => e["class"] == "wall-sheet");
+        Assert.DoesNotContain("@on", copy.Page.Html, StringComparison.Ordinal);      // an event Blazor does not know is written out as text
     }
 
     [Theory]
@@ -66,6 +67,23 @@ public sealed class NewFaceWideTests
         Assert.Equal(pressed, Tool(copy, "Select")["aria-pressed"]);
     }
 
+    [Theory]
+    [InlineData("Select")]
+    [InlineData("Shape")]
+    [InlineData("border")]
+    public async Task ATool_PressedBySomebodyWhoSawItOff_StaysOn_ThoughItIsOnByNow(string tool)
+    {
+        await using var copy = await OpenAsync();
+        LiveElement Button() => tool == "border" ? Border(copy) : Tool(copy, tool);
+        await copy.FireAsync("pick it", "toolpress", _ => Button(), new ToolPressEventArgs());
+        Assert.Equal("true", Button()["aria-pressed"]);
+
+        await copy.FireAsync("press what was still off on the screen", "toolpress", _ => Button(), new ToolPressEventArgs());
+
+        Assert.Equal("true", Button()["aria-pressed"]);
+        Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == "wall-sheet");
+    }
+
     [Fact]
     public async Task TheBorder_IsAToolOfTheRail()
     {
@@ -74,6 +92,35 @@ public sealed class NewFaceWideTests
         Assert.Equal("true", Border(copy)["aria-pressed"]);
         await copy.FireAsync("put it away", "click", _ => Border(copy), new MouseEventArgs());
         Assert.Equal("false", Border(copy)["aria-pressed"]);
+    }
+
+    [Fact]
+    public async Task ThePanel_HasTheLayersAtAnyTime_AndAllFieldsOfAPickedHold()
+    {
+        await using var copy = await OpenAsync();
+        Assert.Contains(copy.Page.Elements, e => e["class"] == "wall-layers");
+        Assert.False(SaysWhereTheFieldsAre(copy));
+
+        await copy.TapAsync(EditorWall.Pocket);
+
+        var card = Assert.Single(copy.Page.Elements, e => e["class"].Contains("wall-hold-card", StringComparison.Ordinal));
+        Assert.All(["Name:", "Type:", "Kickboard:", "Material:", "Colour:", "Size:"], word => Assert.Contains(word, card.Text, StringComparison.Ordinal));
+        Assert.True(SaysWhereTheFieldsAre(copy));
+    }
+
+    [Fact]
+    public async Task ThePickedHold_HasALineOfItsOwn_AboveAllHolds_UntilItIsLetGo()
+    {
+        await using var copy = await OpenAsync();
+        Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == "wall-picked");
+
+        await copy.TapAsync(EditorWall.Pocket);
+        var line = Assert.Single(copy.Page.Elements, e => e["class"] == "wall-picked");
+        Assert.Equal(EditorWall.Pocket.ToString(), line["data-hold"]);
+        Assert.Same(line, copy.Page.Elements.Last(e => e["data-hold"].Length > 0));
+
+        await copy.FireAsync("let go", "click", p => p.Find("click", e => e["aria-label"] == "Let go of this hold"), new MouseEventArgs());
+        Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == "wall-picked");
     }
 
     [Fact]
@@ -97,7 +144,7 @@ public sealed class NewFaceWideTests
 
     [Theory]
     [InlineData("More", "wall-sheet")]
-    [InlineData("Layers and highlights", "wall-layers")]
+    [InlineData("Layers and highlights", "wall-layers is-open")]
     public async Task Escape_ClosesWhatIsOpen_BeforeItTakesBackAStep(string button, string menu)
     {
         await using var copy = await OpenAsync();
@@ -114,6 +161,8 @@ public sealed class NewFaceWideTests
     }
 
     private static LiveElement Tool(PageCopy copy, string group) => Assert.Single(copy.Page.Elements, e => e["data-group"] == group);
+
+    private static bool SaysWhereTheFieldsAre(PageCopy copy) => copy.Page.Elements.Any(e => e.Inner.Contains("wall-side-hint", StringComparison.Ordinal));
 
     private static LiveElement Border(PageCopy copy) =>
         Assert.Single(copy.Page.Elements, e => e["class"].StartsWith("wall-tool ", StringComparison.Ordinal) && e["title"].StartsWith("Edit wall border", StringComparison.Ordinal));

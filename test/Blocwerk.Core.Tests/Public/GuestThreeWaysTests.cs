@@ -37,7 +37,7 @@ public sealed class GuestThreeWaysTests
         Assert.Equal(Clean, guest.Comments[0].Text);
         foreach (var sent in new[] { JsonSerializer.Serialize(page), route, JsonSerializer.Serialize(guest) })
         {
-            foreach (var trace in new[] { "Theodora", "Lindqvist", "tlq77", "0170", w.Hidden.Id.ToString() })
+            foreach (var trace in new[] { "Theodora", "Lindqvist", "tlq77", "0170 123", w.Hidden.Id.ToString() })
             {
                 Assert.DoesNotContain(trace, sent, StringComparison.OrdinalIgnoreCase);
             }

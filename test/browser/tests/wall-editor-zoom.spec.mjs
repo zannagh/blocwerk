@@ -2,7 +2,7 @@
 // on screen and their place on the hold, because css sizes them once a zoom rests. A dragged hold takes its marks along the
 // whole way at any zoom.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { pickWide } from '../harness/wall-wide.mjs';
+import { pickWide, railTool } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -17,6 +17,8 @@ const openEditor = async (page, world) => {
     await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
     await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    // The editor picks it itself when it has opened; a press on it at the same moment would put it away.
+    await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
     return sent;
 };
 

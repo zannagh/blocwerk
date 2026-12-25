@@ -4,7 +4,7 @@
 import path from 'node:path';
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { openPhoneEditor, card, closeMenu, layersButton, tool, pickFrom, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
-import { openWideEditor, pickWide, layers as wideLayers, save as saveButton } from '../harness/wall-wide.mjs';
+import { openWideEditor, pickWide, showLayers, save as saveButton } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -156,8 +156,8 @@ for (const width of [390, 1280]) {
         const phone = width === 390;
         await openLarge(page, world, width);
         await page.addStyleTag({ content: '.wall-said > p { animation: none !important; }' });      // it stays, however slow the machine is
-        const layers = phone ? layersButton(page) : wideLayers(page);
-        const close = () => phone ? closeMenu(page) : layers.click();
+        const open = () => phone ? layersButton(page).click() : showLayers(page);
+        const close = () => phone ? closeMenu(page) : showLayers(page, false);
         const deleteAndUndo = async () => {
             await page.locator('.editing svg.hold-overlay > [data-hold]').nth(5).dispatchEvent('click');
             await page.getByRole('button', { name: 'Delete on save' }).click({ timeout: 2000 }).catch(() => {});    // asked where boulders use it
@@ -170,7 +170,7 @@ for (const width of [390, 1280]) {
         // By its button: the editor takes a key only a moment after it is drawn.
         await (phone ? pickFrom(page, 'Add', 'Delete hold') : pickWide(page, 'Delete hold'));
 
-        await layers.click();
+        await open();
         await page.getByRole('checkbox', { name: 'Heat map' }).check();
         await close();
         await expect(page.locator('.wall-heat-scale')).toContainText('Heavily used');
@@ -178,7 +178,7 @@ for (const width of [390, 1280]) {
         await lineIsFree(page, '.wall-heat-scale .heat-legend');
         await picture(page, `${phone ? 'phone-390' : 'wide'}-5-heat-map`);
 
-        await layers.click();
+        await open();
         await page.getByRole('radio', { name: 'Usage' }).check();
         await close();
         await expect(page.locator('.wall-walk')).toContainText('holds in use');

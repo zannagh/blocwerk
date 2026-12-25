@@ -2,7 +2,7 @@
 // page lists is pressed and does what it says there, and every key a tool's button names is on the help page. The keys are
 // read from that page, so a new row without a check here fails. The update wizard's keys, on the same page, are not its subject.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { layers } from '../harness/wall-wide.mjs';
+import { showLayers } from '../harness/wall-wide.mjs';
 
 const EDITORS = [
     // The border is edited on a wall without panels only: EditorKeysTests.cs presses its key. A panel has no border to show,
@@ -101,10 +101,9 @@ function checks(page, isNew) {
         }
 
         // The new editor has this switch in its layers.
-        const toggle = layers(page);
-        await toggle.click();
+        await showLayers(page);
         await changesASwitch(page, 'l', () => page.getByRole('checkbox', { name: 'Hold names' }).isChecked());
-        await toggle.click();
+        await showLayers(page, false);
     };
     all.o = () => changesASwitch(page, 'o', () => button(page, 'o').getAttribute('aria-pressed'));
     // In the new editor it is a highlight.

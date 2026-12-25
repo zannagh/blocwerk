@@ -40,7 +40,7 @@ public partial class WallPhotoEditor
         if (HasPhoneFace)
         {
             var (opened, held) = (!isOpen, _mode);
-            filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef);
+            filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef, WallFraming.TryComputeFrame(BorderPoints, Holds));
             isOpen = true;      // not before: a call that fails is made again, and is the opening then
 
             // Whatever was touched while the browser answered stays: a menu that was opened, a tool that was picked.
@@ -60,7 +60,7 @@ public partial class WallPhotoEditor
         }
         else if (isOpen || filledScreen || (!CanEdit && (phoneMenu is not null || layersOpen)))
         {
-            var zoomed = filledScreen;
+            var zoomed = isOpen || filledScreen;
             (isOpen, filledScreen, phoneMenu, layersOpen) = (false, false, null, false);        // nothing stays open for the next visit
             if (!zoomed)
             {
@@ -78,16 +78,12 @@ public partial class WallPhotoEditor
     }
 
     /// <summary>
-    /// A tool of the bar or the rail. On a wide screen one that is in use and has no relatives is put away by a second press: without
-    /// a tool a drag moves only the photo, never a hold.
+    /// A second press on a tool of the bar or the rail that has no relatives. On a wide screen it is put away: without a tool a
+    /// drag moves only the photo, never a hold.
     /// </summary>
-    private void PressTool(HoldTouchupTool tool)
+    private void PutToolAway()
     {
-        if (_mode != tool)
-        {
-            PickOnPhone(tool);
-        }
-        else if (!filledScreen)
+        if (!filledScreen)
         {
             PickOnPhone(HoldTouchupTool.None);
         }

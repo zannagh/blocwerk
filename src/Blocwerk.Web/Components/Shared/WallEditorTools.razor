@@ -16,12 +16,12 @@
         var shown = used ?? items[0];
         <button type="button" class="wall-tool" @key="name" data-group="@name" aria-pressed="@(active is null ? "false" : "true")"
                 aria-expanded="@(items.Count < 2 ? null : OpenGroup == name ? "true" : "false")" title="@Hint(shown, items.Count, active)"
-                @onclick="() => PressAsync(name, shown, items.Count, active is not null)">
+                @ontoolpress="press => PressAsync(name, shown, items.Count, active is not null && press.WasOn)">
             <span class="wall-tool-sign" aria-hidden="true">@shown.Icon</span>
             <span>@(used is null ? name : WallEditorGroups.ShortName(used))</span>
             @if (items.Count > 1)
             {
-                <i aria-hidden="true" @onclick="() => OnGroup.InvokeAsync(name)" @onclick:stopPropagation="true"></i>
+                <i aria-hidden="true" @onclick="() => OnGroup.InvokeAsync(name)" @onclick:stopPropagation="true" @ontoolpress:stopPropagation="true"></i>
             }
         </button>
     }
@@ -29,7 +29,7 @@
     {
         <span class="wall-tools-line wall-wide-only"></span>
         <button type="button" class="wall-tool wall-wide-only" aria-pressed="@(border.Tool == Tool ? "true" : "false")" title="@Hint(border, 1, null)"
-                @onclick="() => OnPick.InvokeAsync(border.Tool)">
+                @ontoolpress="press => PressAsync(null, border, 1, border.Tool == Tool && press.WasOn)">
             <span class="wall-tool-sign" aria-hidden="true">@border.Icon</span>
             <span>@WallEditorGroups.ShortName(border)</span>
         </button>
@@ -52,8 +52,11 @@
     /// <summary>Counts the openings of the editor: with a new one the groups forget what was used last. A new rail would lose a press that is under way.</summary>
     [Parameter] public int Visit { get; set; }
 
-    /// <summary>A tool was pressed. It is the one in use where it has no relatives to open.</summary>
+    /// <summary>A tool was pressed that was not shown as the one in use, though it may be by now: it is in use from now on.</summary>
     [Parameter] public EventCallback<HoldTouchupTool> OnPick { get; set; }
+
+    /// <summary>The tool in use was pressed again by somebody who saw it on. It has no relatives to open.</summary>
+    [Parameter] public EventCallback OnAgain { get; set; }
 
     /// <summary>The relatives of this group were asked for, or closed again.</summary>
     [Parameter] public EventCallback<string> OnGroup { get; set; }
@@ -83,6 +86,7 @@
 
     private ToolbarItem? Find(string id) => Spec.VisibleItems.FirstOrDefault(i => i.Id == id);
 
-    private Task PressAsync(string group, ToolbarItem item, int count, bool active) =>
-        active && count > 1 ? OnGroup.InvokeAsync(group) : OnPick.InvokeAsync(item.Tool);
+    // again: it is in use, and was shown so. Without the second a press that crosses the editor's own choice would undo that.
+    private Task PressAsync(string? group, ToolbarItem item, int count, bool again) =>
+        !again ? OnPick.InvokeAsync(item.Tool) : count > 1 ? OnGroup.InvokeAsync(group) : OnAgain.InvokeAsync();
 }

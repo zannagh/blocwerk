@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Collections.Concurrent;
+using Blocwerk.Core.Assets.Partition;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -14,12 +15,13 @@ namespace Blocwerk.Core.Tests.Public;
 internal sealed class GuestPageServices(IServiceProvider given) : IServiceProvider
 {
     private readonly ConcurrentDictionary<Type, object?> made = new();
+    private readonly FixedPartitionKey key = new(1);
 
     /// <summary>Gets the app services the page called that were not given, as "Service.Member".</summary>
     public IEnumerable<string> Called => made.Where(m => m.Key.IsInterface && m.Value is not null)
         .SelectMany(m => m.Value!.ReceivedCalls().Select(c => $"{m.Key.Name}.{c.GetMethodInfo().Name}")).Distinct().Order();
 
-    public object? GetService(Type type) => given.GetService(type) ?? made.GetOrAdd(type, Make);
+    public object? GetService(Type type) => given.GetService(type) ?? (type == typeof(ICachePartitionKey) ? key : made.GetOrAdd(type, Make));
 
     private object? Make(Type type)
     {

@@ -14,9 +14,9 @@ public sealed class NewFacePhoneVisitTests
 {
     [Theory]
     [InlineData("More", "wall-sheet", true)]
-    [InlineData("Layers and highlights", "wall-layers", true)]
+    [InlineData("Layers and highlights", "wall-layers is-open", true)]
     [InlineData("More", "wall-sheet", false)]
-    [InlineData("Layers and highlights", "wall-layers", false)]
+    [InlineData("Layers and highlights", "wall-layers is-open", false)]
     public async Task AMenuLeftOpen_IsClosedAtTheNextVisit(string button, string menu, bool phone)
     {
         await using var copy = await OpenAsync(editing: true, phone);
@@ -32,7 +32,7 @@ public sealed class NewFacePhoneVisitTests
 
     [Theory]
     [InlineData("More", "wall-sheet")]
-    [InlineData("Layers and highlights", "wall-layers")]
+    [InlineData("Layers and highlights", "wall-layers is-open")]
     public async Task AMenuOpenedRightAway_StaysOpen(string button, string menu)
     {
         await using var copy = await OpenAsync(editing: false);

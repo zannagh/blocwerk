@@ -64,3 +64,20 @@
 .heat-numbers { display: none; position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; }
 .panel-viewer.heat-counts .heat-numbers,
 .panel-viewer .photo-viewport[data-bw-zoomed="true"] .heat-numbers { display: block; }
+
+/* The colour on each hold (usage-colours.js), in place of the cloud; below the tapped hold's outline and label. */
+.usage-colours { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+/* "Show all holds" over it: outlines only, a hold's own paint would tint its step's colour. */
+.usage-colours ~ .hold-overlay :is(circle, rect, polygon, path) { fill: none; }
+
+/* Its legend: the five steps in one line. A step's colour comes from WallUsageHighlight.cs as --step. */
+/* The viewer reaches a little below the photo: higher than the cloud's scale, to stay on the photo. */
+.usage-steps { bottom: 16px; }
+.usage-steps-title { font-size: 0.65rem; }
+.usage-steps-line { display: flex; gap: 8px; white-space: nowrap; }
+.usage-step { display: inline-flex; align-items: center; gap: 3px; }
+/* The unused holds have no outline while they are too small for one: set by usage-colours.js. */
+.panel-viewer:not([data-unused-drawn]) .usage-step:has(> .never) { display: none; }
+.usage-patch { box-sizing: border-box; width: 10px; height: 10px; border: 1px solid var(--border); border-radius: 3px; background: var(--step); }
+/* Never used has no colour: a dashed line alone, in the words' colour, as its own would not show on a light legend. */
+.usage-patch.never { border: 1px dashed var(--text); background: none; }

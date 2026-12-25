@@ -22,6 +22,7 @@ namespace Blocwerk.Web.Controllers;
 /// True while the wall is in update mode and the caller is the admin who turned it on. The web shows the wall only to
 /// that admin; everyone else, other admins included, gets "This wall is currently being updated".
 /// </param>
+/// <param name="InBetweenGrades">True when the wall's boulders can have a grade between two neighbours, such as "6B+/6C".</param>
 public sealed record DeviceWallSettingsResponse(
     string Name,
     string? Description,
@@ -35,4 +36,5 @@ public sealed record DeviceWallSettingsResponse(
     bool AllowKioskKeyboardShortcuts,
     bool ShowScanViewOnKiosk,
     bool UnderMaintenanceByMe,
-    bool? DeploymentRunnerOptOut);
+    bool? DeploymentRunnerOptOut,
+    bool InBetweenGrades);

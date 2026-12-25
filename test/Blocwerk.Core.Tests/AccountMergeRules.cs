@@ -49,6 +49,8 @@ internal static class AccountMergeRules
         ["GymLogEntry.ActorId"] = Moved,
         ["GymLogEntry.SubjectUserId"] = Moved,
         ["GymMember.UserId"] = "moved, unless the target has the same: the higher role stays",
+        ["GymPlan.DraftById"] = Moved,
+        ["GymPlanVersion.PublishedById"] = Moved,
         ["GymRequest.DecidedByUserId"] = Moved,
         ["GymRequest.UserId"] = Moved,
         ["HangboardSession.UserId"] = Moved,

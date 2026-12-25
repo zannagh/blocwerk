@@ -547,6 +547,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("ParentBoulderId")
                         .HasColumnType("uuid");
 
+                    b.Property<double?>("PlanX")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("PlanY")
+                        .HasColumnType("double precision");
+
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2015,6 +2021,88 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("GymMembers");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymPlan", b =>
+                {
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Draft")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("DraftAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DraftById")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("PublishedNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.HasKey("GymId");
+
+                    b.HasIndex("DraftById");
+
+                    b.ToTable("GymPlans");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymPlanPicture", b =>
+                {
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FloorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("GymId", "FloorId");
+
+                    b.ToTable("GymPlanPictures");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymPlanVersion", b =>
+                {
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PublishedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("GymId", "Number");
+
+                    b.HasIndex("PublishedById");
+
+                    b.ToTable("GymPlanVersions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymRequest", b =>
@@ -6561,6 +6649,53 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Gym");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymPlan", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "DraftBy")
+                        .WithMany()
+                        .HasForeignKey("DraftById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DraftBy");
+
+                    b.Navigation("Gym");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymPlanPicture", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Gym");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymPlanVersion", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "PublishedBy")
+                        .WithMany()
+                        .HasForeignKey("PublishedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Gym");
+
+                    b.Navigation("PublishedBy");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymRequest", b =>

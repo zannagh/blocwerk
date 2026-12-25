@@ -3,6 +3,7 @@
 
 using System.Runtime.CompilerServices;
 using Blocwerk.Core.Tests.OverlaySnapshots;
+using Blocwerk.Web.Components.Shared.Toolbar;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -86,6 +87,12 @@ internal sealed class PageCopy : IAsyncDisposable
     public async Task FireAsync(string step, string name, Func<LivePage, LiveElement?> find, EventArgs args)
     {
         var element = find(Page) ?? throw new InvalidOperationException($"Nothing on the page to {step}.");
+        if (name == "click" && element.Events.ContainsKey("toolpress"))
+        {
+            // As wall-tool-press.js does: the click says what was shown.
+            (name, args) = ("toolpress", new ToolPressEventArgs { WasOn = element["aria-pressed"] == "true" });
+        }
+
         await renderer.FireAsync(element, name, args);
         await WriteAsync(step);
     }

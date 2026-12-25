@@ -18,7 +18,8 @@ namespace Blocwerk.Web.Controllers;
 /// The wall settings card and member roles for the companion app, through the wall service
 /// (<see cref="IWallService.UpdateSettingsAsync"/>: the card's fields in one save, with the same admin and kiosk guards
 /// as the card's own calls; <see cref="IWallService.SetMemberRoleAsync"/>), so the web's rules hold: members read the
-/// settings, admins (the owner included) change them and the roles, and nobody changes the owner's role.
+/// settings, admins (the owner included) change them and the roles, moderators too allow in-between grades, and nobody
+/// changes the owner's role.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of answers a bare 404; a member who is not
@@ -92,6 +93,38 @@ public sealed class DeviceWallSettingsController : ControllerBase
                     patch.AllowKioskKeyboardShortcuts,
                     patch.ShowScanViewOnKiosk,
                     patch.DeploymentRunnerOptOut));
+            return await reader.ReadAsync(wallId, caller!, ct) is { } settings ? Ok(settings) : NotFound();
+        });
+    }
+
+    /// <summary>Allows or stops grades between two neighbours ("6B+/6C") on the wall; admins and moderators, unlike the other settings.</summary>
+    [HttpPut("in-between-grades")]
+    [DeviceKeyWriteRateLimit]
+    public async Task<IActionResult> PutInBetweenGrades(Guid wallId, [FromBody] AllowInBetweenGradesRequest request, CancellationToken ct)
+    {
+        if (request.Allowed is not { } allowed)
+        {
+            return BadRequest(new ApiErrorResponse("allowed must be true or false."));
+        }
+
+        var caller = await CallerAsync(wallId, ct);
+        if (DeviceWallRefusal.UnlessEditor(caller) is { } refused)
+        {
+            return refused;
+        }
+
+        return await RunAsync(async () =>
+        {
+            try
+            {
+                await walls.SetInBetweenGradesAsync(wallId, allowed);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // The role was taken away since it was read above.
+                return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, DeviceWallRefusal.EditorsOnly);
+            }
+
             return await reader.ReadAsync(wallId, caller!, ct) is { } settings ? Ok(settings) : NotFound();
         });
     }

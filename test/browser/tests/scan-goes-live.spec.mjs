@@ -73,8 +73,8 @@ test('a wall made by its first scan asks to check its holds until somebody did',
     await expect(banner(page).getByRole('button', { name: 'Check the holds' })).toBeVisible();
 
     // The way back leads to the settings, which ask before anything happens.
-    await banner(page).getByRole('button', { name: 'Start this wall again' }).click();
     const again = page.locator('section[aria-labelledby="start-again-title"]');
+    await banner(page).getByRole('button', { name: 'Start this wall again' }).click();
     await expect(again.getByRole('button', { name: 'Empty this wall and start again' })).toBeInViewport({ timeout: 15000 });
     await page.goto(wall);
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });

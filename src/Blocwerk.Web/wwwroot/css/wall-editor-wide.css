@@ -33,37 +33,86 @@
     /* The options grow over the photo, downwards. */
     .wall-phone .bw-toolbar.docked-bottom { align-self: start; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
 
-    /* The photo's box has the photo's shape and stands in the middle. */
-    .wall-carousel-root.editing .wall-phone > .editor-stage { display: flex; flex-direction: column; justify-content: center; container-type: size; }
+    /* The picked hold's card has a place of its own at the right, over the photo; the options say so. */
+    /* --side: how wide it is, more with large letters. --panel: how much of the photo's space is under it now. */
+    .wall-phone { --side: clamp(304px, 19rem, 34vw); --panel: 0px; --field-name: min(6.25rem, 38%); }
+    .wall-phone:has(.wall-hold-card) { --over: 0px; --panel: var(--side); }
+    .wall-phone .bw-toolbar.docked-bottom:has(.wall-hold-card) {
+        grid-area: photo; justify-self: end; width: var(--side); max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+        z-index: 9;      /* above the photo's part, which an open menu lifts to 8; the menus keep clear of it */
+        border-left: 1px solid var(--border);
+    }
+    .wall-phone .bw-toolbar.docked-bottom .bw-toolbar-row:has(.wall-hold-card) { max-height: none; overflow: visible; }
+    .wall-hold-acts { display: flex; flex-wrap: wrap; }
+    .wall-hold-acts > * { flex: 1 1 auto; }
+    /* The boulders last: there may be many. */
+    .wall-hold-card > .option-group.wall-hold-boulders { order: 1; grid-template-columns: minmax(0, 1fr); }
+    .wall-side-hint { grid-area: options; align-self: center; margin: 0; padding: 0 12px; color: var(--text-secondary); font-size: 0.8125rem; }
+    .wall-side-hint b { margin-right: 8px; color: var(--text-heading); font-size: 0.9rem; }
+
+    /* The photo's box is all the space beside the panel. The photo is as large as fits into the whole space at zoom 1, and in its
+       middle (its height: viewport.js); a card that comes makes the box narrower, never the photo. */
+    .wall-carousel-root.editing .wall-phone > .editor-stage { container-type: size; }
     .wall-carousel-root.editing .wall-main .wall-phone .photo-viewport.photo-viewport {
-        --avail-h: 100cqh;
-        flex: none; max-height: 100cqh; max-width: min(100%, calc(100cqh * var(--fit-aspect, 1.4))); margin: 0 auto; border-radius: 0;
+        position: absolute; inset: 0 var(--panel) 0 0; width: auto; height: auto; min-height: 0; max-width: none; max-height: none; margin: 0;
+        aspect-ratio: auto !important; border-radius: 0; touch-action: none !important; scrollbar-width: none;
+    }
+    .wall-phone .photo-viewport::-webkit-scrollbar { width: 0; height: 0; }
+    .wall-phone .photo-viewport > .photo-editor {
+        --whole: min(100cqw, 100cqh * var(--fit-aspect, 1.4));
+        width: calc(var(--zoom, 1) * var(--whole)); min-width: 0; margin-left: max(0px, (100cqw - var(--zoom, 1) * var(--whole)) / 2);
     }
 
     /* On the photo. */
-    .wall-phone .wall-chips { z-index: 3; top: var(--over); }
-    .wall-phone .wall-walk { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0 auto; }
-    .wall-phone .wall-heat-scale { position: absolute; left: var(--photo-left, 0px); right: max(68px, var(--photo-right, 0px)); bottom: 0; margin: 0; }      /* free of the round buttons */
+    .wall-phone .wall-chips { z-index: 3; top: var(--over); right: max(var(--panel), var(--photo-right, 0px)); }
+    .wall-phone .wall-walk { position: absolute; left: 0; right: var(--panel); bottom: 12px; margin: 0 auto; width: min(470px, 100% - var(--panel)); }
+    .wall-phone .wall-heat-scale { position: absolute; left: var(--photo-left, 0px); right: max(68px + var(--panel), var(--photo-right, 0px)); bottom: 0; margin: 0; }      /* free of the round buttons */
     .wall-phone .wall-said { position: static; }
-    .wall-phone .wall-said > p { max-width: calc(100% - 24px - var(--photo-left, 0px) - max(68px, var(--photo-right, 0px))); }
+    .wall-phone .wall-said > p { max-width: calc(100% - 24px - var(--photo-left, 0px) - max(68px + var(--panel), var(--photo-right, 0px))); }
     .wall-phone .wall-walk:not([hidden]) ~ .wall-said > p { bottom: calc(22px + var(--walk-h, 62px)); }
-    .wall-floats { position: absolute; z-index: 3; right: 10px; bottom: calc(10px + var(--wall-inset-bottom)); display: grid; gap: 8px; }
+    .wall-floats { position: absolute; z-index: 3; right: calc(10px + var(--panel)); bottom: calc(10px + var(--wall-inset-bottom)); display: grid; gap: 8px; }
 
     /* What opens: a tool's relatives beside it, the wall's menu below its button, the layers beside theirs. Each is as high as
        its rows, and scrolls where the window is too low for them. */
-    .wall-phone:has(.wall-sheet, .wall-layers) .editor-stage { z-index: 8; }
+    .wall-phone:has(.wall-sheet, .wall-layers.is-open) .editor-stage { z-index: 8; }
     .wall-sheet, .wall-phone .wall-layers {
         position: absolute; z-index: 5; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 6px 8px 8px;
         border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
     .wall-sheet {
         --from: max(8px, min(var(--group, 0) * 60px + 8px - var(--options-low), 100% - 72px - var(--rows, 0) * 48px));
-        left: 8px; top: var(--from); max-height: calc(100% - var(--from) - 8px); min-width: 230px; max-width: calc(100% - 16px);
+        left: 8px; top: var(--from); max-height: calc(100% - var(--from) - 8px); min-width: 230px; max-width: calc(100% - 16px - var(--panel));
     }
-    .wall-sheet[data-menu="wall"] { --from: 8px; left: auto; right: 8px; }
-    .wall-phone .wall-layers { inset: auto 68px 10px auto; width: 300px; max-height: calc(100% - 20px); }
+    .wall-sheet[data-menu="wall"] { --from: 8px; left: auto; right: calc(8px + var(--panel)); }
+    .wall-phone .wall-layers { inset: auto calc(68px + var(--panel)) 10px auto; width: min(300px, 100% - 76px - var(--panel)); max-height: calc(100% - 20px); }
     .wall-row kbd { margin-left: auto; padding: 1px 7px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font: 600 0.75rem var(--font-body); }
     /* It has its place in the rail. */
     .wall-row[data-item="border"] { display: none; }
     .wall-narrow-only { display: none; }
+}
+
+/* Beside the card there is no room for the walk in the middle: it ends before the round buttons. */
+@media (min-width: 721px) and (max-width: 999.98px) {
+    .wall-phone:has(.wall-hold-card) .wall-walk { left: 8px; right: calc(var(--panel) + 68px); width: auto; max-width: 470px; }
+}
+
+/* Room for a panel beside the photo: the picked hold, and below it the highlights and layers, which are always there. */
+@media (min-width: 1000px) {
+    .wall-phone { --panel: var(--side); }
+    .wall-carousel-root.editing .wall-phone > .editor-stage { padding-right: var(--panel); }
+    .wall-phone .wall-layers.is-open, .wall-phone .wall-layers:not(.is-open) {
+        display: grid; align-content: start; inset: var(--over) 0 0 auto; width: var(--side); max-height: none; border-width: 0 0 0 1px; border-radius: 0; box-shadow: none;
+    }
+    .wall-phone .bw-toolbar.docked-bottom:has(.wall-hold-card) { max-height: 60%; }
+    .wall-phone:has(.wall-hold-card) .wall-layers.wall-layers { top: var(--options-h, 60%); }
+    .wall-phone .wall-layers .wall-top-button, .wall-float[aria-label="Layers and highlights"] { display: none; }
+}
+/* + and - would meet the chips here; the keys, the wheel and two fingers zoom too. */
+@media (min-width: 721px) and (max-height: 520px) {
+    .wall-float[data-wall-zoom] { display: none; }
+}
+/* Too low for both. */
+@media (min-width: 1000px) and (max-height: 600px) {
+    .wall-phone .bw-toolbar.docked-bottom:has(.wall-hold-card) { max-height: 100%; min-height: 100%; }
+    .wall-phone:has(.wall-hold-card) .wall-layers.wall-layers.wall-layers { display: none; }
 }

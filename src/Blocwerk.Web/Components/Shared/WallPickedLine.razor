@@ -1,0 +1,20 @@
+@* The picked hold's own line: white with a dark edge and a red core, above all other holds and as wide at every zoom, so that it is
+   found among hundreds of outlines and is not taken for a highlighted hold. The hold itself is drawn in its place in the row
+   (WallPhotoEditor.razor). wall-editor-new.css; the id on the group lets a drag move it along (wall-hold-drag.js). *@
+<g class="wall-picked" data-hold="@Hold.Id" data-hold-on="@StackKeys">
+    @foreach (var (color, width) in Lines)
+    {
+        <HoldShape X="Hold.X" Y="Hold.Y" Radius="Hold.Radius" ShapePoints="Hold.ShapePoints.AsDocumentRing()" ShapeHoles="Hold.ShapeHoles.AsDocumentRings()"
+                   Foot="Hold.Category == HoldCategory.Foot" Fill="none" Stroke="@color" StrokeWidth="@width" />
+    }
+</g>
+
+@code {
+    private static readonly (string Color, string Width)[] Lines = [("rgba(10,10,20,0.85)", "6"), ("#ffffff", "3.4"), ("#ff2f55", "1.4")];
+
+    /// <summary>The hold.</summary>
+    [Parameter, EditorRequired] public Hold Hold { get; set; } = default!;
+
+    /// <summary>The ids of the holds it sits on, as on its shape.</summary>
+    [Parameter] public string? StackKeys { get; set; }
+}

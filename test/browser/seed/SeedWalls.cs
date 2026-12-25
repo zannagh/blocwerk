@@ -24,6 +24,7 @@ namespace Blocwerk.Browser.Seed;
 /// Dave), so no other test's walls or pages change with it (<see cref="SeedSocial"/>).</item>
 /// <item><b>wide</b>: Pia's wall of two panels and a boulder with holds on both, with the new wall editor (<see cref="SeedMultiPanel"/>).</item>
 /// <item><b>compare</b>: Noor's wall with a boulder to review after an update (<see cref="SeedCompare"/>).</item>
+/// <item><b>moved</b>: Mona's wall with a boulder whose hold moved at an update, for its notice (<see cref="SeedMovedHold"/>).</item>
 /// <item><b>grips</b>: Gina's wall of typed holds for the boulder browser's hold types (<see cref="SeedHoldTypes"/>).</item>
 /// <item><b>landing</b>: Lena's wall with two favourites and three projects, for the browser's landing cards (<see cref="SeedLanding"/>).</item>
 /// <item><b>members</b>: Rhea's wall with Max, Nia and Ola as members, for removing and leaving (<see cref="SeedMembers"/>).</item>
@@ -217,6 +218,9 @@ internal sealed class SeedWalls
         large.Wall.CurrentGeneration = largePanel.Generation;
         SeedLargeWall.Add(db, large.Wall.Id, largePanel, wes.Id);
         var rudi = AddUser("rudi@browser.test", "Rudi");
+        var mona = AddUser("mona@browser.test", "Mona");
+        var moved = AddWall("Moved", mona, panels: 1, seed: 185);
+        var movedBoulder = SeedMovedHold.Add(db, moved.Wall, db.WallPanels.Local.Single(p => p.WallId == moved.Wall.Id), mona.Id);
         SeedRunners.Add(db, AddWall("Runner shed", rudi, panels: 0, seed: 0).Wall, rudi.Id);
         await db.SaveChangesAsync();
 
@@ -235,6 +239,7 @@ internal sealed class SeedWalls
                 ["hana"] = new(hana.Id, hana.DisplayName),
                 ["stella"] = new(stella.Id, stella.DisplayName),
                 ["vera"] = new(vera.Id, vera.DisplayName),
+                ["mona"] = new(mona.Id, mona.DisplayName),
                 ["noor"] = new(noor.Id, noor.DisplayName),
                 ["gina"] = new(gina.Id, gina.DisplayName),
                 ["lena"] = new(lena.Id, lena.DisplayName),
@@ -276,6 +281,7 @@ internal sealed class SeedWalls
                 ["wide"] = new(wide.Wall.Id, wide.Shas, null, null, null, null),
                 ["shapes"] = new(shapes.Wall.Id, shapes.Shas, null, null, null, null, shapesBoulder),
                 ["variants"] = new(variants.Wall.Id, variants.Shas, null, null, null, null),
+                ["moved"] = new(moved.Wall.Id, moved.Shas, null, null, null, null, movedBoulder),
                 ["compare"] = new(compare.Wall.Id, compare.Shas, null, null, null, null, compareBoulder),
                 ["grips"] = new(grips.Wall.Id, grips.Shas, null, null, null, null),
                 ["landing"] = new(landing.Wall.Id, landing.Shas, null, null, null, null),

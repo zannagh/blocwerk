@@ -20,7 +20,7 @@ public partial class WallService
     /// <summary>The refusal when a first photo is uploaded to a wall that already has a photo or panels.</summary>
     public const string FirstPhotoTakenMessage = "This wall already has a photo or panels. Update it through the wall update.";
 
-    /// <summary>One lock per wall for its first photo, so two uploads never both run hold detection. In process.</summary>
+    /// <summary>One lock per wall for its first photo, so two uploads never both store one. In process.</summary>
     private static readonly KeyedAsyncLocks<Guid> FirstPhotoLocks = new();
 
     public async Task<Wall> UpdateSettingsAsync(Guid wallId, WallSettingsUpdate update)
@@ -69,7 +69,14 @@ public partial class WallService
                     }
                 }
 
-                return await UploadPhotoAsync(wallId, photo, contentType, autoDetect);
+                // Saved first, searched afterwards: a search with no worker must not lose the photo.
+                var wall = await StorePhotoAsync(wallId, photo, contentType, detectNow: false, searchDue: autoDetect);
+                if (autoDetect)
+                {
+                    QueueDetection(wallId);
+                }
+
+                return wall;
             },
             CancellationToken.None);
 

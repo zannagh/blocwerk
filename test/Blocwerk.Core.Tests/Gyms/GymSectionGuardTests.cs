@@ -23,6 +23,7 @@ public sealed partial class GymSectionGuardTests
         "src/Blocwerk.Core/Jobs/JobProgressService.cs", // whose jobs are shown; a section has none
         "src/Blocwerk.Core/Public/AccessRequests/WallAccessRequestService.Admin.cs", // requests to join, which no section takes
         "src/Blocwerk.Core/Public/AccessRequests/WallAccessRequestService.cs", // the same: only public walls are asked for
+        "src/Blocwerk.Core/Public/GuestNameParts.cs", // which made-up names are given, in sections too; opens nothing
         "src/Blocwerk.Core/Refresh/WallRefreshProcessor.StaleSessions.cs", // the owner told about an update; a section has none
         "src/Blocwerk.Core/Services/AccountDeletionService.Erase.cs", // to whom a wall's keys go; a section has none
         "src/Blocwerk.Core/Services/AccountDeletionService.Ownership.cs", // moves the walls picked before, without sections

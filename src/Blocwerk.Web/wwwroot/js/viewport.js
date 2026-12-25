@@ -95,9 +95,15 @@ window.bwViewport = (function () {
             viewport.style.touchAction = isZoomed() ? 'none' : 'pan-y';
         }
 
-        // The wall editor on a phone (wall-editor-phone.css): the box is what the screen has left, whatever the photo's shape.
-        const fillsPhone = function () {
-            return !!viewport.closest('.wall-phone') && window.matchMedia('(max-width: 720px)').matches;
+        // The new wall editor (wall-editor-phone.css, wall-editor-wide.css): the box is what the screen has left, whatever the
+        // photo's shape.
+        const fillsSpace = function () {
+            return !!viewport.closest('.wall-phone');
+        };
+
+        // There a photo narrower than the box stands in its middle: css gives it the room at its left.
+        const besides = function () {
+            return fillsSpace() && viewport.firstElementChild ? viewport.firstElementChild.offsetLeft : 0;
         };
 
         // Only where the magnifier is (viewport-gestures.js), so not in the hold picker. And only where the box keeps its
@@ -107,7 +113,7 @@ window.bwViewport = (function () {
             headroom = 0;
             el.style.marginTop = '';
             el.style.marginBottom = '';
-            const spare = fillsPhone() ? viewport.clientHeight - el.offsetHeight : 0;
+            const spare = fillsSpace() ? viewport.clientHeight - el.offsetHeight : 0;
             if (spare > 1) {
                 // Lower than its box: in the middle of it.
                 headroom = Math.round(spare / 2);
@@ -185,7 +191,8 @@ window.bwViewport = (function () {
             refreshTouch: refreshTouchAction,
             // Whether the viewport consumes pan/scroll gestures. At fit it does not, so
             // the page scrolls normally instead of the drag being swallowed.
-            capturesPan: function () { return isZoomed(); },
+            // In the new wall editor a card can cover a part of the whole photo too, which is then moved from under it.
+            capturesPan: function () { return isZoomed() || (fillsSpace() && viewport.scrollWidth > viewport.clientWidth + 1); },
             canPanFrom: function (target) {
                 // `data-pan-mode="true"` = explicit pan mode: drag from anywhere,
                 // including on top of holds (their taps are ignored while it is on).
@@ -204,14 +211,14 @@ window.bwViewport = (function () {
                 const rect = viewport.getBoundingClientRect();
                 const ax = cx == null ? rect.width / 2 : cx - rect.left;
                 const ay = cy == null ? rect.height / 2 : cy - rect.top;
-                const contentX = (viewport.scrollLeft + ax) / zoom;
+                const contentX = (viewport.scrollLeft - besides() + ax) / zoom;
                 const top = viewport.scrollTop - headroom; // below 0: the photo is pulled down
                 const contentY = (top + ay) / zoom;
 
                 applyZoom(next);
 
                 // The anchored content point ends up at (ax, ay) shifted by the pan.
-                viewport.scrollLeft = (contentX * next) - (ax + (panDx || 0));
+                viewport.scrollLeft = besides() + (contentX * next) - (ax + (panDx || 0));
                 // Zooming alone never opens the room above the photo; only the fingers' own way down does.
                 const wanted = (contentY * next) - (ay + (panDy || 0));
                 viewport.scrollTop = headroom + Math.max(wanted, Math.min(0, top) - Math.max(0, panDy || 0));
@@ -230,9 +237,10 @@ window.bwViewport = (function () {
                     applyZoom(clamp(targetZoom, SCROLL_ZOOM_MIN, SCROLL_ZOOM_MAX));
                 }
 
-                const sw = viewport.scrollWidth;
+                const beside = besides();
+                const sw = fillsSpace() ? viewport.firstElementChild.offsetWidth : viewport.scrollWidth;
                 const sh = viewport.scrollHeight - headroom;
-                viewport.scrollLeft = clamp(xNorm * sw - viewport.clientWidth / 2, 0, sw);
+                viewport.scrollLeft = clamp(beside + xNorm * sw - viewport.clientWidth / 2, 0, beside + sw);
                 viewport.scrollTop = headroom + clamp(yNorm * sh - viewport.clientHeight / 2, 0, sh);
                 notify();
             },

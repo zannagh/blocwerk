@@ -2,6 +2,8 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
@@ -25,10 +27,26 @@ public static partial class GuestPeopleQueries
     public static Task<IReadOnlyList<GuestPerson>> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct) =>
         WithHiddenAsync(db, () => ReadAsync(db, wallId, viewerId, ct));
 
+    /// <summary>Reads every real name around the boards of a gym, or around the home walls of an owner, public or not.</summary>
+    /// <param name="db">An ordinary context.</param>
+    /// <param name="gymId">The gym, or null for the owner's home walls.</param>
+    /// <param name="ownerId">The owner.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>Names and handles, of hidden and gone people too.</returns>
+    internal static async Task<IReadOnlyList<string>> NamesAroundAsync(BlocwerkDbContext db, Guid? gymId, Guid ownerId, CancellationToken ct)
+    {
+        var walls = db.Walls.AsNoTracking().Where(w => w.Kind == WallKind.Board && w.GymId == gymId && (gymId != null || w.OwnerId == ownerId));
+        var around = Around(db, walls);
+        var ghost = GhostUser.Id;
+        var rows = await WithHiddenAsync(db, () => db.Users.AsNoTracking().Where(u => u.Id != ghost && around.Contains(u.Id))
+            .Select(u => new { u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier }).ToListAsync(ct));
+        return rows.SelectMany(u => NamesOf(u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier)).ToList();
+    }
+
     // The name members see.
     internal static string Shown(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
 
-    private static async Task<IReadOnlyList<GuestPerson>> WithHiddenAsync(BlocwerkDbContext db, Func<Task<IReadOnlyList<GuestPerson>>> read)
+    private static async Task<T> WithHiddenAsync<T>(BlocwerkDbContext db, Func<Task<T>> read)
     {
         // Hidden accounts too: they are never shown, but their names must not be read in a comment either. Whoever uses the
         // context next must not see them.
@@ -47,23 +65,26 @@ public static partial class GuestPeopleQueries
     private static Task<IReadOnlyList<GuestPerson>> ReadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
     {
         var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
-        var boulders = db.Boulders.AsNoTracking().Where(b => b.WallId == wallId);
-        var ids = boulders.Select(b => b.Id);
-        var log = db.ActivityLog.AsNoTracking().Where(a => a.WallId == wallId);
-        var wall = db.Walls.AsNoTracking().Where(w => w.Id == wallId);
+        return PeopleAsync(db, Around(db, db.Walls.AsNoTracking().Where(w => w.Id == wallId)), members, viewerId, inSection: false, ct);
+    }
 
-        // From the wall's own rows: an open page asks this every few seconds, so it must not go through every user there is.
-        var around = members
-            .Union(wall.Select(w => w.OwnerId))
-            .Union(db.GymMembers.Where(g => wall.Any(w => w.GymId == g.GymId)).Select(g => g.UserId))
-            .Union(db.WallFormerGuests.Where(g => g.WallId == wallId).Select(g => g.UserId))
+    // From the walls' own rows: an open page asks this every few seconds, so it must not go through every user there is.
+    private static IQueryable<Guid> Around(BlocwerkDbContext db, IQueryable<Wall> walls)
+    {
+        var wallIds = walls.Select(w => w.Id);
+        var boulders = db.Boulders.AsNoTracking().Where(b => wallIds.Contains(b.WallId));
+        var ids = boulders.Select(b => b.Id);
+        var log = db.ActivityLog.AsNoTracking().Where(a => wallIds.Contains(a.WallId));
+        return db.WallMembers.Where(m => wallIds.Contains(m.WallId)).Select(m => m.UserId)
+            .Union(walls.Select(w => w.OwnerId))
+            .Union(db.GymMembers.Where(g => walls.Any(w => w.GymId == g.GymId)).Select(g => g.UserId))
+            .Union(db.WallFormerGuests.Where(g => wallIds.Contains(g.WallId)).Select(g => g.UserId))
             .Union(boulders.Select(b => b.CreatedByUserId))
             .Union(db.BoulderSetters.Where(s => ids.Contains(s.BoulderId)).Select(s => s.UserId))
             .Union(db.BoulderComments.Where(c => ids.Contains(c.BoulderId)).Select(c => c.UserId))
             .Union(db.Attempts.Where(a => ids.Contains(a.BoulderId)).Select(a => a.UserId))
             .Union(log.Select(a => a.UserId))
             .Union(log.Where(a => a.SubjectUserId != null).Select(a => a.SubjectUserId!.Value));
-        return PeopleAsync(db, around, members, viewerId, inSection: false, ct);
     }
 
     // Everybody in "around", of whom only "members" may be shown. Gyms and public walls each have their own consent.
@@ -86,12 +107,15 @@ public static partial class GuestPeopleQueries
         return rows.Select(u => new GuestPerson(
             u.Id,
             Shown(u.DisplayName, u.CustomDisplayName),
-            new[] { u.DisplayName, u.CustomDisplayName, u.LoginUsername, Handle(u.Identifier) }.OfType<string>().Where(IsAName).ToList(),
+            NamesOf(u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier),
             !u.Member || u.Gone || db.IsListedAsHidden(u.Id) ? GuestShowing.LeftOut
                 : !sharing.Contains(u.Id) ? (u.MayBeUnnamed ? GuestShowing.MadeUp : GuestShowing.LeftOut)
                 : blocked.Contains(u.Id) ? GuestShowing.LeftOut : GuestShowing.AsThemselves,
             u.PublicWallNoticeFirstSeenAt)).ToList();
     }
+
+    private static List<string> NamesOf(string? name, string? custom, string? login, string identifier) =>
+        new[] { name, custom, login, Handle(identifier) }.OfType<string>().Where(IsAName).ToList();
 
     // An account made with a password or since deleted has a word of the server's in the place of a name.
     private static bool IsAName(string name) =>

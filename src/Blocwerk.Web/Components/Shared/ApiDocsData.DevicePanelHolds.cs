@@ -23,7 +23,7 @@ internal static partial class ApiDocsData
             PanelHoldNotes + " change: what the last wall update did to the hold (New, Moved, Changed or NotFound) with a line to show, or null."),
         new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/holds/batch", "Save the hold editor's changes: added, updated, marked changed, deleted, in that order.",
             [WallParam, EditedPanelParam],
-            "{\n  \"added\": [ { \"clientId\": \"<guid>\", \"x\": 0.2, \"y\": 0.2, \"radius\": 0.02, \"color\": \"blue\", \"category\": \"Foot\" } ],"
+            "{\n  \"added\": [ { \"clientId\": \"<guid>\", \"x\": 0.2, \"y\": 0.2, \"radius\": 0.02, \"color\": \"blue\", \"category\": \"Foot\", \"stackedOnHoldId\": \"<guid>\" } ],"
                 + "\n  \"updated\": [ { \"id\": \"<guid>\", \"x\": 0.55, \"y\": 0.5, \"radius\": 0.03, \"color\": \"red\", \"category\": \"Hand\", \"stackedOnHoldId\": \"<clientId>\" },"
                 + "\n    { \"id\": \"<guid>\", \"keepAbsent\": true, \"expectedRevision\": 3, \"color\": null, \"name\": \"Jug\" } ],"
                 + "\n  \"markedChanged\": [\"<guid>\"],\n  \"deleted\": [\"<guid>\"]\n}",
@@ -35,7 +35,10 @@ internal static partial class ApiDocsData
                 + "null clears it (x, y and radius together or not at all, 400 otherwise). With expectedRevision (the hold's revision "
                 + "as read), a hold changed since is not overwritten: the rest of the batch is saved and the answer is 409 with "
                 + "saved.stale (their ids) and current (their state now); an update that changes nothing (a resend that landed) is "
-                + "done. A move never flags boulders; markedChanged does. Every updated and marked id must be a live hold "
+                + "done. An added hold may name the hold it sits on (stackedOnHoldId: a saved id, or the clientId of another added hold), or "
+                + "say with unstack: true that it is on the wall itself; with neither, one that lies on a clearly larger hold is put on it. "
+                + "A base on another panel, or added holds in a circle, are 400 with nothing written. "
+                + "A move never flags boulders; markedChanged does. Every updated and marked id must be a live hold "
                 + "of the panel, checked before anything is written (400), and an id may appear only once per list (400). Boulders "
                 + "that lose a deleted hold are retired and listed. The save is one journal batch (api:panel-holds.batch). Its steps "
                 + "are separate writes, as on the web: when one fails, the answer has that step's status (403, 404, 400, 409 while "

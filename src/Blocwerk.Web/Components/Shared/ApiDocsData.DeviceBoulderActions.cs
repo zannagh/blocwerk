@@ -22,8 +22,8 @@ internal static partial class ApiDocsData
     [
         new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/publish", "Publish a draft (a no-op when it is published).",
             [WallParam, BoulderParam], null, null, ManageNotes + " 409 for a draft without holds."),
-        new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/archive", "Move a historic boulder into the archive.",
-            [WallParam, BoulderParam], null, null, ManageNotes + " 409 unless the boulder is historic."),
+        new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/archive", "Move a historic boulder, or a published one marked for review, into the archive.",
+            [WallParam, BoulderParam], null, null, ManageNotes + " 409 for any other boulder."),
         new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/unarchive", "Restore a boulder from the archive.",
             [WallParam, BoulderParam], null, null, ManageNotes),
         new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/confirm-review", "Sign off a boulder marked for review (\"Confirm, it still works\").",
@@ -48,7 +48,7 @@ internal static partial class ApiDocsData
             [WallParam],
             null,
             "[\n  { \"boulderId\": \"<guid>\", \"createdByUserId\": \"<guid>\", \"setterIds\": [ \"<guid>\" ], \"hasBetaVideo\": true,"
-                + " \"needsReview\": false, \"canEdit\": true, \"movedHolds\": 0 }\n]",
+                + " \"needsReview\": false, \"canEdit\": true, \"movedHolds\": 0, \"canArchive\": false }\n]",
             "Device key only; members of the wall. Not in the boulders document, which share links read too."),
         new("GET", "/api/v1/me/security", "Your sign-in and security set-up, read-only: e-mail, password sign-in, two-factor, linked providers.",
             [],

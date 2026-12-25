@@ -207,6 +207,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureFormerGuests(modelBuilder);
         ConfigureAccessRequests(modelBuilder);
         ConfigureGyms(modelBuilder);
+        ConfigureGymMaps(modelBuilder);
         ConfigureActivity(modelBuilder);
         ConfigureApiKey(modelBuilder);
         ConfigureWallTemperatureReading(modelBuilder);

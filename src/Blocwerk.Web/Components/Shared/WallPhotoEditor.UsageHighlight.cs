@@ -46,7 +46,7 @@ public partial class WallPhotoEditor
     {
         layerHeat = !layerHeat;
         shownUsageAsked &= shownUsage is not null;      // the render after this reads it
-        if (!AllUsageShown && !filledScreen)
+        if (!AllUsageShown && !HasPhoneFace)
         {
             shownUsage = null;
         }
@@ -56,7 +56,7 @@ public partial class WallPhotoEditor
     private async Task ShownUsageForHighlightAsync()
     {
         shownUsageAsked = false;
-        if (usageHighlighted || !(filledScreen || HeatShown))
+        if (usageHighlighted || !(HasPhoneFace || HeatShown))
         {
             shownUsage = null;      // read afresh: boulders may have changed since; or nobody needs it now
         }
@@ -64,10 +64,10 @@ public partial class WallPhotoEditor
         await LoadShownUsageAsync();
     }
 
-    /// <summary>Once for all holds, when the highlight is on or a hold is picked on a phone. Both do without when it cannot be read.</summary>
+    /// <summary>Once for all holds, when the highlight is on or a hold is picked, whose card names them. Both do without when it cannot be read.</summary>
     private async Task LoadShownUsageAsync()
     {
-        if (shownUsageAsked || OnRequestHoldUsage is null || !(AllUsageShown || (filledScreen && _selectedHoldId is not null)))
+        if (shownUsageAsked || OnRequestHoldUsage is null || !(AllUsageShown || (HasPhoneFace && _selectedHoldId is not null)))
         {
             return;
         }
@@ -76,7 +76,7 @@ public partial class WallPhotoEditor
         try
         {
             var read = await OnRequestHoldUsage();
-            shownUsage = AllUsageShown || filledScreen ? read : null;      // turned off meanwhile: nobody shows it
+            shownUsage = AllUsageShown || HasPhoneFace ? read : null;      // turned off meanwhile: nobody shows it
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

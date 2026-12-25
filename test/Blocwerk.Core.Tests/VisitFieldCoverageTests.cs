@@ -97,6 +97,9 @@ public sealed class VisitFieldCoverageTests
             // Who somebody really is, and what decides a page's stamp: read on the server, never handed to a component.
             nameof(GuestPerson), nameof(GuestWallState),
 
+            // Which made-up names are given around a wall: the server draws from it and never hands it to a component.
+            nameof(GuestNamePart),
+
             // The static pages' views: rendered as HTML on the server from the records above, never sent as data.
             nameof(PublicWallView), nameof(PublicBoulderView),
         ];

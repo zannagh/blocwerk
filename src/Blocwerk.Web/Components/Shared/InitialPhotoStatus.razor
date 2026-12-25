@@ -1,7 +1,5 @@
 @using Blocwerk.Core.Data
-@using Blocwerk.Core.Entities
 @using Blocwerk.Core.Jobs
-@using Blocwerk.Core.Recognition
 @using Microsoft.EntityFrameworkCore
 @inject HoldSearchJobs Jobs
 @inject IWallService Walls
@@ -12,11 +10,11 @@
 
 @if (stillPending && !failed)
 {
-    <WallStatusLine Text="Finding and outlining holds on this photo…" Busy="true" />
+    <WallStatusLine Text="@Finding" Busy="true" />
 }
 else if (stillPending)
 {
-    <WallStatusLine Text="Your wall and photo are saved. Hold detection did not finish." Alert="true">
+    <WallStatusLine Text="@Unfinished" Alert="true">
         @if (Admin)
         {
             <button type="button" class="btn btn-secondary" @onclick="RetryAsync">Retry hold detection</button>
@@ -29,6 +27,12 @@ else if (stillPending)
 }
 
 @code {
+    /// <summary>The line while the holds are searched; the app's route says it too.</summary>
+    internal const string Finding = "Finding and outlining holds on this photo…";
+
+    /// <summary>The line once the search failed.</summary>
+    internal const string Unfinished = "Your wall and photo are saved. Hold detection did not finish.";
+
     internal static (bool Visible, bool CanRetry) Access(bool member, bool guest, bool admin, bool kiosk, string? shareToken)
     {
         var visible = member && !guest && string.IsNullOrEmpty(shareToken);
@@ -86,17 +90,9 @@ else if (stillPending)
             db.CurrentUserId = user.Id;
             status = Current();
             var locallyFailed = status?.State == JobStates.Failed;
-            var pending = db.WallPanels.Where(p => p.WallId == WallId && p.Col == 0 && p.Row == 0
-                && p.Photo != null && p.PendingDetectionRevision == p.PhotoRevision
-                && p.Generation == p.Wall.CurrentGeneration);
-            var state = await pending.Select(p => new
-            {
-                Running = locallyFailed && db.RecognitionJobs.Any(j => j.WallId == p.WallId
-                    && (j.Kind == RecognitionKinds.DetectHolds || j.Kind == RecognitionKinds.OutlineHolds)
-                    && (j.Status == GpuJobStatus.Queued || j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)),
-            }).FirstOrDefaultAsync(ct);
-            stillPending = state != null;
-            failed = locallyFailed && state?.Running == false;
+            var running = await InitialPhotoQuery.PendingAsync(db, WallId, locallyFailed, ct);
+            stillPending = running != null;
+            failed = locallyFailed && running == false;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

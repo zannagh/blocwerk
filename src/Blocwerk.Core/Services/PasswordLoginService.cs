@@ -182,7 +182,7 @@ public partial class PasswordLoginService : IPasswordLoginService
         }
 
         var normalizedEmail = (email ?? string.Empty).Trim().ToLowerInvariant();
-        if (normalizedEmail.Length == 0)
+        if (!EmailAddressRule.TryRead(normalizedEmail, out _))
         {
             return new LocalUserCreateResult(LocalUserCreateStatus.Invalid);
         }

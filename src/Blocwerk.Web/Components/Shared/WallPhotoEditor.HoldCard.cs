@@ -6,14 +6,14 @@ using Blocwerk.Core.Entities;
 namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
-/// The picked hold's card on a phone (WallHoldCard.razor). It stands in the options of the Select tool, before the fields
-/// every screen has; wall-editor-phone.css lays both out as one card.
+/// The picked hold's card (WallHoldCard.razor). It stands in the options of the Select tool, before the fields every editor
+/// has; wall-editor-face.css lays both out as one card, below the photo on a phone and at the right on a wide screen.
 /// </summary>
 public partial class WallPhotoEditor
 {
     private Guid? selectedHoldId;
 
-    /// <summary>Whether the card shows all fields. It stays so from hold to hold, until none is picked.</summary>
+    /// <summary>Whether the card shows all fields on a phone; a wide screen always does. It stays so from hold to hold, until none is picked.</summary>
     private bool holdCardOpen;
 
     private Guid? _selectedHoldId
