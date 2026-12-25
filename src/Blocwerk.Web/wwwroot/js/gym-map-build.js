@@ -29,7 +29,7 @@ export class Build {
         this.readColours();
         this.view = new View(canvas, {
             draw: g => this.draw(g),
-            resized: () => this.fit(false),
+            resized: () => this.resized(),
             away: on => hooks.away?.(on),
             tap: p => this.tap(p),
             grab: (p, touch) => {
@@ -64,6 +64,19 @@ export class Build {
         this.shown = id;
         this.view.size = [width, height];
         this.view.fit([0, 0, width, height], [12, 12, 12, 12], move);
+    }
+
+    /* The canvas changed its size: what is shown stays, the same middle and scale, unless that was the whole floor. */
+    resized() {
+        const { view, size } = this;
+        const { s, x, y, home } = view;
+        const whole = !size || !home || Math.hypot(x - home.x, y - home.y) + Math.abs(s - home.s) * 20 <= 6;
+        this.size = [view.w, view.h];
+        this.fit(false);
+        if (!whole) {
+            Object.assign(view, { s, x: x + (view.w - size[0]) / 2, y: y + (view.h - size[1]) / 2 });
+            view.hold();
+        }
     }
 
     /* After any call of the draft: tells the answer, fits another floor, draws again. */
@@ -168,7 +181,9 @@ export class Build {
         if (typing && e.key !== 'Escape') {
             return;
         }
-        if (this.finger || this.draft.before) {
+        // Under a card only Escape works; a held Delete would take the shape after the point.
+        const removes = e.key === 'Delete' || e.key === 'Backspace';
+        if (this.finger || this.draft.before || (removes && e.repeat) || (e.key !== 'Escape' && this.hooks.covered?.())) {
             return;
         }
         const command = e.metaKey || e.ctrlKey;
@@ -208,6 +223,7 @@ export class Build {
     }
 
     dispose() {
+        this.view.drop();
         this.abort.abort();
         this.theme.disconnect();
         this.view.dispose();

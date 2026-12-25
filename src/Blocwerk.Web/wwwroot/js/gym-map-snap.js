@@ -17,6 +17,16 @@ export function crosses(points, closed) {
         ![c, d].some(p => shared(p, a) || shared(p, b)) && side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0));
 }
 
+/* Why a shape can't stay as it is, or null. Crossing lines are crosses(). */
+export function shapeFault(points, closed) {
+    if (new Set(points.map(String)).size < points.length) {
+        return 'Two points can\'t be in the same place.';
+    }
+    const [[x, y], [u, v]] = points;
+    const flat = points.every(([a, b]) => Math.abs((u - x) * (b - y) - (v - y) * (a - x)) < 1e-6);
+    return closed && points.length > 2 && flat ? 'A section needs some room inside.' : null;
+}
+
 const shapesOf = floor => [
     ['outline', undefined, floor.outline, true],
     ...floor.sections.map(s => ['section', s.id, s.points, true]),
