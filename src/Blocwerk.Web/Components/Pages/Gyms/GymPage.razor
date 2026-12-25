@@ -20,7 +20,7 @@
     }
     else if (map is not null)
     {
-        <GymMapPart @key="gym.Id" GymId="gym.Id" Map="map" Sections="sections" PreferFont="preferFont" Loggable="!gym.IsHidden">
+        <GymMapPart @key="gym.Id" GymId="gym.Id" Map="map" Sections="sections" OnMap="onMap" PreferFont="preferFont" Loggable="!gym.IsHidden">
             <Header>
                 <a href="@WallBrowse.GymsHref" class="back-link" aria-label="Gyms">&larr;</a>
                 <div class="gym-map-name">@Title(gym)</div>

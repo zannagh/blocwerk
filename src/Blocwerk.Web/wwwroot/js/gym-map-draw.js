@@ -1,5 +1,7 @@
-/* Draws a floor. Words never lie over each other or outside their section: the longest version that fits is used. */
+/* Draws a floor. Words never lie over each other, over a dot or outside their section: the longest version that fits is
+   used. Their places are searched only while the map rests; meanwhile they stay where they were. */
 import { box, edges, heart, inside } from './gym-map-shapes.js';
+import { drawDot, shownDots } from './gym-map-dots.js';
 
 const fontOf = t => `${t.weight} ${t.px}px 'Manrope', ui-sans-serif, system-ui, sans-serif`;
 const clash = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -24,8 +26,10 @@ function measure(g, lines) {
         g.font = fontOf(t);
         return g.measureText(t.text).width;
     };
-    return [Math.max(...lines.map(width)), lines.reduce((h, t) => h + t.px * 1.28, 0)];
+    return [Math.max(...lines.map(width)), tall(lines)];
 }
+
+const tall = lines => lines.reduce((h, t) => h + t.px * 1.28, 0);
 
 function write(g, lines, [x, y], turn) {
     g.save();
@@ -35,7 +39,7 @@ function write(g, lines, [x, y], turn) {
     }
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    let at = -measure(g, lines)[1] / 2;
+    let at = -tall(lines) / 2;
     for (const t of lines) {
         g.font = fontOf(t);
         g.fillStyle = t.colour;
@@ -64,7 +68,20 @@ export function nameVersions(name, more, colours) {
     return versions;
 }
 
-/* Writes the first version that fits inside the shape and over nothing in taken; false when none does. */
+/* The box a word covers on the screen: w and h are its halves. */
+function boxAt(view, { spot, w, h }) {
+    const [x, y] = view.toS(spot);
+    return [x - w, y - h, x + w, y + h];
+}
+
+/* Whether a box lies inside a section's ring of screen points. */
+function within(ring, b) {
+    const [cx, cy] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+    const rim = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [b[0], cy], [b[2], cy], [cx, b[1]], [cx, b[3]]];
+    return rim.every(c => inside(ring, c)) && !ring.some(q => q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]);
+}
+
+/* The place of the first version that fits inside the shape and over nothing in taken; null when none does. */
 export function place(g, view, points, versions, taken) {
     const [x, y, u, v] = box(points);
     const first = heart(points);
@@ -83,18 +100,16 @@ export function place(g, view, points, versions, taken) {
             const w = (turn ? height : width) / 2 + 3;
             const h = (turn ? width : height) / 2 + 2;
             for (const spot of spots) {
-                const [cx, cy] = view.toS(spot);
-                const b = [cx - w, cy - h, cx + w, cy + h];
-                const rim = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [b[0], cy], [b[2], cy], [cx, b[1]], [cx, b[3]]];
-                if (rim.every(c => inside(ring, c)) && !ring.some(q => q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]) && !taken.some(t => clash(t, b))) {
+                const word = { lines, spot, turn, w, h, points };
+                const b = boxAt(view, word);
+                if (within(ring, b) && !taken.some(t => clash(t, b))) {
                     taken.push(b);
-                    write(g, lines, [cx, cy], turn);
-                    return true;
+                    return word;
                 }
             }
         }
     }
-    return false;
+    return null;
 }
 
 /* Whether the outline or a wall runs through this box. */
@@ -109,25 +124,41 @@ function crossed(view, floor, b) {
     });
 }
 
-/* The sections' words, then the floor's labels where they are still free. */
-export function drawWords(g, view, floor, colours) {
-    const taken = [];
-    for (const s of floor.sections) {
-        place(g, view, s.points, nameVersions(s.name, s.lines, colours), taken);
-    }
+/* A place for the sections' words, then for the floor's labels where they are still free. */
+function search(g, view, floor, colours, taken) {
+    const found = floor.sections.map(s => place(g, view, s.points, nameVersions(s.name, s.lines, colours), taken)).filter(Boolean);
     for (const label of floor.labels) {
-        const [x, y] = view.toS(label.at);
-        const line = [{ text: label.text, px: 12.5, weight: 600, colour: colours.soft }];
-        const [w, h] = measure(g, line);
-        const b = [x - w / 2 - 3, y - h / 2 - 1, x + w / 2 + 3, y + h / 2 + 1];
+        const lines = [{ text: label.text, px: 12.5, weight: 600, colour: colours.soft }];
+        const [width, height] = measure(g, lines);
+        const word = { lines, spot: label.at, turn: false, w: width / 2 + 3, h: height / 2 + 1 };
+        const b = boxAt(view, word);
         if (!taken.some(t => clash(t, b)) && !crossed(view, floor, b)) {
             taken.push(b);
-            write(g, line, [x, y]);
+            found.push(word);
+        }
+    }
+    return found;
+}
+
+/* Writes the words. While the view moves those of the last search go with it, and one that no longer fits is left out. */
+export function drawWords(g, view, floor, colours, { dots = [], memory = {} } = {}) {
+    const taken = dots.map(d => [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]);
+    const again = !view.moving || memory.floor !== floor;
+    if (again) {
+        Object.assign(memory, { floor, words: search(g, view, floor, colours, [...taken]) });
+    }
+    for (const word of memory.words) {
+        const b = boxAt(view, word);
+        const fits = again || (!taken.some(t => clash(t, b))
+            && (word.points ? within(word.points.map(p => view.toS(p)), b) : !crossed(view, floor, b)));
+        if (fits) {
+            taken.push(b);
+            write(g, word.lines, view.toS(word.spot), word.turn);
         }
     }
 }
 
-export function drawFloor(g, view, floor, colours, chosen) {
+export function drawFloor(g, view, floor, colours, chosen, memory) {
     g.lineJoin = g.lineCap = 'round';
     if (floor.outline) {
         path(g, view, floor.outline, true);
@@ -136,8 +167,10 @@ export function drawFloor(g, view, floor, colours, chosen) {
     }
     for (const s of floor.sections) {
         path(g, view, s.points, true);
-        g.fillStyle = colours[s.age] ?? colours.older;
+        g.globalAlpha = s.pale ? 0.4 : 1;
+        g.fillStyle = s.pale ? colours.older : colours[s.age] ?? colours.older;
         g.fill();
+        g.globalAlpha = 1;
         stroke(g, view, s.points, true, colours.line, 1.4);
     }
     if (floor.outline) {
@@ -150,5 +183,7 @@ export function drawFloor(g, view, floor, colours, chosen) {
     if (open) {
         stroke(g, view, open.points, true, colours.accent, 3.4);
     }
-    drawWords(g, view, floor, colours);
+    const dots = shownDots(view, floor, chosen);
+    dots.forEach(d => drawDot(g, d, colours.head));
+    drawWords(g, view, floor, colours, { dots, memory });
 }
