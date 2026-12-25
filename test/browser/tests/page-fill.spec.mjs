@@ -15,6 +15,10 @@ function expectedCore(page, wallId) {
     }, wallId);
 }
 
+// A page of the site without a wall photo, so nothing on it asks the worker for a picture.
+const NO_PHOTOS = '/privacy';
+const wallPhotos = page => page.locator('img[src*="/a/"]');
+
 async function filledAsAlice(page, world) {
     await signIn(page, world.users.alice);
     // The first visit installs the worker; only a controlled page answers sw-info, so the fill starts on the reload.
@@ -70,7 +74,8 @@ test('a 404 manifest drops the wall and its own assets; the other wall stays', a
     expect(allKeys(await assetKeys(page))).toEqual(expect.arrayContaining(betaCore));
 
     await server.faults([{ path: `^/api/walls/${beta.id}/manifest$`, status: 404 }]);
-    await page.reload();
+    // Not the wall list: Beta's card there would store its photo again.
+    await page.goto(NO_PHOTOS);
     await settled(page);
 
     const keys = allKeys(await assetKeys(page));
@@ -95,10 +100,6 @@ test('a transient 5xx manifest keeps the wall and its assets', async ({ page, wo
     expect(row).toBeTruthy();
     expect(row.entries.length).toBeGreaterThan(0);
 });
-
-// A page of the site without a wall photo, so nothing on it asks the worker for a picture.
-const NO_PHOTOS = '/privacy';
-const wallPhotos = page => page.locator('img[src*="/a/"]');
 
 async function aliceThenBob(page, world) {
     const alice = await filledAsAlice(page, world);
