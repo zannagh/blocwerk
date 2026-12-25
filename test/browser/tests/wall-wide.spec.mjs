@@ -1,11 +1,11 @@
 // The new wall editor on a wide screen, on Wes's Large wall: it fills the window, its tools stand in a rail at the left with
 // their relatives beside them, and every control lies on the screen and is met by a press, in a low window, with large
-// letters and on a phone held sideways too. Above all Done, Save and the question about unsaved changes.
+// letters and on a phone held sideways too. A picked hold's fields stand at the right, from 1000 px on with the layers below. Above all Done, Save and the question about unsaved changes.
 // BW_PICTURES names a folder that gets the pictures, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
 import { GROUPS } from '../harness/wall-phone.mjs';
-import { openWideEditor, startEditing, top, rail, railTool, menu, save, done, wallMenu, layers, pickWide } from '../harness/wall-wide.mjs';
+import { openWideEditor, startEditing, top, rail, railTool, menu, save, done, wallMenu, showLayers, pickWide } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -25,7 +25,7 @@ const wrong = page => page.evaluate(() => {
         found.push(`the editor does not fill the window: ${[all.x, all.y, all.width, all.height]}`);
     }
 
-    const open = shell.querySelector('.wall-sheet, .wall-layers'), o = open?.getBoundingClientRect();
+    const open = shell.querySelector('.wall-sheet, .wall-layers.is-open'), o = open?.getBoundingClientRect();
     let seen = 0;
     for (const e of shell.querySelectorAll('button, select, a[href], input:not(label input), label:has(input)')) {
         const r = e.getBoundingClientRect(), x = r.x + (r.width / 2), y = r.y + (r.height / 2);
@@ -33,7 +33,7 @@ const wrong = page => page.evaluate(() => {
             continue;
         }
 
-        const list = e.closest('.bw-toolbar-row, .wall-sheet, .wall-layers, .wall-tools')?.getBoundingClientRect();
+        const list = (e.closest('.bw-toolbar:has(.wall-hold-card)') ?? e.closest('.bw-toolbar-row, .wall-sheet, .wall-layers, .wall-tools'))?.getBoundingClientRect();
         const under = open && !open.contains(e) && x > o.left - 1 && x < o.right + 1 && y > o.top - 1 && y < o.bottom + 1;
         if (under || (list && (r.top < list.top - 1 || r.bottom > list.bottom + 1))) {
             continue;
@@ -91,11 +91,11 @@ const walkThrough = async (page, name) => {
     await picture(page, `${name}-3-wall`);
     await page.keyboard.press('Escape');
     await expect(menu(page)).toHaveCount(0);
-    await layers(page).click();
+    await showLayers(page);
     await page.getByRole('radio', { name: 'Changes' }).check();
     await fits(page, 'the layers');
     await picture(page, `${name}-4-layers`);
-    await layers(page).click();
+    await showLayers(page, false);
     await pickAHold(page);
     await fits(page, 'a picked hold and the changes');
     await picture(page, `${name}-5-hold`);
@@ -180,4 +180,30 @@ test('the toolbar at the side, from the profile, changes nothing here', async ({
     await startEditing(page);
     await expect.poll(places).toEqual(above);
     await expect(rail(page)).toBeVisible();
+});
+
+test('a picked hold has all its fields at the right, and nothing moves the photo', async ({ page, world }) => {
+    await openWideEditor(page, world);
+    const box = css => page.locator(css).first().boundingBox();
+    const photo = await box('.editing .photo-viewport'), card = page.locator('.wall-hold-card');
+    await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('checkbox', { name: 'Heat map' })).toBeVisible();
+    await pickAHold(page);
+    await expect(page.locator('.wall-side-hint')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('checkbox', { name: 'Heat map' })).toBeAttached();
+    const side = await box('.bw-toolbar'), below = await box('.wall-layers');
+    expect(side.x, 'beside the photo').toBeGreaterThanOrEqual(photo.x + photo.width - 1);
+    expect(below.y, 'the layers begin where the card ends').toBeGreaterThanOrEqual(side.y + side.height - 1);
+    for (const field of ['Name:', 'Type:', 'Kickboard:', 'Material:', 'Colour:', 'Size:', 'Sits on:']) {
+        await expect(card.getByText(field, { exact: true })).toBeVisible();
+    }
+
+    expect(await box('.editing .photo-viewport'), 'the photo').toEqual(photo);
+
+    // Below 1000 px it lies over the photo, and its cross takes it away.
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect(card).toBeVisible();
+    await expect(page.locator('.wall-layers')).toBeHidden();
+    await card.getByRole('button', { name: 'Let go of this hold' }).click();
+    await expect(card).toHaveCount(0);
 });

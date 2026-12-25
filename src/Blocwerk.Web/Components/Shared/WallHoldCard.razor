@@ -1,7 +1,7 @@
 @inject IJSRuntime JS
-@* What a picked hold is and what is mostly done with it, on a phone: its picture from the photo, its name, a line about it,
-   and four buttons. The other fields follow it in the options row (WallPhotoEditor.razor) and are shown while More is open.
-   wall-editor-phone.css shows it up to 720 px only. *@
+@* What a picked hold is and what is mostly done with it: its picture from the photo, its name, a line about it,
+   and its buttons. The other fields follow it in the options row (WallPhotoEditor.razor); on a phone they are shown while More
+   is open. wall-editor-face.css; no part of it is in today's editor. *@
 <div class="wall-hold-top">
     <div class="wall-hold-head">
         <canvas class="wall-hold-picture" width="108" height="108" aria-hidden="true" @ref="picture"></canvas>
@@ -18,7 +18,7 @@
         <button type="button" class="opt-btn" @onclick="OnShape">Shape</button>
         <button type="button" class="opt-btn @(Changed ? "active" : null)" aria-pressed="@(Changed ? "true" : "false")" disabled="@(!CanMark)" @onclick="OnChanged">Changed</button>
         <button type="button" class="opt-btn danger" @onclick="OnRemove">Remove</button>
-        <button type="button" class="opt-btn" aria-expanded="@(Open ? "true" : "false")" @onclick="OnMore">@(Open ? "Less" : "More")</button>
+        <button type="button" class="opt-btn wall-narrow-only" aria-expanded="@(Open ? "true" : "false")" @onclick="OnMore">@(Open ? "Less" : "More")</button>
     </div>
 </div>
 <label class="wall-hold-name" @key="HoldId">

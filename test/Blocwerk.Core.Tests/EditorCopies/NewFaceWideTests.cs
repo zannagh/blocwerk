@@ -77,6 +77,20 @@ public sealed class NewFaceWideTests
     }
 
     [Fact]
+    public async Task ThePanel_HasTheLayersAtAnyTime_AndAllFieldsOfAPickedHold()
+    {
+        await using var copy = await OpenAsync();
+        Assert.Contains(copy.Page.Elements, e => e["class"] == "wall-layers");
+        Assert.False(SaysWhereTheFieldsAre(copy));
+
+        await copy.TapAsync(EditorWall.Pocket);
+
+        var card = Assert.Single(copy.Page.Elements, e => e["class"].Contains("wall-hold-card", StringComparison.Ordinal));
+        Assert.All(["Name:", "Type:", "Kickboard:", "Material:", "Colour:", "Size:"], word => Assert.Contains(word, card.Text, StringComparison.Ordinal));
+        Assert.True(SaysWhereTheFieldsAre(copy));
+    }
+
+    [Fact]
     public async Task AVisitBegins_WithSelect()
     {
         await using var copy = await OpenAsync();
@@ -97,7 +111,7 @@ public sealed class NewFaceWideTests
 
     [Theory]
     [InlineData("More", "wall-sheet")]
-    [InlineData("Layers and highlights", "wall-layers")]
+    [InlineData("Layers and highlights", "wall-layers is-open")]
     public async Task Escape_ClosesWhatIsOpen_BeforeItTakesBackAStep(string button, string menu)
     {
         await using var copy = await OpenAsync();
@@ -114,6 +128,8 @@ public sealed class NewFaceWideTests
     }
 
     private static LiveElement Tool(PageCopy copy, string group) => Assert.Single(copy.Page.Elements, e => e["data-group"] == group);
+
+    private static bool SaysWhereTheFieldsAre(PageCopy copy) => copy.Page.Elements.Any(e => e.Inner.Contains("wall-side-hint", StringComparison.Ordinal));
 
     private static LiveElement Border(PageCopy copy) =>
         Assert.Single(copy.Page.Elements, e => e["class"].StartsWith("wall-tool ", StringComparison.Ordinal) && e["title"].StartsWith("Edit wall border", StringComparison.Ordinal));

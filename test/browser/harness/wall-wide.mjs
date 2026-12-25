@@ -11,6 +11,16 @@ export const done = page => top(page).getByRole('button', { name: 'Done', exact:
 export const wallMenu = page => top(page).getByRole('button', { name: 'Wall', exact: true });
 export const layers = page => page.locator('.wall-float[aria-label="Layers and highlights"]');
 
+/** Shows the layers, or puts them away: from 1000 px on they are always there. */
+export async function showLayers(page, on = true) {
+    const button = layers(page);
+    if (await button.isVisible() && (await button.getAttribute('aria-expanded') === 'true') !== on) {
+        await button.click();
+    }
+
+    await (on ? expect(page.locator('.wall-layers')).toBeVisible() : expect(page.locator('.wall-layers.is-open')).toHaveCount(0));
+}
+
 /** Opens the editor of the page's wall; the cookie note is out of the way. */
 export async function startEditing(page) {
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});

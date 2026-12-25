@@ -24,7 +24,7 @@ export const tool = (page, group) => page.locator(`.wall-tool[data-group="${grou
 export const sheet = page => page.locator('.wall-sheet');
 export const layersButton = page => page.locator('.wall-float[aria-label="Layers and highlights"]');
 export async function closeMenu(page) {
-    const menu = page.locator('.wall-sheet, .wall-layers');
+    const menu = page.locator('.wall-sheet, .wall-layers.is-open');
     await menu.getByRole('button', { name: 'Close' }).click();
     await expect(menu).toHaveCount(0);
 }
@@ -91,7 +91,7 @@ export const photo = page => page.locator('.editing .photo-viewport').evaluate(v
  */
 export const wrongPlaces = page => page.evaluate(() => {
     const shell = document.querySelector('.wall-phone'), found = [], seen = [];
-    const menu = shell.querySelector('.wall-sheet, .wall-layers');
+    const menu = shell.querySelector('.wall-sheet, .wall-layers.is-open');
     const name = e => (e.getAttribute('aria-label') || e.title || e.textContent || e.className).trim().slice(0, 40);
     if (document.scrollingElement.scrollWidth > innerWidth || shell.scrollWidth > innerWidth) {
         found.push('something makes the page wider than the screen');

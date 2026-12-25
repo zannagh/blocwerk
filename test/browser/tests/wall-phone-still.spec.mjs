@@ -35,7 +35,7 @@ test('the photo stays where it is while menus, chips and the card open and close
     await expect(page.locator('.wall-chips')).toBeVisible();
     await still('chips opened');
     await press(page.locator('.wall-layers [aria-label="Close"]'));
-    await expect(page.locator('.wall-layers')).toHaveCount(0);
+    await expect(page.locator('.wall-layers.is-open')).toHaveCount(0);
     await still('Layers closed');
     await press(page.locator('.wall-chip[data-only="moved"]'));
     await still('one kind chosen');

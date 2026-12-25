@@ -1,7 +1,7 @@
 // The heat map as a layer of the new wall editor, on Wes's Large wall: 30 boulders use some of its 800 holds.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { openPhoneEditor, layersButton, closeMenu, pickHold, wrongPlaces, PHONES } from '../harness/wall-phone.mjs';
-import { layers } from '../harness/wall-wide.mjs';
+import { showLayers } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -53,10 +53,9 @@ test('on a wide screen the chips and the scale stand on the photo, in every size
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
-    const toggle = layers(page);
-    await toggle.click();
+    await showLayers(page);
     await page.getByRole('checkbox', { name: 'Heat map' }).check();
-    await toggle.click();
+    await showLayers(page, false);
     const photo = page.locator('.editing .photo-viewport'), chips = page.locator('.wall-chip:visible');
     // How far the element's box reaches over the photo's left and right edge.
     const outside = async element => {
@@ -68,9 +67,9 @@ test('on a wide screen the chips and the scale stand on the photo, in every size
         await expect.poll(() => outside(scale(page)), `the scale at ${size.width}`).toBeLessThanOrEqual(0);
     }
 
-    await toggle.click();
+    await showLayers(page);
     await page.getByRole('radio', { name: 'Changes' }).check();
-    await toggle.click();
+    await showLayers(page, false);
     for (const size of [{ width: 1600, height: 700 }, { width: 1280, height: 900 }]) {
         await page.setViewportSize(size);
         await expect.poll(() => outside(chips.first()), `the first chip at ${size.width}`).toBeLessThanOrEqual(0);

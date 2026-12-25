@@ -25,14 +25,22 @@ const openEditor = async (page, world, size) => {
 const layersButton = page => page.locator('[title="Layers and highlights"], .wall-float[aria-label="Layers and highlights"]').filter({ visible: true });
 
 const openLayers = async page => {
-    await layersButton(page).click();
+    // From 1000 px on they are always there.
+    if (await layersButton(page).count() > 0) {
+        await layersButton(page).click();
+    }
+
     await expect(page.locator('.wall-layers')).toBeVisible();
 };
 
 const closeLayers = async page => {
+    if (await page.locator('.wall-layers.is-open').count() === 0) {
+        return;
+    }
+
     const cross = page.locator('.wall-layers').getByRole('button', { name: 'Close' });
     await (await cross.isVisible() ? cross : layersButton(page)).click();
-    await expect(page.locator('.wall-layers')).toHaveCount(0);
+    await expect(page.locator('.wall-layers.is-open')).toHaveCount(0);
 };
 
 /** How far the middle of a hold is from the middle of the photo's box, as a share of the box. */
@@ -53,7 +61,12 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
         await expect(chip(page, 'new')).toBeHidden();
 
         await openLayers(page);
-        await page.waitForTimeout(500);
+        // Until the opening of the editor has said all it says.
+        await expect.poll(async () => {
+            const n = sent.length;
+            await page.waitForTimeout(700);
+            return sent.length - n;
+        }).toBe(0);
         const before = sent.length;
         await page.getByRole('radio', { name: 'Changes' }).check();
         await expect(canvas(page)).toHaveAttribute('data-highlight', 'new moved changed lost');

@@ -3,6 +3,7 @@
    where the parts stand is in wall-editor-phone.css (up to 720 px) and wall-editor-wide.css. WallPhotoEditor.Phone.cs.
    Nothing in here may match an element of today's editor. */
 .wall-phone-only, .wall-sheet-head, .wall-hold-top, .wall-hold-name { display: none; }
+.wall-phone .wall-layers:not(.is-open) { display: none; }
 
 .app-shell {
     --wall-inset-top: env(safe-area-inset-top, 0px); --wall-inset-right: env(safe-area-inset-right, 0px);
@@ -112,3 +113,35 @@
 .wall-sheet-note { display: flex; gap: 12px; margin: 4px 8px 2px; }
 .wall-sheet-note .hold-count { color: var(--text-secondary); }
 .wall-phone :is(button, select, input):focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* The picked hold's card: today's fields, one per line below what WallHoldCard.razor adds. */
+.wall-phone .wall-hold-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; padding: 0 12px; }
+.wall-hold-card.is-picking > :not(.hold-stack-controls),
+.wall-hold-card > .opt-btn.danger, .wall-hold-card > .opt-btn.danger ~ .opt-btn { display: none !important; }
+.wall-hold-card > .option-hint { padding: 0 0 8px; }
+.wall-hold-top { display: block; position: sticky; top: 0; z-index: 1; background: var(--bg-surface); padding: 6px 0; }
+.wall-hold-head { display: flex; align-items: center; gap: 10px; padding: 2px 0 6px; }
+.wall-hold-picture { width: 48px; height: 48px; flex: none; border-radius: 10px; background: #16162a; }
+.wall-hold-head > div { flex: 1; min-width: 0; line-height: 1.3; }
+.wall-hold-head b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-heading); font-size: 1rem; }
+.wall-hold-head span { display: block; color: var(--text-secondary); font-size: 0.8125rem; }
+.wall-hold-suggested { display: flex; align-items: center; gap: 8px; padding: 0 0 6px; color: var(--text); font-size: 0.875rem; }
+.wall-phone .wall-hold-suggested > .color-select { flex: 1; min-width: 0; }
+.wall-hold-acts { display: grid; gap: 6px; }
+.wall-phone .bw-toolbar-row-inner .wall-hold-acts .opt-btn { padding: 0 6px; }
+.wall-hold-acts .opt-btn:disabled { opacity: 0.5; }
+.wall-hold-card > :is(.option-group, .wall-hold-name) {
+    display: grid; grid-template-columns: var(--field-name, 6.25rem) repeat(3, auto) minmax(0, 1fr); align-items: center; gap: 6px; padding: 5px 0;
+    border-top: 1px solid var(--border);
+}
+.wall-hold-card > .wall-hold-name { grid-template-columns: var(--field-name, 6.25rem) minmax(0, 1fr); }
+.wall-hold-name > span { color: var(--text-secondary); font: 400 0.8125rem var(--font-body); }
+.wall-hold-card > .option-group:has(> :is(select, input, .cb-label)) { grid-template-columns: var(--field-name, 6.25rem) minmax(0, 1fr); }
+.wall-hold-card > .option-group:has(> .color-dot) { grid-template-columns: var(--field-name, 6.25rem) minmax(0, 1fr) auto auto auto; }
+.wall-phone .wall-hold-card :is(.color-select, .name-input) { width: 100%; box-sizing: border-box; }
+.wall-phone .wall-hold-card input[type=range] { width: 100%; }
+.wall-hold-card > .option-group > .cb-label { grid-column: 1 / -1; display: flex; flex-direction: row-reverse; justify-content: space-between; }
+.wall-hold-card .color-dot { width: 22px; height: 22px; }
+.wall-hold-card > .opt-btn { margin: 6px 0; }
+.wall-hold-card > :is(.hold-product-picker, .hold-stack-controls) { display: flex; flex-wrap: wrap; }
+.wall-hold-card > .hold-product-picker > .option-label, .wall-hold-card .hold-stack-pair > label { min-width: var(--field-name, 6.25rem); }

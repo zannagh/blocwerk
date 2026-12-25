@@ -122,7 +122,7 @@ window.bwWallPhone = (function () {
     /** The picked hold, cut out of the photo with a little around it, on its card's canvas. */
     function picture(canvas, id) {
         // Also while the walk hides the card's head: it is shown again without another call.
-        const editor = canvas && canvas.closest && PHONE.matches && canvas.closest('.wall-phone');
+        const editor = canvas && canvas.closest && canvas.closest('.wall-phone');
         const img = editor && editor.querySelector('img.wall-photo');
         const hold = editor && editor.querySelector('svg.hold-overlay > [data-hold="' + id + '"]');
         if (!img || !hold || !img.naturalWidth) {
