@@ -11,8 +11,9 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Alert">The scan stopped by itself.</param>
 /// <param name="CanStart">The caller may start it, or start it again.</param>
 /// <param name="Start">The start button's word when <paramref name="CanStart"/>, else null.</param>
+/// <param name="ScanAgain">Another try cannot help; the caller, an admin, can record or upload another scan.</param>
 /// <param name="CheckModel">A 3D model waits for the caller, an admin, to check it.</param>
 /// <param name="OpenUpdate">The update failed; the caller, an admin, can open it.</param>
 /// <param name="ReviewWaits">The found holds wait for the caller, an admin, to check them.</param>
 public sealed record DeviceScanStanding(
-    Guid ScanId, string Step, string Text, bool Busy, bool Alert, bool CanStart, string? Start, bool CheckModel, bool OpenUpdate, bool ReviewWaits);
+    Guid ScanId, string Step, string Text, bool Busy, bool Alert, bool CanStart, string? Start, bool ScanAgain, bool CheckModel, bool OpenUpdate, bool ReviewWaits);

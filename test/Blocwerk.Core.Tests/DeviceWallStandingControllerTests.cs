@@ -78,7 +78,7 @@ public sealed class DeviceWallStandingControllerTests
         var api = Controller(h, searches, s);
 
         Assert.Equal(
-            new DeviceScanStanding(s.ScanId, "Failed", "The 3D scan of this wall could not be used yet.", false, true, false, null, false, false, false),
+            new DeviceScanStanding(s.ScanId, "Failed", "The 3D scan of this wall could not be used yet.", false, true, false, null, false, false, false, false),
             (await ReadAsync(api, h)).Scan);
 
         // A photo on the wall ends its first setup: the scan's line is the admins' from then on.
