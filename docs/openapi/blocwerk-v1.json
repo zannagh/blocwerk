@@ -3018,6 +3018,10 @@
             "description": "The found holds wait for the caller, an admin, to check them.",
             "type": "boolean"
           },
+          "scanAgain": {
+            "description": "Another try cannot help; the caller, an admin, can record or upload another scan.",
+            "type": "boolean"
+          },
           "scanId": {
             "description": "The scan.",
             "format": "uuid",
@@ -3047,6 +3051,7 @@
           "alert",
           "canStart",
           "start",
+          "scanAgain",
           "checkModel",
           "openUpdate",
           "reviewWaits"
