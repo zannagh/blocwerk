@@ -165,7 +165,7 @@ internal sealed class SeedWalls
         SeedSignIn.Add(db);
         var circuit = SeedBusyWall.AddCircuit(db, busy.Wall, pam.Id);
         var (tara, tess) = SeedWallTraining();
-        await SeedTraining.AddAsync(db, settings, tess.Id);
+        var training = await SeedTraining.AddAsync(db, settings, tess.Id);
         var quinn = AddUser("quinn@browser.test", "Quinn");
         var remy = AddUser("remy@browser.test", "Remy");
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
@@ -316,7 +316,8 @@ internal sealed class SeedWalls
             expiredVisitToken,
             gym,
             emptyGyms,
-            tablet);
+            tablet,
+            training);
     }
 
     // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this
@@ -459,7 +460,7 @@ internal sealed class SeedWalls
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
     SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym,
-    Dictionary<string, Guid> EmptyGyms, SeededTablet Tablet);
+    Dictionary<string, Guid> EmptyGyms, SeededTablet Tablet, Guid Training);
 
 internal sealed record SeededUser(Guid Id, string Name);
 
