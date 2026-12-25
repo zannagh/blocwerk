@@ -156,14 +156,17 @@ for (const width of [390, 1280]) {
     test(`${width} wide: the line lies above the heat map's scale, and above the walk`, async ({ page, world }) => {
         const phone = width === 390;
         await openLarge(page, world, width);
+        await page.addStyleTag({ content: '.wall-said > p { animation: none !important; }' });      // it stays, however slow the machine is
         const layers = phone ? layersButton(page) : page.locator('.bw-toolbar button[title="Layers and highlights"]');
         const close = () => phone ? closeMenu(page) : layers.click();
         const deleteAndUndo = async () => {
             await page.locator('.editing svg.hold-overlay > [data-hold]').nth(5).dispatchEvent('click');
             await page.getByRole('button', { name: 'Delete on save' }).click({ timeout: 2000 }).catch(() => {});    // asked where boulders use it
             await expect(undo(page)).toBeEnabled();
+            // The line said before stays in the page, faded out, until the next one takes its place.
+            await said(page).locator('p').evaluateAll(all => all.forEach(p => p.setAttribute('data-before', '')));
             await undo(page).click();
-            await expect(said(page)).toHaveText(/^\s*Undone: deleting/);
+            await expect(said(page).locator('p:not([data-before])')).toHaveText(/^\s*Undone: deleting/);
         };
         await page.keyboard.press('d');
         await layers.click();
