@@ -9,9 +9,10 @@
 /* Weaker than on the wall page, so that the holds' own lines win; under a highlight the dark layer dims it already. */
 .photo-editor > .usage-heat:has(~ .wall-dark:not([data-highlight], [data-quiet])) { opacity: 0.66; }
 /* Its scale, at the lower left of the photo: on it, so that switching it on never resizes the photo. */
-.wall-heat-scale { position: relative; z-index: 2; height: 0; margin: 0 var(--photo-right, 0) 0 var(--photo-left, 0); pointer-events: none; }
-@media (max-width: 1000px) {
-    .wall-walk:not([hidden]) ~ .wall-heat-scale { display: none; }          /* no room for both */
+.wall-heat-scale { position: relative; z-index: 2; height: 0; margin: 0 var(--photo-right, 0) 0 var(--photo-left, 0); pointer-events: none; container: heat-scale / inline-size; }
+/* As wide as the photo, whatever the window is: beside the walk in the photo's middle there is no room for it on a narrow one. */
+@container heat-scale (max-width: 54rem) {
+    .wall-walk:not([hidden]) ~ .wall-heat-scale .heat-legend { display: none; }
 }
 
 /* Marks and handles keep their size on screen: rendered as at zoom 1, divided here by the --mark-zoom viewport.js writes when

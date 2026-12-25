@@ -75,4 +75,15 @@ test('on a wide screen the chips and the scale stand on the photo, in every size
         await expect.poll(() => outside(chips.first()), `the first chip at ${size.width}`).toBeLessThanOrEqual(0);
         await expect.poll(() => outside(chips.last()), `the last chip at ${size.width}`).toBeLessThanOrEqual(0);
     }
+
+    // The walk stands in the middle of the same photo: the scale is beside it, or away.
+    const covered = () => page.evaluate(() => {
+        const [scale, walk] = ['.wall-heat-scale .heat-legend', '.wall-walk'].map(css => document.querySelector(css).getBoundingClientRect());
+        return scale.width === 0 ? 'away' : Math.max(0, Math.min(scale.right, walk.right) - Math.max(scale.left, walk.left));
+    });
+    await expect(page.locator('.wall-walk')).toBeVisible();
+    for (const [size, wanted] of [[{ width: 1280, height: 600 }, 'away'], [{ width: 2000, height: 1300 }, 0]]) {
+        await page.setViewportSize(size);
+        await expect.poll(covered, `the scale and the walk at ${size.width}x${size.height}`).toBe(wanted);
+    }
 });
