@@ -1862,7 +1862,7 @@
             "type": "boolean"
           },
           "productId": {
-            "description": "The shared hold product it is (see the holds document's products), or null. Updates keep it.",
+            "description": "The shared hold product it is (see the holds document's products), or null. An update keeps it unless it sends `productId`.",
             "format": "uuid",
             "type": [
               "null",
@@ -1876,7 +1876,7 @@
               },
               {
                 "$ref": "#/components/schemas/ShapePoint",
-                "description": "The direction a climber pulls on the hold (a jug's arrow points down), or null: an arrow's tip as an offset from the centre, like the outline. Updates keep it."
+                "description": "The direction a climber pulls on the hold (a jug's arrow points down), or null: an arrow's tip as an offset from the centre, like the outline. An update keeps it unless it sends `pull`."
               }
             ]
           },
@@ -1908,6 +1908,19 @@
               "array"
             ]
           },
+          "shapeHoles": {
+            "description": "The rings cut out of the outline (pockets), each as offsets from the centre, or null for none.",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ShapePoint"
+              },
+              "type": "array"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "shapePoints": {
             "description": "The outline (offsets from the centre), or null for a circle.",
             "items": {
@@ -1925,7 +1938,7 @@
               },
               {
                 "$ref": "#/components/schemas/ShapePoint",
-                "description": "The squeeze axis of a pinch (thumb towards fingers, no direction), or null: like the pull, an offset from the centre. Updates keep it."
+                "description": "The squeeze axis of a pinch (thumb towards fingers, no direction), or null: like the pull, an offset from the centre. An update keeps it unless it sends `squeeze`."
               }
             ]
           },
@@ -1963,6 +1976,7 @@
           "radius",
           "shapePoints",
           "shapeControlPoints",
+          "shapeHoles",
           "name",
           "color",
           "hasProposedColor",
@@ -2045,6 +2059,25 @@
               "string"
             ]
           },
+          "productId": {
+            "description": "The shared hold product it is; null or left out, none. A merged product's id is taken as the product it became; an id\nof no product stops the batch with 400.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "The direction a climber pulls on it, as an offset from the centre; null or left out, none."
+              }
+            ]
+          },
           "radius": {
             "description": "Radius in photo widths.",
             "format": "double",
@@ -2072,6 +2105,17 @@
             "type": [
               "null",
               "array"
+            ]
+          },
+          "squeeze": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "The squeeze axis of a pinch, as an offset from the centre; null or left out, none."
+              }
             ]
           },
           "stackedOnHoldId": {
@@ -2171,6 +2215,17 @@
               "array"
             ]
           },
+          "markedUnchanged": {
+            "description": "The holds marked unchanged.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "refused": {
             "additionalProperties": {
               "type": "string"
@@ -2179,6 +2234,15 @@
             "type": [
               "null",
               "object"
+            ]
+          },
+          "restoredBoulders": {
+            "description": "How many historic boulders marking holds unchanged restored.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
             ]
           },
           "retired": {
@@ -2228,7 +2292,7 @@
         "type": "object"
       },
       "DevicePanelHoldBatchRequest": {
-        "description": "The hold editor's changes to one panel, saved in this order: added, updated, marked changed, deleted.",
+        "description": "The hold editor's changes to one panel, saved in this order: added, updated, marked changed, marked unchanged, deleted.",
         "properties": {
           "added": {
             "description": "New holds, each with the app's clientId: a resend of the same clientId adds no second hold.",
@@ -2252,7 +2316,18 @@
             ]
           },
           "markedChanged": {
-            "description": "Holds marked \"changed\" (their boulders are flagged for review).",
+            "description": "Holds marked \"changed\" (their boulders are flagged for review). Another hold is there then, so the pull, squeeze and\nproduct it had are forgotten. Those an update of the same batch sends for it are written again after the mark, unless\nthat update was stale or refused.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "markedUnchanged": {
+            "description": "Holds marked \"unchanged\", the way back from IReadOnlyList&lt;Guid&gt;? DevicePanelHoldBatchRequest.MarkedChanged: their review mark is cleared and historic\nboulders whose holds are all fine are restored. A boulder that was only flagged for review stays flagged (the service\nrestores historic ones). An id may not be in markedChanged too.",
             "items": {
               "format": "uuid",
               "type": "string"
@@ -2285,6 +2360,15 @@
             },
             "type": "array"
           },
+          "restoredBoulders": {
+            "description": "How many historic boulders marking holds unchanged restored (0 on a resend).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
           "retired": {
             "description": "The boulders the deletions retired.",
             "items": {
@@ -2304,7 +2388,8 @@
         "required": [
           "savedIds",
           "retired",
-          "holds"
+          "holds",
+          "restoredBoulders"
         ],
         "type": "object"
       },
@@ -2327,7 +2412,7 @@
         "type": "object"
       },
       "DevicePanelHoldUpdate": {
-        "description": "A hold the editor changed. Without bool DevicePanelHoldUpdate.KeepAbsent it is the hold's whole new state, as the web editor sends\nit (HoldEdit HoldEdit.FromEditorState(double x, double y, double radius, string? color, HoldCategory category, bool isOnKickboard, List&lt;ShapePoint&gt;? shapePoints, string? name, HoldMaterial? material, HoldHandType? handType, bool flagBouldersOnMove = true, bool colorStillProposed = false, bool resetToCircle = false, List&lt;ShapePoint&gt;? shapeControlPoints = null, FieldUpdate&lt;Guid?&gt; stackedOn = default(FieldUpdate&lt;Guid?&gt;), FieldUpdate&lt;ShapePoint?&gt; pull = default(FieldUpdate&lt;ShapePoint?&gt;), FieldUpdate&lt;Guid?&gt; product = default(FieldUpdate&lt;Guid?&gt;), FieldUpdate&lt;ShapePoint?&gt; squeeze = default(FieldUpdate&lt;ShapePoint?&gt;))): colour, category, kickboard, material and hand type are written as sent\n(left out or null clears), the position always, and the outline, name and base are kept when left out. With\nbool DevicePanelHoldUpdate.KeepAbsent only the fields sent are written: left out keeps, an explicit null clears.",
+        "description": "A hold the editor changed. Without bool DevicePanelHoldUpdate.KeepAbsent it is the hold's whole new state, as the web editor sends\nit (HoldEdit HoldEdit.FromEditorState(double x, double y, double radius, string? color, HoldCategory category, bool isOnKickboard, List&lt;ShapePoint&gt;? shapePoints, string? name, HoldMaterial? material, HoldHandType? handType, bool flagBouldersOnMove = true, bool colorStillProposed = false, bool resetToCircle = false, List&lt;ShapePoint&gt;? shapeControlPoints = null, FieldUpdate&lt;Guid?&gt; stackedOn = default(FieldUpdate&lt;Guid?&gt;), FieldUpdate&lt;ShapePoint?&gt; pull = default(FieldUpdate&lt;ShapePoint?&gt;), FieldUpdate&lt;Guid?&gt; product = default(FieldUpdate&lt;Guid?&gt;), FieldUpdate&lt;ShapePoint?&gt; squeeze = default(FieldUpdate&lt;ShapePoint?&gt;))): colour, category, kickboard, material and hand type are written as sent\n(left out or null clears), the position always, and the outline, name and base are kept when left out. With\nbool DevicePanelHoldUpdate.KeepAbsent only the fields sent are written: left out keeps, an explicit null clears. Pull, squeeze and\nproductId are read that way in both readings, also without bool DevicePanelHoldUpdate.KeepAbsent: older builds send the whole state\nwithout them.",
         "properties": {
           "category": {
             "$ref": "#/components/schemas/HoldCategory",
@@ -2396,6 +2481,25 @@
               "string"
             ]
           },
+          "productId": {
+            "description": "The shared hold product. Left out, it is kept, also without bool DevicePanelHoldUpdate.KeepAbsent; an explicit null clears it. A\nmerged product's id is taken as the product it became; an id of no product stops the batch with 400.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "The pull direction, as an offset from the centre. Left out, it is kept, also without bool DevicePanelHoldUpdate.KeepAbsent; an\nexplicit null clears it. With one that has no direction the hold is left out (`saved.refused`)."
+              }
+            ]
+          },
           "radius": {
             "description": "Radius in photo widths.",
             "format": "double",
@@ -2427,6 +2531,17 @@
             "type": [
               "null",
               "array"
+            ]
+          },
+          "squeeze": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "The squeeze axis, by the same rules as ShapePoint? DevicePanelHoldUpdate.Pull."
+              }
             ]
           },
           "stackedOnHoldId": {
@@ -19425,7 +19540,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks write the same state again, and deleted ids that no hold has any more count as done. An update\nwith an `expectedRevision` the hold has moved past is not written when it would change the hold: the rest of\nthe batch is saved and the answer is 409 with those holds in `saved.stale` and their state in `current`\n(a resend of an update that landed changes nothing, so it is done, not stale). A hold whose name is too long is left\nout in the same way: the rest is saved, and the answer is 400 (409 when others were stale) with the reason in\n`message` and the hold in `saved.refused`.",
+        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, how many `markedUnchanged` restored, and the panel's holds\nafter the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks (both ways) write the same state again, and deleted ids that no hold has any more count as done. An update\nwith an `expectedRevision` the hold has moved past is not written when it would change the hold: the rest of\nthe batch is saved and the answer is 409 with those holds in `saved.stale` and their state in `current`\n(a resend of an update that landed changes nothing, so it is done, not stale). A hold whose name is too long is left\nout in the same way: the rest is saved, and the answer is 400 (409 when others were stale) with the reason in\n`message` and the hold in `saved.refused`; so is a hold whose pull or squeeze has no direction.",
         "tags": [
           "DevicePanelHolds"
         ]
