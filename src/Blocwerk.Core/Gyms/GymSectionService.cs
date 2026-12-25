@@ -145,7 +145,7 @@ public sealed class GymSectionService(
         return transaction;
     }
 
-    private static string Validate(string name)
+    internal static string Validate(string name)
     {
         var clean = name?.Trim();
         if (string.IsNullOrEmpty(clean) || clean.Length > NameMaxLength)
