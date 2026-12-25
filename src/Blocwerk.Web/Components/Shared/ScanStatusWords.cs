@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Capture.Scan.Progress;
 
 namespace Blocwerk.Web.Components.Shared;
@@ -30,6 +31,13 @@ internal static class ScanStatusWords
     public static string Text(ScanProgress scan, bool admin)
     {
         var what = scan.FirstContent ? "The 3D scan of this wall" : "A new 3D scan of this wall";
+
+        // No button is there then, at any step: say why, not what to press.
+        if (scan is { ScanAgain: true, Reason: WallScanProcessService.RawGoneRefusal })
+        {
+            return $"{what} cannot be processed again. {scan.Reason}";
+        }
+
         return scan.Step switch
         {
             ScanProgressStep.Received => $"{what} is uploaded and waits to be processed.",
