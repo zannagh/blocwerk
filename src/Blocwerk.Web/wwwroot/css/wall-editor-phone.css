@@ -160,7 +160,7 @@
     .wall-phone .wall-said > p { left: 10px; bottom: calc(10px + var(--over)); max-width: calc(100% - 78px); z-index: 3; }
     .wall-phone:not(:has(.wall-hold-card)) .wall-heat-scale ~ .wall-said > p { bottom: calc(68px + var(--over)); }
     .wall-phone .wall-walk:not([hidden]) ~ .wall-said > p { bottom: calc(22px + var(--walk-h, 62px) + var(--over)); }
-    .wall-phone .wall-heat-scale { position: absolute; left: 0; right: 0; bottom: var(--over); }
+    .wall-phone .wall-heat-scale { position: absolute; left: 0; right: 0; bottom: var(--over); margin: 0; }
     .wall-phone .wall-heat-scale .heat-legend { box-sizing: border-box; max-width: calc(100% - 78px); }      /* free of the round buttons */
     .wall-phone:has(.wall-hold-card) .wall-heat-scale { display: none; }
     .wall-floats { position: absolute; z-index: 3; right: 10px; bottom: calc(10px + var(--over)); display: grid; gap: 8px; }

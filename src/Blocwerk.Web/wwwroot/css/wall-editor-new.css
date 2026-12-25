@@ -9,7 +9,7 @@
 /* Weaker than on the wall page, so that the holds' own lines win; under a highlight the dark layer dims it already. */
 .photo-editor > .usage-heat:has(~ .wall-dark:not([data-highlight], [data-quiet])) { opacity: 0.66; }
 /* Its scale, at the lower left of the photo: on it, so that switching it on never resizes the photo. */
-.wall-heat-scale { position: relative; z-index: 2; height: 0; pointer-events: none; }
+.wall-heat-scale { position: relative; z-index: 2; height: 0; margin: 0 var(--photo-right, 0) 0 var(--photo-left, 0); pointer-events: none; }
 @media (max-width: 1000px) {
     .wall-walk:not([hidden]) ~ .wall-heat-scale { display: none; }          /* no room for both */
 }
@@ -92,7 +92,8 @@
 /* What was undone, for a moment. */
 .wall-said { position: relative; z-index: 3; height: 0; pointer-events: none; }
 .wall-said > p {
-    position: absolute; left: 12px; bottom: 12px; margin: 0; box-sizing: border-box; max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 12px;
+    position: absolute; left: calc(12px + var(--photo-left, 0px)); bottom: 12px; margin: 0; box-sizing: border-box; padding: 8px 12px; border-radius: 12px;
+    max-width: calc(100% - 24px - var(--photo-left, 0px) - var(--photo-right, 0px));
     background: rgba(18, 18, 30, 0.9); color: #fff; font-size: 0.875rem; animation: wall-said 4s forwards;
 }
 .wall-heat-scale ~ .wall-said > p { bottom: 68px; }          /* above the heat map's scale */
@@ -115,7 +116,7 @@
 /* They lie on the photo, so switching a highlight on never resizes it. On a phone: wall-editor-phone.css. */
 @media (min-width: 721px) {
     .wall-highlight { height: 0; gap: 0; }
-    .wall-chips { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+    .wall-chips { position: absolute; top: 0; left: var(--photo-left, 0); right: var(--photo-right, 0); pointer-events: none; }
     .wall-chips > * { pointer-events: auto; }
     .wall-layers { position: absolute; top: 8px; right: 8px; width: 300px; z-index: 1; }
     .wall-walk { margin: -72px auto 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }

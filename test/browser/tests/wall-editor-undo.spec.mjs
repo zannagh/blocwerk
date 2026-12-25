@@ -146,6 +146,8 @@ test('in the wide toolbar: the photo goes to a hold that is out of sight', async
 async function lineIsFree(page, ...others) {
     const line = await said(page).locator('p').boundingBox(), view = await page.locator('.editing .photo-viewport').boundingBox();
     expect(line.y, 'the line is on the photo').toBeGreaterThan(view.y);
+    expect(line.x, 'and not beside it').toBeGreaterThanOrEqual(view.x);
+    expect(line.x + line.width, 'nor over its right edge').toBeLessThanOrEqual(view.x + view.width);
     for (const other of others) {
         const b = await page.locator(other).boundingBox();
         expect(line.y + line.height <= b.y || line.x >= b.x + b.width || b.x + b.width <= line.x, `the line is free of ${other}`).toBe(true);
