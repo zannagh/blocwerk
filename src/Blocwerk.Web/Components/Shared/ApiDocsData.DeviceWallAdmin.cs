@@ -13,7 +13,7 @@ internal static partial class ApiDocsData
     private const string WallSettingsAnswer =
         "{\n  \"name\": \"The Attic\",\n  \"description\": null,\n  \"angle\": 40,\n  \"underMaintenance\": false,\n  \"myRole\": \"Admin\","
         + "\n  \"ownerId\": \"<guid>\",\n  \"photoSha\": \"<hex>\",\n  \"panelCount\": 1,\n  \"allowAnonymousKiosk\": false,"
-        + "\n  \"allowKioskKeyboardShortcuts\": false,\n  \"showScanViewOnKiosk\": false,\n  \"underMaintenanceByMe\": false,\n  \"deploymentRunnerOptOut\": false\n}";
+        + "\n  \"allowKioskKeyboardShortcuts\": false,\n  \"showScanViewOnKiosk\": false,\n  \"underMaintenanceByMe\": false,\n  \"deploymentRunnerOptOut\": false,\n  \"inBetweenGrades\": false\n}";
 
     private static ApiEndpointDoc[] DeviceWallAdminEndpoints =>
     [
@@ -27,6 +27,12 @@ internal static partial class ApiDocsData
             "{\n  \"name\": \"The Attic\",\n  \"description\": \"\",\n  \"angle\": 40,\n  \"underMaintenance\": true\n}",
             WallSettingsAnswer,
             WallAdminNotes + " description \"\" clears it; angle 0 to 90; an unknown field is a 400."),
+        new("PUT", "/api/v1/walls/{wallId}/in-between-grades", "Allow grades between two neighbours (6B+/6C) on the wall, or stop them.",
+            [WallParam],
+            "{\n  \"allowed\": true\n}",
+            WallSettingsAnswer,
+            "Device key only; admins and moderators of the wall, unlike the other settings. 404 for a wall you are not a member of, "
+            + "403 { message } for a member without the role. Boulders keep the grades they have when it is switched off."),
         new("GET", "/api/v1/walls/{wallId}/public", "Whether the wall is public, and whether you may change that.",
             [WallParam],
             null,

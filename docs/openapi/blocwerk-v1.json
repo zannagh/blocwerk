@@ -180,6 +180,19 @@
         ],
         "type": "object"
       },
+      "AllowInBetweenGradesRequest": {
+        "description": "The body of `PUT /api/v1/walls/{wallId}/in-between-grades`.",
+        "properties": {
+          "allowed": {
+            "description": "Whether the wall's boulders can have a grade between two neighbours, such as \"6B+/6C\".",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ApiErrorResponse": {
         "description": "Uniform error body of the machine API, so a device only has to parse one shape.",
         "properties": {
@@ -17632,6 +17645,53 @@
         "summary": "What cutting the hold along the stroke would do; a cut that does not work says why in `refusal`.",
         "tags": [
           "DeviceHoldTools"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/in-between-grades": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllowInBetweenGradesRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllowInBetweenGradesRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllowInBetweenGradesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Allows or stops grades between two neighbours (\"6B+/6C\") on the wall; admins and moderators, unlike the other settings.",
+        "tags": [
+          "DeviceWallSettings"
         ]
       }
     },

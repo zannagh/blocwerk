@@ -37,6 +37,7 @@ public sealed class DeviceWallSettingsReader(
                 w.AllowKioskKeyboardShortcuts,
                 w.ShowScanViewOnKiosk,
                 w.DeploymentRunnerOptOut,
+                w.AllowInBetweenGrades,
             })
             .FirstOrDefaultAsync(ct);
         if (wall is null)
@@ -59,6 +60,7 @@ public sealed class DeviceWallSettingsReader(
             wall.AllowKioskKeyboardShortcuts,
             wall.ShowScanViewOnKiosk,
             wall.UnderMaintenance && wall.MaintenanceByUserId == caller.UserId,
-            caller.IsAdmin ? wall.DeploymentRunnerOptOut : null);
+            caller.IsAdmin ? wall.DeploymentRunnerOptOut : null,
+            wall.AllowInBetweenGrades);
     }
 }
