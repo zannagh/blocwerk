@@ -37,7 +37,7 @@ public static class PublicVisitEndpoint
     }
 
     // Counted per address in the static pages' bucket: a visit is what a boulder page load is to the app.
-    private static async ValueTask<object?> CountedAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    internal static async ValueTask<object?> CountedAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
         if (http.RequestServices.GetRequiredService<PublicPageBucket>().TryAcquire(http.Connection.RemoteIpAddress))

@@ -50,7 +50,7 @@ public sealed class GymReportService(
 
         // Everybody around in any of the gym's sections, and nobody of them shown: every name goes out of the texts.
         var people = await GuestPeopleQueries.LoadSectionAsync(db, rows[0].WallId!.Value, Guid.Empty, userId, ct);
-        var cast = new GuestVisit().Meet(people);
+        var cast = new GuestVisit().Meet(people, GuestNamePart.Whole);
         var nobody = new GuestIdentity(string.Empty, MadeUp: true);
         return rows.ConvertAll(r => new GymReportView(
             r.Id,

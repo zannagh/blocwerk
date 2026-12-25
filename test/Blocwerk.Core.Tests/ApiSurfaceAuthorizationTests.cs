@@ -40,7 +40,7 @@ public class ApiSurfaceAuthorizationTests
         AssetEndpoints.Route, AssetEndpoints.VariantRoute, DocumentEndpoints.Route, DocumentEndpoints.IndexRoute,
         FeedEndpoints.WallChangesRoute, FeedEndpoints.StreamRoute, ShareWallReadEndpoints.View3DRoute, ShareWallReadEndpoints.LeaderboardRoute,
         VisitorAvatarEndpoints.Route, VisitorContentEndpoints.CommentsRoute, VisitorContentEndpoints.VideosRoute,
-        PublicVisitEndpoint.Route, ScanViewEndpoint.Route,
+        PublicVisitEndpoint.Route, ScanViewEndpoint.Route, VisitorWallEndpoint.Route, VisitorWallEndpoint.BoulderRoute,
     ];
 
     /// <summary>The offline client's wall routes a linked device key may read (<see cref="BlocwerkPolicies.WallSync"/>).</summary>
@@ -482,6 +482,7 @@ public class ApiSurfaceAuthorizationTests
         app.MapVisitorAvatars();
         app.MapVisitorContent();
         app.MapPublicVisit();
+        app.MapVisitorWall();
 
         // Their manifest sits under /api/walls too; the partition route under /api/me, outside the prefixes.
         app.MapAssetManifest();

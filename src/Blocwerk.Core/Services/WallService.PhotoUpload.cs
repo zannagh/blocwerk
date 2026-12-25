@@ -13,7 +13,10 @@ namespace Blocwerk.Core.Services;
 
 public partial class WallService
 {
-    public async Task<Wall> UploadPhotoAsync(Guid wallId, byte[] photo, string contentType, bool autoDetect = true)
+    public Task<Wall> UploadPhotoAsync(Guid wallId, byte[] photo, string contentType, bool autoDetect = true) =>
+        StorePhotoAsync(wallId, photo, contentType, autoDetect, searchDue: false);
+
+    private async Task<Wall> StorePhotoAsync(Guid wallId, byte[] photo, string contentType, bool detectNow, bool searchDue)
     {
         // The upload is stored at full resolution with its pixels untouched: hold detection below, and
         // every later alignment or re-detection pass, must see the camera's original. Only location and
@@ -38,11 +41,11 @@ public partial class WallService
             wall.Photo = photo;
             wall.PhotoContentType = contentType;
 
-            if (!autoDetect)
+            if (!detectNow)
             {
-                await SaveUploadedPhotoAsync(db, wall, []);
+                await SaveUploadedPhotoAsync(db, wall, [], searchDue);
                 await _activityLogService.LogAsync(wallId, null, ActivityType.WallPhotoUploaded);
-                _logger.LogInformation("Photo uploaded to wall {WallId} by {UserId} without auto-detection", wallId, user.Id);
+                _logger.LogInformation("Photo uploaded to wall {WallId} by {UserId}, hold search due: {SearchDue}", wallId, user.Id, searchDue);
                 return wall;
             }
 
