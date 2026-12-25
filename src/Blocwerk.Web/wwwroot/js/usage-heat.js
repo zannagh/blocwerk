@@ -108,5 +108,10 @@
 
             draw();
         },
+
+        /** The same for the wall editor, which has the canvas itself. */
+        renderOn: function (canvas, holds, max) {
+            this.render(canvas && canvas.closest('.photo-viewport'), holds, max);
+        },
     };
 })();

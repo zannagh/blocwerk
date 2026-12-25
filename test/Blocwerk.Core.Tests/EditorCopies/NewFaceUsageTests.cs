@@ -102,6 +102,55 @@ public sealed class NewFaceUsageTests
     }
 
     [Fact]
+    public async Task ATappedHoldsName_StaysUnderAHighlight_OnlyWithoutATool()
+    {
+        await using var copy = await OpenAsync();
+        await copy.TapAsync(EditorWall.Circle);
+        Assert.True(InHand(copy));
+
+        await copy.PressAsync("Select / Move");
+        Assert.False(InHand(copy));                             // tapped before, not picked
+    }
+
+    [Fact]
+    public async Task TheHeatMap_IsOff_UntilItsLayerIsSwitchedOn()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Layers and highlights");
+        Assert.Empty(Clouds(copy));
+        Assert.Equal(0, asked);
+
+        await SwitchHeatAsync(copy, on: true);
+        Assert.Single(Clouds(copy));
+        Assert.Equal(1, asked);
+        Assert.Contains("Heavily used (2)", copy.Page.Html, StringComparison.Ordinal);
+        Assert.Empty(Named(copy));                              // the highlight's holds are not sent for it
+
+        await copy.ScriptAsync("usage on", nameof(WallHighlightBar.Choose), WallUsageHighlight.Key);
+        await copy.ScriptAsync("usage off", nameof(WallHighlightBar.Choose), new object?[] { null });
+        Assert.Single(Clouds(copy));                            // it stays without the highlight
+
+        await SwitchHeatAsync(copy, on: false);
+        Assert.Empty(Clouds(copy));
+        Assert.DoesNotContain("Heavily used", copy.Page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheHeatMap_SaysWhenTheBouldersCannotBeRead()
+    {
+        fails = true;
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Layers and highlights");
+        await SwitchHeatAsync(copy, on: true);
+        Assert.Contains("could not be read", copy.Page.Html, StringComparison.Ordinal);
+
+        fails = false;
+        await SwitchHeatAsync(copy, on: false);
+        await SwitchHeatAsync(copy, on: true);
+        Assert.Single(Clouds(copy));
+    }
+
+    [Fact]
     public async Task TodaysUsageView_IsLetGoWhenTheNewFaceBegins()
     {
         await using var copy = await OpenAsync(editing: false);
@@ -118,6 +167,19 @@ public sealed class NewFaceUsageTests
     }
 
     private static HoldUsageRef Boulder(int i) => new(EditorWall.Id(0xB1 + i), $"Boulder {i}", "6B", HoldType.Normal, default, false, false);
+
+    /// <summary>Whether the circle's name, which has to be there, is one of the hold in hand.</summary>
+    private static bool InHand(PageCopy copy) =>
+        Assert.Single(copy.Page.Elements, e => e.Tag == "foreignObject" && e["data-hold"] == EditorWall.Circle.ToString())["data-in-hand"] == "true";
+
+    private static List<LiveElement> Clouds(PageCopy copy) => [.. copy.Page.Elements.Where(e => e["class"] == "usage-heat")];
+
+    /// <summary>The last switch of the panel but one: after it comes "Holds not found again".</summary>
+    private static Task SwitchHeatAsync(PageCopy copy, bool on)
+    {
+        var heat = copy.Page.Elements.Where(e => e.Tag == "input" && e["type"] == "checkbox" && e.Events.ContainsKey("change")).ToList()[^2];
+        return copy.SetAsync("heat map", "change", e => ReferenceEquals(e, heat), on);
+    }
 
     private static LiveElement Layer(PageCopy copy) => Assert.Single(copy.Page.Elements, e => e["class"] == "wall-dark");
 

@@ -51,6 +51,14 @@ window.bwWallDark = (function () {
         return found;
     }
 
+    /** Which names belong to a highlighted hold: wall-editor-new.css hides the others. */
+    function markNames(svg, markOf) {
+        for (const name of svg.querySelectorAll('foreignObject[data-hold]')) {
+            const mark = markOf.get(name.getAttribute('data-hold'));
+            name.toggleAttribute('data-lit', !!mark && !mark.quiet);
+        }
+    }
+
     function read(layer) {
         const words = name => (layer.canvas.getAttribute(name) || '').split(' ').filter(Boolean);
         const kinds = words('data-highlight'), quiet = words('data-quiet');
@@ -65,6 +73,7 @@ window.bwWallDark = (function () {
             markOf.set(id, { look: looks[kind], number: isQuiet || !numbers[kind] ? null : numbers[kind][i], quiet: isQuiet }));
         kinds.forEach(mark(false));
         quiet.forEach(mark(true));
+        markNames(layer.svg, markOf);
         layer.lit = Array.from(shapesOf(layer.svg, markOf), ([id, el]) => ({ ...markOf.get(id), el: el, path: pathOf(el), box: el.getBBox() }));
     }
 

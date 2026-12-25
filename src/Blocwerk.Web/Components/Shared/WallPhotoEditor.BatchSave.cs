@@ -74,6 +74,7 @@ public partial class WallPhotoEditor
             restackedIds.ExceptWith(touched);
             _deletedHoldIds.ExceptWith(deleted);
             _markChangedHoldIds.ExceptWith(markedChanged);
+            KeepBasesNotSaved(added, outcome);
             if (_pendingChanges == 0)
             {
                 _snapshotHolds = null;
@@ -89,6 +90,16 @@ public partial class WallPhotoEditor
         finally
         {
             _isSavingBatch = false;
+        }
+    }
+
+    /// <summary>A new hold that was saved without the base it was put on is a changed hold from now on, under its new id.</summary>
+    private void KeepBasesNotSaved(List<Hold> added, HoldBatchOutcome? outcome)
+    {
+        foreach (var hold in added.Where(h => outcome?.NotUpdated.Contains(h.Id) == true))
+        {
+            _updatedHoldIds.Add(hold.Id);
+            restackedIds.Add(hold.Id);
         }
     }
 
@@ -111,8 +122,15 @@ public partial class WallPhotoEditor
     {
         var before = (_snapshotHolds ?? []).DistinctBy(h => h.Id).ToDictionary(h => h.Id);
         var rest = Holds.Where(h => !_addedHolds.Any(a => a.Id == h.Id))
-            .Select(h => _updatedHoldIds.Contains(h.Id) && before.TryGetValue(h.Id, out var old) ? old : h.Clone());
+            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : before.GetValueOrDefault(h.Id) ?? WithoutBase(h.Clone()));
         return [.. rest, .. _deletedHoldIds.Where(id => before.ContainsKey(id) && Holds.All(h => h.Id != id)).Select(id => before[id])];
+    }
+
+    // Of a hold that was new in this save, only the base can be left to be saved.
+    private static Hold WithoutBase(Hold hold)
+    {
+        hold.StackedOnHoldId = null;
+        return hold;
     }
 
     /// <summary>Hands the batch to the host: false when the host rejected it, and what became of it where the host says so.</summary>
@@ -122,7 +140,7 @@ public partial class WallPhotoEditor
         {
             // Only a hold that still has no outline is a reset: one redrawn afterwards saves its new outline.
             var resetToCircle = updated.Where(h => circleResetIds.Contains(h.Id) && h.ShapePoints == null).Select(h => h.Id).ToHashSet();
-            var restacked = updated.Select(h => h.Id).Where(restackedIds.Contains).ToHashSet();
+            var restacked = updated.Concat(added).Select(h => h.Id).Where(restackedIds.Contains).ToHashSet();
             var batch = new BatchChanges([.. added], updated, [.. deleted], [.. markedChanged])
             {
                 ResetToCircle = resetToCircle,

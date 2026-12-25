@@ -3,7 +3,7 @@
 // BW_PICTURES names a folder that gets the pictures.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { openPhoneEditor, card, tool, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
+import { openPhoneEditor, card, closeMenu, layersButton, tool, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -103,11 +103,19 @@ test('on a phone 375 wide, on a wall with two photos: the arrows to the other ph
     await picture(page, 'phone-375-4-two-photos');
 });
 
-test('in the wide toolbar: the photo goes to a hold that is out of sight', async ({ page, world }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+async function openLarge(page, world, width) {
+    if (width < 700) {
+        return openPhoneEditor(page, world, { width, height: 844 });
+    }
+
+    await page.setViewportSize({ width, height: 900 });
     await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+}
+
+test('in the wide toolbar: the photo goes to a hold that is out of sight', async ({ page, world }) => {
+    await openLarge(page, world, 1280);
     await expect(undo(page)).toBeDisabled();
     await expect(redo(page)).toBeDisabled();
     await picture(page, 'wide-1-nothing-to-undo');
@@ -133,3 +141,45 @@ test('in the wide toolbar: the photo goes to a hold that is out of sight', async
     await undo(page).click();
     await expect(outline(page, id)).toBeAttached();
 });
+
+/** The line lies on the photo, and over nothing that is named. */
+async function lineIsFree(page, ...others) {
+    const line = await said(page).locator('p').boundingBox(), view = await page.locator('.editing .photo-viewport').boundingBox();
+    expect(line.y, 'the line is on the photo').toBeGreaterThan(view.y);
+    for (const other of others) {
+        const b = await page.locator(other).boundingBox();
+        expect(line.y + line.height <= b.y || line.x >= b.x + b.width || b.x + b.width <= line.x, `the line is free of ${other}`).toBe(true);
+    }
+}
+
+for (const width of [390, 1280]) {
+    test(`${width} wide: the line lies above the heat map's scale, and above the walk`, async ({ page, world }) => {
+        const phone = width === 390;
+        await openLarge(page, world, width);
+        const layers = phone ? layersButton(page) : page.locator('.bw-toolbar button[title="Layers and highlights"]');
+        const close = () => phone ? closeMenu(page) : layers.click();
+        const deleteAndUndo = async () => {
+            await page.locator('.editing svg.hold-overlay > [data-hold]').nth(5).dispatchEvent('click');
+            await page.getByRole('button', { name: 'Delete on save' }).click({ timeout: 2000 }).catch(() => {});    // asked where boulders use it
+            await expect(undo(page)).toBeEnabled();
+            await undo(page).click();
+            await expect(said(page)).toHaveText(/^\s*Undone: deleting/);
+        };
+        await page.keyboard.press('d');
+        await layers.click();
+        await page.getByRole('checkbox', { name: 'Heat map' }).check();
+        await close();
+        await expect(page.locator('.wall-heat-scale')).toContainText('Heavily used');
+        await deleteAndUndo();
+        await lineIsFree(page, '.wall-heat-scale .heat-legend');
+        await picture(page, `${phone ? 'phone-390' : 'wide'}-5-heat-map`);
+
+        await layers.click();
+        await page.getByRole('radio', { name: 'Usage' }).check();
+        await close();
+        await expect(page.locator('.wall-walk')).toContainText('holds in use');
+        await deleteAndUndo();
+        await lineIsFree(page, '.wall-walk');
+        await picture(page, `${phone ? 'phone-390' : 'wide'}-6-walk`);
+    });
+}

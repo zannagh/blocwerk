@@ -1,0 +1,22 @@
+@* What the colours of the heat map mean, on the photo while it is on (wall-editor-new.css, wall-editor-phone.css). *@
+<div class="wall-heat-scale">
+    <div class="heat-legend">
+        @if (Max is { } max)
+        {
+            <div class="heat-legend-bar" aria-hidden="true"></div>
+            <div class="heat-legend-ends"><span>Not used</span><span>Heavily used (@max)</span></div>
+        }
+        else
+        {
+            @(Failed ? "The boulders could not be read. Turn the heat map off and on again." : "One moment")
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The most boulders any hold is part of; null while that is not known.</summary>
+    [Parameter] public int? Max { get; set; }
+
+    /// <summary>The boulders could not be read.</summary>
+    [Parameter] public bool Failed { get; set; }
+}
