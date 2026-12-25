@@ -832,7 +832,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 384: <label>
 + 385: Size:
 + 386: </label>
-+ 387: <input type="range" min="3" max="40" value="21" on:input>
++ 387: <input type="range" min="3" max="80" value="21" on:input>
 + 388: </input>
 + 390: <button class="opt-btn danger" on:click>
 + 391: Del
@@ -979,7 +979,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 384: <label>
 - 385: Size:
 - 386: </label>
-- 387: <input type="range" min="3" max="40" value="21" on:input>
+- 387: <input type="range" min="3" max="80" value="21" on:input>
 - 388: </input>
 - 390: <button class="opt-btn danger" on:click>
 - 391: Del

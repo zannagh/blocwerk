@@ -29,6 +29,12 @@ public sealed class DevicePanelHoldBatchProgress
     /// <summary>The holds marked changed.</summary>
     public List<Guid> MarkedChanged { get; } = [];
 
+    /// <summary>The holds marked unchanged.</summary>
+    public List<Guid> MarkedUnchanged { get; } = [];
+
+    /// <summary>How many historic boulders marking holds unchanged restored.</summary>
+    public int RestoredBoulders { get; set; }
+
     /// <summary>The holds deleted (no longer live holds of the panel).</summary>
     public List<Guid> Deleted { get; } = [];
 
