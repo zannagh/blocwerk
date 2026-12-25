@@ -66,10 +66,10 @@ internal sealed class SlowSave : IAsyncDisposable
     });
 
     /// <summary>Sets the squeeze axis, as the end of a drag across the hold does.</summary>
-    public Task SqueezeAsync(Guid id, double dx) => Copy.CallAsync<WallPhotoEditor>("squeeze", e =>
+    public Task SqueezeAsync(Guid id, double dx, double dy = 0) => Copy.CallAsync<WallPhotoEditor>("squeeze", e =>
     {
         Call(e, "TakeSnapshot", false);
-        Shown(id).SetSqueeze(new ShapePoint { Dx = dx, Dy = 0 });
+        Shown(id).SetSqueeze(new ShapePoint { Dx = dx, Dy = dy });
         e.EditLists.Updated.Add(id);
         return Task.FromResult(string.Empty);
     });
