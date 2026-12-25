@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldStacks;
@@ -112,6 +113,9 @@ public partial class WallService
                 .Where(l => l.HoldAId == actualHoldId || l.HoldBId == actualHoldId)
                 .ToListAsync(ct);
             db.HoldLinks.RemoveRange(actualHoldLinks);
+
+            // Where the detected hold came from stays known: a wall update's lineage moves onto the survivor.
+            await HoldRelinking.RepointGenerationLinksAsync(db, virtualHoldId, actualHoldId, ct);
 
             // The survivor took the detected hold's place on the photo: what that hold sat on, and what sat on it.
             virtualHold.StackedOnHoldId = actualHold.StackedOnHoldId == virtualHold.Id ? null : actualHold.StackedOnHoldId;

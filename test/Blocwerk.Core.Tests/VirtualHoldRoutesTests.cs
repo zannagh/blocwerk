@@ -65,6 +65,44 @@ public sealed class VirtualHoldRoutesTests
         Assert.True(await check.BoulderHolds.AnyAsync(b => b.BoulderId == f.BoulderId && b.HoldId == id));
     }
 
+    [Theory]
+    [InlineData("none", 1)]
+    [InlineData("another", 2)]
+    [InlineData("same", 1)]
+    public async Task MakeActual_OntoAHoldAnUpdateCarriedOver_KeepsWhereItCameFrom(string ownPredecessor, int links)
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var id = await AddVirtualAsync(f);
+        var before = await AddVirtualAsync(f, change: h => (h.WallPanelId, h.Generation) = (null, -1));
+        var another = await AddVirtualAsync(f, 0.4, h => (h.WallPanelId, h.Generation) = (null, -1));
+        await using (var db = f.Harness.CreateContext())
+        {
+            db.HoldGenerationLinks.Add(Carried(before, f.Centre.Id));
+            if (ownPredecessor != "none")
+            {
+                db.HoldGenerationLinks.Add(Carried(ownPredecessor == "same" ? before : another, id));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        var answer = await HoldsApi(f).MakeActual(f.Harness.WallId, id, new DeviceMakeActualRequest { DetectedHoldId = f.Centre.Id }, default);
+
+        Assert.Equal(id, Answer<DeviceVirtualHoldResult>(answer).HoldId);
+        Assert.Null(await FindAsync(f.Harness, f.Centre.Id));
+        await using var check = f.Harness.CreateContext();
+        var left = await check.HoldGenerationLinks.AsNoTracking().ToListAsync();
+        Assert.Equal(links, left.Count);
+        Assert.All(left, l => Assert.Equal(id, l.NewHoldId));
+        Assert.Contains(left, l => l.OldHoldId == before);
+
+        HoldGenerationLink Carried(Guid from, Guid to) => new()
+        {
+            WallId = f.Harness.WallId, OldHoldId = from, NewHoldId = to, FromGeneration = -1, ToGeneration = 0,
+        };
+    }
+
     [Fact]
     public async Task Join_KeepsTheFirst_AndAResendIsDone()
     {
