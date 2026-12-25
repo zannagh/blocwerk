@@ -35,9 +35,10 @@ public partial class WallCreate
 
     private string KeepKey => KeptCopyKey.For(_keepUserId, KioskContext, KeepName);
 
-    private bool IsDirty =>
-        !string.IsNullOrWhiteSpace(_model.Name) || !string.IsNullOrWhiteSpace(_model.Description)
-        || _model.Angle != 0 || _model.HasMarkers || _photoData is not null;
+    // Once the wall is made there is nothing left to keep.
+    private bool IsDirty => createdId is null
+        && (!string.IsNullOrWhiteSpace(_model.Name) || !string.IsNullOrWhiteSpace(_model.Description)
+            || _model.Angle != 0 || _model.HasMarkers || _photoData is not null);
 
     // Nothing is offered for keeping until the key knows whose form this is.
     private string? KeepPayload => IsDirty && _identityResolved
@@ -90,7 +91,8 @@ public partial class WallCreate
     {
         _restoreChecked = true;
         await ResolveIdentityAsync();
-        var json = (await DeployDraftInterop.TakeAsync(JS, KeepKey))?.Payload;
+        var copy = await DeployDraftInterop.TakeAsync(JS, KeepKey, quiet: true);
+        var json = copy?.Payload;
         WallCreateKeep? kept;
         try
         {
@@ -101,9 +103,14 @@ public partial class WallCreate
             kept = null;
         }
 
-        if (kept is null)
+        if (copy is null || kept is null || await IsMadeAsync(kept.FormKey))
         {
             return;
+        }
+
+        if (!copy.FromDeploy)
+        {
+            await DeployDraftInterop.SayRestoredAsync(JS, KeepKey);
         }
 
         _model.Name = kept.Name ?? string.Empty;
@@ -118,6 +125,20 @@ public partial class WallCreate
         _model.HasMarkers = kept.HasMarkers;
         _model.MarkerSizeMm = kept.MarkerSizeMm;
         StateHasChanged();
+    }
+
+    // The page was left before it heard that its wall was made: the wall has the form's key. Taken back, the form would
+    // open that wall again instead of making the one typed over it.
+    private async Task<bool> IsMadeAsync(Guid? key)
+    {
+        try
+        {
+            return key is { } id && await WallService.GetWallAsync(id) is not null;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     private void DisposeDeployFlush()

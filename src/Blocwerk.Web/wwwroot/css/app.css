@@ -884,7 +884,7 @@ body.bw-tabbar-collapsed:has(.bw-kept-notices) .content { padding-bottom: var(--
 body:has(.bw-kept-notices) .app-shell:not(:has(.bw-tabbar)) .content { padding-bottom: calc(8px + var(--bw-safe-bottom) + var(--bw-banner-h, 0px)); }
 .bw-deploy-notice {
     display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px;
-    padding: 10px 14px; border-radius: 10px;
+    padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px;
     background: rgba(20, 20, 28, 0.92); color: #fff;
     font: 500 14px/1.35 var(--font-body);
 }

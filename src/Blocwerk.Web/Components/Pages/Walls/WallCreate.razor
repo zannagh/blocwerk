@@ -248,6 +248,9 @@ else if (GymId is not null && gym is null)
                 _model.Angle, _photoData, _photoContentType, _autoDetect, deadline.Token,
                 GymId is { } id ? new Blocwerk.Core.Gyms.GymWallPlacement(id, Checklist) : null);
             createdId = wall.Id;
+
+            // Drawn at once: the page may be left before the wall's own page is there, and would keep the form.
+            StateHasChanged();
             await DeclareMarkersAsync(wall.Id).WaitAsync(deadline.Token);
             Navigation.NavigateTo($"/walls/{wall.Id}");
         }
