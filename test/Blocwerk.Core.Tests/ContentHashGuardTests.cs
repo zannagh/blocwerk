@@ -23,6 +23,7 @@ public class ContentHashGuardTests
         [(typeof(JournalBlob), nameof(JournalBlob.Bytes))] = "change-journal storage, keyed by its own Sha256, never served",
         [(typeof(WallScanZoom), nameof(WallScanZoom.PhotoSha256))] = "a copy of the panel photo's hash, naming the photo the tiles fit; no bytes of its own",
         [(typeof(WallRemovedPhoto), nameof(WallRemovedPhoto.PhotoSha256))] = "the hash of a photo that is gone; no bytes of its own",
+        [(typeof(GymPlanPicture), nameof(GymPlanPicture.Content))] = "a picture the gym's people trace; nothing serves it yet",
     };
 
     /// <summary>Stored-file columns of asset rows and the column holding each file's hash (the backfill's list too).</summary>
