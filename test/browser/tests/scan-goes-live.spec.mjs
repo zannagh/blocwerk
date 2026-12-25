@@ -1,6 +1,7 @@
 // A new wall whose first scan went live by itself: the page says that nobody has checked its holds, leads to the hold editor,
 // and stops saying so once somebody has. Pictures at phone and desktop size, light and dark, in .out/shots.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { top, railTool, done } from '../harness/wall-wide.mjs';
 
 const banner = page => page.locator('.lookover-banner');
 
@@ -65,11 +66,12 @@ test('a wall made by its first scan asks to check its holds until somebody did',
     await pictures(page, 'admin-unfolded');
 
     await banner(page).getByRole('button', { name: 'Check the holds' }).click();
-    await expect(page.locator('.wall-edit-fab.editing')).toBeVisible();
+    await expect(top(page)).toBeVisible();
+    await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
     await expect(banner(page).getByRole('button', { name: 'Check the holds' })).toHaveCount(0);
     await expect(banner(page)).not.toContainText('model');
     await pictures(page, 'editing');
-    await page.locator('.wall-edit-fab').click();
+    await done(page).click();
     await expect(banner(page).getByRole('button', { name: 'Check the holds' })).toBeVisible();
 
     // The way back leads to the settings, which ask before anything happens.

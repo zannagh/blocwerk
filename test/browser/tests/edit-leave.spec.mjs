@@ -3,7 +3,8 @@
 // is disposed and its edit leases go with it. Only a page that never fires pagehide (killed, crashed, offline) leaves
 // its lease to the circuit's retention. The page is one the service worker controls: Chromium used to lose the beacon
 // on such a page until the worker routed /_blazor/ past itself (service-worker.js, NETWORK_ROUTES).
-import { test, expect, signIn, clickUntil, controlled, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, signIn, controlled, leaveEditors } from '../harness/fixtures.mjs';
+import { startEditing } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -15,7 +16,7 @@ const gate = async page => {
 test('leaving the wall editor with a full page load frees the deploy gate within seconds', async ({ page, world }) => {
     await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}`);
     await controlled(page);
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    await startEditing(page, null);
     await expect.poll(() => page.evaluate(() => window.bwEditGuard.isEditing())).toBe(true);
 
     // The click that opened the editor is presence, so the lease holds the gate.

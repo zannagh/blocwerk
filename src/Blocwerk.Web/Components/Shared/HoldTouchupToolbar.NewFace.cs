@@ -7,12 +7,12 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Shared;
 
 /// <content>
-/// The bar's new face, behind <see cref="NewWallEditorWalls"/>: the four tools with their names, as in the wall editor's own
+/// The bar's new face, unless <see cref="BlocwerkSettings.OldWallEditor"/> brings the old one back: the four tools with their names, as in the wall editor's own
 /// bar, and above them one row that says what a tap does and has the size. What a press does is the same code as today's.
 /// </content>
 public partial class HoldTouchupToolbar
 {
-    /// <summary>The wall whose holds are touched up: whether it has the new face hangs on it.</summary>
+    /// <summary>The wall whose holds are touched up.</summary>
     [Parameter] public Guid WallId { get; set; }
 
     /// <summary>Whether the step around it picks the tools by keys too, so that the new face may name them.</summary>
@@ -21,7 +21,7 @@ public partial class HoldTouchupToolbar
     [Inject]
     private BlocwerkSettings InstallationSettings { get; set; } = default!;
 
-    private bool HasNewFace => InstallationSettings.NewEditorWalls.Has(WallId);
+    private bool HasNewFace => !InstallationSettings.OldWallEditor;
 
     private string NewSizeLabel => HasSelection ? "Size of this hold" : "Size of new holds";
 

@@ -71,7 +71,7 @@
     [Inject]
     private BlocwerkSettings InstallationSettings { get; set; } = default!;
 
-    private bool HasNewFace => InstallationSettings.NewEditorWalls.Has(WallId);
+    private bool HasNewFace => !InstallationSettings.OldWallEditor;
 
     private WallEditorPage EditorPage => new(1, 1, false, OnCancel, default, default, "Adjust the hold shape")
     {

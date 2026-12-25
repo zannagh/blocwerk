@@ -4,6 +4,8 @@
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
+// Only the old editor has a toolbar to place.
+test.skip(!process.env.BW_OLD_EDITOR, 'only the old editor, BW_OLD_EDITOR=true');
 
 test('a toolbar placement chosen on the profile is used by the editor without a reload', async ({ page, world }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

@@ -2,12 +2,9 @@
 // See License in the project root for license information.
 
 using System.Text.RegularExpressions;
-using Blocwerk.Core.Configuration;
 using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.Components.Shared.Toolbar;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
@@ -184,8 +181,6 @@ public sealed class NewFaceWideTests
             given[nameof(WallPhotoEditor.Page)] = new WallEditorPage(1, 2, true, copy.Host("Close"), copy.Host<int>("Step"), default, "The Attic");
             return given;
         },
-        services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
-            .Build())),
+        null,
         phone);
 }

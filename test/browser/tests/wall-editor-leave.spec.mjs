@@ -1,7 +1,7 @@
-// Leaving the wall editor with unsaved hold changes asks first, in today's editor (Alice's wall) and in the new one (Wes's
-// Large wall): by its cross, a link, the browser's back button and a reload. Without changes nothing asks.
+// Leaving the wall editor with unsaved hold changes asks first, on Alice's wall of panels and on Wes's Large wall: by its
+// cross, a link, the browser's back button and a reload. Without changes nothing asks.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { pickTool, discardChanges, leaveEditor } from '../harness/wall-wide.mjs';
+import { pickTool, discardChanges, leaveEditor, startEditing } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -12,20 +12,17 @@ const stay = page => question(page).getByRole('button', { name: 'Cancel' }).clic
 const go = page => question(page).getByRole('button', { name: 'Discard & leave' }).click();
 
 /** From the list of walls, so that there is a page to go back to; the editor open. */
-const openEditor = async (page, user, wall) => {
+const openEditor = async (page, user, wall, holds = null) => {
     await signIn(page, user, '/walls');
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
     const card = page.locator(`a[href="/walls/${wall.id}"]`).first();
     await clickUntil(card, () => expect(page).toHaveURL(new RegExp(`/walls/${wall.id}`), { timeout: 1500 }));
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(toolbar(page)).toBeVisible({ timeout: 1500 }));
+    await startEditing(page, holds);
 };
 
 /** A new hold in the working copy only; no test here saves it. The browser guards it once it has the second entry. */
 const change = async page => {
     const entries = await page.evaluate(() => history.length);
-    const add = page.locator('.bw-toolbar button[title="Add hold (A)"]');
-    // The editor opens with this tool until the browser has said that none is stored; a click before that puts it away.
-    await expect(add).not.toHaveClass(/is-active/);
     await pickTool(page, 'Add hold');
     await page.locator('.editing svg.hold-overlay').evaluate(svg => {
         const b = svg.getBoundingClientRect();
@@ -50,10 +47,11 @@ const follow = (page, href) => page.evaluate(to => {
     link.remove();
 }, href);
 
-for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the new editor', 'wes', 'large']]) {
-    test(`${face}: the cross, a link and the back button ask before they drop changes`, async ({ page, world }) => {
+// Alice's panel has no hold to wait for.
+for (const [where, user, wall, holds] of [['on Alice\'s wall', 'alice', 'alpha', null], ['on the Large wall', 'wes', 'large', '[data-hold-on]']]) {
+    test(`${where}: the cross, a link and the back button ask before they drop changes`, async ({ page, world }) => {
         const place = world.walls[wall];
-        await openEditor(page, world.users[user], place);
+        await openEditor(page, world.users[user], place, holds);
         await change(page);
 
         await leaveEditor(page);
@@ -79,9 +77,9 @@ for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the n
         await expect(toolbar(page)).toHaveCount(0);
     });
 
-    test(`${face}: a reload asks`, async ({ page, world }) => {
+    test(`${where}: a reload asks`, async ({ page, world }) => {
         const place = world.walls[wall];
-        await openEditor(page, world.users[user], place);
+        await openEditor(page, world.users[user], place, holds);
         await change(page);
         const asked = [];
         page.on('dialog', async dialog => {
@@ -144,14 +142,13 @@ test('a link followed right after the changes were discarded stays where it lead
 test('the cross leaves once the changes are discarded in the question', async ({ page, world }) => {
     await openEditor(page, world.users.alice, world.walls.alpha);
     await change(page);
-    await page.getByTitle('Exit edit mode').click();
+    await leaveEditor(page);
     await go(page);
     await expect(toolbar(page)).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/walls/${world.walls.alpha.id}`));
 
     // What was thrown away is gone, and the next visit to the editor asks about nothing.
-    await page.getByTitle('Edit wall').click();
-    await expect(toolbar(page)).toBeVisible();
+    await startEditing(page, null);
     await expect(unsaved(page)).toHaveCount(0);
     await follow(page, '/walls');
     await expect(page).toHaveURL(/\/walls\/?$/);

@@ -21,11 +21,17 @@ export async function showLayers(page, on = true) {
     await (on ? expect(page.locator('.wall-layers')).toBeVisible() : expect(page.locator('.wall-layers.is-open')).toHaveCount(0));
 }
 
-/** Opens the editor of the page's wall; the cookie note is out of the way. */
-export async function startEditing(page) {
+/**
+ * Opens the editor of the page's wall; the cookie note is out of the way. `holds` is what of the holds to wait for: only the
+ * Large wall has holds on others, so elsewhere '[data-hold]', or null for a panel without any.
+ */
+export async function startEditing(page, holds = '[data-hold-on]') {
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
     await clickUntil(page.getByTitle('Edit wall'), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
-    await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    if (holds) {
+        await expect(page.locator(`.editing svg.hold-overlay ${holds}`).first()).toBeAttached();
+    }
+
     // Before the photo is there it has another shape, and so other places.
     await expect.poll(() => page.locator('.editing img.wall-photo').first().evaluate(i => i.complete && i.naturalWidth > 0
         && i.closest('.photo-viewport').style.getPropertyValue('--fit-aspect') !== '')).toBe(true);
@@ -59,7 +65,7 @@ export async function pickWide(page, label) {
     await expect(railTool(page, group)).toHaveAttribute('title', new RegExp(`^${label}`));
 }
 
-// For the specs that do the same in today's editor and in the new one. Whether it is the new one is seen on the page.
+// For the specs that do the same in the old editor and in the new one. Whether it is the new one is seen on the page.
 const isNew = async page => await page.locator('.wall-tools').count() > 0;
 
 /** Picks a tool by its label without the key. */

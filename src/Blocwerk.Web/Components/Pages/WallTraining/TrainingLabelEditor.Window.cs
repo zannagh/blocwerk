@@ -23,7 +23,7 @@ public partial class TrainingLabelEditor
     [Inject]
     private BlocwerkSettings InstallationSettings { get; set; } = default!;
 
-    private bool OpensInWindow => draft?.Editable == true && InstallationSettings.NewEditorWalls.Has(ProjectId);
+    private bool OpensInWindow => draft?.Editable == true && !InstallationSettings.OldWallEditor;
 
     private WallEditorPage EditorPage => new(1, 1, false, EventCallback.Factory.Create(this, CloseWindowAsync), default, default, "Holds on this photo");
 

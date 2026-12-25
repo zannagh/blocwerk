@@ -36,7 +36,7 @@ internal sealed class SlowSave : IAsyncDisposable
     public static async Task<SlowSave> OpenAsync()
     {
         var page = new SlowSave();
-        page.Copy = await PageCopy.OpenAsync<WallPhotoEditor>(c => page.Parameters(c, EditorWall.Panel, EditorWall.Holds()), HistoryEditor.WithNewFace);
+        page.Copy = await PageCopy.OpenAsync<WallPhotoEditor>(c => page.Parameters(c, EditorWall.Panel, EditorWall.Holds()));
         await page.Copy.PressAsync("Select / Move");
         return page;
     }

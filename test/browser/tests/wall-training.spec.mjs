@@ -1,6 +1,7 @@
 // Wall Training from switching a user on to their project, on desktop and phone, light and dark.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
-import { addHoldAndSave, checkLayout, switchOnTess, uploadPhoto } from '../harness/wall-training.mjs';
+import { addHoldAndSave, checkLayout, editHolds, switchOnTess, tapPhoto, uploadPhoto } from '../harness/wall-training.mjs';
+import { save } from '../harness/wall-wide.mjs';
 
 for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 2]]) {
     test.describe(size, () => {
@@ -61,11 +62,11 @@ test('a save from a page left behind is refused and its change stays unsaved', a
     await expect(behind.locator('.training-editor .hint')).toContainText(`${start} holds`);
 
     await addHoldAndSave(page, 0.15, row);
-    await expect(page.getByRole('button', { name: /Save Changes/ })).toHaveCount(0);
+    await expect(save(page)).toHaveText('Saved');
 
     await addHoldAndSave(behind, 0.85, row);
     await expect(behind.getByRole('status').filter({ hasText: 'saved meanwhile from another page' })).toBeVisible();
-    await expect(behind.getByRole('button', { name: /Save Changes \(1\)/ })).toBeVisible();
+    await expect(save(behind)).toHaveText('Save 1');
 
     await behind.getByRole('button', { name: 'Load the newest labels' }).click();
     await expect(behind.locator('.training-editor .hint')).toContainText(`${start + 1} holds`);
@@ -185,14 +186,11 @@ test('the holds nobody checked yet can be stepped through', async ({ page, world
     const [x, y] = testInfo.project.name === 'webkit' ? [0.6, 0.6] : [0.3, 0.4];
     await page.reload();
     await expect(list).toContainText('not checked yet');
-    await clickUntil(page.getByRole('button', { name: 'Delete hold' }), async () => {
-        await expect(page.getByRole('button', { name: 'Delete hold' })).toHaveClass(/is-active/, { timeout: 1000 });
-    });
-    const photo = page.locator('.training-editor img.wall-photo');
-    await photo.scrollIntoViewIfNeeded();
-    const box = await photo.boundingBox();
-    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
-    await page.getByRole('button', { name: /Save Changes \(1\)/ }).click();
+    await editHolds(page, 'Delete hold');
+    await tapPhoto(page, x, y);
+    await expect(save(page)).toHaveText('Save 1');
+    await save(page).click();
+    await expect(save(page)).toHaveText('Saved');
     if (before > 1) {
         await expect(list).toContainText(`${before - 1} not checked yet`);
     } else {
