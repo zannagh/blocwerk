@@ -1,0 +1,206 @@
+// gym-map-draft.js with gym-map-naming.js, -steps.js and -form.js: each method, its undo, the limits and the two forms.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Draft, toServer } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-draft.js';
+
+const rect = (x, y, u, v) => [[x, y], [u, y], [u, v], [x, v]].map(([a, b]) => ({ x: a, y: b }));
+const floor = (id, name, more) => ({ id, name, width: 20, height: 10, walls: [], sections: [], labels: [], ...more });
+const gym = [{ id: 'slab', name: 'Slab', boulders: 2 }, { id: 'cave', name: 'Cave', boulders: 0 }, { id: 'roof', name: 'Roof', boulders: 0 }];
+const server = () => ({
+    floors: [
+        floor('g', 'Ground', {
+            outline: rect(0, 0, 20, 10),
+            walls: [{ id: 'w', points: [{ x: 1, y: 1 }, { x: 1, y: 5 }] }],
+            sections: [{ id: 'slab', points: rect(2, 2, 6, 6) }, { id: 'cave', name: 'Grotto', points: rect(8, 2, 12, 6) }],
+            labels: [{ id: 'l', text: 'Bar', x: 15, y: 5 }],
+        }),
+        floor('u', 'Upstairs'),
+    ],
+});
+
+function draft(document = server()) {
+    const changes = [];
+    const made = new Draft(document, { sections: gym, changed: () => changes.push(1) });
+    return { d: made, changes };
+}
+
+const tap = (d, ...points) => points.map(p => d.addPoint({ p, kind: '' })).at(-1);
+
+/* Does it, checks it, takes it back to what it was and does it again. */
+function undoable(d, act, check) {
+    const before = JSON.stringify(toServer(d));
+    assert.ok(act().said, 'the change is told');
+    check();
+    const after = JSON.stringify(toServer(d));
+    d.undo();
+    assert.equal(JSON.stringify(toServer(d)), before);
+    d.redo();
+    assert.equal(JSON.stringify(toServer(d)), after);
+}
+
+test('gym-map-draft: the server\'s document comes back as it went in', () => {
+    const { d, changes } = draft();
+    assert.deepEqual(toServer(d), server());
+    assert.deepEqual(d.floor.outline[2], [20, 10]);
+    assert.equal(changes.length, 0);
+});
+
+test('gym-map-draft: an empty map starts with a floor', () => {
+    assert.equal(draft({ floors: [] }).d.floor.name, 'Ground floor');
+});
+
+test('gym-map-draft: a name is the draft\'s own or the one of now, and only a different one is stored', () => {
+    const { d } = draft();
+    assert.deepEqual(d.drawn().sections.map(s => [s.name, s.lines[0][0]]), [['Slab', '2 boulders'], ['Grotto', '0 boulders']]);
+    d.pick('section', 'cave');
+    const question = d.rename();
+    assert.equal(question.value, 'Grotto');
+    undoable(d, () => d.saveName(question, ' Cave '), () => assert.ok(!('name' in toServer(d).floors[0].sections[1])));
+    assert.equal(d.saveName(question, 'slab').refused, 'There is a section “slab” already');
+    assert.ok(d.saveName(question, 'ROOF').refused, 'a section off the map has its name too');
+    assert.ok(d.saveName(question, 'x'.repeat(65)).refused);
+    assert.ok(d.saveName(question, '  ').refused);
+});
+
+test('gym-map-draft: an outline and a wall line are drawn, point by point back and forth', () => {
+    const { d, changes } = draft();
+    d.showFloor('u');
+    d.setTool('outline');
+    tap(d, [1, 1], [9, 1], [9, 9]);
+    d.undo();
+    assert.equal(d.drawing.points.length, 2);
+    d.redo();
+    assert.equal(changes.length, 0, 'a drawing is not the document');
+    undoable(d, () => d.addPoint({ p: [1, 1], kind: 'start' }), () => assert.equal(d.floor.outline.length, 3));
+    assert.deepEqual(d.chosen, { kind: 'outline' });
+    assert.equal(changes.length, 3);
+    undoable(d, () => d.redrawOutline(), () => assert.equal(d.floor.outline, null));
+    d.setTool('wall');
+    tap(d, [-3, 2], [30, 2]);
+    undoable(d, () => d.finish(), () => assert.deepEqual(d.floor.walls[0].points, [[0, 2], [20, 2]]));
+});
+
+test('gym-map-draft: lines that would cross are refused', () => {
+    const { d } = draft();
+    d.showFloor('u');
+    d.setTool('section');
+    assert.ok(tap(d, [0, 0], [4, 4], [4, 0], [0, 4]).refused);
+    assert.ok(d.finish().asks, 'three points are left, and they close');
+    d.drawing.points = [[0, 0], [4, 4], [4, 0], [0, 4]];
+    assert.ok(d.finish().refused);
+});
+
+test('gym-map-draft: a drawn section takes a new name or a section that is off the map', () => {
+    const { d } = draft();
+    d.setTool('section');
+    tap(d, [13, 1], [18, 1], [18, 8]);
+    const question = d.finish();
+    assert.deepEqual(question.offMap, [{ id: 'roof', name: 'Roof', boulders: 0 }]);
+    assert.ok(d.saveName(question, 'Cave').said, 'Cave is called Grotto here, so its old name is free');
+    d.undo();
+    undoable(d, () => d.saveName(question, 'Arch'), () => assert.equal(d.floor.sections.at(-1).name, 'Arch'));
+    d.undo();
+    undoable(d, () => d.place('roof', question.points), () => assert.deepEqual(d.offMap(), []));
+});
+
+test('gym-map-draft: a section with boulders asks and may only leave the map; the rest is deleted', () => {
+    const { d } = draft();
+    d.pick('section', 'slab');
+    assert.deepEqual(d.remove(), { asks: 'delete', id: 'slab', name: 'Slab', boulders: 2 });
+    undoable(d, () => d.takeOffMap('slab'), () => assert.ok(d.offMap().some(s => s.id === 'slab')));
+    d.pick('section', 'cave');
+    undoable(d, () => d.remove(), () => assert.equal(d.floor.sections.length, 1));
+    d.pick('wall', 'w');
+    undoable(d, () => d.remove(), () => assert.equal(d.floor.walls.length, 0));
+    d.pick('label', 'l');
+    undoable(d, () => d.remove(), () => assert.equal(d.floor.labels.length, 0));
+});
+
+test('gym-map-draft: labels are added inside the floor and changed', () => {
+    const { d } = draft();
+    undoable(d, () => d.saveName(d.askLabel([99, -1]), 'Desk'), () => assert.deepEqual(d.floor.labels[1].at, [20, 0]));
+    d.pick('label', 'l');
+    undoable(d, () => d.saveName(d.rename(), 'Café'), () => assert.equal(d.floor.labels[0].text, 'Café'));
+});
+
+test('gym-map-draft: points are added and removed, not below a shape\'s least', () => {
+    const { d } = draft();
+    d.pick('section', 'slab');
+    undoable(d, () => d.insertPoint(1, [4, 2]), () => assert.equal(d.shape.points.length, 5));
+    d.pick('section', 'slab');
+    d.point = 1;
+    undoable(d, () => d.removePoint(), () => assert.equal(d.shape.points.length, 4));
+    d.shape.points.pop();
+    d.point = 0;
+    assert.deepEqual(d.removePoint(), {});
+});
+
+test('gym-map-draft: floors are added, renamed, put in order and deleted', () => {
+    const { d } = draft();
+    undoable(d, () => d.saveName(d.addFloor(), 'Loft'), () => assert.deepEqual([d.floor.name, d.tool], ['Loft', 'outline']));
+    assert.equal(d.saveName(d.addFloor(), 'ground').refused, 'Two floors can\'t have the same name.');
+    undoable(d, () => d.saveName(d.renameFloor('u'), 'Top'), () => assert.equal(d.document.floors[1].name, 'Top'));
+    undoable(d, () => d.moveFloorUp('u'), () => assert.equal(d.document.floors[0].id, 'u'));
+    assert.equal(d.removeFloor('g').refused, 'Delete or move its 2 sections first');
+    undoable(d, () => d.removeFloor('u'), () => assert.equal(d.document.floors.length, 2));
+});
+
+test('gym-map-draft: another document takes the draft\'s place in one step', () => {
+    const { d } = draft();
+    undoable(d, () => d.replace({ floors: [floor('n', 'New')] }, 'Their map'), () => assert.equal(d.floor.name, 'New'));
+});
+
+test('gym-map-draft: a tool change drops the unfinished drawing, letting go drops the choice', () => {
+    const { d } = draft();
+    d.setTool('wall');
+    tap(d, [3, 3]);
+    assert.equal(d.setTool('move').said, 'The unfinished drawing is gone');
+    d.pick('wall', 'w');
+    d.letGo();
+    assert.equal(d.chosen, null);
+});
+
+test('gym-map-draft: the server\'s limits, with its sentences', () => {
+    const times = n => Array.from({ length: n }, (_, i) => i);
+    const { d } = draft({
+        floors: times(20).map(i => floor(`f${i}`, `${i}`, {
+            walls: times(100).map(n => ({ id: `w${n}`, points: [] })),
+            labels: times(100).map(n => ({ id: `l${n}`, text: 'a', x: 0, y: 0 })),
+        })),
+    });
+    const long = times(200).map(i => [i / 100, 0]);
+    assert.equal(d.addFloor().refused, 'A map needs at least one floor and at most 20.');
+    assert.equal(d.askLabel([1, 1]).refused, 'A floor can have at most 100 labels.');
+    d.setTool('wall');
+    assert.equal(tap(d, [1, 1]).refused, 'A floor can have at most 100 wall lines.');
+    d.setTool('section');
+    d.drawing = { points: long, gone: [] };
+    assert.equal(tap(d, [5, 5]).refused, 'A shape can have at most 200 points.');
+    d.floor.outline = long;
+    d.setTool('outline');
+    assert.equal(d.insertPoint(1, [0, 0]).refused, 'A shape can have at most 200 points.');
+    assert.ok(d.saveName({ of: 'floor' }, 'x'.repeat(41)).refused);
+    assert.ok(d.saveName({ of: 'label' }, 'x'.repeat(41)).refused);
+});
+
+test('gym-map-draft: 100 steps are kept', () => {
+    const { d } = draft();
+    for (let i = 0; i < 105; i++) {
+        d.saveName(d.renameFloor('u'), `Floor ${i}`);
+    }
+    assert.equal(d.undos.length, 100);
+});
+
+test('gym-map-draft: while something is dragged the stored map is the one before; revert and keep end it', () => {
+    const { d, changes } = draft();
+    d.begin();
+    d.floor.labels[0].at = [1, 1];
+    assert.equal(toServer(d).floors[0].labels[0].x, 15);
+    d.revert();
+    assert.deepEqual([d.floor.labels[0].at, changes.length, d.canUndo], [[15, 5], 0, false]);
+    d.begin();
+    assert.deepEqual(d.keep('Nothing'), {});
+    d.begin();
+    d.floor.labels[0].at = [1, 1];
+    assert.deepEqual([d.keep('Moved').said, changes.length, toServer(d).floors[0].labels[0].x], ['Moved', 1, 1]);
+});
