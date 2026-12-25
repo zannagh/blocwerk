@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Detection.Outlines;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldStacks;
@@ -53,6 +54,10 @@ public partial class WallService
                 throw new InvalidOperationException("Holds belong to different walls");
             }
 
+            // It moves links: one writer of the wall's holds and links at a time, as the merge tool.
+            using var wallLock = WallHoldWriteLock.TryAcquire(
+                virtualHold.WallId, "Another update of this wall's holds (a clean-up, a merge or a wall update) is running. Try again in a moment.");
+
             // The virtual hold is the survivor: boulders already point at it, so keeping its
             // Id preserves every BoulderHold link. Adopt the detected hold's geometry and look.
             virtualHold.X = actualHold.X;
@@ -68,7 +73,7 @@ public partial class WallService
                 virtualHold.ProposedColor = actualHold.HasProposedColor ? actualHold.Color : null;
             }
 
-            virtualHold.Material = actualHold.Material;
+            virtualHold.Material = actualHold.Material ?? virtualHold.Material;
             virtualHold.Category = actualHold.Category;
             virtualHold.IsAutoDetected = actualHold.IsAutoDetected;
             virtualHold.Confidence = actualHold.Confidence;
@@ -77,6 +82,9 @@ public partial class WallService
             // The glyph metric fields describe the detected geometry just adopted, so they follow it.
             virtualHold.CopyGlyphMetricsFrom(actualHold);
             virtualHold.NeedsReview = true;
+
+            // Name, grip type, pull, squeeze, product and kickboard: what the survivor has stays, blanks are filled.
+            HoldMergeRules.MergeFlags(virtualHold, actualHold);
 
             // Geometry moved, so the panel the geometry belongs to must move with it.
             await AdoptMergedPanelStampAsync(db, virtualHold, actualHold, ct);
@@ -107,12 +115,9 @@ public partial class WallService
                 db.BoulderHolds.Remove(link);
             }
 
-            // The detected hold may carry HoldLink rows (Restrict FK on both hold ends), which would
-            // reject the delete below. They are alignment-graph artifacts, safe to drop on a merge.
-            var actualHoldLinks = await db.HoldLinks
-                .Where(l => l.HoldAId == actualHoldId || l.HoldBId == actualHoldId)
-                .ToListAsync(ct);
-            db.HoldLinks.RemoveRange(actualHoldLinks);
+            // "The same hold on the photo beside" stays true for the survivor. After the panel was adopted: whether two
+            // links lead to one photo is asked of the panel it is on now.
+            await HoldRelinking.RepointHoldLinksAsync(db, virtualHoldId, actualHoldId, ct);
 
             // Where the detected hold came from stays known: a wall update's lineage moves onto the survivor.
             await HoldRelinking.RepointGenerationLinksAsync(db, virtualHoldId, actualHoldId, ct);
