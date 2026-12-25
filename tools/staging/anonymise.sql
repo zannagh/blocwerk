@@ -35,6 +35,8 @@
 --   GymInvitations     deleted: open invitations to help run a gym; token hashes and who invited.
 --   GymBars            deleted: who is barred from which gym, and by whom; so are the entries about it in GymLog (types 7, 8, 13).
 --   GymRequests        deleted: who asked for which gym, with their reasons and the answers.
+--   GymPlans, GymPlanVersions, GymPlanPictures
+--                      deleted: gym maps with drafts nobody published, words people typed, who changed them and their pictures.
 --   AppleSignInNonces  deleted: spent Sign in with Apple nonce hashes.
 --   AppleGrants        deleted: encrypted Apple refresh tokens. They are production's: staging must never withdraw them.
 --   AppleLinks         KEPT like UserIdentities (the subject is what Sign in with Apple resolves the account by; no Apple
@@ -118,6 +120,9 @@ DELETE FROM "GymInvitations";
 DELETE FROM "GymBars";
 DELETE FROM "GymLog" WHERE "Type" IN (7, 8, 13);
 DELETE FROM "GymRequests";
+DELETE FROM "GymPlanPictures";
+DELETE FROM "GymPlanVersions";
+DELETE FROM "GymPlans";
 DELETE FROM "AppleSignInNonces";
 DELETE FROM "AppleGrants";
 DELETE FROM "ApnsDevices";
@@ -159,6 +164,9 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GymBars', count(*) FROM "GymBars"
     UNION ALL SELECT 'GymLog entries about bars', count(*) FROM "GymLog" WHERE "Type" IN (7, 8, 13)
     UNION ALL SELECT 'GymRequests', count(*) FROM "GymRequests"
+    UNION ALL SELECT 'GymPlans', count(*) FROM "GymPlans"
+    UNION ALL SELECT 'GymPlanVersions', count(*) FROM "GymPlanVersions"
+    UNION ALL SELECT 'GymPlanPictures', count(*) FROM "GymPlanPictures"
     UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"
     UNION ALL SELECT 'AppleGrants', count(*) FROM "AppleGrants"
     UNION ALL SELECT 'TrainingProjects', count(*) FROM "TrainingProjects"
