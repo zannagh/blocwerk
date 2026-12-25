@@ -77,6 +77,25 @@ public sealed class PostgresGymMapRemovalTests
         Assert.Equal((slab, false), (boulder.WallId, boulder.IsArchived));
     }
 
+    // PostgreSQL has a missing day first when it sorts the latest first, SQLite has it last.
+    [PostgresFact]
+    public async Task OnTheMap_TheLatestSetComesFirst_AndWhatHasNoDayLast()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var w = await SectionKit.WorldAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            db.Boulders.Add(new Boulder { WallId = w.SectionId, Name = "Old", CreatedByUserId = w.Owner.Id, SetOn = today.AddDays(-9) });
+            db.Boulders.Add(new Boulder { WallId = w.SectionId, Name = "New", CreatedByUserId = w.Owner.Id, SetOn = today });
+            await db.SaveChangesAsync();
+        }
+
+        var shown = await SectionBoulderServiceTests.BouldersAs(h, w.Owner).OnMapAsync(w.GymId);
+
+        Assert.Equal(["New", "Old", "Red one"], shown.Select(b => b.Name));
+    }
+
     private static async Task<(SectionWorld World, Guid Slab, int Revision)> DraftAsync(WallTestHarness h)
     {
         var w = await SectionKit.WorldAsync(h);
