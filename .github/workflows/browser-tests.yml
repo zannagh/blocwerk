@@ -40,13 +40,16 @@ jobs:
       matrix:
         include: >-
           ${{ fromJSON(github.event_name == 'pull_request' && '[
-            {"project": "chromium", "shard": 1, "shards": 2},
-            {"project": "chromium", "shard": 2, "shards": 2},
-            {"project": "webkit", "shard": 1, "shards": 2, "listed": true},
-            {"project": "webkit", "shard": 2, "shards": 2, "listed": true}
+            {"project": "chromium", "shard": 1, "shards": 3},
+            {"project": "chromium", "shard": 2, "shards": 3},
+            {"project": "chromium", "shard": 3, "shards": 3},
+            {"project": "webkit", "shard": 1, "shards": 3, "listed": true},
+            {"project": "webkit", "shard": 2, "shards": 3, "listed": true},
+            {"project": "webkit", "shard": 3, "shards": 3, "listed": true}
           ]' || '[
-            {"project": "chromium", "shard": 1, "shards": 2},
-            {"project": "chromium", "shard": 2, "shards": 2},
+            {"project": "chromium", "shard": 1, "shards": 3},
+            {"project": "chromium", "shard": 2, "shards": 3},
+            {"project": "chromium", "shard": 3, "shards": 3},
             {"project": "webkit", "shard": 1, "shards": 3},
             {"project": "webkit", "shard": 2, "shards": 3},
             {"project": "webkit", "shard": 3, "shards": 3}
