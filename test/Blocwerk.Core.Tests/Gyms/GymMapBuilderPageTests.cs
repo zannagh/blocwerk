@@ -44,21 +44,21 @@ public sealed class GymMapBuilderPageTests
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         var page = (await RenderAsync(h, w.Owner, w.GymId)).The<GymMapBuilder>();
-        var draft = await page.Latest();
+        var draft = await page.Calls.Latest();
         var mine = Labelled(draft.Document, "Bar");
 
-        var saved = await page.Save(mine, draft.Revision);
+        var saved = await page.Calls.Save(mine, draft.Revision);
         Assert.True(saved.Stored);
-        Assert.Equal("Bar", Assert.Single((await page.Latest()).Document.Floors[0].Labels).Text);
+        Assert.Equal("Bar", Assert.Single((await page.Calls.Latest()).Document.Floors[0].Labels).Text);
 
-        var other = await page.Save(Labelled(draft.Document, "Desk"), draft.Revision);
+        var other = await page.Calls.Save(Labelled(draft.Document, "Desk"), draft.Revision);
         Assert.False(other.Stored);
         Assert.Equal(saved.Revision, other.Revision);
         Assert.Equal(w.Owner.DisplayName, other.ChangedBy);
         Assert.NotNull(other.ChangedAt);
 
         // The same again, as after an answer that got lost.
-        var again = await page.Save(mine, draft.Revision);
+        var again = await page.Calls.Save(mine, draft.Revision);
         Assert.True(again.Stored);
         Assert.Equal(saved.Revision, again.Revision);
     }
@@ -69,10 +69,10 @@ public sealed class GymMapBuilderPageTests
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         var page = (await RenderAsync(h, w.Owner, w.GymId)).The<GymMapBuilder>();
-        var draft = await page.Latest();
+        var draft = await page.Calls.Latest();
         var floor = draft.Document.Floors[0];
 
-        var twice = await page.Save(new([floor, floor with { Id = Guid.NewGuid() }]), draft.Revision);
+        var twice = await page.Calls.Save(new([floor, floor with { Id = Guid.NewGuid() }]), draft.Revision);
 
         Assert.False(twice.Stored);
         Assert.Equal(GymMapRules.SameFloorNameMessage, twice.Refused);

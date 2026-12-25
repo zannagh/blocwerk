@@ -18,22 +18,22 @@ public sealed class GymMapPublishingPageTests
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         var page = await BuilderAsync(h, w.Owner, w.GymId);
-        var draft = await page.Latest();
-        var saved = await page.Save(GymMapKit.Map(GymMapKit.Section(w.SectionId)), draft.Revision);
+        var draft = await page.Calls.Latest();
+        var saved = await page.Calls.Save(GymMapKit.Map(GymMapKit.Section(w.SectionId)), draft.Revision);
         Assert.NotEmpty(saved.Changes!);
 
-        var stale = await page.Publish(draft.Revision);
+        var stale = await page.Calls.Publish(draft.Revision);
         Assert.False(stale.Stored);
         Assert.Equal(w.Owner.DisplayName, stale.ChangedBy);
 
-        var published = await page.Publish(saved.Revision);
+        var published = await page.Calls.Publish(saved.Revision);
         Assert.True(published.Stored);
-        var after = await page.Latest();
+        var after = await page.Calls.Latest();
         Assert.Equal((1, 0), (after.PublishedNumber, after.Changes.Count));
-        Assert.Equal(1, Assert.Single(await page.Versions()).Number);
-        Assert.Single((await page.Version(1))!.Document.Floors[0].Sections);
+        Assert.Equal(1, Assert.Single(await page.Calls.Versions()).Number);
+        Assert.Single((await page.Calls.Version(1))!.Document.Floors[0].Sections);
 
-        var again = await page.Publish(published.Revision);
+        var again = await page.Calls.Publish(published.Revision);
         Assert.Equal((false, GymMapService.NothingChangedMessage), (again.Stored, again.Refused));
     }
 
@@ -50,8 +50,8 @@ public sealed class GymMapPublishingPageTests
         none.OpenReadStreamAsync(Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<Stream>(new MemoryStream([1, 2, 3, 4])));
 
-        Assert.Equal(GymPlanPictureService.TooLargeMessage, await page.PutPicture(Guid.NewGuid(), large));
-        Assert.Equal(GymPlanPictureImage.UnreadableMessage, await page.PutPicture(Guid.NewGuid(), none));
+        Assert.Equal(GymPlanPictureService.TooLargeMessage, await page.Calls.PutPicture(Guid.NewGuid(), large));
+        Assert.Equal(GymPlanPictureImage.UnreadableMessage, await page.Calls.PutPicture(Guid.NewGuid(), none));
     }
 
     [Fact]

@@ -1,10 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Text.Json;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Gyms.Map;
-using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -12,19 +10,19 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
 /// Where a gym's people draw its map. The drawing lives in the browser (gym-map-builder.js); this page hands it the
-/// draft, stores what it sends and gives it the stored draft again. Who may do any of that, the service decides.
+/// draft and takes its calls (<see cref="GymMapBuilderCalls"/>). Who may do any of that, the service decides.
 /// </summary>
 public partial class GymMapBuilder : IAsyncDisposable
 {
     private ElementReference root;
     private IJSObjectReference? module;
     private IJSObjectReference? handle;
-    private DotNetObjectReference<GymMapBuilder>? self;
+    private DotNetObjectReference<GymMapBuilderCalls>? self;
     private GymMapDraft? draft;
     private bool loading = true;
     private bool broken;
 
-    // The gym the draft and the script are of: everything the script asks is about this one.
+    // The gym the draft and the script are of.
     private Guid loadedGym;
 
     // Counts the scripts taken down: a mount that answers late is for one of those.
@@ -38,50 +36,16 @@ public partial class GymMapBuilder : IAsyncDisposable
     private IGymMapService Maps { get; set; } = null!;
 
     [Inject]
+    private IGymPlanPictureService Pictures { get; set; } = null!;
+
+    [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
     [Inject]
     private ILogger<GymMapBuilder> Log { get; set; } = null!;
 
-    /// <summary>
-    /// Stores the draft; called by gym-map-builder.js. A call that fails in any other way is tried again there.
-    /// <paramref name="unanswered"/> is what it sent before and heard nothing of.
-    /// </summary>
-    [JSInvokable]
-    public async Task<GymMapSaveAnswer> Save(GymMapDocument document, int revision, IReadOnlyList<GymMapDocument>? unanswered = null)
-    {
-        try
-        {
-            var saved = await Maps.SaveDraftAsync(loadedGym, document, revision);
-            if (!saved.Stored)
-            {
-                // It may be this very draft, stored by a call whose answer got lost.
-                var stored = await Maps.DraftAsync(loadedGym);
-                var now = JsonSerializer.Serialize(stored.Document);
-                if (JsonSerializer.Serialize(document) == now)
-                {
-                    return new(true, stored.Revision, null, null, null, await ChangesAsync());
-                }
-
-                // Or an earlier one of this page, which this one goes over.
-                if (unanswered?.Any(d => JsonSerializer.Serialize(d) == now) == true)
-                {
-                    saved = await Maps.SaveDraftAsync(loadedGym, document, stored.Revision);
-                }
-            }
-
-            var changes = saved.Stored ? await ChangesAsync() : null;
-            return new(saved.Stored, saved.Revision, saved.ChangedBy, saved.ChangedAt, null, changes);
-        }
-        catch (Exception ex) when (IsRefusal(ex))
-        {
-            return new(false, revision, null, null, ex.Message);
-        }
-    }
-
-    /// <summary>The draft as it is stored now; called by gym-map-builder.js when somebody else changed it.</summary>
-    [JSInvokable]
-    public async Task<GymMapLoaded> Latest() => await LoadedAsync(await Maps.DraftAsync(loadedGym));
+    /// <summary>Gets what the script of the gym shown calls.</summary>
+    internal GymMapBuilderCalls Calls { get; private set; } = null!;
 
     public async ValueTask DisposeAsync()
     {
@@ -105,6 +69,7 @@ public partial class GymMapBuilder : IAsyncDisposable
         }
 
         loadedGym = gym;
+        Calls = new GymMapBuilderCalls(gym, Maps, Pictures);
         GymMapDraft? found;
         try
         {
@@ -132,8 +97,8 @@ public partial class GymMapBuilder : IAsyncDisposable
         var turn = closed;
         try
         {
-            var mine = self = DotNetObjectReference.Create(this);
-            var loaded = await LoadedAsync(draft);
+            var mine = self = DotNetObjectReference.Create(Calls);
+            var loaded = await Calls.LoadedAsync(draft);
             var imported = await JS.InvokeAsync<IJSObjectReference>("import", "/js/gym-map-builder.js");
             if (turn != closed)
             {

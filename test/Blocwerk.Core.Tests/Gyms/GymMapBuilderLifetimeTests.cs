@@ -32,14 +32,14 @@ public sealed class GymMapBuilderLifetimeTests
         var w = await SectionKit.WorldAsync(h);
         await OpenAsync(h, w.Owner, w.GymId, async page =>
         {
-            var draft = await page.Latest();
+            var draft = await page.Calls.Latest();
             var first = Labelled(draft.Document, "Bar");
-            await page.Save(first, draft.Revision);
+            await page.Calls.Save(first, draft.Revision);
 
-            var next = await page.Save(Labelled(draft.Document, "Desk"), draft.Revision, [first]);
+            var next = await page.Calls.Save(Labelled(draft.Document, "Desk"), draft.Revision, [first]);
 
             Assert.True(next.Stored);
-            Assert.Equal("Desk", Assert.Single((await page.Latest()).Document.Floors[0].Labels).Text);
+            Assert.Equal("Desk", Assert.Single((await page.Calls.Latest()).Document.Floors[0].Labels).Text);
         });
     }
 
@@ -58,10 +58,32 @@ public sealed class GymMapBuilderLifetimeTests
 
             Assert.Contains("dispose", Calls(script));
             Assert.Equal(2, Calls(module).Count(c => c == "mount"));
-            var draft = await page.Latest();
+            var draft = await page.Calls.Latest();
             Assert.Contains(other.ToString(), draft.Pictures, StringComparison.Ordinal);
-            await page.Save(Labelled(draft.Document, "Bar"), draft.Revision);
+            await page.Calls.Save(Labelled(draft.Document, "Bar"), draft.Revision);
             Assert.Single((await GymMapKit.MapsAs(h, w.Owner).DraftAsync(other)).Document.Floors[0].Labels);
+        });
+    }
+
+    [Fact]
+    public async Task ASaveStillOnItsWay_IsStoredForItsOwnGym_AfterTheJump()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var (other, _) = await GymKit.GymAsync(h, "Kraftraum", (w.Owner, GymRole.Admin));
+        await OpenAsync(h, w.Owner, w.GymId, async page =>
+        {
+            await StartAsync(page);
+            var first = page.Calls;
+            var draft = await first.Latest();
+            await page.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?> { ["GymId"] = other }));
+            Assert.Equal(draft.Revision, (await page.Calls.Latest()).Revision);
+
+            await first.Save(Labelled(draft.Document, "Bar"), draft.Revision);
+
+            var maps = GymMapKit.MapsAs(h, w.Owner);
+            Assert.Equal((0, 0), ((await maps.DraftAsync(other)).Revision, (await maps.DraftAsync(other)).Document.Floors[0].Labels.Count));
+            Assert.Equal("Bar", Assert.Single((await maps.DraftAsync(w.GymId)).Document.Floors[0].Labels).Text);
         });
     }
 
@@ -83,7 +105,7 @@ public sealed class GymMapBuilderLifetimeTests
             closing.SetResult(null!);
             await jump;
 
-            Assert.Contains(second.ToString(), (await page.Latest()).Pictures, StringComparison.Ordinal);
+            Assert.Contains(second.ToString(), (await page.Calls.Latest()).Pictures, StringComparison.Ordinal);
         });
     }
 
