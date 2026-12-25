@@ -62,6 +62,7 @@ public partial class ProfileEmailCard
         RecoveryEmailResult.Expired => "That code has expired. Request a new one.",
         RecoveryEmailResult.TooManyAttempts => EmailVerificationService.TriesUsedUp,
         RecoveryEmailResult.Throttled => "You requested a code very recently. Please wait a few minutes and try again.",
+        RecoveryEmailResult.TooManyFromNetwork => "Too many codes were requested from your network. Please wait a few minutes and try again.",
         RecoveryEmailResult.NotConfigured => "Email sending isn't configured on this server.",
         RecoveryEmailResult.AddressTaken => "That email is already in use by another account.",
         RecoveryEmailResult.NotProven => $"That didn't match. Check your password{(Target.HasTotp ? " and code" : string.Empty)}. {WrongTryLimit.Sentence}",

@@ -44,7 +44,8 @@ public interface IWallService
 
     /// <summary>
     /// <see cref="UploadPhotoAsync"/> for a wall that has no photo and no panels yet, checked and uploaded under a per-wall
-    /// lock, so two concurrent uploads never both run hold detection. Throws <see cref="UserFacingException"/> with
+    /// lock, so two concurrent uploads never both store one. With <c>autoDetect</c> the photo is saved first and its holds are
+    /// searched for in the background. Throws <see cref="UserFacingException"/> with
     /// <c>WallService.FirstPhotoTakenMessage</c> when the wall already has a photo or panels.
     /// </summary>
     Task<Wall> UploadFirstPhotoAsync(Guid wallId, byte[] photo, string contentType, bool autoDetect = true);

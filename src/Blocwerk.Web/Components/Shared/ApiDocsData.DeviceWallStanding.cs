@@ -9,12 +9,12 @@ internal static partial class ApiDocsData
     private const string WallStandingAnswer =
         "{\n  \"photo\": { \"text\": \"Finding and outlining holds on this photo…\", \"busy\": true, \"alert\": false, \"canRetry\": false },\n"
             + "  \"scan\": { \"scanId\": \"<guid>\", \"step\": \"Received\", \"text\": \"A new 3D scan of this wall is uploaded and waits to be processed.\",\n"
-            + "    \"busy\": false, \"alert\": false, \"canStart\": true, \"start\": \"Start processing\",\n"
+            + "    \"busy\": false, \"alert\": false, \"canStart\": true, \"start\": \"Start processing\", \"scanAgain\": false,\n"
             + "    \"checkModel\": false, \"openUpdate\": false, \"reviewWaits\": false }\n}";
 
     private const string WallStandingNotes =
         "Device key only; members of the wall, 404 for anyone else. photo and scan are null when the page shows no line, and both "
-            + "for a guest. text is the page's sentence: show it as it is. canRetry, canStart, checkModel, openUpdate and reviewWaits "
+            + "for a guest. text is the page's sentence: show it as it is. canRetry, canStart, scanAgain, checkModel, openUpdate and reviewWaits "
             + "are for the wall's admins and false on a kiosk. Start a scan with POST /api/walls/{wallId}/scans/{scanId}/process.";
 
     private static ApiEndpointDoc[] DeviceWallStandingEndpoints =>

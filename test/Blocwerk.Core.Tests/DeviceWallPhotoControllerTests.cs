@@ -6,6 +6,7 @@ using Blocwerk.Core.Assets;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.DeviceWrites;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
@@ -28,9 +29,11 @@ public sealed class DeviceWallPhotoControllerTests
         var wallId = await EmptyWallAsync(h);
         var original = PrivacyPhotos.GpsJpeg();
         var key = Guid.NewGuid();
+        using var rig = new FirstPhotoRig(h);
 
-        var first = Sha(await Controller(h, original, "image/jpeg").Upload(wallId, key, [], default));
-        var replay = Sha(await Controller(h, original, "image/jpeg").Upload(wallId, key, [], default));
+        var first = Sha(await Controller(h, original, "image/jpeg", rig.Walls).Upload(wallId, key, [], default));
+        var replay = Sha(await Controller(h, original, "image/jpeg", rig.Walls).Upload(wallId, key, [], default));
+        await rig.SearchEndedAsync(wallId);
 
         Assert.NotNull(first);
         Assert.Equal(first, replay);
@@ -61,8 +64,10 @@ public sealed class DeviceWallPhotoControllerTests
         var wallId = await EmptyWallAsync(h);
         var converter = Substitute.For<ICapturePhotoConverter>();
         converter.ToJpegAsync(Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(PrivacyPhotos.GpsJpeg());
+        using var rig = new FirstPhotoRig(h);
 
-        Assert.NotNull(Sha(await Controller(h, Heic(4032, 3024), "image/heic").Upload(wallId, Guid.NewGuid(), [converter], default)));
+        Assert.NotNull(Sha(await Controller(h, Heic(4032, 3024), "image/heic", rig.Walls).Upload(wallId, Guid.NewGuid(), [converter], default)));
+        await rig.SearchEndedAsync(wallId);
 
         await using var db = h.CreateContext();
         var wall = await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == wallId);
@@ -87,8 +92,9 @@ public sealed class DeviceWallPhotoControllerTests
     {
         using var h = new WallTestHarness();
         var wallId = await EmptyWallAsync(h);
-        var first = Controller(h, PrivacyPhotos.GpsJpeg(), "image/jpeg");
-        var second = Controller(h, PrivacyPhotos.GpsJpeg(), "image/jpeg");
+        using var rig = new FirstPhotoRig(h);
+        var first = Controller(h, PrivacyPhotos.GpsJpeg(), "image/jpeg", rig.Walls);
+        var second = Controller(h, PrivacyPhotos.GpsJpeg(), "image/jpeg", rig.Walls);
         var release = new TaskCompletionSource();
         h.HoldDetection.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>())
             .Returns(async _ =>
@@ -99,9 +105,9 @@ public sealed class DeviceWallPhotoControllerTests
 
         var a = first.Upload(wallId, Guid.NewGuid(), [], default);
         var b = second.Upload(wallId, Guid.NewGuid(), [], default);
-        await Task.Delay(200);
-        release.SetResult();
         var results = await Task.WhenAll(a, b);
+        release.SetResult();
+        await rig.SearchEndedAsync(wallId);
 
         Assert.Single(results.OfType<OkObjectResult>());
         Refused(Assert.Single(results.OfType<ObjectResult>().Where(r => r is not OkObjectResult)), 409);
@@ -155,7 +161,7 @@ public sealed class DeviceWallPhotoControllerTests
 
     private static byte[] Heic() => [0, 0, 0, 0x18, .. "ftypheic"u8, 0, 0, 0, 0, .. "mif1heic"u8];
 
-    private static string? Sha(IActionResult result) =>
+    internal static string? Sha(IActionResult result) =>
         Assert.IsType<DeviceWallPhotoResponse>(Assert.IsType<OkObjectResult>(result).Value).PhotoSha;
 
     private static void Refused(IActionResult result, int status)
@@ -166,7 +172,7 @@ public sealed class DeviceWallPhotoControllerTests
     }
 
     // A wall of the harness owner with no photo and no panels yet.
-    private static async Task<Guid> EmptyWallAsync(WallTestHarness h)
+    internal static async Task<Guid> EmptyWallAsync(WallTestHarness h)
     {
         await using var db = h.CreateContext();
         if (!await db.Users.AnyAsync(u => u.Id == h.Owner.Id))
@@ -181,7 +187,8 @@ public sealed class DeviceWallPhotoControllerTests
         return wall.Id;
     }
 
-    private static DeviceWallPhotoController Controller(WallTestHarness h, byte[] body, string contentType)
+    internal static DeviceWallPhotoController Controller(
+        WallTestHarness h, byte[] body, string contentType, IWallService? walls = null)
     {
         h.HoldDetection.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>())
             .Returns(_ => Task.FromResult(new List<DetectedHold> { new(0.25, 0.5, 0.03, "red", 0.9) }));
@@ -192,7 +199,7 @@ public sealed class DeviceWallPhotoControllerTests
         return new DeviceWallPhotoController(
             h.DbContextFactory,
             h.CurrentUser,
-            h.WallService,
+            walls ?? h.WallService,
             new AssetHashReader(h.DbContextFactory, h.WallService),
             new DeviceWriteReceiptService(h.DbContextFactory))
         {

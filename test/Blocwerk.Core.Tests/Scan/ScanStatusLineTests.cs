@@ -49,6 +49,16 @@ public sealed class ScanStatusLineTests
     }
 
     [Fact]
+    public async Task AScanThatNoRetryCures_HasNoButton_AndSaysWhereToScan()
+    {
+        var html = await RenderAsync(new ScanProgress(Scan, ScanProgressStep.Failed, true, Reason: "it broke.", ScanAgain: true), admin: true);
+
+        Assert.Contains("could not be used yet: it broke.", html);
+        Assert.DoesNotContain("<button", html);
+        Assert.Contains("records and uploads scans", html);
+    }
+
+    [Fact]
     public async Task AMember_SeesThatItFailed_WithoutTheReasonAndTheButton()
     {
         var html = await RenderAsync(new ScanProgress(Scan, ScanProgressStep.Failed, true), admin: false);

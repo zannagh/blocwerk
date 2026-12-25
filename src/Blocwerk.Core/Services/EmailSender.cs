@@ -55,7 +55,6 @@ public class EmailSender : IEmailSender
 
         using var message = new MimeMessage();
         message.From.Add(new MailboxAddress(settings.FromName ?? string.Empty, settings.From));
-        message.To.Add(MailboxAddress.Parse(toEmail));
         message.Subject = subject;
 
         var bodyBuilder = new BodyBuilder { HtmlBody = htmlBody };
@@ -68,6 +67,7 @@ public class EmailSender : IEmailSender
 
         try
         {
+            message.To.Add(MailboxAddress.Parse(toEmail));
             await DeliverAsync(message, ct);
         }
         catch (Exception ex)
@@ -76,8 +76,15 @@ public class EmailSender : IEmailSender
             // and a subject line can carry the payload itself (the verification mail used to put the
             // one-time code there), so a delivery failure would have written both into cleartext logs
             // that ship off the box. The domain is enough to tell a broken relay from a bad address.
-            logger.LogError(ex, "Failed to send email to a {Domain} address.", RecipientDomain(toEmail));
-            throw;
+            // The exception can repeat the address, so neither the log nor the caller gets it.
+            var failure = MailFailure.Describe(ex);
+            logger.LogError("Failed to send email to a {Domain} address: {Failure}.", RecipientDomain(toEmail), failure);
+            if (ex is TimeoutException or OperationCanceledException)
+            {
+                throw;
+            }
+
+            throw new MailNotSentException(failure);
         }
     }
 
@@ -109,7 +116,7 @@ public class EmailSender : IEmailSender
         catch (Exception ex)
         {
             // The server has taken the mail: a goodbye that fails or takes too long does not make it unsent.
-            logger.LogDebug(ex, "The mail server did not say goodbye.");
+            logger.LogDebug("The mail server did not say goodbye: {Failure}.", MailFailure.Describe(ex));
         }
     }
 
@@ -117,7 +124,8 @@ public class EmailSender : IEmailSender
     private static string RecipientDomain(string toEmail)
     {
         var at = toEmail.LastIndexOf('@');
-        return at >= 0 && at < toEmail.Length - 1 ? toEmail[(at + 1)..] : "unknown";
+        var domain = at < 0 ? string.Empty : string.Concat(toEmail.Skip(at + 1).TakeWhile(c => char.IsLetterOrDigit(c) || c is '.' or '-'));
+        return domain.Length > 0 ? domain : "unknown";
     }
 
     private static SecureSocketOptions MapSecurity(SmtpSecurity security) => security switch

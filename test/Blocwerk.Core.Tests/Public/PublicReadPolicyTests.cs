@@ -20,7 +20,7 @@ namespace Blocwerk.Core.Tests.Public;
 /// The <c>PublicRead</c> policy (threat review 4.1) on the registered routes, evaluated as the app evaluates it: it admits a
 /// caller with nothing only while the instance switch is on, a browser user and a linked device key always, and never a
 /// wall, personal or other key. With the switch off it is the sync policy. It sits on the read routes a visitor uses
-/// (the eight wall reads, a new visit, and the visit's avatars, comments and videos) and on nothing else.
+/// (the eight wall reads, a new visit, the visit's avatars, comments and videos, and what a wall and a boulder show a visitor) and on nothing else.
 /// </summary>
 public sealed class PublicReadPolicyTests
 {
@@ -29,7 +29,7 @@ public sealed class PublicReadPolicyTests
         AssetEndpoints.Route, AssetEndpoints.VariantRoute, DocumentEndpoints.Route, DocumentEndpoints.IndexRoute,
         FeedEndpoints.WallChangesRoute, FeedEndpoints.StreamRoute, ShareWallReadEndpoints.View3DRoute, ShareWallReadEndpoints.LeaderboardRoute,
         VisitorAvatarEndpoints.Route, VisitorContentEndpoints.CommentsRoute, VisitorContentEndpoints.VideosRoute,
-        PublicVisitEndpoint.Route, ScanViewEndpoint.Route,
+        PublicVisitEndpoint.Route, ScanViewEndpoint.Route, VisitorWallEndpoint.Route, VisitorWallEndpoint.BoulderRoute,
     ];
 
     [Fact]

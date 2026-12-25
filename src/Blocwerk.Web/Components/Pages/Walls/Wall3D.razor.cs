@@ -17,6 +17,7 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// </summary>
 public partial class Wall3D
 {
+    private const string InAppFrame = "app";
     private Wall3DViewResult? _result;
     private (Guid Wall, string? Token, Guid? Boulder)? _loaded;
 
@@ -36,6 +37,10 @@ public partial class Wall3D
     [SupplyParameterFromQuery(Name = "at")]
     public string? At { get; set; }
 
+    /// <summary><c>?frame=app</c> on a public wall leaves out the ways to the site's other pages, for a visitor who reads it in the app.</summary>
+    [SupplyParameterFromQuery(Name = "frame")]
+    public string? Frame { get; set; }
+
     [Inject]
     private IWall3DViewService ViewService { get; set; } = null!;
 
@@ -48,7 +53,10 @@ public partial class Wall3D
     /// <summary>
     /// A 3D view session the app opened (a visit of 3D scope): it may reach no other page, so the back link is left out.
     /// </summary>
-    private bool ViewerOnly => KioskViewing.IsVisitor(KioskContext) && KioskContext.VisitorScope == WallVisitScope.View3D;
+    private bool ViewerOnly => InApp || (KioskViewing.IsVisitor(KioskContext) && KioskContext.VisitorScope == WallVisitScope.View3D);
+
+    // A visitor's view inside the app, which has its own way back.
+    private bool InApp => IsPublicGuest && Frame == InAppFrame;
 
     private string SharedSuffix => string.IsNullOrEmpty(ShareToken) ? string.Empty : $"/shared/{Uri.EscapeDataString(ShareToken)}";
 

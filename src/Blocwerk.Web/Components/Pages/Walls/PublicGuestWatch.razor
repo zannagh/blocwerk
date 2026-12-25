@@ -2,7 +2,7 @@
 @using Blocwerk.Core.Public
 @inject PublicGuestReader Reader
 
-@if (!RendererInfo.IsInteractive && Http?.User.Identity?.IsAuthenticated == false)
+@if (OffersSimplePage && !RendererInfo.IsInteractive && Http?.User.Identity?.IsAuthenticated == false)
 {
     <span hidden id="bw-public-fallback" data-href="@Fallback"></span>
 }
@@ -11,6 +11,9 @@
     [CascadingParameter] private HttpContext? Http { get; set; }
     [Parameter] public Guid WallId { get; set; }
     [Parameter] public Guid? BoulderId { get; set; }
+
+    /// <summary>Whether a page that gets no connection goes on to the wall's simple page.</summary>
+    [Parameter] public bool OffersSimplePage { get; set; } = true;
     [Parameter] public EventCallback Revoked { get; set; }
     [Parameter] public EventCallback Changed { get; set; }
 
