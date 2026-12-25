@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Gyms.Map;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
