@@ -736,6 +736,9 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | `POST /api/v1/gyms/{g}/sections/{s}/close`, `.../open` | the gym's admins and moderators | none | 204 |
 | `POST /api/v1/gyms/{g}/sections/{s}/reset` | the gym's admins and moderators | none | `{ archived }`: every boulder there went to the archive. |
 | `POST /api/v1/gyms/{g}/sections/{s}/undo-reset` | the gym's admins and moderators | `{ at }` | `{ broughtBack, left }`; `left` did not fit. `at` is `lastReset.at`, sent back exactly as it was answered. |
+| `GET /api/v1/gyms/requests` | any signed-in account | none | `{ requests: [request] }`: the caller's own suggestions of a gym, newest first. A server older than these three routes answers 404. |
+| `POST /api/v1/gyms/requests` | any signed-in account | `{ name, address, website?, relation: "Climber"\|"Staff"\|"Operator", reason }` | 201 `request`: `{ id, name, address, website, relation, reason, status: "Pending"\|"Approved"\|"Declined"\|"Withdrawn", createdAt, answer, gymId }`. At most 3 a day, those taken back included (400). 403 `terms_not_accepted` before the agreement to the community rules. |
+| `DELETE /api/v1/gyms/requests/{id}` | the person who suggested it | none | 204. 400 for a request that is not there, not the caller's or no longer waiting. |
 
 **Sections.** A section is a part of a gym with the boulders the gym set there; it is no wall and has no photo. Everybody signed in reads the sections of a gym that is not hidden, the gym's admins and moderators always.
 
