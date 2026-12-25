@@ -24,6 +24,9 @@ internal sealed class HoldBatchOutcome
     /// <summary>Holds that were not marked as changed.</summary>
     public HashSet<Guid> NotMarked { get; } = [];
 
+    /// <summary>The holds that were marked as changed, each with what was to be written again after the mark.</summary>
+    public Dictionary<Guid, HoldEdit?> Marked { get; } = [];
+
     /// <summary>Holds that were not deleted.</summary>
     public HashSet<Guid> NotDeleted { get; } = [];
 

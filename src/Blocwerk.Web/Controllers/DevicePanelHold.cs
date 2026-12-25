@@ -12,6 +12,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Radius">Radius in photo widths.</param>
 /// <param name="ShapePoints">The outline (offsets from the centre), or null for a circle.</param>
 /// <param name="ShapeControlPoints">For a smooth outline, the points the user placed; null otherwise.</param>
+/// <param name="ShapeHoles">The rings cut out of the outline (pockets), each as offsets from the centre, or null for none.</param>
 /// <param name="Name">The hold's name, if any.</param>
 /// <param name="Color">The hold's colour, if any.</param>
 /// <param name="HasProposedColor">True while the colour is still the detection's proposal.</param>
@@ -25,9 +26,9 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="IsVirtual">True for a placeholder without an outline.</param>
 /// <param name="StackedOnHoldId">The hold this one is screwed onto, if any.</param>
 /// <param name="Revision">The hold's revision: send it back as an update's <c>expectedRevision</c>.</param>
-/// <param name="Pull">The direction a climber pulls on the hold (a jug's arrow points down), or null: an arrow's tip as an offset from the centre, like the outline. Updates keep it.</param>
-/// <param name="ProductId">The shared hold product it is (see the holds document's products), or null. Updates keep it.</param>
-/// <param name="Squeeze">The squeeze axis of a pinch (thumb towards fingers, no direction), or null: like the pull, an offset from the centre. Updates keep it.</param>
+/// <param name="Pull">The direction a climber pulls on the hold (a jug's arrow points down), or null: an arrow's tip as an offset from the centre, like the outline. An update keeps it unless it sends <c>pull</c>.</param>
+/// <param name="ProductId">The shared hold product it is (see the holds document's products), or null. An update keeps it unless it sends <c>productId</c>.</param>
+/// <param name="Squeeze">The squeeze axis of a pinch (thumb towards fingers, no direction), or null: like the pull, an offset from the centre. An update keeps it unless it sends <c>squeeze</c>.</param>
 /// <param name="Change">What the last wall update did to the hold, or null when it stayed as it was.</param>
 public sealed record DevicePanelHold(
     Guid Id,
@@ -36,6 +37,7 @@ public sealed record DevicePanelHold(
     double Radius,
     List<ShapePoint>? ShapePoints,
     List<ShapePoint>? ShapeControlPoints,
+    List<List<ShapePoint>>? ShapeHoles,
     string? Name,
     string? Color,
     bool HasProposedColor,
@@ -63,6 +65,7 @@ public sealed record DevicePanelHold(
             hold.Radius,
             hold.ShapePoints,
             hold.ShapeControlPoints,
+            hold.ShapeHoles is { Count: > 0 } holes ? holes : null,
             hold.Name,
             hold.Color,
             hold.HasProposedColor,

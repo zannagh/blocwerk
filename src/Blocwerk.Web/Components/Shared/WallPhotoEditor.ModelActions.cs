@@ -133,9 +133,11 @@ public partial class WallPhotoEditor
     /// A deleted hold that was never saved: nothing about it is to be saved, and what was put on it is on the wall itself.
     /// False for every other hold, and while a save is under way, which may have added it already.
     /// </summary>
-    private bool ForgetNewHold(Guid holdId)
+    private bool ForgetNewHold(Guid holdId) => !_isSavingBatch && DropNewHold(holdId);
+
+    private bool DropNewHold(Guid holdId)
     {
-        if (_isSavingBatch || _addedHolds.RemoveAll(h => h.Id == holdId) == 0)
+        if (_addedHolds.RemoveAll(h => h.Id == holdId) == 0)
         {
             return false;
         }

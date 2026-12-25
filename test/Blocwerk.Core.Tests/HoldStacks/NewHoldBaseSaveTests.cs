@@ -68,7 +68,7 @@ public class NewHoldBaseSaveTests
         var lower = NewHold(harness, 0.6);
         var upper = NewHold(harness, 0.8, on: lower.Id);
         var away = true;
-        var editor = Editor(harness, holds, [upper, lower], chosen: [upper], fails: h => away && h == lower);
+        var editor = Editor(harness, holds, [upper, lower], chosen: [upper], fails: h => away && h.Id == lower.Id);
 
         await SaveAsync(editor);
 
@@ -95,7 +95,7 @@ public class NewHoldBaseSaveTests
         var lower = NewHold(harness, 0.6);
         var upper = NewHold(harness, 0.8, on: lower.Id);
         var away = true;
-        var editor = Editor(harness, holds, [upper, lower], chosen: [upper], fails: h => away && h == upper);
+        var editor = Editor(harness, holds, [upper, lower], chosen: [upper], fails: h => away && h.Id == upper.Id);
 
         await SaveAsync(editor);
         away = false;

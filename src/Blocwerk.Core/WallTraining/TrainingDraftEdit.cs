@@ -12,10 +12,10 @@ public static class TrainingDraftEdit
     public const int MaxPoints = 256;
     public const int MaxHoles = 16;
 
-    /// <summary>The added and changed holds, once every one of them is a sane shape on the photo.</summary>
+    /// <summary>Copies of the added and changed holds, once every one of them is a sane shape on the photo: the editor may change its own during the save.</summary>
     public static IReadOnlyList<Hold> Validated(TrainingDraftChanges changes)
     {
-        var edited = changes.Added.Concat(changes.Updated).ToList();
+        var edited = changes.Added.Concat(changes.Updated).Select(h => h.Clone()).ToList();
         if (edited.Count > MaxHolds || changes.Deleted.Count > MaxHolds)
         {
             throw new TrainingRefusedException("Too many holds in one save.");

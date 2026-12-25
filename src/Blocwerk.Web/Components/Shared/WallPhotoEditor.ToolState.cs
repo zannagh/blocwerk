@@ -108,6 +108,11 @@ public partial class WallPhotoEditor
 
     private void DiscardChanges()
     {
+        if (_isSavingBatch)
+        {
+            return;      // what is on its way cannot be taken back
+        }
+
         if (_snapshotHolds != null)
         {
             Holds.Clear();
@@ -120,6 +125,7 @@ public partial class WallPhotoEditor
         restackedIds.Clear();
         _deletedHoldIds.Clear();
         _markChangedHoldIds.Clear();
+        setBeforeMark.Clear();
         _snapshotHolds = null;
         _selectedHoldId = null;
         EndHistory();

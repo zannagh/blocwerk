@@ -1084,7 +1084,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 485: <label>
 + 486: Size:
 + 487: </label>
-+ 488: <input type="range" min="3" max="40" value="21" on:input>
++ 488: <input type="range" min="3" max="80" value="21" on:input>
 + 489: </input>
 + 491: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>
 + 492: Reset shape to circle
@@ -1269,7 +1269,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 485: <label>
 - 486: Size:
 - 487: </label>
-- 488: <input type="range" min="3" max="40" value="21" on:input>
+- 488: <input type="range" min="3" max="80" value="21" on:input>
 - 489: </input>
 - 490: </div>
 - 491: <button class="opt-btn" title="Replace this hold&#x27;s outline with a plain circle of its size. Discard undoes it until you save." on:click>

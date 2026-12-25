@@ -12,7 +12,9 @@ namespace Blocwerk.Web.Controllers;
 /// A hold the editor changed. Without <see cref="KeepAbsent"/> it is the hold's whole new state, as the web editor sends
 /// it (<see cref="HoldEdit.FromEditorState"/>): colour, category, kickboard, material and hand type are written as sent
 /// (left out or null clears), the position always, and the outline, name and base are kept when left out. With
-/// <see cref="KeepAbsent"/> only the fields sent are written: left out keeps, an explicit null clears.
+/// <see cref="KeepAbsent"/> only the fields sent are written: left out keeps, an explicit null clears. Pull, squeeze and
+/// productId are read that way in both readings, also without <see cref="KeepAbsent"/>: older builds send the whole state
+/// without them.
 /// </summary>
 public sealed class DevicePanelHoldUpdate
 {
@@ -28,6 +30,9 @@ public sealed class DevicePanelHoldUpdate
     private HoldMaterial? material;
     private HoldHandType? handType;
     private Guid? stackedOnHoldId;
+    private ShapePoint? pull;
+    private ShapePoint? squeeze;
+    private Guid? productId;
 
     /// <summary>The hold.</summary>
     public Guid Id { get; set; }
@@ -87,6 +92,21 @@ public sealed class DevicePanelHoldUpdate
     [JsonConverter(typeof(JsonStringEnumConverter<HoldHandType>))]
     public HoldHandType? HandType { get => handType; set => Mark(nameof(HandType), out handType, value); }
 
+    /// <summary>
+    /// The pull direction, as an offset from the centre. Left out, it is kept, also without <see cref="KeepAbsent"/>; an
+    /// explicit null clears it. With one that has no direction the hold is left out (<c>saved.refused</c>).
+    /// </summary>
+    public ShapePoint? Pull { get => pull; set => Mark(nameof(Pull), out pull, value); }
+
+    /// <summary>The squeeze axis, by the same rules as <see cref="Pull"/>.</summary>
+    public ShapePoint? Squeeze { get => squeeze; set => Mark(nameof(Squeeze), out squeeze, value); }
+
+    /// <summary>
+    /// The shared hold product. Left out, it is kept, also without <see cref="KeepAbsent"/>; an explicit null clears it. A
+    /// merged product's id is taken as the product it became; an id of no product stops the batch with 400.
+    /// </summary>
+    public Guid? ProductId { get => productId; set => Mark(nameof(ProductId), out productId, value); }
+
     /// <summary>The hold this one is screwed onto (a saved id, or an added hold's clientId); left out, it is kept.</summary>
     public Guid? StackedOnHoldId { get => stackedOnHoldId; set => Mark(nameof(StackedOnHoldId), out stackedOnHoldId, value); }
 
@@ -107,7 +127,10 @@ public sealed class DevicePanelHoldUpdate
             flagBouldersOnMove: false,
             colorStillProposed: ColorStillProposed,
             resetToCircle: ResetToCircle,
-            shapeControlPoints: ShapeControlPoints);
+            shapeControlPoints: ShapeControlPoints,
+            pull: Field(nameof(Pull), Pull),
+            product: Field(nameof(ProductId), ProductId),
+            squeeze: Field(nameof(Squeeze), Squeeze));
 
     private HoldEdit SentFields() => new()
     {
@@ -124,6 +147,9 @@ public sealed class DevicePanelHoldUpdate
         Name = Field(nameof(Name), Name),
         Material = Field(nameof(Material), Material),
         HandType = Field(nameof(HandType), HandType),
+        Pull = Field(nameof(Pull), Pull),
+        Product = Field(nameof(ProductId), ProductId),
+        Squeeze = Field(nameof(Squeeze), Squeeze),
         FlagBouldersOnMove = false,
     };
 

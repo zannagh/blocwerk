@@ -589,7 +589,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 478: <label>
 + 479: Size:
 + 480: </label>
-+ 481: <input type="range" min="3" max="40" value="21" on:input>
++ 481: <input type="range" min="3" max="80" value="21" on:input>
 + 482: </input>
 + 484: <div class="option-group hold-stack-controls">
 + 485: <span class="hold-stack-pair">
@@ -840,7 +840,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 478: <label>
 - 479: Size:
 - 480: </label>
-- 481: <input type="range" min="3" max="40" value="21" on:input>
+- 481: <input type="range" min="3" max="80" value="21" on:input>
 - 482: </input>
 - 483: </div>
 - 484: <div class="option-group hold-stack-controls">

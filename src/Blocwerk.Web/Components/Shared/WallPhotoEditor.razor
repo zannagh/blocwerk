@@ -306,7 +306,7 @@
             <button class="batch-save" @onclick="SaveChanges" disabled="@_isSavingBatch">
                 @($"Save Changes ({_pendingChanges})")
             </button>
-            <button class="batch-discard" @onclick="DiscardChanges">Discard</button>
+            <button class="batch-discard" @onclick="DiscardChanges" disabled="@_isSavingBatch">Discard</button>
         </div>
     }
 </div>
@@ -394,7 +394,7 @@
                 <button type="button" class="wall-float" aria-label="Layers and highlights" aria-expanded="@(layersOpen ? "true" : "false")" @onclick="ToggleLayers">@IconLayers</button>
             }
         </div>
-        <WallEditorMenus Open="@phoneMenu" Spec="Toolbar" Page="Page!" Tool="_mode" CanDiscard="_pendingChanges > 0"
+        <WallEditorMenus Open="@phoneMenu" Spec="Toolbar" Page="Page!" Tool="_mode" CanDiscard="_pendingChanges > 0 && !_isSavingBatch"
                          OnPick="PickOnPhone" OnDiscard="DiscardChanges" OnClose="() => phoneMenu = null" /></text>;
 
     private RenderFragment? HoldCard(Hold sel) => !HasPhoneFace ? null :
@@ -668,7 +668,7 @@
                 <Blocwerk.Web.Components.Shared.HoldTools.HoldProductPicker WallId="WallId" HoldId="sel.Id" ProductId="sel.HoldProductId"
                                                                          OnChanged="id => SetSelectedProduct(sel, id)" />
             }
-            <div class="option-group"><label>Size:</label><input type="range" min="3" max="40" value="@((int)(_selectedRadius * 1000))" @oninput="OnRadiusChange" /></div>
+            <div class="option-group"><label>Size:</label><input type="range" min="3" max="80" value="@((int)(_selectedRadius * 1000))" @oninput="OnRadiusChange" /></div>
             @ResetToCircleButton(sel)
             @StackControls(sel)
             <button class="opt-btn danger" @onclick="DeleteSelected">Del</button>
