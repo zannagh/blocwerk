@@ -111,13 +111,18 @@ window.bwWallDark = (function () {
     }
 
     function draw(layer) {
-        const canvas = layer.canvas;
-        canvas.hidden = !layer.lit;
-        if (!layer.lit) {
-            return;
+        layer.canvas.hidden = !layer.lit;
+        if (layer.lit) {
+            cover(layer.canvas, layer.viewport, layer.photo, layer.lit);
         }
+    }
 
-        const { left, top, full, w, h, ratio } = fit(canvas, layer.viewport, layer.photo), pw = canvas.width, ph = canvas.height;
+    /**
+     * Darkens the visible part of the photo and draws the holds on it (also usage-colours.js). A hold is
+     * { look, number, quiet, path, box, el }: path and box in 0..100 units, el only where a drag may move it.
+     */
+    function cover(canvas, viewport, photo, holds) {
+        const { left, top, full, w, h, ratio } = fit(canvas, viewport, photo), pw = canvas.width, ph = canvas.height;
         const g = canvas.getContext('2d');
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = 'source-over';
@@ -128,8 +133,8 @@ window.bwWallDark = (function () {
         g.globalCompositeOperation = 'destination-out';
         g.fillStyle = '#000';
         const sx = full.w / 100 * ratio, sy = full.h / 100 * ratio;
-        const places = layer.lit.map(hold => {
-            const [dx, dy] = shift(hold.el), x = dx * sx - left * ratio, y = dy * sy - top * ratio;
+        const places = holds.map(hold => {
+            const [dx, dy] = hold.el ? shift(hold.el) : [0, 0], x = dx * sx - left * ratio, y = dy * sy - top * ratio;
             if (!hold.quiet) {
                 g.setTransform(sx, 0, 0, sy, x, y);
                 g.fill(hold.path, 'evenodd');
@@ -237,5 +242,5 @@ window.bwWallDark = (function () {
         soon(layer, true);
     }
 
-    return { attach: attach, fit: fit };
+    return { attach: attach, fit: fit, cover: cover };
 })();
