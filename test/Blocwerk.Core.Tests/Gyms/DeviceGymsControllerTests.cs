@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
@@ -98,12 +99,55 @@ public sealed class DeviceGymsControllerTests
         Assert.Empty(await ClimbedInAsync(h, kim, 5));
     }
 
-    private static async Task<List<Guid>> ClimbedInAsync(WallTestHarness h, User who, int limit)
+    [Fact]
+    public async Task Mine_ListsTheCallersGyms_ByName_TheirHiddenOnesToo_AndNobodyElses()
     {
-        var answer = Assert.IsType<OkObjectResult>(await Reads(h, who).ClimbedIn(limit, default));
+        using var h = new WallTestHarness();
+        var (friend, climber) = (await GymKit.AccountAsync(h, "friend"), await GymKit.AccountAsync(h, "climber"));
+        var ((hidden, owner), (open, other), (foreign, _)) = (await GymKit.GymAsync(h, "Zinne"), await GymKit.GymAsync(h, "Arena"), await GymKit.GymAsync(h, "Cube"));
+        await GymKit.JoinAsync(h, owner, hidden, friend, GymRole.Moderator);
+        await GymKit.JoinAsync(h, other, open, friend, GymRole.Admin);
+        await GymKit.AscentsAs(h, climber).LogAsync(hidden, "6B", AttemptType.Send, DateTimeOffset.UtcNow.AddHours(-1));
+        await GymKit.HideAsync(h, hidden);
+        await GymKit.HideAsync(h, foreign);
+
+        Assert.Equal([open, hidden], await MineAsync(h, friend));
+        Assert.Equal([hidden], await MineAsync(h, owner));
+
+        // Climbing in a gym is no role in it, and a role that was taken away is none any more.
+        Assert.Empty(await MineAsync(h, climber));
+        Assert.IsType<NoContentResult>(await As(h, owner).RemoveMember(hidden, friend.Id, default));
+        Assert.Equal([open], await MineAsync(h, friend));
+    }
+
+    [Fact]
+    public async Task Mine_SaysWhatTheCallerIs_AndThatAGymIsHidden_AndASuspendedAccountReadsNone()
+    {
+        using var h = new WallTestHarness();
+        var suspended = await GymKit.AccountAsync(h, "suspended", suspended: true);
+        var (gymId, owner) = await GymKit.GymAsync(h, "Blockhaus", (suspended, GymRole.Moderator));
+        await GymKit.HideAsync(h, gymId);
+
+        var gym = Assert.Single(Gyms(await As(h, owner).Mine(default)));
+
+        Assert.True(gym.GetProperty("isHidden").GetBoolean() && gym.GetProperty("isOwner").GetBoolean());
+        Assert.Equal("Admin", gym.GetProperty("myRole").GetString());
+        Assert.Empty(await MineAsync(h, suspended));
+        var closed = new DeviceGymsController(GymKit.ServiceAs(h, suspended, PublicWallsSwitch.Off));
+        Refused(await closed.Mine(default), 403, GymAnswers.AccountRefused);
+    }
+
+    private static async Task<List<Guid>> MineAsync(WallTestHarness h, User who) => Ids(await As(h, who).Mine(default));
+
+    private static async Task<List<Guid>> ClimbedInAsync(WallTestHarness h, User who, int limit) => Ids(await Reads(h, who).ClimbedIn(limit, default));
+
+    private static List<Guid> Ids(IActionResult answer) => Gyms(answer).Select(g => g.GetProperty("id").GetGuid()).ToList();
+
+    private static List<System.Text.Json.JsonElement> Gyms(IActionResult answer)
+    {
         var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
-        var json = System.Text.Json.JsonSerializer.SerializeToElement(answer.Value, web);
-        return json.GetProperty("gyms").EnumerateArray().Select(g => g.GetProperty("id").GetGuid()).ToList();
+        var json = System.Text.Json.JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(answer).Value, web);
+        return json.GetProperty("gyms").EnumerateArray().ToList();
     }
 
     private static GymReadsController Reads(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who));

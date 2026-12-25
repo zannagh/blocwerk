@@ -113,6 +113,7 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/walls/{wallId:guid}/access-requests/blocked"),
         ("POST", "api/v1/walls/{wallId:guid}/access-requests/{requestId:guid}/unblock"),
         ("POST", "api/v1/gyms"),
+        ("GET", "api/v1/gyms/mine"),
         ("PUT", "api/v1/gyms/{gymId:guid}"),
         ("GET", "api/v1/gyms/{gymId:guid}/members"),
         ("PUT", "api/v1/gyms/{gymId:guid}/members/{userId:guid}"),
