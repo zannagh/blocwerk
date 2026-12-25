@@ -91,6 +91,21 @@ public sealed class NewFaceWideTests
     }
 
     [Fact]
+    public async Task ThePickedHold_HasALineOfItsOwn_AboveAllHolds_UntilItIsLetGo()
+    {
+        await using var copy = await OpenAsync();
+        Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == "wall-picked");
+
+        await copy.TapAsync(EditorWall.Pocket);
+        var line = Assert.Single(copy.Page.Elements, e => e["class"] == "wall-picked");
+        Assert.Equal(EditorWall.Pocket.ToString(), line["data-hold"]);
+        Assert.Same(line, copy.Page.Elements.Last(e => e["data-hold"].Length > 0));
+
+        await copy.FireAsync("let go", "click", p => p.Find("click", e => e["aria-label"] == "Let go of this hold"), new MouseEventArgs());
+        Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == "wall-picked");
+    }
+
+    [Fact]
     public async Task AVisitBegins_WithSelect()
     {
         await using var copy = await OpenAsync();

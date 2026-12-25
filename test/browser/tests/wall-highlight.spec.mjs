@@ -13,7 +13,13 @@ const kindsOf = page => canvas(page).evaluate(c => JSON.parse(c.dataset.kinds));
 
 const openEditor = async (page, world, size) => {
     const sent = [];
-    page.on('websocket', ws => ws.on('framesent', f => f.payload.length > 3 && sent.push(f.payload.length)));     // without pings
+    // Without pings, and without the note that somebody is active, which goes out with the first press after a pause, whatever is pressed.
+    page.on('websocket', ws => ws.on('framesent', f => {
+        const text = f.payload.toString('latin1').replace(/[^ -~]+/g, ' ');
+        if (f.payload.length > 3 && !text.includes(' OnUserInput ')) {
+            sent.push(text);
+        }
+    }));
     await page.setViewportSize(size);
     await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));

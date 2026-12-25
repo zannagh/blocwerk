@@ -200,6 +200,22 @@ test('a picked hold has all its fields at the right, and nothing moves the photo
 
     expect(await box('.editing .photo-viewport'), 'the photo').toEqual(photo);
 
+    // Its line lies over all holds, round the hold itself, and a highlight does not take it away.
+    const line = () => page.locator('.wall-picked').evaluate(g => {
+        const hold = document.querySelector(`svg.hold-overlay > [data-hold="${g.dataset.hold}"]`).getBBox(), own = g.getBBox();
+        const after = [...g.parentElement.children].slice([...g.parentElement.children].indexOf(g) + 1);
+        return {
+            colours: [...g.children].map(e => getComputedStyle(e).stroke), covered: after.some(e => e.matches('[data-hold]')),
+            off: Math.round(1000 * Math.max(...['x', 'y', 'width', 'height'].map(k => Math.abs(hold[k] - own[k])))) / 1000,
+        };
+    });
+    const drawn = { colours: ['rgba(10, 10, 20, 0.85)', 'rgb(255, 255, 255)', 'rgb(255, 47, 85)'], covered: false, off: 0 };
+    expect(await line()).toEqual(drawn);
+    await page.getByRole('radio', { name: 'Changes' }).check();
+    await expect(page.locator('.editing .wall-dark')).toHaveAttribute('data-highlight', /changed/);
+    await expect(page.locator('.wall-picked')).toHaveCount(1);
+    expect(await line()).toEqual(drawn);
+
     // Below 1000 px it lies over the photo, and its cross takes it away.
     await page.setViewportSize({ width: 900, height: 700 });
     await expect(card).toBeVisible();

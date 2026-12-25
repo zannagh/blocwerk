@@ -217,7 +217,7 @@
                 <SuggestedColorBadge Hold="hold" R="r" Scale="HandleScale" BrowserSized="HasNewFace" />
             }
 
-            @if (isSelected && hold.ShapePoints == null)
+            @if (isSelected && hold.ShapePoints == null && !HasNewFace)
             {
                 <circle data-hold="@hold.Id" cx="@F(hold.X * 100)" cy="@F(hold.Y * 100)" r="@F(r + 0.5)"
                         fill="none" stroke="white" stroke-width="0.15"
@@ -234,6 +234,12 @@
                                  display: block; text-align: center;">@hold.Name</span>
                 </foreignObject>
             }
+        }
+
+        @* Not while its outline is edited: there the line is thin, so that the edge under it can be seen. *@
+        @if (HasNewFace && _mode != HoldTouchupTool.Shape && _selectedHoldId is { } pickedId && Holds.FirstOrDefault(h => h.Id == pickedId) is { } picked)
+        {
+            <WallPickedLine Hold="picked" StackKeys="@StackKeys(stackOn, picked)" />
         }
 
         @* Draggable handles live HERE, after every hold, on purpose. SVG has no z-index: paint and

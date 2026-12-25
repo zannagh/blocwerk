@@ -84,6 +84,11 @@
     .wall-narrow-only { display: none; }
 }
 
+/* Beside the card there is no room for the walk in the middle: it ends before the round buttons. */
+@media (min-width: 721px) and (max-width: 999.98px) {
+    .wall-phone:has(.wall-hold-card) .wall-walk { left: 8px; right: calc(var(--panel) + 68px); width: auto; max-width: 470px; }
+}
+
 /* Room for a panel beside the photo: the picked hold, and below it the highlights and layers, which are always there. */
 @media (min-width: 1000px) {
     .wall-phone { --panel: var(--side); }

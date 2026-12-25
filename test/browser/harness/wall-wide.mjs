@@ -26,6 +26,8 @@ export async function startEditing(page) {
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
     await clickUntil(page.getByTitle('Edit wall'), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
     await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    // The editor picks it itself when it has opened; a press on it at the same moment would be the second one, which puts it away.
+    await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
 }
 
 export async function openWideEditor(page, world, size = { width: 1280, height: 900 }) {
