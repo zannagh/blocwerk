@@ -14,10 +14,15 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="HasBetaVideo">True when it has at least one beta clip (the "Has beta video" filter).</param>
 /// <param name="NeedsReview">True while the last wall update left it for review (the badge and the filter).</param>
 /// <param name="CanEdit">True for its creator, one of its setters or a wall admin (the web shows the pencil then).</param>
+/// <param name="MovedHolds">
+/// How many of its holds moved or were not found again at the update it needs review for: the holds the web's boulder page
+/// lists. Above 0 the web offers no "Confirm, it still works". Null for somebody who may not edit it.
+/// </param>
 public sealed record DeviceBoulderMeta(
     Guid BoulderId,
     Guid CreatedByUserId,
     IReadOnlyList<Guid> SetterIds,
     bool HasBetaVideo,
     bool NeedsReview,
-    bool CanEdit);
+    bool CanEdit,
+    int? MovedHolds);

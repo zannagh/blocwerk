@@ -602,10 +602,10 @@ This route is for walls: a gym's section answers 404 here to anybody who is no m
 
 ## Boulder people and flags
 
-`GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
+`GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit, movedHolds }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
 
 - **Why not in the `boulders` document.** That document deliberately carries no user id, because share links read it too. These fields are one wall's people, so they are served to members here instead.
-- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts the clips the beta list shows this person. Every boulder a member sees is listed, drafts and the archive included.
+- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts the clips the beta list shows this person. `movedHolds` is how many holds of a boulder that needs review moved or were not found again at that update, by the same rule as the notice on the web's boulder page; 0 when none did, `null` for somebody who may not edit the boulder. The web offers "Confirm, it still works" only at 0. Every boulder a member sees is listed, drafts and the archive included.
 - **Refresh.** Read it again on the feed's `boulder.changed`, `video.added` and `video.deleted` rows.
 
 ## Reports and moderation

@@ -7,6 +7,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.HoldMoves;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -76,15 +77,30 @@ public sealed class DeviceBoulderMetaController : ControllerBase
 
         // A hidden account's boulder stays; its creator reads as nobody, like a kiosk's or an erased account's.
         var hidden = (await db.HiddenUserIds().ToListAsync(ct)).ToHashSet();
+        var moved = await MovedHoldsAsync(db, wallId, ct);
         return Ok(rows
             .OrderBy(r => r.Id)
-            .Select(r => new DeviceBoulderMeta(
-                r.Id,
-                hidden.Contains(r.CreatedByUserId) ? GhostUser.Id : r.CreatedByUserId,
-                r.Setters.Order().ToList(),
-                r.HasBeta,
-                r.NeedsReview,
-                r.CreatedByUserId == caller.UserId || r.Setters.Contains(caller.UserId) || caller.IsAdmin))
+            .Select(r =>
+            {
+                var canEdit = r.CreatedByUserId == caller.UserId || r.Setters.Contains(caller.UserId) || caller.IsAdmin;
+                return new DeviceBoulderMeta(
+                    r.Id,
+                    hidden.Contains(r.CreatedByUserId) ? GhostUser.Id : r.CreatedByUserId,
+                    r.Setters.Order().ToList(),
+                    r.HasBeta,
+                    r.NeedsReview,
+                    canEdit,
+                    canEdit ? moved.GetValueOrDefault(r.Id) : null);
+            })
             .ToList());
     }
+
+    /// <summary>The moved or lost holds per boulder that needs review, in one read for the whole wall.</summary>
+    private static async Task<Dictionary<Guid, int>> MovedHoldsAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        await db.Boulders.AsNoTracking()
+            .Where(b => b.WallId == wallId && db.Walls.Any(w => w.Id == b.WallId))
+            .OpenMoves(db)
+            .GroupBy(m => m.BoulderId)
+            .Select(g => new { BoulderId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.BoulderId, g => g.Count, ct);
 }

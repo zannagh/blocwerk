@@ -45,6 +45,42 @@ public sealed class DeviceBoulderMetaControllerTests
     }
 
     [Fact]
+    public async Task MovedHolds_IsWhatTheBoulderPageLists_AndOnlyForThoseWhoMayEdit()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var setter = await h.AddMemberAsync("setter@test", WallRole.Member);
+        var moved = await h.BoulderService.CreateBoulderAsync(h.WallId, "Moved", "6A", [new BoulderHoldInput(holds[0].Id)], setterUserIds: [setter.Id]);
+        var markedOnly = await h.BoulderService.CreateBoulderAsync(h.WallId, "Marked only", "6A", [new BoulderHoldInput(holds[1].Id)]);
+        var signedOff = await h.BoulderService.CreateBoulderAsync(h.WallId, "Signed off", "6A", [new BoulderHoldInput(holds[1].Id)]);
+        await using (var db = h.CreateContext())
+        {
+            await db.Boulders.Where(b => b.Id != signedOff.Id).ExecuteUpdateAsync(u => u.SetProperty(b => b.NeedsReview, true));
+
+            // Not counted: a lost hold somebody saw since, and a move told at an earlier update.
+            var now = (await db.Boulders.SingleAsync(b => b.Id == moved.Id)).Generation;
+            db.BoulderHoldMoves.AddRange(
+                Move(h.WallId, moved.Id, now, HoldMoveOutcome.Kept),
+                Move(h.WallId, moved.Id, now, HoldMoveOutcome.NotFound),
+                Move(h.WallId, moved.Id, now, HoldMoveOutcome.NotFound, HoldMoveOutcome.Stayed),
+                Move(h.WallId, moved.Id, now - 1, HoldMoveOutcome.Removed),
+                Move(h.WallId, signedOff.Id, now, HoldMoveOutcome.Kept));
+            await db.SaveChangesAsync();
+        }
+
+        var asOwner = Meta(await Controller(h).Get(h.WallId, default)).ToDictionary(m => m.BoulderId, m => m.MovedHolds);
+        Assert.Equal((2, 0, 0), (asOwner[moved.Id], asOwner[markedOnly.Id], asOwner[signedOff.Id]));
+        foreach (var (id, count) in asOwner)
+        {
+            Assert.Equal((await h.BoulderService.GetBoulderMovesAsync(id)).Count, count);
+        }
+
+        h.ActingUser = setter;
+        var asSetter = Meta(await Controller(h).Get(h.WallId, default)).ToDictionary(m => m.BoulderId, m => m.MovedHolds);
+        Assert.Equal((2, null, null), (asSetter[moved.Id], asSetter[markedOnly.Id], asSetter[signedOff.Id]));
+    }
+
+    [Fact]
     public async Task AnOutsider_Gets404()
     {
         using var h = new WallTestHarness();
@@ -59,6 +95,18 @@ public sealed class DeviceBoulderMetaControllerTests
 
         Assert.IsType<NotFoundResult>(await Controller(h).Get(h.WallId, default));
     }
+
+    private static BoulderHoldMove Move(Guid wallId, Guid boulderId, int toGeneration, HoldMoveOutcome outcome, HoldMoveOutcome? seen = null) =>
+        new()
+        {
+            WallId = wallId,
+            BoulderId = boulderId,
+            DistanceMm = 60,
+            Outcome = outcome,
+            RemeasuredOutcome = seen,
+            FromGeneration = toGeneration - 1,
+            ToGeneration = toGeneration,
+        };
 
     private static List<DeviceBoulderMeta> Meta(IActionResult result) =>
         Assert.IsType<List<DeviceBoulderMeta>>(Assert.IsType<OkObjectResult>(result).Value);
