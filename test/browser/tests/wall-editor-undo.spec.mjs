@@ -3,7 +3,7 @@
 // BW_PICTURES names a folder that gets the pictures.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { openPhoneEditor, card, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
+import { openPhoneEditor, card, tool, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -32,22 +32,6 @@ const lookAway = (page, id) => outline(page, id).evaluate(e => {
     window.bwViewport.centerOn(view, r.x < p.x + (p.width / 2) ? 1 : 0, r.y < p.y + (p.height / 2) ? 1 : 0, 6);
 });
 
-/** Puts the photo steps of WallEditorTop.razor into the row, as a wall with two photos has them: how far it is too wide, and what is too small. */
-const fullRow = page => page.locator('.wall-top').evaluate(row => {
-    const photo = document.createElement('div'), button = '<button type="button" class="wall-top-button"><svg viewBox="0 0 24 24"></svg></button>';
-    photo.className = 'wall-top-photo';
-    photo.innerHTML = `${button}<span>1<span class="wall-top-of"> of </span>2</span>${button}`;
-    row.firstElementChild.after(photo);
-    // A stand-in for Save: the page goes on writing into the text of its own button.
-    const save = row.querySelector('.wall-top-save'), full = save.cloneNode();
-    full.textContent = 'Save 12';
-    save.replaceWith(full);
-    const right = Math.max(...[...row.children].map(e => e.getBoundingClientRect().right));
-    const small = [...row.querySelectorAll('button')].map(b => b.getBoundingClientRect()).filter(r => r.width < 43.5 || r.height < 43.5).map(r => r.width);
-    full.replaceWith(save);
-    return { over: Math.max(0, Math.round(right - innerWidth)), small };
-});
-
 for (const width of [375, 390]) {
     test(`on a phone ${width} wide: back, again and back, and leaving asks nothing`, async ({ page, world }) => {
         await openPhoneEditor(page, world, { width, height: 667 });
@@ -64,10 +48,6 @@ for (const width of [375, 390]) {
         await page.waitForTimeout(500);
         await expect.poll(() => wrongPlaces(page), { timeout: 3000 }).toEqual([]);
         await picture(page, `phone-${width}-2-can-undo`);
-        // This wall has one photo. The fullest row has the way to the other photos too, and two digits at Save.
-        expect(await fullRow(page), 'the row with the photos').toEqual({ over: 0, small: [] });
-        await picture(page, `phone-${width}-4-fullest-row`);
-        await page.locator('.wall-top-photo').evaluate(e => e.remove());
 
         const before = await photo(page);
         await undo(page).click();
@@ -88,6 +68,40 @@ for (const width of [375, 390]) {
         await expect(page.locator('.wall-top')).toHaveCount(0);
     });
 }
+
+// The fullest the top row can be: the way to the other photo, undo and redo, and two digits at Save.
+test('on a phone 375 wide, on a wall with two photos: the arrows to the other photo are there, and everything fits', async ({ page, world }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await signIn(page, world.users.pia, `/walls/${world.walls.wide.id}`);
+    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
+    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.wall-top')).toBeVisible({ timeout: 1500 }));
+    const row = page.locator('.wall-top-photo'), save = page.locator('.wall-top-save');
+    const arrow = name => row.getByRole('button', { name });
+    const first = await row.textContent();
+    await arrow(first.includes('1 of') ? 'Photo after' : 'Photo before').click();
+    await expect(row).not.toHaveText(first);
+    await expect(row).toHaveText(/^\s*[12] of 2\s*$/);
+
+    await tool(page, 'Add').click();
+    await expect(tool(page, 'Add')).toHaveAttribute('aria-pressed', 'true');
+    // The photo is wider than the screen, so the places are in its box; free of holds, and left of the round buttons.
+    const box = await page.locator('.editing .photo-viewport').boundingBox();
+    for (let i = 0; i < 12; i++) {
+        await page.mouse.click(box.x + (box.width * (0.08 + (0.14 * (i % 6)))), box.y + (box.height * (i < 6 ? 0.06 : 0.18)));
+        await expect(save).toHaveText(`Save ${i + 1}`);
+    }
+
+    await undo(page).click();
+    await expect(save).toHaveText('Save 11');
+    await expect(redo(page)).toBeEnabled();
+    for (const name of ['Photo before', 'Photo after']) {
+        const sign = await arrow(name).locator('svg path').boundingBox();
+        expect(Math.min(sign.width, sign.height), `the arrow of ${name}`).toBeGreaterThan(4);
+    }
+
+    expect(await wrongPlaces(page)).toEqual([]);
+    await picture(page, 'phone-375-4-two-photos');
+});
 
 test('in the wide toolbar: the photo goes to a hold that is out of sight', async ({ page, world }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
