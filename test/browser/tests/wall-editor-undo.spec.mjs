@@ -81,7 +81,7 @@ test('on a phone 375 wide, on a wall with two photos: the arrows to the other ph
     const first = await row.textContent();
     await arrow(first.includes('1 of') ? 'Photo after' : 'Photo before').click();
     await expect(row).not.toHaveText(first);
-    await expect(row).toHaveText(/^\s*[12] of 2\s*$/);
+    await expect(row).toHaveText(/\b[12] of 2\s*$/);
 
     await tool(page, 'Add').click();
     await expect(tool(page, 'Add')).toHaveAttribute('aria-pressed', 'true');

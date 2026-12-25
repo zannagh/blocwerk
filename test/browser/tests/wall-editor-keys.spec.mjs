@@ -153,15 +153,15 @@ function checks(page, isNew) {
             await expect(page.locator('.editing .hold-pull-dot.chosen')).toHaveCount(0, { timeout: 2000 });
         }).toPass();
     };
-    // The slider that made the edit still has the focus: the keys count there too.
-    const undone = () => expect(page.locator('.batch-save')).toHaveCount(0);
+    // Only the new editor has these two. The slider that made the edit still has the focus: the keys count there too.
+    const undone = () => expect(page.locator('.wall-top-save')).toHaveText('Saved');
     all['Ctrl+Z'] = async () => {
         await press('m');
         await tapAHold(page);
         const size = page.locator('.option-group', { hasText: 'Size:' }).locator('input[type="range"]');
         await size.focus();
         await size.press('ArrowRight');
-        await expect(page.locator('.batch-save')).toBeVisible();
+        await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
         // Held: it undoes once, and the browser gets none of the repeats (Safari would bring back a closed tab).
         await page.evaluate(() => {
             window.heldZ = [];
@@ -177,7 +177,7 @@ function checks(page, isNew) {
     };
     all['Ctrl+Shift+Z'] = async () => {
         await press('Control+Shift+z');
-        await expect(page.locator('.batch-save')).toBeVisible();
+        await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
         await press('Control+z');
         await undone();
         await tapAHold(page);

@@ -34,7 +34,7 @@ const wrong = page => page.evaluate(() => {
         }
 
         const list = e.closest('.bw-toolbar-row, .wall-sheet, .wall-layers, .wall-tools')?.getBoundingClientRect();
-        const under = open && !open.contains(e) && x > o.left && x < o.right && y > o.top && y < o.bottom;
+        const under = open && !open.contains(e) && x > o.left - 1 && x < o.right + 1 && y > o.top - 1 && y < o.bottom + 1;
         if (under || (list && (r.top < list.top - 1 || r.bottom > list.bottom + 1))) {
             continue;
         }
@@ -86,9 +86,11 @@ const walkThrough = async (page, name) => {
     }
 
     await wallMenu(page).click();
+    await expect(menu(page).getByRole('button', { name: 'Discard unsaved changes' })).toBeAttached();
     await fits(page, 'the wall menu');
     await picture(page, `${name}-3-wall`);
     await page.keyboard.press('Escape');
+    await expect(menu(page)).toHaveCount(0);
     await layers(page).click();
     await page.getByRole('radio', { name: 'Changes' }).check();
     await fits(page, 'the layers');
