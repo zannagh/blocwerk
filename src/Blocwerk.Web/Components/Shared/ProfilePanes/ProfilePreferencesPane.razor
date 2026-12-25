@@ -64,15 +64,14 @@
         </div>
 
         <div class="section profile-section-card">
-            <h2>Wall editor toolbar</h2>
+            <h2>Names and usage buttons</h2>
             <select class="window-select" value="@toolbarPlacement" @onchange="OnToolbarPlacementChange">
                 <option value="@ToolbarPlacementPreference.TopBarValue">Above the photo</option>
                 <option value="@ToolbarPlacementPreference.SidebarValue">Beside the photo</option>
             </select>
             <p class="member-since">
-                Where the editing tools sit while you work on a wall. Beside the photo puts them in a
-                column with their names spelled out; it needs a wide window, so on a phone (or a narrow
-                one) the tools stay above the photo whichever you pick.
+                Where the buttons for names and usage sit while you look at a wall that has them; most walls don't.
+                Beside the photo needs a wide window, and the wall editor doesn't use this setting.
             </p>
             @if (toolbarPlacementError != null)
             {

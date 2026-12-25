@@ -12,7 +12,7 @@ test('a toolbar placement chosen on the profile is used by the editor without a 
     const wall = world.walls.alpha;
     await signIn(page, world.users.alice, '/profile');
 
-    const card = page.locator('.profile-section-card', { has: page.getByRole('heading', { name: 'Wall editor toolbar' }) });
+    const card = page.locator('.profile-section-card', { has: page.getByRole('heading', { name: 'Names and usage buttons' }) });
     // A change on the prerendered page before its circuit is interactive goes nowhere: pick again until it is saved.
     const select = card.locator('select');
     await expect(async () => {
