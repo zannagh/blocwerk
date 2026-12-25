@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Gyms.Map;
@@ -33,12 +34,35 @@ internal sealed class GymMapGymSections
 
     /// <summary>For readers of a published map: open sections only, under their names of now.</summary>
     public GymMapDocument AsRead(GymMapDocument map) =>
-        Map(map, s => IsOpen(s.Id), s => s with { Name = NameOf(s.Id) });
+        Map(map, s => IsOpen(s.Id), s => s with { Name = NameOf(s.Id) }) with { Removed = null };
+
+    /// <summary>For somebody who looks at an earlier version, or goes back to it.</summary>
+    public GymMapOldVersion AsVersion(GymMapDocument map)
+    {
+        var gone = map.Floors.SelectMany(f => f.Sections).Where(s => !IsOpen(s.Id)).Select(s => NameOf(s.Id) ?? "A section");
+        return new(AsRead(map), Map(map, _ => true, s => s with { Name = NameOf(s.Id) }) with { Removed = null }, [.. gone.Distinct()]);
+    }
 
     /// <summary>For the draft: a new section stays, and a name stays only where it differs from the one of now.</summary>
-    public GymMapDocument AsDraft(GymMapDocument map) =>
-        Map(map, s => IsOpen(s.Id) || (s.Name is not null && !IsClosed(s.Id)), s => s.Name == NameOf(s.Id) ? s with { Name = null } : s);
+    public GymMapDocument AsDraft(GymMapDocument map) => Keeping(
+        Map(map, s => IsOpen(s.Id) || (s.Name is not null && !IsClosed(s.Id)), s => s.Name == NameOf(s.Id) ? s with { Name = null } : s),
+        r => IsOpen(r.SectionId));
+
+    /// <summary>The map with only those of its removals.</summary>
+    public static GymMapDocument Keeping(GymMapDocument map, Func<GymMapRemoval, bool> keep) =>
+        map with { Removed = map.Removed?.Where(keep).ToList() is { Count: > 0 } kept ? kept : null };
+
+    /// <summary>Refuses a removal of anything but a section of this gym, and boulders going to anything but one or one on the map.</summary>
+    public void EnsureRemovalsKnown(GymMapDocument map)
+    {
+        var drawn = map.Floors.SelectMany(f => f.Sections).Select(s => s.Id).ToHashSet();
+        if ((map.Removed ?? []).Any(r => !sections.ContainsKey(r.SectionId)
+            || (r.MoveTo is { } to && !sections.ContainsKey(to) && !drawn.Contains(to))))
+        {
+            throw new UserFacingException(GymMapService.SectionMessage);
+        }
+    }
 
     public static GymMapDocument Map(GymMapDocument map, Func<GymMapSection, bool> keep, Func<GymMapSection, GymMapSection> change) =>
-        new([.. map.Floors.Select(f => f with { Sections = [.. f.Sections.Where(keep).Select(change)] })]);
+        map with { Floors = [.. map.Floors.Select(f => f with { Sections = [.. f.Sections.Where(keep).Select(change)] })] };
 }

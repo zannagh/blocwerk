@@ -19,7 +19,9 @@ export function crosses(points, closed) {
 
 /* Why a shape can't stay as it is, or null. Crossing lines are crosses(). */
 export function shapeFault(points, closed) {
-    if (new Set(points.map(String)).size < points.length) {
+    // A wall line may end where it began, as around a pillar.
+    const ring = !closed && points.length > 2 && String(points[0]) === String(points.at(-1));
+    if (new Set(points.map(String)).size < points.length - (ring ? 1 : 0)) {
         return 'Two points can\'t be in the same place.';
     }
     const [[x, y], [u, v]] = points;

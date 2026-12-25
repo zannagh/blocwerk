@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Core.Helpers;
 using Microsoft.AspNetCore.Components;
 
@@ -16,6 +17,8 @@ public partial class SectionBoulderForm
     private bool gradePicked;
     private bool font = true;
     private bool moreOpen;
+    private SectionBoulderPlace? place;
+    private bool placeTouched;
 
     /// <summary>Gets or sets the boulder to change; null for a new one.</summary>
     [Parameter]
@@ -36,6 +39,10 @@ public partial class SectionBoulderForm
     /// <summary>Gets or sets a value indicating whether something is being saved.</summary>
     [Parameter]
     public bool Busy { get; set; }
+
+    /// <summary>Gets or sets the section on the published map; null when it is not drawn there: then no place is asked for.</summary>
+    [Parameter]
+    public SectionSpot? Spot { get; set; }
 
     /// <summary>Gets or sets what is called when the colour or the grade was picked.</summary>
     [Parameter]
@@ -59,12 +66,19 @@ public partial class SectionBoulderForm
     /// <summary>Gets or sets the rule as typed.</summary>
     internal string? Rule { get; set; }
 
-    /// <summary>What was entered. The grade of a boulder that is changed goes along only when it was picked here.</summary>
+    /// <summary>Gets the place on the map, or null.</summary>
+    internal SectionBoulderPlace? Place => place;
+
+    /// <summary>What was entered. Of a boulder that is changed, the grade goes along only when picked here, and the place only when touched.</summary>
     /// <returns>The input for the service.</returns>
-    internal SectionBoulderInput Input() => new(Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule);
+    internal SectionBoulderInput Input() => new(Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule, placeTouched ? new SectionBoulderPlaceChange(place) : null);
 
     /// <summary>Empties the form for the next boulder of the same set: the day and the scale stay.</summary>
-    internal void Next() => (color, grade, gradePicked, Name, Rule) = (null, new GradeChoice(null), false, null, null);
+    internal void Next() =>
+        (color, grade, gradePicked, Name, Rule, place, placeTouched) = (null, new GradeChoice(null), false, null, null, null, false);
+
+    /// <summary>Sets the place, or takes it off the map.</summary>
+    internal void Put(SectionBoulderPlace? to) => (place, placeTouched) = (to, true);
 
     /// <summary>Picks the colour.</summary>
     internal Task PickColorAsync(string key)
@@ -99,5 +113,8 @@ public partial class SectionBoulderForm
         // One called by its colour has no name of its own to change.
         Name = boulder.HoldColor is { } key && boulder.Name == SectionColors.Name(key) ? null : boulder.Name;
         moreOpen = Name is not null || Rule is not null;
+
+        // One outside the section as it is drawn now counts as none, and stays stored unless the place is touched.
+        place = boulder.Place is { } at && Spot is not null && GymMapShape.Contains(Spot.Shape, at.X, at.Y) ? at : null;
     }
 }

@@ -1,15 +1,15 @@
 @* One section beside the map: its age, name, boulders and colours. A tap opens it in the sheet. *@
 @using Blocwerk.Core.Gyms
-<button type="button" class="gym-map-card" @onclick="() => OnOpen.InvokeAsync(Card)">
+<button type="button" class="gym-map-card @(Matches is { Count: 0 } ? "faint" : null)" @onclick="() => OnOpen.InvokeAsync(Card)">
     <i class="gym-map-age @GymMapWords.Age(GymMapWords.Days(Card.LastSet, Today))" aria-hidden="true"></i>
     <span class="gym-map-card-text">
         <span class="gym-map-card-name">@Card.Name</span>
-        <span class="gym-map-meta">@GymMapWords.Meta(Card, Today)</span>
-        @if (Card.Colors.Count > 0)
+        <span class="gym-map-meta">@GymMapWords.Meta(Card, Today, Matches is null ? null : (Matches.Count, Total))</span>
+        @if (Colors.Count > 0)
         {
-            <span class="visually-hidden">@string.Join(", ", Card.Colors.Select(SectionColors.Name))</span>
+            <span class="visually-hidden">@string.Join(", ", Colors.Select(SectionColors.Name))</span>
             <span class="gym-map-colors">
-                @foreach (var color in Card.Colors)
+                @foreach (var color in Colors)
                 {
                     <HoldColorDot @key="color" Color="@color" />
                 }
@@ -25,6 +25,17 @@
     [Parameter]
     [EditorRequired]
     public GymSectionCard Card { get; set; } = null!;
+
+    /// <summary>Gets or sets its boulders that the filter leaves; null while nothing is filtered.</summary>
+    [Parameter]
+    public IReadOnlyList<GymMapBoulder>? Matches { get; set; }
+
+    /// <summary>Gets or sets how many boulders stand in it, said beside the matches.</summary>
+    [Parameter]
+    public int Total { get; set; }
+
+    private IReadOnlyList<string> Colors =>
+        Matches is null ? Card.Colors : [.. Card.Colors.Where(key => Matches.Any(b => b.HoldColor == key))];
 
     /// <summary>Gets or sets what a tap does.</summary>
     [Parameter]

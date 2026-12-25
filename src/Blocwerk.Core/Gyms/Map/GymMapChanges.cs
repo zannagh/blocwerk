@@ -9,13 +9,21 @@ public static class GymMapChanges
     /// <summary>The longest summary.</summary>
     public const int SummaryMaxLength = 256;
 
-    /// <summary>The differences; <paramref name="sectionNames"/> are the sections' names of now, for those a map gives none.</summary>
-    public static IReadOnlyList<GymMapChange> Between(GymMapDocument? before, GymMapDocument after, IReadOnlyDictionary<Guid, string> sectionNames)
+    /// <summary>
+    /// The differences; <paramref name="sectionNames"/> are the sections' names of now, for those a map gives none, and
+    /// <paramref name="standing"/> counts the boulders of the sections <paramref name="after"/> removes.
+    /// </summary>
+    public static IReadOnlyList<GymMapChange> Between(
+        GymMapDocument? before,
+        GymMapDocument after,
+        IReadOnlyDictionary<Guid, string> sectionNames,
+        IReadOnlyDictionary<Guid, int>? standing = null)
     {
         var old = before?.Floors ?? [];
         var changes = new List<GymMapChange>();
         Floors(changes, old, after.Floors);
-        Sections(changes, old, after.Floors, sectionNames);
+        Sections(changes, old, after, sectionNames);
+        Removals(changes, after, sectionNames, standing);
         Drawings(changes, old, after.Floors);
         var ids = old.Select(f => f.Id).ToList();
         var now = after.Floors.Select(f => f.Id).ToList();
@@ -54,10 +62,11 @@ public static class GymMapChanges
     }
 
     private static void Sections(
-        List<GymMapChange> changes, IReadOnlyList<GymMapFloor> old, IReadOnlyList<GymMapFloor> now, IReadOnlyDictionary<Guid, string> names)
+        List<GymMapChange> changes, IReadOnlyList<GymMapFloor> old, GymMapDocument now, IReadOnlyDictionary<Guid, string> names)
     {
         var before = Placed(old);
-        var after = Placed(now);
+        var after = Placed(now.Floors);
+        var removed = (now.Removed ?? []).Select(r => r.SectionId).ToHashSet();
         string NameOf(GymMapSection s) => s.Name ?? names.GetValueOrDefault(s.Id) ?? "A section";
         foreach (var (section, floor) in after.Values)
         {
@@ -78,8 +87,24 @@ public static class GymMapChanges
             }
         }
 
-        changes.AddRange(before.Values.Where(b => !after.ContainsKey(b.Section.Id))
+        changes.AddRange(before.Values.Where(b => !after.ContainsKey(b.Section.Id) && !removed.Contains(b.Section.Id))
             .Select(b => new GymMapChange(GymMapChangeKind.Removed, NameOf(b.Section), OffTheMap)));
+    }
+
+    private static void Removals(
+        List<GymMapChange> changes, GymMapDocument after, IReadOnlyDictionary<Guid, string> names, IReadOnlyDictionary<Guid, int>? standing)
+    {
+        var drawn = Placed(after.Floors);
+        string NameOf(Guid id) =>
+            (drawn.TryGetValue(id, out var d) ? d.Section.Name : null) ?? names.GetValueOrDefault(id) ?? "A section";
+        foreach (var removal in after.Removed ?? [])
+        {
+            var count = standing?.GetValueOrDefault(removal.SectionId) ?? 0;
+            var boulders = count == 1 ? "1 boulder goes" : $"{count} boulders go";
+            var where = removal.MoveTo is { } to ? $"“{NameOf(to)}”" : "the archive";
+            var more = count == 0 ? "is closed" : $"{boulders} to {where}";
+            changes.Add(new(GymMapChangeKind.Removed, NameOf(removal.SectionId), more));
+        }
     }
 
     private const string OffTheMap = "only off the map, its boulders stay";

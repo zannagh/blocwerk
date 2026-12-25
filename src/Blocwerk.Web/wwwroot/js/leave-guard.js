@@ -10,6 +10,7 @@ import { guard } from './unsaved-guard.js';
 const QUESTION = 'Unsaved hold changes will be discarded. Leave anyway?';
 
 let page = null;
+let question = QUESTION;
 let on = false;
 let asking = false;
 /** Ends the wait for an answer that cannot come any more. */
@@ -21,7 +22,7 @@ const isOver = () => !!window.blocwerkCircuitFailed?.() || window.blocwerkConnec
 /** Whether the page may be left. Without a connection the page cannot show its question, so the browser does. */
 async function mayLeave() {
     if (window.blocwerkConnection && !window.blocwerkConnection.isUp()) {
-        return window.confirm(QUESTION);
+        return window.confirm(question);
     }
 
     asking = true;
@@ -32,7 +33,7 @@ async function mayLeave() {
     }
 
     asking = false;
-    return answer === 'failed' ? window.confirm(QUESTION) : answer;
+    return answer === 'failed' ? window.confirm(question) : answer;
 }
 
 async function onClick(e) {
@@ -66,9 +67,10 @@ async function onBack() {
     }
 }
 
-/** Something can be lost now; `helper` shows the question. */
-export function hold(helper) {
+/** Something can be lost now; `helper` shows the question, in `words` where the browser has to. */
+export function hold(helper, words = QUESTION) {
     page = helper;
+    question = words;
     on = true;
     guard(true);
     window.addEventListener('click', onClick, true);

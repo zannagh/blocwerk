@@ -3,5 +3,5 @@
 
 namespace Blocwerk.Core.Gyms.Map;
 
-/// <summary>A gym's one map: its floors.</summary>
-public sealed record GymMapDocument(IReadOnlyList<GymMapFloor> Floors);
+/// <summary>A gym's one map: its floors, and in a draft the sections publishing removes (null when none).</summary>
+public sealed record GymMapDocument(IReadOnlyList<GymMapFloor> Floors, IReadOnlyList<GymMapRemoval>? Removed = null);

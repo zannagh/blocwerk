@@ -38,6 +38,29 @@ internal static class SeedGymMap
         }),
     };
 
+    /// <summary>
+    /// Gyms without a map for the walk that publishes one, each with a section of two boulders: one for each browser, width
+    /// and try ("browser-width-try"). No other spec reads them.
+    /// </summary>
+    public static Dictionary<string, SeededGym> AddForWalks(BlocwerkDbContext db, Guid ownerId)
+    {
+        var gyms = new Dictionary<string, SeededGym>();
+        foreach (var browser in new[] { "chromium", "webkit" })
+        {
+            foreach (var key in new[] { "390-0", "390-1", "1280-0", "1280-1" })
+            {
+                var gym = new Gym { Name = "Kletterhalle Nord", Address = $"Hafenweg {gyms.Count + 1}, 23552 Luebeck", OwnerId = ownerId };
+                db.Gyms.Add(gym);
+                db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = ownerId, Role = GymRole.Admin });
+                var ids = new Dictionary<string, Guid>();
+                AddSection(db, gym, ids, "Old wall", 2, 5, null);
+                gyms.Add($"{browser}-{key}", new SeededGym(gym.Id, gym.Name, ids, []));
+            }
+        }
+
+        return gyms;
+    }
+
     private static SeededGym Publish(BlocwerkDbContext db, Guid ownerId, string name, string address, Func<Draw, GymMapFloor[]> floors)
     {
         var gym = new Gym { Name = name, Address = address, OwnerId = ownerId };
@@ -77,6 +100,8 @@ internal static class SeedGymMap
         ];
     }
 
+    private static readonly string[] Grades = ["5", "5+", "6A", "6A+", "6B", "6C", "7A"];
+
     // A section with its boulders, set so many days ago (the older ones earlier still); its place on the map.
     private static GymMapSection AddSection(BlocwerkDbContext db, Gym gym, Dictionary<string, Guid> ids, string name, int boulders, int daysAgo, string? points)
     {
@@ -84,18 +109,46 @@ internal static class SeedGymMap
         var wall = new Wall { Name = name, Kind = WallKind.Section, GymId = gym.Id, OwnerId = ownerId, UnderMaintenance = true };
         db.Walls.Add(wall);
         ids[name] = wall.Id;
+        var shape = points is null ? null : Points(points);
+        var spots = gym.Name == "Old Sawmill" ? Spots(shape) : [];
         for (var i = 0; i < boulders; i++)
         {
+            // Spread over the section; one in seven has no place.
+            var at = spots.Count == 0 || (i + ids.Count) % 7 == 3 ? null : spots[i * spots.Count / boulders];
             var color = Colors[(i + (ids.Count * 3)) % Colors.Length];
             var day = DateTimeOffset.UtcNow.AddDays(-daysAgo - (i >= boulders * 0.6 && daysAgo == 9 ? 21 : 0));
+            // For the browser test a colour of its own at a known place; for the map a place outside its section, which must not show.
+            if (i == 0 && name is "Mushroom" or "Sawtooth" && gym.Name == "Old Sawmill")
+            {
+                (color, at) = name == "Mushroom" ? ("salmon", new GymMapPoint(12, 18)) : (color, new GymMapPoint(21, 28));
+            }
+
             db.Boulders.Add(new Boulder
             {
-                WallId = wall.Id, CreatedByUserId = ownerId, Name = SectionColors.Name(color), Grade = "6A", HoldColor = color,
+                WallId = wall.Id, CreatedByUserId = ownerId, Name = SectionColors.Name(color), Grade = Grades[((i * 3) + ids.Count) % Grades.Length], HoldColor = color, PlanX = at?.X, PlanY = at?.Y,
                 SetOn = DateOnly.FromDateTime(day.UtcDateTime), CreatedAt = day.AddMinutes(-i),
             });
         }
 
-        return new GymMapSection(wall.Id, null, points is null ? null : Points(points));
+        return new GymMapSection(wall.Id, null, shape);
+    }
+
+    // The points of a grid that lie well inside the shape, row by row.
+    private static List<GymMapPoint> Spots(GymMapPoint[]? shape)
+    {
+        var spots = new List<GymMapPoint>();
+        for (var y = 0.8; shape is not null && y < 34; y += 1.3)
+        {
+            for (var x = 0.8; x < 26; x += 1.3)
+            {
+                if (new[] { (-0.6, 0.0), (0.6, 0.0), (0.0, -0.6), (0.0, 0.6) }.All(d => GymMapShape.Contains(shape, x + d.Item1, y + d.Item2)))
+                {
+                    spots.Add(new GymMapPoint(Math.Round(x, 3), Math.Round(y, 3)));
+                }
+            }
+        }
+
+        return spots;
     }
 
     private static GymMapPoint[] Points(string pairs) =>

@@ -31,7 +31,7 @@ public class GymPrivacyTextTests
     [InlineData("switched it on for visitors, never on a gym's wall")]
     [InlineData("<strong>When you last signed out everywhere or set a new password</strong>")]
     [InlineData("the climbs you logged by grade, your training activities")]
-    [InlineData("<li>Your roles in gyms, and the gyms you suggested, with your reasons</li>")]
+    [InlineData("<li>Your roles in gyms, your name on the versions of a gym's map, and the gyms you suggested, with your reasons</li>")]
     [InlineData("<strong>When you agreed to the community rules</strong>")]
     [InlineData("all members can get one when you join the wall or start a session on it yourself, and the setters of a boulder when you comment on it, send it or add a video to it")]
     [InlineData("It stops being public when it is taken out of the gym, or when the gym is hidden or deleted")]
@@ -42,6 +42,8 @@ public class GymPrivacyTextTests
     [InlineData("The days the account was made and deleted stay on it")]
     [InlineData("If you connect a runner, we store the name you give it")]
     [InlineData("the runners you connected, and photos you gave to Wall Training</li>")]
+    [InlineData("undoing a reset, publishing the gym's map, letting climbers add boulders,")]
+    [InlineData("A picture of a floor plan that is put under the drawing is stored until it is taken away. Only the people who run the gym see it. We do not store who put it there.")]
     public void ThePrivacyPage_Says(string claim) =>
         Assert.Contains(claim, Page("Privacy.razor"), StringComparison.Ordinal);
 

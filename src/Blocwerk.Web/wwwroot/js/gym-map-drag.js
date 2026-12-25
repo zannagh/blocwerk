@@ -4,6 +4,7 @@
  */
 import { inside } from './gym-map-shapes.js';
 import { nice } from './gym-map-draft.js';
+import { shownLabels } from './gym-map-room.js';
 import { crosses, foot, shapeFault } from './gym-map-snap.js';
 
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
@@ -36,7 +37,7 @@ export function nearLine(view, points, closed, p, within) {
     return best;
 }
 
-export const labelAt = (build, p) => build.draft.floor.labels.find(label => {
+export const labelAt = (build, p) => shownLabels(build.view, build.draft.floor, build.draft.chosen?.id).find(label => {
     const [x, y] = build.view.toS(label.at);
     return Math.abs(p[0] - x) < Math.max(26, label.text.length * 4) && Math.abs(p[1] - y) < 20;
 });

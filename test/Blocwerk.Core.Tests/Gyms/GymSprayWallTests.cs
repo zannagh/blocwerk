@@ -171,6 +171,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Gyms/GymBarService.TakeDown.cs", // the log entry about it, no wall
             "src/Blocwerk.Core/Gyms/GymBarService.cs", // a bar and log entries
             "src/Blocwerk.Core/Gyms/GymSectionAdding.cs", // a new section, which is no wall
+            "src/Blocwerk.Core/Gyms/Map/GymMapBoulderWrites.cs", // a log entry about a removed section's boulders
             "src/Blocwerk.Core/Gyms/Map/GymMapService.Publish.cs", // a map version and a log entry
             "src/Blocwerk.Core/Gyms/Map/GymMapService.cs", // where a gym's map stands
             "src/Blocwerk.Core/Gyms/GymRequestService.Admin.cs", // a maintainer and the request's gym
@@ -180,6 +181,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Gyms/GymService.cs", // a new gym's first maintainer
             "src/Blocwerk.Core/Gyms/GymWallPlacement.cs", // the one place for a wall
             "src/Blocwerk.Core/Gyms/GymWallService.cs", // a log entry
+            "src/Blocwerk.Core/Gyms/Map/GymPlanPictureService.cs", // a picture a floor is traced from
             "src/Blocwerk.Core/Gyms/SectionArchiveLog.cs", // a log entry: who marked a boulder as gone
             "src/Blocwerk.Core/Gyms/SectionBoulderService.BringBackAll.cs", // a log entry
             "src/Blocwerk.Core/Gyms/SectionBoulderService.Changes.cs", // a log entry

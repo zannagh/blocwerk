@@ -81,6 +81,12 @@ public sealed class HoldProductRoutesTests
     [InlineData(
         """{"manufacturer":"EuroHolds","name":"www.example.com"}""",
         "A product name can't contain a web address. Put the shop's address in the buy link.")]
+    [InlineData(
+        """{"manufacturer":"EuroHolds","name":"Jug\nadded by admin"}""",
+        "A product name can't contain line breaks or other control characters.")]
+    [InlineData(
+        """{"manufacturer":"Euro\r\nHolds","name":"Jug"}""",
+        "A manufacturer name can't contain line breaks or other control characters.")]
     public async Task ARefusedName_Is400_AndNothingIsMade(string json, string message)
     {
         using var h = new WallTestHarness();

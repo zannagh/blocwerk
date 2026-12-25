@@ -12,9 +12,10 @@ const given = fields => Object.fromEntries(Object.entries(fields).filter(([, val
 /* A map without a floor gets its first: there is always one to draw on. */
 export function fromServer(document) {
     if (!document.floors.length) {
-        return { floors: [floorNamed('Ground floor')] };
+        return { floors: [floorNamed('Ground floor')], removed: [] };
     }
     return {
+        removed: (document.removed ?? []).map(r => ({ sectionId: r.sectionId, moveTo: r.moveTo ?? null })),
         floors: document.floors.map(f => ({
             id: f.id,
             name: f.name,
@@ -30,7 +31,9 @@ export function fromServer(document) {
 
 /* What is stored of a draft: while something is being dragged, the map as it was before. */
 export function toServer(draft) {
+    const removed = draft.stored.removed.map(r => given(r));
     return {
+        ...(removed.length ? { removed } : {}),
         floors: draft.stored.floors.map(f => given({
             id: f.id,
             name: f.name,

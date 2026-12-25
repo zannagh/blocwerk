@@ -81,6 +81,33 @@ public sealed class HoldProductServiceTests
     }
 
     [Theory]
+    [InlineData("Jug\nadded by admin")]
+    [InlineData("Jug\radded by admin")]
+    [InlineData("Jug\u0085added by admin")]
+    [InlineData("Jug\u001b[2K")]
+    [InlineData("Jug\u2028added by admin")]
+    [InlineData("Jug\u2029added by admin")]
+    public async Task ANameWithALineBreakOrControlCharacterInside_IsRefused_WhereverItIsTyped(string name)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var product = await Service(h).EnsureAsync(h.WallId, "Euro Holds", "Jug");
+        var admin = new HoldProductAdminService(
+            h.DbContextFactory, h.CurrentUser, Substitute.For<IKioskContext>(), NullLogger<HoldProductAdminService>.Instance);
+
+        await RefusedAsync("product", () => Service(h).EnsureAsync(h.WallId, "Euro Holds", name));
+        await RefusedAsync("manufacturer", () => Service(h).EnsureAsync(h.WallId, name, "Sloper"));
+        await RefusedAsync("product", () => Service(h).UpdateAsync(product.Id, name, null));
+        await RefusedAsync("manufacturer", () => admin.RenameManufacturerAsync(product.ManufacturerId, name));
+
+        await using var db = h.CreateContext();
+        Assert.Equal(("Euro Holds", "Jug"), ((await db.HoldManufacturers.SingleAsync()).Name, (await db.HoldProducts.SingleAsync()).Name));
+
+        static async Task RefusedAsync(string what, Func<Task> act) =>
+            Assert.Equal($"A {what} name can't contain line breaks or other control characters.", (await Assert.ThrowsAsync<UserFacingException>(act)).Message);
+    }
+
+    [Theory]
     [InlineData("javascript:alert(1)")]
     [InlineData("ftp://example.com/jug")]
     [InlineData("example.com/jug")]

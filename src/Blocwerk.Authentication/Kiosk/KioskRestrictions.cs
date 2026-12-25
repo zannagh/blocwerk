@@ -325,6 +325,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Gyms.GymCreate",
         "Blocwerk.Web.Components.Pages.Gyms.GymSuggest",
         "Blocwerk.Web.Components.Pages.Gyms.GymPage",
+        "Blocwerk.Web.Components.Pages.Gyms.GymMapBuilder",
         "Blocwerk.Web.Components.Pages.Gyms.GymSettings",
         "Blocwerk.Web.Components.Pages.Gyms.GymReports",
         "Blocwerk.Web.Components.Pages.Gyms.SectionPage",

@@ -1,0 +1,20 @@
+@* A boulder's place on the gym's map, set by a tap inside its section. Its script (gym-map-spot.js) draws the canvas. *@
+<div class="boulder-spot">
+    <span class="boulder-spot-title">Place on the map</span>
+    @if (broken)
+    {
+        <p class="boulder-spot-hint" role="status">The map can't be shown right now.</p>
+    }
+    else
+    {
+        <p class="boulder-spot-hint">Tap where it stands, if you like. Everybody who sees the boulder sees it there.</p>
+        <div class="boulder-spot-map">
+            @* The script owns the canvas' size: the server renders no width or height here. *@
+            <canvas @ref="canvas" role="img" aria-label="@($"Map of {Spot.Floor.Name}. Tap inside the section where the boulder stands.")"></canvas>
+        </div>
+        @if (Place is not null)
+        {
+            <button type="button" class="btn-secondary boulder-spot-off" disabled="@Busy" @onclick="TakeOffAsync">Take it off the map</button>
+        }
+    }
+</div>

@@ -63,6 +63,7 @@ public class PublicWallsPrivacyTextTests
             "others see none of your comments and videos there",
             "others read your comments again, also those you wrote in between",
             "a boulder you add does not say whose it is unless you share your info in gyms",
+            "If you tap its place on the gym's map, the place is stored with the boulder and everybody who can see the boulder sees it. It stays when you delete your account",
             "only you see the climbs you log there one by one. They count in your progression, which everybody who shares a wall with you can open",
             "The gym's admins and moderators see the same names as everybody else",
             "Only the administrators of this Blocwerk server can look up whose account a comment comes from",
@@ -77,6 +78,23 @@ public class PublicWallsPrivacyTextTests
         Assert.DoesNotContain("which no gym here has yet", privacy, StringComparison.Ordinal);
         Assert.Contains("It is another one on every boulder and on every visit", GymSharingText.NeverShared, StringComparison.Ordinal);
         Assert.EndsWith("The beta videos you uploaded there are shown to you alone;", GymSharingText.NeverShared, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThePrivacyPage_SaysWhoIsStoredWithAGymsMap()
+    {
+        var privacy = Normalised(Read("Pages", "Privacy.razor"));
+
+        Assert.Contains(
+            "If you change or publish the gym's map, we store that it was you and when. The others who run the gym see it with your name while you help run it. "
+                + "If you stop, your name is no longer shown there, but your account number stays stored: with the draft until somebody else changes it, "
+                + "and with a version you published until 50 newer ones have pushed it out. Deleting your account removes it from both.",
+            privacy,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "<li>Your roles in gyms, your name on the versions of a gym's map, and the gyms you suggested, with your reasons</li>",
+            privacy,
+            StringComparison.Ordinal);
     }
 
     /// <summary>Whoever objects, or takes back a yes, picks "Nothing": nobody has to show their name for a moment first.</summary>
