@@ -39,7 +39,7 @@ public sealed class DeviceGymRequestsController(IGymRequestService requests) : C
     /// <summary>Suggests a gym; an app admin decides.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
-    public Task<IActionResult> Ask([FromBody] DeviceGymSuggestionRequest? body, CancellationToken ct)
+    public Task<IActionResult> Ask([FromBody] DeviceGymSuggestionRequest? body)
     {
         // By name only: Enum.TryParse would also take numbers and comma-joined names.
         var name = Enum.GetNames<GymRelation>().FirstOrDefault(n => string.Equals(n, body?.Relation, StringComparison.OrdinalIgnoreCase));
@@ -49,8 +49,11 @@ public sealed class DeviceGymRequestsController(IGymRequestService requests) : C
         }
 
         var draft = new GymRequestDraft(body.Name, body.Address, body.Website, Enum.Parse<GymRelation>(name), body.Reason);
+
+        // Not the request's token: the suggestion is saved before the app admins are told, and a phone that goes away in
+        // between must not keep it from them.
         return GymAnswers.RunAsync(
-            async () => StatusCode(StatusCodes.Status201Created, DeviceGymSuggestion.From(await requests.AskAsync(draft, ct))),
+            async () => StatusCode(StatusCodes.Status201Created, DeviceGymSuggestion.From(await requests.AskAsync(draft, CancellationToken.None))),
             AccountRefused);
     }
 

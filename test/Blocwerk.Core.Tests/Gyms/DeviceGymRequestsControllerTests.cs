@@ -5,8 +5,11 @@ using System.Text.Json;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -21,7 +24,7 @@ public sealed class DeviceGymRequestsControllerTests
         using var h = new WallTestHarness();
         var sam = await GymKit.AccountAsync(h, "sam");
 
-        var created = Assert.IsType<ObjectResult>(await As(h, sam).Ask(Body(relation: "staff"), default));
+        var created = Assert.IsType<ObjectResult>(await As(h, sam).Ask(Body(relation: "staff")));
         var asked = Assert.IsType<DeviceGymSuggestion>(created.Value);
         Assert.Equal((201, "Blockhaus", "Staff", "Pending"), (created.StatusCode, asked.Name, asked.Relation, asked.Status));
 
@@ -41,7 +44,7 @@ public sealed class DeviceGymRequestsControllerTests
     {
         using var h = new WallTestHarness();
         var (sam, kim) = (await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "kim"));
-        var id = Assert.IsType<DeviceGymSuggestion>(Assert.IsType<ObjectResult>(await As(h, sam).Ask(Body(), default)).Value).Id;
+        var id = Assert.IsType<DeviceGymSuggestion>(Assert.IsType<ObjectResult>(await As(h, sam).Ask(Body())).Value).Id;
 
         Assert.Empty(await MineAsync(h, kim));
         Refused(await As(h, kim).Withdraw(id, default), 400, GymRequestService.NotWaitingMessage);
@@ -59,8 +62,8 @@ public sealed class DeviceGymRequestsControllerTests
         using var h = new WallTestHarness();
         var sam = await GymKit.AccountAsync(h, "sam");
 
-        Refused(await As(h, sam).Ask(Body(relation), default), 400, "relation must be Climber, Staff or Operator.");
-        Refused(await As(h, sam).Ask(null, default), 400);
+        Refused(await As(h, sam).Ask(Body(relation)), 400, "relation must be Climber, Staff or Operator.");
+        Refused(await As(h, sam).Ask(null), 400);
         Assert.Empty(await MineAsync(h, sam));
     }
 
@@ -73,16 +76,33 @@ public sealed class DeviceGymRequestsControllerTests
 
         for (var i = 0; i < GymRequestService.DailyLimit; i++)
         {
-            Assert.IsType<ObjectResult>(await As(h, sam).Ask(Body(), default));
+            Assert.IsType<ObjectResult>(await As(h, sam).Ask(Body()));
         }
 
-        Refused(await As(h, sam).Ask(Body(), default), 400, GymRequestService.LimitMessage);
-        var terms = Assert.IsType<ObjectResult>(await As(h, fresh).Ask(Body(), default));
+        Refused(await As(h, sam).Ask(Body()), 400, GymRequestService.LimitMessage);
+        var terms = Assert.IsType<ObjectResult>(await As(h, fresh).Ask(Body()));
         Assert.Equal((403, TermsNotAcceptedException.Code), (terms.StatusCode, Assert.IsType<ApiErrorResponse>(terms.Value).Code));
         const string refusal = "This account can't suggest gyms.";
-        Refused(await As(h, suspended).Ask(Body(), default), 403, refusal);
+        Refused(await As(h, suspended).Ask(Body()), 403, refusal);
         Refused(await As(h, suspended).Mine(default), 403, refusal);
         Refused(await As(h, suspended).Withdraw(Guid.NewGuid(), default), 403, refusal);
+    }
+
+    [Fact]
+    public async Task APhoneThatGoesAway_StillSuggests_AndTheAppAdminsAreTold()
+    {
+        using var h = new WallTestHarness();
+        var sam = await GymKit.AccountAsync(h, "sam");
+        var push = Substitute.For<IPushNotificationService>();
+        var controller = new DeviceGymRequestsController(GymKit.RequestsAs(h, sam, push))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestAborted = new CancellationToken(canceled: true) } },
+        };
+
+        Assert.Equal(201, Assert.IsType<ObjectResult>(await controller.Ask(Body())).StatusCode);
+
+        Assert.Single(await MineAsync(h, sam));
+        await push.Received(1).NotifyGymRequestedAsync(Arg.Any<IReadOnlyCollection<Guid>>());
     }
 
     private static DeviceGymSuggestionRequest Body(string? relation = "Climber") =>
