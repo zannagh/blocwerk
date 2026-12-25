@@ -1,0 +1,32 @@
+@* One section beside the map: its age, name, boulders and colours. A tap opens it in the sheet. *@
+@using Blocwerk.Core.Gyms
+<button type="button" class="gym-map-card" @onclick="() => OnOpen.InvokeAsync(Card)">
+    <i class="gym-map-age @GymMapWords.Age(GymMapWords.Days(Card.LastSet, Today))" aria-hidden="true"></i>
+    <span class="gym-map-card-text">
+        <span class="gym-map-card-name">@Card.Name</span>
+        <span class="gym-map-meta">@GymMapWords.Meta(Card, Today)</span>
+        @if (Card.Colors.Count > 0)
+        {
+            <span class="visually-hidden">@string.Join(", ", Card.Colors.Select(SectionColors.Name))</span>
+            <span class="gym-map-colors">
+                @foreach (var color in Card.Colors)
+                {
+                    <HoldColorDot @key="color" Color="@color" />
+                }
+            </span>
+        }
+    </span>
+</button>
+
+@code {
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    /// <summary>Gets or sets the section.</summary>
+    [Parameter]
+    [EditorRequired]
+    public GymSectionCard Card { get; set; } = null!;
+
+    /// <summary>Gets or sets what a tap does.</summary>
+    [Parameter]
+    public EventCallback<GymSectionCard> OnOpen { get; set; }
+}

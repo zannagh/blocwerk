@@ -18,10 +18,44 @@
         <h1 class="page-title">Gym</h1>
         <p class="empty-msg">Gym not found.</p>
     }
+    else if (map is not null)
+    {
+        <GymMapPart @key="gym.Id" GymId="gym.Id" Map="map" Sections="sections" PreferFont="preferFont" Loggable="!gym.IsHidden">
+            <Header>
+                <a href="@WallBrowse.GymsHref" class="back-link" aria-label="Gyms">&larr;</a>
+                <div class="gym-map-name">@Title(gym)</div>
+            </Header>
+            <ChildContent>
+                @Session(gym)
+                @Actions(gym)
+                @Rest(gym)
+            </ChildContent>
+        </GymMapPart>
+        @Question(gym)
+    }
     else
     {
         <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
         <header class="gym-head">
+            @Title(gym)
+            @Actions(gym)
+        </header>
+
+        @Session(gym)
+        @if (sections.Count > 0)
+        {
+            <GymSections GymId="gym.Id" Sections="sections" />
+        }
+        @Rest(gym)
+        @Question(gym)
+    }
+</div>
+
+@code {
+    private static string OwnGymMail(string gym) => $"mailto:{BlocwerkContact.Email}?subject={Uri.EscapeDataString($"This is my gym: {gym}")}";
+
+    private RenderFragment Title(GymView gym) =>
+        @<text>
             <div class="gym-title">
                 <h1 class="page-title">@gym.Name</h1>
                 @if (!gym.IsOwner && !gym.IsHidden)
@@ -34,6 +68,10 @@
             {
                 <p class="gym-note" role="status">This gym is hidden: only the people who run it see it, and nothing can be logged in it.</p>
             }
+        </text>;
+
+    private RenderFragment Actions(GymView gym) =>
+        @<text>
             @if (gym.MyRole is { } role)
             {
                 <div class="gym-actions">
@@ -49,8 +87,10 @@
                     }
                 </div>
             }
-        </header>
+        </text>;
 
+    private RenderFragment Session(GymView gym) =>
+        @<text>
         @if (IsSessionHere && !gym.IsHidden)
         {
             <div class="gym-session">
@@ -58,11 +98,10 @@
                 <a href="/session" class="btn-secondary gym-session-go">Go to session</a>
             </div>
         }
+        </text>;
 
-        @if (sections.Count > 0)
-        {
-            <GymSections GymId="gym.Id" Sections="sections" />
-        }
+    private RenderFragment Rest(GymView gym) =>
+        @<text>
         @if (gym.MyRole is not null && !gym.IsHidden)
         {
             <div class="section"><SectionAdd @key="@($"add-{gym.Id}")" GymId="gym.Id" First="sections.Count == 0" /></div>
@@ -73,8 +112,8 @@
             <section class="section gym-log" aria-labelledby="gym-log">
                 @if (sections.Count > 0)
                 {
-                    @* The sections come first there: the grade buttons are for what stands in none of them. *@
-                    <details class="gym-log-more">
+                    @* The sections come first there: the grade buttons are for what stands in none of them. On a map without any they are what there is to do. *@
+                    <details class="gym-log-more" open="@(map?.Floors.All(f => f.Sections.Count == 0) == true)">
                         <summary><h2 id="gym-log">Not in a section? Log by grade</h2></summary>
                         @Logger(gym)
                     </details>
@@ -118,16 +157,15 @@
         {
             <p class="hint gym-yours">Is this your gym? <a href="@OwnGymMail(gym.Name)">Write to us</a>. Once we have checked it, you can run its page.</p>
         }
+        </text>;
 
+    private RenderFragment Question(GymView gym) =>
+        @<text>
         @if (asksSession)
         {
             <GymSessionSheet GymId="gym.Id" GymName="@gym.Name" Grade="@picked" OnClose="CloseSessionSheet" />
         }
-    }
-</div>
-
-@code {
-    private static string OwnGymMail(string gym) => $"mailto:{BlocwerkContact.Email}?subject={Uri.EscapeDataString($"This is my gym: {gym}")}";
+        </text>;
 
     private RenderFragment Logger(GymView at) =>
         @<div>
