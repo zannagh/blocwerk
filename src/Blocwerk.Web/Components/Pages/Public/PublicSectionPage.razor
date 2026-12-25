@@ -1,0 +1,52 @@
+@page "/public/gyms/{GymId:guid}/sections/{SectionId:guid}"
+@layout PublicLayout
+@attribute [AllowAnonymous]
+@using Blocwerk.Core.Public
+@using Blocwerk.Web.Components.Pages.Gyms
+
+@* A gym's section for somebody who is not signed in: static, read-only, what PublicGymReader answers and nothing else. *@
+<PageTitle>@(section?.Name ?? "Section") - Blocwerk</PageTitle>
+<PublicHead Tags="@(new[] { ("robots", "noindex") })" />
+
+<div class="wall-list gym-list gym-one">
+    @if (section is null || gym is null)
+    {
+        <a href="/public/gyms" class="public-back">&larr; Gyms</a>
+        <h1 tabindex="-1">Section not found.</h1>
+    }
+    else
+    {
+        <a href="/public/gyms/@GymId" class="public-back">&larr; @gym.Gym.Name</a>
+        <h1 tabindex="-1">@section.Name</h1>
+        <p class="guest-intro">
+            <a href="@Login" data-enhance-nav="false">Sign in</a> to log your climbs here
+        </p>
+        @if (gym.Map is { } map && map.Floors.Any(f => f.Sections.Any(s => s.Id == SectionId)))
+        {
+            <PublicGymMap GymId="GymId" Map="map" Sections="gym.Sections" Page="@($"/public/gyms/{GymId}/sections/{SectionId}")"
+                          Floor="@Http?.Request.Query["floor"].ToString()" Marked="SectionId" Dots="section.Boulders" />
+        }
+        <h2>@SectionPage.Count(section.Boulders.Count)</h2>
+        <ul class="public-boulder-list">
+            @foreach (var boulder in section.Boulders)
+            {
+                <li>
+                    <a class="public-boulder-row" href="@($"/public/gyms/{GymId}/boulders/{boulder.Id}")">
+                        <HoldColorDot Color="@boulder.HoldColor" Class="hold-dot-large" />
+                        <span class="public-boulder-text">
+                            <span class="public-boulder-name">@boulder.Name</span>
+                            @if (PublicBoulderWords.Meta(boulder) is { Length: > 0 } meta)
+                            {
+                                <span class="public-muted">@meta</span>
+                            }
+                        </span>
+                        @if (boulder.Grade is { Length: > 0 } grade)
+                        {
+                            <span class="public-boulder-grade">@GradeScale.Display(grade, true)</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div>

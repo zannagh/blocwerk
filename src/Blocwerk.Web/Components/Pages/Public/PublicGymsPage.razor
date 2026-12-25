@@ -4,11 +4,13 @@
 @attribute [AllowAnonymous]
 @using Blocwerk.Core.Gyms
 @using Blocwerk.Core.Public
+@using Blocwerk.Web.Components.Pages.Gyms
 @inject IGymService Gyms
+@inject PublicGymReader Reader
 @inject Blocwerk.Core.Access.PublicWallsSwitch PublicWalls
 
 @* The gyms for somebody who is not signed in: static, read-only, no circuit. It reads what IGymService answers nobody:
-   the gyms that are not hidden, and of a gym's walls the public ones. Every write (adding a gym, logging a climb) is on
+   the gyms that are not hidden, and of a gym's walls the public ones; its map and sections come from PublicGymReader. Every write (adding a gym, logging a climb) is on
    the signed-in pages; here there is only the way in. *@
 <PageTitle>@(gym?.Name ?? "Gyms") - Blocwerk</PageTitle>
 <PublicHead Tags="@(new[] { ("robots", "noindex") })" />
@@ -32,6 +34,15 @@
             <a href="@Login" data-enhance-nav="false">Sign in</a> to log your climbs here by grade
             · <a href="/signup">Create an account</a>
         </p>
+        @if (detail?.Map is { } map)
+        {
+            <PublicGymMap GymId="gym.Id" Map="map" Sections="detail.Sections" Page="@($"/public/gyms/{gym.Id}")"
+                          Floor="@Http?.Request.Query["floor"].ToString()" />
+        }
+        @if (detail is { Sections.Count: > 0 })
+        {
+            <GymSections GymId="gym.Id" Sections="detail.Sections" Href="@(id => $"/public/gyms/{gym.Id}/sections/{id}")" />
+        }
         <h2>Walls</h2>
         @if (walls.Count == 0)
         {

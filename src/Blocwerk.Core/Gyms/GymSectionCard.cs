@@ -9,4 +9,13 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="Boulders">How many boulders stand there now, as many as its page lists for this reader.</param>
 /// <param name="LastSet">The latest day one of them was set, or null when no day is known.</param>
 /// <param name="Colors">The hold colours of the boulders there, in the order of <see cref="SectionColors.Keys"/>.</param>
-public sealed record GymSectionCard(Guid Id, string Name, int Boulders, DateOnly? LastSet, IReadOnlyList<string> Colors);
+public sealed record GymSectionCard(Guid Id, string Name, int Boulders, DateOnly? LastSet, IReadOnlyList<string> Colors)
+{
+    // Counts and days only, nobody's name.
+    internal static GymSectionCard Of(Guid id, string name, IReadOnlyList<(DateOnly? SetOn, string? HoldColor)> standing) => new(
+        id,
+        name,
+        standing.Count,
+        standing.Max(b => b.SetOn),
+        SectionColors.Keys.Where(key => standing.Any(b => b.HoldColor == key)).ToList());
+}

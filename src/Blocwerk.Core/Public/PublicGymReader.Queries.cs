@@ -1,0 +1,64 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Public;
+
+/// <summary>The queries that lift the query filters, each with all of its conditions.</summary>
+public sealed partial class PublicGymReader
+{
+    private static IQueryable<Wall> OpenSections(BlocwerkDbContext db, Guid gymId) =>
+        db.Walls.IgnoreQueryFilters()
+            .Where(w => w.GymId == gymId && !w.Gym!.IsHidden && w.Kind == WallKind.Section && w.IsActive);
+
+    private static IQueryable<Boulder> Standing(BlocwerkDbContext db, Guid gymId) =>
+        db.Boulders.IgnoreQueryFilters()
+            .Where(b => b.Wall.GymId == gymId && !b.Wall.Gym!.IsHidden && b.Wall.Kind == WallKind.Section && b.Wall.IsActive
+                && !b.IsDraft && !b.IsArchived && b.TakenDown == null);
+
+    // The latest set first; what has no day comes last, the newest added first.
+    private static async Task<List<(Guid SectionId, string SectionName, PublicSectionBoulder Boulder)>> ReadAsync(
+        IQueryable<Boulder> standing, CancellationToken ct)
+    {
+        var rows = await standing
+            .OrderBy(b => b.SetOn == null).ThenByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt)
+            .Take(SectionBoulderService.MaxStanding)
+            .Select(b => new { b.Id, b.WallId, Section = b.Wall.Name, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.PlanX, b.PlanY })
+            .ToListAsync(ct);
+        return rows.ConvertAll(b => (b.WallId, b.Section, new PublicSectionBoulder(
+            b.Id,
+            b.Name,
+            b.Grade,
+            b.HoldColor,
+            b.SetOn,
+            b.CustomRule,
+            b.PlanX is { } x && b.PlanY is { } y ? new SectionBoulderPlace(x, y) : null)));
+    }
+
+    // The published map as GymMapGymSections.AsRead has it, from the open sections alone: no closed section's name is even read.
+    private static async Task<GymMapDocument?> MapAsync(BlocwerkDbContext db, Guid gymId, Dictionary<Guid, string> open, CancellationToken ct)
+    {
+        var number = await db.GymPlans.IgnoreQueryFilters()
+            .Where(p => p.GymId == gymId && !p.Gym.IsHidden)
+            .Select(p => p.PublishedNumber)
+            .FirstOrDefaultAsync(ct);
+        if (number is null)
+        {
+            return null;
+        }
+
+        var content = await db.GymPlanVersions.IgnoreQueryFilters()
+            .Where(v => v.GymId == gymId && !v.Gym.IsHidden && v.Number == number)
+            .Select(v => v.Content)
+            .FirstOrDefaultAsync(ct);
+        return content is null
+            ? null
+            : GymMapGymSections.Map(GymMapJson.Read(content), s => open.ContainsKey(s.Id), s => s with { Name = open[s.Id] }) with { Removed = null };
+    }
+}

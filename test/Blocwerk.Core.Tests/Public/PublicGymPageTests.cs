@@ -1,0 +1,148 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Tests.Gyms;
+using Blocwerk.Web.Components.Pages.Public;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
+using Microsoft.JSInterop;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Public;
+
+/// <summary>The pages of a gym, a section and a boulder for somebody who is not signed in, with the server's drawing of the map.</summary>
+public sealed class PublicGymPageTests
+{
+    private const string Hostile = " <script>\"'</text></title>&";
+
+    [Fact]
+    public async Task TheThreePages_LeadFromOneToTheNext_AndShowNothingOfAnybody()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+
+        var gym = await GymPageAsync(h, w.GymId);
+        var section = await SectionPageAsync(h, w.GymId, w.SectionId);
+        var boulder = await BoulderPageAsync(h, w.GymId, w.Red);
+
+        Assert.Contains($"href=\"/public/gyms/{w.GymId}/sections/{w.SectionId}\"", gym, StringComparison.Ordinal);
+        Assert.Contains("<svg", gym, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/public/gyms/{w.GymId}/boulders/{w.Red}\"", section, StringComparison.Ordinal);
+        Assert.Contains($"returnUrl={Uri.EscapeDataString($"/gyms/{w.GymId}/sections/{w.SectionId}")}", section, StringComparison.Ordinal);
+        Assert.Contains("No arete", boulder, StringComparison.Ordinal);
+        Assert.Contains($"returnUrl={Uri.EscapeDataString($"/gyms/{w.GymId}/boulders/{w.Red}")}", boulder, StringComparison.Ordinal);
+        foreach (var page in new[] { gym, section, boulder })
+        {
+            w.AssertNothingUnseen(page);
+            Assert.DoesNotContain("<form", page, StringComparison.Ordinal);
+            Assert.Contains("noindex", page, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task APlaceOutsideItsSection_HasNoDot_AndTheBoulderIsStillListed()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+
+        var section = await SectionPageAsync(h, w.GymId, w.SectionId);
+
+        Assert.Contains("Far one", section, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(section, "<circle"));
+        Assert.DoesNotContain("cx=\"19\"", section, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task HiddenClosedGoneAnotherGyms_AndTheSwitchOff_ShowNothing()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+        var off = PublicWallsSwitch.Off;
+
+        string[] pages =
+        [
+            await GymPageAsync(h, w.Hidden.Gym), await SectionPageAsync(h, w.Hidden.Gym, w.Hidden.Section),
+            await BoulderPageAsync(h, w.Hidden.Gym, w.Hidden.Boulder), await SectionPageAsync(h, w.GymId, w.ShutSectionId),
+            await SectionPageAsync(h, w.GymId, w.Other.Section), await BoulderPageAsync(h, w.GymId, w.Gone.Draft),
+            await BoulderPageAsync(h, w.GymId, w.Gone.Archived), await BoulderPageAsync(h, w.GymId, w.Gone.Taken),
+            await BoulderPageAsync(h, w.GymId, w.Gone.Shut), await BoulderPageAsync(h, w.GymId, w.Other.Boulder),
+            await SectionPageAsync(h, w.GymId, w.SectionId, off), await BoulderPageAsync(h, w.GymId, w.Red, off),
+        ];
+
+        var listed = await GymPageAsync(h, w.GymId, off);
+        Assert.Contains("Public gyms aren", listed, StringComparison.Ordinal);
+        Assert.DoesNotContain("Blockhaus", listed, StringComparison.Ordinal);
+        Assert.All(pages, page =>
+        {
+            Assert.Contains("not found", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("<svg", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("Red one", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("Cave", page, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public async Task HostileText_StaysText_OnPagesInTitlesAttributesAndTheDrawing()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h, Hostile);
+
+        string[] pages = [await GymPageAsync(h, w.GymId), await SectionPageAsync(h, w.GymId, w.SectionId), await BoulderPageAsync(h, w.GymId, w.Red)];
+
+        Assert.All(pages, page =>
+        {
+            Assert.DoesNotContain("<script", page, StringComparison.Ordinal);
+            Assert.Single(Regex.Matches(page, "</title>"));
+            Assert.Equal(Regex.Matches(page, "<text[ >]").Count, Regex.Matches(page, "</text>").Count);
+
+            // The drawing still parses, and the words come out as they went in.
+            var svg = XElement.Parse(Regex.Match(page, "<svg.*</svg>", RegexOptions.Singleline).Value);
+            var words = svg.Descendants("text").Select(t => string.Join(' ', t.Elements("tspan").Select(s => s.Value))).ToList();
+            Assert.Contains("Entrance" + Hostile, words);
+            Assert.Contains(svg.Descendants("a"), a => a.Attribute("aria-label")!.Value == "Cave" + Hostile);
+            Assert.Equal("Map of Ground" + Hostile, svg.Attribute("aria-label")!.Value);
+        });
+    }
+
+    [Fact]
+    public async Task SomebodySignedIn_IsSentToTheirOwnPage()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+        var (section, boulder) = (SignedIn(), SignedIn());
+
+        await GymPageKit.RenderAsync<PublicSectionPage>(h, null, "public", Section(w.GymId, w.SectionId), http: section);
+        await GymPageKit.RenderAsync<PublicGymBoulderPage>(h, null, "public", Boulder(w.GymId, w.Red), http: boulder);
+
+        Assert.Equal($"/gyms/{w.GymId}/sections/{w.SectionId}", section.Response.Headers.Location.ToString());
+        Assert.Equal($"/gyms/{w.GymId}/boulders/{w.Red}", boulder.Response.Headers.Location.ToString());
+    }
+
+    private static DefaultHttpContext SignedIn() =>
+        new() { User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity("test")) };
+
+    private static Dictionary<string, object?> Section(Guid gym, Guid section) =>
+        new() { [nameof(PublicSectionPage.GymId)] = gym, [nameof(PublicSectionPage.SectionId)] = section };
+
+    private static Dictionary<string, object?> Boulder(Guid gym, Guid boulder) =>
+        new() { [nameof(PublicGymBoulderPage.GymId)] = gym, [nameof(PublicGymBoulderPage.BoulderId)] = boulder };
+
+    private static Task<string> GymPageAsync(WallTestHarness h, Guid gym, PublicWallsSwitch? walls = null) =>
+        RenderAsync<PublicGymsPage>(h, new() { [nameof(PublicGymsPage.GymId)] = gym }, walls);
+
+    private static Task<string> SectionPageAsync(WallTestHarness h, Guid gym, Guid section, PublicWallsSwitch? walls = null) =>
+        RenderAsync<PublicSectionPage>(h, Section(gym, section), walls);
+
+    private static Task<string> BoulderPageAsync(WallTestHarness h, Guid gym, Guid boulder, PublicWallsSwitch? walls = null) =>
+        RenderAsync<PublicGymBoulderPage>(h, Boulder(gym, boulder), walls);
+
+    private static async Task<string> RenderAsync<TPage>(WallTestHarness h, Dictionary<string, object?> route, PublicWallsSwitch? walls)
+        where TPage : IComponent
+    {
+        var parameters = new Dictionary<string, object?> { [nameof(WithHead<TPage>.Page)] = route.ToDictionary(p => p.Key, p => p.Value!) };
+        return (await GymPageKit.RenderAsync<WithHead<TPage>>(h, null, "public/gyms", parameters, walls, js: Substitute.For<IJSRuntime>())).Html;
+    }
+}

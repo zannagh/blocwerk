@@ -1,0 +1,30 @@
+// A visitor who is not signed in walks from the gyms to a boulder over the server's drawing of the map.
+import { test, expect } from '../harness/fixtures.mjs';
+
+const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+for (const width of [320, 1280]) {
+    test(`signed out from the gyms to a boulder at ${width}`, async ({ page, world }) => {
+        const gym = world.mapGyms.floors;
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/public/gyms');
+        expect(await fits(page)).toBe(true);
+
+        await page.locator('.gym-card', { hasText: 'Old Sawmill' }).click();
+        await expect(page).toHaveURL(new RegExp(`/public/gyms/${gym.id}$`));
+        await expect(page.locator('.gym-plan svg')).toBeVisible();
+        expect(await fits(page)).toBe(true);
+
+        await page.locator('.gym-plan a[aria-label="Mushroom"]').click();
+        await expect(page).toHaveURL(new RegExp(`/sections/${gym.sections.Mushroom}$`));
+        await expect(page.locator('h1')).toHaveText('Mushroom');
+        expect(await fits(page)).toBe(true);
+
+        await page.locator('.public-boulder-row').first().click();
+        await expect(page).toHaveURL(new RegExp(`/public/gyms/${gym.id}/boulders/`));
+        expect(await fits(page)).toBe(true);
+
+        await page.locator('.guest-intro a', { hasText: 'Sign in' }).click();
+        await expect(page).toHaveURL(/\/account\/login\?returnUrl=/);
+    });
+}

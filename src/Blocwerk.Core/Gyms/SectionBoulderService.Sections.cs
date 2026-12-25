@@ -40,12 +40,7 @@ public sealed partial class SectionBoulderService
             .Where(b => ids.Contains(b.WallId) && !b.IsArchived)
             .Select(b => new { b.WallId, b.SetOn, b.HoldColor })
             .ToListAsync(ct)).ToLookup(b => b.WallId);
-        return sections.ConvertAll(s => new GymSectionCard(
-            s.Id,
-            s.Name,
-            boulders[s.Id].Count(),
-            boulders[s.Id].Max(b => b.SetOn),
-            SectionColors.Keys.Where(key => boulders[s.Id].Any(b => b.HoldColor == key)).ToList()));
+        return sections.ConvertAll(s => GymSectionCard.Of(s.Id, s.Name, boulders[s.Id].Select(b => (b.SetOn, b.HoldColor)).ToList()));
     }
 
     // What a gym's cards count and a section's list shows. No drafts: a section's boulders are added live, and one that got there
