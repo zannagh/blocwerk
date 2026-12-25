@@ -66,6 +66,8 @@ test("the last button of a training photo's page can be pressed above the docked
     await expect(page.locator('.bw-toolbar.docked-bottom')).toBeVisible();
     const note = page.locator('.bw-consent');
     await expect(note).toBeVisible();
+    // The page's last button: measured below, so it has to be there.
+    await expect(page.getByRole('button', { name: 'Delete project' })).toBeVisible();
     for (const shown of [true, false]) {
         if (!shown) {
             await note.getByRole('button', { name: 'OK' }).click();
@@ -75,8 +77,10 @@ test("the last button of a training photo's page can be pressed above the docked
         // Above the tools, and not in a gap somewhere below them.
         await expect.poll(() => page.evaluate(() => {
             window.scrollTo(0, document.documentElement.scrollHeight);
-            const last = [...document.querySelectorAll('.wall-training button')].at(-1).getBoundingClientRect();
-            return document.querySelector('.bw-toolbar.docked-bottom').getBoundingClientRect().top - last.bottom;
+            const last = [...document.querySelectorAll('.wall-training button')].at(-1);
+            const tools = document.querySelector('.bw-toolbar.docked-bottom');
+            // Not there, as while the page is drawn anew: asked again, where an error would end the test.
+            return last && tools ? tools.getBoundingClientRect().top - last.getBoundingClientRect().bottom : -1;
         }), { message: `room above the tools, note ${shown ? 'shown' : 'answered'}` }).toBeGreaterThan(8);
         await page.getByRole('button', { name: 'Delete project' }).click({ timeout: 5000 });
         await page.getByRole('button', { name: 'Cancel', exact: true }).click({ timeout: 5000 });

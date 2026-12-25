@@ -16,6 +16,9 @@ public sealed record BaseKeep(string State, string Base)
     /// <summary>The notice shown when the base no longer matches.</summary>
     public const string ChangedSince = "This boulder changed since your unsaved edit was kept; review it before saving.";
 
+    /// <summary>The same for a copy the browser made by itself: also says that it is back, in one notice.</summary>
+    public const string RestoredOverChange = "Your unsaved changes from before were restored, but this boulder changed since; review it before saving.";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);

@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
@@ -53,6 +54,16 @@ public partial class BoulderRevise
         _flushRegistration ??= EditFlush.Register(
             InvokeAsync, FlushForDeployAsync, () => new EditFlushTarget("boulder revise", WallId, _flushUserId),
             () => _editLease);
+    }
+
+    /// <summary>
+    /// The save went through: what it sent is no unsaved edit any more. Drawn at once, because the page may be left or
+    /// the phone locked before the boulder's page is there, and what the form still offers then is kept.
+    /// </summary>
+    private void NothingUnsavedAfter(string submitted)
+    {
+        _pristineSnapshot = submitted;
+        StateHasChanged();
     }
 
     private void DisarmDeployFlush()
@@ -114,18 +125,50 @@ public partial class BoulderRevise
         }
     }
 
+    // What is kept can be what was saved: the page was left before it heard that the save went through.
+    private static bool IsAsStored(Boulder boulder, BoulderFormSnapshot kept, BoulderHoldTypeChange? holdTypes) => Blocwerk.Core.Services.BoulderService.IsAsStored(
+        boulder,
+        kept.Holds?.Select(h => h.ToInput()).ToList(),
+        kept.Name,
+        kept.Grade,
+        kept.KickboardFootholdsOn,
+        kept.HandsFollowFeet,
+        kept.FootColorOnly,
+        kept.NoMatch,
+        kept.Setters,
+        kept.CustomRule,
+        (BoulderStyle?)kept.Styles,
+        holdTypes,
+        kept.LapGrades);
+
     /// <summary>Takes back a revise kept on this device for this boulder, once per loaded route.</summary>
     private async Task RestoreKeptAsync()
     {
         _restoreChecked = true;
-        var kept = BaseKeep.TryParse((await DeployDraftInterop.TakeAsync(JS, KeepKey))?.Payload);
+        // Read before the wait: another boulder's route may open meanwhile.
+        var boulder = _boulder;
+        var copy = await DeployDraftInterop.TakeAsync(JS, KeepKey, quiet: true);
+        var kept = BaseKeep.TryParse(copy?.Payload);
         var snapshot = BoulderFormSnapshot.TryParse(kept?.State);
-        if (kept is null || snapshot is null || snapshot.Id != BoulderId)
+        if (boulder is null || kept is null || snapshot is null || snapshot.Id != BoulderId)
         {
             return;
         }
 
-        if (kept.Base != _pristineSnapshot)
+        // A 0.7.0 page kept one holdType; it speaks for the grips only (BoulderHoldTypeChange.FromLegacy).
+        var holdTypes = BoulderHoldTypeChange.FromRequest(
+            snapshot.HoldTypes, snapshot.HoldType, _holdTypeCatalog, (BoulderHoldType?)snapshot.KnownHoldTypes);
+        if (IsAsStored(boulder, snapshot, holdTypes))
+        {
+            return;
+        }
+
+        var changedSince = kept.Base != _pristineSnapshot;
+        if (copy is { FromDeploy: false })
+        {
+            await DeployDraftInterop.SayRestoredAsync(JS, KeepKey, changedSince ? BaseKeep.RestoredOverChange : null);
+        }
+        else if (changedSince)
         {
             await DeployDraftInterop.ShowAsync(JS, BaseKeep.ChangedSince, ReviseUrl);
         }
@@ -145,11 +188,7 @@ public partial class BoulderRevise
         }
 
         _styles = snapshot.Styles is { } keptStyles ? BoulderStyles.Normalize((BoulderStyle)keptStyles) : _styles;
-        // A 0.7.0 page kept one holdType; it speaks for the grips only (BoulderHoldTypeChange.FromLegacy).
-        _holdTypes = BoulderHoldTypeChange.FromRequest(
-            snapshot.HoldTypes, snapshot.HoldType, _holdTypeCatalog, (BoulderHoldType?)snapshot.KnownHoldTypes) is { } keptTypes
-            ? keptTypes.ApplyTo(_holdTypes)
-            : _holdTypes;
+        _holdTypes = holdTypes?.ApplyTo(_holdTypes) ?? _holdTypes;
         _selectedSetters.Clear();
         foreach (var id in (snapshot.Setters ?? []).Where(id => _members.Any(m => m.UserId == id)))
         {

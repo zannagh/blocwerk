@@ -3,12 +3,49 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 
 namespace Blocwerk.Core.Services;
 
 public partial class BoulderService
 {
+    /// <summary>
+    /// Whether a revise with these values would change nothing about the boulder as it is stored: an edit form somebody
+    /// left after its save holds only what the boulder already is. A null value is one the form does not change. Never
+    /// throws: a rule the save would refuse is an edit like any other.
+    /// </summary>
+    /// <returns>True when every value given is the stored one, read as <see cref="ReviseBoulderAsync"/> reads it.</returns>
+    public static bool IsAsStored(
+        Boulder boulder,
+        List<BoulderHoldInput>? holds,
+        string? name,
+        string? grade,
+        bool kickboardFootholdsOn,
+        bool handsFollowFeet,
+        string? footColorOnly,
+        bool noMatch,
+        IReadOnlyList<Guid>? setterUserIds,
+        string? customRule,
+        BoulderStyle? styles,
+        BoulderHoldTypeChange? holdTypes,
+        IReadOnlyList<string?>? lapGrades) =>
+        (customRule is null || customRule.Trim() == (boulder.CustomRule ?? string.Empty))
+        && RevisionIsNoOp(
+            boulder,
+            holds,
+            name,
+            GradeScale.KeepStored(grade, boulder.Grade),
+            kickboardFootholdsOn,
+            handsFollowFeet,
+            footColorOnly,
+            noMatch,
+            setterUserIds,
+            null,
+            styles,
+            holdTypes,
+            LapGrades.KeepStored(lapGrades, boulder.LapGrades));
+
     /// <summary>
     /// True when applying this revise would leave the boulder exactly as it already is, so the
     /// call is a no-op replay of an earlier apply. Only fields the caller actually supplied are

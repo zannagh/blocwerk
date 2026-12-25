@@ -864,6 +864,38 @@ body.bw-swipe-back .back-link:not(.back-link-keep) { display: none; }
 }
 .app-shell:has(.bw-consent) .bw-install,
 .bw-install ~ .bw-install { display: none; }
+
+/* What became of an unsaved edit (wwwroot/js/deploy-drafts.js): a bottom banner like the others, so it never lies over the
+   page's own Save button. Several stand one above the other. After the cookie note, before the prompts. */
+.bw-kept-notices {
+    position: fixed; left: 12px; right: 12px; bottom: calc(8px + var(--bw-safe-bottom)); z-index: 2100;
+    max-width: 560px; max-height: 60vh; overflow-y: auto; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 8px;
+}
+body:has(.bw-tabbar) .bw-kept-notices { bottom: calc(var(--bw-tabbar-h) + 8px); }
+@media (max-width: 720px) {
+    body:has(.bw-toolbar.docked-bottom) .bw-kept-notices { bottom: calc(8px + var(--bw-safe-bottom)); }
+}
+body:has(.wall-phone) .bw-kept-notices { bottom: calc(8px + var(--bw-safe-bottom)); }
+body:has(.bw-consent) .bw-kept-notices,
+body:has(.bw-kept-notices) .bw-install { display: none; }
+/* Pages without the tab bar's room at their end get the notice's. */
+body.bw-tabbar-collapsed:has(.bw-kept-notices) .content { padding-bottom: var(--bottomnav-h); }
+body:has(.bw-kept-notices) .app-shell:not(:has(.bw-tabbar)) .content { padding-bottom: calc(8px + var(--bw-safe-bottom) + var(--bw-banner-h, 0px)); }
+.bw-deploy-notice {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px;
+    padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px;
+    background: rgba(20, 20, 28, 0.92); color: #fff;
+    font: 500 14px/1.35 var(--font-body);
+}
+.bw-deploy-notice > :first-child { flex: 1 1 220px; }
+.bw-deploy-actions { display: flex; gap: 12px; }
+.bw-deploy-notice a { color: inherit; }
+.bw-deploy-notice ul { flex-basis: 100%; margin: 0; padding-left: 18px; max-height: 40vh; overflow: auto; }
+.bw-deploy-notice button {
+    min-height: 44px; min-width: 44px; padding: 2px 12px; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 6px;
+    background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
 /* An open inline confirmation (e.g. typed-name wall delete) owns the bottom of the screen. */
 .app-shell:has(.confirm-action) .bw-install { display: none; }
 

@@ -623,6 +623,7 @@
     {
         _isSubmitting = true;
         _error = null;
+        var submitted = SnapshotJson;
 
         try
         {
@@ -642,6 +643,7 @@
                 _styles,
                 new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes),
                 SavedLapGrades);
+            NothingUnsavedAfter(submitted);
 
             // Opened as a review and saved without touching the holds: the holds stay as stored (one may map to no
             // current hold), and the review is signed off on its own.

@@ -60,13 +60,26 @@ public static class DeployDraftInterop
         await TryAsync(js, DefaultTimeout, "bwDeployDrafts.drop", key);
     }
 
-    /// <summary>Takes (and forgets) the state kept under <paramref name="key"/>, or null.</summary>
-    public static async Task<KeptCopy?> TakeAsync(IJSRuntime js, string key)
+    /// <summary>
+    /// Says that the copy just taken under <paramref name="key"/> is back in the form, with a Discard button; in the words
+    /// of <paramref name="text"/> when there is more to say.
+    /// </summary>
+    public static async Task<bool> SayRestoredAsync(IJSRuntime js, string key, string? text = null)
+    {
+        return await TryAsync(js, DefaultTimeout, "bwDeployDrafts.sayRestored", key, text);
+    }
+
+    /// <summary>
+    /// Takes (and forgets) the state kept under <paramref name="key"/>, or null. The browser says at once that a copy
+    /// made while the page was hidden is back, unless <paramref name="quiet"/>: then the editor looks at it first and
+    /// calls <see cref="SayRestoredAsync"/> itself.
+    /// </summary>
+    public static async Task<KeptCopy?> TakeAsync(IJSRuntime js, string key, bool quiet = false)
     {
         try
         {
             using var cts = new CancellationTokenSource(DefaultTimeout);
-            return await js.InvokeAsync<KeptCopy?>("bwDeployDrafts.take", cts.Token, key).AsTask().WaitAsync(DefaultTimeout);
+            return await js.InvokeAsync<KeptCopy?>("bwDeployDrafts.take", cts.Token, key, quiet).AsTask().WaitAsync(DefaultTimeout);
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException or TimeoutException or System.Text.Json.JsonException)
         {

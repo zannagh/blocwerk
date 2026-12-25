@@ -57,6 +57,16 @@ public partial class BoulderCreate
             () => _editLease);
     }
 
+    /// <summary>
+    /// The save went through: what it sent is no unsaved boulder any more. Drawn at once, because the page may be left or
+    /// the phone locked before the boulder's page is there, and what the form still offers then is kept.
+    /// </summary>
+    private void NothingUnsavedAfter(string submitted)
+    {
+        _pristineSnapshot = submitted;
+        StateHasChanged();
+    }
+
     private async Task<EditFlushOutcome> FlushForDeployAsync()
     {
         var action = EditorFlushPolicy.BoulderCreate(IsDirty, _isSubmitting, _isAnonymous);
@@ -117,7 +127,7 @@ public partial class BoulderCreate
     private async Task RestoreKeptAsync()
     {
         _restoreChecked = true;
-        var kept = await DeployDraftInterop.TakeAsync(JS, KeepKey);
+        var kept = await DeployDraftInterop.TakeAsync(JS, KeepKey, quiet: true);
         var snapshot = BoulderFormSnapshot.TryParse(kept?.Payload);
         if (kept is null || snapshot is null)
         {
@@ -135,6 +145,11 @@ public partial class BoulderCreate
             }
 
             return;
+        }
+
+        if (!kept.FromDeploy)
+        {
+            await DeployDraftInterop.SayRestoredAsync(JS, KeepKey);
         }
 
         ApplySnapshot(snapshot, reuseId: id == RestoredCreateId.Reuse);
