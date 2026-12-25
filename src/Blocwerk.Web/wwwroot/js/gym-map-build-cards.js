@@ -100,11 +100,10 @@ function remove(ui, { q }) {
     ];
 }
 
-/* "14:05", with the date when it was not today. */
+/* "14:05", with the date when it was not today, as everywhere on the site (localtime.js). */
 export function when(at, now = new Date()) {
-    const then = new Date(at);
-    const time = then.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return then.toDateString() === now.toDateString() ? time : `${time} on ${then.toLocaleDateString([], { day: 'numeric', month: 'long' })}`;
+    const today = new Date(at).toDateString() === now.toDateString();
+    return window.bwTime.formatUtc(at, today ? 'time' : 'datetime');
 }
 
 const stale = (ui, { other }) => [

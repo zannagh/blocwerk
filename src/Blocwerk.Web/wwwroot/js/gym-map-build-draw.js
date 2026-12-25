@@ -1,6 +1,7 @@
 /* What the builder's canvas shows: grid, floor, labels, the chosen shape's handles, the drawing and what it holds on to. */
 import { drawFloor } from './gym-map-draw.js';
 import { edges } from './gym-map-shapes.js';
+import { handleSize, shownLabels } from './gym-map-room.js';
 
 function line(g, view, points, closed, colour, width) {
     g.beginPath();
@@ -13,12 +14,12 @@ function line(g, view, points, closed, colour, width) {
     g.stroke();
 }
 
-function ring(g, [x, y], radius, fill, edge) {
+function ring(g, [x, y], radius, fill, edge, width = 2.4) {
     g.beginPath();
     g.arc(x, y, radius, 0, 7);
     g.fillStyle = fill;
     g.fill();
-    g.lineWidth = 2.4;
+    g.lineWidth = width;
     g.strokeStyle = edge;
     g.stroke();
 }
@@ -44,13 +45,13 @@ function grid(g, view, { width, height }, colours) {
     g.stroke();
 }
 
-/* Every label, also one a wall runs through: here it has to be found to be changed. */
-function labels(g, view, floor, colours) {
+/* Every label that has room, also one a wall runs through once zoomed in: here it has to be found to be changed. */
+function labels(g, view, floor, colours, chosen) {
     g.font = '600 12.5px \'Manrope\', ui-sans-serif, system-ui, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = colours.soft;
-    for (const { text, at } of floor.labels) {
+    for (const { text, at } of shownLabels(view, floor, chosen)) {
         g.fillText(text, ...view.toS(at));
     }
 }
@@ -81,9 +82,10 @@ function chosen(g, view, draft, colours) {
             ring(g, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 3.6, colours.surface, colours.accent);
         }
     }
+    const size = handleSize(view, shape.points, shape.closed);
     shape.points.forEach((q, i) => {
         const on = i === draft.point;
-        ring(g, view.toS(q), on ? 11 : 8, on ? colours.accent : '#fff', on ? '#fff' : colours.accent);
+        ring(g, view.toS(q), on ? size + 3 : size, on ? colours.accent : '#fff', on ? '#fff' : colours.accent, 1.2 + size * 0.15);
     });
 }
 
@@ -137,7 +139,7 @@ export function drawScene(g, view, draft, held, colours, inLens = false) {
     grid(g, view, floor, colours);
     drawFloor(g, view, { ...floor, labels: [] }, colours, draft.chosen?.kind === 'section' ? draft.chosen.id : null);
     if (!inLens) {
-        labels(g, view, floor, colours);
+        labels(g, view, floor, colours, draft.chosen?.id);
         chosen(g, view, draft, colours);
     }
     unfinished(g, view, draft, held, colours, inLens);
