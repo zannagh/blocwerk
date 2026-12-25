@@ -165,6 +165,49 @@ public sealed class DeviceWallSettingsControllerTests
         Assert.Equal(WallRole.Moderator, (await db.WallMembers.SingleAsync(m => m.UserId == member.Id)).Role);
     }
 
+    [Theory]
+    [InlineData(WallRole.Admin)]
+    [InlineData(WallRole.Moderator)]
+    public async Task AnAdminOrModerator_AllowsInBetweenGrades_AndStopsThemAgain(WallRole role)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        h.ActingUser = await h.AddMemberAsync("someone@test", role);
+        Assert.False(Settings(await Controller(h).GetSettings(h.WallId, default)).InBetweenGrades);
+
+        Assert.True(Settings(await Controller(h).PutInBetweenGrades(h.WallId, new AllowInBetweenGradesRequest { Allowed = true }, default)).InBetweenGrades);
+        Assert.True(Settings(await Controller(h).GetSettings(h.WallId, default)).InBetweenGrades);
+        Assert.False(Settings(await Controller(h).PutInBetweenGrades(h.WallId, new AllowInBetweenGradesRequest { Allowed = false }, default)).InBetweenGrades);
+    }
+
+    [Theory]
+    [InlineData(WallRole.Member)]
+    [InlineData(WallRole.Guest)]
+    public async Task AnybodyElse_MayNotAllowInBetweenGrades(WallRole role)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        h.ActingUser = await h.AddMemberAsync("someone@test", role);
+        var allow = new AllowInBetweenGradesRequest { Allowed = true };
+
+        var refused = await Controller(h).PutInBetweenGrades(h.WallId, allow, default);
+
+        Refused(refused, 403);
+        Assert.Equal(new ApiErrorResponse(DeviceWallRefusal.EditorsOnly), ((ObjectResult)refused).Value);
+        Assert.False(Settings(await Controller(h).GetSettings(h.WallId, default)).InBetweenGrades);
+        h.ActingUser = await OutsiderAsync(h);
+        Assert.IsType<NotFoundResult>(await Controller(h).PutInBetweenGrades(h.WallId, allow, default));
+    }
+
+    [Fact]
+    public async Task InBetweenGrades_NeedsAYesOrNo()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+
+        Assert.IsType<BadRequestObjectResult>(await Controller(h).PutInBetweenGrades(h.WallId, new AllowInBetweenGradesRequest(), default));
+    }
+
     private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
     private static DeviceWallSettingsResponse Settings(IActionResult result) =>

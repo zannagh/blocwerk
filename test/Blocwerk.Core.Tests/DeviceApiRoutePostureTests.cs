@@ -155,6 +155,7 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/walls/{wallId:guid}/kiosk/pairings"),
         ("PUT", "api/v1/walls/{wallId:guid}/photo"),
         ("PUT", "api/v1/walls/{wallId:guid}/members/{userId:guid}/role"),
+        ("PUT", "api/v1/walls/{wallId:guid}/in-between-grades"),
         ("GET", "api/v1/walls/{wallId:guid}/earlier-photos"),
         ("DELETE", "api/v1/walls/{wallId:guid}/earlier-photos/{kind}/{id:guid}"),
         ("GET", "api/v1/walls/{wallId:guid}/scan-mode"),

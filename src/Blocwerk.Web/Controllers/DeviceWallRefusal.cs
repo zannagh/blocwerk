@@ -18,6 +18,9 @@ internal static class DeviceWallRefusal
     /// <summary>The message of a 403 for a member who is not an admin.</summary>
     public const string AdminsOnly = "Only the wall's admins can do this.";
 
+    /// <summary>The message of a 403 for a member who is neither an admin nor a moderator.</summary>
+    public const string EditorsOnly = "Only the wall's admins and moderators can do this.";
+
     /// <summary>The message of a 403 for an admin who is not the owner.</summary>
     public const string OwnerOnly = "Only the wall's owner can do this.";
 
@@ -26,6 +29,14 @@ internal static class DeviceWallRefusal
     {
         null or { IsMember: false } => new NotFoundResult(),
         { IsAdmin: false } => Forbidden(AdminsOnly),
+        _ => null,
+    };
+
+    /// <summary>The refusal unless <paramref name="caller"/> is an admin or a moderator of the wall; null when they are.</summary>
+    public static IActionResult? UnlessEditor(WallCaller? caller) => caller switch
+    {
+        null or { IsMember: false } => new NotFoundResult(),
+        { CanEditHolds: false } => Forbidden(EditorsOnly),
         _ => null,
     };
 
