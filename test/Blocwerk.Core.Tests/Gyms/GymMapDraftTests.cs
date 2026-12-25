@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms.Map;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,6 +53,28 @@ public sealed class GymMapDraftTests
         Assert.Equal((w.Moderator.Id, saved.ChangedAt), (plan.DraftById!.Value, plan.DraftAt));
         var refused = await theirs.SaveDraftAsync(w.GymId, GymMapKit.Map(), saved.Revision);
         Assert.Equal((false, w.Owner.DisplayName), (refused.Stored, refused.ChangedBy));
+    }
+
+    [Theory]
+    [InlineData(false, "Mo")]
+    [InlineData(true, PlaceholderIdentity.DisplayName)]
+    public async Task APerson_IsShownAsInTheListOfTheGymsPeople(bool hidden, string shown)
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            (await db.Users.SingleAsync(u => u.Id == w.Moderator.Id)).CustomDisplayName = "Mo";
+            await db.SaveChangesAsync();
+        }
+
+        await GymMapKit.PublishAsync(h, w.Moderator, w.GymId, GymMapKit.Map(GymMapKit.Section(w.SectionId)));
+        h.DbContextFactory.HiddenAccountIds = hidden ? [w.Moderator.Id] : [];
+        var maps = GymMapKit.MapsAs(h, w.Owner);
+
+        Assert.Equal(shown, (await maps.DraftAsync(w.GymId)).ChangedBy);
+        Assert.Equal(shown, (await maps.SaveDraftAsync(w.GymId, GymMapKit.Map(), 0)).ChangedBy);
+        Assert.Equal(shown, Assert.Single(await maps.VersionsAsync(w.GymId)).By);
     }
 
     [Fact]

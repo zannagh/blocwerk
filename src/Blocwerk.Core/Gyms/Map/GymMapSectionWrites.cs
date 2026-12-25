@@ -13,7 +13,8 @@ namespace Blocwerk.Core.Gyms.Map;
 /// <summary>Creates and renames the sections a map says so about, in the caller's transaction.</summary>
 internal static class GymMapSectionWrites
 {
-    public static async Task ApplyAsync(
+    /// <summary>The map with the sections as they are stored: a new one gets its id here, never from the browser.</summary>
+    public static async Task<GymMapDocument> ApplyAsync(
         BlocwerkDbContext db, Guid gymId, GymMapDocument map, GymMapGymSections sections, User user, CancellationToken ct)
     {
         var all = map.Floors.SelectMany(f => f.Sections).ToList();
@@ -28,12 +29,15 @@ internal static class GymMapSectionWrites
             await RenameAsync(db, entry, user, ct);
         }
 
+        var ids = added.ToDictionary(s => s.Id, _ => Guid.NewGuid());
         foreach (var entry in added)
         {
-            var section = await GymSectionAdding.PrepareAsync(db, gymId, entry.Id, entry.Name!, user.Id, ct);
+            var section = await GymSectionAdding.PrepareAsync(db, gymId, ids[entry.Id], entry.Name!, user.Id, ct);
             GymSectionAdding.Add(db, section, user);
             await db.SaveChangesAsync(ct);
         }
+
+        return GymMapGymSections.Map(map, _ => true, s => s with { Id = ids.GetValueOrDefault(s.Id, s.Id) });
     }
 
     // An id that is no open section of this gym has to be nobody's, and a new section needs a name.

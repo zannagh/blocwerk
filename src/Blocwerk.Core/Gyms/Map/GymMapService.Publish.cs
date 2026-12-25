@@ -24,7 +24,7 @@ public sealed partial class GymMapService
         var (db, plan) = (write.Db, write.Plan);
         var sections = await GymMapGymSections.LoadAsync(db, gymId, ct);
         var (map, changes) = await ChangedAsync(write, sections, ct);
-        await GymMapSectionWrites.ApplyAsync(db, gymId, map, sections, write.User, ct);
+        map = await GymMapSectionWrites.ApplyAsync(db, gymId, map, sections, write.User, ct);
 
         var number = (plan.PublishedNumber ?? 0) + 1;
         db.GymPlanVersions.Add(new GymPlanVersion

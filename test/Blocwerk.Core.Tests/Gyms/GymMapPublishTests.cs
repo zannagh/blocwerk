@@ -17,12 +17,14 @@ public sealed class GymMapPublishTests
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var added = Guid.NewGuid();
+        var fromBrowser = Guid.NewGuid();
 
         var published = await GymMapKit.PublishAsync(
-            h, w.Moderator, w.GymId, GymMapKit.Map(GymMapKit.Section(w.SectionId, "Big cave"), GymMapKit.Section(added, "Slab", 6)));
+            h, w.Moderator, w.GymId, GymMapKit.Map(GymMapKit.Section(w.SectionId, "Big cave"), GymMapKit.Section(fromBrowser, "Slab", 6)));
 
         Assert.Equal((true, 1), (published.Stored, published.Number));
+        var added = (await GymMapKit.MapsAs(h, w.Owner).PublishedAsync(w.GymId))!.Floors[0].Sections[1].Id;
+        Assert.NotEqual(fromBrowser, added);
         var stored = await SectionKit.StoredAsync(h, added);
         Assert.Equal((WallKind.Section, w.GymId, w.Owner.Id, true, "Slab"), (stored.Kind, stored.GymId, stored.OwnerId, stored.UnderMaintenance, stored.Name));
         Assert.Equal(["Big cave", "Slab"], await GymMapKit.SectionNamesAsync(h, w.GymId));
