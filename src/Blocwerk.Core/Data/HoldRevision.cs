@@ -31,6 +31,7 @@ internal static class HoldRevision
         nameof(Hold.HandType),
         nameof(Hold.IsOnKickboard),
         nameof(Hold.NeedsReview),
+        nameof(Hold.MarkedChanged),
         nameof(Hold.IsVirtual),
         nameof(Hold.StackedOnHoldId),
         nameof(Hold.WallPanelId),

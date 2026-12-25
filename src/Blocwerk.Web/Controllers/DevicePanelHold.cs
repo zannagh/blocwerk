@@ -22,7 +22,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="IsOnKickboard">True for a hold on the kickboard.</param>
 /// <param name="IsAutoDetected">True when the detector found it.</param>
 /// <param name="Confidence">The detector's confidence.</param>
-/// <param name="NeedsReview">True when the hold is marked for review.</param>
+/// <param name="NeedsReview">True when the hold is marked for review, for any reason: detection, a wall update and a merge set it too.</param>
+/// <param name="MarkedChanged">True when somebody marked the hold as changed, itself or on a more central photo. <c>markedUnchanged</c> takes it back.</param>
 /// <param name="IsVirtual">True for a placeholder without an outline.</param>
 /// <param name="StackedOnHoldId">The hold this one is screwed onto, if any.</param>
 /// <param name="Revision">The hold's revision: send it back as an update's <c>expectedRevision</c>.</param>
@@ -48,6 +49,7 @@ public sealed record DevicePanelHold(
     bool IsAutoDetected,
     double Confidence,
     bool NeedsReview,
+    bool MarkedChanged,
     bool IsVirtual,
     Guid? StackedOnHoldId,
     int Revision,
@@ -76,6 +78,7 @@ public sealed record DevicePanelHold(
             hold.IsAutoDetected,
             hold.Confidence,
             hold.NeedsReview,
+            hold.MarkedChanged,
             hold.IsVirtual,
             hold.StackedOnHoldId,
             hold.Revision,

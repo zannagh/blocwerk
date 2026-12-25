@@ -105,6 +105,7 @@ public static class HoldMergeRules
         kept.HoldProductId ??= removed.HoldProductId;
         kept.IsOnKickboard |= removed.IsOnKickboard;
         kept.NeedsReview |= removed.NeedsReview;
+        kept.MarkedChanged |= removed.MarkedChanged;
 
         // Merging is a person saying which hold stays: the one that stays is confirmed.
         kept.KeptUnconfirmedGeneration = null;

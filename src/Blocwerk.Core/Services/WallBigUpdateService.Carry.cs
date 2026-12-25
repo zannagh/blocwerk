@@ -377,6 +377,7 @@ public partial class WallBigUpdateService
         clone.WallPanelId = destinationPanelId;
         clone.Generation = newGen;
         clone.NeedsReview = changed || oldHold.NeedsReview;
+        clone.MarkedChanged = false;
         clone.AlignmentSourceHoldId = null;
         if (changed)
         {

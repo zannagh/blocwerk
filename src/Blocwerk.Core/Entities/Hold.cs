@@ -134,6 +134,15 @@ public partial class Hold
     public bool NeedsReview { get; set; }
 
     /// <summary>
+    /// Somebody marked the hold as physically changed (or its linked hold on a more central photo). Unlike
+    /// <see cref="NeedsReview"/>, which detection, carries and merges set too, only the mark sets it, so it can be taken
+    /// back, and a second mark does not forget again what was entered since the first. Never true without
+    /// <see cref="NeedsReview"/>. It stays with its photo: a wall update does not carry it on. Holds marked before the
+    /// column existed have false.
+    /// </summary>
+    public bool MarkedChanged { get; set; }
+
+    /// <summary>
     /// A hold placed by a user during boulder creation when the physical hold
     /// isn't visible in the current wall photo. Rendered with a dotted outline
     /// and cleared when the hold is merged with a real detected hold during a
@@ -298,6 +307,7 @@ public partial class Hold
         DiscardReason = DiscardReason,
         Generation = Generation,
         NeedsReview = NeedsReview,
+        MarkedChanged = MarkedChanged,
         IsVirtual = IsVirtual,
         KeptUnconfirmedGeneration = KeptUnconfirmedGeneration,
         AlignmentSourceHoldId = AlignmentSourceHoldId,

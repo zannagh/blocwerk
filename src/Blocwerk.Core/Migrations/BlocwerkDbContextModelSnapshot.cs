@@ -2276,6 +2276,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int?>("KeptUnconfirmedGeneration")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("MarkedChanged")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("Material")
                         .HasColumnType("integer");
 

@@ -101,6 +101,7 @@ public partial class WallService
             {
                 cleared.KeptUnconfirmedGeneration = null;
                 cleared.NeedsReview = false;
+                cleared.MarkedChanged = false;
             }
 
             // Candidate boulders: historic ones that reference this hold or any of its settled twins.

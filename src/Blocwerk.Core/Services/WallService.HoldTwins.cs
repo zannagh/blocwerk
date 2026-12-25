@@ -15,15 +15,14 @@ public partial class WallService
     /// boulder fan-out to the same set. Reuses <see cref="GetPeripheralTwinIdsAsync"/> — the one traversal
     /// the unchanged-verdict path already uses — so both verdicts propagate over identical edges. No
     /// SaveChanges: the caller commits. A "changed" hold is physically a different hold, so every flagged
-    /// copy also loses its glyph measurements and fingerprint (<see cref="Hold.InvalidateGlyphMeasurements"/>).
+    /// copy also loses its glyph measurements and fingerprint (<see cref="Hold.InvalidateGlyphMeasurements"/>), unless
+    /// it was marked before: what it has now was entered or measured after that.
     /// </summary>
     private async Task<HashSet<Guid>> FlagHoldAndPeripheralTwinsAsync(BlocwerkDbContext db, Hold hold)
     {
         // "Changed" says a hold is there (another one than before): the clicked hold is confirmed by that.
         hold.KeptUnconfirmedGeneration = null;
-        hold.NeedsReview = true;
-        hold.InvalidateGlyphMeasurements();
-        hold.ForgetMountedHold();
+        MarkChanged(hold);
 
         var peripheralTwinIds = await GetPeripheralTwinIdsAsync(db, hold);
         var flagged = new HashSet<Guid>(peripheralTwinIds) { hold.Id };
@@ -37,12 +36,22 @@ public partial class WallService
             .ToListAsync();
         foreach (var twin in twins)
         {
-            twin.NeedsReview = true;
-            twin.InvalidateGlyphMeasurements();
-            twin.ForgetMountedHold();
+            MarkChanged(twin);
         }
 
         return flagged;
+    }
+
+    private static void MarkChanged(Hold hold)
+    {
+        if (!hold.MarkedChanged)
+        {
+            hold.InvalidateGlyphMeasurements();
+            hold.ForgetMountedHold();
+        }
+
+        hold.NeedsReview = true;
+        hold.MarkedChanged = true;
     }
 
     /// <summary>
