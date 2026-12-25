@@ -206,6 +206,15 @@
     }
 
     window.bwHoldTap = {
+        /** The holds the viewport was last given; none before that. */
+        items: function (viewport) {
+            const state = states.get(viewport);
+            return state ? state.items : [];
+        },
+
+        /** One flat x,y ring as path data in the 0-100 viewBox. */
+        ringPath: ringPath,
+
         /** Gives the viewport its panel's tappable holds; a new list clears the outline. */
         setHolds: function (viewport, items) {
             if (!viewport) {

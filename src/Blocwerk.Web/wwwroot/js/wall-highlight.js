@@ -87,6 +87,10 @@ window.bwWallHighlight = (function () {
         chips.querySelectorAll('[data-only]').forEach(chip => {
             chip.hidden = on && !now.highlight.chips.some(c => c.key === chip.dataset.only);
             chip.setAttribute('aria-pressed', String(chip.dataset.only === bar.only));
+            // Nothing of it is on the photo now, not even a faint outline.
+            const away = !now.lit.includes(chip.dataset.only) && !now.quiet.includes(chip.dataset.only);
+            chip.toggleAttribute('data-dim', away);
+            chip.querySelector('.visually-hidden').hidden = !away;
         });
         bar.root.querySelectorAll('input[type=radio]').forEach(radio => { radio.checked = radio.value === (now.highlight ? now.highlight.key : ''); });
         const walk = bar.stage.querySelector('.wall-walk');

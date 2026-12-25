@@ -176,4 +176,22 @@ internal static partial class ApiDocsData
             "{\n  \"session\": { … },\n  \"autoClosed\": false,\n  \"activity\": { … }\n}",
             GymNotes + " Answers as POST /api/v1/me/sessions/{id}/finish does for a wall session; a repeat answers the same again."),
     ];
+
+    private static ApiEndpointDoc[] DeviceGymRequestEndpoints =>
+    [
+        new("GET", "/api/v1/gyms/requests", "Your own suggestions of a gym, newest first.", [], null,
+            "{\n  \"requests\": [ " + "{ … }" + " ]\n}",
+            GymNotes + " status is Pending, Approved, Declined or Withdrawn; answer says why one was declined; gymId is the gym an approval created."),
+        new("POST", "/api/v1/gyms/requests", "Suggest a gym; an app admin decides.",
+            [],
+            "{\n  \"name\": \"Blockhaus\",\n  \"address\": \"Freiburg\",\n  \"website\": null,\n  \"relation\": \"Climber\",\n  \"reason\": \"I climb there.\"\n}",
+            "{\n  \"id\": \"<guid>\", \"name\": \"Blockhaus\", \"address\": \"Freiburg\", \"website\": null,\n"
+            + "  \"relation\": \"Climber\", \"reason\": \"I climb there.\", \"status\": \"Pending\",\n"
+            + "  \"createdAt\": \"2026-12-20T18:05:00+00:00\", \"answer\": null, \"gymId\": null\n}",
+            GymNotes + " 201. relation is Climber, Staff or Operator; website is optional (http or https). The word filter applies. "
+            + "400 past 3 suggestions a day, and 403 with code terms_not_accepted before you agreed to the community rules."),
+        new("DELETE", "/api/v1/gyms/requests/{requestId}", "Take a waiting suggestion back.",
+            [new("requestId", "path", "Your suggestion.")], null, null,
+            GymNotes + " 204. 400 for one that is not yours or no longer waits."),
+    ];
 }

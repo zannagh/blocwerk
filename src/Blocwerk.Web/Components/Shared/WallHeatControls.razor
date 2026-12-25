@@ -1,7 +1,8 @@
-@* The heat map's buttons and legend, floated over the panel photo. The counts button only exists
-   while the heat map is on. *@
+@* The heat map's buttons and legend, floated over the panel photo. The other buttons only exist
+   while the heat map is on. Its two looks: the blurred cloud, with the counts button, and the colour on each hold
+   (usage-colours.js). *@
 <div class="heat-tools">
-    @if (On)
+    @if (On && !Painted)
     {
         <button type="button" class="heat-tool @(ShowCounts ? "active" : null)" aria-pressed="@(ShowCounts ? "true" : "false")"
                 aria-label="Show how many boulders use each hold" title="Show counts" @onclick="OnToggleCounts">
@@ -9,6 +10,20 @@
                  stroke-linecap="round" aria-hidden="true">
                 <line x1="5" y1="9" x2="19" y2="9" /><line x1="5" y1="15" x2="19" y2="15" />
                 <line x1="10" y1="4" x2="8" y2="20" /><line x1="16" y1="4" x2="14" y2="20" />
+            </svg>
+        </button>
+    }
+    @if (On && CanPaint)
+    {
+        <button type="button" class="heat-tool @(Painted ? "active" : null)" aria-pressed="@(Painted ? "true" : "false")"
+                aria-label="Colour each hold by how many boulders use it" title="Colour each hold instead" @onclick="OnTogglePainted">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"
+                 stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.9-.8 1.9-1.8 0-1.2-.9-1.5-.9-2.6 0-.9.7-1.6 1.7-1.6h2.3a4 4 0 0 0 4-4C21 6.5 17 3 12 3z" />
+                <g fill="currentColor" stroke="none">
+                    <circle cx="7.2" cy="12.5" r="1.4" /><circle cx="9.2" cy="8" r="1.4" />
+                    <circle cx="14" cy="7" r="1.4" /><circle cx="17.5" cy="10.5" r="1.4" />
+                </g>
             </svg>
         </button>
     }
@@ -21,7 +36,22 @@
     </button>
 </div>
 
-@if (On)
+@if (On && Painted)
+{
+    <div class="heat-legend usage-steps" role="img"
+         aria-label="Boulders per hold, a colour each: @string.Join(", ", WallUsageHighlight.Steps.Select(s => s.Word))">
+        <div class="usage-steps-title">Boulders per hold</div>
+        <div class="usage-steps-line">
+            @foreach (var step in WallUsageHighlight.Steps)
+            {
+                <span class="usage-step">
+                    <span class="usage-patch @(step.Look.Painted ? null : "never")" style="--step: @step.Look.Color"></span>@step.Name
+                </span>
+            }
+        </div>
+    </div>
+}
+else if (On)
 {
     <div class="heat-legend" role="img" aria-label="Colour scale from not used to heavily used, up to @Max boulders">
         <div class="heat-legend-bar"></div>
@@ -43,4 +73,12 @@
     [Parameter] public EventCallback OnToggle { get; set; }
 
     [Parameter] public EventCallback OnToggleCounts { get; set; }
+
+    /// <summary>Whether the browser has the panel's holds, which the colour on each hold needs.</summary>
+    [Parameter] public bool CanPaint { get; set; }
+
+    /// <summary>The holds are painted instead of the cloud.</summary>
+    [Parameter] public bool Painted { get; set; }
+
+    [Parameter] public EventCallback OnTogglePainted { get; set; }
 }
