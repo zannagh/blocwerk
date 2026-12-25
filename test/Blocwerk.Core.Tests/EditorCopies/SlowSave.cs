@@ -3,6 +3,7 @@
 
 using System.Reflection;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -27,6 +28,9 @@ internal sealed class SlowSave : IAsyncDisposable
 
     /// <summary>What the page says became of the next batch; null when all of it was saved.</summary>
     public HoldBatchOutcome? Outcome { get; set; }
+
+    /// <summary>New holds are added, but what is written to them afterwards is not.</summary>
+    public bool NewHoldsStayUnfinished { get; set; }
 
     /// <summary>Opens the editor with the Move tool.</summary>
     public static async Task<SlowSave> OpenAsync()
@@ -54,10 +58,27 @@ internal sealed class SlowSave : IAsyncDisposable
         return Editor.EditLists.Added[^1];
     }
 
+    /// <summary>Marks a hold as changed, to be saved with the rest.</summary>
+    public Task MarkAsync(Guid id) => Copy.CallAsync<WallPhotoEditor>("mark", e =>
+    {
+        e.RedraftKeptDecisions([], [id]);
+        return Task.FromResult(string.Empty);
+    });
+
+    /// <summary>Sets the squeeze axis, as the end of a drag across the hold does.</summary>
+    public Task SqueezeAsync(Guid id, double dx) => Copy.CallAsync<WallPhotoEditor>("squeeze", e =>
+    {
+        Call(e, "TakeSnapshot", false);
+        Shown(id).SetSqueeze(new ShapePoint { Dx = dx, Dy = 0 });
+        e.EditLists.Updated.Add(id);
+        return Task.FromResult(string.Empty);
+    });
+
     /// <summary>Calls a private method of the editor.</summary>
     public Task InvokeAsync(string method, params object?[] args) => Copy.CallAsync<WallPhotoEditor>(method, e =>
     {
-        typeof(WallPhotoEditor).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(e, args);
+        Call(e, method, args);
+        Call(e, "StateHasChanged");      // as after an event of the page
         return Task.FromResult(string.Empty);
     });
 
@@ -104,6 +125,18 @@ internal sealed class SlowSave : IAsyncDisposable
 
     public ValueTask DisposeAsync() => Copy.DisposeAsync();
 
+    private static void Call(WallPhotoEditor editor, string method, params object?[] args) =>
+        typeof(WallPhotoEditor).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, args);
+
+    // As the server does it: the mark forgets what belonged to the old hold, then what was set in the same save is written.
+    private static void Mark(Hold hold, HoldEdit? again)
+    {
+        hold.ForgetMountedHold();
+        hold.SetPull(again?.Pull.Or(null));
+        hold.SetSqueeze(again?.Squeeze.Or(null));
+        hold.HoldProductId = again?.Product.Or(null);
+    }
+
     private Dictionary<string, object?> Parameters(PageCopy copy, Guid panel, List<Hold> holds)
     {
         var parameters = EditorPlaces.Panel(copy, panel, holds);
@@ -117,6 +150,7 @@ internal sealed class SlowSave : IAsyncDisposable
         {
             ResetToCircle = batch.ResetToCircle,
             Restacked = batch.Restacked,
+            AfterMark = batch.AfterMark,
         });
         foreach (var hold in batch.Updated.Where(h => Outcome?.NotUpdated.Contains(h.Id) != true))
         {
@@ -128,11 +162,22 @@ internal sealed class SlowSave : IAsyncDisposable
             var copy = hold.Clone();
             copy.Id = Guid.NewGuid();
             adding.Add((hold, copy));
+            if (NewHoldsStayUnfinished)
+            {
+                (Outcome ??= new HoldBatchOutcome()).NotUpdated.Add(copy.Id);
+            }
+
             stored.Add(copy);
         }
 
         stored.RemoveAll(h => batch.Deleted.Contains(h.Id));
-        batch.Outcome = Outcome;
+        batch.Outcome = Outcome ?? (batch.MarkedChanged.Count > 0 ? new HoldBatchOutcome() : null);
+        foreach (var hold in stored.Where(h => batch.MarkedChanged.Contains(h.Id)))
+        {
+            Mark(hold, batch.AfterMark.GetValueOrDefault(hold.Id));
+            batch.Outcome!.Marked[hold.Id] = batch.AfterMark.GetValueOrDefault(hold.Id);
+        }
+
         await answer.Task;
     }
 }

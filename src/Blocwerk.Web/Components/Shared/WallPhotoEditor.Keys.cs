@@ -85,6 +85,12 @@ public partial class WallPhotoEditor
     /// </summary>
     private bool TryToolShortcut(string key)
     {
+        // The other tools are not in its bar.
+        if (Page?.Tools is not null && key is not ("s" or "t" or "l"))
+        {
+            return false;
+        }
+
         var tools = CanEdit && !BorderOnly;
         switch (key)
         {

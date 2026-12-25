@@ -42,12 +42,7 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
             });
         }
 
-        // The marks, which arrive only here, come after the geometry: the flag describes the hold as saved.
-        foreach (var id in changes.MarkedChanged.Where(id => !outcome.Gone.Contains(id)))
-        {
-            await TryAsync(id, outcome.NotMarked, () => walls.MarkHoldModifiedAsync(id));
-        }
-
+        await MarkAsync(changes);
         outcome.GoneWithChange.UnionWith(outcome.Gone);
         foreach (var id in changes.Deleted.Where(id => !outcome.Gone.Contains(id)))
         {
@@ -85,6 +80,35 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
                 KeepGeometry = true,
                 StackedOn = FieldUpdate<Guid?>.Set(Saved(hold.StackedOnHoldId)),
             }));
+        }
+    }
+
+    /// <summary>
+    /// The marks, which arrive only here, come after the geometry: the flag describes the hold as saved. A mark forgets
+    /// the pull, squeeze and product, so what was set on the hold here is written again; not for a hold whose own save
+    /// failed, which keeps it to be saved.
+    /// </summary>
+    private async Task MarkAsync(WallPhotoEditor.BatchChanges changes)
+    {
+        // A new hold is marked under the id it got; one that was not added keeps its mark in the editor.
+        foreach (var id in changes.MarkedChanged.Where(id => !outcome.NotAdded.Contains(id)))
+        {
+            var holdId = savedIds.GetValueOrDefault(id, id);
+            if (outcome.Gone.Contains(holdId))
+            {
+                continue;
+            }
+
+            var again = changes.AfterMark.GetValueOrDefault(id);
+            await TryAsync(holdId, outcome.NotMarked, async () =>
+            {
+                await walls.MarkHoldModifiedAsync(holdId);
+                outcome.Marked[holdId] = again;
+            });
+            if (again is not null && outcome.Marked.ContainsKey(holdId) && !outcome.NotUpdated.Contains(holdId))
+            {
+                await TryAsync(holdId, outcome.NotUpdated, () => walls.UpdateHoldAsync(holdId, again));
+            }
         }
     }
 

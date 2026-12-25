@@ -44,6 +44,8 @@ async function signedInWithCircuit(page, user, url) {
 }
 
 const shownBubbles = page => page.evaluate(() => JSON.parse(sessionStorage.getItem('pw-bubbles') || '[]'));
+// Without "Offline mode available", which may come before an outage: that is when the walls happen to be on the device.
+const shownSwitches = async page => (await shownBubbles(page)).filter(label => label.startsWith('Switched to'));
 const pill = page => page.locator('.bw-conn-pill');
 
 test('no checkmark on the wall list or the wall; "Offline mode available" once the walls are cached, and only once', async ({ page, world }) => {
@@ -76,10 +78,10 @@ test('an outage: switched to offline mode, then to online mode when the server i
     expect(html).toMatch(/<!--Blazor:\{"type":"(server|auto)"/);
 
     await server.unreachable();
-    await expect.poll(() => shownBubbles(page), { timeout: 30000 }).toEqual(['Switched to offline mode']);
+    await expect.poll(() => shownSwitches(page), { timeout: 30000 }).toEqual(['Switched to offline mode']);
 
     await server.faults([]);
-    await expect.poll(() => shownBubbles(page), { timeout: 30000 }).toEqual(['Switched to offline mode', 'Switched to online mode']);
+    await expect.poll(() => shownSwitches(page), { timeout: 30000 }).toEqual(['Switched to offline mode', 'Switched to online mode']);
 });
 
 // The framework raises no reconnect state for a connection lost in the circuit's first moments (seen in cold WebKit);

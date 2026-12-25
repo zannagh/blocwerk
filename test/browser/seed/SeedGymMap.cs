@@ -1,0 +1,110 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
+
+namespace Blocwerk.Browser.Seed;
+
+/// <summary>
+/// Gyms of Hugo's with a published map: "floors" has two drawn floors, one with nothing drawn on it and one section on no floor;
+/// "one" has a single floor and a section with a long name; "empty" has a drawn hall without a section in it.
+/// </summary>
+internal static class SeedGymMap
+{
+    private static readonly string[] Colors = ["yellow", "green", "blue", "red", "black", "white", "purple", "orange", "pink"];
+
+    public static Dictionary<string, SeededGym> Add(BlocwerkDbContext db, Guid ownerId) => new()
+    {
+        ["floors"] = Publish(db, ownerId, "Old Sawmill", "Saegeweg 3, 79098 Freiburg", Sawmill),
+        ["one"] = Publish(db, ownerId, "Barn", "Feldweg 8, 79100 Freiburg", section =>
+        [
+            Floor("Hall", 20, "1,1 25,1 25,19 1,19", ["17,19 17,14"],
+                [
+                    section("Competition wall on the far side of the training area", 12, 3, "1,1 14,1 14,6 1,6"),
+                    section("Traverse behind the stairs", 4, 20, "21,1 25,1 25,12 21,12"), section("Slab", 7, 50, "1,10 5,10 5,19 1,19"),
+                ],
+                [("Entrance", 11, 17)]),
+        ]),
+        ["empty"] = Publish(db, ownerId, "New Hall", "Am Kanal 1, 79102 Freiburg", section =>
+        {
+            section("Main wall", 5, 4, null);
+            return [Floor("Hall", 20, "1,1 25,1 25,19 1,19", [], [], [])];
+        }),
+    };
+
+    private static SeededGym Publish(BlocwerkDbContext db, Guid ownerId, string name, string address, Func<Draw, GymMapFloor[]> floors)
+    {
+        var gym = new Gym { Name = name, Address = address, OwnerId = ownerId };
+        db.Gyms.Add(gym);
+        db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = ownerId, Role = GymRole.Admin });
+        var ids = new Dictionary<string, Guid>();
+        GymMapDocument map = new(floors((section, boulders, daysAgo, points) => AddSection(db, gym, ids, section, boulders, daysAgo, points)));
+        db.GymPlans.Add(new GymPlan { GymId = gym.Id, PublishedNumber = 1, Revision = 1 });
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+        db.GymPlanVersions.Add(new GymPlanVersion
+        {
+            GymId = gym.Id, Number = 1, Content = JsonSerializer.Serialize(map, json), Summary = "First map", PublishedById = ownerId,
+            PublishedAt = DateTimeOffset.UtcNow,
+        });
+        return new SeededGym(gym.Id, gym.Name, ids, []);
+    }
+
+    private static GymMapFloor[] Sawmill(Draw section)
+    {
+        section("Training board", 5, 30, null);
+        return
+        [
+            Floor("Ground floor", 34, "1,1 25,1 25,33 9,33 9,29 1,29", ["18,33 18,28.5", "18,25.5 18,21 25,21"],
+                [
+                    section("Sawtooth", 9, 2, "1,1 14,1 14,5.5 11,4.6 8.5,6.2 6,8 1,6.5"), section("Comp wall", 11, 9, "14,1 25,1 25,14 19.5,14 19.5,7 14,5.5"),
+                    section("Long overhang", 8, 23, "1,6.5 6,8 6,20 1,20"), section("Entrance slab", 7, 40, "1,20 6,20 6,29 1,29"),
+                    section("Mushroom", 6, 5, "10.3,12.6 14.6,11.8 16.8,15.5 15.2,20 11,20.6 9,16.5"),
+                ],
+                [("Entrance", 12.6, 31), ("Bar", 21.5, 24.6), ("Changing", 21.5, 30.4)]),
+            Floor("Upstairs", 22, "2,1 25,1 25,21 2,21", ["19,21 19,15.5"],
+                [
+                    section("Kids' corner", 6, 63, "2,1 10,1 10,7.5 2,7.5"), section("Cave", 8, 1, "13,1 25,1 25,9 17.5,9 13,5.5"),
+                    section("Gallery slab", 6, 16, "2,15 14,15 16.5,21 2,21"),
+                ],
+                [("Stretching", 13, 11.8), ("Stairs", 22, 18.2)]),
+            Floor("Roof terrace", 20, null, [], [section("Parapet", 5, 12, null)], []),
+        ];
+    }
+
+    // A section with its boulders, set so many days ago (the older ones earlier still); its place on the map.
+    private static GymMapSection AddSection(BlocwerkDbContext db, Gym gym, Dictionary<string, Guid> ids, string name, int boulders, int daysAgo, string? points)
+    {
+        var ownerId = gym.OwnerId;
+        var wall = new Wall { Name = name, Kind = WallKind.Section, GymId = gym.Id, OwnerId = ownerId, UnderMaintenance = true };
+        db.Walls.Add(wall);
+        ids[name] = wall.Id;
+        for (var i = 0; i < boulders; i++)
+        {
+            var color = Colors[(i + (ids.Count * 3)) % Colors.Length];
+            var day = DateTimeOffset.UtcNow.AddDays(-daysAgo - (i >= boulders * 0.6 && daysAgo == 9 ? 21 : 0));
+            db.Boulders.Add(new Boulder
+            {
+                WallId = wall.Id, CreatedByUserId = ownerId, Name = SectionColors.Name(color), Grade = "6A", HoldColor = color,
+                SetOn = DateOnly.FromDateTime(day.UtcDateTime), CreatedAt = day.AddMinutes(-i),
+            });
+        }
+
+        return new GymMapSection(wall.Id, null, points is null ? null : Points(points));
+    }
+
+    private static GymMapPoint[] Points(string pairs) =>
+        [.. pairs.Split(' ').Select(p => p.Split(',').Select(n => double.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray()).Select(p => new GymMapPoint(p[0], p[1]))];
+
+    private static GymMapFloor Floor(string name, double height, string? outline, string[] walls, GymMapSection[] sections, (string Text, double X, double Y)[] labels) =>
+        new(Guid.NewGuid(), name, 26, height, outline is null ? null : Points(outline),
+            [.. walls.Select(w => new GymMapLine(Guid.NewGuid(), Points(w)))], sections,
+            [.. labels.Select(l => new GymMapLabel(Guid.NewGuid(), l.Text, l.X, l.Y))]);
+
+    private delegate GymMapSection Draw(string name, int boulders, int daysAgo, string? points);
+}

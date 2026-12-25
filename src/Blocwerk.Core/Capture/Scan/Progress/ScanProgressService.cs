@@ -67,10 +67,17 @@ public sealed class ScanProgressService(
 
         // A scan whose update came to nothing is imported again from its kept result.
         var mayStart = admin && (ScanStates.MayStart(scan.Status) || discarded || at == ScanProgressStep.UpdateFailed);
-        var scanAgain = at == ScanProgressStep.Failed && RunnerFailureWords.NeedsAnotherScan(reason);
+        var scanAgain = mayStart && at == ScanProgressStep.Failed && RunnerFailureWords.NeedsAnotherScan(reason);
+
+        // Files are read only for a viewer who may start; the reason then takes the place of one that says to retry.
+        if (mayStart && !scanAgain && await WallScanProcessService.RefusedForRawFilesAsync(db, files, wallId, scan.Id, scan.Status, ct))
+        {
+            (scanAgain, reason) = (true, WallScanProcessService.RawGoneRefusal);
+        }
+
         return new ScanProgress(
             scan.Id, at, first, at == ScanProgressStep.Processing ? await SecondsLeftAsync(wallId, scan.Id, ct) : null, admin ? reason : null,
-            mayStart && !scanAgain, mayStart && scanAgain);
+            mayStart && !scanAgain, scanAgain);
     }
 
     /// <inheritdoc/>

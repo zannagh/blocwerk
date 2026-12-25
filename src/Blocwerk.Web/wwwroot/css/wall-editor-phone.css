@@ -6,7 +6,8 @@
     }
     .app-shell:has(.wall-phone) :is(.toast-msg, .error-toast) { bottom: calc(150px + var(--wall-inset-bottom) + var(--bw-dock-lift)); pointer-events: none; }
 
-    .wall-phone .editor-stage .photo-viewport.photo-viewport {
+    /* Twice .wall-phone: in the wall's settings mobile.css has a height for a photo. */
+    .wall-phone.wall-phone .editor-stage .photo-viewport.photo-viewport {
         position: absolute; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0;
         aspect-ratio: auto !important; border-radius: 0; touch-action: none !important; scrollbar-width: none;
     }
@@ -27,10 +28,14 @@
     /* The walk's card says already which hold it is: only the buttons are left, in the height the options have anyway. */
     .wall-phone:has(.wall-walk:not([hidden])) .wall-hold-head { display: none; }
 
+    /* The border has no bar: the options keep clear of the home bar, and with nothing to save there is room for the title. */
+    .wall-phone.is-one-task:not(:has(.wall-tools))::after { content: ""; grid-area: tools; height: var(--wall-inset-bottom); }
+    .wall-top-name { min-width: 0; margin: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1rem var(--font-display, var(--font-body)); color: var(--text-heading); }
     .wall-tools {
         grid-area: tools; position: relative; z-index: 7; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px;
         padding: 2px 4px calc(3px + var(--wall-inset-bottom)); border-top: 1px solid var(--border); background: var(--bg-surface); touch-action: none;
     }
+    .is-one-task .wall-tools { grid-auto-columns: 96px; justify-content: center; }
     .wall-tool > i { pointer-events: none; }                               /* too small for a finger of its own */
     /* On the photo. */
     .wall-phone .wall-chips { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; padding: 0; pointer-events: none; }
@@ -71,4 +76,8 @@
     .wall-top-photo .wall-top-of { font-size: 0; }
     .wall-top-of::before { content: "/"; font-size: 0.875rem; }
     .wall-top-photo ~ .wall-top-save { padding: 0 8px; }
+}
+@media (max-width: 359.98px) {
+    .wall-top { padding-inline: 2px; }
+    .wall-top-button { width: 36px; }
 }

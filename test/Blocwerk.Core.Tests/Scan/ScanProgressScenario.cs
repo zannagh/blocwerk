@@ -20,6 +20,9 @@ internal sealed class ScanProgressScenario(WallTestHarness harness)
     /// <summary>The jobs the reader finds; none unless a test sets them.</summary>
     public List<JobProgressItem> Jobs { get; } = [];
 
+    /// <summary>The store the reader looks into; a store without a folder unless a test sets one.</summary>
+    public ICaptureFileStore Files { get; set; } = NoFolder();
+
     public static async Task<ScanProgressScenario> SeedAsync(WallTestHarness h, WallCaptureStatus status, bool newWall = true, string? error = null)
     {
         await h.SeedWallAsync(holdCount: newWall ? 0 : 2);
@@ -64,8 +67,15 @@ internal sealed class ScanProgressScenario(WallTestHarness harness)
         var reader = Substitute.For<IJobProgressReader>();
         reader.ReadAsync(Arg.Any<JobProgressScope>(), Arg.Any<CancellationToken>())
             .Returns(_ => new JobProgressSnapshot(DateTimeOffset.UtcNow, 0, Jobs));
-        return new ScanProgressService(harness.DbContextFactory, harness.CurrentUser, reader, Substitute.For<ICaptureFileStore>(), kiosk);
+        return new ScanProgressService(harness.DbContextFactory, harness.CurrentUser, reader, Files, kiosk);
     }
 
     public Task<ScanProgress?> ReadAsync(IKioskContext? kiosk = null) => Service(kiosk).GetAsync(harness.WallId, CancellationToken.None);
+
+    private static ICaptureFileStore NoFolder()
+    {
+        var files = Substitute.For<ICaptureFileStore>();
+        files.ResolvePhysicalPath(Arg.Any<string>()).Returns((string?)null);
+        return files;
+    }
 }

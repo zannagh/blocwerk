@@ -1,0 +1,57 @@
+@using Blocwerk.Core.Configuration
+@using Blocwerk.Core.Entities
+@* The wall's border in the wall's settings. In the editor's new face a button opens it in the whole window; until then, and on
+   a wall without that face, it is drawn right here. Every change is saved at once. *@
+@if (!HasNewFace)
+{
+    <WallPhotoEditor WallId="WallId"
+                     Holds="Holds"
+                     BorderPoints="BorderPoints"
+                     CanEdit="false"
+                     CanEditShape="CanEditShape"
+                     BorderOnly="true"
+                     OnBorderChanged="OnBorderChanged" />
+}
+else
+{
+    <p class="hint">The line around the part of the photo that is the wall. @(BorderPoints.Count >= 3 ? "It is drawn." : "It is not drawn yet.")</p>
+    <button type="button" class="btn-secondary" @onclick="() => open = true">@(BorderPoints.Count >= 3 ? "Change the wall's border" : "Draw the wall's border")</button>
+    @if (open)
+    {
+        <WallPhotoEditor WallId="WallId"
+                         Holds="Holds"
+                         BorderPoints="BorderPoints"
+                         CanEdit="false"
+                         CanEditShape="true"
+                         BorderOnly="true"
+                         BottomToolbar="true"
+                         Page="EditorPage"
+                         OnBorderChanged="OnBorderChanged" />
+    }
+}
+
+@code {
+    private bool open;
+
+    /// <summary>The wall.</summary>
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>Its holds, shown under the line.</summary>
+    [Parameter] public List<Hold> Holds { get; set; } = [];
+
+    /// <summary>The line. The editor changes this list itself.</summary>
+    [Parameter] public List<ShapePoint> BorderPoints { get; set; } = [];
+
+    /// <summary>Whether this person may change it.</summary>
+    [Parameter] public bool CanEditShape { get; set; }
+
+    /// <summary>It was changed, and is to be saved.</summary>
+    [Parameter] public EventCallback<List<ShapePoint>> OnBorderChanged { get; set; }
+
+    [Inject]
+    private BlocwerkSettings InstallationSettings { get; set; } = default!;
+
+    private bool HasNewFace => CanEditShape && InstallationSettings.NewEditorWalls.Has(WallId);
+
+    private WallEditorPage EditorPage => new(1, 1, false, EventCallback.Factory.Create(this, () => open = false), default, default, "Wall border");
+}

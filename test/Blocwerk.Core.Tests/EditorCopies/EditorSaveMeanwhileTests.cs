@@ -153,6 +153,26 @@ public sealed class EditorSaveMeanwhileTests : EditorCopyTests
         Assert.False(page.Editor.HasUnsavedChanges);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ANewHoldThatWasSavedInPartOnly_GoesBackToWhatWasSent(bool readAgain)
+    {
+        await using var page = await SlowSave.OpenAsync();
+        page.NewHoldsStayUnfinished = true;
+        var added = await page.AddAsync();
+        var sent = added.X;
+        await page.BeginAsync();
+        await page.MoveAsync(added.Id);
+        await page.EndAsync(readAgain);
+        Assert.Equal([added.Id], page.Editor.EditLists.Updated);
+        Assert.NotEqual(sent, page.Shown(added.Id).X);
+
+        await page.InvokeAsync("DiscardChanges");
+
+        Assert.Equal(sent, page.Shown(added.Id).X);
+    }
+
     [Fact]
     public async Task AnotherPanelByThen_IsLeftAlone()
     {

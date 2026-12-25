@@ -1,0 +1,27 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Runtime.CompilerServices;
+
+namespace Blocwerk.Core.Tests;
+
+/// <summary>The wall page saves an empty wall's first photo before the search for holds, and shows that search.</summary>
+public class WallFirstPhotoPageSourceTests
+{
+    private readonly string page = File.ReadAllText(PagePath());
+
+    [Fact]
+    public void ThePrompt_SavesThePhotoFirst()
+    {
+        Assert.Contains("WallService.UploadFirstPhotoAsync(WallId, photo, type)", page);
+        Assert.DoesNotContain("UploadPhotoAsync(", page);
+        Assert.DoesNotContain("holds detected", page);
+    }
+
+    [Fact]
+    public void TheSearchLine_IsMadeAnew_WhenASearchBecomesDue() =>
+        Assert.Contains("<InitialPhotoStatus @key=\"@((WallId, \"photo\", PhotoSearchDue))\"", page);
+
+    private static string PagePath([CallerFilePath] string thisFile = "") => Path.GetFullPath(Path.Combine(
+        Path.GetDirectoryName(thisFile)!, "..", "..", "src", "Blocwerk.Web", "Components", "Pages", "Walls", "WallDetail.razor"));
+}

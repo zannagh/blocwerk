@@ -39,6 +39,7 @@ internal sealed class HoldsAsSent
     /// <summary>The hold as it was sent, or null when it was not there.</summary>
     public Hold? Find(Guid id) => holds.Find(h => h.Sent.Id == id).Sent;
 
-    /// <summary>The holds that are not as they were sent.</summary>
-    public List<(Hold Hold, Hold Sent)> Changed() => holds.FindAll(h => !HoldFields.Same(h.Hold, h.Sent));
+    /// <summary>The holds that are not as they were sent: copies of both, which a mark that is shown afterwards does not touch.</summary>
+    public List<(Hold Now, Hold Sent)> Changed() =>
+        [.. holds.Where(h => !HoldFields.Same(h.Hold, h.Sent)).Select(h => (h.Hold.Clone(), h.Sent.Clone()))];
 }

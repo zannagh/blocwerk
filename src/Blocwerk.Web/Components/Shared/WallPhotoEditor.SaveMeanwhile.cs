@@ -11,10 +11,13 @@ namespace Blocwerk.Web.Components.Shared;
 /// </summary>
 public partial class WallPhotoEditor
 {
-    /// <summary>Called once the lists have forgotten what was saved: <paramref name="saved"/>, under the ids it was sent with.</summary>
-    private void KeepChangedMeanwhile(HoldsAsSent asSent, HashSet<Guid> saved, HoldBatchOutcome? outcome)
+    /// <summary>
+    /// Called once the lists have forgotten what was saved (<paramref name="saved"/>, under the ids it was sent with) and the
+    /// holds have what a mark left of them: <paramref name="changed"/> was found before that.
+    /// </summary>
+    private void KeepChangedMeanwhile(
+        HoldsAsSent asSent, List<(Hold Now, Hold Sent)> changed, HashSet<Guid> saved, HoldBatchOutcome? outcome)
     {
-        asSent.TakeNewIds();
         TakeNewIds(asSent, _deletedHoldIds);
         TakeNewIds(asSent, _markChangedHoldIds);
 
@@ -28,7 +31,7 @@ public partial class WallPhotoEditor
         }
 
         var nowSaved = saved.Select(asSent.NewId).ToHashSet();
-        foreach (var (hold, sent) in asSent.Changed())
+        foreach (var (hold, sent) in changed)
         {
             var pending = nowSaved.Contains(hold.Id) || _updatedHoldIds.Contains(hold.Id);
             if (pending && outcome?.Gone.Contains(hold.Id) != true && HoldById(hold.Id) is { } shown)

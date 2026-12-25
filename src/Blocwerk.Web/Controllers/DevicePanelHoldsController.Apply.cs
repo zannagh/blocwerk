@@ -25,6 +25,13 @@ public sealed partial class DevicePanelHoldsController
                 continue;
             }
 
+            // As for an added hold; the service's own refusal would stop the batch here.
+            if (DevicePanelHoldAdd.DirectionProblem(hold.Pull, hold.Squeeze) is { } direction)
+            {
+                done.Refused[hold.Id] = direction;
+                continue;
+            }
+
             try
             {
                 await walls.UpdateHoldAsync(hold.Id, hold.ToEdit(done.SavedIds));
@@ -42,16 +49,35 @@ public sealed partial class DevicePanelHoldsController
             }
         }
 
-        foreach (var holdId in body.MarkedChanged ?? [])
-        {
-            await walls.MarkHoldModifiedAsync(holdId);
-            done.MarkedChanged.Add(holdId);
-        }
-
+        await MarkAsync(body, done);
         foreach (var holdId in (body.Deleted ?? []).Where(live.Contains))
         {
             done.Retired.AddRange(await walls.DeleteHoldRetiringAsync(holdId));
             done.Deleted.Add(holdId);
+        }
+    }
+
+    /// <summary>
+    /// "Mark changed", then "Mark unchanged". A mark forgets the pull, squeeze and product, so what a written update of
+    /// this batch sent for the hold is written again.
+    /// </summary>
+    private async Task MarkAsync(DevicePanelHoldBatchRequest body, DevicePanelHoldBatchProgress done)
+    {
+        foreach (var holdId in body.MarkedChanged ?? [])
+        {
+            await walls.MarkHoldModifiedAsync(holdId);
+            done.MarkedChanged.Add(holdId);
+            if (done.Updated.Contains(holdId) && body.Updated!.First(u => u.Id == holdId) is var sent
+                && HoldEditAfterChange.Of(sent.Pull, sent.ProductId, sent.Squeeze) is { } again)
+            {
+                await walls.UpdateHoldAsync(holdId, again);
+            }
+        }
+
+        foreach (var holdId in body.MarkedUnchanged ?? [])
+        {
+            done.RestoredBoulders += await walls.RestoreBouldersForUnchangedHoldAsync(holdId);
+            done.MarkedUnchanged.Add(holdId);
         }
     }
 }

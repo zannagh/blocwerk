@@ -133,7 +133,7 @@ public partial class TrainingLabelEditor
 
         // A save that did not happen stays pending in the editor, and the pre-deploy flush reports it as not saved.
         changes.Rejected = !feedback.Accepted;
-        stale = feedback.Stale;
+        (stale, refused) = (feedback.Stale, !feedback.Accepted);
         message = feedback.Message;
         draft = draft with { Stamp = feedback.Stamp };
         MergeSplit.PageStamp = feedback.Stamp;

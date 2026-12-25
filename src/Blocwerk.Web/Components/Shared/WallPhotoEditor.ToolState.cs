@@ -34,6 +34,7 @@ public partial class WallPhotoEditor
     {
         tools.SetTool(mode);
         ClearToolState(mode);
+        HoldTheOnlyOne(mode);
 
         // The tool is part of the member's view preference, so reopening the editor comes back to
         // the tool they were working in. Fire-and-forget through the renderer: SetMode is called
@@ -124,6 +125,7 @@ public partial class WallPhotoEditor
         restackedIds.Clear();
         _deletedHoldIds.Clear();
         _markChangedHoldIds.Clear();
+        setBeforeMark.Clear();
         _snapshotHolds = null;
         _selectedHoldId = null;
         EndHistory();

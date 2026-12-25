@@ -1,0 +1,91 @@
+@* A gym's published map with its sheet of sections. Its script (gym-map.js) draws the canvas. *@
+@using Blocwerk.Core.Gyms
+
+<div class="gym-map @(Listed ? "listed" : null)" @ref="root">
+    <div class="gym-map-head">
+        @Header
+        @if (!broken)
+        {
+            <div class="gym-map-seg" role="group" aria-label="Show as">
+                <button type="button" aria-pressed="@Pressed(!list)" @onclick="() => ShowAs(false)">Map</button>
+                <button type="button" aria-pressed="@Pressed(list)" @onclick="() => ShowAs(true)">List</button>
+            </div>
+        }
+    </div>
+    @if (Map.Floors.Count > 1)
+    {
+        <div class="gym-map-floors" role="group" aria-label="Floor">
+            @foreach (var each in Map.Floors)
+            {
+                <button type="button" @key="each.Id" aria-pressed="@Pressed(each.Id == floor.Id)" @onclick="() => ShowFloor(each)">@each.Name</button>
+            }
+        </div>
+    }
+    <div class="gym-map-stage">
+        <div class="gym-map-box">
+            <canvas role="img" aria-label="@($"Map of {floor.Name}. The same sections are in the list.")"></canvas>
+            @if (floor.Sections.Any(s => s.Points is not null))
+            {
+                <div class="gym-map-legend">
+                    <span><i class="gym-map-age fresh"></i>new this week</span>
+                    <span><i class="gym-map-age month"></i>this month</span>
+                    <span><i class="gym-map-age older"></i>older</span>
+                </div>
+            }
+            <button type="button" class="gym-map-whole" aria-label="Show the whole floor">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+            </button>
+        </div>
+        @* The script sets this element's height and data-at, so neither is rendered here. *@
+        <div class="gym-map-sheet">
+            @if (!list && !IsDrawn(floor))
+            {
+                <p class="gym-map-note">@floor.Name has no map yet. Its sections are here as a list.</p>
+            }
+            <div class="gym-map-sheet-head">
+                <button type="button" class="gym-map-grip" aria-label="Show more or less"></button>
+                @if (open is not null && Listed)
+                {
+                    <button type="button" class="gym-map-icon" aria-label="Back" @onclick="Close">&larr;</button>
+                }
+                <div class="gym-map-title">
+                    <h2>@(open?.Name ?? SectionPage.Count(OnFloor.Sum(c => c.Boulders)))</h2>
+                    <p>@(open is null ? OnFloor.Count switch { 0 => "No sections on this floor yet", 1 => "1 section on this floor", var n => $"{n} sections on this floor" } : GymMapWords.Meta(open, Today))</p>
+                </div>
+                @if (open is not null && !Listed)
+                {
+                    <button type="button" class="gym-map-icon" aria-label="@($"Close {open.Name}")" @onclick="Close">&times;</button>
+                }
+            </div>
+            @* Kept while a section is open: a picked grade and a half-typed text stay. *@
+            <div class="gym-map-body" hidden="@(open is not null)">
+                @if (OnFloor.Count == 0 && Loggable)
+                {
+                    <p class="gym-map-hint">There is no section to tap here yet. You can still log what you climbed by its grade, below.</p>
+                }
+                @foreach (var card in OnFloor)
+                {
+                    <GymMapSectionCard @key="card.Id" Card="card" OnOpen="Open" />
+                }
+                @if (OffMap.Count > 0)
+                {
+                    <h3 class="gym-map-set">Not on the map</h3>
+                    @foreach (var card in OffMap)
+                    {
+                        <GymMapSectionCard @key="card.Id" Card="card" OnOpen="Open" />
+                    }
+                }
+                @ChildContent
+            </div>
+            @if (open is not null)
+            {
+                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" PreferFont="PreferFont">
+                    @if (list && !broken && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
+                    {
+                        <button type="button" class="gym-map-link" @onclick="() => ShowAs(false)">Show on the map</button>
+                    }
+                </GymMapSectionPart>
+            }
+        </div>
+    </div>
+</div>

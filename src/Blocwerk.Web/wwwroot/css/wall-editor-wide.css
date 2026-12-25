@@ -1,7 +1,8 @@
 /* The new wall editor on a wide screen, a phone on its side too: the top row, a rail with the tools at the left, the options
    in one row above the photo. What a phone has too is in wall-editor-face.css, which comes before. */
+/* The repeated class outweighs the wall page's rules for today's editor (components.css), which name the page; this one is on other pages too. */
 @media (min-width: 721px) {
-    .wall-carousel-root.editing .editor-shell.wall-phone {
+    .editor-shell.wall-phone.wall-phone.wall-phone {
         min-height: 0; margin: 0;
         grid-template: "top top" calc(52px + var(--wall-inset-top)) "tools options" var(--options-low) "tools photo" minmax(0, 1fr) / auto minmax(0, 1fr);
     }
@@ -24,6 +25,8 @@
         overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-right: 1px solid var(--border); background: var(--bg-surface);
     }
     .wall-tool { flex: none; height: 56px; }
+    .is-one-task .wall-tool { height: 64px; }      /* a name of two lines */
+    .is-one-task .wall-tool > span:not(.wall-tool-sign) { white-space: normal; line-height: 1.1; }
     /* The corner opens the relatives at once; the tool itself does with a second press. */
     .wall-tool > i { right: 0; bottom: 0; width: 26px; height: 26px; border: 0; border-radius: 8px; }
     .wall-tool > i::after { content: ""; position: absolute; right: 5px; bottom: 5px; border: 3.5px solid; border-color: transparent currentColor currentColor transparent; }
@@ -52,8 +55,8 @@
 
     /* The photo's box is all the space beside the panel. The photo is as large as fits into the whole space at zoom 1, and in its
        middle (its height: viewport.js); a card that comes makes the box narrower, never the photo. */
-    .wall-carousel-root.editing .wall-phone > .editor-stage { container-type: size; }
-    .wall-carousel-root.editing .wall-main .wall-phone .photo-viewport.photo-viewport {
+    .wall-phone.wall-phone.wall-phone > .editor-stage { container-type: size; }
+    .wall-phone.wall-phone.wall-phone.wall-phone .photo-viewport.photo-viewport {
         position: absolute; inset: 0 var(--panel) 0 0; width: auto; height: auto; min-height: 0; max-width: none; max-height: none; margin: 0;
         aspect-ratio: auto !important; border-radius: 0; touch-action: none !important; scrollbar-width: none;
     }
@@ -61,6 +64,11 @@
     .wall-phone .photo-viewport > .photo-editor {
         --whole: min(100cqw, 100cqh * var(--fit-aspect, 1.4));
         width: calc(var(--zoom, 1) * var(--whole)); min-width: 0; margin-left: max(0px, (100cqw - var(--zoom, 1) * var(--whole)) / 2);
+        opacity: calc(var(--fit-aspect, 0) * 1000);      /* 0 until the photo's shape is known: the holds would stand in other places */
+    }
+    .wall-phone .photo-viewport::after {
+        --shown: calc(var(--room-zoom) * min(100cqw, 100cqh * var(--fit-aspect, 1.4)));
+        left: max(var(--shown), (100cqw + var(--shown)) / 2);
     }
 
     /* On the photo. */
@@ -98,8 +106,8 @@
 
 /* Room for a panel beside the photo: the picked hold, and below it the highlights and layers, which are always there. */
 @media (min-width: 1000px) {
-    .wall-phone { --panel: var(--side); }
-    .wall-carousel-root.editing .wall-phone > .editor-stage { padding-right: var(--panel); }
+    .wall-phone:not(.is-one-task) { --panel: var(--side); }
+    .wall-phone.wall-phone.wall-phone > .editor-stage { padding-right: var(--panel); }
     .wall-phone .wall-layers.is-open, .wall-phone .wall-layers:not(.is-open) {
         display: grid; align-content: start; inset: var(--over) 0 0 auto; width: var(--side); max-height: none; border-width: 0 0 0 1px; border-radius: 0; box-shadow: none;
     }

@@ -141,6 +141,11 @@ window.bwViewport = (function () {
             if (el) {
                 el._bwZoom = z;
                 el.style.setProperty('--zoom', z);
+                if (fillsSpace()) {
+                    // Room beside the photo (wall-editor-face.css). Before the layout is asked for, which else ran twice.
+                    viewport.style.setProperty('--room-zoom', isZoomed() ? z : 0);
+                }
+
                 makeHeadroom(el);
             }
 

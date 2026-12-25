@@ -20,6 +20,14 @@ public partial class WallPhotoEditor
     private const double ShapeTiltGain = 16.0;
     private const double ShapeTiltPerspective = 0.8;
 
+    private void BeginShapeTilt(Hold hold)
+    {
+        _shapeTiltHoldId = hold.Id;
+        CaptureShapeTiltSnapshot(hold);
+        _shapeTiltAngleX = 0;
+        _shapeTiltAngleY = 0;
+    }
+
     private void CaptureShapeTiltSnapshot(Hold hold)
     {
         if (hold.ShapePoints == null)

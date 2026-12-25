@@ -1,0 +1,84 @@
+@* A section opened in the map's sheet: the way to its page, and what stands there now. *@
+@using Blocwerk.Core.Abstractions
+@using Blocwerk.Core.Grades
+@using Blocwerk.Core.Gyms
+@inject ISectionBoulderService Boulders
+@inject IGradeDisputeReader Disputes
+@inject ILogger<GymMapSectionPart> Log
+
+<div class="gym-map-body">
+    <a class="gym-map-link" href="@SectionPage.Href(GymId, Section.Id)">Open its page</a>
+    @ChildContent
+    @if (failed)
+    {
+        <p class="empty-msg" role="status">Could not read its boulders.</p>
+    }
+    else if (found is null)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (found.Boulders.Count == 0)
+    {
+        <p class="empty-msg">No boulders here right now.</p>
+    }
+    else
+    {
+        @foreach (var set in found.Boulders.GroupBy(b => b.SetOn))
+        {
+            <h3 class="gym-map-set">@(set.Key is { } day ? $"Set {SectionPage.Day(day)}" : "No date")</h3>
+            @foreach (var boulder in set)
+            {
+                <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="PreferFont" Marks="marks" Mine="@(found.Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
+            }
+        }
+    }
+</div>
+
+@code {
+    private SectionBoulderList? found;
+    private GradeMarks marks = GradeMarks.None;
+    private bool failed;
+
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets the section; the sheet keys this part by it.</summary>
+    [Parameter]
+    [EditorRequired]
+    public GymSectionCard Section { get; set; } = null!;
+
+    /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale.</summary>
+    [Parameter]
+    public bool PreferFont { get; set; }
+
+    /// <summary>Gets or sets what else the sheet shows above the boulders.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var read = await Boulders.ListAsync(Section.Id);
+            found = read?.GymId == GymId ? read : null;
+            failed = found is null;
+        }
+        catch (Exception ex)
+        {
+            Log.LogWarning(ex, "Could not read the boulders of section {SectionId}", Section.Id);
+            failed = true;
+        }
+
+        // An extra on the rows: without it the boulders still stand.
+        try
+        {
+            marks = failed ? marks : GradeMarks.Of(await Disputes.ForWallAsync(Section.Id));
+        }
+        catch (Exception ex)
+        {
+            Log.LogWarning(ex, "Could not read the disputed grades of section {SectionId}", Section.Id);
+        }
+    }
+}

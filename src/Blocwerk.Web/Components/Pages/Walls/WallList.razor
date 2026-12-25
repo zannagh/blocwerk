@@ -52,7 +52,7 @@
             {
                 <a href="/walls/@wall.Id" class="wall-card">
                     <div class="wall-card-photo">
-                        @if (wall.PhotoContentType != null)
+                        @if (wall.PhotoContentType != null || _photoShas.ContainsKey(wall.Id))
                         {
                             @* Card thumbnail on the PWA start page: a modest rendition, lazily
                                loaded. Never the stored camera original, which a width-less request
