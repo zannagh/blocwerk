@@ -1567,6 +1567,25 @@
         ],
         "type": "object"
       },
+      "DeviceHoldManufacturer": {
+        "description": "A hold manufacturer as the app lists it.",
+        "properties": {
+          "id": {
+            "description": "The manufacturer.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "DeviceHoldPairRequest": {
         "description": "The body of the merge preview and the merge: two holds of the wall.",
         "properties": {
@@ -1581,6 +1600,77 @@
           "secondId": {
             "description": "The second hold; for the merge, the one merged into the first.",
             "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DeviceHoldProduct": {
+        "description": "A shared hold product, spelled as one of the `holds` document's `products`, with two more fields.",
+        "properties": {
+          "approval": {
+            "description": "Approved, Waiting or Rejected.",
+            "type": "string"
+          },
+          "buyUrl": {
+            "description": "Where to buy it, if known.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The product.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageSha": {
+            "description": "The picture's SHA-256 in lower-case hex, if it has one.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manufacturer": {
+            "description": "The manufacturer's name.",
+            "type": "string"
+          },
+          "manufacturerId": {
+            "description": "Its manufacturer.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "The product's name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "manufacturerId",
+          "manufacturer",
+          "name",
+          "buyUrl",
+          "imageSha",
+          "approval"
+        ],
+        "type": "object"
+      },
+      "DeviceHoldProductRequest": {
+        "description": "The product to find or make, by its names.",
+        "properties": {
+          "manufacturer": {
+            "description": "The manufacturer's name.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The product's name.",
             "type": [
               "null",
               "string"
@@ -11447,6 +11537,113 @@
         ]
       }
     },
+    "/api/v1/hold-products": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "manufacturerId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceHoldProduct"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "A manufacturer's products offered to the caller, by name.",
+        "tags": [
+          "DeviceHoldProducts"
+        ]
+      }
+    },
+    "/api/v1/hold-products/manufacturers": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceHoldManufacturer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The manufacturers offered to the caller, by name.",
+        "tags": [
+          "DeviceHoldProducts"
+        ]
+      }
+    },
+    "/api/v1/hold-products/{productId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceHoldProduct"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "One product; a merged one's id answers with the product it became.",
+        "tags": [
+          "DeviceHoldProducts"
+        ]
+      }
+    },
     "/api/v1/join/{token}": {
       "get": {
         "parameters": [
@@ -18027,6 +18224,107 @@
         "summary": "Breaks the link between two holds, either order, as the tool's \"Break link\". No such link is done already.",
         "tags": [
           "DeviceHoldLinks"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-products": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldProductRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldProductRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldProductRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceHoldProduct"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The product of these names, made when there is none yet (names match by their letters and digits).",
+        "tags": [
+          "DeviceHoldProducts"
         ]
       }
     },
@@ -26949,6 +27247,9 @@
     },
     {
       "name": "DeviceHoldLinkSuggestions"
+    },
+    {
+      "name": "DeviceHoldProducts"
     },
     {
       "name": "DeviceHoldTools"
