@@ -13,6 +13,9 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public static class LiveWallHolds
 {
+    /// <summary>The refusal for a new hold on a panel whose photo a newer one has replaced.</summary>
+    public const string PanelReplaced = "This panel photo has been replaced by a newer one. Reload the wall and add the hold there.";
+
     /// <summary>The ids of the wall's live panels: per (Col, Row), the newest panel that has a Photo.</summary>
     /// <param name="db">The context.</param>
     /// <param name="wallId">The wall.</param>

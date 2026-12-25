@@ -164,11 +164,8 @@ public partial class WallService
             // Virtual holds created before AddHoldAsync stamped panels carry no panel id; their
             // coordinates are the center photo's, which is exactly where the viewer draws them. Make
             // that explicit now the hold is a real one so the panel-keyed reads can see it too. A hold
-            // that already has a panel keeps it, and Generation is left alone (see the helper).
-            if (hold.WallPanelId is null)
-            {
-                hold.WallPanelId = await ResolveCenterPanelStampAsync(db, hold.WallId, ct);
-            }
+            // that already has a panel keeps it.
+            await StampPanelAsync(db, hold, ct);
 
             await db.SaveChangesAsync(ct);
             BlocwerkMetrics.RecordHoldUpdated(hold.WallId, "modified");
