@@ -41,6 +41,31 @@ public sealed class GymMapRemovalTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task TwoSectionsAtOnce_BothWithBoulders_OneMovedAndOneArchived(bool archivedFirst)
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var slab = await SlabAsync(h, w);
+        var barn = (await SectionKit.SectionsAs(h, w.Owner).AddAsync(w.GymId, "Barn")).Id;
+        await FillAsync(h, w, slab, 2);
+        List<GymMapRemoval> both = [new(slab, null), new(w.SectionId, barn)];
+
+        var published = await GymMapKit.PublishAsync(
+            h, w.Owner, w.GymId, On(GymMapKit.Section(barn)) with { Removed = archivedFirst ? both : [both[1], both[0]] });
+
+        Assert.True(published.Stored);
+        Assert.False((await SectionKit.StoredAsync(h, slab)).IsActive);
+        Assert.False((await SectionKit.StoredAsync(h, w.SectionId)).IsActive);
+        await using var db = h.CreateContext();
+        var boulders = await db.Boulders.IgnoreQueryFilters().Select(b => new { b.Id, b.WallId, b.IsArchived }).ToListAsync();
+        Assert.Equal((barn, false), boulders.Where(b => b.Id == w.BoulderId).Select(b => (b.WallId, b.IsArchived)).Single());
+        Assert.Equal([(slab, true), (slab, true)], boulders.Where(b => b.Id != w.BoulderId).Select(b => (b.WallId, b.IsArchived)));
+        Assert.Equal("2 boulders in Slab", (await db.GymLog.SingleAsync(e => e.Type == GymLogType.SectionReset)).Details);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task ItsBoulders_GoToAnOpenOrANewSection_AndLoseTheirPlace(bool toNew)
     {
         using var h = new WallTestHarness();
