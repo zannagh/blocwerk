@@ -20,11 +20,14 @@ const switches = page => container(page).locator('button[title]:visible')
     .evaluateAll(buttons => buttons.map(b => b.title).sort());
 
 async function picture(page, viewer, wall, size) {
+    expect(page.viewportSize()).toEqual(size);
     if (!process.env.BW_PICTURES) {
         return;
     }
 
     const browser = test.info().project.name === 'chromium' ? '' : `-${test.info().project.name}`;
+    // Not the note that comes and goes by itself; its words stay in the page for screen readers.
+    await expect(page.locator('.bw-conn-label', { hasText: 'Offline mode available' })).toHaveCount(0, { timeout: 20000 });
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(process.env.BW_PICTURES, `lookers-${viewer}-${wall}-${size.width}${browser}.png`) });
 }
