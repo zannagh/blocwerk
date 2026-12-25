@@ -23,13 +23,22 @@
     }
     else
     {
-        @foreach (var set in found.Boulders.GroupBy(b => b.SetOn))
+        var shown = Match is null ? found.Boulders : [.. found.Boulders.Where(Match)];
+        if (shown.Count == 0)
+        {
+            <p class="empty-msg">No boulder here matches the filter.</p>
+        }
+        @foreach (var set in shown.GroupBy(b => b.SetOn))
         {
             <h3 class="gym-map-set">@(set.Key is { } day ? $"Set {SectionPage.Day(day)}" : "No date")</h3>
             @foreach (var boulder in set)
             {
                 <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="PreferFont" Marks="marks" Mine="@(found.Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
             }
+        }
+        if (shown.Count < found.Boulders.Count)
+        {
+            <button type="button" class="gym-map-link" @onclick="() => OnClear.InvokeAsync()">Show all @found.Boulders.Count</button>
         }
     }
 </div>
@@ -52,6 +61,14 @@
     /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale.</summary>
     [Parameter]
     public bool PreferFont { get; set; }
+
+    /// <summary>Gets or sets which boulders the filter leaves; null for all.</summary>
+    [Parameter]
+    public Func<SectionBoulderView, bool>? Match { get; set; }
+
+    /// <summary>Gets or sets what takes the filter off.</summary>
+    [Parameter]
+    public EventCallback OnClear { get; set; }
 
     /// <summary>Gets or sets what else the sheet shows above the boulders.</summary>
     [Parameter]

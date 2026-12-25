@@ -1,0 +1,12 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Web.Components.Pages.Gyms;
+
+/// <summary>A boulder's dot as gym-map.js draws it.</summary>
+/// <param name="Id">The boulder.</param>
+/// <param name="Section">Its section.</param>
+/// <param name="At">Its place on the floor.</param>
+/// <param name="Fill">The colour of its holds, four of them for several.</param>
+/// <param name="Grade">Its grade in the reader's scale, or null.</param>
+public sealed record GymMapDot(Guid Id, Guid Section, double[] At, string[] Fill, string? Grade);
