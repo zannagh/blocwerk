@@ -990,6 +990,52 @@
         ],
         "type": "object"
       },
+      "DeviceBorderRequest": {
+        "description": "The body of saving the wall's border.",
+        "properties": {
+          "points": {
+            "description": "The corners, 0..1 of the photo; empty removes the border.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DeviceBorderResponse": {
+        "description": "The wall's border.",
+        "properties": {
+          "canEdit": {
+            "description": "True when the caller may change it.",
+            "type": "boolean"
+          },
+          "panelId": {
+            "description": "The live centre panel whose photo the points belong to; null without one.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "points": {
+            "description": "The corners, 0..1 of that photo; empty without a border.",
+            "items": {
+              "$ref": "#/components/schemas/DocumentPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "panelId",
+          "points",
+          "canEdit"
+        ],
+        "type": "object"
+      },
       "DeviceBoulderActionRequests": {
         "description": "The bodies of the companion app's boulder actions.",
         "properties": {
@@ -1691,6 +1737,20 @@
         "required": [
           "panel"
         ],
+        "type": "object"
+      },
+      "DeviceMakeActualRequest": {
+        "description": "The optional body of making a virtual hold actual.",
+        "properties": {
+          "detectedHoldId": {
+            "description": "The detected hold whose place and look the virtual one takes over; without it the virtual hold stays as it is.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
         "type": "object"
       },
       "DevicePanelCell": {
@@ -4416,6 +4476,20 @@
         ],
         "type": "object"
       },
+      "DeviceVirtualHoldResult": {
+        "description": "The hold that is left after making a virtual hold actual or joining two.",
+        "properties": {
+          "holdId": {
+            "description": "The hold.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holdId"
+        ],
+        "type": "object"
+      },
       "DeviceWallCatalogAdd": {
         "description": "The body of a POST that adds a boulder style or a hold type to a wall.",
         "properties": {
@@ -4544,6 +4618,34 @@
         "required": [
           "photo",
           "scan"
+        ],
+        "type": "object"
+      },
+      "DocumentPoint": {
+        "description": "One point of an outline, as an offset from its owner's normalised centre (a hold) or origin (a segment).",
+        "properties": {
+          "dx": {
+            "description": "The horizontal offset.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "dy": {
+            "description": "The vertical offset.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "dx",
+          "dy"
         ],
         "type": "object"
       },
@@ -15638,6 +15740,146 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/border": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceBorderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The wall's border.",
+        "tags": [
+          "DeviceWallBorder"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceBorderRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceBorderRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceBorderRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceBorderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Replaces the wall's border; empty `points` removes it. Admins only.",
+        "tags": [
+          "DeviceWallBorder"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/boulder-meta": {
       "get": {
         "parameters": [
@@ -17929,6 +18171,107 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/holds/join-virtual": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceVirtualHoldResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Joins the virtual hold `secondId` into the virtual hold `firstId`, which stays.",
+        "tags": [
+          "DeviceVirtualHolds"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/holds/merge": {
       "post": {
         "parameters": [
@@ -18198,6 +18541,116 @@
         "summary": "Undoes a merge or split of this wall, by the `batchId` it answered.",
         "tags": [
           "DeviceHoldTools"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/holds/{holdId}/make-actual": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holdId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceMakeActualRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceMakeActualRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceMakeActualRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceVirtualHoldResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Makes the virtual hold actual. With `detectedHoldId` it takes over that hold's place and look, and the\ndetected one goes.",
+        "tags": [
+          "DeviceVirtualHolds"
         ]
       }
     },
@@ -26537,7 +26990,13 @@
       "name": "DeviceView3D"
     },
     {
+      "name": "DeviceVirtualHolds"
+    },
+    {
       "name": "DeviceWallAdmin"
+    },
+    {
+      "name": "DeviceWallBorder"
     },
     {
       "name": "DeviceWallGallery"
