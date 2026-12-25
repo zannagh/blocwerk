@@ -38,7 +38,21 @@ for (const [width, height] of SIZES) {
             await page.waitForSelector('.gym-map-sheet[data-at]');
             await expect(page.locator('.section-boulder').first()).toBeVisible();
             await shoot('section');
+            const canvas = await page.locator('.gym-map canvas').boundingBox();
+            await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + 120);
+            await page.mouse.wheel(0, -500);
+            await shoot('zoomed');
             await button('Close Mushroom').click();
+            await button('Filter').click();
+            await button('Red').click();
+            await button('Blue').click();
+            await shoot('filter');
+            await page.getByRole('button', { name: /^Show \d+ boulders?$/ }).click();
+            await shoot('filtered');
+            await page.locator('.gym-map-seg button', { hasText: 'List' }).click();
+            await shoot('filtered-list');
+            await page.goto(`/gyms/${world.mapGyms.floors.id}`);
+            await page.waitForSelector('.gym-map-sheet[data-at]');
             await floor('Upstairs');
             await shoot('upstairs');
             await floor('List');
@@ -112,6 +126,30 @@ for (const width of [390, 1280]) {
     });
 }
 
+for (const width of [390, 1280]) {
+    test(`a filter by colour counts its match, and Back from its dot keeps filter and section at ${width}`, async ({ page, world }) => {
+        await openMap(page, world, width);
+        const button = name => page.getByRole('button', { name, exact: true });
+        const title = page.locator('.gym-map-title h2');
+        await clickUntil(button('Filter'), () => expect(title).toHaveText('Filter', { timeout: 1000 }));
+        await button('Salmon').click();
+        await button('Show 1 boulder').click();
+        await expect(title).toHaveText('1 boulder here matches');
+        await expect(page.getByRole('button', { name: 'Ground floor , 1 match' })).toBeVisible();
+        await expect(page).toHaveURL(/color=salmon/);
+        expect(await sideways(page), 'the filtered map does not scroll sideways').toBeLessThanOrEqual(0);
+        // The sheet settles and the floor is fitted again before the dot lies where it is computed.
+        await page.waitForTimeout(700);
+        await page.mouse.click(...await onPage(page, width, [12, 18]));
+        await expect(page).toHaveURL(/\/boulders\//);
+        await expect(title).toHaveCount(0);
+        await page.goBack();
+        await expect(title).toHaveText('Mushroom');
+        await expect(page).toHaveURL(/color=salmon/);
+        await expect(page.locator('.section-boulder')).toHaveCount(1);
+    });
+}
+
 test('a section shown on the map from the list lies above the sheet', async ({ page, world }) => {
     await openMap(page, world, 390);
     const button = name => page.getByRole('button', { name, exact: true });
@@ -122,9 +160,9 @@ test('a section shown on the map from the list lies above the sheet', async ({ p
     await expect(canvas).toBeVisible();
     await page.waitForTimeout(600);
 
-    // The middle of what the sheet leaves free is the section: a tap beside every section would close it.
+    // Beside the middle of what the sheet leaves free, clear of the dots: a tap beside every section would close it.
     const [map, sheet] = [await canvas.boundingBox(), await page.locator('.gym-map-sheet').boundingBox()];
-    await page.mouse.click(map.x + map.width / 2, (map.y + 38 + sheet.y - 10) / 2);
+    await page.mouse.click(map.x + map.width / 2 - 30, (map.y + 38 + sheet.y - 10) / 2 - 45);
     await page.waitForTimeout(600);
     await expect(page.locator('.gym-map-title h2')).toHaveText('Mushroom');
 });

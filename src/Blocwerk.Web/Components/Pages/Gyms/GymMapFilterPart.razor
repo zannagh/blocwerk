@@ -1,0 +1,72 @@
+@* The filter's pickers in the map's sheet. It offers only the colours and grades that hang in the gym. *@
+@using Blocwerk.Core.Gyms
+
+<div class="gym-map-body">
+    <div class="gym-map-pick" role="group" aria-label="Hold colour">
+        @foreach (var key in Colors)
+        {
+            <button type="button" @key="key" aria-pressed="@(Filter.Colors.Contains(key) ? "true" : "false")" aria-label="@SectionColors.Name(key)"
+                    title="@SectionColors.Name(key)" @onclick="() => OnChange.InvokeAsync(Filter.Toggle(key))">
+                <HoldColorDot Color="@key" Class="hold-dot-large" />
+            </button>
+        }
+    </div>
+    @if (Grades.All.Count > 0)
+    {
+        <div class="gym-map-two">
+            <label>
+                <span>Easiest</span>
+                <select class="grade-select" value="@Filter.From" @onchange="e => OnChange.InvokeAsync(Filter.Easiest(e.Value?.ToString(), Grades))">
+                    <option value="">Any</option>
+                    @foreach (var grade in Grades.All)
+                    {
+                        <option value="@grade">@grade</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>Hardest</span>
+                <select class="grade-select" value="@Filter.To" @onchange="e => OnChange.InvokeAsync(Filter.Hardest(e.Value?.ToString(), Grades))">
+                    <option value="">Any</option>
+                    @foreach (var grade in Grades.All)
+                    {
+                        <option value="@grade">@grade</option>
+                    }
+                </select>
+            </label>
+        </div>
+    }
+    <div class="gym-map-two">
+        <button type="button" class="gym-map-link" disabled="@(!Filter.IsSet)" @onclick="() => OnChange.InvokeAsync(GymMapFilter.None)">Clear</button>
+        <button type="button" class="btn-primary" @onclick="() => OnDone.InvokeAsync()">Show @SectionPage.Count(Count).ToLowerInvariant()</button>
+    </div>
+</div>
+
+@code {
+    /// <summary>Gets or sets what is picked.</summary>
+    [Parameter]
+    [EditorRequired]
+    public GymMapFilter Filter { get; set; } = GymMapFilter.None;
+
+    /// <summary>Gets or sets the colours offered.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<string> Colors { get; set; } = [];
+
+    /// <summary>Gets or sets the grades offered.</summary>
+    [Parameter]
+    [EditorRequired]
+    public ShownGrades Grades { get; set; } = null!;
+
+    /// <summary>Gets or sets how many boulders are left.</summary>
+    [Parameter]
+    public int Count { get; set; }
+
+    /// <summary>Gets or sets what is told a new pick.</summary>
+    [Parameter]
+    public EventCallback<GymMapFilter> OnChange { get; set; }
+
+    /// <summary>Gets or sets what closes the pickers.</summary>
+    [Parameter]
+    public EventCallback OnDone { get; set; }
+}

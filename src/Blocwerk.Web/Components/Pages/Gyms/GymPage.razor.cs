@@ -28,6 +28,9 @@ public partial class GymPage
     // The published map, when there is one with anything drawn on it: the page then opens on it.
     private GymMapDocument? map;
 
+    // The boulders the map shows as dots and filters; null when they could not be read.
+    private IReadOnlyList<GymMapBoulder>? onMap;
+
     // The card photos' hashes as the asset reader gives them to this reader; a wall without one keeps the plain photo url.
     private IReadOnlyDictionary<Guid, string> photos = new Dictionary<Guid, string>();
     private int openReports;
@@ -64,7 +67,7 @@ public partial class GymPage
 
     protected override async Task OnParametersSetAsync()
     {
-        (gym, walls, sections, map, openReports, loading) = (null, [], [], null, 0, true);
+        (gym, walls, sections, map, onMap, openReports, loading) = (null, [], [], null, null, 0, true);
         (picked, asksSession) = (null, false);
         try
         {
@@ -73,6 +76,7 @@ public partial class GymPage
             {
                 sections = await Boulders.SectionsAsync(GymId);
                 map = sections.Count > 0 ? await ReadMapAsync() : null;
+                onMap = map is null ? null : await ReadOnMapAsync();
                 openReports = gym.MyRole is null ? 0 : (await Reports.ListAsync(GymId, openOnly: true)).Count;
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
@@ -99,6 +103,20 @@ public partial class GymPage
         catch (Exception ex)
         {
             Log.LogWarning(ex, "Could not read the map of gym {GymId}", GymId);
+            return null;
+        }
+    }
+
+    // As the map: without them there are no dots and no filter, and the page stands.
+    private async Task<IReadOnlyList<GymMapBoulder>?> ReadOnMapAsync()
+    {
+        try
+        {
+            return await Boulders.OnMapAsync(GymId);
+        }
+        catch (Exception ex)
+        {
+            Log.LogWarning(ex, "Could not read the boulders on the map of gym {GymId}", GymId);
             return null;
         }
     }

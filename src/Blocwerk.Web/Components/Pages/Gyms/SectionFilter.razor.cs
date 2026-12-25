@@ -2,7 +2,6 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Gyms;
-using Blocwerk.Core.Helpers;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
@@ -29,8 +28,9 @@ public partial class SectionFilter
 
     private IReadOnlyList<string> Colors => SectionColors.Keys.Where(key => Boulders.Any(b => b.HoldColor == key)).ToList();
 
-    // As the rows show them, the easiest first.
-    private IReadOnlyList<string> Grades => Boulders.Where(b => Place(b) >= 0).OrderBy(Place).Select(Label).Distinct().ToList();
+    private ShownGrades Shown => new(Boulders.Select(b => b.Grade), PreferFont);
+
+    private IReadOnlyList<string> Grades => Shown.All;
 
     /// <summary>Picks a colour, or takes it back when it was picked.</summary>
     internal Task PickAsync(string key)
@@ -53,20 +53,9 @@ public partial class SectionFilter
         return ChangedAsync();
     }
 
-    // The place on the Font scale, whatever the grade is stored as; -1 without one that is known.
-    private static int Place(SectionBoulderView b) =>
-        b.Grade is { } grade ? Array.IndexOf(GradeScale.FontGrades, GradeScale.IsFont(grade) == true ? grade : GradeScale.ToFont(grade)) : -1;
-
-    private string Label(SectionBoulderView b) => GradeScale.Display(b.Grade!, PreferFont);
-
-    // By what the rows show: "V5" to "V5" takes both Font grades that read as V5.
     private Task ChangedAsync()
     {
-        var grades = Grades.ToList();
-        var (low, high) = (string.IsNullOrEmpty(from) ? -1 : grades.IndexOf(from), string.IsNullOrEmpty(to) ? int.MaxValue : grades.IndexOf(to));
-        var all = low < 0 && high == int.MaxValue;
-        return OnChanged.InvokeAsync(Boulders
-            .Where(b => (color is null || b.HoldColor == color) && (all || (Place(b) >= 0 && grades.IndexOf(Label(b)) is var at && at >= low && at <= high)))
-            .ToList());
+        var shown = Shown;
+        return OnChanged.InvokeAsync(Boulders.Where(b => (color is null || b.HoldColor == color) && shown.Within(b.Grade, from, to)).ToList());
     }
 }
