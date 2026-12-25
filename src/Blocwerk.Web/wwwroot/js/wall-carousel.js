@@ -234,7 +234,16 @@ window.wallCarousel = {
             if (state.disposed || state.pointers > 0 || state.touching) {
                 return;
             }
-            state.timer = setTimeout(state.settle, idleMs);
+            // An idle period is not yet rest: a main thread that stalls in a smooth scroll runs the overdue timer before
+            // the next scroll event. A track that has moved since waits one period more.
+            const left = el.scrollLeft;
+            state.timer = setTimeout(() => {
+                if (Math.abs(el.scrollLeft - left) > 1) {
+                    state.arm();
+                } else {
+                    state.settle();
+                }
+            }, idleMs);
         };
         state.settle = () => {
             if (state.timer) {
