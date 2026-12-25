@@ -17,18 +17,20 @@ Object.assign(globalThis, {
 
 /** A view of a 100x100 floor on a 400x300 canvas, at 10 px per unit from the left top. */
 function view() {
+    const box = { left: 0, top: 0, width: 400, height: 300 };
+    const sizes = [];
     const canvas = Object.assign(new EventTarget(), {
         getContext: () => ({ setTransform() {}, clearRect() {} }),
-        getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+        getBoundingClientRect: () => box,
         setPointerCapture() {},
     });
     const taps = [];
-    const made = new View(canvas, { tap: p => taps.push(p), draw() {}, away() {}, resized() {} });
+    const made = new View(canvas, { tap: p => taps.push(p), draw() {}, away() {}, resized: () => sizes.push(box.width) });
     made.size = [100, 100];
     made.resize();
     const finger = (type, id, x, y) =>
         canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: id, pointerType: 'mouse', clientX: x, clientY: y }));
-    return { view: made, taps, finger };
+    return { view: made, taps, finger, box, sizes };
 }
 
 const near = (actual, expected) => actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) < 1e-9, `${actual} is not ${expected}`));
@@ -94,6 +96,16 @@ test('gym-map-view: a pinch zooms about its middle', () => {
     finger('pointermove', 2, 500, 150);
     assert.equal(v.s, 20);
     near(v.toW([300, 150]), under);
+});
+
+test('gym-map-view: a canvas that was hidden is fitted again, though it comes back as large as before', () => {
+    const { view: v, box, sizes } = view();
+    Object.assign(box, { width: 0, height: 0 });
+    v.resize();
+    assert.deepEqual(sizes, [400]);
+    Object.assign(box, { width: 400, height: 300 });
+    v.resize();
+    assert.deepEqual(sizes, [400, 400]);
 });
 
 test('gym-map-view: dispose ends the listeners and the observer', () => {

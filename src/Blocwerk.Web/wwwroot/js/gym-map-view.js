@@ -34,7 +34,11 @@ export class View {
 
     resize() {
         const r = this.canvas.getBoundingClientRect();
-        if (!r.width || !r.height || (r.width === this.w && r.height === this.h)) {
+        if (!r.width || !r.height) {
+            this.w = 0; // hidden: what is fitted meanwhile is fitted again when it shows, at whatever size
+            return;
+        }
+        if (r.width === this.w && r.height === this.h) {
             return;
         }
         this.dpr = Math.min(3, devicePixelRatio || 1);
