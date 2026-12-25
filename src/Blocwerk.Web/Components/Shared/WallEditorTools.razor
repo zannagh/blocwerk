@@ -1,9 +1,9 @@
 @using Blocwerk.Web.Components.Shared.Toolbar
 @* The tools: five at the lower edge of a phone's screen, on a wide screen a rail at the left, which has the border too. Each shows
    the tool of its group in use, or used last, and the group's name until then; a press on the active one opens its relatives,
-   and so does its corner on a wide screen. *@
+   and so does its corner on a wide screen. For one task each tool stands by itself. *@
 <nav class="wall-tools" aria-label="Tools">
-    @foreach (var (name, ids) in WallEditorGroups.Bar)
+    @foreach (var (name, ids) in Groups)
     {
         var items = ids.Select(Find).OfType<ToolbarItem>().ToList();
         if (items.Count == 0)
@@ -18,7 +18,7 @@
                 aria-expanded="@(items.Count < 2 ? null : OpenGroup == name ? "true" : "false")" title="@Hint(shown, items.Count, active)"
                 @ontoolpress="press => PressAsync(name, shown, items.Count, active is not null && press.WasOn)">
             <span class="wall-tool-sign" aria-hidden="true">@shown.Icon</span>
-            <span>@(used is null ? name : WallEditorGroups.ShortName(used))</span>
+            <span>@(used is null || Page.Tools is not null ? name : WallEditorGroups.ShortName(used))</span>
             @if (items.Count > 1)
             {
                 <i aria-hidden="true" @onclick="() => OnGroup.InvokeAsync(name)" @onclick:stopPropagation="true" @ontoolpress:stopPropagation="true"></i>
@@ -27,11 +27,8 @@
     }
     @if (Find("border") is { } border)
     {
-        if (!OnlyBorder)
-        {
-            <span class="wall-tools-line wall-wide-only"></span>
-        }
-        <button type="button" class="wall-tool@(OnlyBorder ? null : " wall-wide-only")" aria-pressed="@(border.Tool == Tool ? "true" : "false")" title="@Hint(border, 1, null)"
+        <span class="wall-tools-line wall-wide-only"></span>
+        <button type="button" class="wall-tool wall-wide-only" aria-pressed="@(border.Tool == Tool ? "true" : "false")" title="@Hint(border, 1, null)"
                 @ontoolpress="press => PressAsync(null, border, 1, border.Tool == Tool && press.WasOn)">
             <span class="wall-tool-sign" aria-hidden="true">@border.Icon</span>
             <span>@WallEditorGroups.ShortName(border)</span>
@@ -90,8 +87,9 @@
     private static string Hint(ToolbarItem item, int count, ToolbarItem? active) =>
         (count > 1 && active is not null ? $"{item.Label}. Tap for more" : item.Label) + (item.ShortcutKey is { } key ? $" ({key})" : null);
 
-    // Then a phone has it here too: there it is under More otherwise.
-    private bool OnlyBorder => WallEditorGroups.Bar.All(g => g.Items.All(id => Find(id) is null));
+    // For one task there are so few that each stands by itself.
+    private IEnumerable<(string Name, string[] Items)> Groups =>
+        Page.Tools?.Select(id => (id == "shape" ? "Edit shape" : Find(id) is { } item ? WallEditorGroups.ShortName(item) : id, new[] { id })) ?? WallEditorGroups.Bar;
 
     private ToolbarItem? Find(string id) => Page.Offers(id) ? Spec.VisibleItems.FirstOrDefault(i => i.Id == id) : null;
 

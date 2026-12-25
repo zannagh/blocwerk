@@ -17,10 +17,28 @@ public partial class WallPhotoEditor
 
     private bool HasNewFace => (CanEdit || (BorderToolAvailable && Page is not null)) && InstallationSettings.NewEditorWalls.Has(WallId);
 
-    /// <summary>For one task only, one outline or the border: no highlights, no layers, and it opens with its own tool.</summary>
+    /// <summary>For one task only, one outline or the border: no highlights, no layers, and it opens with its own tool. The border has no bar of tools.</summary>
     private bool IsForOneTask => BorderOnly || Page?.Tools is not null;
 
     private bool HasHighlights => HasNewFace && !IsForOneTask;
+
+    /// <summary>With one hold only, each of its tools has it at once: there is nothing to choose.</summary>
+    private void HoldTheOnlyOne(HoldTouchupTool mode)
+    {
+        if (Page?.Tools is null || Holds.FirstOrDefault(h => h.Id == InitialShapeEditHoldId) is not { } hold)
+        {
+            return;
+        }
+
+        if (mode == HoldTouchupTool.Shape)
+        {
+            BeginShapeEdit(hold);
+        }
+        else if (mode == HoldTouchupTool.ShapeTilt)
+        {
+            BeginShapeTilt(hold);
+        }
+    }
 
     /// <summary>A stroke width that keeps its size on screen: sized here today, by the browser in the new face.</summary>
     private string HandleStroke(double units) => HasNewFace ? BrowserSize.Length(units) : F(units * HandleScale);

@@ -25,6 +25,8 @@
         overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-right: 1px solid var(--border); background: var(--bg-surface);
     }
     .wall-tool { flex: none; height: 56px; }
+    .is-one-task .wall-tool { height: 64px; }      /* a name of two lines */
+    .is-one-task .wall-tool > span:not(.wall-tool-sign) { white-space: normal; line-height: 1.1; }
     /* The corner opens the relatives at once; the tool itself does with a second press. */
     .wall-tool > i { right: 0; bottom: 0; width: 26px; height: 26px; border: 0; border-radius: 8px; }
     .wall-tool > i::after { content: ""; position: absolute; right: 5px; bottom: 5px; border: 3.5px solid; border-color: transparent currentColor currentColor transparent; }

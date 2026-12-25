@@ -22,7 +22,7 @@ public sealed class EditorPlaceParametersTests
         Assert.Equal(2, editors.Count);
         AssertGiven(
             Assert.Single(Editors("Pages/Walls/WallDetail.razor", "WallBorderSetting")),
-            "WallId=_wall.Id", "WallName=@_wall.Name", "Holds=_holds", "BorderPoints=_borderPoints", "CanEditShape=_isAdmin",
+            "WallId=_wall.Id", "Holds=_holds", "BorderPoints=_borderPoints", "CanEditShape=_isAdmin",
             "OnBorderChanged=OnBorderChanged");
         AssertGiven(
             border[0],

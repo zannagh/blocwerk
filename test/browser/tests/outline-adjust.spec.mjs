@@ -51,7 +51,7 @@ async function pictures(page, width) {
         return;
     }
 
-    for (const colorScheme of ['light', 'dark']) {
+    for (const colorScheme of ['light']) {
         await page.emulateMedia({ colorScheme });
         await page.waitForTimeout(400);
         await page.screenshot({ path: path.join(process.env.BW_PICTURES, `outline-${width}-${colorScheme}.png`) });
@@ -71,9 +71,20 @@ for (const [index, size] of [{ width: 390, height: 844 }, { width: 1280, height:
 
         await clickUntil(adjust, () => expect(editor).toBeVisible({ timeout: 1500 }));
         await expect.poll(() => editor.locator('img.wall-photo').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
-        await expect(editor.locator('.wall-tool[aria-pressed="true"]')).toHaveCount(1);
+        await expect(editor.locator('.wall-tool')).toHaveText(['Edit shape', 'Tilt']);
+        await expect(editor.locator('.wall-tool').first()).toHaveAttribute('aria-pressed', 'true');
+        for (const name of await editor.locator('.wall-tool > span:last-child').all()) {
+            expect(await name.evaluate(e => e.scrollWidth <= e.clientWidth), 'the name is not cut off').toBe(true);
+        }
+
+        await expect(editor.getByText('Drag the points, or draw with Brush and Eraser.')).toBeVisible();
         await expect.poll(() => covered(page)).toEqual({ box: `0,0,${size.width},${size.height}`, met: true, wide: false });
         await pictures(page, size.width);
+        await editor.locator('.wall-tool').nth(1).click();
+        await expect(editor.getByText('Drag the violet handle to tilt the outline.')).toBeVisible();
+        await expect(editor.getByRole('button', { name: 'Reset shape' })).toBeVisible();
+        await editor.locator('.wall-tool').first().click();
+        await expect(editor.locator('[data-shape-hold]')).toHaveCount(1);
         await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
         await expect(editor).toHaveCount(0);
         await expect(verdict).toHaveText(before);

@@ -7,7 +7,7 @@ import { switchOnTess } from '../harness/wall-training.mjs';
 
 const SIZES = [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 900 }];
 const OPTIONS = 58;       // the options' row (--options-low)
-const PANEL = 304;        // beside the photo from 1000 px on, but not for one task
+const PANEL = 304;        // beside the photo from 1000 px on, but not for the border, which has no bar of tools either
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -36,7 +36,7 @@ const measure = page => page.evaluate(() => {
     const editor = document.querySelector('.wall-phone'), w = innerWidth, h = innerHeight;
     return {
         window: { left: 0, top: 0, right: w, bottom: h },
-        shell: of('.wall-phone'), top: of('.wall-phone .wall-top'), tools: of('.wall-phone .wall-tools'),
+        shell: of('.wall-phone'), top: of('.wall-phone .wall-top'), tools: document.querySelector('.wall-phone .wall-tools') ? of('.wall-phone .wall-tools') : null,
         stage: of('.wall-phone .editor-stage'), view: of('.wall-phone .photo-viewport'),
         tooWide: document.documentElement.scrollWidth > w || editor.scrollWidth > w,
         met: [[3, 3], [w - 3, 3], [3, h - 3], [w - 3, h - 3], [w / 2, h / 2]].map(([x, y]) => editor.contains(document.elementFromPoint(x, y))),
@@ -53,9 +53,10 @@ const same = (actual, expected, what) => {
 async function expectFilled(page, size, oneTask) {
     await expect.poll(() => page.locator('.wall-phone img.wall-photo').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
     const m = await measure(page);
+    expect(m.tools === null, 'a bar of tools, but not for the border').toBe(oneTask);
     const stage = size.width <= 720
-        ? { left: 0, top: m.top.bottom, right: size.width, bottom: m.tools.top - OPTIONS }
-        : { left: m.tools.right, top: m.top.bottom + OPTIONS, right: size.width, bottom: size.height };
+        ? { left: 0, top: m.top.bottom, right: size.width, bottom: (m.tools?.top ?? size.height) - OPTIONS }
+        : { left: m.tools?.right ?? 0, top: m.top.bottom + OPTIONS, right: size.width, bottom: size.height };
     const panel = !oneTask && size.width >= 1000 ? PANEL : 0;
     same(m.shell, m.window, 'the editor');
     same(m.stage, stage, 'the photo\'s space');
@@ -83,7 +84,7 @@ async function openBorderSetting(page, world) {
 }
 
 for (const size of SIZES) {
-    test(`the border opens from the settings in the whole window, with its tool alone (${size.width}x${size.height})`, async ({ page, world }) => {
+    test(`the border opens from the settings in the whole window, without a bar of tools (${size.width}x${size.height})`, async ({ page, world }) => {
         test.setTimeout(150000);
         await page.setViewportSize(size);
         const button = await openBorderSetting(page, world);
@@ -91,9 +92,8 @@ for (const size of SIZES) {
         await picture(page, 'border-before', size);
 
         await clickUntil(button, () => expect(shell(page)).toBeVisible({ timeout: 1500 }));
-        const tools = page.locator('.wall-phone .wall-tool:visible');
-        await expect(tools).toHaveCount(1);
-        await expect(tools).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('.wall-phone .wall-top-name')).toHaveText('Wall border');
+        await expect(page.locator('.wall-phone .wall-top-name')).toBeVisible();
         await expectFilled(page, size, true);
         await picture(page, 'border', size);
 

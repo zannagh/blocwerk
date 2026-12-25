@@ -375,7 +375,7 @@
                         CanUndo="CanUndo" CanRedo="CanRedo" HasChanges="!BorderOnly" OnUndo="UndoAsync" OnRedo="RedoAsync"
                         OnLeave="Page!.Close" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="@(Page!.Save.HasDelegate ? Page.Save : EventCallback.Factory.Create(this, SaveChanges))" />;
 
-    private RenderFragment? PhoneTools => !HasPhoneFace ? null :
+    private RenderFragment? PhoneTools => !HasPhoneFace || BorderOnly ? null :
         @<WallEditorTools Visit="visit" Page="Page!" Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PickOnPhone" OnAgain="PutToolAway" OnGroup="ToggleMenu" />;
 
     private RenderFragment? PhoneOnPhoto => !HasPhoneFace ? null :
@@ -566,7 +566,7 @@
     </div>;
 
     private RenderFragment RowShape => @<div class="option-bar">
-        <span class="option-hint">Click a hold to edit its shape. Drag the control points.</span>
+        <span class="option-hint">@(Page?.Tools is null ? "Click a hold to edit its shape. Drag the control points." : "Drag the points, or draw with Brush and Eraser.")</span>
         <div class="option-group"><label>Point size:</label><input type="range" min="2" max="20" value="@((int)(_shapePointRadius * 10))" @oninput="OnShapePointSizeChange" /></div>
         @{
             var shapeHold = Holds.FirstOrDefault(h => h.Id == _shapeEditHoldId);
@@ -751,7 +751,7 @@
     </text>;
 
     private RenderFragment RowShapeTilt => @<div class="option-bar">
-        <span class="option-hint">Click a hold to select, then drag the violet handle to tilt its polygon outline in X/Y.</span>
+        <span class="option-hint">@(Page?.Tools is null ? "Click a hold to select, then drag the violet handle to tilt its polygon outline in X/Y." : "Drag the violet handle to tilt the outline.")</span>
         @if (_shapeTiltHoldId.HasValue)
         {
             <button class="opt-btn" @onclick="ResetShapeTilt">Reset shape</button>

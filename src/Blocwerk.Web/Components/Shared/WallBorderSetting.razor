@@ -36,9 +36,6 @@ else
     /// <summary>The wall.</summary>
     [Parameter, EditorRequired] public Guid WallId { get; set; }
 
-    /// <summary>What it is called.</summary>
-    [Parameter] public string? WallName { get; set; }
-
     /// <summary>Its holds, shown under the line.</summary>
     [Parameter] public List<Hold> Holds { get; set; } = [];
 
@@ -56,5 +53,5 @@ else
 
     private bool HasNewFace => CanEditShape && InstallationSettings.NewEditorWalls.Has(WallId);
 
-    private WallEditorPage EditorPage => new(1, 1, false, EventCallback.Factory.Create(this, () => open = false), default, default, WallName);
+    private WallEditorPage EditorPage => new(1, 1, false, EventCallback.Factory.Create(this, () => open = false), default, default, "Wall border");
 }

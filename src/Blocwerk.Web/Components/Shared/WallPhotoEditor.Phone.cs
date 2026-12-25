@@ -92,7 +92,7 @@ public partial class WallPhotoEditor
     /// </summary>
     private void PutToolAway()
     {
-        if (!filledScreen)
+        if (!filledScreen && !IsForOneTask)
         {
             PickOnPhone(HoldTouchupTool.None);
         }

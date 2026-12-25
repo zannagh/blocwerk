@@ -9,7 +9,7 @@
     </button>
     @if (!string.IsNullOrEmpty(Page.WallName))
     {
-        <b class="wall-top-name wall-wide-only" title="@Page.WallName">@Page.WallName</b>
+        <b class="wall-top-name@(HasChanges ? " wall-wide-only" : null)" title="@Page.WallName">@Page.WallName</b>
     }
     @if (Page.Photos > 1)
     {
@@ -32,7 +32,7 @@
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
         </button>
         <button type="button" class="wall-top-button wall-top-text wall-wide-only" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 14h16M12 4v10" /></svg>Wall
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 14h16M12 4v10" /></svg>@Page.MoreWord
         </button>
         <button type="button" class="wall-top-save" disabled="@(Saving || (Unsaved == 0 && !Page.Save.HasDelegate))" @onclick="OnSave">@SaveText</button>
     }

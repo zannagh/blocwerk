@@ -25,16 +25,16 @@ public sealed class NewFaceBorderWindowTests
     }
 
     [Fact]
-    public async Task ThePress_OpensTheBorderToolAlone_WithNothingToUndoOrSave()
+    public async Task ThePress_OpensTheBorder_WithoutABarOfTools_AndWithNothingToUndoOrSave()
     {
         await using var copy = await OpenAsync();
 
         await copy.PressAsync(Change);
 
         Assert.Single(NewFaceWindow.OfClass(copy, "wall-phone"));
-        var tool = Assert.Single(NewFaceWindow.OfClass(copy, "wall-tool"));
-        Assert.Equal("true", tool["aria-pressed"]);
-        Assert.StartsWith("Edit wall border", tool["title"], StringComparison.Ordinal);
+        Assert.Empty(NewFaceWindow.OfClass(copy, "wall-tools"));
+        Assert.Equal("Wall border", Assert.Single(NewFaceWindow.OfClass(copy, "wall-top-name")).Text);
+        Assert.NotNull(copy.Page.Button("Remove"));
         Assert.DoesNotContain(copy.Page.Elements, e => e["aria-label"] is "Undo" or "Redo" or "More");
         Assert.Empty(NewFaceWindow.OfClass(copy, "wall-top-save"));
     }
@@ -87,7 +87,6 @@ public sealed class NewFaceBorderWindowTests
             _ => new Dictionary<string, object?>
             {
                 [nameof(WallBorderSetting.WallId)] = EditorWall.WallId,
-                [nameof(WallBorderSetting.WallName)] = "The Attic",
                 [nameof(WallBorderSetting.Holds)] = EditorWall.Holds(),
                 [nameof(WallBorderSetting.BorderPoints)] = border ?? EditorWall.Border(),
                 [nameof(WallBorderSetting.CanEditShape)] = canEdit,

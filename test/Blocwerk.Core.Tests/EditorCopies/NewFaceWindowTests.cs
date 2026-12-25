@@ -4,6 +4,7 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
+using Blocwerk.Web.Components.Shared.Toolbar;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -16,18 +17,32 @@ public sealed class NewFaceWindowTests
     private int cancelled;
 
     [Fact]
-    public async Task TheWindow_IsForOneTask_WithTheShapeToolsOnly()
+    public async Task TheWindow_IsForOneTask_WithItsTwoToolsSideBySide()
     {
         await using var copy = await OpenAsync();
 
         var shell = Assert.Single(NewFaceWindow.OfClass(copy, "wall-phone"));
         Assert.Contains("is-one-task", shell["class"].Split(' '));
-        Assert.Equal("Shape", Assert.Single(NewFaceWindow.OfClass(copy, "wall-tool"))["data-group"]);
-        await copy.FireAsync("open the shape tools", "click", _ => Shape(copy), new MouseEventArgs());
-        var rows = NewFaceWindow.OfClass(copy, "wall-row");
-        Assert.Equal(2, rows.Count);
-        Assert.StartsWith("Edit hold shape", rows[0].Text, StringComparison.Ordinal);
-        Assert.StartsWith("Tilt hold shape", rows[1].Text, StringComparison.Ordinal);
+        var tools = NewFaceWindow.OfClass(copy, "wall-tool");
+        Assert.Equal(["Edit shape", "Tilt"], tools.Select(t => t.Text));
+        Assert.Equal(["true", "false"], tools.Select(t => t["aria-pressed"]));
+        Assert.All(tools, t => Assert.False(t.Attributes.ContainsKey("aria-expanded")));
+    }
+
+    [Fact]
+    public async Task EachTool_HasTheHoldAtOnce_AndASecondPressChangesNothing()
+    {
+        await using var copy = await OpenAsync();
+
+        await PressAsync(copy, "Tilt");
+        Assert.Contains(NewFaceWindow.OfClass(copy, "option-hint"), e => e.Text == "Drag the violet handle to tilt the outline.");
+        Assert.Empty(NewFaceWindow.OfClass(copy, "shape-edit"));
+        Assert.NotNull(copy.Page.Button("Reset shape"));
+
+        await PressAsync(copy, "Edit shape");
+        await PressAsync(copy, "Edit shape");
+        Assert.Equal("true", NewFaceWindow.OfClass(copy, "wall-tool")[0]["aria-pressed"]);
+        Assert.Equal(EditorWall.Outline.ToString(), Assert.Single(NewFaceWindow.OfClass(copy, "shape-edit"))["data-shape-hold"]);
     }
 
     [Fact]
@@ -78,7 +93,7 @@ public sealed class NewFaceWindowTests
     public async Task Escape_ClosesTheMenuFirst_AndThenCancels()
     {
         await using var copy = await OpenAsync();
-        await copy.FireAsync("open the shape tools", "click", _ => Shape(copy), new MouseEventArgs());
+        await OpenMoreAsync(copy);
         Assert.Single(NewFaceWindow.OfClass(copy, "wall-sheet"));
 
         await EscapeAsync(copy);
@@ -97,12 +112,15 @@ public sealed class NewFaceWindowTests
     {
         await using var copy = await OpenAsync(phone);
 
-        Assert.Equal("true", Shape(copy)["aria-pressed"]);
-        Assert.StartsWith("Edit hold shape", Shape(copy)["title"], StringComparison.Ordinal);
+        Assert.Contains(NewFaceWindow.OfClass(copy, "option-hint"), e => e.Text == "Drag the points, or draw with Brush and Eraser.");
         Assert.Equal(EditorWall.Outline.ToString(), Assert.Single(NewFaceWindow.OfClass(copy, "shape-edit"))["data-shape-hold"]);
     }
 
-    private static LiveElement Shape(PageCopy copy) => Assert.Single(copy.Page.Elements, e => e["data-group"] == "Shape");
+    private static Task PressAsync(PageCopy copy, string tool) => copy.FireAsync(
+        "press " + tool, "toolpress", p => p.Find("toolpress", e => e["class"] == "wall-tool" && e.Text == tool), new ToolPressEventArgs { WasOn = true });
+
+    private static Task OpenMoreAsync(PageCopy copy) => copy.FireAsync(
+        "open More", "click", p => p.Find("click", e => e["aria-label"] == "More"), new MouseEventArgs());
 
     private static Task EscapeAsync(PageCopy copy) => copy.FireAsync(
         "press Escape", "keydown", p => p.Find("keydown", e => e["class"] == "shape-adjust-overlay"), new KeyboardEventArgs { Key = "Escape" });

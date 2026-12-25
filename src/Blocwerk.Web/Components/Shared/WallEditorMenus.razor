@@ -2,7 +2,7 @@
 @* The menus opened from the tools and the top row: the relatives of a tool, and More, which a wide screen calls Wall. *@
 @if (Open == MoreMenu)
 {
-    <WallEditorSheet Title="More" WideTitle="Wall" OnClose="OnClose">
+    <WallEditorSheet Title="More" WideTitle="@Page.MoreWord" OnClose="OnClose">
         @foreach (var item in WallEditorGroups.More.Select(Find).OfType<ToolbarItem>())
         {
             <button type="button" class="wall-row" data-item="@item.Id" @key="item.Id" disabled="@(!item.IsEnabled)" aria-pressed="@Pressed(item)" @onclick="() => PressAsync(item)">
