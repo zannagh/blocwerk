@@ -42,11 +42,12 @@
 
 .wall-phone .editor-stage { grid-area: photo; position: relative; display: block; overflow: hidden; background: #16162a; }
 .wall-phone .editor-bottom { display: none; }
-/* Zoomed in, the photo can be moved so far that its right edge comes out from under the round buttons. --room-at (viewport.js) is
-   where it ends, and 0 for the whole photo. Not inherited: the holds, up to 800, would be styled anew with every step of a zoom. */
-@property --room-at { syntax: "<length>"; inherits: false; initial-value: 0px; }
+/* Zoomed in, the photo can be moved so far that its right edge comes out from under the round buttons. --room-zoom
+   (viewport.js) is the zoom, and 0 for the whole photo. Not inherited: the holds, up to 800, would be styled anew with every
+   step of a zoom. The room begins where the photo ends, here for a phone, in wall-editor-wide.css for a wide screen. */
+@property --room-zoom { syntax: "<number>"; inherits: false; initial-value: 0; }
 .wall-phone .photo-viewport::after {
-    content: ""; position: absolute; top: 0; --room-at: inherit; left: var(--room-at); width: 68px; height: 1px; pointer-events: none;
+    content: ""; position: absolute; top: 0; --room-zoom: inherit; left: calc(var(--room-zoom) * 100%); width: 68px; height: 1px; pointer-events: none;
 }
 
 /* The options of the tool: today's rows. More lines than one grow over the photo. */
