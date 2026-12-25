@@ -23,4 +23,10 @@ public enum EmailVerificationStatus
 
     /// <summary>The code's attempt cap was reached; it was invalidated and a new one must be requested.</summary>
     TooManyAttempts = 5,
+
+    /// <summary>Too many codes to new addresses were requested from one network; try again later.</summary>
+    TooManyFromNetwork = 6,
+
+    /// <summary>Too many sign-up codes are being sent over all; try again later.</summary>
+    TooManySignups = 7,
 }

@@ -36,6 +36,9 @@ public enum RecoveryEmailResult
     /// <summary>A code was sent to this address moments ago.</summary>
     Throttled,
 
+    /// <summary>Too many codes to new addresses were requested from this network.</summary>
+    TooManyFromNetwork,
+
     /// <summary>The server sends no mail.</summary>
     NotConfigured,
 
