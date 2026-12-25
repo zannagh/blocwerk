@@ -1,8 +1,9 @@
 // The photo of the new wall editor on a wide screen, on Wes's Large wall: it has all the space beside the panel, opens on the
-// wall, is zoomed by buttons too, and a hold under the card that lies over it below 1000 px comes out beside the card.
+// wall, is zoomed by buttons too, and a hold under the card that lies over it below 1000 px comes out beside the card. Zoomed
+// in, its right edge comes out from under the round buttons, and it is not seen before its shape is known.
 // BW_PICTURES names a folder that gets the pictures.
 import path from 'node:path';
-import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { openWideEditor } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
@@ -101,6 +102,54 @@ for (const width of [768, 980]) {
         expect((await boxes(page)).photo.x).toBeLessThan(before.x - 100);
     });
 }
+
+test('zoomed in, the photo\'s right edge comes out from under the round buttons (980 px)', async ({ page, world }) => {
+    await openWideEditor(page, world, { width: 980, height: 1000 });
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+    await zoomIn.click();
+    await expect.poll(() => zoom(page)).toBeCloseTo(1.5, 2);
+    await zoomIn.click();
+    await expect.poll(() => zoom(page)).toBeCloseTo(2.25, 2);
+    await expect.poll(() => page.locator('.editing .photo-viewport').evaluate(v => {
+        v.scrollLeft = v.scrollWidth;
+        const photo = v.querySelector('img.wall-photo').getBoundingClientRect();
+        return photo.right - document.querySelector('.wall-floats').getBoundingClientRect().left;
+    }), 'how far the photo reaches under the buttons').toBeLessThanOrEqual(0.5);
+    await picture(page, '980-past-the-edge');
+
+    const zoomOut = page.getByRole('button', { name: 'Zoom out' });
+    await zoomOut.click();
+    await zoomOut.click();
+    await expect.poll(() => zoom(page)).toBeCloseTo(1, 2);
+    await expect.poll(() => page.locator('.editing .photo-viewport').evaluate(v => v.scrollWidth - v.clientWidth), 'no room beside the whole photo')
+        .toBeLessThanOrEqual(0);
+});
+
+// The service worker's own requests would pass page.route by.
+test.describe('before the photo is there', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    test('the editor\'s photo and holds are not seen until its shape is known', async ({ page, world }) => {
+        const waiting = [];
+        let holding = true;
+        await page.route(/\/api\/walls\/[^/]+\/(a\/|photo|panels\/[^/]+\/photo)/, route => (holding ? waiting.push(route) : route.continue()));
+        await page.setViewportSize({ width: 1280, height: 900 });
+        // Not openWideEditor: it waits for the photo. Nor does the sign-in wait for the page's pictures.
+        await page.goto(`/dev/login?userId=${world.users.wes.id}&returnUrl=${encodeURIComponent(`/walls/${world.walls.large.id}`)}`,
+            { waitUntil: 'domcontentloaded' });
+        await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+        await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.wall-top')).toBeVisible({ timeout: 1500 }));
+        const layer = page.locator('.editing .photo-editor');
+        const opacity = () => layer.evaluate(e => getComputedStyle(e).opacity);
+        await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+        expect(waiting.length, 'the photo is held back').toBeGreaterThan(0);
+        expect(await opacity()).toBe('0');
+
+        holding = false;
+        await Promise.all(waiting.splice(0).map(route => route.continue()));
+        await expect.poll(opacity).toBe('1');
+    });
+});
 
 test('it opens on the wall in it, and the round button changes between the whole photo and the wall', async ({ page, world }) => {
     await openWideEditor(page, world);
