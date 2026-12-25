@@ -6,9 +6,9 @@ namespace Blocwerk.Core.Tests.EditorCopies;
 /// <summary>A rendered page at one moment.</summary>
 internal sealed record LivePage(string Html, IReadOnlyList<LiveElement> Elements)
 {
-    /// <summary>The first element that listens to <paramref name="name"/> and fits.</summary>
+    /// <summary>The first element that listens to <paramref name="name"/> and fits; a tool's press is a click too.</summary>
     public LiveElement? Find(string name, Func<LiveElement, bool> fits) =>
-        Elements.FirstOrDefault(e => e.Events.ContainsKey(name) && fits(e));
+        Elements.FirstOrDefault(e => (e.Events.ContainsKey(name) || (name == "click" && e.Events.ContainsKey("toolpress"))) && fits(e));
 
     /// <summary>The button a person would find by its title's or its text's beginning; "Red" is the colour before it is "Redo".</summary>
     public LiveElement? Button(string label) =>
