@@ -13,8 +13,9 @@ const said = page => page.locator('.wall-said');
 const outline = (page, id) => page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]:not([pointer-events="none"])`).first();
 
 const picture = async (page, name) => {
-    if (process.env.BW_PICTURES) {
-        await page.screenshot({ path: path.join(process.env.BW_PICTURES, `undo-${name}-${test.info().project.name}.png`) });
+    for (const colorScheme of process.env.BW_PICTURES ? ['dark', 'light'] : []) {
+        await page.emulateMedia({ colorScheme });
+        await page.screenshot({ path: path.join(process.env.BW_PICTURES, `${name}-${colorScheme}-${test.info().project.name}.png`) });
     }
 };
 
@@ -53,6 +54,7 @@ for (const width of [375, 390]) {
         const save = page.locator('.wall-top-save');
         await expect(undo(page)).toBeDisabled();
         await expect(redo(page)).toBeDisabled();
+        await picture(page, `phone-${width}-1-nothing-to-undo`);
         await pickHold(page, 300);
         await changeType(page);
         await expect(save).toHaveText('Save 1');
@@ -61,17 +63,17 @@ for (const width of [375, 390]) {
         await expect(card(page)).toHaveCount(0);
         await page.waitForTimeout(500);
         await expect.poll(() => wrongPlaces(page), { timeout: 3000 }).toEqual([]);
-        await picture(page, `phone-${width}-before`);
+        await picture(page, `phone-${width}-2-can-undo`);
         // This wall has one photo. The fullest row has the way to the other photos too, and two digits at Save.
         expect(await fullRow(page), 'the row with the photos').toEqual({ over: 0, small: [] });
-        await picture(page, `phone-${width}-photos`);
+        await picture(page, `phone-${width}-4-fullest-row`);
         await page.locator('.wall-top-photo').evaluate(e => e.remove());
 
         const before = await photo(page);
         await undo(page).click();
         await expect(save).toHaveText('Saved');
         await expect(said(page)).toHaveText(/^\s*Undone: changing the type/);
-        await picture(page, `phone-${width}`);
+        await picture(page, `phone-${width}-3-undone-can-redo`);
         expect(await photo(page), 'the hold is in sight, so the photo stays').toEqual(before);
         await expect(undo(page)).toBeDisabled();
 
@@ -92,6 +94,9 @@ test('in the wide toolbar: the photo goes to a hold that is out of sight', async
     await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    await expect(undo(page)).toBeDisabled();
+    await expect(redo(page)).toBeDisabled();
+    await picture(page, 'wide-1-nothing-to-undo');
     await page.getByTitle('Delete hold (D)').click();
     await expect(page.getByTitle('Delete hold (D)')).toHaveClass(/is-active/);
     const id = await page.locator('.editing svg.hold-overlay > [data-hold]').nth(5).getAttribute('data-hold');
@@ -99,12 +104,14 @@ test('in the wide toolbar: the photo goes to a hold that is out of sight', async
     await outline(page, id).dispatchEvent('click');
     await page.getByRole('button', { name: 'Delete on save' }).click({ timeout: 2000 }).catch(() => {});        // asked where boulders use it
     await expect(outline(page, id)).toHaveCount(0);
+    await expect(undo(page)).toBeEnabled();
+    await picture(page, 'wide-2-can-undo');
 
     await undo(page).click();
     await expect(outline(page, id)).toBeAttached();
     await expect.poll(() => inSight(page, id)).toBe(true);
     await expect(said(page)).toHaveText(/^\s*Undone: deleting/);
-    await picture(page, 'wide');
+    await picture(page, 'wide-3-undone-can-redo');
     await expect(page.locator('.batch-save')).toHaveCount(0);
 
     await redo(page).click();

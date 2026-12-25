@@ -106,7 +106,7 @@ window.bwKeys = (function () {
 
     function onKeyDown(e) {
         if (!enabled) { return; }
-        if (e.defaultPrevented || e.repeat) { return; }
+        if (e.defaultPrevented) { return; }
         const chord = (e.ctrlKey || e.metaKey) && !e.altKey;
         if ((isTypingTarget(e.target) && !(chord && takesChords(e.target))) || takeoverSurfaceOpen()) { return; }
         if (focusWouldActivate(e)) { return; }
@@ -114,6 +114,13 @@ window.bwKeys = (function () {
         // Ctrl/Cmd chords are only dispatched when a handler explicitly asked for that chord, so
         // browser shortcuts (Cmd+R, Cmd+T, Cmd+C) keep working untouched.
         const token = normalise(e.key, e.ctrlKey || e.metaKey, e.shiftKey, e.altKey);
+
+        // A held key acts once. The repeats of a claimed chord are kept from the browser all the same: a held Cmd+Z would
+        // bring back a closed tab in Safari.
+        if (e.repeat) {
+            if (chord && stack.some(entry => entry.keys.has(token))) { e.preventDefault(); }
+            return;
+        }
 
         // "?" opens the shortcut reference. It lives here rather than in a component scope because
         // MainLayout has no @rendermode, so a C# registration would silently do nothing on every

@@ -152,7 +152,17 @@ function checks(page, isNew) {
         await size.focus();
         await size.press('ArrowRight');
         await expect(page.locator('.batch-save')).toBeVisible();
-        await press('Control+z');
+        // Held: it undoes once, and the browser gets none of the repeats (Safari would bring back a closed tab).
+        await page.evaluate(() => {
+            window.heldZ = [];
+            window.addEventListener('keydown', e => e.key === 'z' && window.heldZ.push([e.repeat, e.defaultPrevented]));
+        });
+        await page.keyboard.down('Control');
+        await page.keyboard.down('z');
+        await page.keyboard.down('z');
+        await page.keyboard.up('z');
+        await page.keyboard.up('Control');
+        expect(await page.evaluate(() => window.heldZ), 'repeat, kept from the browser').toEqual([[false, true], [true, true]]);
         await undone();
     };
     all['Ctrl+Shift+Z'] = async () => {

@@ -200,6 +200,7 @@ public partial class WallPhotoEditor
         if (!HasNewFace)
         {
             (chosenHighlight, shownUsage, shownUsageAsked) = (null, null, false);      // the next visit begins without a highlight
+            undoSaid = null;                                                           // nor with what was undone in this one
         }
         else if (_showUsage)
         {
