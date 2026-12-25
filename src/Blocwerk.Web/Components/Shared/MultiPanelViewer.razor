@@ -177,8 +177,11 @@ else
                     }
                     @* The hold overlay itself is shared with the offline client (Blocwerk.Shared.Ui). *@
                     <PanelHoldOverlay Holds="overlayHolds" HighlightedHoldIds="HighlightedHoldIds" FootHoldIds="FootHoldIds"
-                                      HoldColor="HoldColor" ShowKeptHolds="ShowKeptHolds" DrawsEveryHold="DrawsEveryHold"
-                                      HeatCounts="@(_heatOn ? UsageCounts : null)" />
+                                      HoldColor="HoldColor" ShowKeptHolds="ShowKeptHolds" DrawsEveryHold="DrawsEveryHold" />
+                    @if (_heatOn)
+                    {
+                        <canvas class="heat-numbers" aria-hidden="true"></canvas>
+                    }
                     @if (OutlinesOnDemand)
                     {
                         @* Filled by hold-tap.js with the tapped hold's outline and its label; both stay

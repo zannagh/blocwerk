@@ -366,7 +366,3 @@ img.avatar { object-fit: cover; }
 .heat-tool { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--bg-surface); color: var(--text); box-shadow: 0 2px 10px var(--shadow-md); cursor: pointer; }
 .heat-tool:hover { color: var(--text-heading); }
 .heat-tool.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.heat-badge { display: none; }
-.panel-viewer .photo-viewport[data-bw-zoomed="true"] .heat-badge { display: inline; }
-.heat-badge circle { fill: #1c1c24; stroke: #fff; stroke-width: 0.25; }
-.heat-badge text { fill: #fff; font-size: 1.7px; font-weight: 700; }

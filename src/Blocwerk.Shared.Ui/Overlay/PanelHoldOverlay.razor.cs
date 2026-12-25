@@ -35,13 +35,6 @@ public partial class PanelHoldOverlay
     [Parameter]
     public bool DrawsEveryHold { get; set; } = true;
 
-    /// <summary>Boulders per hold id while the heat map is on, drawn as count badges; null while it is off.</summary>
-    [Parameter]
-    public IReadOnlyDictionary<Guid, int>? HeatCounts { get; set; }
-
-    private int UsageCount(Guid holdId) =>
-        HeatCounts is not null && HeatCounts.TryGetValue(holdId, out var count) ? count : 0;
-
     private string FillOf(HoldsDocumentHold h, bool highlighted)
     {
         if (highlighted)

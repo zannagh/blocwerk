@@ -47,7 +47,7 @@
     padding: 6px 10px;
     border: 1px solid var(--border);
     border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+    background: var(--bg-surface);      /* not see-through: a number behind it would mix with its words */
     color: var(--text);
     font-size: 0.75rem;
     box-shadow: 0 2px 10px var(--shadow-md);
@@ -61,8 +61,6 @@
 .heat-legend-ends { display: flex; justify-content: space-between; gap: 12px; }
 
 /* Per-hold counts: on with the toggle, or on their own once zoomed in past the threshold. */
-.heat-badge { display: none; }
-.panel-viewer.heat-counts .heat-badge,
-.panel-viewer .photo-viewport[data-bw-zoomed="true"] .heat-badge { display: inline; }
-.heat-badge circle { fill: #1c1c24; stroke: #fff; stroke-width: 0.25; }
-.heat-badge text { fill: #fff; font-size: 1.7px; font-weight: 700; }
+.heat-numbers { display: none; position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; }
+.panel-viewer.heat-counts .heat-numbers,
+.panel-viewer .photo-viewport[data-bw-zoomed="true"] .heat-numbers { display: block; }
