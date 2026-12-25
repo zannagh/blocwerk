@@ -1428,6 +1428,47 @@
         },
         "type": "object"
       },
+      "DeviceGymSuggestionRequest": {
+        "description": "The body of `POST /api/v1/gyms/requests`.",
+        "properties": {
+          "address": {
+            "description": "Its address or only the town, at most 512 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The gym's name, at most 256 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "description": "Why it should be added, at most 1000 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "relation": {
+            "description": "Climber, Staff or Operator: what the caller has to do with the gym.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "description": "Optional; an http or https address, at most 256 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "DeviceHoldLinkRequest": {
         "description": "Body of `POST /api/v1/walls/{wallId}/hold-links`: two holds on two panels that are the same physical hold.",
         "properties": {
@@ -2421,6 +2462,34 @@
         },
         "type": "object"
       },
+      "DevicePhotoStanding": {
+        "description": "The wall page's line about the hold search of the first photo.",
+        "properties": {
+          "alert": {
+            "description": "The search failed.",
+            "type": "boolean"
+          },
+          "busy": {
+            "description": "The search is under way.",
+            "type": "boolean"
+          },
+          "canRetry": {
+            "description": "The caller may start the search again.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "The page's sentence.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "busy",
+          "alert",
+          "canRetry"
+        ],
+        "type": "object"
+      },
       "DeviceRedetectApplyRequest": {
         "description": "The body of a re-detect apply.",
         "properties": {
@@ -2919,6 +2988,68 @@
           "canChangeRunners",
           "runners",
           "jobs"
+        ],
+        "type": "object"
+      },
+      "DeviceScanStanding": {
+        "description": "The wall page's line about a 3D scan.",
+        "properties": {
+          "alert": {
+            "description": "The scan stopped by itself.",
+            "type": "boolean"
+          },
+          "busy": {
+            "description": "Something works on the scan, or will as soon as a computer is free.",
+            "type": "boolean"
+          },
+          "canStart": {
+            "description": "The caller may start it, or start it again.",
+            "type": "boolean"
+          },
+          "checkModel": {
+            "description": "A 3D model waits for the caller, an admin, to check it.",
+            "type": "boolean"
+          },
+          "openUpdate": {
+            "description": "The update failed; the caller, an admin, can open it.",
+            "type": "boolean"
+          },
+          "reviewWaits": {
+            "description": "The found holds wait for the caller, an admin, to check them.",
+            "type": "boolean"
+          },
+          "scanId": {
+            "description": "The scan.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "start": {
+            "description": "The start button's word when CanStart, else null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "step": {
+            "description": "The name of its ScanProgressStep.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The page's sentence.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scanId",
+          "step",
+          "text",
+          "busy",
+          "alert",
+          "canStart",
+          "start",
+          "checkModel",
+          "openUpdate",
+          "reviewWaits"
         ],
         "type": "object"
       },
@@ -4261,6 +4392,38 @@
         "required": [
           "entries",
           "canAdd"
+        ],
+        "type": "object"
+      },
+      "DeviceWallStanding": {
+        "description": "Where a wall's photo and 3D scan stand, as the wall page tells the caller.",
+        "properties": {
+          "photo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePhotoStanding",
+                "description": "The hold search of the first photo, or null when nothing is pending."
+              }
+            ]
+          },
+          "scan": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceScanStanding",
+                "description": "The newest 3D scan, or null when the page says nothing about one."
+              }
+            ]
+          }
+        },
+        "required": [
+          "photo",
+          "scan"
         ],
         "type": "object"
       },
@@ -9137,6 +9300,103 @@
         "summary": "The gyms the caller helps run, by name, hidden ones too: those are in no list and no search.",
         "tags": [
           "DeviceGyms"
+        ]
+      }
+    },
+    "/api/v1/gyms/requests": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The caller's own suggestions, newest first.",
+        "tags": [
+          "DeviceGymRequests"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSuggestionRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSuggestionRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSuggestionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Suggests a gym; an app admin decides.",
+        "tags": [
+          "DeviceGymRequests"
+        ]
+      }
+    },
+    "/api/v1/gyms/requests/{requestId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Takes one of the caller's waiting suggestions back.",
+        "tags": [
+          "DeviceGymRequests"
         ]
       }
     },
@@ -20463,6 +20723,94 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/standing": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallStanding"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "What the wall page says about the photo and the scan.",
+        "tags": [
+          "DeviceWallStanding"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/standing/retry-photo": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Starts the failed or lost hold search of the first photo again. Admins only, not from a kiosk.",
+        "tags": [
+          "DeviceWallStanding"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/start-again": {
       "get": {
         "parameters": [
@@ -26012,6 +26360,9 @@
       "name": "DeviceGymGradeVotes"
     },
     {
+      "name": "DeviceGymRequests"
+    },
+    {
       "name": "DeviceGyms"
     },
     {
@@ -26097,6 +26448,9 @@
     },
     {
       "name": "DeviceWallSettings"
+    },
+    {
+      "name": "DeviceWallStanding"
     },
     {
       "name": "DeviceWallStyles"
