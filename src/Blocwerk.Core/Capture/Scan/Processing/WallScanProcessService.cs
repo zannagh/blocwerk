@@ -105,7 +105,7 @@ public sealed partial class WallScanProcessService(
         }
 
         // Without its raw files only a kept result can still be imported; a new run has nothing to read.
-        if (RawGone(capture.Id) && await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null })
+        if (RawGone(files, capture.Id) && await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null })
         {
             return RawGoneRefusal;
         }

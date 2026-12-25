@@ -25,6 +25,19 @@ public sealed partial class WallScanProcessService
 
     public const string UnknownRunRefusal = "This scan's update cannot be found, so the scan cannot be processed again.";
 
+    /// <summary>Whether a start of the scan would be refused because its raw files are gone and no kept result takes their place.</summary>
+    internal static async Task<bool> RefusedForRawFilesAsync(
+        BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, Guid scanId, WallCaptureStatus status, CancellationToken ct)
+    {
+        if (!RawGone(files, scanId))
+        {
+            return false;
+        }
+
+        var model = await db.WallGeometryModels.AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
+        return await ReusableJobAsync(db, files, scanId, status, model, ct) is null;
+    }
+
     /// <summary>
     /// Why an imported scan may not be processed again, or null when its update came to nothing: discarded or failed. The
     /// update session is asked first: a step-by-step apply tells the run nothing, which then ends as discarded or failed.
@@ -79,7 +92,7 @@ public sealed partial class WallScanProcessService
         return runs.Where(r => r.CreatedAt <= installed).OrderByDescending(r => r.CreatedAt).FirstOrDefault();
     }
 
-    private bool RawGone(Guid scanId)
+    private static bool RawGone(ICaptureFileStore files, Guid scanId)
     {
         var storage = new ScanStorage(files);
         return storage.HasFolder && ScanRawFiles.IsGone(storage, scanId);

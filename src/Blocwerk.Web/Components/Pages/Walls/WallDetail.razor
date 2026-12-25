@@ -529,7 +529,7 @@ else
         <Page3>
             @if (PhotoAccess.Visible)
             {
-                <InitialPhotoStatus @key="WallId" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="@(_livePanels.Any(p => p.DetectionPending))" OnFinished="RefreshPhotoAsync" />
+                <InitialPhotoStatus @key="@((WallId, "photo", PhotoSearchDue))" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="PhotoSearchDue" OnFinished="RefreshPhotoAsync" />
                 <ScanStatusLine @key="@((WallId, "scan", _panelGridKey))" WallId="WallId" Admin="PhotoAccess.CanRetry" Generation="@(_wall?.CurrentGeneration ?? 0)" OnUnderWay="on => scanUnderWay = on ? WallId : null"
                                 OnFinished="@(() => _isEditing ? Task.CompletedTask : RefreshPhotoAsync())" />
             }
@@ -2174,6 +2174,9 @@ else
     private (bool Visible, bool CanRetry) PhotoAccess =>
         InitialPhotoStatus.Access(_isMember, _isGuest, _isAdmin, KioskContext.IsKiosk, ShareToken);
 
+    // Part of the search line's key: the line reads it once, and a photo uploaded on this page makes it true later.
+    private bool PhotoSearchDue => _livePanels.Any(p => p.DetectionPending);
+
     // The wall whose first scan is on its way; another wall opened on this page is not meant.
     private Guid? scanUnderWay;
 
@@ -2204,9 +2207,9 @@ else
         try
         {
             var (photo, type) = await BrowserWallPhoto.ReadAsync(e.File, Converter);
-            await WallService.UploadPhotoAsync(WallId, photo, type);
+            await WallService.UploadFirstPhotoAsync(WallId, photo, type);
             await LoadWall();
-            await ShowToast($"Photo uploaded — {_holds.Count} holds detected");
+            await ShowToast("Photo uploaded. Its holds are being searched for.");
         }
         catch (Exception ex)
         {

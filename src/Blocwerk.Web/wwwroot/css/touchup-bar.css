@@ -1,0 +1,32 @@
+/* The small bar of a wall update's steps in its new face (HoldTouchupToolbar.NewFace.cs): the options row above the tools, as in
+   the wall editor on a phone. The tools themselves are .wall-tool in wall-editor-face.css. */
+.touchup-bar {
+    flex: 1 1 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--border); border-radius: 14px;
+    background: var(--bg-surface); color: var(--text); -webkit-user-select: none; user-select: none;
+}
+/* The bar says itself what the tool in use does, by the names on its buttons. */
+.bigupdate-edit-tools:has(> .touchup-bar) > .hint { display: none; }
+.touchup-options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; padding: 6px 12px; border-bottom: 1px solid var(--border); }
+.touchup-hint { flex: 1 1 260px; margin: 0; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.35; }
+.touchup-size { flex: 0 1 380px; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.touchup-size label { flex: none; max-width: 40%; color: var(--text-secondary); font-size: 0.8125rem; }
+.touchup-size input[type=range] { flex: 1; min-width: 40px; width: auto; height: 44px; margin: 0; accent-color: var(--accent); }
+.touchup-size output { flex: none; min-width: 1.9em; text-align: right; font: 650 0.875rem var(--font-body); font-variant-numeric: tabular-nums; }
+.touchup-step {
+    flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 10px;
+    background: none; color: inherit; cursor: pointer; touch-action: none;
+}
+.touchup-step.at-limit { opacity: 0.4; }
+.touchup-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px 4px; }
+.touchup-bar :is(button, input):focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+@media (min-width: 721px) {
+    .touchup-tools { grid-template-columns: repeat(4, 96px); justify-content: center; }
+}
+/* With more room than a phone has the photo leaves the bar and the step's buttons on the screen: 390px are they, the page's own
+   bars and the photo's caption. Its width follows, or it would show only a part of itself. */
+@media (min-width: 721px) {
+    .panel-step-solo:has(+ .bigupdate-edit-tools > .touchup-bar) .panel-step-viewport {
+        --panel-step-max-h: max(240px, min(70vh, 100dvh - 390px));
+        max-width: min(100%, calc(var(--panel-step-max-h) * var(--fit-aspect, 1.4))); margin-inline: auto;
+    }
+}

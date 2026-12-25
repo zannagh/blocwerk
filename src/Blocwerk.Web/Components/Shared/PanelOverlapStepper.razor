@@ -235,7 +235,7 @@
                         no keyboard shortcuts here — <kbd>C</kbd>, <kbd>D</kbd>, <kbd>M</kbd> and <kbd>X</kbd>
                         stay the review actions above.
                     </span>
-                    <HoldTouchupToolbar Tool="_touchup.Tool" ToolChanged="SetTouchupTool"
+                    <HoldTouchupToolbar WallId="WallId" HasKeys="false" Tool="_touchup.Tool" ToolChanged="SetTouchupTool"
                                         Size="_touchup.Radius" SizeChanged="OnTouchupSizeChanged"
                                         OnSizeCommitted="OnTouchupSizeCommittedAsync"
                                         HasSelection="@(_touchup.SelectedHoldId is not null)" />

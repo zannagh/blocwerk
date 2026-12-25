@@ -9,6 +9,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.State;
@@ -47,7 +48,7 @@ internal sealed class GymPageKit : IComponentActivator
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
         IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null,
-        IKioskContext? kiosk = null)
+        IKioskContext? kiosk = null, IGymMapService? maps = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -80,6 +81,7 @@ internal sealed class GymPageKit : IComponentActivator
             .AddSingleton(climber?.Videos as IBetaVideoService ?? Substitute.For<IBetaVideoService>())
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory).AddSingleton(walls ?? Substitute.For<IWallService>())
             .AddSingleton(kiosk ?? Substitute.For<IKioskContext>())
+            .AddSingleton(maps ?? Substitute.For<IGymMapService>())
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
             .BuildServiceProvider();
@@ -106,10 +108,10 @@ internal sealed class GymPageKit : IComponentActivator
     public T The<T>() => made.OfType<T>().Single();
 
     /// <summary>As a tap on one of its buttons: the handler runs as the component's own event, which draws it again.</summary>
-    public Task TapAsync<T>(Func<T, Task> handler)
+    public Task TapAsync<T>(Func<T, Task> handler, Func<T, bool>? which = null)
         where T : IComponent
     {
-        var component = made.OfType<T>().Last();
+        var component = made.OfType<T>().Last(c => which?.Invoke(c) != false);
         return EventCallback.Factory.Create(component, () => handler(component)).InvokeAsync();
     }
 

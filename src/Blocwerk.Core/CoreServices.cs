@@ -344,6 +344,7 @@ public static class CoreServices
         builder.Services.AddScoped<Gyms.IGymHandOverService, Gyms.GymHandOverService>();
         builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();
         builder.Services.AddScoped<Gyms.IGymSectionService, Gyms.GymSectionService>();
+        builder.Services.AddScoped<Gyms.Map.IGymMapService, Gyms.Map.GymMapService>();
         builder.Services.AddScoped<Gyms.IGymBarService, Gyms.GymBarService>();
         builder.Services.AddScoped<Gyms.IGymReportService, Gyms.GymReportService>();
         builder.Services.AddScoped<Gyms.ISectionBoulderService, Gyms.SectionBoulderService>();
