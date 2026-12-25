@@ -8,6 +8,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Jobs;
 using Blocwerk.Core.Refresh;
+using Blocwerk.Core.Runners;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -65,9 +66,11 @@ public sealed class ScanProgressService(
         }
 
         // A scan whose update came to nothing is imported again from its kept result.
-        var canStart = admin && (ScanStates.MayStart(scan.Status) || discarded || at == ScanProgressStep.UpdateFailed);
+        var mayStart = admin && (ScanStates.MayStart(scan.Status) || discarded || at == ScanProgressStep.UpdateFailed);
+        var scanAgain = at == ScanProgressStep.Failed && RunnerFailureWords.NeedsAnotherScan(reason);
         return new ScanProgress(
-            scan.Id, at, first, at == ScanProgressStep.Processing ? await SecondsLeftAsync(wallId, scan.Id, ct) : null, admin ? reason : null, canStart);
+            scan.Id, at, first, at == ScanProgressStep.Processing ? await SecondsLeftAsync(wallId, scan.Id, ct) : null, admin ? reason : null,
+            mayStart && !scanAgain, mayStart && scanAgain);
     }
 
     /// <inheritdoc/>

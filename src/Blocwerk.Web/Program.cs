@@ -208,6 +208,10 @@ public static class Program
         builder.Services.AddSingleton(new Access.CodeEntryBucket());
         builder.Services.AddScoped<Access.CircuitCodeEntryBudget>();
         builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<Access.CircuitCodeEntryBudget>());
+        builder.Services.AddSingleton(new Access.SignupCodeBuckets());
+        builder.Services.AddScoped<Access.CircuitSignupCodeLimit>();
+        builder.Services.AddScoped<Blocwerk.Core.Abstractions.ISignupCodeLimit>(sp => sp.GetRequiredService<Access.CircuitSignupCodeLimit>());
+        builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<Access.CircuitSignupCodeLimit>());
 
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.
@@ -517,6 +521,7 @@ public static class Program
 
         // A new visit for an app that reads a public wall with no account.
         app.MapPublicVisit();
+        app.MapVisitorWall();
 
         // The working-data documents beside them (/api/walls/{w}/d/view3d/{sha}, design §6.5); same posture.
         app.MapWallDocuments();

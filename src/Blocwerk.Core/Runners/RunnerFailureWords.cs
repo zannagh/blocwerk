@@ -45,6 +45,12 @@ public static class RunnerFailureWords
     /// <summary>The matcher's own words for it, also on jobs that failed before <see cref="PhotosDoNotLineUp"/>; pinned by NotAlignedWordingTests.</summary>
     internal const string MatcherNotAligned = "Coarse homography failed";
 
+    /// <summary>Whether a scan with this error can only be replaced: processing the same files again ends the same way.</summary>
+    /// <param name="error">The scan's error, as one of the sentences here.</param>
+    /// <returns>True when another scan is needed.</returns>
+    public static bool NeedsAnotherScan(string? error) =>
+        error is TooFewPositions or NoClearWall or DoesNotFit or FileMissing or ScanRemoved;
+
     /// <summary>The sentence for a job of <paramref name="kind"/>; the runner's reason only says which of ours fits a scan.</summary>
     public static string For(GpuJobKind kind, RunnerFailure failure, bool paused) => Choose(kind, failure, paused).Words;
 

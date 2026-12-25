@@ -6,6 +6,7 @@ using Blocwerk.Core.Capture.Scan.Progress;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Jobs;
+using Blocwerk.Core.Runners;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Scan;
@@ -32,6 +33,27 @@ public sealed class ScanProgressServiceTests
         var reason = step == ScanProgressStep.Failed ? "it broke" : null;
         Assert.Equal(new ScanProgress(s.ScanId, step, true, null, reason, startable), admin);
         Assert.Equal(new ScanProgress(s.ScanId, step, true), member);
+    }
+
+    [Theory]
+    [InlineData(RunnerFailureWords.TooFewPositions, true)]
+    [InlineData(RunnerFailureWords.NoClearWall, true)]
+    [InlineData(RunnerFailureWords.DoesNotFit, true)]
+    [InlineData(RunnerFailureWords.FileMissing, true)]
+    [InlineData(RunnerFailureWords.ScanRemoved, true)]
+    [InlineData(RunnerFailureWords.PhotoNotPlaced, false)]
+    [InlineData("the 3D runner shut down. " + RunnerFailureWords.Retry, false)]
+    public async Task AFailedScan_IsStartedAgain_OnlyWhereThatCanHelp(string error, bool another)
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.ProcessingFailed, error: error);
+
+        var admins = (await s.ReadAsync())!;
+        await s.ActAsAsync(WallRole.Member);
+        var members = (await s.ReadAsync())!;
+
+        Assert.Equal((!another, another), (admins.CanStart, admins.ScanAgain));
+        Assert.Equal((false, false), (members.CanStart, members.ScanAgain));
     }
 
     [Fact]

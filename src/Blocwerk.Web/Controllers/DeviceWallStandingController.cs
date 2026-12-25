@@ -141,6 +141,7 @@ public sealed class DeviceWallStandingController(
             ScanStatusWords.IsAlarm(scan.Step),
             canStart,
             canStart ? ScanStatusWords.Button(scan.Step) : null,
+            admin && scan.ScanAgain,
             admin && scan.Step == ScanProgressStep.ModelWaits,
             admin && scan.Step == ScanProgressStep.UpdateFailed,
             admin && scan.Step == ScanProgressStep.ReviewWaits);

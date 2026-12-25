@@ -119,6 +119,7 @@ public sealed class RecoveryEmailService(
     private static RecoveryEmailResult Map(EmailVerificationStatus status) => status switch
     {
         EmailVerificationStatus.Throttled => RecoveryEmailResult.Throttled,
+        EmailVerificationStatus.TooManyFromNetwork => RecoveryEmailResult.TooManyFromNetwork,
         EmailVerificationStatus.EmailNotConfigured => RecoveryEmailResult.NotConfigured,
         EmailVerificationStatus.Expired => RecoveryEmailResult.Expired,
         EmailVerificationStatus.TooManyAttempts => RecoveryEmailResult.TooManyAttempts,

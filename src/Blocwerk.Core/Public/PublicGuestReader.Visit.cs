@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Collections.Concurrent;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -12,10 +13,19 @@ namespace Blocwerk.Core.Public;
 /// <summary>The people of the page: who they are to this visit, and what makes an open page read again.</summary>
 public sealed partial class PublicGuestReader
 {
-    /// <summary>
-    /// Gets the names this visit was given. Pages render on the server's side of one connection, so they keep them together.
-    /// </summary>
-    internal GuestVisit Visit { get; init; } = new();
+    // The names each wall was given. Pages render on the server's side of one connection, so they keep them together.
+    private readonly ConcurrentDictionary<Guid, GuestVisit> visits = new();
+
+    /// <summary>Gets the visit of every wall, for a test that hands in its own.</summary>
+    internal GuestVisit? Visit { get; init; }
+
+    /// <summary>Gets what gives the made-up names around a wall.</summary>
+    internal GuestNameParts NameParts { get; } = nameParts ?? GuestNameParts.OfThisRun;
+
+    /// <summary>The names one wall was given on this connection; another wall gives the same person another one.</summary>
+    /// <param name="wallId">The wall.</param>
+    /// <returns>The visit.</returns>
+    internal GuestVisit VisitOf(Guid wallId) => Visit ?? visits.GetOrAdd(wallId, _ => new GuestVisit());
 
     // What is behind the open page, so that it notices when some of it goes.
     private GuestShownRows wallRows = new();
@@ -36,7 +46,7 @@ public sealed partial class PublicGuestReader
         static DateTimeOffset Day(DateTimeOffset at) => new(at.UtcDateTime.Date, TimeSpan.Zero);
     }
 
-    private static async Task<IReadOnlyList<PublicLeaderboardEntry>> BoardAsync(BlocwerkDbContext db, Guid wallId, GuestCast cast, CancellationToken ct)
+    internal static async Task<IReadOnlyList<PublicLeaderboardEntry>> BoardAsync(BlocwerkDbContext db, Guid wallId, GuestCast cast, CancellationToken ct)
     {
         var identities = cast.Named.Concat(cast.MadeUp).ToDictionary(id => id, id => new VisitorIdentity(cast.Of(id)!.Name, cast.Of(id)!.MadeUp, null));
         return PublicLeaderboard.For(await ProgressionService.VisitorBoardAsync(db, wallId, identities.Keys, ct), identities);

@@ -146,7 +146,7 @@ public static class CoreServices
         builder.Services.AddSingleton<PublicOnlyDbContextFactory>();
         builder.Services.AddSingleton<Public.PublicVideoAccess>();
         builder.Services.AddSingleton<Public.PublicWallPages>();
-        builder.Services.AddScoped<Public.PublicGuestReader>();
+        Public.GuestNameServices.AddGuestNames(builder.Services);
 
         // The plain scoped BlocwerkDbContext resolves the factory from the SAME scope, so it is
         // stamped by the line above too. Both creation paths are covered by that one decorator.
@@ -177,7 +177,6 @@ public static class CoreServices
         builder.Services.AddScoped<IBoulderFeedbackService, BoulderFeedbackService>();
         builder.Services.AddScoped<IBoulderProjectService, BoulderProjectService>();
         builder.Services.AddScoped<IAttemptService, AttemptService>();
-        builder.Services.AddScoped<Gyms.SectionNames>();
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();

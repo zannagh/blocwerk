@@ -168,6 +168,12 @@
                 case EmailVerificationStatus.Throttled:
                     _error = "You requested a code very recently. Please wait a minute and try again.";
                     break;
+                case EmailVerificationStatus.TooManyFromNetwork:
+                    _error = "Too many codes were requested from your network. Please wait a few minutes and try again.";
+                    break;
+                case EmailVerificationStatus.TooManySignups:
+                    _error = "We can't send more sign-up codes right now. Please try again in a few minutes. If you already have an account, you can sign in as usual.";
+                    break;
                 case EmailVerificationStatus.EmailNotConfigured:
                     _error = "Signup isn't available right now: email sending isn't configured on this server.";
                     break;
