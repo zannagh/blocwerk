@@ -96,12 +96,16 @@ test('a transient 5xx manifest keeps the wall and its assets', async ({ page, wo
     expect(row.entries.length).toBeGreaterThan(0);
 });
 
+// A page of the site without a wall photo, so nothing on it asks the worker for a picture.
+const NO_PHOTOS = '/privacy';
+const wallPhotos = page => page.locator('img[src*="/a/"]');
+
 async function aliceThenBob(page, world) {
     const alice = await filledAsAlice(page, world);
     // A sign-out the page modules never saw (DeleteAccount's forced navigation, or a server-forced sign-out).
     await signOutByNavigation(page);
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
-    await signIn(page, world.users.bob);
+    await signIn(page, world.users.bob, NO_PHOTOS);
     await page.evaluate(() => window.bwAssetCache.ready);
     return { alice, bob: await partitionOf(page) };
 }
@@ -113,10 +117,11 @@ test('a page in another partition wipes the previous one, without the Logout lin
 });
 
 test('after an identity switch, the next identity\'s first page fills even with no asset image on it', async ({ page, world }) => {
-    // Bob lands on /walls, whose cards here carry no photo, so no /a/ request tells the worker Bob's label. The first
-    // run sees the worker on Alice's label (`mismatch`), asks it to look again (sw-refresh-partition) and waits for its
+    // Bob lands on a page without a photo, so no /a/ request tells the worker Bob's label. The first run sees the worker
+    // on Alice's label (`mismatch`), asks it to look again (sw-refresh-partition) and waits for its
     // `partition-refreshed`: Bob's label, so the same run fills, with no 30 s backoff.
     const { bob } = await aliceThenBob(page, world);
+    await expect(wallPhotos(page)).toHaveCount(0);
     const core = await expectedCore(page, world.walls.bobs.id);
     await expect.poll(async () => (await assetKeys(page))[`bw-a1-${bob}-img`] || [], { timeout: 10000 })
         .toEqual(expect.arrayContaining(core));
@@ -126,8 +131,9 @@ test('a server page without the partition meta wipes every partition (rule 1: mi
     const alice = await filledAsAlice(page, world);
     expect(await assetCacheNames(page)).toContain(`bw-a1-${alice}-img`);
 
-    await server.faults([{ path: '^/walls$', rewrite: ['name="bw-partition"', 'name="bw-partition-removed"'] }]);
-    await page.goto('/walls');
+    // Without photos: the cookie is still hers, so the worker would rightly keep one she looks at after the wipe.
+    await server.faults([{ path: `^${NO_PHOTOS}$`, rewrite: ['name="bw-partition"', 'name="bw-partition-removed"'] }]);
+    await page.goto(NO_PHOTOS);
     await expect(page.locator('meta[name="bw-partition-removed"]')).toHaveCount(1);
     await page.evaluate(() => window.bwAssetCache.ready);
 
