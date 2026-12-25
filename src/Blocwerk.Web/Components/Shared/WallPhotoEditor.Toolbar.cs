@@ -35,6 +35,7 @@ public partial class WallPhotoEditor
         IdleRow = RowIdle,
         Groups =
         [
+            new ToolbarGroup { Id = "history", Items = [UndoItem, RedoItem] },
             new ToolbarGroup
             {
                 Id = "view",

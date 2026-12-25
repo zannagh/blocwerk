@@ -293,7 +293,7 @@
 @* What is left down here is the save bar, not tool state: it appears with the first pending change and
    never when you switch tool, so it cannot make the image jump under the cursor. Everything that DID
    depend on the tool now lives in the toolbar's fixed-height row. *@
-@HighlightWalk@HeatScale@PhoneOnPhoto<div class="editor-bottom">
+@HighlightWalk@HeatScale@UndoLine@PhoneOnPhoto<div class="editor-bottom">
     @if (CanEdit && _pendingChanges > 0)
     {
         <div class="batch-bar">
@@ -333,6 +333,15 @@
             }
         </WallHighlightWalk>;
 
+    @* The box is there before anything is said, or a screen reader would not read the first line. *@
+    private RenderFragment? UndoLine => !UndoOffered ? null :
+        @<div class="wall-said" role="status">
+            @if (undoSaid is not null)
+            {
+                <p @key="undoSaidCount">@undoSaid</p>
+            }
+        </div>;
+
     private RenderFragment? HighlightBar => !HasNewFace ? null :
         @<WallHighlightBar @ref="highlightBar" OnChosen="OnHighlightChosenAsync" Highlights="Highlights" Notes="HighlightNotes" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
             <WallLayerSwitch Name="Hold names" On="_showNames" OnToggle="ToggleShowNames" />
@@ -357,6 +366,7 @@
     @* The phone's parts of the new face (WallPhotoEditor.Phone.cs, wall-editor-phone.css). *@
     private RenderFragment? PhoneTop => !HasPhoneFace ? null :
         @<WallEditorTop Page="Page!" Unsaved="_pendingChanges" Saving="_isSavingBatch" MoreOpen="phoneMenu == WallEditorMenus.MoreMenu"
+                        CanUndo="CanUndo" CanRedo="CanRedo" OnUndo="UndoAsync" OnRedo="RedoAsync"
                         OnLeave="Page!.Close" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="SaveChanges" />;
 
     private RenderFragment? PhoneTools => !HasPhoneFace ? null :

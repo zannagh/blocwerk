@@ -119,6 +119,7 @@ jobs:
         tests/wall-editor-keys
         tests/wall-editor-leave
         tests/wall-editor-log
+        tests/wall-editor-undo
         tests/wall-heat-
         tests/wall-highlight
         tests/wall-missing
