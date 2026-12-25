@@ -54,13 +54,14 @@ export function mount(root, dotnet, loaded) {
         escape: () => ui.escape(),
         under: id => trace.under(id),
     });
-    Object.assign(ui, { build, saver, pub, trace, theirs: () => dotnet.invokeMethodAsync('Latest') });
+    Object.assign(ui, { build, saver, pub, trace, theirs: () => pub.call('Latest') });
     whole.addEventListener('click', () => build.fit());
     ui.saved('saved');
     ui.render();
     return {
         dispose() {
             saver.dispose();
+            pub.dispose();
             build.dispose();
             if (held) {
                 letGo();

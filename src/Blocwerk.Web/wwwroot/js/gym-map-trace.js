@@ -7,7 +7,7 @@ const AWAY = 'The server could not be reached. Try again.';
 export class Trace {
     /* base: the address the floors' pictures are under; publishing has the calls. */
     constructor(ui, publishing, base) {
-        Object.assign(this, { ui, publishing, base, floors: new Map(), changed: Date.now() });
+        Object.assign(this, { ui, publishing, base, floors: new Map(), changed: Date.now(), begins: false });
     }
 
     floor(id) {
@@ -38,6 +38,7 @@ export class Trace {
     /* What was drawn is stored first: the server knows the floor then. */
     async put(sheet, id, file) {
         const { ui } = this;
+        this.begins = ui.saver.revision === 0;
         Object.assign(sheet, { loading: true, refused: null });
         ui.render();
         try {
@@ -51,6 +52,7 @@ export class Trace {
         } catch {
             sheet.refused = AWAY;
         }
+        this.begins = false;
         sheet.loading = false;
         if (!sheet.refused) {
             this.floor(id);

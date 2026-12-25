@@ -3,6 +3,7 @@ import { button, el } from './gym-map-build-dom.js';
 import { head, plain } from './gym-map-build-cards.js';
 import { drawFloor } from './gym-map-draw.js';
 import { fromServer } from './gym-map-form.js';
+import { goneSince } from './gym-map-publish.js';
 
 const SIGNS = { Added: ['+', 'New'], Removed: ['−', 'Gone'], Renamed: ['Aa', 'Renamed'], Moved: ['↔', 'Changed'] };
 
@@ -22,10 +23,11 @@ function publish(ui, sheet) {
         head('Publish', ui),
         tiny('Climbers see none of this until you publish.'),
         el('ul', { class: 'gb-diff' }, ...pub.changes.map(change)),
+        !sheet.asking && !pub.changes.length && !sheet.refused && tiny('Climbers see this map already.'),
         refused(sheet),
         el('div', { class: 'gb-two gb-foot' },
             act('discard', 'Discard all', () => ui.open({ is: 'discard' }), 'gb-line'),
-            act('go', pub.label, () => pub.publish(), 'gb-main', !pub.changes.length)),
+            act('go', pub.label, () => pub.publish(), 'gb-main', sheet.asking || !pub.changes.length)),
     ];
 }
 
@@ -60,7 +62,7 @@ function version(ui, sheet, row, seen) {
     const at = window.bwTime?.formatUtc(row.publishedAt, 'datetime') ?? new Date(row.publishedAt).toLocaleDateString();
     return el('div', { class: 'gb-ver' }, canvas,
         el('span', { class: 'gb-text' }, el('b', {}, `Version ${row.number}`), el('small', {}, row.by ? `${at}, by ${row.by}` : at),
-            el('small', {}, row.summary)),
+            el('small', {}, row.summary), el('small', { class: 'gb-gone' })),
         row.current
             ? el('span', { class: 'gb-now' }, 'Shown now')
             : button(`back-${row.number}`, {
@@ -76,9 +78,10 @@ function history(ui, sheet) {
     // The maps are read only for rows that are on the screen.
     const seen = new IntersectionObserver(entries => entries.filter(e => e.isIntersecting).forEach(async ({ target }) => {
         seen.unobserve(target);
-        const map = await ui.pub.version(sheet, Number(target.dataset.number));
-        if (map) {
-            thumb(target, map, ui.draft.floor.id, ui.build.colours);
+        const old = await ui.pub.version(sheet, Number(target.dataset.number));
+        if (old) {
+            thumb(target, old.shown, ui.draft.floor.id, ui.build.colours);
+            target.parentElement.querySelector('.gb-gone').textContent = goneSince(old.gone) ?? '';
         }
     }));
     return [

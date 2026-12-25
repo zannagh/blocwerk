@@ -30,11 +30,15 @@ public partial class GymMapBuilder
         }
     }
 
+    /// <summary>What publishing the stored draft would change now.</summary>
+    [JSInvokable]
+    public Task<IReadOnlyList<GymMapChange>> Changes() => ChangesAsync();
+
     [JSInvokable]
     public Task<IReadOnlyList<GymMapVersion>> Versions() => Maps.VersionsAsync(loadedGym);
 
     [JSInvokable]
-    public Task<GymMapDocument?> Version(int number) => Maps.VersionAsync(loadedGym, number);
+    public Task<GymMapOldVersion?> Version(int number) => Maps.VersionAsync(loadedGym, number);
 
     /// <summary>Stores a floor's picture; answers the sentence of a refusal, else null.</summary>
     [JSInvokable]

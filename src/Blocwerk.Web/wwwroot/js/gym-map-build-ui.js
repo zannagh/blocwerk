@@ -26,10 +26,13 @@ export class BuildUi {
 
     get wide() { return this.media.matches; }
 
+    /* The map is not to be touched: it is being published, or a picture begins it on the server. */
+    get locked() { return !!this.pub?.busy || !!this.trace?.begins; }
+
     /* A card that stays until it is answered. */
     get held() { return this.sheet?.is === 'stale' || this.sheet?.is === 'leave'; }
 
-    get covered() { return !!this.pub?.busy || (!!this.sheet && (!this.wide || QUESTIONS.includes(this.sheet.is))); }
+    get covered() { return this.locked || (!!this.sheet && (!this.wide || QUESTIONS.includes(this.sheet.is))); }
 
     /* After a call of the draft that was not made by the canvas. */
     act(answer) { this.build.after(answer); }
@@ -54,7 +57,7 @@ export class BuildUi {
 
     /* Escape and a tap on the map: true when there was a card. */
     escape() {
-        if (this.pub?.busy) {
+        if (this.locked) {
             return true;
         }
         if (!this.sheet) {
@@ -81,7 +84,7 @@ export class BuildUi {
         clearTimeout(this.timer);
         toast.textContent = text;
         toast.classList.add('on');
-        this.timer = setTimeout(() => toast.classList.remove('on'), 2600);
+        this.timer = setTimeout(() => toast.classList.remove('on'), Math.max(2600, text.length * 60));
     }
 
     saveName(question, text) {
@@ -160,12 +163,12 @@ export class BuildUi {
     top() {
         const { draft } = this;
         fill(this.parts.top,
-            button('floor', { class: 'gb-b gb-title', disabled: this.pub.busy, 'aria-label': `Floor: ${draft.floor.name}`, tap: () => this.open({ is: 'floors' }) },
+            button('floor', { class: 'gb-b gb-title', disabled: this.locked, 'aria-label': `Floor: ${draft.floor.name}`, tap: () => this.open({ is: 'floors' }) },
                 el('span', {}, draft.floor.name), icon('down', 16)),
             el('span', { class: 'gb-space' }),
-            iconButton('undo', 'undo', 'Undo', { disabled: !draft.canUndo || this.pub.busy, tap: () => this.act(draft.undo()) }),
-            iconButton('redo', 'redo', 'Redo', { disabled: !draft.canRedo || this.pub.busy, tap: () => this.act(draft.redo()) }),
-            iconButton('menu', 'dots', 'More', { disabled: this.pub.busy, tap: () => this.open({ is: 'menu' }) }),
+            iconButton('undo', 'undo', 'Undo', { disabled: !draft.canUndo || this.locked, tap: () => this.act(draft.undo()) }),
+            iconButton('redo', 'redo', 'Redo', { disabled: !draft.canRedo || this.locked, tap: () => this.act(draft.redo()) }),
+            iconButton('menu', 'dots', 'More', { disabled: this.locked, tap: () => this.open({ is: 'menu' }) }),
             this.pub.button());
     }
 
@@ -178,8 +181,8 @@ export class BuildUi {
         const set = draft.drawing?.points.length ?? 0;
         const shape = draft.shape;
         let row;
-        if (this.pub.busy) {
-            row = [words('Publishing')];
+        if (this.locked) {
+            row = [words(this.pub.waiting ? 'No answer yet. Waiting to hear whether it was published.' : this.pub.busy ? 'Publishing' : 'Loading')];
         } else if (draft.drawsNow && !set) {
             row = [words(`${TAPS[draft.tool]} Two fingers move the map.`)];
         } else if (draft.drawsNow) {
@@ -208,7 +211,7 @@ export class BuildUi {
     tools() {
         const { draft } = this;
         const tools = () => TOOLS.map(([tool, label], i) => button(tool, {
-            class: 'gb-tool', disabled: this.pub.busy, 'aria-pressed': String(draft.tool === tool), title: `${label} (${i + 1})`, tap: () => {
+            class: 'gb-tool', disabled: this.locked, 'aria-pressed': String(draft.tool === tool), title: `${label} (${i + 1})`, tap: () => {
                 if (!this.held) {
                     this.sheet = null;
                 }

@@ -95,8 +95,13 @@ public partial class GymMapBuilder : IAsyncDisposable
         if (gym != loadedGym && !loading)
         {
             // Another gym in the same page: the first one's drawing goes with its script.
-            (draft, loading, broken) = (null, true, false);
+            // Set first: of two quick jumps the later one stays.
+            (draft, loading, broken, loadedGym) = (null, true, false, gym);
             await CloseScriptAsync();
+            if (gym != loadedGym)
+            {
+                return;
+            }
         }
 
         loadedGym = gym;

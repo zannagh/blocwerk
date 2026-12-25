@@ -114,8 +114,12 @@ for (const width of [390, 1280]) {
 
         await menu(page, 'history');
         await expect(page.locator('.gb-ver:visible')).toHaveCount(2);
+        const gone = 'Old wall was removed since and does not come back.';
+        await expect(page.locator('.gb-ver:visible').nth(1)).toContainText(gone);
+        await expect(page.locator('.gb-ver:visible').nth(0).locator('.gb-gone')).toBeEmpty();
         await shot(page, 'history');
         await button(page, 'Go back to version 1').click();
+        await expect(toast(page)).toHaveText(`Back to version 1. ${gone}`);
         await expect(publishButton(page)).toHaveText(/^Publish \d+$/);
         await expect(state(page)).toHaveText('Saved');
         await publishButton(page).click();

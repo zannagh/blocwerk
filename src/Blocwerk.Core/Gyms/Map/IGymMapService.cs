@@ -31,7 +31,7 @@ public interface IGymMapService
     Task<IReadOnlyList<GymMapVersion>> VersionsAsync(Guid gymId, CancellationToken ct = default);
 
     /// <summary>One version's map, or null when it is not kept.</summary>
-    Task<GymMapDocument?> VersionAsync(Guid gymId, int number, CancellationToken ct = default);
+    Task<GymMapOldVersion?> VersionAsync(Guid gymId, int number, CancellationToken ct = default);
 
     /// <summary>Makes a version the draft. Climbers see no change.</summary>
     Task<GymMapSaved> RestoreAsync(Guid gymId, int number, int revision, CancellationToken ct = default);

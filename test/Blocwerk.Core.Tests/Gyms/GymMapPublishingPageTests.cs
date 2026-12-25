@@ -31,7 +31,7 @@ public sealed class GymMapPublishingPageTests
         var after = await page.Latest();
         Assert.Equal((1, 0), (after.PublishedNumber, after.Changes.Count));
         Assert.Equal(1, Assert.Single(await page.Versions()).Number);
-        Assert.Single((await page.Version(1))!.Floors[0].Sections);
+        Assert.Single((await page.Version(1))!.Document.Floors[0].Sections);
 
         var again = await page.Publish(published.Revision);
         Assert.Equal((false, GymMapService.NothingChangedMessage), (again.Stored, again.Refused));

@@ -143,7 +143,11 @@ public sealed class GymMapDraftTests
         await SectionKit.SectionsAs(h, w.Owner).SetArchivedAsync(slab.Id, true);
 
         Assert.Equal([w.SectionId], Ids((await maps.PublishedAsync(w.GymId))!));
-        Assert.Equal([w.SectionId], Ids((await maps.VersionAsync(w.GymId, 1))!));
+        var version = (await maps.VersionAsync(w.GymId, 1))!;
+        Assert.Equal([w.SectionId], Ids(version.Document));
+        Assert.Equal([w.SectionId, slab.Id], Ids(version.Shown));
+        Assert.Equal(["Slab"], version.Gone);
+        Assert.Equal(["Cave", "Slab"], version.Shown.Floors[0].Sections.Select(s => s.Name));
         var draft = await maps.DraftAsync(w.GymId);
         Assert.Equal([w.SectionId], Ids(draft.Document));
         Assert.Equal([w.SectionId], draft.Sections.Select(s => s.Id));

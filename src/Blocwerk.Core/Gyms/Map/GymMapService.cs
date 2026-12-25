@@ -65,12 +65,12 @@ public sealed partial class GymMapService(
     }
 
     /// <inheritdoc />
-    public async Task<GymMapDocument?> VersionAsync(Guid gymId, int number, CancellationToken ct = default)
+    public async Task<GymMapOldVersion?> VersionAsync(Guid gymId, int number, CancellationToken ct = default)
     {
         var (db, _) = await OpenForPeopleAsync(gymId, ct);
         await using var held = db;
         var map = await GymMapReads.VersionAsync(db, gymId, number, ct);
-        return map is null ? null : (await GymMapGymSections.LoadAsync(db, gymId, ct)).AsRead(map);
+        return map is null ? null : (await GymMapGymSections.LoadAsync(db, gymId, ct)).AsVersion(map);
     }
 
     private async Task<(BlocwerkDbContext Db, User User)> OpenAsync(CancellationToken ct)

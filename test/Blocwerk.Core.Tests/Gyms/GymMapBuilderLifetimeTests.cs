@@ -7,6 +7,7 @@ using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Web.Components.Pages.Gyms;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Microsoft.JSInterop.Infrastructure;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -61,6 +62,28 @@ public sealed class GymMapBuilderLifetimeTests
             Assert.Contains(other.ToString(), draft.Pictures, StringComparison.Ordinal);
             await page.Save(Labelled(draft.Document, "Bar"), draft.Revision);
             Assert.Single((await GymMapKit.MapsAs(h, w.Owner).DraftAsync(other)).Document.Floors[0].Labels);
+        });
+    }
+
+    [Fact]
+    public async Task OfTwoQuickJumps_TheLaterGymStays()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var (first, _) = await GymKit.GymAsync(h, "Kraftraum", (w.Owner, GymRole.Admin));
+        var (second, _) = await GymKit.GymAsync(h, "Turm", (w.Owner, GymRole.Admin));
+        var closing = new TaskCompletionSource<IJSVoidResult>();
+        script.InvokeAsync<IJSVoidResult>("dispose", Arg.Any<object?[]>()).Returns(new ValueTask<IJSVoidResult>(closing.Task));
+        await OpenAsync(h, w.Owner, w.GymId, async page =>
+        {
+            await StartAsync(page);
+
+            var jump = page.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?> { ["GymId"] = first }));
+            await page.SetParametersAsync(ParameterView.FromDictionary(new Dictionary<string, object?> { ["GymId"] = second }));
+            closing.SetResult(null!);
+            await jump;
+
+            Assert.Contains(second.ToString(), (await page.Latest()).Pictures, StringComparison.Ordinal);
         });
     }
 

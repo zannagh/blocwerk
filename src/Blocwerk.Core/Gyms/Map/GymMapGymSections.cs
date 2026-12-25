@@ -36,6 +36,13 @@ internal sealed class GymMapGymSections
     public GymMapDocument AsRead(GymMapDocument map) =>
         Map(map, s => IsOpen(s.Id), s => s with { Name = NameOf(s.Id) }) with { Removed = null };
 
+    /// <summary>For somebody who looks at an earlier version, or goes back to it.</summary>
+    public GymMapOldVersion AsVersion(GymMapDocument map)
+    {
+        var gone = map.Floors.SelectMany(f => f.Sections).Where(s => !IsOpen(s.Id)).Select(s => NameOf(s.Id) ?? "A section");
+        return new(AsRead(map), Map(map, _ => true, s => s with { Name = NameOf(s.Id) }) with { Removed = null }, [.. gone.Distinct()]);
+    }
+
     /// <summary>For the draft: a new section stays, and a name stays only where it differs from the one of now.</summary>
     public GymMapDocument AsDraft(GymMapDocument map) => Keeping(
         Map(map, s => IsOpen(s.Id) || (s.Name is not null && !IsClosed(s.Id)), s => s.Name == NameOf(s.Id) ? s with { Name = null } : s),
