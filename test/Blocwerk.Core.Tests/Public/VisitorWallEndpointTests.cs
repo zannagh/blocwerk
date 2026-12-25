@@ -6,6 +6,7 @@ using System.Text.Json;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Public;
 using Blocwerk.Web.Access;
 using Blocwerk.Web.Endpoints;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,11 @@ namespace Blocwerk.Core.Tests.Public;
 /// </summary>
 public sealed class VisitorWallEndpointTests
 {
+    private const int Answers = 60;
+
     private static readonly DateTimeOffset Yesterday = DateTimeOffset.UtcNow.AddDays(-1);
+
+    private static readonly GuestNameParts Parts = new(new FixedPartitionKey(1));
 
     [Fact]
     public async Task ACallerWithNothing_ReadsActivityAndMembers_AndNobodyWhoDoesNotShareIsNamed()
@@ -75,6 +80,30 @@ public sealed class VisitorWallEndpointTests
         }
 
         Assert.True(names.Count > 1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HoweverOftenAnAppAsks_OnlyTheNamesOfTheWallsPartComeUp(bool boulder)
+    {
+        using var w = await ClimbedAsync();
+        await using var server = await ServerAsync(w);
+        await using var db = w.Harness.CreateContext();
+        var part = await Parts.OfAsync(db, w.Harness.WallId);
+        var names = new HashSet<string>();
+
+        for (var i = 0; i < Answers; i++)
+        {
+            var text = await server.Client.GetStringAsync(boulder ? Boulder(w, w.BoulderId) : Wall(w));
+            var rows = boulder ? Read<VisitorBoulderResponse>(text).Activity : Read<VisitorWallResponse>(text).Activity;
+            names.Add(Assert.Single(rows, a => a.MadeUp).Name);
+        }
+
+        var parted = names.Select(n => n.Split(' ', 2)).ToList();
+        Assert.True(parted.Select(n => n[0]).Distinct().Count() > 5, "the names are drawn anew");
+        Assert.All(parted, n => Assert.Contains(n[0], part.First));
+        Assert.All(parted, n => Assert.Contains(n[1], part.Last));
     }
 
     /// <summary>A climb that shows at once would tell who is at the wall right now.</summary>
@@ -232,6 +261,7 @@ public sealed class VisitorWallEndpointTests
                 w.AddServices(services, publicWalls ?? PublicWallsSwitch.On, VisitorContentWorld.Nobody());
                 services.AddSingleton(new PublicPageBucket(burst, TimeSpan.FromHours(1)));
                 services.AddSingleton(new AnonymousReadRateLimiter());
+                services.AddSingleton(Parts);
             },
             app => app.MapVisitorWall());
 }

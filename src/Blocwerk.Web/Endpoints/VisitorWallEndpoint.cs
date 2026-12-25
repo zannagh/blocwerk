@@ -42,8 +42,8 @@ public static class VisitorWallEndpoint
     internal static async Task<IResult> WallAsync(Guid wallId, HttpContext http, CancellationToken ct)
     {
         http.Response.Headers.CacheControl = AssetResponse.NoStoreCacheControl;
-        var (reads, root, viewer) = await SourcesAsync(http);
-        return await PublicWallGlance.ReadAsync(reads, root, wallId, viewer, ct) is { } wall
+        var (reads, root, parts, viewer) = await SourcesAsync(http);
+        return await PublicWallGlance.ReadAsync(reads, root, parts, wallId, viewer, ct) is { } wall
             ? Results.Json(VisitorWallResponse.Of(wall), Json)
             : Results.NotFound();
     }
@@ -51,8 +51,8 @@ public static class VisitorWallEndpoint
     internal static async Task<IResult> BoulderAsync(Guid wallId, Guid boulderId, HttpContext http, CancellationToken ct)
     {
         http.Response.Headers.CacheControl = AssetResponse.NoStoreCacheControl;
-        var (reads, root, viewer) = await SourcesAsync(http);
-        return await PublicWallGlance.BoulderAsync(reads, root, wallId, boulderId, viewer, ct) is { } boulder
+        var (reads, root, parts, viewer) = await SourcesAsync(http);
+        return await PublicWallGlance.BoulderAsync(reads, root, parts, wallId, boulderId, viewer, ct) is { } boulder
             ? Results.Json(VisitorBoulderResponse.Of(boulder), Json)
             : Results.NotFound();
     }
@@ -66,12 +66,13 @@ public static class VisitorWallEndpoint
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status429TooManyRequests);
 
-    private static async Task<(PublicOnlyDbContextFactory Reads, RootDbContextFactory Root, Guid? Viewer)> SourcesAsync(HttpContext http)
+    private static async Task<(PublicOnlyDbContextFactory Reads, RootDbContextFactory Root, GuestNameParts Parts, Guid? Viewer)> SourcesAsync(HttpContext http)
     {
         var services = http.RequestServices;
         return (
             services.GetRequiredService<PublicOnlyDbContextFactory>(),
             services.GetRequiredService<RootDbContextFactory>(),
+            services.GetRequiredService<GuestNameParts>(),
             await VisitorContentEndpoints.ViewerAsync(services.GetService<ICurrentUserService>()));
     }
 }

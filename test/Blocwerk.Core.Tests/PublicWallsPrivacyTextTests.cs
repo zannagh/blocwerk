@@ -124,7 +124,7 @@ public class PublicWallsPrivacyTextTests
             "The text of comments you wrote before this rule came, or while the wall was not public, is never shown",
             "a visitor who is not a member sees on this website and in the iPhone and iPad app:",
             "In the app, the line under a boulder's name says \"a setter\"; its activity can still say that you set it, under the made-up name;",
-            "On the website, a signed-in visitor is not shown a member who shares their info if one of them blocked the other. The app reads public walls without your account, so there they are shown, as to anybody who is signed out.",
+            "On the website, a signed-in visitor is not shown a member who shares their info if one of them blocked the other. The app makes no such exception: there they are shown, as to anybody who is signed out.",
             "On a wall's simple page (its address has /public/ in it) and in versions of the iPhone and iPad app that do not show the text of comments yet, such a visitor reads none of your comments",
             "whenever you wrote it and whether or not you closed the notice",
             "a climb only from the next day on",

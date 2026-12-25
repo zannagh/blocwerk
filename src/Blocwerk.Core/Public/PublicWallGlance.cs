@@ -22,12 +22,13 @@ public sealed record PublicWallGlance(
     /// <summary>Reads the wall for one visit.</summary>
     /// <param name="reads">Public-only contexts, which decide whether the wall is public now.</param>
     /// <param name="root">Ordinary contexts, for the people.</param>
+    /// <param name="parts">Which made-up names are given around the wall.</param>
     /// <param name="wallId">The wall.</param>
     /// <param name="viewerId">The signed-in visitor, whose blocks leave out members who share, or null.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The answer, or null when the wall is not public, also when it stopped being so during the read.</returns>
     public static async Task<PublicWallGlance?> ReadAsync(
-        PublicOnlyDbContextFactory reads, RootDbContextFactory root, Guid wallId, Guid? viewerId, CancellationToken ct)
+        PublicOnlyDbContextFactory reads, RootDbContextFactory root, GuestNameParts parts, Guid wallId, Guid? viewerId, CancellationToken ct)
     {
         await using var open = reads.CreateDbContext();
         if (!(await PublicWalls.GrantAsync(open, wallId, ct)).IsGranted)
@@ -36,7 +37,7 @@ public sealed record PublicWallGlance(
         }
 
         await using var db = root.CreateDbContext();
-        var cast = new GuestVisit().Meet(await GuestPeopleQueries.LoadAsync(db, wallId, viewerId, ct));
+        var cast = new GuestVisit().Meet(await GuestPeopleQueries.LoadAsync(db, wallId, viewerId, ct), await parts.OfAsync(db, wallId, ct));
         var people = await PublicGuestPeople.LoadAsync(db, wallId, cast, new GuestShownRows(), ct);
         var board = await PublicWalls.ShowsLeaderboardAsync(open, wallId, ct)
             ? await PublicGuestReader.BoardAsync(db, wallId, cast, ct)
@@ -50,13 +51,14 @@ public sealed record PublicWallGlance(
     /// <summary>Reads one boulder's comments, clips and activity for one visit.</summary>
     /// <param name="reads">Public-only contexts, which decide whether the wall is public now.</param>
     /// <param name="root">Ordinary contexts, for the people.</param>
+    /// <param name="parts">Which made-up names are given around the wall.</param>
     /// <param name="wallId">The wall.</param>
     /// <param name="boulderId">The boulder.</param>
     /// <param name="viewerId">The signed-in visitor, whose blocks leave out members who share, or null.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The content, or null when the boulder is not one a visitor may see.</returns>
     public static async Task<PublicGuestBoulder?> BoulderAsync(
-        PublicOnlyDbContextFactory reads, RootDbContextFactory root, Guid wallId, Guid boulderId, Guid? viewerId, CancellationToken ct)
+        PublicOnlyDbContextFactory reads, RootDbContextFactory root, GuestNameParts parts, Guid wallId, Guid boulderId, Guid? viewerId, CancellationToken ct)
     {
         await using var open = reads.CreateDbContext();
         if (!(await PublicWalls.GrantAsync(open, wallId, ct)).IsGranted
@@ -71,7 +73,7 @@ public sealed record PublicWallGlance(
             return null;
         }
 
-        var cast = new GuestVisit().Meet(await GuestPeopleQueries.LoadAsync(db, wallId, viewerId, ct));
+        var cast = new GuestVisit().Meet(await GuestPeopleQueries.LoadAsync(db, wallId, viewerId, ct), await parts.OfAsync(db, wallId, ct));
         var content = await PublicGuestBoulder.LoadAsync(db, wallId, boulderId, cast, new GuestShownRows(), ct);
         return (await PublicWalls.GrantAsync(open, wallId, ct)).IsGranted ? content : null;
     }
