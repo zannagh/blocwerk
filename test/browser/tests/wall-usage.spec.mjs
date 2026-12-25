@@ -31,6 +31,7 @@ test('on a phone the holds have the colour of their step, and the chips narrow t
     await usageOnPhone(page);
     await expect(canvas(page)).toHaveAttribute('data-quiet', 'u0');
     await expect(page.locator('.wall-chips-legend')).toBeVisible();
+    await expect(page.locator('.wall-chip[data-dim]:visible'), 'unused holds have their outline').toHaveCount(0);
     const kinds = await read(page, 'data-kinds'), numbers = await read(page, 'data-numbers');
     for (const [key, [from, to]] of Object.entries(STEPS)) {
         expect(numbers[key].length).toBe(kinds[key].length);
@@ -48,6 +49,10 @@ test('on a phone the holds have the colour of their step, and the chips narrow t
     await expect(canvas(page)).toHaveAttribute('data-highlight', 'u0');
     await expect(canvas(page)).not.toHaveAttribute('data-quiet');
     await expect(walk(page)).toContainText(`${kinds.u0.length} holds never used`);
+    // Of the other chips nothing is drawn now: they are fainter, and say so.
+    await expect(page.locator('.wall-chip[data-dim]:visible')).toHaveCount(4);
+    await expect(chip(page, 'u1')).toHaveAccessibleName(/^1 \d+ not shown now$/);
+    await expect(chip(page, 'u0')).toHaveAccessibleName(/^Never \d+$/);
     await chip(page, 'u6').click();
     await page.getByTitle('Next hold').click();
     await expect(walk(page)).toContainText(/Used by [6-8] boulders/);
