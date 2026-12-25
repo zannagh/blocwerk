@@ -15,6 +15,8 @@ public partial class WallPhotoEditor
 
     private async Task OnHoldClick(Hold hold, MouseEventArgs e)
     {
+        CloseMenuFromPhoto();
+
         // A hold is waiting for the hold it sits on: this tap names it.
         if (TryPickBase(hold))
         {

@@ -2,6 +2,7 @@
 // on screen and their place on the hold, because css sizes them once a zoom rests. A dragged hold takes its marks along the
 // whole way at any zoom.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { pickWide } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -17,11 +18,6 @@ const openEditor = async (page, world) => {
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
     await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
     return sent;
-};
-
-const pick = async (page, title) => {
-    await page.getByTitle(title).click();
-    await expect(page.getByTitle(title)).toHaveClass(/is-active/);
 };
 
 /** Zooms onto an element's place, as a pinch does, and waits until it rests. */
@@ -76,7 +72,7 @@ test('a zoom sends nothing, and marks and handles keep their size', async ({ pag
     });
     near(gap, 1, 0.05);     // the badge's radius at zoom 1
 
-    await pick(page, 'Pull direction (W)');
+    await pickWide(page, 'Pull direction');
     await expect(page.locator('.editing .hold-pull-notch').first()).toBeAttached();
     await page.waitForTimeout(600);
     sent.length = 0;
@@ -90,7 +86,7 @@ test('a zoom sends nothing, and marks and handles keep their size', async ({ pag
 
 test('the outline being edited and its handles stay thin', async ({ page, world }) => {
     const sent = await openEditor(page, world);
-    await pick(page, 'Edit hold shape (S)');
+    await pickWide(page, 'Edit hold shape');
     const id = await page.locator('.editing svg.hold-overlay').evaluate(s => [...s.querySelectorAll('polygon[data-hold]')]
         .find(e => { const b = e.getBBox(); return b.x > 45 && b.x < 60 && b.y > 60 && b.y < 75; }).dataset.hold);
     const outline = `polygon[data-hold="${id}"]`;
@@ -121,7 +117,7 @@ test('the outline being edited and its handles stay thin', async ({ page, world 
 
 test('a dragged hold takes its marks along the whole way when zoomed in', async ({ page, world }) => {
     await openEditor(page, world);
-    await pick(page, 'Select / Move (M)');
+    await pickWide(page, 'Select / Move');
     const id = await page.locator('.editing svg.hold-overlay').evaluate(s => [...s.querySelectorAll('.hold-missing-mark')].find(e => {
         const b = e.getBBox();
         if (b.x < 35 || b.x > 65 || b.y < 35 || b.y > 65) {

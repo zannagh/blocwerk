@@ -94,7 +94,7 @@ test('a step brings the hold to the middle, and a tapped hold is where the walk 
     const { moved } = await kindsOf(page);
     await openLayers(page);
     await page.getByRole('radio', { name: 'Changes' }).check();
-    await page.getByTitle('Layers and highlights').click();
+    await closeLayers(page);
     await chip(page, 'moved').click();
     for (let i = 0; i < 8; i++) {
         await page.getByTitle('Next hold').click();         // to the middle of the wall: a hold at its edge cannot be centred

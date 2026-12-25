@@ -240,10 +240,10 @@ window.bwWallHighlight = (function () {
     }
 
     /** The photo stands in the middle of a wide stage; the chips and the heat map's scale begin where it does (wall-editor-new.css). */
-    function followPhoto(root, stage) {
+    function followPhoto(stage) {
         const photo = stage.querySelector('.photo-viewport');
         const sizes = new ResizeObserver(() => {
-            const all = root.getBoundingClientRect(), own = photo.getBoundingClientRect();
+            const all = stage.getBoundingClientRect(), own = photo.getBoundingClientRect();
             stage.style.setProperty('--photo-left', Math.max(0, own.left - all.left) + 'px');
             stage.style.setProperty('--photo-right', Math.max(0, all.right - own.right) + 'px');
         });
@@ -288,7 +288,7 @@ window.bwWallHighlight = (function () {
             new ResizeObserver(() => requestAnimationFrame(() => keepInSight(bar, walk))).observe(tools);
         }
 
-        followPhoto(root, stage);
+        followPhoto(stage);
         show(bar);
     }
 

@@ -2,23 +2,22 @@
 // stroke may run out over the edge and back. What is beyond the photo does not count, and the outline that is left is
 // taken, where it was refused with "The outline would cross itself." Nothing here is saved.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { pickTool, discardChanges } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
 const holdIds = page => page.locator('.editing svg.hold-overlay')
     .evaluate(svg => [...new Set([...svg.querySelectorAll('[data-hold]')].map(e => e.dataset.hold))]);
 
-const pick = async (page, title) => {
-    const tool = page.getByTitle(title);
-    await expect(tool).not.toHaveClass(/is-active/);
-    await tool.click();
-    await expect(tool).toHaveClass(/is-active/);
+const pick = async (page, label) => {
+    await expect(page.locator(`.bw-toolbar button[title^="${label}"]`)).not.toHaveClass(/is-active/);
+    await pickTool(page, label);
 };
 
 /** A new hold at a place of the photo (shares of it), picked in the Shape tool with the brush. */
 const brushNewHold = async (page, x, y) => {
     const before = await holdIds(page);
-    await pick(page, 'Add hold (A)');
+    await pick(page, 'Add hold');
     await page.locator('.editing svg.hold-overlay').evaluate((svg, [sx, sy]) => {
         const b = svg.getBoundingClientRect();
         svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: b.x + (b.width * sx), clientY: b.y + (b.height * sy) }));
@@ -26,7 +25,7 @@ const brushNewHold = async (page, x, y) => {
     await expect(page.locator('.batch-save')).toContainText('(1)');
     const added = (await holdIds(page)).filter(id => !before.includes(id));
     expect(added, 'one new hold').toHaveLength(1);
-    await pick(page, 'Edit hold shape (S)');
+    await pick(page, 'Edit hold shape');
     await page.locator(`.editing svg.hold-overlay [data-hold="${added[0]}"]`).first().dispatchEvent('click');
     await expect(page.locator(`.editing g.shape-edit[data-shape-hold="${added[0]}"]`)).toBeAttached();
     await page.getByRole('button', { name: 'Brush', exact: true }).click();
@@ -86,7 +85,7 @@ for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the n
             expect(height(after)).toBeGreaterThan(height(before) + 0.02);
         }
 
-        await page.locator('.batch-discard').click();
+        await discardChanges(page);
         await expect(page.locator('.batch-save')).toHaveCount(0);
     });
 }

@@ -1,0 +1,114 @@
+/* The new wall editor fills the window: a top row, the options of the tool, the tools and the photo, which has what the other
+   three leave. Whatever opens lies on the photo, so nothing changes its size or place. In here is what every screen has;
+   where the parts stand is in wall-editor-phone.css (up to 720 px) and wall-editor-wide.css. WallPhotoEditor.Phone.cs.
+   Nothing in here may match an element of today's editor. */
+.wall-phone-only, .wall-sheet-head, .wall-hold-top, .wall-hold-name { display: none; }
+
+.app-shell {
+    --wall-inset-top: env(safe-area-inset-top, 0px); --wall-inset-right: env(safe-area-inset-right, 0px);
+    --wall-inset-bottom: max(0px, calc(var(--bw-safe-bottom) - var(--bw-banner-h, 0px))); --wall-inset-left: env(safe-area-inset-left, 0px);
+}
+.editor-shell.wall-phone {
+    --options-low: 58px;
+    position: fixed; inset: 0 0 var(--bw-dock-lift); z-index: 60; overflow: hidden;
+    display: grid;
+    padding: 0 var(--wall-inset-right) 0 var(--wall-inset-left);
+    background: var(--bg-surface); color: var(--text); -webkit-user-select: none; user-select: none;
+}
+/* The page's own controls for it are in the top row and under More. */
+.wall-photo-container:has(> .wall-phone) > :is(.wall-edit-fab, .panel-selector) { display: none; }
+.wall-page:has(.wall-phone) { overflow: hidden; }
+/* Connection notes: under the top row, off the controls. */
+.app-shell:has(.wall-phone) .bw-conn-pill { bottom: auto; top: calc(56px + var(--wall-inset-top)); }
+.wall-top {
+    grid-area: top; display: flex; align-items: center; gap: 2px; padding: var(--wall-inset-top) 4px 0;
+    border-bottom: 1px solid var(--border); touch-action: none;
+}
+.wall-top-button {
+    width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0;
+    border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer;
+}
+.wall-top-button svg { width: 22px; height: 22px; }
+.wall-top-button:disabled { opacity: 0.4; }
+.wall-top-photo { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 10px; height: 46px; }
+.wall-top-photo span { font: 650 0.875rem var(--font-body); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wall-top-room { flex: 1; }
+.wall-top-save {
+    height: 44px; min-width: 64px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent);
+    font: 650 0.9rem var(--font-body); white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.wall-top-save:disabled { background: var(--bg-surface-alt); color: var(--text-secondary); }
+
+.wall-phone .editor-stage { grid-area: photo; position: relative; display: block; overflow: hidden; background: #16162a; }
+.wall-phone .editor-bottom { display: none; }
+
+/* The options of the tool: today's rows. More lines than one grow over the photo. */
+.wall-phone .bw-toolbar.docked-bottom {
+    grid-area: options; position: relative; inset: auto; z-index: 6; display: block;
+    padding: 0; max-height: none; overflow: visible; background: var(--bg-surface);
+}
+.wall-phone .bw-toolbar .editor-toolbar { display: none; }
+.wall-phone .bw-toolbar.docked-bottom .bw-toolbar-row {
+    height: auto; min-height: calc(var(--options-low) - 1px); max-height: min(168px, 30dvh);
+    background: var(--bg-surface); scrollbar-color: var(--border) transparent;
+}
+.wall-phone .bw-toolbar-row-inner { min-height: calc(var(--options-low) - 1px); }
+.wall-phone .option-bar { background: none; color: var(--text); padding: 6px 10px; gap: 6px 10px; }
+.wall-phone .option-bar :is(label, .option-label, .option-hint, .cb-label, .hold-count) { color: var(--text-secondary); font-size: 0.8125rem; font-style: normal; }
+.wall-phone .option-bar .cb-label { min-height: 44px; min-width: 44px; }
+.wall-phone .option-bar .option-hint.error { color: var(--accent); }
+.wall-phone .bw-toolbar-row-inner .opt-btn {
+    min-height: 44px; min-width: 44px; padding: 0 11px; border: 1px solid var(--border); border-radius: 10px; color: var(--text);
+    font: 650 0.8125rem var(--font-body);
+}
+.wall-phone .bw-toolbar-row-inner .opt-btn.active { background: var(--text-heading); border-color: var(--text-heading); color: var(--bg-surface); }
+.wall-phone .bw-toolbar-row-inner .opt-btn.danger { color: var(--accent); border-color: var(--accent); }
+.wall-phone .option-bar :is(.color-select, .name-input) {
+    min-height: 44px; max-width: 100%; padding: 0 8px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg-surface); color: var(--text); font-size: 16px;
+}
+/* Safari draws a select of its own height unless it is told not to; then the arrow is ours. */
+.wall-phone .option-bar .color-select {
+    -webkit-appearance: none; appearance: none; padding-right: 26px;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+    background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.wall-phone .option-bar input[type=range] { width: 110px; height: 44px; }
+.wall-phone .option-bar input[type=checkbox] { width: 20px; height: 20px; }
+
+.wall-phone .color-swatch { width: 36px; height: 36px; margin: 4px; border-color: var(--border); }
+.wall-phone .color-swatch.active { border-color: var(--bg-surface); box-shadow: 0 0 0 3px var(--accent); }
+.wall-phone .usage-chip { min-height: 44px; border-color: var(--border); background: none; color: var(--text); font-size: 0.8125rem; }
+.wall-phone .usage-chip :is(.usage-grade, .usage-flag) { color: var(--text-secondary); border-color: var(--border); }
+
+.wall-tool {
+    position: relative; min-width: 0; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 0 2px; border: 0; border-radius: 12px; background: none; color: var(--text); font: 650 12px var(--font-body); cursor: pointer;
+}
+.wall-tool > span:not(.wall-tool-sign) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-tool-sign svg { display: block; width: 24px; height: 24px; }
+.wall-tool[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.wall-tool > i { position: absolute; right: 5px; bottom: 5px; border: 3.5px solid; border-color: transparent currentColor currentColor transparent; }
+
+.wall-phone .wall-highlight { position: static; display: contents; }
+.wall-phone { --over: calc(var(--options-h, 58px) - var(--options-low)); }
+.wall-float {
+    width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px;
+    background: var(--bg-surface); color: var(--text); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); cursor: pointer;
+}
+.wall-float svg { width: 24px; height: 24px; }
+.wall-float[aria-expanded="true"], .wall-phone:has(.wall-chips:not([hidden])) .wall-float[aria-expanded] { background: var(--accent); color: var(--on-accent); }
+
+.wall-phone .wall-sheet-head { display: flex; }
+.wall-sheet-head { align-items: center; justify-content: space-between; padding-left: 8px; }
+.wall-sheet-head b { margin: 0; font: 700 1.1rem var(--font-display, var(--font-body)); color: var(--text-heading); }
+.wall-row {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 4px 8px; border: 0; border-radius: 9px;
+    background: none; color: var(--text); font: 600 0.95rem var(--font-body); text-align: left; cursor: pointer;
+}
+.wall-row > span:first-child { display: grid; flex: none; }
+.wall-row[aria-pressed="true"] { background: var(--accent-soft, var(--bg-surface-alt)); color: var(--text-heading); }
+.wall-row:disabled { opacity: 0.5; }
+.wall-sheet-note { display: flex; gap: 12px; margin: 4px 8px 2px; }
+.wall-sheet-note .hold-count { color: var(--text-secondary); }
+.wall-phone :is(button, select, input):focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }

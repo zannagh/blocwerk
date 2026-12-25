@@ -1,9 +1,10 @@
-// Undo and redo in the new wall editor, on Wes's Large wall: the buttons on a phone and in the wide toolbar, the line that
+// Undo and redo in the new wall editor, on Wes's Large wall: the buttons in the top row, on a phone and wide, the line that
 // says what was undone, and the photo that goes to a hold out of sight. What each edit is as a step: EditorHistoryWalkTests.cs.
 // BW_PICTURES names a folder that gets the pictures.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { openPhoneEditor, card, closeMenu, layersButton, tool, pickFrom, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
+import { openWideEditor, pickWide, layers as wideLayers, save as saveButton } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -108,19 +109,15 @@ async function openLarge(page, world, width) {
         return openPhoneEditor(page, world, { width, height: 844 });
     }
 
-    await page.setViewportSize({ width, height: 900 });
-    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
-    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    await openWideEditor(page, world, { width, height: 900 });
 }
 
-test('in the wide toolbar: the photo goes to a hold that is out of sight', async ({ page, world }) => {
+test('on a wide screen: the photo goes to a hold that is out of sight', async ({ page, world }) => {
     await openLarge(page, world, 1280);
     await expect(undo(page)).toBeDisabled();
     await expect(redo(page)).toBeDisabled();
     await picture(page, 'wide-1-nothing-to-undo');
-    await page.getByTitle('Delete hold (D)').click();
-    await expect(page.getByTitle('Delete hold (D)')).toHaveClass(/is-active/);
+    await pickWide(page, 'Delete hold');
     const id = await page.locator('.editing svg.hold-overlay > [data-hold]').nth(5).getAttribute('data-hold');
     await lookAway(page, id);
     await outline(page, id).dispatchEvent('click');
@@ -134,7 +131,7 @@ test('in the wide toolbar: the photo goes to a hold that is out of sight', async
     await expect.poll(() => inSight(page, id)).toBe(true);
     await expect(said(page)).toHaveText(/^\s*Undone: deleting/);
     await picture(page, 'wide-3-undone-can-redo');
-    await expect(page.locator('.batch-save')).toHaveCount(0);
+    await expect(saveButton(page)).toHaveText('Saved');
 
     await redo(page).click();
     await expect(outline(page, id)).toHaveCount(0);
@@ -159,7 +156,7 @@ for (const width of [390, 1280]) {
         const phone = width === 390;
         await openLarge(page, world, width);
         await page.addStyleTag({ content: '.wall-said > p { animation: none !important; }' });      // it stays, however slow the machine is
-        const layers = phone ? layersButton(page) : page.locator('.bw-toolbar button[title="Layers and highlights"]');
+        const layers = phone ? layersButton(page) : wideLayers(page);
         const close = () => phone ? closeMenu(page) : layers.click();
         const deleteAndUndo = async () => {
             await page.locator('.editing svg.hold-overlay > [data-hold]').nth(5).dispatchEvent('click');
@@ -171,12 +168,7 @@ for (const width of [390, 1280]) {
             await expect(said(page).locator('p:not([data-before])')).toHaveText(/^\s*Undone: deleting/);
         };
         // By its button: the editor takes a key only a moment after it is drawn.
-        if (phone) {
-            await pickFrom(page, 'Add', 'Delete hold');
-        } else {
-            await page.getByTitle('Delete hold (D)').click();
-            await expect(page.getByTitle('Delete hold (D)')).toHaveClass(/is-active/);
-        }
+        await (phone ? pickFrom(page, 'Add', 'Delete hold') : pickWide(page, 'Delete hold'));
 
         await layers.click();
         await page.getByRole('checkbox', { name: 'Heat map' }).check();

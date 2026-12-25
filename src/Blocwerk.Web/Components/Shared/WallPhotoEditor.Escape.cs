@@ -12,7 +12,9 @@ public partial class WallPhotoEditor
     /// </summary>
     private bool HasCancellableSubMode()
         => CanEdit
-           && (_namingHoldId.HasValue
+           && (phoneMenu is not null
+               || (HasPhoneFace && layersOpen)
+               || _namingHoldId.HasValue
                || _makeActualVirtualId != null
                || _makeActualTargetId != null
                || _joinSurvivorId != null
@@ -53,6 +55,12 @@ public partial class WallPhotoEditor
     /// </summary>
     private void CancelSubMode()
     {
+        if (phoneMenu is not null || (HasPhoneFace && layersOpen))
+        {
+            (phoneMenu, layersOpen) = (null, false);
+            return;
+        }
+
         if (_namingHoldId.HasValue)
         {
             _namingHoldId = null;

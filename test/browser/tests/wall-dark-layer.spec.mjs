@@ -1,6 +1,7 @@
 // The new wall editor's dark layer on Wes's Large wall (800 holds): with a highlight everything but the highlighted holds
 // goes dark, in overlaps and holes too, it follows zoom, pan, a photo pulled down and a dragged hold, and a wall without the switch has none.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { pickWide } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -130,7 +131,7 @@ test('the hole follows a hold while it is dragged, before the server knows', asy
     // One with room around it: two of the changed holds overlap, and a press on the covered one meets the other.
     const alone = i => Object.entries(places).every(([other, p]) => other === i || Math.hypot(p[0] - places[i][0], p[1] - places[i][1]) > 2);
     const id = changed.find(i => ![pocket, upper, base].includes(i) && alone(i) && places[i].every(p => p > 35 && p < 65));
-    await page.getByTitle('Select / Move (M)').click();
+    await pickWide(page, 'Select / Move');
     await expect(page.locator('.editing .photo-editor[data-hold-drag]')).toBeVisible();
     await highlight(page, 'changed');
     await zoomTo(page, id, 4);

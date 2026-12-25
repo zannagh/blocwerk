@@ -1,0 +1,69 @@
+/* The new wall editor on a wide screen, a phone on its side too: the top row, a rail with the tools at the left, the options
+   in one row above the photo. What a phone has too is in wall-editor-face.css, which comes before. */
+@media (min-width: 721px) {
+    .wall-carousel-root.editing .editor-shell.wall-phone {
+        min-height: 0; margin: 0;
+        grid-template: "top top" calc(52px + var(--wall-inset-top)) "tools options" var(--options-low) "tools photo" minmax(0, 1fr) / auto minmax(0, 1fr);
+    }
+    .app-shell:has(.wall-phone) :is(.toast-msg, .error-toast) { bottom: calc(24px + var(--wall-inset-bottom) + var(--bw-dock-lift)); pointer-events: none; }
+
+    /* No tab bar while editing: a bottom note stands at the window's edge, below the editor, as on a phone. */
+    .app-shell:has(.wall-phone) :is(.bw-consent, .bw-install) { bottom: calc(8px + var(--bw-safe-bottom)); }
+
+    .wall-top { gap: 6px; padding-inline: 8px; }
+    .wall-top-text { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 10px; font: 650 0.9rem var(--font-body); white-space: nowrap; }
+    .wall-top-button:not(:disabled):hover, .wall-tool:not([aria-pressed="true"]):hover, .wall-row:not(:disabled):hover { background: var(--bg-surface-alt); }
+    .wall-top-text[aria-expanded="true"] { background: var(--bg-surface-alt); }
+    /* The only part of the row that gives way when the letters are large. */
+    .wall-top-name { min-width: 0; margin: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1.05rem var(--font-display, var(--font-body)); color: var(--text-heading); }
+    .wall-top-photo, .wall-top-save { flex: none; }
+
+    /* The rail. In a low window it scrolls by itself. */
+    .wall-tools {
+        grid-area: tools; display: flex; flex-direction: column; gap: 4px; width: 80px; box-sizing: border-box; padding: 8px 8px calc(8px + var(--wall-inset-bottom));
+        overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-right: 1px solid var(--border); background: var(--bg-surface);
+    }
+    .wall-tool { flex: none; height: 56px; }
+    /* The corner opens the relatives at once; the tool itself does with a second press. */
+    .wall-tool > i { right: 0; bottom: 0; width: 26px; height: 26px; border: 0; border-radius: 8px; }
+    .wall-tool > i::after { content: ""; position: absolute; right: 5px; bottom: 5px; border: 3.5px solid; border-color: transparent currentColor currentColor transparent; }
+    .wall-tool > i:hover { background: rgba(127, 127, 127, 0.28); }
+    .wall-tools-line { flex: none; height: 1px; margin: 4px 0; background: var(--border); }
+
+    /* The options grow over the photo, downwards. */
+    .wall-phone .bw-toolbar.docked-bottom { align-self: start; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
+
+    /* The photo's box has the photo's shape and stands in the middle. */
+    .wall-carousel-root.editing .wall-phone > .editor-stage { display: flex; flex-direction: column; justify-content: center; container-type: size; }
+    .wall-carousel-root.editing .wall-main .wall-phone .photo-viewport.photo-viewport {
+        --avail-h: 100cqh;
+        flex: none; max-height: 100cqh; max-width: min(100%, calc(100cqh * var(--fit-aspect, 1.4))); margin: 0 auto; border-radius: 0;
+    }
+
+    /* On the photo. */
+    .wall-phone .wall-chips { z-index: 3; top: var(--over); }
+    .wall-phone .wall-walk { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0 auto; }
+    .wall-phone .wall-heat-scale { position: absolute; left: var(--photo-left, 0px); right: max(68px, var(--photo-right, 0px)); bottom: 0; margin: 0; }      /* free of the round buttons */
+    .wall-phone .wall-said { position: static; }
+    .wall-phone .wall-said > p { max-width: calc(100% - 24px - var(--photo-left, 0px) - max(68px, var(--photo-right, 0px))); }
+    .wall-phone .wall-walk:not([hidden]) ~ .wall-said > p { bottom: calc(22px + var(--walk-h, 62px)); }
+    .wall-floats { position: absolute; z-index: 3; right: 10px; bottom: calc(10px + var(--wall-inset-bottom)); display: grid; gap: 8px; }
+
+    /* What opens: a tool's relatives beside it, the wall's menu below its button, the layers beside theirs. Each is as high as
+       its rows, and scrolls where the window is too low for them. */
+    .wall-phone:has(.wall-sheet, .wall-layers) .editor-stage { z-index: 8; }
+    .wall-sheet, .wall-phone .wall-layers {
+        position: absolute; z-index: 5; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 6px 8px 8px;
+        border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .wall-sheet {
+        --from: max(8px, min(var(--group, 0) * 60px + 8px - var(--options-low), 100% - 72px - var(--rows, 0) * 48px));
+        left: 8px; top: var(--from); max-height: calc(100% - var(--from) - 8px); min-width: 230px; max-width: calc(100% - 16px);
+    }
+    .wall-sheet[data-menu="wall"] { --from: 8px; left: auto; right: 8px; }
+    .wall-phone .wall-layers { inset: auto 68px 10px auto; width: 300px; max-height: calc(100% - 20px); }
+    .wall-row kbd { margin-left: auto; padding: 1px 7px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font: 600 0.75rem var(--font-body); }
+    /* It has its place in the rail. */
+    .wall-row[data-item="border"] { display: none; }
+    .wall-narrow-only { display: none; }
+}

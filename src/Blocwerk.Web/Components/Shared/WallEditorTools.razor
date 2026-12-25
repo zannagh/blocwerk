@@ -1,6 +1,7 @@
 @using Blocwerk.Web.Components.Shared.Toolbar
-@* The five tools at the lower edge of the screen, on a phone. Each shows the tool of its group in use, or used last, and the
-   group's name until then; a tap on the active one opens its relatives. *@
+@* The tools: five at the lower edge of a phone's screen, on a wide screen a rail at the left, which has the border too. Each shows
+   the tool of its group in use, or used last, and the group's name until then; a press on the active one opens its relatives,
+   and so does its corner on a wide screen. *@
 <nav class="wall-tools" aria-label="Tools">
     @foreach (var (name, ids) in WallEditorGroups.Bar)
     {
@@ -20,8 +21,17 @@
             <span>@(used is null ? name : WallEditorGroups.ShortName(used))</span>
             @if (items.Count > 1)
             {
-                <i aria-hidden="true"></i>
+                <i aria-hidden="true" @onclick="() => OnGroup.InvokeAsync(name)" @onclick:stopPropagation="true"></i>
             }
+        </button>
+    }
+    @if (Find("border") is { } border)
+    {
+        <span class="wall-tools-line wall-wide-only"></span>
+        <button type="button" class="wall-tool wall-wide-only" aria-pressed="@(border.Tool == Tool ? "true" : "false")" title="@Hint(border, 1, null)"
+                @onclick="() => OnPick.InvokeAsync(border.Tool)">
+            <span class="wall-tool-sign" aria-hidden="true">@border.Icon</span>
+            <span>@WallEditorGroups.ShortName(border)</span>
         </button>
     }
 </nav>
@@ -38,7 +48,7 @@
     /// <summary>The group whose relatives are open, if any.</summary>
     [Parameter] public string? OpenGroup { get; set; }
 
-    /// <summary>Another tool was picked.</summary>
+    /// <summary>A tool was pressed. It is the one in use where it has no relatives to open.</summary>
     [Parameter] public EventCallback<HoldTouchupTool> OnPick { get; set; }
 
     /// <summary>The relatives of this group were asked for, or closed again.</summary>
@@ -59,10 +69,10 @@
     }
 
     private static string Hint(ToolbarItem item, int count, ToolbarItem? active) =>
-        count > 1 && active is not null ? $"{item.Label}. Tap for more" : item.Label;
+        (count > 1 && active is not null ? $"{item.Label}. Tap for more" : item.Label) + (item.ShortcutKey is { } key ? $" ({key})" : null);
 
     private ToolbarItem? Find(string id) => Spec.VisibleItems.FirstOrDefault(i => i.Id == id);
 
     private Task PressAsync(string group, ToolbarItem item, int count, bool active) =>
-        !active ? OnPick.InvokeAsync(item.Tool) : count > 1 ? OnGroup.InvokeAsync(group) : Task.CompletedTask;
+        active && count > 1 ? OnGroup.InvokeAsync(group) : OnPick.InvokeAsync(item.Tool);
 }
