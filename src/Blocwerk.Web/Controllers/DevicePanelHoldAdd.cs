@@ -51,4 +51,16 @@ public sealed class DevicePanelHoldAdd
     /// <summary>The hand type, if known.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter<HoldHandType>))]
     public HoldHandType? HandType { get; set; }
+
+    /// <summary>
+    /// The hold this one is screwed onto: a saved id, or the clientId of another added hold. Left out, the server decides:
+    /// a hold that lies on a clearly larger one is put on it. A base deleted since counts as left out.
+    /// </summary>
+    public Guid? StackedOnHoldId { get; set; }
+
+    /// <summary>True when the hold is on the wall itself, also where it lies on a larger one; goes before stackedOnHoldId.</summary>
+    public bool Unstack { get; set; }
+
+    /// <summary>The hold it is to sit on; null on the wall, and where the server decides.</summary>
+    internal Guid? ChosenBase => Unstack ? null : StackedOnHoldId;
 }
