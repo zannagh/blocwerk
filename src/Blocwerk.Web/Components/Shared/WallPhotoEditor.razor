@@ -472,9 +472,9 @@
                 @foreach (var m in _materials) { <option value="@m">@MaterialLabel(m)</option> }
             </select>
         </div>
-        <div class="option-group"><label>Color:</label>
+        <div class="option-group"><label>Colour:</label>
             <select class="color-select" value="@_addColor" @onchange="OnAddColorChange">
-                <option value="none">No color</option>
+                <option value="none">No colour</option>
                 @foreach (var c in HoldPalette.ColorsFor(_addMaterial)) { <option value="@c.Key">@c.DisplayName</option> }
             </select>
             <span class="color-dot" style="background: @GetCssColor(_addColor == "none" ? null : _addColor);"></span>
@@ -630,9 +630,9 @@
                     @foreach (var m in _materials) { <option value="@m">@MaterialLabel(m)</option> }
                 </select>
             </div>
-            <div class="option-group"><label>Color:</label>
+            <div class="option-group"><label>Colour:</label>
                 <select class="color-select" value="@(sel.Color ?? "none")" @onchange="e => OnSelectedColorChange(sel, e)">
-                    <option value="none">No color</option>
+                    <option value="none">No colour</option>
                     @foreach (var c in HoldPalette.ColorsFor(sel.Material)) { <option value="@c.Key">@c.DisplayName</option> }
                 </select>
                 <span class="color-dot" style="background: @GetCssColor(sel.Color);"></span>

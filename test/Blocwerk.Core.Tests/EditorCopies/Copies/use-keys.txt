@@ -478,7 +478,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 + 367: </button>
 + 368: <button class="color-swatch " style="background: #eeeeee;" on:click title="White (9)">
 + 369: </button>
-+ 370: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Gray">
++ 370: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Grey">
 + 371: </button>
 + 372: <button class="color-swatch " style="background: #444444;" on:click title="Black">
 + 373: </button>
@@ -584,7 +584,7 @@ script: bwViewport.setupScroll({element}, {ViewportZoomState})
 - 367: </button>
 - 368: <button class="color-swatch " style="background: #eeeeee;" on:click title="White (9)">
 - 369: </button>
-- 370: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Gray">
+- 370: <button class="color-swatch " style="background: #9aa0a6;" on:click title="Grey">
 - 371: </button>
 - 372: <button class="color-swatch " style="background: #444444;" on:click title="Black">
 - 373: </button>

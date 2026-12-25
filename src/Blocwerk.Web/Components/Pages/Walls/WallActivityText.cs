@@ -54,7 +54,7 @@ public static class WallActivityText
         ActivityType.HoldAdded => "added a hold",
         ActivityType.HoldMoved => "moved a hold",
         ActivityType.HoldDeleted => "removed a hold",
-        ActivityType.HoldColorChanged => "changed a hold color",
+        ActivityType.HoldColorChanged => "changed a hold colour",
         ActivityType.HoldShapeChanged => "refined a hold shape",
         ActivityType.HoldNamed => "named a hold",
         ActivityType.BoulderCreated => "created a boulder",

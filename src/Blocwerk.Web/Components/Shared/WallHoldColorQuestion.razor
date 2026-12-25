@@ -5,7 +5,7 @@
     <span class="color-dot" style="background: @HoldPalette.Hex(Hold.Color)" aria-hidden="true"></span>
     <span>@(Hold.HasProposedColor ? "Suggested:" : "Colour:")</span>
     <select @key="Hold.Id" class="color-select" aria-label="Colour of this hold" value="@(Hold.Color ?? "none")" @onchange="OnColor">
-        <option value="none">No color</option>
+        <option value="none">No colour</option>
         @foreach (var c in HoldPalette.ColorsFor(Hold.Material)) { <option value="@c.Key">@c.DisplayName</option> }
     </select>
     @if (Hold.HasProposedColor)
