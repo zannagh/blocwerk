@@ -1,0 +1,71 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
+
+namespace Blocwerk.Web.Components.Shared;
+
+/// <summary>The pull, squeeze and product set on a hold that is also marked changed: the mark must not lose them.</summary>
+public partial class WallPhotoEditor
+{
+    // What was set on holds whose mark is still pending although the hold itself is saved (the mark failed, or was
+    // left for later). Only which of the three: the values are read from the hold.
+    private readonly Dictionary<Guid, HoldEdit> setBeforeMark = [];
+
+    /// <summary>For each hold with a pending mark, what was set on it here, as the edit to write after the mark.</summary>
+    private List<(Hold Hold, HoldEdit Edit)> SetOnMarkedHolds() =>
+    [
+        .. Holds.Where(h => _markChangedHoldIds.Contains(h.Id))
+            .Select(h => (Hold: h, Edit: SetOn(h)))
+            .Where(s => s.Edit is not null)
+            .Select(s => (s.Hold, s.Edit!)),
+    ];
+
+    // A new hold: all it has. Another: what a pending change made differ from before it. A cleared value is null and
+    // so not written: it stays cleared.
+    private HoldEdit? SetOn(Hold hold)
+    {
+        var added = _addedHolds.Contains(hold);
+        var before = !added && _updatedHoldIds.Contains(hold.Id) ? _snapshotHolds?.FirstOrDefault(h => h.Id == hold.Id) : null;
+        var kept = setBeforeMark.GetValueOrDefault(hold.Id);
+        var pull = added || kept?.Pull.HasValue == true || (before is not null && (before.PullDx, before.PullDy) != (hold.PullDx, hold.PullDy));
+        var product = added || kept?.Product.HasValue == true || (before is not null && before.HoldProductId != hold.HoldProductId);
+        var squeeze = added || kept?.Squeeze.HasValue == true
+            || (before is not null && (before.SqueezeDx, before.SqueezeDy) != (hold.SqueezeDx, hold.SqueezeDy));
+        return HoldEditAfterChange.Of(pull ? hold.GetPull() : null, product ? hold.HoldProductId : null, squeeze ? hold.GetSqueeze() : null);
+    }
+
+    /// <summary>
+    /// Makes the editor's holds, and what Discard goes back to, forget what the landed marks forgot: a hold is sent
+    /// whole, so an old value left here would come back with its next change. What was set here stays.
+    /// </summary>
+    private void ShowAsStored(HoldBatchOutcome outcome)
+    {
+        foreach (var (id, again) in outcome.Marked)
+        {
+            foreach (var copy in Holds.Concat(_snapshotHolds ?? []).Where(h => h.Id == id))
+            {
+                copy.ForgetMountedHold();
+            }
+
+            if (again is null || Holds.FirstOrDefault(h => h.Id == id) is not { } hold)
+            {
+                continue;
+            }
+
+            hold.SetPull(again.Pull.Or(null));
+            hold.SetSqueeze(again.Squeeze.Or(null));
+            hold.HoldProductId = again.Product.Or(null);
+        }
+    }
+
+    private void RememberSetBeforeMarks(List<(Hold Hold, HoldEdit Edit)> set)
+    {
+        setBeforeMark.Clear();
+        foreach (var (hold, edit) in set.Where(s => _markChangedHoldIds.Contains(s.Hold.Id)))
+        {
+            setBeforeMark[hold.Id] = edit;
+        }
+    }
+}
