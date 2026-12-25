@@ -72,6 +72,7 @@ public sealed partial class SectionBoulderService
         await EnsureNotFullAsync(db, sectionId, ct);
         var boulder = new Boulder { WallId = sectionId, Name = string.Empty, CreatedByUserId = user.Id, PublishedAt = DateTimeOffset.UtcNow };
         Fill(boulder, input);
+        await PutAsync(db, boulder, gym, input.Place, ct);
         boulder.Grade = Font(input.Grade);
         db.Boulders.Add(boulder);
 
@@ -89,10 +90,11 @@ public sealed partial class SectionBoulderService
     /// <inheritdoc />
     public async Task<SectionBoulderView> EditAsync(Guid boulderId, SectionBoulderInput input, CancellationToken ct = default)
     {
-        var (db, boulder, _, runs) = await ChangeAsync(boulderId, SectionBoulders.MayChange, ct);
+        var (db, boulder, gymId, runs) = await ChangeAsync(boulderId, SectionBoulders.MayChange, ct);
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         Fill(boulder, input);
+        await PutAsync(db, boulder, gymId, input.Place, ct);
         var before = boulder.Grade;
         var grade = input.Grade is null ? before : Font(input.Grade, before);
         if (!CountedGradeVote.SameGrade(before, grade))

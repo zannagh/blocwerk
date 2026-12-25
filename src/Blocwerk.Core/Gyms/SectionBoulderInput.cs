@@ -9,4 +9,6 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="Name">A name, or null: it is then called by its colour.</param>
 /// <param name="SetOn">The day it was set, if known.</param>
 /// <param name="Rule">A rule of its own ("no arete"), or null.</param>
-public sealed record SectionBoulderInput(string? Grade, string HoldColor, string? Name = null, DateOnly? SetOn = null, string? Rule = null);
+/// <param name="Place">Its place on the gym's map. Null leaves it: a client that does not know places takes none away.</param>
+public sealed record SectionBoulderInput(
+    string? Grade, string HoldColor, string? Name = null, DateOnly? SetOn = null, string? Rule = null, SectionBoulderPlaceChange? Place = null);
