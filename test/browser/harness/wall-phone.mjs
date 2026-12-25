@@ -11,12 +11,15 @@ export const GROUPS = {
     Mark: [['Mark a hold changed', 'Changed'], ['Mark a hold unchanged', 'Unchanged'], ['Name hold', 'Name'], ['Pull direction', 'Pull']],
 };
 
-export async function openPhoneEditor(page, world, size) {
+export async function openPhoneEditor(page, world, size, user = world.users.wes, wall = world.walls.large) {
     await page.setViewportSize(size);
-    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
+    await signIn(page, user, `/walls/${wall.id}`);
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.wall-top')).toBeVisible({ timeout: 1500 }));
-    await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    if (wall === world.walls.large) {
+        await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    }
+
     await expect(tool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
 }
 

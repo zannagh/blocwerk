@@ -14,6 +14,9 @@ namespace Blocwerk.Browser.Seed;
 /// </summary>
 internal static class SeedUpdateReview
 {
+    // Fixed, so that a spec can open this update's step-by-step review by its address (tests/touchup-bar.spec.mjs).
+    private static readonly Guid SessionId = new("7b0c4f2a-5d0e-4a39-9c1b-2f6a8d3e1c40");
+
     public static void Add(BlocwerkDbContext db, Wall wall, Guid ownerId)
     {
         var live = db.WallPanels.Local.Single(p => p.WallId == wall.Id);
@@ -22,7 +25,7 @@ internal static class SeedUpdateReview
         var replaced = Old("Big red sloper", 0.3);
         var removed = Old("Yellow crimp", 0.6);
         var other = Staged(0.3);
-        var session = new WallUpdateSession { WallId = wall.Id, StagedGeneration = 2, CreatedByUserId = ownerId, Status = WallUpdateSessionStatus.Open };
+        var session = new WallUpdateSession { Id = SessionId, WallId = wall.Id, StagedGeneration = 2, CreatedByUserId = ownerId, Status = WallUpdateSessionStatus.Open };
         db.AddRange(
             staged, session, replaced, removed, other, Staged(0.45), Staged(0.8),
             Kept(replaced),
