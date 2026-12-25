@@ -101,6 +101,9 @@ html:has(.gym-build), body:has(.gym-build) { height: var(--bw-app-h, 100dvh); ov
 
 /* Upright the bar has no room for "Saved" beside the floor's name and Publish: only what is not saved is written, all of it is spoken. */
 @media (max-width: 639.98px) {
+    .gym-build-top { padding-right: 4px; }
+    .gym-build .gb-title { gap: 0; font-size: 0.94rem; }
+    .gym-build .gb-publish { padding: 0 8px; font-size: 0.92rem; }
     .gym-build-state:not([data-state="retry"], [data-state="stale"], [data-state="refused"]) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 }
 

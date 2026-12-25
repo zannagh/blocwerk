@@ -54,7 +54,7 @@ function labels(g, view, floor, colours, chosen) {
     g.font = '600 12.5px \'Manrope\', ui-sans-serif, system-ui, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = colours.soft;
+    g.fillStyle = floor.under ? colours.head : colours.soft;
     for (const { text, at } of shownLabels(view, floor, chosen)) {
         // Over a picture of any colour the words keep an edge of the page's own ground.
         if (floor.under) {
