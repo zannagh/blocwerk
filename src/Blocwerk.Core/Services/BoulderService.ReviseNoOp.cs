@@ -12,7 +12,8 @@ public partial class BoulderService
 {
     /// <summary>
     /// Whether a revise with these values would change nothing about the boulder as it is stored: an edit form somebody
-    /// left after its save holds only what the boulder already is. A null value is one the form does not change.
+    /// left after its save holds only what the boulder already is. A null value is one the form does not change. Never
+    /// throws: a rule the save would refuse is an edit like any other.
     /// </summary>
     /// <returns>True when every value given is the stored one, read as <see cref="ReviseBoulderAsync"/> reads it.</returns>
     public static bool IsAsStored(
@@ -29,7 +30,8 @@ public partial class BoulderService
         BoulderStyle? styles,
         BoulderHoldTypeChange? holdTypes,
         IReadOnlyList<string?>? lapGrades) =>
-        RevisionIsNoOp(
+        (customRule is null || customRule.Trim() == (boulder.CustomRule ?? string.Empty))
+        && RevisionIsNoOp(
             boulder,
             holds,
             name,
@@ -39,7 +41,7 @@ public partial class BoulderService
             footColorOnly,
             noMatch,
             setterUserIds,
-            customRule,
+            null,
             styles,
             holdTypes,
             LapGrades.KeepStored(lapGrades, boulder.LapGrades));

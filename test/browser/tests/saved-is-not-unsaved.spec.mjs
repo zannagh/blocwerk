@@ -126,5 +126,9 @@ test.describe('an edit of a boulder', () => {
         await expect(page.locator('.error-msg')).toBeVisible();
         await hide(page);
         expect(await kept(page)).toHaveLength(1);
+
+        await revise(page, url);
+        await expect(rule(page)).toHaveValue('x'.repeat(5000));
+        await expect(notices(page)).toHaveText(/were restored/);
     });
 });

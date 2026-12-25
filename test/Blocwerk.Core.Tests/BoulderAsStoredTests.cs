@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Tests;
@@ -43,6 +44,15 @@ public class BoulderAsStoredTests
         Assert.False(Same(holds: [Holds[0]]));
         Assert.False(Same(holds: [Holds[0], new(First, HoldType.Top)]));
         Assert.False(Same(laps: ["6A", "6A"]));
+    }
+
+    /// <summary>A save refused these; the kept form is what the setter still has of them.</summary>
+    [Fact]
+    public void ARuleTheSaveRefuses_IsAnEdit()
+    {
+        Assert.False(ProhibitedWordList.Current.Allows("slut"));
+        Assert.False(Same(rule: "slut"));
+        Assert.False(Same(rule: new string('x', Boulder.CustomRuleMaxLength + 1)));
     }
 
     private static bool Same(

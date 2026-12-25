@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
@@ -125,8 +126,8 @@ public partial class BoulderRevise
     }
 
     // What is kept can be what was saved: the page was left before it heard that the save went through.
-    private bool IsAsStored(BoulderFormSnapshot kept, BoulderHoldTypeChange? holdTypes) => Blocwerk.Core.Services.BoulderService.IsAsStored(
-        _boulder!,
+    private static bool IsAsStored(Boulder boulder, BoulderFormSnapshot kept, BoulderHoldTypeChange? holdTypes) => Blocwerk.Core.Services.BoulderService.IsAsStored(
+        boulder,
         kept.Holds?.Select(h => h.ToInput()).ToList(),
         kept.Name,
         kept.Grade,
@@ -144,10 +145,12 @@ public partial class BoulderRevise
     private async Task RestoreKeptAsync()
     {
         _restoreChecked = true;
+        // Read before the wait: another boulder's route may open meanwhile.
+        var boulder = _boulder;
         var copy = await DeployDraftInterop.TakeAsync(JS, KeepKey, quiet: true);
         var kept = BaseKeep.TryParse(copy?.Payload);
         var snapshot = BoulderFormSnapshot.TryParse(kept?.State);
-        if (kept is null || snapshot is null || snapshot.Id != BoulderId)
+        if (boulder is null || kept is null || snapshot is null || snapshot.Id != BoulderId)
         {
             return;
         }
@@ -155,7 +158,7 @@ public partial class BoulderRevise
         // A 0.7.0 page kept one holdType; it speaks for the grips only (BoulderHoldTypeChange.FromLegacy).
         var holdTypes = BoulderHoldTypeChange.FromRequest(
             snapshot.HoldTypes, snapshot.HoldType, _holdTypeCatalog, (BoulderHoldType?)snapshot.KnownHoldTypes);
-        if (IsAsStored(snapshot, holdTypes))
+        if (IsAsStored(boulder, snapshot, holdTypes))
         {
             return;
         }
