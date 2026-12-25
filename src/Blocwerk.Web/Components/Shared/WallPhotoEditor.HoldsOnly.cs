@@ -37,6 +37,10 @@ public partial class WallPhotoEditor
     [Parameter]
     public int FocusRequest { get; set; }
 
+    /// <summary>Highlights of the host's own, before the editor's (Wall Training's "Not checked yet"). Only the new face has them.</summary>
+    [Parameter]
+    public IReadOnlyList<WallHighlight> MoreHighlights { get; set; } = [];
+
     private (Guid Id, int Request)? focused;
 
     private bool WallHoldToolsAvailable => HoldToolsAvailable && !HoldsOnly;

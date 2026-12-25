@@ -1,11 +1,11 @@
 @* The wall editor's top row: leave, which photo, undo, redo, more, save. A wide screen has room for words: there the first
    button says Done, and More is the Wall menu. *@
 <div class="wall-top">
-    <button type="button" class="wall-top-button wall-narrow-only" title="Leave the editor" aria-label="Leave the editor" @onclick="OnLeave">
+    <button type="button" class="wall-top-button wall-narrow-only" title="@LeaveTitle" aria-label="@LeaveTitle" @onclick="OnLeave">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
     <button type="button" class="wall-top-button wall-top-text wall-wide-only" @onclick="OnLeave">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>Done
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>@Page.LeaveWord
     </button>
     @if (!string.IsNullOrEmpty(Page.WallName))
     {
@@ -24,20 +24,26 @@
         </div>
     }
     <span class="wall-top-room"></span>
-    <button type="button" class="wall-top-button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled="@(!CanUndo)" @onclick="OnUndo">@WallUndoIcons.Undo</button>
-    <button type="button" class="wall-top-button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled="@(!CanRedo)" @onclick="OnRedo">@WallUndoIcons.Redo</button>
-    <button type="button" class="wall-top-button wall-narrow-only" title="More" aria-label="More" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
-    </button>
-    <button type="button" class="wall-top-button wall-top-text wall-wide-only" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 14h16M12 4v10" /></svg>Wall
-    </button>
-    <button type="button" class="wall-top-save" disabled="@(Unsaved == 0 || Saving)" @onclick="OnSave">@(Unsaved == 0 ? "Saved" : $"Save {Unsaved}")</button>
+    @if (HasChanges)
+    {
+        <button type="button" class="wall-top-button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled="@(!CanUndo)" @onclick="OnUndo">@WallUndoIcons.Undo</button>
+        <button type="button" class="wall-top-button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled="@(!CanRedo)" @onclick="OnRedo">@WallUndoIcons.Redo</button>
+        <button type="button" class="wall-top-button wall-narrow-only" title="More" aria-label="More" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
+        </button>
+        <button type="button" class="wall-top-button wall-top-text wall-wide-only" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 14h16M12 4v10" /></svg>Wall
+        </button>
+        <button type="button" class="wall-top-save" disabled="@(Saving || (Unsaved == 0 && !Page.Save.HasDelegate))" @onclick="OnSave">@SaveText</button>
+    }
 </div>
 
 @code {
     /// <summary>The page around the editor.</summary>
     [Parameter, EditorRequired] public WallEditorPage Page { get; set; } = default!;
+
+    /// <summary>Whether it collects changes until they are saved. Not where each one is saved at once, as the border is.</summary>
+    [Parameter] public bool HasChanges { get; set; } = true;
 
     /// <summary>How many changes are not saved.</summary>
     [Parameter] public int Unsaved { get; set; }
@@ -68,4 +74,8 @@
 
     /// <summary>Save was pressed.</summary>
     [Parameter] public EventCallback OnSave { get; set; }
+
+    private string LeaveTitle => Page.LeaveWord == "Done" ? "Leave the editor" : Page.LeaveWord;
+
+    private string SaveText => Page.Save.HasDelegate ? Page.SaveWord : Unsaved == 0 ? "Saved" : $"Save {Unsaved}";
 }

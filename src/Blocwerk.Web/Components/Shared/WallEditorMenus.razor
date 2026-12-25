@@ -64,7 +64,7 @@ else if (WallEditorGroups.Bar.FirstOrDefault(g => g.Name == Open) is { Name: { }
     /// <summary>The menu closes.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
-    private ToolbarItem? Find(string id) => Spec.VisibleItems.FirstOrDefault(i => i.Id == id);
+    private ToolbarItem? Find(string id) => Page.Offers(id) ? Spec.VisibleItems.FirstOrDefault(i => i.Id == id) : null;
 
     private int PlaceOf(string group) => WallEditorGroups.Bar.TakeWhile(g => g.Name != group).Count(g => g.Items.Any(id => Find(id) is not null));
 

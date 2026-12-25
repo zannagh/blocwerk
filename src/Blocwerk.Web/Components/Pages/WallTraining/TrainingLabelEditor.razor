@@ -50,18 +50,29 @@
                 <button type="button" class="btn-secondary" @onclick="() => Step(1)">Next not checked</button>
             </div>
         }
+        @if (OpensInWindow)
+        {
+            @if (inWindow)
+            {
+                <UnsavedHoldsGuard @ref="unsavedHolds" />
+            }
+            <button type="button" class="btn-primary edit-holds" @onclick="() => inWindow = true">Edit the holds</button>
+        }
         <WallPhotoEditor @ref="editor"
                          WallId="ProjectId"
                          Holds="holds"
                          BorderPoints="noBorder"
                          PhotoUrlOverride="@PhotoUrl"
-                         CanEdit="draft.Editable"
+                         CanEdit="@(draft.Editable && (inWindow || !OpensInWindow))"
+                         Page="@(inWindow ? EditorPage : null)"
+                         MoreHighlights="Highlights"
                          HoldsOnly="true"
-                         BottomToolbar="draft.Editable"
+                         BottomToolbar="@(draft.Editable && (inWindow || !OpensInWindow))"
                          ResetToken="resetToken"
                          MergeSplitOverride="MergeSplit"
                          FocusHoldId="focus.Hold"
                          FocusRequest="focus.Request"
+                         OnUnsavedChanged="OnUnsavedHolds"
                          OnHoldsRestructured="RestructuredAsync"
                          OnBatchSave="SaveAsync" />
         }
@@ -74,7 +85,7 @@
 
     @if (message is not null)
     {
-        <p role="status" class="save-message">
+        <p role="status" class="save-message@(inWindow && refused ? " over-editor" : null)">
             @message
             @if (stale)
             {

@@ -27,8 +27,11 @@
     }
     @if (Find("border") is { } border)
     {
-        <span class="wall-tools-line wall-wide-only"></span>
-        <button type="button" class="wall-tool wall-wide-only" aria-pressed="@(border.Tool == Tool ? "true" : "false")" title="@Hint(border, 1, null)"
+        if (!OnlyBorder)
+        {
+            <span class="wall-tools-line wall-wide-only"></span>
+        }
+        <button type="button" class="wall-tool@(OnlyBorder ? null : " wall-wide-only")" aria-pressed="@(border.Tool == Tool ? "true" : "false")" title="@Hint(border, 1, null)"
                 @ontoolpress="press => PressAsync(null, border, 1, border.Tool == Tool && press.WasOn)">
             <span class="wall-tool-sign" aria-hidden="true">@border.Icon</span>
             <span>@WallEditorGroups.ShortName(border)</span>
@@ -42,6 +45,9 @@
 
     /// <summary>The editor's controls.</summary>
     [Parameter, EditorRequired] public ToolbarSpec Spec { get; set; } = default!;
+
+    /// <summary>The page around the editor: it may offer some of them only.</summary>
+    [Parameter, EditorRequired] public WallEditorPage Page { get; set; } = default!;
 
     /// <summary>The tool in use.</summary>
     [Parameter] public HoldTouchupTool Tool { get; set; }
@@ -84,7 +90,10 @@
     private static string Hint(ToolbarItem item, int count, ToolbarItem? active) =>
         (count > 1 && active is not null ? $"{item.Label}. Tap for more" : item.Label) + (item.ShortcutKey is { } key ? $" ({key})" : null);
 
-    private ToolbarItem? Find(string id) => Spec.VisibleItems.FirstOrDefault(i => i.Id == id);
+    // Then a phone has it here too: there it is under More otherwise.
+    private bool OnlyBorder => WallEditorGroups.Bar.All(g => g.Items.All(id => Find(id) is null));
+
+    private ToolbarItem? Find(string id) => Page.Offers(id) ? Spec.VisibleItems.FirstOrDefault(i => i.Id == id) : null;
 
     // again: it is in use, and was shown so. Without the second a press that crosses the editor's own choice would undo that.
     private Task PressAsync(string? group, ToolbarItem item, int count, bool again) =>
