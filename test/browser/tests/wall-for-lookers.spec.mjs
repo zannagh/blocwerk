@@ -72,7 +72,7 @@ async function expectOnePhoto(page) {
     await clickUntil(toggle, () => expect(names).toHaveCount(3, { timeout: 1500 }));
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     // Holds of one size are drawn in no fixed order.
-    expect((await names.allInnerTexts()).map(name => name.trim()).sort()).toEqual(['Hold 1', 'Hold 2', 'Hold 3']);
+    expect((await names.allTextContents()).map(name => name.trim()).sort()).toEqual(['Hold 1', 'Hold 2', 'Hold 3']);
     await toggle.click();
     await expect(names).toHaveCount(0);
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
