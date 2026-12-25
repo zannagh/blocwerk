@@ -68,7 +68,8 @@ else
         @if (UsageCounts is not null)
         {
             <WallHeatControls On="_heatOn" ShowCounts="_showCounts" Max="HeatMax"
-                              OnToggle="ToggleHeat" OnToggleCounts="ToggleCounts" />
+                              OnToggle="ToggleHeat" OnToggleCounts="ToggleCounts"
+                              CanPaint="OutlinesOnDemand" Painted="PaintsHolds" OnTogglePainted="TogglePainted" />
         }
 
         @if (OutlinesOnDemand)
@@ -171,14 +172,18 @@ else
                         <div class="hybrid-zoom-layer" aria-hidden="true" data-bw-hybrid="@CloseUpUrl(panel)"
                              data-bw-hybrid-min-zoom="@HybridZoom.MinZoom.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
                     }
-                    @if (_heatOn)
+                    @if (PaintsHolds)
+                    {
+                        <canvas class="usage-colours" @ref="usageCanvas" aria-hidden="true"></canvas>
+                    }
+                    else if (_heatOn)
                     {
                         <canvas class="usage-heat" aria-hidden="true"></canvas>
                     }
                     @* The hold overlay itself is shared with the offline client (Blocwerk.Shared.Ui). *@
                     <PanelHoldOverlay Holds="overlayHolds" HighlightedHoldIds="HighlightedHoldIds" FootHoldIds="FootHoldIds"
                                       HoldColor="HoldColor" ShowKeptHolds="ShowKeptHolds" DrawsEveryHold="DrawsEveryHold" />
-                    @if (_heatOn)
+                    @if (_heatOn && !PaintsHolds)
                     {
                         <canvas class="heat-numbers" aria-hidden="true"></canvas>
                     }
@@ -538,16 +543,19 @@ else
             await PaintHeatAsync();
             await SyncCompareAsync();
             await SyncHoldTapAsync();
+            await PaintUsageAsync();
         }
         catch (JSException)
         {
             _fitBoxForPanelId = null;
             tapSentKey = null;
+            usagePaintedKey = null;
         }
         catch (JSDisconnectedException)
         {
             _fitBoxForPanelId = null;
             tapSentKey = null;
+            usagePaintedKey = null;
         }
     }
 

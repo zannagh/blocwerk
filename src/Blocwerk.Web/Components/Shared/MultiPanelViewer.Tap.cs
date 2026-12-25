@@ -2,6 +2,9 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using System.Security.Cryptography;
+using System.Text.Json;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -18,6 +21,8 @@ public partial class MultiPanelViewer
 
     // What the browser's hold list was last sent for, so a render that changes nothing does not resend it.
     private string? tapSentKey;
+    private List<PanelHold>? tapHolds;
+    private IReadOnlyDictionary<Guid, int>? tapCounts;
 
     /// <summary>
     /// When true (the wall view) the holds are not drawn until one is tapped; the tap is found and outlined in the
@@ -64,7 +69,14 @@ public partial class MultiPanelViewer
             }
         }
 
-        var key = $"{_panel.Id}:{_holds.Count}:{UsageCounts?.Count}";
+        // The same objects as last time: nothing was read again. This is every render but a few.
+        if (tapSentKey is not null && ReferenceEquals(_holds, tapHolds) && ReferenceEquals(UsageCounts, tapCounts))
+        {
+            return;
+        }
+
+        (tapHolds, tapCounts) = (_holds, UsageCounts);
+        var key = TapKey(_panel.Id);
         if (key == tapSentKey)
         {
             return;
@@ -72,5 +84,15 @@ public partial class MultiPanelViewer
 
         tapSentKey = key;
         await JS.InvokeVoidAsync("bwHoldTap.setHolds", _viewportRef, HoldTapList.Build(_holds, UsageCounts));
+    }
+
+    /// <summary>
+    /// What the panel's holds and their counts are, in short: after a reload a count can be another one while there are as many
+    /// holds, and a list that is the same is not sent again, because a new one puts the tapped outline away.
+    /// </summary>
+    private string TapKey(Guid panelId)
+    {
+        var counts = _holds.Select(h => UsageCounts is null ? (int?)null : UsageCounts.GetValueOrDefault(h.Id));
+        return $"{panelId}:{Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { _holds, counts })))}";
     }
 }
