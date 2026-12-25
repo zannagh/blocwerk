@@ -4,7 +4,7 @@
  */
 import { inside } from './gym-map-shapes.js';
 import { nice } from './gym-map-draft.js';
-import { crosses, foot } from './gym-map-snap.js';
+import { crosses, foot, shapeFault } from './gym-map-snap.js';
 
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 
@@ -67,9 +67,13 @@ function dragPoint(build, index, p) {
         },
         end() {
             build.release();
-            if (mates.some(m => crosses(m.points, kind !== 'wall'))) {
+            const closed = kind !== 'wall';
+            const refused = mates.some(m => crosses(m.points, closed))
+                ? 'Its lines would cross, so the point went back'
+                : mates.map(m => shapeFault(m.points, closed)).find(Boolean);
+            if (refused) {
                 draft.revert();
-                build.after({ refused: 'Its lines would cross, so the point went back' });
+                build.after({ refused });
                 return;
             }
             build.after(draft.keep(mates.length > 1 ? `Corner of ${mates.length} sections moved` : 'Point moved'));

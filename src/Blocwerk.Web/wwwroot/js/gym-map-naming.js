@@ -7,6 +7,8 @@ const NAMES = {
     section: [64, 'A section needs a name of at most 64 characters.'],
 };
 
+export const SECTIONS_FULL = 'The map can have at most 200 sections.';
+
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 export const many = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -14,6 +16,9 @@ export const many = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 export const floorNamed = name => ({ id: crypto.randomUUID(), name, width: 26, height: 30, outline: null, walls: [], sections: [], labels: [] });
 
 export class Naming extends Steps {
+    /* Whether the map has no room for another section; one that is in it already takes none. */
+    sectionsFull(id) { return this.sections.length >= 200 && !this.sections.some(s => s.id === id); }
+
     /* The sections of the map and the open ones of the gym that are not in it. */
     everySection() {
         const all = new Map([...this.open.keys()].map(id => [id, { id, name: null, points: null }]));
@@ -39,6 +44,9 @@ export class Naming extends Steps {
             return { refused: `There is a section “${name}” already` };
         }
         if (points) {
+            if (this.sectionsFull()) {
+                return { refused: SECTIONS_FULL };
+            }
             this.drawing = null;
             return this.commit(`${name} added`, () => this.floor.sections.push({ id: crypto.randomUUID(), name, points }));
         }

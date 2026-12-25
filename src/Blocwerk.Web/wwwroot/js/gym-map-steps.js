@@ -16,7 +16,11 @@ export class Steps {
     /* The document without what a drag has moved so far. */
     get stored() { return this.before ? JSON.parse(this.before) : this.document; }
 
+    /* Not while a drag is on: it would be lost in the step, and the step after it. */
     commit(text, change) {
+        if (this.before) {
+            return {};
+        }
         const was = JSON.stringify(this.document);
         change();
         return this.step(text, was);
@@ -53,6 +57,9 @@ export class Steps {
     redo() { return this.travel(false); }
 
     travel(back) {
+        if (this.before) {
+            return {};
+        }
         const drawing = this.drawing;
         if (drawing && (back ? drawing.points : drawing.gone).length) {
             const [from, to] = back ? [drawing.points, drawing.gone] : [drawing.gone, drawing.points];

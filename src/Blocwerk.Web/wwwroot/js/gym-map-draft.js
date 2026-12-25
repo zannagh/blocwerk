@@ -4,13 +4,14 @@
  * The limits are the server's (GymMapRules.cs), with its sentences.
  */
 import { fromServer } from './gym-map-form.js';
-import { crosses } from './gym-map-snap.js';
-import { floorNamed, many, Naming } from './gym-map-naming.js';
+import { crosses, shapeFault } from './gym-map-snap.js';
+import { many, Naming, SECTIONS_FULL } from './gym-map-naming.js';
 
 export { fromServer, toServer } from './gym-map-form.js';
 export { many } from './gym-map-naming.js';
 
-const MOST = { points: 200, floors: 20, lines: 100 };
+const MOST = { points: 200, floors: 20, lines: 100, total: 3000 };
+const MAP_FULL = 'The map can have at most 3000 points.';
 const SHAPE_FULL = 'A shape can have at most 200 points.';
 const FLOORS_FULL = 'A map needs at least one floor and at most 20.';
 
@@ -20,9 +21,6 @@ export class Draft extends Naming {
     /* document: the server's; sections: all open ones of the gym, { id, name, boulders }. */
     constructor(document, { sections = [], changed = () => {} } = {}) {
         super(fromServer(document), changed);
-        if (!this.document.floors.length) {
-            this.document.floors.push(floorNamed('Ground floor'));
-        }
         Object.assign(this, { tool: 'move', floorId: null, picked: null, point: null });
         this.setSections(sections);
     }
@@ -32,6 +30,13 @@ export class Draft extends Naming {
     get floor() { return this.document.floors.find(f => f.id === this.floorId) ?? this.document.floors[0]; }
 
     get sections() { return this.document.floors.flatMap(f => f.sections); }
+
+    /* The points of all shapes, as the server counts them. */
+    get pointCount() {
+        return this.document.floors
+            .flatMap(f => [f.outline, ...f.walls.map(w => w.points), ...f.sections.map(s => s.points)])
+            .reduce((sum, points) => sum + (points?.length ?? 0), 0);
+    }
 
     nameOf(section) { return section.name ?? this.open.get(section.id)?.name ?? ''; }
 
@@ -118,6 +123,12 @@ export class Draft extends Naming {
         if (points.length >= MOST.points) {
             return { refused: SHAPE_FULL };
         }
+        if (this.pointCount + points.length >= MOST.total) {
+            return { refused: MAP_FULL };
+        }
+        if (points.some(q => String(q) === String(at))) {
+            return { refused: shapeFault([at, at], false) };
+        }
         if (crosses([...points, at], false)) {
             return { refused: 'That line would cross another one' };
         }
@@ -133,6 +144,10 @@ export class Draft extends Naming {
         }
         if (!wall && crosses(points, true)) {
             return { refused: 'The last line would cross another one' };
+        }
+        const fault = shapeFault(points, !wall);
+        if (fault) {
+            return { refused: fault };
         }
         if (this.tool === 'section') {
             return { asks: 'name', of: 'section', points, offMap: this.offMap() };
@@ -164,6 +179,9 @@ export class Draft extends Naming {
 
     /* A section that was off the map gets the shape that was just drawn, on the floor shown. */
     place(id, points) {
+        if (this.sectionsFull(id)) {
+            return { refused: SECTIONS_FULL };
+        }
         this.drawing = null;
         const section = this.sections.find(s => s.id === id) ?? { id, name: null };
         return this.commit(`${this.nameOf(section)} is on the map`, () => {
@@ -192,6 +210,10 @@ export class Draft extends Naming {
         if (chosen.kind === 'section' && this.boulders(chosen.id)) {
             return { asks: 'delete', id: chosen.id, name: this.shape.name, boulders: this.boulders(chosen.id) };
         }
+        // A section the gym has stays one of it: only its shape goes.
+        if (chosen.kind === 'section' && this.open.has(chosen.id)) {
+            return this.takeOffMap(chosen.id);
+        }
         const name = this.shape.name;
         const list = `${chosen.kind}s`;
         this.letGo();
@@ -203,11 +225,14 @@ export class Draft extends Naming {
     /* A new point after point `index - 1` of what is chosen. */
     insertPoint(index, p) {
         const { points } = this.shape;
-        if (points.length >= MOST.points) {
-            return { refused: SHAPE_FULL };
+        const at = this.clamp(p);
+        const refused = points.length >= MOST.points ? SHAPE_FULL : this.pointCount >= MOST.total ? MAP_FULL
+            : points.some(q => String(q) === String(at)) ? shapeFault([at, at], false) : null;
+        if (refused) {
+            return { refused };
         }
         this.point = index;
-        return this.commit('Point added', () => points.splice(index, 0, this.clamp(p)));
+        return this.commit('Point added', () => points.splice(index, 0, at));
     }
 
     removePoint() {
@@ -216,8 +241,10 @@ export class Draft extends Naming {
         if (index === null || !points || points.length <= (closed ? 3 : 2)) {
             return {};
         }
-        if (crosses(points.filter((_, i) => i !== index), closed)) {
-            return { refused: 'Without it the lines would cross' };
+        const left = points.filter((_, i) => i !== index);
+        const refused = crosses(left, closed) ? 'Without it the lines would cross' : shapeFault(left, closed);
+        if (refused) {
+            return { refused };
         }
         this.point = null;
         return this.commit('Point removed', () => points.splice(index, 1));
@@ -234,8 +261,10 @@ export class Draft extends Naming {
         if (this.document.floors.length < 2) {
             return { refused: FLOORS_FULL };
         }
-        if (floor.sections.length) {
-            return { refused: `Delete or move its ${many(floor.sections.length, 'section')} first` };
+        // Those taken off the map go with the floor: offMap() lists them anyway.
+        const drawn = floor.sections.filter(s => s.points).length;
+        if (drawn) {
+            return { refused: `Delete or move its ${many(drawn, 'section')} first` };
         }
         this.letGo();
         return this.commit(`${floor.name} deleted`, () => { this.document.floors = this.document.floors.filter(f => f !== floor); });

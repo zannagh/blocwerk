@@ -50,6 +50,18 @@ function cross(g, colours) {
     }
 }
 
+/* Above the finger; where the canvas has no room there, beside it and inside the canvas. */
+export function lensPlace({ w, h }, [x, y]) {
+    const { size, reach, gap } = LENS;
+    const above = y - reach - gap - size;
+    if (above >= 0) {
+        return [x - size / 2, above];
+    }
+    const right = x + reach + gap;
+    const beside = right + size <= w ? right : x - reach - gap - size;
+    return [Math.max(0, beside), Math.max(0, Math.min(h - size, y - size / 2))];
+}
+
 /*
  * Draws the floor around `spot` enlarged into the round canvas `lens`, placed above the finger at `at` over the map's
  * canvas. scene(g, view) draws what the map shows.
@@ -60,8 +72,9 @@ export function drawLens(lens, map, { at, spot }, colours, scene) {
     const s = Math.max(map.s, Math.min(map.s * LENS.zoom, LENS.most));
     const x = half - spot[0] * s;
     const y = half - spot[1] * s;
-    lens.style.left = `${map.canvas.offsetLeft + at[0] - half}px`;
-    lens.style.top = `${map.canvas.offsetTop + at[1] - LENS.reach - LENS.gap - size}px`;
+    const [left, top] = lensPlace(map, at);
+    lens.style.left = `${map.canvas.offsetLeft + left}px`;
+    lens.style.top = `${map.canvas.offsetTop + top}px`;
     if (lens.width !== size * map.dpr) {
         lens.width = lens.height = size * map.dpr;
     }
