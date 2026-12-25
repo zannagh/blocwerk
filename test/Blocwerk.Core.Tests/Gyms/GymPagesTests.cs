@@ -74,10 +74,10 @@ public sealed class GymPagesTests
         Assert.Equal(("/walls", "/gyms"), (WallBrowse.HomeWallsHref, WallBrowse.GymsHref));
 
         // The menu's first entry reads "Browse" and leads to /walls, where the switch leads on to the gyms; it is marked on both.
-        var menu = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src/Blocwerk.Web/Components/Layout/MainLayout.razor"));
-        var entry = menu.IndexOf("<a href=\"/walls\" class=\"nav-item\" data-nav-also=\"/gyms\">", StringComparison.Ordinal);
-        Assert.True(entry >= 0, "The menu has no entry for /walls.");
-        Assert.Contains("<span>Browse</span>", menu[entry..menu.IndexOf("</a>", entry, StringComparison.Ordinal)], StringComparison.Ordinal);
+        var menu = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src/Blocwerk.Web/Components/Layout/BrowseTab.razor"));
+        Assert.Contains("<a href=\"@href\" class=\"nav-item\" data-nav-also=\"/walls /gyms\"", menu, StringComparison.Ordinal);
+        Assert.Contains("<span>Browse</span>", menu, StringComparison.Ordinal);
+        Assert.Equal("/walls", Blocwerk.Web.State.SessionBrowse.BrowserOf(null));
 
         // The owner's own wall is a home wall until it is put into a gym; then the gym page lists it.
         var (gymId, _) = await GymKit.GymAsync(h);

@@ -22,7 +22,7 @@
     {
         <GymMapPart @key="gym.Id" GymId="gym.Id" Map="map" Sections="sections" OnMap="onMap" PreferFont="preferFont" Loggable="!gym.IsHidden">
             <Header>
-                <a href="@WallBrowse.GymsHref" class="back-link" aria-label="Gyms">&larr;</a>
+                <a href="@WallBrowse.GymsHref" class="@GymsLinkClass" aria-label="Gyms">&larr;</a>
                 <div class="gym-map-name">@Title(gym)</div>
             </Header>
             <ChildContent>
@@ -35,7 +35,7 @@
     }
     else
     {
-        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <a href="@WallBrowse.GymsHref" class="@GymsLinkClass">&larr; Gyms</a>
         <header class="gym-head">
             @Title(gym)
             @Actions(gym)

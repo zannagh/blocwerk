@@ -126,15 +126,7 @@
         @* Browse, Activity, Home (Session while one is live), Tools, Profile. Admin lives on the Profile page. *@
         <AuthorizeView>
             <Authorized>
-                <a href="/walls" class="nav-item" data-nav-also="/gyms">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-                        <rect x="3" y="3" width="7" height="7" />
-                        <rect x="14" y="3" width="7" height="7" />
-                        <rect x="3" y="14" width="7" height="7" />
-                        <rect x="14" y="14" width="7" height="7" />
-                    </svg>
-                    <span>Browse</span>
-                </a>
+                <BrowseTab @rendermode="InteractiveServer" />
                 <a href="/activity" class="nav-item">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
                         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />

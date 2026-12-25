@@ -216,6 +216,7 @@ public static class Program
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.
         builder.Services.AddScoped<SessionState>();
+        builder.Services.AddScoped<SessionBrowse>();
 
         // Per-circuit cache of wall/boulder aggregate reads, so revisits are served from memory and edits
         // live-refresh. Invalidated by the live feed: synchronously by this process's own commits

@@ -1,0 +1,25 @@
+@implements IDisposable
+@inject SessionState SessionState
+
+@* During a session on this wall Browse leads here and not to the list of walls, so the list has a link of its own. It stays
+   where a swipe goes back (back-link-keep): a swipe does not lead there. *@
+@if (SessionState.Current?.WallId == WallId)
+{
+    <a href="@WallBrowse.HomeWallsHref" class="back-link back-link-keep session-walls-link">&larr; All walls</a>
+}
+
+@code {
+    /// <summary>The wall of the page.</summary>
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <inheritdoc/>
+    public void Dispose() => SessionState.Changed -= OnChanged;
+
+    protected override Task OnInitializedAsync()
+    {
+        SessionState.Changed += OnChanged;
+        return SessionState.EnsureLoadedAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+}

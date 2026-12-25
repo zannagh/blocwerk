@@ -36,7 +36,7 @@ public class HomeNavigationTests
         string markup = ReadSource("src/Blocwerk.Web/Components/Layout/MainLayout.razor");
         string bar = markup[markup.IndexOf("@* Browse, Activity, Home", StringComparison.Ordinal)..];
 
-        int[] order = new[] { "<span>Browse</span>", "<span>Activity</span>", "<HomeTab ", "<span>Tools</span>", "<span>Profile</span>" }
+        int[] order = new[] { "<BrowseTab ", "<span>Activity</span>", "<HomeTab ", "<span>Tools</span>", "<span>Profile</span>" }
             .Select(item => bar.IndexOf(item, StringComparison.Ordinal)).ToArray();
 
         Assert.DoesNotContain(-1, order);
