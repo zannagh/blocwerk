@@ -137,7 +137,9 @@ export class View {
             // A finger from the screen's edge is the swipe back's (edge-swipe.js): it may tap, and moves nothing.
             const edge = e.pointerType === 'touch' && !!globalThis.bwEdgeSwipe?.edgeOf(e.clientX, innerWidth);
             Object.assign(this, { start: p, moved: false, two: false, edge, slop: e.pointerType === 'mouse' ? 4 : 8 });
+            this.drag = edge || e.button ? null : this.hooks.grab?.(p, e.pointerType !== 'mouse');
         } else {
+            this.drop();
             Object.assign(this, { two: true, edge: false, pinch: null });
         }
     }
@@ -161,7 +163,11 @@ export class View {
             return;
         }
         this.moved ||= Math.hypot(p[0] - this.start[0], p[1] - this.start[1]) >= this.slop;
-        if (this.moved && !this.edge) {
+        if (this.drag) {
+            if (this.moved || this.drag.live) {
+                this.drag.move(p);
+            }
+        } else if (this.moved && !this.edge) {
             this.x += p[0] - was[0];
             this.y += p[1] - was[1];
             this.hold();
@@ -173,8 +179,16 @@ export class View {
             return;
         }
         this.pinch = null;
-        if (!this.fingers.size && !this.two && !this.moved) {
-            this.hooks.tap(this.at(e));
+        if (!this.fingers.size && !this.two) {
+            if (this.drag && (this.moved || this.drag.live)) {
+                this.drag.end();
+                this.drag = null;
+            } else {
+                this.drop();
+                if (!this.moved) {
+                    this.hooks.tap(this.at(e));
+                }
+            }
         }
     }
 
@@ -182,6 +196,13 @@ export class View {
         this.fingers.delete(e.pointerId);
         this.pinch = null;
         this.two = true;
+        this.drop();
+    }
+
+    /* Gives up what hooks.grab returned: { move(p), end(), cancel(), live: moves before the finger has gone anywhere }. */
+    drop() {
+        this.drag?.cancel();
+        this.drag = null;
     }
 
     dispose() {
