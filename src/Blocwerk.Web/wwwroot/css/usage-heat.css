@@ -67,6 +67,8 @@
 
 /* The colour on each hold (usage-colours.js), in place of the cloud; below the tapped hold's outline and label. */
 .usage-colours { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+/* "Show all holds" over it: outlines only, a hold's own paint would tint its step's colour. */
+.usage-colours ~ .hold-overlay :is(circle, rect, polygon, path) { fill: none; }
 
 /* Its legend: the five steps in one line. A step's colour comes from WallUsageHighlight.cs as --step. */
 /* The viewer reaches a little below the photo: higher than the cloud's scale, to stay on the photo. */
