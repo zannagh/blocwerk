@@ -48,9 +48,13 @@ public static class LinkedHoldSync
     /// <param name="wallId">The wall.</param>
     /// <param name="onlyGroupOf">When set, only the link group containing this hold.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="keepLeftOut">
+    /// Set by a wall update: the panels it left out give their values to the re-shot ones and are not written themselves.
+    /// The undo of the update restores only the panels it re-shot.
+    /// </param>
     /// <returns>What changed.</returns>
     public static async Task<HoldSyncReport> ReconcileAsync(
-        BlocwerkDbContext db, Guid wallId, Guid? onlyGroupOf = null, CancellationToken ct = default)
+        BlocwerkDbContext db, Guid wallId, Guid? onlyGroupOf = null, CancellationToken ct = default, bool keepLeftOut = false)
     {
         var report = new HoldSyncReport();
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(w => w.Id == wallId, ct);
@@ -86,10 +90,13 @@ public static class LinkedHoldSync
             ? await LookOver.LookOverFrameSource.SizesAsync(db, [.. holds.Values.Select(h => h.WallPanelId).OfType<Guid>().Distinct()], ct)
             : null;
 
+        var readOnly = keepLeftOut
+            ? holds.Values.Where(h => h.Generation != wall.CurrentGeneration).Select(h => h.Id).ToHashSet()
+            : null;
         var changes = await LinkedHoldChanges.LoadAsync(db, wallId, holds.Values, ct);
         foreach (var part in groups.SelectMany(g => changes.Split([.. g.Where(holds.ContainsKey).Select(id => holds[id])])))
         {
-            LinkedHoldSyncRules.Apply(Order(part, winner, position), report, sizes);
+            LinkedHoldSyncRules.Apply(Order(part, winner, position), report, sizes, readOnly);
         }
 
         return report;

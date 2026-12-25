@@ -50,6 +50,20 @@ public sealed class LinkedHoldsAfterAChangeTests
     }
 
     [Fact]
+    public async Task ThePromote_WritesNothingOnThePanelItLeftOut_ALaterSyncDoes()
+    {
+        using var h = new WallTestHarness();
+        var (centre, neighbour) = await PromoteAsync(h, CarryKind.Carried);
+
+        Assert.Equal("Big", (await GetAsync(h, centre)).Name);
+        Assert.Null((await GetAsync(h, neighbour)).Name);
+
+        await SyncAsync(h);
+
+        Assert.Equal("Big", (await GetAsync(h, neighbour)).Name);
+    }
+
+    [Fact]
     public async Task AChange_IsRemembered_WhenALaterUpdateCarriesTheHoldOn()
     {
         using var h = new WallTestHarness();
@@ -95,6 +109,7 @@ public sealed class LinkedHoldsAfterAChangeTests
         WallPanel side = new() { WallId = h.WallId, Col = 1, Row = 0, Generation = 0, Photo = [2], PhotoContentType = "image/jpeg" };
         WallPanel staged = new() { WallId = h.WallId, Col = 0, Row = 0, Generation = 1, StagedPhoto = [3], StagedPhotoContentType = "image/jpeg" };
         var (before, neighbour) = (Mounted(h, old), Mounted(h, side));
+        before.Name = "Big";
         Hold found = new() { WallId = h.WallId, WallPanelId = staged.Id, X = 0.3, Y = 0.3, Radius = 0.02, Generation = 1, IsAutoDetected = true };
         await using (var db = h.CreateContext())
         {
