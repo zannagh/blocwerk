@@ -35,8 +35,18 @@ public sealed class DevicePanelHoldBatchRequest
     /// <summary>The refusal for an update that sends only part of the position (see <see cref="DevicePanelHoldUpdate.KeepAbsent"/>).</summary>
     public const string SplitGeometry = "With keepAbsent, send x, y and radius together, or none of them.";
 
-    /// <summary>What is wrong with an update's fields; null when nothing is.</summary>
-    public string? FieldProblem() => (Updated ?? []).Any(h => h.SplitsGeometry()) ? SplitGeometry : null;
+    /// <summary>The refusal for added holds that sit on each other.</summary>
+    public const string BasesInACircle = "Added holds cannot sit on each other in a circle.";
+
+    /// <summary>What is wrong with an update's fields, or with what the added holds sit on; null when nothing is.</summary>
+    public string? FieldProblem() =>
+        (Updated ?? []).Any(h => h.SplitsGeometry()) ? SplitGeometry
+        : DevicePanelHoldAddOrder.BasesFirst(Added ?? []) is null ? BasesInACircle
+        : null;
+
+    /// <summary>The saved holds the added ones are to sit on (or a clientId this batch does not have).</summary>
+    public IEnumerable<Guid> BasesOfAdded() =>
+        (Added ?? []).Select(h => h.ChosenBase).OfType<Guid>().Except((Added ?? []).Select(h => h.ClientId));
 
     /// <summary>The existing holds the batch changes, which must be live (deleted ids that are gone are done instead).</summary>
     public IEnumerable<Guid> NamedHoldIds() =>

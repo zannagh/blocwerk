@@ -33,7 +33,8 @@ public partial class WallPanelService
         ShapePoint? squeeze = null,
         List<ShapePoint>? shapeControlPoints = null,
         string? name = null,
-        bool isOnKickboard = false)
+        bool isOnKickboard = false,
+        Guid? stackedOnHoldId = null)
     {
         HoldNameTooLongException.ThrowIfTooLong(name);
         var user = await currentUserService.GetCurrentUserAsync();
@@ -89,6 +90,9 @@ public partial class WallPanelService
         {
             hold.Category = category.Value;
         }
+
+        // A chosen base first: the rule below leaves it, and puts nothing the hold sits on onto the hold itself.
+        await HoldStacker.SetBaseAsync(db, hold, stackedOnHoldId);
         db.Holds.Add(hold);
         await HoldStacker.StackNewAsync(db, [hold]);
 

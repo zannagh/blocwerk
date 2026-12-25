@@ -71,6 +71,9 @@ public sealed partial class DevicePanelHoldsController(
     /// <summary>The reason of an update left out because it stacks its hold on an added one that was refused.</summary>
     public const string BaseRefused = "A hold mounted on one that was not saved was left out too.";
 
+    /// <summary>The refusal for an added hold that is to sit on a hold of another photo.</summary>
+    public const string BaseElsewhere = "An added hold can only sit on a live hold of this panel, or on another added one.";
+
     /// <summary>What follows the reasons in the answer when holds were refused.</summary>
     public const string RestSaved = "Everything else was saved.";
 
@@ -169,6 +172,12 @@ public sealed partial class DevicePanelHoldsController(
             return BadRequest(new ApiErrorResponse(NotThisPanels));
         }
 
+        // A base that no hold has any more was deleted since (maybe by the first send of this batch): the hold is added without it.
+        if (await StillAHoldAsync(body.BasesOfAdded().Where(id => !live.Contains(id)).ToList(), ct))
+        {
+            return BadRequest(new ApiErrorResponse(BaseElsewhere));
+        }
+
         return await audit.RunAsync(User, wallId, BatchAction, () => SaveAsync(wallId, panelId, body, live));
     }
 
@@ -179,7 +188,7 @@ public sealed partial class DevicePanelHoldsController(
         try
         {
             var userId = (await currentUser.GetCurrentUserAsync()).Id;
-            await ApplyAsync(wallId, panelId, userId, body, [.. (body.Deleted ?? []).Where(live.Contains)], done);
+            await ApplyAsync(wallId, panelId, userId, body, live, done);
         }
         catch (Exception ex)
         {
@@ -196,69 +205,6 @@ public sealed partial class DevicePanelHoldsController(
             { Refused.Count: > 0 } => BadRequest(new DevicePanelHoldBatchFailed($"{reasons} {RestSaved}", done)),
             _ => Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after)),
         };
-    }
-
-    /// <summary>
-    /// Adds the hold, once per clientId: its receipt is taken before the add and completed with the saved hold, so a
-    /// resend of the same hold (its answer lost to a timeout) gets the saved id back instead of a second hold. A failed add
-    /// releases the receipt, so its resend adds it.
-    /// </summary>
-    private async Task<Guid> AddOnceAsync(Guid wallId, Guid panelId, Guid userId, DevicePanelHoldAdd hold)
-    {
-        var claim = await receipts.ClaimAsync(userId, hold.ClientId, ReceiptKind, panelId, CancellationToken.None);
-        switch (claim.State)
-        {
-            case DeviceWriteClaimState.Replay:
-                return claim.SubjectId!.Value;
-            case DeviceWriteClaimState.InFlight:
-                throw new InvalidOperationException(StillSaving);
-            case DeviceWriteClaimState.Mismatch:
-                throw new InvalidOperationException(ClientIdTaken);
-        }
-
-        Guid saved;
-        try
-        {
-            saved = await panels.AddPanelHoldAsync(
-                wallId, panelId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType,
-                shapeControlPoints: hold.ShapeControlPoints,
-                name: hold.Name,
-                isOnKickboard: hold.IsOnKickboard ?? false);
-        }
-        catch
-        {
-            await receipts.ReleaseAsync(userId, hold.ClientId);
-            throw;
-        }
-
-        await CompleteReceiptAsync(userId, hold.ClientId, saved);
-        return saved;
-    }
-
-    /// <summary>
-    /// Records the saved hold on its receipt, trying <see cref="CompleteAttempts"/> times. The hold is saved either way and
-    /// its id is answered; a receipt that stays unfinished answers a resend 409 until it counts as abandoned.
-    /// </summary>
-    private async Task CompleteReceiptAsync(Guid userId, Guid clientId, Guid saved)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                await receipts.CompleteAsync(userId, clientId, saved, CancellationToken.None);
-                return;
-            }
-            catch (Exception ex) when (attempt < CompleteAttempts)
-            {
-                logger.LogWarning(ex, "Receipt of hold {HoldId} not written (attempt {Attempt}); trying again", saved, attempt);
-                await Task.Delay(TimeSpan.FromMilliseconds(100 * attempt));
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Receipt of hold {HoldId} not written after {Attempts} attempts; a resend waits for it", saved, attempt);
-                return;
-            }
-        }
     }
 
     /// <summary>True when any of <paramref name="ids"/> is still a hold anywhere (an id nothing has is gone).</summary>

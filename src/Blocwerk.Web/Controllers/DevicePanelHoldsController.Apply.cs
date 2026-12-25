@@ -13,20 +13,9 @@ public sealed partial class DevicePanelHoldsController
     /// for a stale revision is recorded as stale, a hold with too long a name as refused, and the batch goes on.
     /// </summary>
     private async Task ApplyAsync(
-        Guid wallId, Guid panelId, Guid userId, DevicePanelHoldBatchRequest body, IReadOnlyList<Guid> deleted, DevicePanelHoldBatchProgress done)
+        Guid wallId, Guid panelId, Guid userId, DevicePanelHoldBatchRequest body, IReadOnlySet<Guid> live, DevicePanelHoldBatchProgress done)
     {
-        foreach (var hold in body.Added ?? [])
-        {
-            try
-            {
-                done.SavedIds[hold.ClientId] = await AddOnceAsync(wallId, panelId, userId, hold);
-            }
-            catch (HoldNameTooLongException refused)
-            {
-                done.Refused[hold.ClientId] = refused.Message;
-            }
-        }
-
+        await AddAllAsync(wallId, panelId, userId, body.Added ?? [], live, done);
         foreach (var hold in body.Updated ?? [])
         {
             // Its base is a new hold that was left out: without the base it would be saved as something else than was sent.
@@ -59,7 +48,7 @@ public sealed partial class DevicePanelHoldsController
             done.MarkedChanged.Add(holdId);
         }
 
-        foreach (var holdId in deleted)
+        foreach (var holdId in (body.Deleted ?? []).Where(live.Contains))
         {
             done.Retired.AddRange(await walls.DeleteHoldRetiringAsync(holdId));
             done.Deleted.Add(holdId);

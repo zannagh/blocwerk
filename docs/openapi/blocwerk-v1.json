@@ -2020,6 +2020,18 @@
               "array"
             ]
           },
+          "stackedOnHoldId": {
+            "description": "The hold this one is screwed onto: a saved id, or the clientId of another added hold. Left out, the server decides:\na hold that lies on a clearly larger one is put on it. A base deleted since counts as left out.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unstack": {
+            "description": "True when the hold is on the wall itself, also where it lies on a larger one; goes before stackedOnHoldId.",
+            "type": "boolean"
+          },
           "x": {
             "description": "Centre across the panel photo, 0..1.",
             "format": "double",
