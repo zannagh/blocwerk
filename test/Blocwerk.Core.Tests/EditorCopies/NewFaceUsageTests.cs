@@ -102,6 +102,17 @@ public sealed class NewFaceUsageTests
     }
 
     [Fact]
+    public async Task ATappedHoldsName_StaysUnderAHighlight_OnlyWithoutATool()
+    {
+        await using var copy = await OpenAsync();
+        await copy.TapAsync(EditorWall.Circle);
+        Assert.True(InHand(copy));
+
+        await copy.PressAsync("Select / Move");
+        Assert.False(InHand(copy));                             // tapped before, not picked
+    }
+
+    [Fact]
     public async Task TheHeatMap_IsOff_UntilItsLayerIsSwitchedOn()
     {
         await using var copy = await OpenAsync();
@@ -156,6 +167,10 @@ public sealed class NewFaceUsageTests
     }
 
     private static HoldUsageRef Boulder(int i) => new(EditorWall.Id(0xB1 + i), $"Boulder {i}", "6B", HoldType.Normal, default, false, false);
+
+    /// <summary>Whether the circle's name, which has to be there, is one of the hold in hand.</summary>
+    private static bool InHand(PageCopy copy) =>
+        Assert.Single(copy.Page.Elements, e => e.Tag == "foreignObject" && e["data-hold"] == EditorWall.Circle.ToString())["data-in-hand"] == "true";
 
     private static List<LiveElement> Clouds(PageCopy copy) => [.. copy.Page.Elements.Where(e => e["class"] == "usage-heat")];
 

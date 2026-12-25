@@ -227,7 +227,7 @@
             @if (!string.IsNullOrEmpty(hold.Name) && (_showNames || _revealNameHoldId == hold.Id || isNaming))
             {
                 <foreignObject data-hold="@hold.Id" x="@F((hold.X - 0.08) * 100)" y="@F((hold.Y - hold.Radius - 0.025) * 100)"
-                               data-in-hand="@(HasNewFace && (isInHand || pullHoldId == hold.Id) ? "true" : null)"
+                               data-in-hand="@(HasNewFace && (isInHand || IsNameAskedFor(hold)) ? "true" : null)"
                                width="16" height="3" style="pointer-events: none; overflow: visible;">
                     <span style="font-size: 1.8px; color: white; text-shadow: 0 0 1px #000, 0 0 1px #000;
                                  font-family: sans-serif; font-weight: 600; white-space: nowrap;
