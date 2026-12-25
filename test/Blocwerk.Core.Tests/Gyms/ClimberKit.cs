@@ -17,9 +17,9 @@ namespace Blocwerk.Core.Tests.Gyms;
 /// <summary>What one person does on a boulder in a gym's section, through the services the pages and the app call.</summary>
 internal sealed class ClimberKit
 {
-    public ClimberKit(WallTestHarness h, User who, IDbContextFactory<BlocwerkDbContext>? contexts = null)
+    public ClimberKit(WallTestHarness h, User who, IDbContextFactory<BlocwerkDbContext>? contexts = null, SectionNames? names = null)
     {
-        var names = new SectionNames(); // one a session, as registered
+        names ??= new SectionNames(); // one a session, as registered
         contexts ??= h.DbContextFactory;
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);

@@ -14,7 +14,8 @@ namespace Blocwerk.Core.Gyms;
 /// who run the gym too. One instance lives as long as the reader's
 /// session: comments and clips of a boulder have the same names there, and on another boulder the same person has another one.
 /// </summary>
-public sealed class SectionNames
+/// <param name="nameParts">Which made-up names are given in the gym.</param>
+public sealed class SectionNames(GuestNameParts? nameParts = null)
 {
     /// <summary>
     /// Whether the clips of somebody who does not share their info are shown to others in a section, under the made-up name. No, as
@@ -23,6 +24,9 @@ public sealed class SectionNames
     public static readonly bool ShowsClipsOfWhoDoesNotShare = false;
 
     private readonly ConcurrentDictionary<Guid, GuestVisit> visits = new();
+
+    /// <summary>Gets what gives the made-up names in the gym.</summary>
+    internal GuestNameParts NameParts { get; } = nameParts ?? GuestNameParts.OfThisRun;
 
     /// <summary>The people of the section that is open on <paramref name="db"/>, as this reader sees them.</summary>
     /// <param name="db">The caller's context, with a section open.</param>
@@ -35,7 +39,9 @@ public sealed class SectionNames
     {
         var sectionId = db.OpenSectionId ?? throw new InvalidOperationException("No section is open on this context.");
         var visit = visits.GetOrAdd(boulderId, _ => new GuestVisit());
-        return new SectionCast(visit.Meet(await GuestPeopleQueries.LoadSectionAsync(db, sectionId, boulderId, readerId, ct)), readerId);
+        var people = await GuestPeopleQueries.LoadSectionAsync(db, sectionId, boulderId, readerId, ct);
+        var part = await NameParts.OfAsync(db, sectionId, ct);
+        return new SectionCast(visit.Meet(people, part), readerId);
     }
 
     /// <summary>Whether the reader is shown the comments this person wrote in a section.</summary>

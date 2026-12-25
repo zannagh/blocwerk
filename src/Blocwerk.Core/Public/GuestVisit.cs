@@ -30,12 +30,14 @@ public sealed class GuestVisit
     /// sharing: a made-up name taking the place of the real one would tell the visitor whose it is.
     /// </summary>
     /// <param name="people">The people around one wall.</param>
+    /// <param name="part">The made-up names that are given around this wall.</param>
     /// <returns>The people as this visit shows them.</returns>
-    public GuestCast Meet(IReadOnlyList<GuestPerson> people)
+    public GuestCast Meet(IReadOnlyList<GuestPerson> people, GuestNamePart part)
     {
         lock (gate)
         {
-            var real = people.SelectMany(p => p.Aliases.Prepend(p.Name)).Select(NameFolding.Visible).SelectMany(NameFolding.Words).SelectMany(w => NameFolding.Keys(w.Text)).ToHashSet();
+            var real = KeysOf(people.SelectMany(p => p.Aliases.Prepend(p.Name)));
+            real.UnionWith(part.Real);
             var shown = new Dictionary<Guid, GuestIdentity>();
             foreach (var person in people)
             {
@@ -44,7 +46,7 @@ public sealed class GuestVisit
                     named.Add(person.Id);
                     shown[person.Id] = new GuestIdentity(person.Name.Trim(), MadeUp: false);
                 }
-                else if (person.Showing == GuestShowing.MadeUp && !named.Contains(person.Id) && NameOf(person.Id, real) is { } name)
+                else if (person.Showing == GuestShowing.MadeUp && !named.Contains(person.Id) && NameOf(person.Id, real, part) is { } name)
                 {
                     shown[person.Id] = new GuestIdentity(name, MadeUp: true);
                 }
@@ -54,15 +56,21 @@ public sealed class GuestVisit
         }
     }
 
+    /// <summary>The folded parts of real names, which no made-up name may touch.</summary>
+    /// <param name="names">The names.</param>
+    /// <returns>The parts.</returns>
+    internal static HashSet<string> KeysOf(IEnumerable<string> names) =>
+        names.Select(NameFolding.Visible).SelectMany(NameFolding.Words).SelectMany(w => NameFolding.Keys(w.Text)).ToHashSet();
+
     // A name once given stays, unless somebody with a part of it in their real name turned up since.
-    private string? NameOf(Guid id, HashSet<string> real)
+    private string? NameOf(Guid id, HashSet<string> real, GuestNamePart part)
     {
         if (names.TryGetValue(id, out var name) && !NameFolding.Words(name).Any(w => NameFolding.Keys(w.Text).Any(real.Contains)))
         {
             return name;
         }
 
-        if (GuestNamePool.Pick(real, taken, draw) is not { } picked)
+        if (GuestNamePool.Pick(real, taken, part, draw) is not { } picked)
         {
             return null;
         }
