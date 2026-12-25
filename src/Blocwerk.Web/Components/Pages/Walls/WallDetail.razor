@@ -1975,7 +1975,7 @@ else
     /// </summary>
     private async Task LoadEditingPanelHolds()
     {
-        if (_editingPanel is null)
+        if (_editingPanel is not { } panel)
         {
             _editingPanelHolds = [];
             _editingPanelCarriedHoldIds = [];
@@ -1983,13 +1983,20 @@ else
             return;
         }
 
-        var holds = await WallPanelService.GetPanelHoldEntitiesAsync(WallId, _editingPanel.Id);
-        _editingPanelHolds = holds.Select(h => h.Clone()).ToList();
+        var holds = (await WallPanelService.GetPanelHoldEntitiesAsync(WallId, panel.Id)).Select(h => h.Clone()).ToList();
 
         // One batched lineage read per panel load. The editor cannot derive this itself: a carried hold
         // is a fresh row at the new generation, indistinguishable on the entity from a brand-new one.
-        editingPanelMoves = await WallPanelService.GetCarriedHoldsAsync(WallId, [.. _editingPanelHolds.Select(h => h.Id)]);
-        _editingPanelCarriedHoldIds = [.. editingPanelMoves.Keys];
+        var moves = await WallPanelService.GetCarriedHoldsAsync(WallId, [.. holds.Select(h => h.Id)]);
+        if (_editingPanel?.Id != panel.Id)
+        {
+            return;      // another panel was picked meanwhile, and its holds are read by who picked it
+        }
+
+        // Handed over at once, after the last read: the editor may be edited until then (WallPhotoEditor.SaveMeanwhile.cs).
+        _editingPanelHolds = holds;
+        editingPanelMoves = moves;
+        _editingPanelCarriedHoldIds = [.. moves.Keys];
     }
 
     /// <summary>

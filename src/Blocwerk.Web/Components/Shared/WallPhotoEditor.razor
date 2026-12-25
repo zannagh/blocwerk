@@ -306,7 +306,7 @@
             <button class="batch-save" @onclick="SaveChanges" disabled="@_isSavingBatch">
                 @($"Save Changes ({_pendingChanges})")
             </button>
-            <button class="batch-discard" @onclick="DiscardChanges">Discard</button>
+            <button class="batch-discard" @onclick="DiscardChanges" disabled="@_isSavingBatch">Discard</button>
         </div>
     }
 </div>
@@ -391,7 +391,7 @@
             </button>
             <button type="button" class="wall-float" aria-label="Layers and highlights" aria-expanded="@(layersOpen ? "true" : "false")" @onclick="ToggleLayers">@IconLayers</button>
         </div>
-        <WallEditorMenus Open="@phoneMenu" Spec="Toolbar" Page="Page!" Tool="_mode" CanDiscard="_pendingChanges > 0"
+        <WallEditorMenus Open="@phoneMenu" Spec="Toolbar" Page="Page!" Tool="_mode" CanDiscard="_pendingChanges > 0 && !_isSavingBatch"
                          OnPick="PickOnPhone" OnDiscard="DiscardChanges" OnClose="() => phoneMenu = null" /></text>;
 
     private RenderFragment? HoldCard(Hold sel) => !HasPhoneFace ? null :

@@ -21,7 +21,7 @@ public partial class WallPhotoEditor
     /// <summary>
     /// Sends the pending batch. <paramref name="includeDestructive"/> false leaves deletions and "Mark as changed"
     /// drafts pending (the pre-deploy flush's adds-and-moves-only scope). Returns false when a save was already under way.
-    /// Only what was sent is forgotten afterwards, so an edit made while the save was in flight stays pending.
+    /// Only what was sent is forgotten afterwards: <see cref="KeepChangedMeanwhile"/>.
     /// </summary>
     private async Task<bool> SaveBatchAsync(bool includeDestructive)
     {
@@ -32,6 +32,7 @@ public partial class WallPhotoEditor
 
         CloseHistoryStep();
         _isSavingBatch = true;
+        var subject = _lastResetToken;
         try
         {
             var added = _addedHolds.ToList();
@@ -40,11 +41,13 @@ public partial class WallPhotoEditor
             var updated = Holds.Where(h => touched.Contains(h.Id) && !addedIds.Contains(h.Id)).ToList();
             List<Guid> deleted = includeDestructive ? [.. _deletedHoldIds] : [];
             List<Guid> markedChanged = includeDestructive ? [.. _markChangedHoldIds] : [];
+            var asSent = new HoldsAsSent(Holds);
 
             var (accepted, outcome) = await SendBatchAsync(added, updated, deleted, markedChanged);
-            if (!accepted)
+            if (!accepted || subject != _lastResetToken)
             {
                 // The host did not save it: everything stays pending, to be saved again or flushed as not saved.
+                // Or the editor shows another panel by now: its lists have nothing to do with this save.
                 return true;
             }
 
@@ -67,23 +70,10 @@ public partial class WallPhotoEditor
                 ForgetGone(outcome.Gone);
             }
 
-            _addedHolds.RemoveAll(added.Contains);
-            stackMemo = null; // what is saved is drawn in its place by size
-            _updatedHoldIds.ExceptWith(touched);
-            circleResetIds.ExceptWith(touched);
-            restackedIds.ExceptWith(touched);
-            _deletedHoldIds.ExceptWith(deleted);
-            _markChangedHoldIds.ExceptWith(markedChanged);
+            ForgetSaved(added, touched, deleted, markedChanged);
             KeepBasesNotSaved(added, outcome);
-            if (_pendingChanges == 0)
-            {
-                _snapshotHolds = null;
-            }
-            else if (outcome is { Complete: false })
-            {
-                _snapshotHolds = SnapshotOfTheRest();
-            }
-
+            KeepChangedMeanwhile(asSent, touched, outcome);
+            _snapshotHolds = _pendingChanges == 0 ? null : SnapshotOfTheRest(asSent, outcome);
             EndHistory();
             return true;
         }
@@ -91,6 +81,17 @@ public partial class WallPhotoEditor
         {
             _isSavingBatch = false;
         }
+    }
+
+    private void ForgetSaved(List<Hold> added, HashSet<Guid> touched, List<Guid> deleted, List<Guid> markedChanged)
+    {
+        _addedHolds.RemoveAll(added.Contains);
+        stackMemo = null; // what is saved is drawn in its place by size
+        _updatedHoldIds.ExceptWith(touched);
+        circleResetIds.ExceptWith(touched);
+        restackedIds.ExceptWith(touched);
+        _deletedHoldIds.ExceptWith(deleted);
+        _markChangedHoldIds.ExceptWith(markedChanged);
     }
 
     /// <summary>A new hold that was saved without the base it was put on is a changed hold from now on, under its new id.</summary>
@@ -117,13 +118,20 @@ public partial class WallPhotoEditor
         }
     }
 
-    /// <summary>What Discard goes back to when only a part was saved: the holds as they are now, without what is still to be saved.</summary>
-    private List<Hold> SnapshotOfTheRest()
+    /// <summary>
+    /// What Discard goes back to when something is still to be saved: the holds as they are now, without that. A hold that
+    /// was saved goes back to what was sent, one that was not to what it was before.
+    /// </summary>
+    private List<Hold> SnapshotOfTheRest(HoldsAsSent asSent, HoldBatchOutcome? outcome)
     {
         var before = (_snapshotHolds ?? []).DistinctBy(h => h.Id).ToDictionary(h => h.Id);
         var rest = Holds.Where(h => !_addedHolds.Any(a => a.Id == h.Id))
-            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : before.GetValueOrDefault(h.Id) ?? WithoutBase(h.Clone()));
-        return [.. rest, .. _deletedHoldIds.Where(id => before.ContainsKey(id) && Holds.All(h => h.Id != id)).Select(id => before[id])];
+            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : Stored(h.Id) ?? WithoutBase(h.Clone()));
+        return [.. rest, .. _deletedHoldIds.Where(id => Holds.All(h => h.Id != id)).Select(Stored).OfType<Hold>()];
+
+        Hold? Stored(Guid id) => outcome?.NotUpdated.Contains(id) == true
+            ? before.GetValueOrDefault(id)
+            : asSent.Find(id) ?? before.GetValueOrDefault(id);
     }
 
     // Of a hold that was new in this save, only the base can be left to be saved.
