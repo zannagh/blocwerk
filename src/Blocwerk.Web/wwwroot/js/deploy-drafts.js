@@ -13,7 +13,8 @@
  * kept copy has a Discard button: it forgets the copy, and reloads when the editor has already taken it back.
  *
  * Exposes window.bwDeployDrafts (called from DeployDraftInterop.cs):
- *   keep(key, payloadJson, notice?, href?)  notice(text, href?, links?: [{text, href}])  take(key) -> payloadJson|null  drop(key)
+ *   keep(key, payloadJson, notice?, href?)  notice(text, href?, links?: [{text, href}])  drop(key)
+ *   take(key, quiet?) -> { payload, reason }|null   sayRestored(key)  (after a quiet take the editor used)
  *   show(text, href?)  (a notice right now, for state the server already saved)
  *   clearAll()  forgetVisible()   (identity switch; the offline queue took the form)
  *
@@ -136,8 +137,9 @@
             write(storage, PREFIX + key, { payload: String(payload), reason: reason, at: now() });
         }
 
-        // { payload, reason: 'deploy' | 'hidden' } or null. 'deploy' means a pre-deploy flush kept it.
-        function take(key) {
+        // { payload, reason: 'deploy' | 'hidden' } or null. 'deploy' means a pre-deploy flush kept it. quiet: the editor
+        // looks at the copy first (it may be what was saved since) and calls sayRestored() when it uses it.
+        function take(key, quiet) {
             if (!owned(key)) {
                 return null;
             }
@@ -152,11 +154,15 @@
             }
 
             restored.add(key);
-            if (entry.reason === 'hidden') {
-                show(RESTORED, null, key);
+            if (entry.reason === 'hidden' && !quiet) {
+                sayRestored(key);
             }
 
             return { payload: entry.payload, reason: entry.reason };
+        }
+
+        function sayRestored(key) {
+            show(RESTORED, null, key);
         }
 
         function drop(key) {
@@ -220,7 +226,7 @@
         }
 
         return {
-            keep: keep, keepHidden: keepHidden, take: take, drop: drop, notice: notice, takeNotices: takeNotices,
+            keep: keep, keepHidden: keepHidden, take: take, sayRestored: sayRestored, drop: drop, notice: notice, takeNotices: takeNotices,
             discard: discard, clearAll: clearAll, checkIdentity: checkIdentity
         };
     }
@@ -340,7 +346,7 @@
         }
 
         return {
-            keep: store.keep, notice: function (text, href, links) { store.notice(text, href, null, links); }, take: store.take, drop: store.drop, clearAll: store.clearAll,
+            keep: store.keep, notice: function (text, href, links) { store.notice(text, href, null, links); }, take: store.take, sayRestored: store.sayRestored, drop: store.drop, clearAll: store.clearAll,
             forgetVisible: forgetVisible, show: function (text, href) { show(text, href, null); }
         };
     }

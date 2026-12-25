@@ -43,6 +43,16 @@ test('a copy made when the page was hidden says it was restored', () => {
     assert.deepEqual(shown, [[drafts.RESTORED, null, 'u1|wall-create']]);
 });
 
+test('a quiet take says nothing until the editor has used the copy', () => {
+    const { store, shown } = harness();
+    store.keepHidden('u1|boulder-revise:1', '{"name":"Crimp"}');
+    assert.deepEqual(store.take('u1|boulder-revise:1', true), { payload: '{"name":"Crimp"}', reason: 'hidden' });
+    assert.deepEqual(shown, []);
+    store.sayRestored('u1|boulder-revise:1');
+    assert.deepEqual(shown, [[drafts.RESTORED, null, 'u1|boulder-revise:1']]);
+    assert.equal(store.discard('u1|boulder-revise:1'), true, 'Discard reloads: the editor has it');
+});
+
 test('a hidden copy after a deploy keep keeps the deploy reason, so no second notice', () => {
     const { store, shown } = harness();
     store.keep('u1|k', 'a', 'kept');

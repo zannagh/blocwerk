@@ -569,6 +569,7 @@
     {
         _isSubmitting = true;
         _error = null;
+        var submitted = SnapshotJson;
 
         try
         {
@@ -576,6 +577,7 @@
                 WallId, _name, _grade, _selectedHolds, isDraft,
                 _allKickboardOn, EffectiveHandsFollowFeet, _footColorOnly, _clientId, _noMatch,
                 _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: SavedLapGrades);
+            NothingUnsavedAfter(submitted);
             Navigation.NavigateTo($"/walls/{WallId}/boulders/{boulder.Id}");
         }
         catch (Exception ex)
