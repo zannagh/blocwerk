@@ -559,7 +559,7 @@ The web boulder page's buttons, through `IBoulderService`. **Device key only**, 
 | Route | Body | Who | Answer |
 | --- | --- | --- | --- |
 | `POST /api/v1/walls/{w}/boulders/{b}/publish` | none | the creator, a setter or a wall admin | the boulder `{ boulderId, wallId, name, grade, isDraft, holdCount }`; publishing a published boulder is a no-op; a draft with no holds is a 409 |
-| `POST …/{b}/archive`, `POST …/{b}/unarchive` | none | the same | `{ boulderId, isArchived }`; only a historic boulder, or a published one marked for review, can be archived (409 otherwise); restoring keeps the review mark |
+| `POST …/{b}/archive`, `POST …/{b}/unarchive` | none | the same | `{ boulderId, isArchived }`; only a historic boulder, or a published one marked for review, can be archived (409 otherwise); restoring keeps the review mark, but a boulder that lost a hold while it was archived (a wall update, a deleted hold) comes back historic and without the mark, to be revised |
 | `POST …/{b}/confirm-review` | none | the same | `{ boulderId, needsReview: false }`: the web's "Confirm, it still works" (`ConfirmReviewAsync`) clears the review mark and keeps the holds; a boulder not marked answers the same; a historic or archived boulder is a 409 (it is revised onto the current holds instead) |
 | `GET …/{b}/grade-proposal` | none | members | `{ proposal: { id, proposedGrade, proposedByUserId, proposedByName, createdAt } \| null, canPropose, canResolve }` |
 | `POST …/{b}/grade-proposal` | `{ grade, clientRequestId? }` | who has logged the boulder and did not set it (403 otherwise) | as `GET`; a Font or V grade (400 otherwise); sets the caller's grade vote; a setter who did not create the boulder changes the grade at once, and `proposal` is null |

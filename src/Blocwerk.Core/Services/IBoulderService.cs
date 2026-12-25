@@ -181,7 +181,10 @@ public partial interface IBoulderService
     /// </summary>
     Task ArchiveBoulderAsync(Guid boulderId);
 
-    /// <summary>Brings a boulder back from the archive; its review mark stays.</summary>
+    /// <summary>
+    /// Brings a boulder back from the archive; its review mark stays. One whose holds an update took away meanwhile comes
+    /// back historic, to be revised.
+    /// </summary>
     Task UnarchiveBoulderAsync(Guid boulderId);
 
     /// <summary>

@@ -117,15 +117,21 @@ public static class HoldDeletion
         var historic = 0;
         foreach (var membership in memberships)
         {
-            if (membership.Boulder is { IsArchived: false, IsHistoric: false })
+            if (membership.Boulder is { IsHistoric: false } boulder)
             {
-                membership.Boulder.IsHistoric = true;
-                historic++;
-                retired?.Add(membership.Boulder);
+                boulder.IsHistoric = true;
+
+                // One in the archive is not taken off the wall by this, so it is not counted or named. It is flagged all the
+                // same: once the membership is gone, nothing else says that it came back without one of its holds.
+                if (!boulder.IsArchived)
+                {
+                    historic++;
+                    retired?.Add(boulder);
+                }
 
                 if (clearNeedsReview)
                 {
-                    membership.Boulder.NeedsReview = false;
+                    boulder.NeedsReview = false;
                 }
             }
         }

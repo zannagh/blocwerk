@@ -10,6 +10,11 @@ for (const width of [390, 1280]) {
         const wall = world.walls.moved;
         await page.setViewportSize({ width, height: width < 600 ? 812 : 900 });
         await signIn(page, world.users.mona, `/walls/${wall.id}/boulders/${wall.boulder}`);
+        await expect(moved(page).or(archived(page))).toBeVisible();
+        if (await archived(page).isVisible()) {
+            // A try that failed halfway left it in the archive.
+            await archived(page).getByRole('button', { name: 'Restore from archive' }).click();
+        }
         await expect(moved(page)).toContainText('A hold of this boulder moved a little.');
         await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
 

@@ -2,7 +2,11 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Web.Controllers;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests;
@@ -46,4 +50,39 @@ public class PostgresHoldMoveTests
             Assert.Equal(s.OldMover, move.OldHoldId);
         }
     }
+
+    [PostgresFact]
+    public async Task TheAppsNumberOfMovedHolds_IsWhatTheBoulderPageLists()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var s = await HoldMovePromoteTests.SeedAsync(h, movedToA: 1060);
+        await s.Service.PromoteAsync(s.WallId, HoldMovePromoteTests.Confirm(s, CarryKind.Changed), s.SessionId);
+        await using (var db = h.CreateContext())
+        {
+            // A lost hold nobody has looked for counts; one that somebody saw is still there does not.
+            db.BoulderHoldMoves.AddRange(Lost(s, s.OldStayer, null), Lost(s, s.Extra[0].Old, HoldMoveOutcome.Stayed));
+            await db.SaveChangesAsync();
+        }
+
+        var controller = new DeviceBoulderMetaController(h.DbContextFactory, h.CurrentUser)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },
+        };
+        var answer = Assert.IsType<OkObjectResult>(await controller.Get(s.WallId, default));
+
+        var meta = Assert.Single(Assert.IsType<List<DeviceBoulderMeta>>(answer.Value));
+        Assert.Equal((2, true), (meta.MovedHolds, meta.CanArchive));
+        Assert.Equal(2, (await h.BoulderService.GetBoulderMovesAsync(s.BoulderId)).Count);
+    }
+
+    private static BoulderHoldMove Lost(HoldMovePromoteTests.Scenario s, Guid holdId, HoldMoveOutcome? seen) => new()
+    {
+        WallId = s.WallId,
+        BoulderId = s.BoulderId,
+        OldHoldId = holdId,
+        Outcome = HoldMoveOutcome.NotFound,
+        RemeasuredOutcome = seen,
+        FromGeneration = 2,
+        ToGeneration = 3,
+    };
 }

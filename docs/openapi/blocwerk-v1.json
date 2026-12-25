@@ -15360,7 +15360,7 @@
             "description": "OK"
           }
         },
-        "summary": "Moves a historic boulder into the archive.",
+        "summary": "Moves a historic boulder, or a published one marked for review, into the archive; any other is a 409.",
         "tags": [
           "DeviceBoulderActions"
         ]
