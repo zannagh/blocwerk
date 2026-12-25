@@ -4,6 +4,15 @@
 /* The dark layer (WallDarkLayer.razor, wall-dark.js): above the photo, below .hold-overlay, which comes after it. The
    script sets size and place. */
 .photo-editor .wall-dark { position: absolute; top: 0; left: 0; pointer-events: none; }
+/* The heat map comes before it in the page: the highlighted holds are holes in the dark layer, and the cloud shows in them. */
+.photo-editor > .usage-heat:has(~ .wall-dark) { z-index: auto; }
+/* Weaker than on the wall page, so that the holds' own lines win; under a highlight the dark layer dims it already. */
+.photo-editor > .usage-heat:has(~ .wall-dark:not([data-highlight], [data-quiet])) { opacity: 0.66; }
+/* Its scale, at the lower left of the photo: on it, so that switching it on never resizes the photo. */
+.wall-heat-scale { position: relative; z-index: 2; height: 0; pointer-events: none; }
+@media (max-width: 1000px) {
+    .wall-walk:not([hidden]) ~ .wall-heat-scale { display: none; }          /* no room for both */
+}
 
 /* Marks and handles keep their size on screen: rendered as at zoom 1, divided here by the --mark-zoom viewport.js writes when
    a zoom comes to rest, so a zoom sends nothing. A radius shrinks by itself; what has a place of its own on the outline shrinks toward --mark-at.
@@ -32,6 +41,8 @@
 .wall-dark ~ .hold-overlay [data-hold][stroke="#ffffff"] { stroke-width: max(0.04px, calc(0.4px / var(--mark-zoom, 1))); }
 .wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay [data-hold][stroke="#ffffff"] { fill: transparent; }
 .wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay :is(.hold-missing-mark, .hold-suggested-color) { display: none; }
+/* Names only of the highlighted holds (data-lit, wall-dark.js) and of the one in hand. */
+.wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay foreignObject[data-hold]:not([data-lit], [data-in-hand]) { display: none; }
 /* Holds the last update did not find: on the page, but there only for the highlight that names them. */
 .wall-dark:not([data-highlight~="lost"]) ~ .hold-overlay [data-aside] { display: none; }
 

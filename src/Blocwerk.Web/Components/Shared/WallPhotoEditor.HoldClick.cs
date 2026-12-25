@@ -9,6 +9,10 @@ namespace Blocwerk.Web.Components.Shared;
 /// <summary>What a tap on a hold does with each tool.</summary>
 public partial class WallPhotoEditor
 {
+    /// <summary>The Pull tool's hold, or without a tool the tapped one: under a highlight their names stay too.</summary>
+    private bool IsNameAskedFor(Hold hold) =>
+        pullHoldId == hold.Id || (_mode == HoldTouchupTool.None && _revealNameHoldId == hold.Id);
+
     private async Task OnHoldClick(Hold hold, MouseEventArgs e)
     {
         // A hold is waiting for the hold it sits on: this tap names it.

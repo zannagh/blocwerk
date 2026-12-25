@@ -1,0 +1,38 @@
+@using System.Text.Json
+@inject IJSRuntime JS
+
+@* The heat map of the wall page as a layer of the new editor (usage-heat.js): it lies on the photo, below the dark layer and
+   the holds. *@
+<canvas @ref="canvas" class="usage-heat" aria-hidden="true"></canvas>
+
+@code {
+    private ElementReference canvas;
+    private string? painted;
+
+    /// <summary>The used holds.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<WallHeatPoint> Points { get; set; } = default!;
+
+    /// <summary>The most boulders any hold of the wall is part of: every photo has the same scale.</summary>
+    [Parameter] public int Max { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Only when a hold or a count is another one: each other render of the editor comes by here too.
+        var now = Max + JsonSerializer.Serialize(Points);
+        if (now == painted)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("bwHeat.renderOn", canvas, Points, Max);
+            painted = now;
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
+        {
+            // Only the cloud is missing then; the next render tries again.
+        }
+    }
+}

@@ -1,6 +1,7 @@
 // The new wall editor's highlight "Changes" on Wes's Large wall: chosen in the Layers panel, narrowed by a chip, walked
 // through hold by hold. Choosing sends nothing to the server; only a step does, which selects the hold there.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { openPhoneEditor, closeMenu, pickHold, card, cardButton, showChanges } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -138,3 +139,47 @@ for (const colorScheme of ['light', 'dark']) {
         expect(Math.min(...contrast), contrast.join()).toBeGreaterThanOrEqual(3);
     });
 }
+
+test('under a highlight only the highlighted holds and the one in hand keep their names', async ({ page, world }) => {
+    await openPhoneEditor(page, world, { width: 390, height: 844 });
+    const kinds = await kindsOf(page), changed = Object.values(kinds).flat();
+    const all = await page.locator('.editing svg.hold-overlay > [data-hold]').evaluateAll(list => list.map(e => e.getAttribute('data-hold')));
+    const moved = kinds.moved[0], plain = all.find(id => !changed.includes(id));
+    const name = id => page.locator(`.editing svg.hold-overlay > foreignObject[data-hold="${id}"]`);
+    const letGo = async () => {
+        await card(page).getByRole('button', { name: 'Let go of this hold' }).click();
+        await expect(card(page)).toHaveCount(0);
+    };
+    for (const [id, word] of [[moved, 'The moved one'], [plain, 'The plain one']]) {
+        await pickHold(page, id);
+        await cardButton(page, 'More').click();
+        const field = card(page).getByRole('textbox', { name: 'Name' });
+        await field.fill(word);
+        await field.press('Enter');
+        await expect(card(page).locator('.wall-hold-head b')).toHaveText(word);
+        await letGo();
+    }
+
+    await layersButton(page).click();
+    await page.getByRole('checkbox', { name: 'Hold names' }).check();
+    await closeMenu(page);
+    await expect(name(moved)).toBeVisible();
+    await expect(name(plain)).toBeVisible();
+
+    await showChanges(page);
+    await expect(name(plain)).toBeHidden();
+    await expect(name(moved)).toBeVisible();
+    await pickHold(page, plain);
+    await expect(name(plain)).toBeVisible();
+    await chip(page, 'lost').click();
+    await expect(name(moved)).toBeHidden();
+    await expect(name(plain)).toBeVisible();
+    await chip(page, 'lost').click();
+    await pickHold(page, moved);        // beside the walk the card has no button to let go
+    await expect(name(plain)).toBeHidden();
+    await expect(name(moved)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Stop highlighting' }).click();
+    await expect(name(moved)).toBeVisible();
+    await expect(name(plain)).toBeVisible();
+});
