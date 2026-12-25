@@ -48,7 +48,9 @@ window.bwHeatNumbers = (function () {
         const size = view.full.w + ' ' + view.full.h;
         if (layer.size !== size) {
             layer.size = size;
-            layer.fits = choose(layer.holds, view.full.w, view.full.h, c => g.measureText(c).width);
+            const widths = new Map(layer.holds.map(h => [h.c, 0]));
+            widths.forEach((_, c) => widths.set(c, g.measureText(c).width));
+            layer.fits = choose(layer.holds, view.full.w, view.full.h, c => widths.get(c));
         }
 
         for (const n of layer.fits) {
