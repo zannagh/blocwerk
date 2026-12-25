@@ -38,6 +38,7 @@
 
 @code {
     private readonly HashSet<string> lastUsed = [];
+    private int visitSeen;
 
     /// <summary>The editor's controls.</summary>
     [Parameter, EditorRequired] public ToolbarSpec Spec { get; set; } = default!;
@@ -48,6 +49,9 @@
     /// <summary>The group whose relatives are open, if any.</summary>
     [Parameter] public string? OpenGroup { get; set; }
 
+    /// <summary>Counts the openings of the editor: with a new one the groups forget what was used last. A new rail would lose a press that is under way.</summary>
+    [Parameter] public int Visit { get; set; }
+
     /// <summary>A tool was pressed. It is the one in use where it has no relatives to open.</summary>
     [Parameter] public EventCallback<HoldTouchupTool> OnPick { get; set; }
 
@@ -57,6 +61,12 @@
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
+        if (visitSeen != Visit)
+        {
+            visitSeen = Visit;
+            lastUsed.Clear();
+        }
+
         // Whichever way a tool was picked, by a key too: its group shows it from now on.
         foreach (var (_, ids) in WallEditorGroups.Bar)
         {

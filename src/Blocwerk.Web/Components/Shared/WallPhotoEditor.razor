@@ -370,7 +370,7 @@
                         OnLeave="Page!.Close" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="SaveChanges" />;
 
     private RenderFragment? PhoneTools => !HasPhoneFace ? null :
-        @<WallEditorTools @key="visit" Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PressTool" OnGroup="ToggleMenu" />;
+        @<WallEditorTools Visit="visit" Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PressTool" OnGroup="ToggleMenu" />;
 
     private RenderFragment? PhoneOnPhoto => !HasPhoneFace ? null :
         @<text><div class="wall-floats">

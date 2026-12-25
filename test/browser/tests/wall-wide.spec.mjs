@@ -3,7 +3,7 @@
 // letters and on a phone held sideways too. Above all Done, Save and the question about unsaved changes.
 // BW_PICTURES names a folder that gets the pictures, light and dark.
 import path from 'node:path';
-import { test, expect, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
 import { GROUPS } from '../harness/wall-phone.mjs';
 import { openWideEditor, startEditing, top, rail, railTool, menu, save, done, wallMenu, layers, pickWide } from '../harness/wall-wide.mjs';
 
@@ -157,6 +157,17 @@ test('every tool is picked from the rail, and the options never move the photo',
 
     await pickAHold(page);
     expect(await photo(), 'a picked hold').toBe(place);
+});
+
+test('the rail that is there first is the one that stays: a press right after the opening meets it', async ({ page, world }) => {
+    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
+    await page.evaluate(() => {
+        window.railsSeen = new Set();
+        new MutationObserver(() => document.querySelectorAll('.wall-tools').forEach(e => window.railsSeen.add(e))).observe(document.body, { childList: true, subtree: true });
+    });
+    await startEditing(page);
+    await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => window.railsSeen.size)).toBe(1);
 });
 
 test('the toolbar at the side, from the profile, changes nothing here', async ({ page, world }) => {

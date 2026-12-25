@@ -51,7 +51,7 @@ public partial class WallPhotoEditor
                 ClearToolState(HoldTouchupTool.Move);
             }
 
-            // Drawn once, with the tool set: a new bar would remember the one of the visit before.
+            // Drawn once, with the tool set: the bar would else remember the one of the visit before.
             if (toSelect || opened)
             {
                 visit += opened ? 1 : 0;
