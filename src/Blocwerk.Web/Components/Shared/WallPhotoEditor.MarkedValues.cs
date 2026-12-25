@@ -38,9 +38,9 @@ public partial class WallPhotoEditor
 
     /// <summary>
     /// Makes the editor's holds, and what Discard goes back to, forget what the landed marks forgot: a hold is sent
-    /// whole, so an old value left here would come back with its next change. What was set here stays.
+    /// whole, so an old value left here would come back with its next change. What was set here stays, as it was sent.
     /// </summary>
-    private void ShowAsStored(HoldBatchOutcome outcome)
+    private void ShowAsStored(HoldBatchOutcome outcome, HoldsAsSent asSent)
     {
         foreach (var (id, again) in outcome.Marked)
         {
@@ -49,14 +49,13 @@ public partial class WallPhotoEditor
                 copy.ForgetMountedHold();
             }
 
-            if (again is null || Holds.FirstOrDefault(h => h.Id == id) is not { } hold)
+            foreach (var hold in new[] { HoldById(id), asSent.Find(id) }.OfType<Hold>())
             {
-                continue;
+                hold.ForgetMountedHold();
+                hold.SetPull(again?.Pull.Or(null));
+                hold.SetSqueeze(again?.Squeeze.Or(null));
+                hold.HoldProductId = again?.Product.Or(null);
             }
-
-            hold.SetPull(again.Pull.Or(null));
-            hold.SetSqueeze(again.Squeeze.Or(null));
-            hold.HoldProductId = again.Product.Or(null);
         }
     }
 

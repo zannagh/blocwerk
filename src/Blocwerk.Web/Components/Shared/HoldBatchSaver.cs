@@ -19,15 +19,23 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
     private readonly HoldBatchOutcome outcome = new();
     private readonly Dictionary<Guid, Guid> savedIds = [];
 
+    // Copies: the holds of the batch are the editor's own, which may be changed while the ones before them are saved.
+    private readonly Dictionary<Hold, Hold> asSent = new(ReferenceEqualityComparer.Instance);
+
     /// <summary>Saves the batch; the outcome is also set on it.</summary>
     public async Task<HoldBatchOutcome> SaveAsync(WallPhotoEditor.BatchChanges changes)
     {
+        foreach (var hold in changes.Added.Concat(changes.Updated))
+        {
+            asSent[hold] = hold.Clone();
+        }
+
         foreach (var hold in changes.Added)
         {
             var id = hold.Id;
             await TryAsync(id, outcome.NotAdded, async () =>
             {
-                hold.Id = savedIds[id] = await add(hold);
+                hold.Id = savedIds[id] = await add(asSent[hold]);
                 outcome.Saved++;
             });
         }
@@ -37,7 +45,7 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
         {
             await TryAsync(hold.Id, outcome.NotUpdated, async () =>
             {
-                await walls.UpdateHoldAsync(hold.Id, EditOf(hold, changes));
+                await walls.UpdateHoldAsync(hold.Id, EditOf(asSent[hold], changes));
                 outcome.Saved++;
             });
         }
@@ -70,15 +78,16 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
     private async Task SaveBasesOfAddedAsync(WallPhotoEditor.BatchChanges changes)
     {
         var chosen = changes.Restacked.Where(savedIds.ContainsKey).Select(id => savedIds[id]).ToHashSet();
-        foreach (var hold in changes.Added.Where(h => chosen.Contains(h.Id)).OrderBy(h => h.StackedOnHoldId is not null))
+        foreach (var hold in changes.Added.Where(h => chosen.Contains(h.Id)).OrderBy(h => asSent[h].StackedOnHoldId is not null))
         {
+            var sent = asSent[hold];
             await TryAsync(hold.Id, outcome.NotUpdated, () => walls.UpdateHoldAsync(hold.Id, new HoldEdit
             {
-                X = hold.X,
-                Y = hold.Y,
-                Radius = hold.Radius,
+                X = sent.X,
+                Y = sent.Y,
+                Radius = sent.Radius,
                 KeepGeometry = true,
-                StackedOn = FieldUpdate<Guid?>.Set(Saved(hold.StackedOnHoldId)),
+                StackedOn = FieldUpdate<Guid?>.Set(Saved(sent.StackedOnHoldId)),
             }));
         }
     }
