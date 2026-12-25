@@ -139,6 +139,26 @@ public sealed class EditorMarkMeanwhileTests : EditorCopyTests
         Assert.False(page.Editor.HasUnsavedChanges);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyMarked_APullOrSqueezeTurnedInOneDirectionOnly_StaysWhole(bool readAgain)
+    {
+        await using var page = await SlowSave.OpenAsync();
+        var (pull, squeeze) = (page.Shown(Hold).GetPull()!, page.Shown(Hold).GetSqueeze()!);
+        await page.MarkAsync(Hold);
+        await page.BeginAsync();
+        await page.InvokeAsync("WritePull", page.Shown(Hold), pull.Dx, pull.Dy + 0.01);
+        await page.SqueezeAsync(Hold, squeeze.Dx + 0.01, squeeze.Dy);
+        var there = Pairs(page.Shown(Hold));
+        await page.EndAsync(readAgain);
+
+        Assert.Equal(there, Pairs(page.Shown(Hold)));
+        Assert.Equal(there, Pairs(Assert.Single((await page.SaveAsync()).Updated)));
+
+        static (double?, double?, double?, double?) Pairs(Hold hold) => (hold.PullDx, hold.PullDy, hold.SqueezeDx, hold.SqueezeDy);
+    }
+
     private static async Task SetAsync(SlowSave page, double pull, Guid product)
     {
         var hold = page.Shown(Hold);

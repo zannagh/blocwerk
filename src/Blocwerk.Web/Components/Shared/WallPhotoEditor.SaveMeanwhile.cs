@@ -52,6 +52,18 @@ public partial class WallPhotoEditor
     private void KeepChange(Hold hold, Hold sent, Hold shown, bool wasSaved)
     {
         HoldFields.WriteChanges(sent, hold, shown);
+
+        // Two numbers, one value: a mark may have emptied the one that did not change.
+        if ((hold.PullDx, hold.PullDy) != (sent.PullDx, sent.PullDy))
+        {
+            (shown.PullDx, shown.PullDy) = (hold.PullDx, hold.PullDy);
+        }
+
+        if ((hold.SqueezeDx, hold.SqueezeDy) != (sent.SqueezeDx, sent.SqueezeDy))
+        {
+            (shown.SqueezeDx, shown.SqueezeDy) = (hold.SqueezeDx, hold.SqueezeDy);
+        }
+
         if (!wasSaved)
         {
             return;
