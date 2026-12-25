@@ -16,7 +16,7 @@
 <div class="editor-shell @ShellClass">
 @PhoneTop<UnifiedToolbar Spec="Toolbar" State="tools" ToolChanged="OnToolPicked"
                 Placement="@(HasPhoneFace ? ToolbarPlacement.TopBar : placement)" Class="@(BottomToolbar ? "docked-bottom" : null)" />
-@PhoneTools<div class="editor-stage">
+@PhoneTools@SideHint<div class="editor-stage">
 
 @* Zoom geometry is owned by JS via the `--zoom` custom property (viewport.js); the
    markup must not emit a width or a late re-render would stomp the live transform. *@
@@ -217,7 +217,7 @@
                 <SuggestedColorBadge Hold="hold" R="r" Scale="HandleScale" BrowserSized="HasNewFace" />
             }
 
-            @if (isSelected && hold.ShapePoints == null)
+            @if (isSelected && hold.ShapePoints == null && !HasNewFace)
             {
                 <circle data-hold="@hold.Id" cx="@F(hold.X * 100)" cy="@F(hold.Y * 100)" r="@F(r + 0.5)"
                         fill="none" stroke="white" stroke-width="0.15"
@@ -234,6 +234,12 @@
                                  display: block; text-align: center;">@hold.Name</span>
                 </foreignObject>
             }
+        }
+
+        @* Not while its outline is edited: there the line is thin, so that the edge under it can be seen. *@
+        @if (HasNewFace && _mode != HoldTouchupTool.Shape && _selectedHoldId is { } pickedId && Holds.FirstOrDefault(h => h.Id == pickedId) is { } picked)
+        {
+            <WallPickedLine Hold="picked" StackKeys="@StackKeys(stackOn, picked)" />
         }
 
         @* Draggable handles live HERE, after every hold, on purpose. SVG has no z-index: paint and
@@ -327,7 +333,7 @@
 
     private RenderFragment? HighlightWalk => !HasNewFace ? null :
         @<WallHighlightWalk>
-            @if (usageHighlighted && !filledScreen && Holds.FirstOrDefault(h => h.Id == _selectedHoldId) is { } sel && ShownUsageOf(sel).Count > 0)
+            @if (usageHighlighted && !HasPhoneFace && Holds.FirstOrDefault(h => h.Id == _selectedHoldId) is { } sel && ShownUsageOf(sel).Count > 0)
             {
                 <div class="wall-walk-boulders"><HoldBoulderList WallId="WallId" Boulders="ShownUsageOf(sel)" /></div>
             }
@@ -343,7 +349,7 @@
         </div>;
 
     private RenderFragment? HighlightBar => !HasNewFace ? null :
-        @<WallHighlightBar @ref="highlightBar" OnChosen="OnHighlightChosenAsync" Highlights="Highlights" Notes="HighlightNotes" Subject="ResetToken" LayersOpen="layersOpen" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
+        @<WallHighlightBar @ref="highlightBar" OnChosen="OnHighlightChosenAsync" Highlights="Highlights" Notes="HighlightNotes" Subject="ResetToken" LayersOpen="layersOpen" LayersStay="HasPhoneFace" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
             <WallLayerSwitch Name="Hold names" On="_showNames" OnToggle="ToggleShowNames" />
             @if (BorderToggleAvailable && BorderPoints.Count >= 3)
             {
@@ -393,12 +399,14 @@
     private RenderFragment? ColorQuestion(Hold sel) => !sel.HasProposedColor && chosenHighlight != WallDetailsHighlights.SuggestedKey ? null :
         @<WallHoldColorQuestion Hold="sel" OnColor="e => OnSelectedColorChange(sel, e)" OnKeep="() => ConfirmProposedColor(sel)" />;
 
-    private RenderFragment? BouldersOf(Hold sel) => !filledScreen || ShownUsageOf(sel).Count == 0 ? null :
+    private RenderFragment? BouldersOf(Hold sel) => !HasPhoneFace || ShownUsageOf(sel).Count == 0 ? null :
         @<div class="option-group wall-hold-boulders"><label>Boulders:</label><HoldBoulderList WallId="WallId" Boulders="ShownUsageOf(sel)" /></div>;
 
-    private RenderFragment KickboardWord => HasPhoneFace
-        ? @<text><span class="wall-wide-only">KB</span><span class="wall-phone-only">Kickboard:</span></text>
-        : @<text>KB</text>;
+    private string KickboardWord => HasPhoneFace ? "Kickboard:" : "KB";
+
+    @* The fields of a picked hold are at the right of a wide screen; the options say so. *@
+    private RenderFragment? SideHint => HoldCardClass is null || stackPickHoldId is not null ? null :
+        @<p class="wall-side-hint wall-wide-only"><b>Select</b> Drag the hold to move it. Everything about it is on the right.</p>;
 
     private RenderFragment StatusRow => @<text>
         <span class="hold-count">@Holds.Count(h => h.Category == HoldCategory.Hand)H / @Holds.Count(h => h.Category == HoldCategory.Foot)F</span>
@@ -409,7 +417,11 @@
     </text>;
 
     private RenderFragment RowIdle => @<div class="option-bar">
-        @if (CanEdit && ChangeReview)
+        @if (HasPhoneFace)
+        {
+            <span class="option-hint">No tool chosen: drag to move the photo, tap a hold to see its name.</span>
+        }
+        else if (CanEdit && ChangeReview)
         {
             @ChangeReviewHint
         }

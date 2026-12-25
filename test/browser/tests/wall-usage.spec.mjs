@@ -75,7 +75,7 @@ test('the tool stays in the hand, and the card names the boulders', async ({ pag
     await expect(card(page).locator('.usage-chip').first()).toBeVisible();
 });
 
-test('on a wide screen U turns it on and off, and the boulders are named without moving the photo', async ({ page, world }) => {
+test('on a wide screen U turns it on and off, and the card of the hold names the boulders without moving the photo', async ({ page, world }) => {
     await openWide(page, world);
     await page.keyboard.press('m');
     await page.keyboard.press('u');
@@ -83,11 +83,11 @@ test('on a wide screen U turns it on and off, and the boulders are named without
     const hold = (await read(page, 'data-kinds')).u2[0], count = (await read(page, 'data-numbers')).u2[0];
     const place = await photo(page);
     await page.locator(`.editing svg.hold-overlay > [data-hold="${hold}"]:not([pointer-events="none"])`).first().dispatchEvent('click');
-    await expect(page.locator('.wall-walk .usage-chip')).toHaveCount(count);
+    await expect(card(page).locator('.usage-chip')).toHaveCount(count);
     expect(await photo(page)).toEqual(place);
     await page.keyboard.press('u');
     await expect(canvas(page)).not.toHaveAttribute('data-highlight');
-    await expect(page.locator('.wall-walk .usage-chip')).toHaveCount(0);
+    await expect(card(page).locator('.usage-chip'), 'the card says it at any time').toHaveCount(count);
 });
 
 test('from one highlight to the other, one at a time', async ({ page, world }) => {

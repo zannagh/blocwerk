@@ -7,9 +7,9 @@
    (wall-highlight.js): choosing one sends nothing. This component says which there are and what is known about their holds;
    the script shows and hides the chips, so nothing here renders `hidden` or `aria-pressed` twice. *@
 <div class="wall-highlight" @ref="root" data-subject="@Subject" data-highlights="@HighlightsJson" data-notes="@NotesJson">
-    @if (LayersOpen)
+    @if (LayersOpen || LayersStay)
     {
-        <div class="wall-layers" role="group" aria-label="Layers">
+        <div class="wall-layers@(LayersOpen ? " is-open" : null)" role="group" aria-label="Layers">
             <WallEditorSheetHead Title="Layers" OnClose="OnClose" />
             @if (Highlights.Count > 0)
             {
@@ -62,6 +62,9 @@
 
     /// <summary>Whether the Layers panel is open.</summary>
     [Parameter] public bool LayersOpen { get; set; }
+
+    /// <summary>Whether the panel is in the page while it is not open too: a wide screen has room for it at any time.</summary>
+    [Parameter] public bool LayersStay { get; set; }
 
     /// <summary>The panel's switches for what is drawn on the photo.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

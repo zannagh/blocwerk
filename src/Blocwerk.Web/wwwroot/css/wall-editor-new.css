@@ -42,6 +42,9 @@
 .wall-dark ~ .hold-overlay [data-hold][stroke="#ffffff"] { stroke-width: max(0.04px, calc(0.4px / var(--mark-zoom, 1))); }
 .wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay [data-hold][stroke="#ffffff"] { fill: transparent; }
 .wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay :is(.hold-missing-mark, .hold-suggested-color) { display: none; }
+/* Its line above all others (WallPickedLine.razor), in pixels of the screen. */
+.wall-picked { pointer-events: none; }
+.wall-picked > * { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 /* Names only of the highlighted holds (data-lit, wall-dark.js) and of the one in hand. */
 .wall-dark:is([data-highlight], [data-quiet]) ~ .hold-overlay foreignObject[data-hold]:not([data-lit], [data-in-hand]) { display: none; }
 /* Holds the last update did not find: on the page, but there only for the highlight that names them. */
