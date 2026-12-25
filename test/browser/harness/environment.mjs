@@ -179,11 +179,13 @@ function appEnvironment(pg, port, runDir, storage, githubUrl, world) {
         Blocwerk__Releases__ApiBaseUrl: githubUrl,
         // The seeded installation administrator (SeedWalls.SeedWallTraining); the role follows this list.
         Blocwerk__AdminIdentifiers__0: 'Tara__tara@browser.test',
-        // The new wall editor on the Large wall, on Pia's wall of two photos, in the update Sina's wall in review has open, on
-        // Noor's wall (for its border in the settings) and on one training photo: every other wall has today's editor.
+        // The new wall editor on the Large wall, on Pia's wall of two photos, in the update Sina's wall in review has open, in
+        // the one Ivo's wall has at its outlines, on Noor's wall (for its border in the settings) and on one training photo:
+        // every other wall has today's editor.
         // BW_NEW_EDITOR_WALLS is for gate/wall-editor.spec.mjs, which measures today's editor on the Large wall.
         Blocwerk__NewEditorWalls: process.env.BW_NEW_EDITOR_WALLS
-            ?? [world.walls.large.id, world.walls.wide.id, world.walls.updateReview.id, world.walls.compare.id, world.training].join(','),
+            ?? [world.walls.large.id, world.walls.wide.id, world.walls.updateReview.id, world.walls.compare.id, world.walls.outlines.id,
+                world.training].join(','),
         ...appleSignIn()
     };
 }

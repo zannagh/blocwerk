@@ -1,0 +1,87 @@
+// Adjusting one recognised outline during a wall update, in the new wall editor: Ivo's update waits at the review of the
+// outlines (seed/SeedOutlineReview.cs). It is a whole window with Cancel and Save shape; only Save shape writes a verdict.
+// BW_PICTURES names a folder that gets the pictures.
+import path from 'node:path';
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+
+// As seed/SeedOutlineReview.cs has it.
+const SESSION = '5e2d9b61-3c47-4f0a-8b1e-6a90c4d7f215';
+
+test.afterEach(({ page }) => leaveEditors(page));
+
+/** The wizard at the outlines, by the address "Open full review" leads to. */
+async function openReview(page, world) {
+    await signIn(page, world.users.ivo, `/walls/${world.walls.outlines.id}?update=review&session=${SESSION}`);
+    await page.locator('.bw-consent-accept').click({ timeout: 5000 }).catch(() => {});
+    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
+    const settings = page.locator('details:has(> summary h2:text-is("Wall Settings"))');
+    const resume = page.getByRole('button', { name: 'Resume at the shape review' });
+    const cards = page.locator('.shape-card');
+    await expect(async () => {
+        if (!await cards.first().isVisible()) {
+            const dot = page.getByRole('button', { name: 'Page 1', exact: true });
+            if (await dot.isVisible()) {
+                await dot.click({ timeout: 2000 });
+            }
+
+            if (await settings.getAttribute('open') === null) {
+                await settings.locator(':scope > summary').click({ timeout: 2000 });
+            }
+
+            if (await resume.isVisible()) {
+                await resume.click({ timeout: 2000 });
+            }
+        }
+
+        await expect(cards).toHaveCount(3, { timeout: 3000 });
+    }).toPass({ timeout: 45000 });
+    return cards;
+}
+
+/** Nothing of the page lies over the editor, and nothing in it is wider than the window. */
+const covered = page => page.evaluate(() => {
+    const editor = document.querySelector('.shape-adjust-overlay .wall-phone'), w = innerWidth, h = innerHeight;
+    const r = editor.getBoundingClientRect();
+    const met = [[3, 3], [w - 3, 3], [3, h - 3], [w - 3, h - 3], [w / 2, h / 2]].every(([x, y]) => editor.contains(document.elementFromPoint(x, y)));
+    return { box: [r.left, r.top, r.right, r.bottom].map(Math.round).join(), met, wide: editor.scrollWidth > w };
+});
+
+async function pictures(page, width) {
+    if (!process.env.BW_PICTURES) {
+        return;
+    }
+
+    for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path.join(process.env.BW_PICTURES, `outline-${width}-${colorScheme}.png`) });
+    }
+}
+
+// A hold of its own per size: a verdict stays in the world both browsers share.
+for (const [index, size] of [{ width: 390, height: 844 }, { width: 1280, height: 900 }].entries()) {
+    test(`one outline is adjusted in the whole window, and only Save shape keeps it (${size.width}x${size.height})`, async ({ page, world }) => {
+        test.setTimeout(150000);
+        await page.setViewportSize(size);
+        const card = (await openReview(page, world)).nth(index);
+        const verdict = card.locator('.shape-decision');
+        const before = await verdict.textContent();
+        const adjust = card.getByRole('button', { name: 'Adjust', exact: true });
+        const editor = page.locator('.shape-adjust-overlay .wall-phone');
+
+        await clickUntil(adjust, () => expect(editor).toBeVisible({ timeout: 1500 }));
+        await expect.poll(() => editor.locator('img.wall-photo').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+        await expect(editor.locator('.wall-tool[aria-pressed="true"]')).toHaveCount(1);
+        await expect.poll(() => covered(page)).toEqual({ box: `0,0,${size.width},${size.height}`, met: true, wide: false });
+        await pictures(page, size.width);
+        await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(editor).toHaveCount(0);
+        await expect(verdict).toHaveText(before);
+
+        await clickUntil(adjust, () => expect(editor).toBeVisible({ timeout: 1500 }));
+        await editor.getByRole('button', { name: 'Save shape', exact: true }).click();
+        await expect(editor).toHaveCount(0);
+        await expect(verdict).toHaveText('adjusted');
+        await expect(page.locator('.shape-review .danger')).toHaveCount(0);
+    });
+}
