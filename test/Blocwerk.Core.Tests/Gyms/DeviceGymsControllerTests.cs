@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
@@ -132,6 +133,8 @@ public sealed class DeviceGymsControllerTests
         Assert.True(gym.GetProperty("isHidden").GetBoolean() && gym.GetProperty("isOwner").GetBoolean());
         Assert.Equal("Admin", gym.GetProperty("myRole").GetString());
         Assert.Empty(await MineAsync(h, suspended));
+        var closed = new DeviceGymsController(GymKit.ServiceAs(h, suspended, PublicWallsSwitch.Off));
+        Refused(await closed.Mine(default), 403, GymAnswers.AccountRefused);
     }
 
     private static async Task<List<Guid>> MineAsync(WallTestHarness h, User who) => Ids(await As(h, who).Mine(default));

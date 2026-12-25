@@ -36,7 +36,7 @@ public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
     [HttpGet("mine")]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> Mine(CancellationToken ct) =>
-        GymAnswers.RunAsync(async () => Ok(new { gyms = (await gyms.MineAsync(ct)).Select(DeviceGym.From) }));
+        GymAnswers.RunOwnAsync(async () => Ok(new { gyms = (await gyms.MineAsync(ct)).Select(DeviceGym.From) }));
 
     /// <summary>Changes a gym; its admins only.</summary>
     [HttpPut("{gymId:guid}")]
