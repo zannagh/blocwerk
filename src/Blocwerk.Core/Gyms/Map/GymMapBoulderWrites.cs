@@ -36,7 +36,7 @@ internal static class GymMapBoulderWrites
     {
         var ids = (map.Removed ?? []).Select(r => r.SectionId).ToList();
         return await db.Boulders.IgnoreQueryFilters()
-            .Where(b => ids.Contains(b.WallId) && !b.IsArchived && !b.IsDraft)
+            .Where(b => ids.Contains(b.WallId) && !b.IsArchived)
             .GroupBy(b => b.WallId)
             .Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
@@ -61,16 +61,22 @@ internal static class GymMapBoulderWrites
             .ToListAsync(ct);
         EnsureRoom(boulders, removals);
 
-        // One time for all and for each section's entry: by it they are found again when such a reset is undone.
-        var now = DateTimeOffset.UtcNow;
+        // All are closed first: a context has one section open, and a save with boulders of another one in it is refused.
+        var closed = new List<(GymMapRemoval Removal, string Name)>();
         foreach (var removal in removals)
         {
-            var section = await CloseAsync(db, removal.SectionId, user, ct);
+            closed.Add((removal, (await CloseAsync(db, removal.SectionId, user, ct)).Name));
+        }
+
+        // One time for all and for each section's entry: by it they are found again when such a reset is undone.
+        var now = DateTimeOffset.UtcNow;
+        foreach (var (removal, name) in closed)
+        {
             var standing = boulders.Where(b => b.WallId == removal.SectionId && !b.IsArchived).ToList();
             Take(standing, removal.MoveTo, now);
             if (removal.MoveTo is null && standing.Count > 0)
             {
-                var details = $"{standing.Count} boulders in {section.Name}";
+                var details = $"{standing.Count} boulders in {name}";
                 db.GymLog.Add(new GymLogEntry { GymId = gymId, ActorId = user.Id, Type = GymLogType.SectionReset, Details = details, Timestamp = now });
             }
         }
