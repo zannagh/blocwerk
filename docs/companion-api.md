@@ -440,7 +440,7 @@ The native wall settings pages call the web settings card's own service calls. *
 | `POST /api/v1/walls/{w}/access-requests/{id}/decision` | admins | `{ action: "approve"\|"approveAsGuest"\|"decline"\|"declineAndBlock" }` | `{}`; 409 when the request was decided already. An approval makes the requester a member (or a guest) as an invite link does. A decline tells the requester only `notAccepted`. |
 | `GET /api/v1/walls/{w}/access-requests/blocked` | admins | none | `[{ id, name, accountAgeDays, blockedAt }]`, last blocked first: who may not ask this wall again. `id` is the request, never the account. |
 | `POST /api/v1/walls/{w}/access-requests/{id}/unblock` | admins | none | `{}`, also when it is not blocked any more. The account may ask again at once. |
-| `PUT /api/v1/walls/{w}/photo?clientRequestId=&autoDetect=true` | admins | the raw photo: `image/jpeg`, `image/png` or `image/heic` | `{ photoSha }` |
+| `PUT /api/v1/walls/{w}/photo?clientRequestId=&autoDetect=true` | admins | the raw photo: `image/jpeg`, `image/png` or `image/heic` | `{ photoSha }`, as soon as the photo is saved; the holds are searched for afterwards |
 | `GET /api/v1/walls/{w}/earlier-photos` | admins | none | `[{ kind, id, position, replacedBy, until, sha, removedAt, removedBy, isTodays, endsUndoOf }]`, newest first, the removed ones included. `kind` is `panel` or `reset`; the list groups by `replacedBy`; the picture is the wall's asset of `sha`. `isTodays`: the same picture is on the wall today, so it cannot be removed. `endsUndoOf`: until when the last update can be undone, when removing this photo ends that |
 | `DELETE /api/v1/walls/{w}/earlier-photos/{kind}/{id}` | admins | none | `{ scanOriginalStays }`. A photo that is removed already is no error; `scanOriginalStays` is `null` then, because only the removal itself knew. Every copy on the server goes for good and a grey picture takes its place; holds and boulders stay. 400 for today's photo and while an update or a capture is not finished, also when the photo is removed already: read the list again, `removedAt` says so. `scanOriginalStays` true: one of an iPhone scan's own photos may still show it |
 | `PUT /api/v1/walls/{w}/members/{userId}/role` | admins | `{ role: "Member"\|"Moderator"\|"Admin"\|"Guest" }` | `{ userId, role }`; 403 for the owner's role and for taking your own admin role away. See [Guests](#guests) |
@@ -452,15 +452,16 @@ The native wall settings pages call the web settings card's own service calls. *
   - These values are refused with 400: an unknown field, a value of the wrong type, a blank name or one over 256 characters, a description over 1024, an angle outside 0–90.
   - Every value is absolute, so a retry is harmless and the route needs no `clientRequestId`.
   - The patch is applied in one save (`IWallService.UpdateSettingsAsync`), with the same admin and kiosk guards as the card's own calls. Only the fields that were sent are written, so a rename made meanwhile is never overwritten by a patch that only sets the angle.
-- **Photo.** This is the web's upload for a wall that has **no photo and no panels yet** (`UploadPhotoAsync`: it strips the metadata, makes the centre panel and detects the holds).
+- **Photo.** This is the web's upload for a wall that has **no photo and no panels yet** (`UploadFirstPhotoAsync`: it strips the metadata and makes the centre panel).
+  - The photo is saved first and the holds are searched for afterwards, so the answer does not wait for them. `GET /api/v1/walls/{w}/standing` says how the search goes, and `POST /api/v1/walls/{w}/standing/retry-photo` starts it again.
   - A wall that already has a photo or panels answers 409; it is updated through the wall update.
   - The body goes through the gallery's checks:
     - at most 20 MB (413);
     - the bytes must be the declared type (415);
     - a HEIC is converted to an upright JPEG with no metadata, or refused (415) where the server has no converter;
     - the picture must stay under the pixel limit (400).
-  - Every upload detects holds again, so it is not idempotent: `clientRequestId` is **required** (query string). A retry returns the stored photo's sha.
-  - **Concurrency.** The route refuses a wall that already has a photo before it reads the body. The service (`UploadFirstPhotoAsync`) then checks again under a per-wall lock, so two concurrent uploads never both run hold detection; the second gets 409.
+  - Every upload starts a new hold search, so it is not idempotent: `clientRequestId` is **required** (query string). A retry returns the stored photo's sha.
+  - **Concurrency.** The route refuses a wall that already has a photo before it reads the body. The service (`UploadFirstPhotoAsync`) then checks again under a per-wall lock, so two concurrent uploads never both store a photo; the second gets 409.
   - **HEIC.** Before conversion, the sizes in the HEIC header (its `ispe` boxes) are checked against the pixel limit: over it, or unreadable, is a 400. At most two `heif-convert` runs happen at once in the whole server, and further uploads wait their turn.
   - **Damaged photos.** A JPEG or PNG the sanitizer finds damaged is a 400.
 - **Update mode.** While `underMaintenance` is true, the web shows the wall only to the admin who turned it on (`underMaintenanceByMe: true`). Everyone else, other admins included, gets "This wall is currently being updated", as the 3D view does. The app hides the wall the same way when `underMaintenance && !underMaintenanceByMe`.
