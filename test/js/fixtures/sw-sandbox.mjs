@@ -107,11 +107,6 @@ export function loadWorker({ cacheNames = [], caches: initial = {}, routes = {},
         self, caches, fetch, Response, URL, Promise, Number, console,
         AbortController, setTimeout: timer, clearTimeout,
     });
-    context.importScripts = (...paths) => {
-        for (const path of paths) {
-            vm.runInContext(readFileSync(fileURLToPath(new URL('.' + path, wwwroot + '/')), 'utf8'), context);
-        }
-    };
     vm.runInContext(readFileSync(fileURLToPath(new URL('js/service-worker.js', wwwroot + '/')), 'utf8'), context);
     return { listeners, self, caches, stored: caches.stores, posted, fetches, routes };
 }

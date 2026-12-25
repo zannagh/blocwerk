@@ -1,7 +1,7 @@
 /*
  * bwAssetCache — the page side of the on-device wall-asset cache (design 2026-10-21 §6.6, §6.8; PR 2.7).
  *
- * The service worker (sw-asset-cache.js) stores and serves the hashed `/a/` assets on its own; this module decides
+ * The service worker (service-worker.js) stores and serves the hashed `/a/` assets on its own; this module decides
  * what the device should hold and when to let go of it:
  *   start: the page's partition decision and wipes (asset-session.js) → ledger reconcile against the caches → the
  *          viewer's walls from /api/me/cache-summary → each wall's manifest, 3 at a time (asset-manifest.js), and

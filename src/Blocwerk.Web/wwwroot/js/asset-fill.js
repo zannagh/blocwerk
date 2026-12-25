@@ -1,7 +1,7 @@
 /*
  * bwAssetFill — runs the background fill of the wall-asset cache (design 2026-10-21 §6.8). asset-plan.js decides what.
  *
- * The page fetches each planned asset with `priority: 'low'`; the service worker (sw-asset-cache.js) stores it in the
+ * The page fetches each planned asset with `priority: 'low'`; the service worker (service-worker.js) stores it in the
  * partition's cache and posts `asset-cached`, or `asset-refused` when the browser refused the write. This file never
  * writes the Cache API itself, and it never buffers a body: the response is drained chunk by chunk and dropped.
  *

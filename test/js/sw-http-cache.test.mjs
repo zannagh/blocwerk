@@ -1,4 +1,4 @@
-// The worker and the browser's HTTP cache (sw-asset-cache.js): run by `node --test test/js/`. The HTTP cache is one per
+// The worker and the browser's HTTP cache (service-worker.js): run by `node --test test/js/`. The HTTP cache is one per
 // browser, not one per identity, so a miss must never be answered from it; and the /a/ routes now send
 // `private, no-cache` (never immutable), which the worker must still store.
 import { test } from 'node:test';

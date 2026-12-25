@@ -1,5 +1,5 @@
 // A vm sandbox that runs the real asset-cache page modules (asset-*.js) against a fake page: `caches`, `fetch`, a
-// service worker that stores `/a/` and `/d/` responses and posts `asset-cached` as sw-asset-cache.js does, `localStorage`, timers
+// service worker that stores `/a/` and `/d/` responses and posts `asset-cached` as service-worker.js does, `localStorage`, timers
 // the test fires by hand, and no IndexedDB (so the ledger runs on its memory backend). For asset-cache.test.mjs.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -161,7 +161,7 @@ export function loadPage(opts = {}) {
         postMessage: (message, ports) => {
             posted.push(message);
             if (message && message.type === 'sw-refresh-partition' && opts.swAsks) {
-                opts.swAsks(); // the worker asks the server, and writes the answer (sw-asset-cache.js)
+                opts.swAsks(); // the worker asks the server, and writes the answer (service-worker.js)
             }
             if (message && message.type === 'sw-refresh-partition' && opts.swRefreshed !== undefined && ports && ports[0]) {
                 ports[0].postMessage({ proto: 1, type: 'partition-refreshed', partition: opts.swRefreshed });

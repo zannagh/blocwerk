@@ -1,6 +1,6 @@
 # Browser tests (service worker and asset cache)
 
-Real-browser tests of `wwwroot/js/service-worker.js`, `sw-asset-cache.js` and the page-side asset cache
+Real-browser tests of `wwwroot/js/service-worker.js` and the page-side asset cache
 (`asset-*.js`), against the real app. Design: `.me/design-2026-10-21-local-first.md`, §6.6 to §6.11 (PR 2.10).
 
 ## Run

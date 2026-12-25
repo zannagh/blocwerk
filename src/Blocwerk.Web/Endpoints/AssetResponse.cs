@@ -18,7 +18,7 @@ namespace Blocwerk.Web.Endpoints;
 /// WebKit ignores <c>Clear-Site-Data: "cache"</c> even on the signed-out 200 page, so an immutable copy would outlive a
 /// sign-out and be handed to the next identity without a request. With <c>no-cache</c> every reuse revalidates, and the
 /// 304 is answered only after the endpoint's access gate. The cache-first copy lives in the service worker's per-identity
-/// Cache Storage instead (sw-asset-cache.js), which stores any 200 without <c>no-store</c>.
+/// Cache Storage instead (service-worker.js), which stores any 200 without <c>no-store</c>.
 /// </para>
 /// The ETag is only ever sent with bytes that were checked against the sha in the URL: a blob is read only while its
 /// row still holds that hash and is then hashed again in memory, a buffered file is hashed after it is read, and a
