@@ -157,6 +157,14 @@ function checks(page, isNew) {
     const undone = () => expect(page.locator('.wall-top-save')).toHaveText('Saved');
     all['Ctrl+Z'] = async () => {
         await press('m');
+        // The Shape tool has given a round hold an outline to work on: that is taken back first.
+        await expect(async () => {
+            if (await page.locator('.wall-top-save').textContent() !== 'Saved') {
+                await press('Control+z');
+            }
+
+            await expect(page.locator('.wall-top-save')).toHaveText('Saved', { timeout: 2000 });
+        }).toPass();
         await tapAHold(page);
         const size = page.locator('.option-group', { hasText: 'Size:' }).locator('input[type="range"]');
         await size.focus();
