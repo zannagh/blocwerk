@@ -1,9 +1,10 @@
 @implements IDisposable
 @inject SessionState SessionState
+@inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 
 @* During a session on this wall Browse leads here and not to the list of walls, so the list has a link of its own. It stays
-   where a swipe goes back (back-link-keep): a swipe does not lead there. *@
-@if (SessionState.Current?.WallId == WallId)
+   where a swipe goes back (back-link-keep): a swipe does not lead there. Never on a wall's tablet, which shows nobody's live session. *@
+@if (!KioskContext.IsKiosk && SessionState.Current?.WallId == WallId)
 {
     <a href="@WallBrowse.HomeWallsHref" class="back-link back-link-keep session-walls-link">&larr; All walls</a>
 }

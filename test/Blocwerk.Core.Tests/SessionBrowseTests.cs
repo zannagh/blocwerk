@@ -1,8 +1,12 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Tests.Gyms;
+using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.State;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
@@ -54,6 +58,25 @@ public sealed class SessionBrowseTests
         var browse = new SessionBrowse();
         browse.Look($"/walls/{Place}{string.Format(System.Globalization.CultureInfo.InvariantCulture, rest, Boulder)}");
         Assert.Null(browse.LastIn(OnWall));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task TheLinkToAllWalls_IsThereDuringASessionOnTheWall_ButNeverOnATablet(bool isKiosk, bool isShown)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(isKiosk);
+        Dictionary<string, object?> parameters = new() { [nameof(SessionWallsLink.WallId)] = h.WallId };
+        Assert.DoesNotContain("All walls", (await RenderAsync()).Html, StringComparison.Ordinal);
+
+        await GymKit.SessionsAs(h, h.Owner).StartSessionAsync(h.WallId);
+
+        Assert.Equal(isShown, (await RenderAsync()).Html.Contains("All walls", StringComparison.Ordinal));
+
+        Task<GymPageKit> RenderAsync() => GymPageKit.RenderAsync<SessionWallsLink>(h, h.Owner, $"walls/{h.WallId}", parameters, kiosk: kiosk);
     }
 
     [Theory]
