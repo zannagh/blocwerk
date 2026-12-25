@@ -148,13 +148,15 @@ window.bwViewport = (function () {
 
             // Lets CSS reveal detail (the heat map's per-hold counts) once zoomed in far enough.
             viewport.setAttribute('data-bw-zoomed', z >= DOUBLE_TAP_ZOOM ? 'true' : 'false');
-            // Room beside the photo in the new wall editor (wall-editor-face.css).
-            viewport.toggleAttribute('data-bw-near', isZoomed());
 
             // Force a layout flush so the browser knows the NEW content width before
             // we write scrollLeft/scrollTop. Without this it clamps the scroll offset
             // against the old width and the zoom anchor is destroyed.
             void viewport.scrollWidth;
+            if (fillsSpace() && el) {
+                // Room beside the photo (wall-editor-face.css), from its right edge on.
+                viewport.style.setProperty('--room-at', isZoomed() ? (el.offsetLeft + el.offsetWidth) + 'px' : '0px');
+            }
 
             // The content layer just changed width, so the photo inside it is now displayed at a
             // different pixel size. Ask for a sharper rendition if zooming in has outgrown the one
