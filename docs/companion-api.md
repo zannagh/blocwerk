@@ -207,6 +207,17 @@ The web's "link holds across panels" tool, its reminder's *Finalize links*, and 
 | `GET /api/v1/walls/{w}/border` | members | none | `{ panelId, points: [{ dx, dy }], canEdit }`: the points are 0..1 of the live centre panel's photo (`panelId`, null without one); no border is `points: []` |
 | `PUT /api/v1/walls/{w}/border` | admins (the owner included) | `{ points: [{ dx, dy }] }` | as `GET`. Empty `points` removes the border; otherwise 3 to 200 points from 0 to 1, else 400 `{ message }` |
 
+### Hold products
+
+The shared catalogue a hold's `productId` points into. A product is `{ id, manufacturerId, manufacturer, name, buyUrl, imageSha, approval }`: the `holds` document's `products` entry plus `manufacturerId` and `approval` (`Approved`, `Waiting` or `Rejected`). A product's name, link and picture cannot be changed here. The reads belong to no wall and take any device key; who sees what follows **Approval** above.
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /api/v1/hold-products/manufacturers` | any device key | none | `[{ id, name }]` by name: the approved ones, the caller's own waiting ones and those the caller has a product of (all for an app admin) |
+| `GET /api/v1/hold-products?manufacturerId=` | any device key | none | `[product]` by name: the approved ones and the caller's own waiting or rejected ones (all for an app admin). Without `manufacturerId` 400 `{ message }` |
+| `GET /api/v1/hold-products/{id}` | any device key | none | `product`; a merged product's id answers with the one it became, 404 for none. Somebody else's unapproved product answers with its names and `approval` only |
+| `POST /api/v1/walls/{w}/hold-products` | hold editors (owner, admins, moderators) | `{ manufacturer, name }` | `product`, found or made: names match by their letters and digits. A new one by someone who is not an app admin is `Waiting`. 400 `{ message }`: a refused name |
+
 ## 3D view
 
 The app shows the web's 3D wall page in a web view, with no Authorization header and no script bridge. It asks the server for a one-time URL; opening it turns the URL's token into a cookie that shows that wall's 3D page and nothing else.
