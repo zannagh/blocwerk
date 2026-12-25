@@ -1428,6 +1428,47 @@
         },
         "type": "object"
       },
+      "DeviceGymSuggestionRequest": {
+        "description": "The body of `POST /api/v1/gyms/requests`.",
+        "properties": {
+          "address": {
+            "description": "Its address or only the town, at most 512 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The gym's name, at most 256 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "description": "Why it should be added, at most 1000 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "relation": {
+            "description": "Climber, Staff or Operator: what the caller has to do with the gym.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "description": "Optional; an http or https address, at most 256 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "DeviceHoldLinkRequest": {
         "description": "Body of `POST /api/v1/walls/{wallId}/hold-links`: two holds on two panels that are the same physical hold.",
         "properties": {
@@ -9038,6 +9079,103 @@
         "summary": "The gyms the caller helps run, by name, hidden ones too: those are in no list and no search.",
         "tags": [
           "DeviceGyms"
+        ]
+      }
+    },
+    "/api/v1/gyms/requests": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The caller's own suggestions, newest first.",
+        "tags": [
+          "DeviceGymRequests"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSuggestionRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSuggestionRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSuggestionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Suggests a gym; an app admin decides.",
+        "tags": [
+          "DeviceGymRequests"
+        ]
+      }
+    },
+    "/api/v1/gyms/requests/{requestId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Takes one of the caller's waiting suggestions back.",
+        "tags": [
+          "DeviceGymRequests"
         ]
       }
     },
@@ -25629,6 +25767,9 @@
     },
     {
       "name": "DeviceGymGradeVotes"
+    },
+    {
+      "name": "DeviceGymRequests"
     },
     {
       "name": "DeviceGyms"
