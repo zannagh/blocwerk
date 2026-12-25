@@ -628,7 +628,7 @@
         {
             // "" clears the foot colour server-side; null there would mean "leave unchanged".
             var replaceHolds = ReplaceHolds;
-            await BoulderService.ReviseBoulderAsync(
+            var saved = await BoulderService.ReviseBoulderAsync(
                 BoulderId,
                 replaceHolds ? _selectedHolds : null,
                 _name,
@@ -645,7 +645,7 @@
 
             // Opened as a review and saved without touching the holds: the holds stay as stored (one may map to no
             // current hold), and the review is signed off on its own.
-            if (BoulderReviseRules.ConfirmsReviewAfterSave(Review, replaceHolds, _boulder?.IsArchived == true))
+            if (BoulderReviseRules.ConfirmsReviewAfterSave(Review, replaceHolds, saved.IsArchived))
             {
                 await BoulderService.ConfirmReviewAsync(BoulderId);
             }

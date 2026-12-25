@@ -102,9 +102,9 @@ public partial class BoulderService
             throw new UserFacingException("Only the creator, a setter, or a wall admin can archive a boulder");
         }
 
-        if (archived && !boulder.IsHistoric)
+        if (archived && !BoulderArchiving.Allows(boulder))
         {
-            throw new UserFacingException("Only historic boulders can be archived");
+            throw new UserFacingException(BoulderArchiving.RefusedMessage);
         }
 
         boulder.IsArchived = archived;

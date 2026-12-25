@@ -559,7 +559,7 @@ The web boulder page's buttons, through `IBoulderService`. **Device key only**, 
 | Route | Body | Who | Answer |
 | --- | --- | --- | --- |
 | `POST /api/v1/walls/{w}/boulders/{b}/publish` | none | the creator, a setter or a wall admin | the boulder `{ boulderId, wallId, name, grade, isDraft, holdCount }`; publishing a published boulder is a no-op; a draft with no holds is a 409 |
-| `POST …/{b}/archive`, `POST …/{b}/unarchive` | none | the same | `{ boulderId, isArchived }`; only a historic boulder can be archived (409 otherwise) |
+| `POST …/{b}/archive`, `POST …/{b}/unarchive` | none | the same | `{ boulderId, isArchived }`; only a historic boulder, or a published one marked for review, can be archived (409 otherwise); restoring keeps the review mark |
 | `POST …/{b}/confirm-review` | none | the same | `{ boulderId, needsReview: false }`: the web's "Confirm, it still works" (`ConfirmReviewAsync`) clears the review mark and keeps the holds; a boulder not marked answers the same; a historic or archived boulder is a 409 (it is revised onto the current holds instead) |
 | `GET …/{b}/grade-proposal` | none | members | `{ proposal: { id, proposedGrade, proposedByUserId, proposedByName, createdAt } \| null, canPropose, canResolve }` |
 | `POST …/{b}/grade-proposal` | `{ grade, clientRequestId? }` | who has logged the boulder and did not set it (403 otherwise) | as `GET`; a Font or V grade (400 otherwise); sets the caller's grade vote; a setter who did not create the boulder changes the grade at once, and `proposal` is null |
@@ -602,10 +602,10 @@ This route is for walls: a gym's section answers 404 here to anybody who is no m
 
 ## Boulder people and flags
 
-`GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit, movedHolds }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
+`GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit, movedHolds, canArchive }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
 
 - **Why not in the `boulders` document.** That document deliberately carries no user id, because share links read it too. These fields are one wall's people, so they are served to members here instead.
-- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts the clips the beta list shows this person. `movedHolds` is how many holds of a boulder that needs review moved or were not found again at that update, by the same rule as the notice on the web's boulder page; 0 when none did, `null` for somebody who may not edit the boulder. The web offers "Confirm, it still works" only at 0. Every boulder a member sees is listed, drafts and the archive included.
+- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts the clips the beta list shows this person. `movedHolds` is how many holds of a boulder that needs review moved or were not found again at that update, by the same rule as the notice on the web's boulder page; 0 when none did, `null` for somebody who may not edit the boulder. The web offers "Confirm, it still works" only at 0. `canArchive` says whether `POST …/archive` would work for this person now; show the button only then. Every boulder a member sees is listed, drafts and the archive included.
 - **Refresh.** Read it again on the feed's `boulder.changed`, `video.added` and `video.deleted` rows.
 
 ## Reports and moderation

@@ -176,11 +176,12 @@ public partial interface IBoulderService
     Task DeleteBoulderAsync(Guid boulderId);
 
     /// <summary>
-    /// Moves one of the creator's own historic boulders into the archive. Only the
-    /// creator may archive, and only a historic boulder can be archived.
+    /// Moves a historic boulder, or a published one that is marked for review, into the archive
+    /// (<see cref="BoulderArchiving"/>). Its creator, a setter or a wall admin may do so.
     /// </summary>
     Task ArchiveBoulderAsync(Guid boulderId);
 
+    /// <summary>Brings a boulder back from the archive; its review mark stays.</summary>
     Task UnarchiveBoulderAsync(Guid boulderId);
 
     /// <summary>

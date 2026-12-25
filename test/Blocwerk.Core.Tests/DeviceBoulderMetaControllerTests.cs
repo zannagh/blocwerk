@@ -81,6 +81,41 @@ public sealed class DeviceBoulderMetaControllerTests
     }
 
     [Fact]
+    public async Task CanArchive_IsTrueExactlyWhereTheArchiveRouteWorks()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var member = await h.AddMemberAsync("member@test", WallRole.Member);
+        foreach (var (name, draft) in new[] { ("Live", false), ("Marked", false), ("Historic", false), ("Marked draft", true), ("Archived", false) })
+        {
+            await h.BoulderService.CreateBoulderAsync(h.WallId, name, "6A", [new BoulderHoldInput(holds[0].Id)], isDraft: draft);
+        }
+
+        await using (var db = h.CreateContext())
+        {
+            await db.Boulders.Where(b => b.Name.StartsWith("Marked") || b.Name == "Archived").ExecuteUpdateAsync(u => u.SetProperty(b => b.NeedsReview, true));
+            await db.Boulders.Where(b => b.Name == "Historic").ExecuteUpdateAsync(u => u.SetProperty(b => b.IsHistoric, true));
+            await db.Boulders.Where(b => b.Name == "Archived").ExecuteUpdateAsync(u => u.SetProperty(b => b.IsArchived, true));
+        }
+
+        Dictionary<string, Guid> ids;
+        await using (var db = h.CreateContext())
+        {
+            ids = await db.Boulders.ToDictionaryAsync(b => b.Name, b => b.Id);
+        }
+
+        var said = Meta(await Controller(h).Get(h.WallId, default)).ToDictionary(m => m.BoulderId, m => m.CanArchive);
+        Assert.Equal(["Historic", "Marked"], ids.Where(b => said[b.Value]).Select(b => b.Key).Order());
+        foreach (var (name, id) in ids.Where(b => b.Key != "Archived"))
+        {
+            Assert.Equal((name, said[id]), (name, await Record.ExceptionAsync(() => h.BoulderService.ArchiveBoulderAsync(id)) is null));
+        }
+
+        h.ActingUser = member;
+        Assert.All(Meta(await Controller(h).Get(h.WallId, default)), m => Assert.False(m.CanArchive));
+    }
+
+    [Fact]
     public async Task AnOutsider_Gets404()
     {
         using var h = new WallTestHarness();

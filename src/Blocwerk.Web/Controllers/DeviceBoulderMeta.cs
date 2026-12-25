@@ -18,6 +18,10 @@ namespace Blocwerk.Web.Controllers;
 /// How many of its holds moved or were not found again at the update it needs review for: the holds the web's boulder page
 /// lists. Above 0 the web offers no "Confirm, it still works". Null for somebody who may not edit it.
 /// </param>
+/// <param name="CanArchive">
+/// True when the caller can put it in the archive now: they may edit it, it is not there yet, and it is historic or a
+/// published one that needs review (<see cref="Blocwerk.Core.Services.BoulderArchiving"/>).
+/// </param>
 public sealed record DeviceBoulderMeta(
     Guid BoulderId,
     Guid CreatedByUserId,
@@ -25,4 +29,5 @@ public sealed record DeviceBoulderMeta(
     bool HasBetaVideo,
     bool NeedsReview,
     bool CanEdit,
-    int? MovedHolds);
+    int? MovedHolds,
+    bool CanArchive);

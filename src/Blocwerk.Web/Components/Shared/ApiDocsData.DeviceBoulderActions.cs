@@ -48,7 +48,7 @@ internal static partial class ApiDocsData
             [WallParam],
             null,
             "[\n  { \"boulderId\": \"<guid>\", \"createdByUserId\": \"<guid>\", \"setterIds\": [ \"<guid>\" ], \"hasBetaVideo\": true,"
-                + " \"needsReview\": false, \"canEdit\": true, \"movedHolds\": 0 }\n]",
+                + " \"needsReview\": false, \"canEdit\": true, \"movedHolds\": 0, \"canArchive\": false }\n]",
             "Device key only; members of the wall. Not in the boulders document, which share links read too."),
         new("GET", "/api/v1/me/security", "Your sign-in and security set-up, read-only: e-mail, password sign-in, two-factor, linked providers.",
             [],
