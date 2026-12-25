@@ -191,8 +191,7 @@ public partial class WallService
     /// After a live edit, propagates the edited hold's appearance (Name/Color/Material/Category/HandType)
     /// to every hold transitively linked to it on the same wall — the same physical hold seen on other
     /// panels. The EDITED hold is the source here (its new values win, regardless of centrality). Only
-    /// the properties the edit changed, verbatim, on the live twins, whatever their panels' generations. An edited hold that
-    /// is not live itself (staged, or of an older photo) reaches those of its own generation.
+    /// the properties the edit changed, verbatim, on the twins <see cref="LinkedHoldSync.ReachedByEditAsync"/> names.
     /// No SaveChanges: the caller saves it with the edit.
     /// A blank source name is skipped rather than propagated, so an edit to an unnamed hold can never
     /// blank a named twin. Geometry stays per-panel: ShapePoints/X/Y/Radius describe one photograph.
@@ -222,9 +221,7 @@ public partial class WallService
         }
 
         var twinIds = component.Where(id => id != source.Id).ToList();
-        var live = await LiveWallHolds.QueryAsync(db, source.WallId);
-        var reached = await live.AnyAsync(h => h.Id == source.Id) ? live : db.Holds.Where(h => h.Generation == source.Generation);
-        var twins = await reached.Where(h => twinIds.Contains(h.Id)).ToListAsync();
+        var twins = await LinkedHoldSync.ReachedByEditAsync(db, source, twinIds);
         var pullEdited = before.PullDx != source.PullDx || before.PullDy != source.PullDy
             || before.SqueezeDx != source.SqueezeDx || before.SqueezeDy != source.SqueezeDy;
         var sizes = pullEdited
