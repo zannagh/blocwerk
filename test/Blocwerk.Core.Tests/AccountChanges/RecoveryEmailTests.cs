@@ -234,13 +234,13 @@ public sealed partial class RecoveryEmailTests : IDisposable
     private static partial Regex SixDigits();
 
     // A new one of each is a new circuit.
-    private RecoveryEmailService Service()
+    private RecoveryEmailService Service(ISignupCodeLimit? limit = null)
     {
         var passwords = new PasswordService();
         var totp = new TotpService(protection);
         reauth = new AccountReauthService(
             h.CurrentUser, h.DbContextFactory, passwords, totp, tickets, throttle, new BlocwerkSettings());
-        var codes = new EmailVerificationService(h.DbContextFactory, passwords, mail, NullLogger<EmailVerificationService>.Instance);
+        var codes = new EmailVerificationService(h.DbContextFactory, passwords, mail, NullLogger<EmailVerificationService>.Instance, limit);
         return new RecoveryEmailService(
             h.CurrentUser, reauth, codes, mail, h.DbContextFactory, NullLogger<RecoveryEmailService>.Instance, kiosk);
     }
