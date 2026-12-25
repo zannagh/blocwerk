@@ -187,7 +187,7 @@ else
                 detection. Pick the <strong>move</strong> tool to drag holds into place; the <strong>size slider</strong>
                 resizes the selected hold.
             </span>
-            <HoldTouchupToolbar Tool="_touchup.Tool" ToolChanged="SetTool"
+            <HoldTouchupToolbar WallId="WallId" Tool="_touchup.Tool" ToolChanged="SetTool"
                                 Size="_touchup.Radius" SizeChanged="OnSizeChanged"
                                 OnSizeCommitted="OnSizeCommittedAsync"
                                 HasSelection="@(_touchup.SelectedHoldId is not null)" />

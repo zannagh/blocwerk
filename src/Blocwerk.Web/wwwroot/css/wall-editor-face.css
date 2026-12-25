@@ -42,6 +42,11 @@
 
 .wall-phone .editor-stage { grid-area: photo; position: relative; display: block; overflow: hidden; background: #16162a; }
 .wall-phone .editor-bottom { display: none; }
+/* Zoomed in, the photo can be moved so far that its right edge comes out from under the round buttons. */
+.wall-phone .photo-viewport[data-bw-near] > .photo-editor { overflow: visible; }
+.wall-phone .photo-viewport[data-bw-near] > .photo-editor::after {
+    content: ""; position: absolute; top: 0; left: 100%; width: 68px; height: 1px; pointer-events: none;
+}
 
 /* The options of the tool: today's rows. More lines than one grow over the photo. */
 .wall-phone .bw-toolbar.docked-bottom {

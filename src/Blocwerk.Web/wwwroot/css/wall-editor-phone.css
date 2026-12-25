@@ -72,3 +72,7 @@
     .wall-top-of::before { content: "/"; font-size: 0.875rem; }
     .wall-top-photo ~ .wall-top-save { padding: 0 8px; }
 }
+@media (max-width: 359.98px) {
+    .wall-top { padding-inline: 2px; }
+    .wall-top-button { width: 36px; }
+}
