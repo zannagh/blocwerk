@@ -38,7 +38,14 @@ function page(zoom, photoWidth, config = CONFIG) {
     const layer = new FakeNode('div');
     layer.dataset.bwScan = JSON.stringify(config);
     let closestAsked = '';
-    layer.closest = selector => { closestAsked = selector; return viewport; };
+    layer.closest = selector => {
+        if (!selector.includes('viewport')) {
+            return null;        // not in a turned full screen
+        }
+
+        closestAsked = selector;
+        return viewport;
+    };
     layer.parentElement = { querySelector: () => photo };
     const queue = [], delays = [];
     const window = { innerWidth: 400, innerHeight: 300, devicePixelRatio: 1, addEventListener() {} };

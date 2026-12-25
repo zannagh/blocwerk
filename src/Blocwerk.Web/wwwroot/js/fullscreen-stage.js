@@ -163,6 +163,7 @@ window.bwStage = (function () {
 
         window.bwGestures.bind(viewport, window.bwStageModel.rotationAdapter(
             model, viewport, function () { return ctx.rotation; }));
+        viewport._bwModel = model;      // where scan-zoom.js reads the zoom, as on the page's own photos
         document.documentElement.classList.add('bw-stage-active');
         ctx.home = portal(root);
         current = ctx;

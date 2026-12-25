@@ -12,7 +12,10 @@
  * shares of it). The tiles then sit in a frame of that whole photo, placed so the crop covers the layer.
  *
  * Passive like hybrid-zoom.js: it takes no pointer events and never writes the viewport transform. It reads the
- * zoom from the viewport's model and watches the content layer's --zoom, so the fade follows a pinch live.
+ * zoom from the viewport's model and watches the content layer's style, so the fade follows a pinch live.
+ *
+ * The full screen (fullscreen-stage.js) turns the photo by a quarter on a phone held upright: rectangles are then read
+ * the way the photo stands (standing()).
  */
 (function () {
     'use strict';
@@ -70,12 +73,20 @@
         return levels.find(function (l) { return devicePerPhotoPx <= l * SHARP; }) || levels[levels.length - 1];
     }
 
+    /** A rectangle on screen as the photo sees it: `turned` is a photo drawn a quarter turn clockwise. */
+    function standing(r, turned) {
+        return turned
+            ? { left: r.top, right: r.bottom, top: -r.right, bottom: -r.left, width: r.bottom - r.top, height: r.right - r.left }
+            : r;
+    }
+
     /** The visible part of the shown photo, padded, in pixels of the whole photo; null when off screen. */
-    function visibleArea(cfg, viewport, rect, whole) {
-        const v = viewport.getBoundingClientRect();
-        const x0 = Math.max(v.left, rect.left, 0), y0 = Math.max(v.top, rect.top, 0);
-        const x1 = Math.min(v.right, rect.right, window.innerWidth);
-        const y1 = Math.min(v.bottom, rect.bottom, window.innerHeight);
+    function visibleArea(cfg, viewport, rect, whole, turned) {
+        const v = standing(viewport.getBoundingClientRect(), turned);
+        const screen = standing({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }, turned);
+        const x0 = Math.max(v.left, rect.left, screen.left), y0 = Math.max(v.top, rect.top, screen.top);
+        const x1 = Math.min(v.right, rect.right, screen.right);
+        const y1 = Math.min(v.bottom, rect.bottom, screen.bottom);
         if (x1 <= x0 || y1 <= y0) {
             return null;
         }
@@ -204,7 +215,7 @@
     }
 
     function evaluate(layer) {
-        const viewport = layer.closest('.photo-viewport, .picker-viewport');
+        const viewport = layer.closest('.photo-viewport, .picker-viewport, .bw-stage-viewport');
         const photo = layer.parentElement && layer.parentElement.querySelector('img.wall-photo');
         if (!viewport || !photo || !layer.dataset.bwScan) {
             return;
@@ -215,8 +226,9 @@
         const strength = strengthAt(st.cfg, model && model.getZoom ? model.getZoom() : 1);
         layer.style.opacity = strength;
         layer.dataset.bwScanStrength = strength.toFixed(2);
-        const rect = photo.getBoundingClientRect(), whole = wholeRect(st.cfg, rect);
-        const area = strength > 0 && rect.width > 0 ? visibleArea(st.cfg, viewport, rect, whole) : null;
+        const turned = !!layer.closest('.bw-stage-rot[data-bw-rot="90"]');
+        const rect = standing(photo.getBoundingClientRect(), turned), whole = wholeRect(st.cfg, rect);
+        const area = strength > 0 && rect.width > 0 ? visibleArea(st.cfg, viewport, rect, whole, turned) : null;
         if (!area) {
             if (strength === 0) {
                 clear(st);
@@ -250,11 +262,11 @@
     window.addEventListener('resize', refresh, { passive: true });
     window.addEventListener('load', refresh);
 
-    // viewport.js writes --zoom into the content layer's style; a panel swap rewrites data-bw-scan.
+    // viewport.js writes --zoom into the content layer's style, the full screen its transform; a panel swap rewrites data-bw-scan.
     new MutationObserver(function (records) {
         const ours = records.some(function (r) {
             const list = r.target.classList;
-            return list && (list.contains('photo-editor') || list.contains('photo-picker') ||
+            return list && (list.contains('photo-editor') || list.contains('photo-picker') || list.contains('bw-stage-world') ||
                 (list.contains('scan-zoom-layer') && r.attributeName === 'data-bw-scan'));
         });
         if (ours) {
