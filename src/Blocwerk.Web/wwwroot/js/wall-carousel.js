@@ -225,7 +225,8 @@ window.wallCarousel = {
             // swipe animation. markPage (a dot/arrow/deep-link move) clears it for the same reason.
             swiped: false,
         };
-        state.arm = () => {
+        state.arm = () => arm(false);
+        const arm = waitedAgain => {
             if (state.timer) {
                 clearTimeout(state.timer);
                 state.timer = 0;
@@ -234,7 +235,18 @@ window.wallCarousel = {
             if (state.disposed || state.pointers > 0 || state.touching) {
                 return;
             }
-            state.timer = setTimeout(state.settle, idleMs);
+            // An idle period is not yet rest: a main thread that stalls in a smooth scroll runs the overdue timer before
+            // the next scroll event. A track that has moved since waits one period more, and so does a timer that comes
+            // late, once: the track itself may have stood still with the page.
+            const left = el.scrollLeft, due = performance.now() + idleMs;
+            state.timer = setTimeout(() => {
+                const late = !waitedAgain && performance.now() - due > 25;
+                if (late || Math.abs(el.scrollLeft - left) > 1) {
+                    arm(late);
+                } else {
+                    state.settle();
+                }
+            }, idleMs);
         };
         state.settle = () => {
             if (state.timer) {

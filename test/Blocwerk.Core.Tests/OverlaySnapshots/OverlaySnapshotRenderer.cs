@@ -70,11 +70,17 @@ internal static class OverlaySnapshotRenderer
     /// <summary>
     /// Asserts <paramref name="html"/> equals the snapshot <paramref name="name"/>, with the wall id masked and without the
     /// UntilLive group around some buttons: it is younger than the snapshots and draws nothing. What is in it is compared.
+    /// The heat map's button for the colour on each hold is younger too and left out; WallUsageColoursTests has it.
     /// </summary>
     public static void AssertMatches(string name, string html, Guid wallId, [CallerFilePath] string source = "")
     {
         var masked = Regex.Replace(html, "<fieldset class=\"until-live\"[^>]*>|</fieldset>", string.Empty)
             .Replace(wallId.ToString(), "{wall}", StringComparison.Ordinal);
+        masked = Regex.Replace(
+            masked,
+            "<button type=\"button\" class=\"heat-tool \"[^>]*title=\"Colour each hold instead\"[^>]*>.*?</button>",
+            string.Empty,
+            RegexOptions.Singleline);
         var path = Path.Combine(Path.GetDirectoryName(source)!, "Snapshots", name + ".html");
         if (Environment.GetEnvironmentVariable(WriteVariable) == "1")
         {

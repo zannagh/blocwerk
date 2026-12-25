@@ -138,6 +138,12 @@ public class Boulder
     /// </summary>
     public Guid? ParentBoulderId { get; set; }
 
+    /// <summary>Where the boulder is on the floor of its section's map, in that floor's units; null until somebody places it.</summary>
+    public double? PlanX { get; set; }
+
+    /// <inheritdoc cref="PlanX"/>
+    public double? PlanY { get; set; }
+
     public ICollection<BoulderHold> BoulderHolds { get; set; } = [];
 
     public ICollection<Attempt> Attempts { get; set; } = [];

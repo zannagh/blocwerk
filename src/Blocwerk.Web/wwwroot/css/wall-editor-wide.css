@@ -64,6 +64,10 @@
         width: calc(var(--zoom, 1) * var(--whole)); min-width: 0; margin-left: max(0px, (100cqw - var(--zoom, 1) * var(--whole)) / 2);
         opacity: calc(var(--fit-aspect, 0) * 1000);      /* 0 until the photo's shape is known: the holds would stand in other places */
     }
+    .wall-phone .photo-viewport::after {
+        --shown: calc(var(--room-zoom) * min(100cqw, 100cqh * var(--fit-aspect, 1.4)));
+        left: max(var(--shown), (100cqw + var(--shown)) / 2);
+    }
 
     /* On the photo. */
     .wall-phone .wall-chips { z-index: 3; top: var(--over); right: max(var(--panel), var(--photo-right, 0px)); }
