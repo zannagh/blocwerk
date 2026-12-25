@@ -162,7 +162,7 @@ test('an open wall editor stays open when the wall changed while the browser was
     const connection = await gatedConnection(page);
     const { id: wall, boulder } = world.walls.shapes;
     await openLive(page, world.users.hana, `/walls/${wall}`);
-    await startEditing(page, '[data-hold]');
+    await startEditing(page, null);
     await page.locator('.bw-toolbar').evaluate(e => { e.pwSame = true; });
 
     await elsewhere(browser, baseURL, world.users.hana, async (other, request) => {
