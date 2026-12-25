@@ -12,12 +12,14 @@ namespace Blocwerk.Core.Public;
 /// <summary>The page's 3D drawing.</summary>
 public sealed partial class PublicGuestReader
 {
-    // The schematic needs only geometry. The photo viewer reads live scan imagery separately.
-    private static Wall3DViewResult Schematic(Wall wall, string? json, Guid? boulder, List<HoldLinkPair> links)
+    /// <summary>The wall's model, and whether the 3D page can draw it.</summary>
+    /// <param name="json">The active model as stored, or null without one.</param>
+    /// <returns>The status, with the model only when it is <see cref="Wall3DViewStatus.Ok"/>.</returns>
+    internal static (Wall3DViewStatus Status, WallGeometryDocument? Model) ModelOf(string? json)
     {
         if (json is null)
         {
-            return new(Wall3DViewStatus.NoGeometry, wall.Name);
+            return (Wall3DViewStatus.NoGeometry, null);
         }
 
         try
@@ -25,7 +27,7 @@ public sealed partial class PublicGuestReader
             var model = WallGeometryDocument.Parse(json);
             if (model.Version == 1)
             {
-                return new(Wall3DViewStatus.Ok, wall.Name, Wall3DViewBuilder.Build(wall, model, boulder, holdLinks: links));
+                return (Wall3DViewStatus.Ok, model);
             }
         }
         catch (JsonException)
@@ -33,6 +35,15 @@ public sealed partial class PublicGuestReader
             // Same unavailable state as an unsupported model version.
         }
 
-        return new(Wall3DViewStatus.InvalidGeometry, wall.Name);
+        return (Wall3DViewStatus.InvalidGeometry, null);
+    }
+
+    // The schematic needs only geometry. The photo viewer reads live scan imagery separately.
+    private static Wall3DViewResult Schematic(Wall wall, string? json, Guid? boulder, List<HoldLinkPair> links)
+    {
+        var (status, model) = ModelOf(json);
+        return model is null
+            ? new(status, wall.Name)
+            : new(status, wall.Name, Wall3DViewBuilder.Build(wall, model, boulder, holdLinks: links));
     }
 }

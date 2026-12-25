@@ -13,6 +13,10 @@
 @if (IsPublicGuest)
 {
     <PublicGuestWatch @key="WallId" WallId="WallId" Revoked="EndPublicView" />
+    @if (InApp)
+    {
+        <span class="wall3d-in-app" hidden></span>
+    }
 }
 
 <PageTitle>@(_result?.WallName ?? "Wall") in 3D - Blocwerk</PageTitle>
