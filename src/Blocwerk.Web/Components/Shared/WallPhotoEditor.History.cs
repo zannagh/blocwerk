@@ -48,24 +48,12 @@ public partial class WallPhotoEditor
     private bool CanMoveInHistory => CanEdit && !_isSavingBatch && !HandleDragActive;
 
     /// <summary>Takes the last edit back.</summary>
-    internal void UndoEdit()
-    {
-        if (CanUndo)
-        {
-            EditHistory.Undo(Holds, EditLists);
-            AfterHistoryMove();
-        }
-    }
+    /// <returns>The edit, or null when there was none.</returns>
+    internal WallEditStep? UndoEdit() => CanUndo ? AfterHistoryMove(EditHistory.Undo(Holds, EditLists)) : null;
 
     /// <summary>Does the edit taken back last again.</summary>
-    internal void RedoEdit()
-    {
-        if (CanRedo)
-        {
-            EditHistory.Redo(Holds, EditLists);
-            AfterHistoryMove();
-        }
-    }
+    /// <returns>The edit, or null when there was none.</returns>
+    internal WallEditStep? RedoEdit() => CanRedo ? AfterHistoryMove(EditHistory.Redo(Holds, EditLists)) : null;
 
     // Only the new face has undo and redo: today's editor records nothing.
     private void OpenHistoryStep(bool slider = false)
@@ -107,7 +95,7 @@ public partial class WallPhotoEditor
     }
 
     /// <summary>Lets go of what undo or redo has made stale.</summary>
-    private void AfterHistoryMove()
+    private WallEditStep? AfterHistoryMove(WallEditStep? step)
     {
         stackMemo = null;
         pendingDeleteHoldId = null;
@@ -122,6 +110,7 @@ public partial class WallPhotoEditor
         LetGoOfToolPicks();
         ResetTiltPick();
         StateHasChanged();
+        return step;
     }
 
     private void LetGoOfToolPicks()

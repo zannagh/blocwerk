@@ -22,7 +22,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>bobs</b>: Bob's wall, one panel. Bob is a member of nothing of Alice's.</item>
 /// <item><b>social</b>: Erin's wall of comments and activity, with a kiosk key of its own and users of its own (Erin, Cora,
 /// Dave), so no other test's walls or pages change with it (<see cref="SeedSocial"/>).</item>
-/// <item><b>wide</b>: Pia's wall of two panels and a boulder with holds on both (<see cref="SeedMultiPanel"/>).</item>
+/// <item><b>wide</b>: Pia's wall of two panels and a boulder with holds on both, with the new wall editor (<see cref="SeedMultiPanel"/>).</item>
 /// <item><b>compare</b>: Noor's wall with a boulder to review after an update (<see cref="SeedCompare"/>).</item>
 /// <item><b>grips</b>: Gina's wall of typed holds for the boulder browser's hold types (<see cref="SeedHoldTypes"/>).</item>
 /// <item><b>landing</b>: Lena's wall with two favourites and three projects, for the browser's landing cards (<see cref="SeedLanding"/>).</item>
@@ -43,7 +43,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>Tablet</b>: Kit's wall with members who have a PIN, for pairing a tablet (<see cref="SeedTabletPin"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions and for circuits (<see cref="SeedBusyWall"/>).</item>
-/// <item><b>large</b>: Wes's wall of 800 holds, the only one with the new wall editor (<see cref="SeedLargeWall"/>).</item>
+/// <item><b>large</b>: Wes's wall of 800 holds, with the new wall editor (<see cref="SeedLargeWall"/>).</item>
 /// <item><b>Runner shed</b>: Rudi's wall without photos, whose training failed on one of his 3D runners (<see cref="SeedRunners"/>).</item>
 /// </list>
 /// Besides the walls there is Hugo's gym with its sections, where Finn climbs (<see cref="SeedGym"/>).

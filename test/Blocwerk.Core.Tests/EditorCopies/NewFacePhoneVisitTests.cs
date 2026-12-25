@@ -72,6 +72,23 @@ public sealed class NewFacePhoneVisitTests
         Assert.Equal("Colour", Colour(copy).Trim());
     }
 
+    [Fact]
+    public async Task WhatWasUndone_IsNotSaidAgainAtTheNextVisit()
+    {
+        await using var copy = await OpenAsync(editing: true);
+        await copy.PressAsync("Delete hold");
+        await copy.TapAsync(EditorWall.Plain);
+        await copy.PressAsync("Undo");
+        Assert.StartsWith("Undone: deleting", Said(copy), StringComparison.Ordinal);
+
+        await copy.GiveAsync("leave", Wall(copy, editing: false));
+        await copy.GiveAsync("edit again", Wall(copy, editing: true));
+
+        Assert.Empty(Said(copy));
+    }
+
+    private static string Said(PageCopy copy) => Assert.Single(copy.Page.Elements, e => e["class"] == "wall-said").Text.Trim();
+
     private static string Colour(PageCopy copy) => Assert.Single(copy.Page.Elements, e => e["data-group"] == "Colour").Text;
 
     private static Task<PageCopy> OpenAsync(bool editing) => PageCopy.OpenAsync<WallPhotoEditor>(

@@ -1,0 +1,10 @@
+@* The signs of undo and redo, for the wide toolbar and the phone's top row. *@
+@code {
+    /// <summary>An arrow back.</summary>
+    public static readonly RenderFragment Undo =
+        @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" aria-hidden="true"><path d="M8 4L3 9l5 5" /><path d="M3 9h11a5.5 5.5 0 0 1 0 11h-3" /></svg>;
+
+    /// <summary>An arrow forward.</summary>
+    public static readonly RenderFragment Redo =
+        @<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20" aria-hidden="true"><path d="M16 4l5 5-5 5" /><path d="M21 9H10a5.5 5.5 0 0 0 0 11h3" /></svg>;
+}

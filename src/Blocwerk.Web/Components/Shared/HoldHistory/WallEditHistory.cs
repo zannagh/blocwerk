@@ -51,27 +51,31 @@ internal sealed class WallEditHistory(TimeProvider clock)
     }
 
     /// <summary>Takes the last step back.</summary>
-    public void Undo(List<Hold> holds, EditLists lists)
+    public WallEditStep? Undo(List<Hold> holds, EditLists lists)
     {
         if (done.Count == 0)
         {
-            return;
+            return null;
         }
 
         var step = done[^1];
         done.RemoveAt(done.Count - 1);
         undone.Push(step);
         Apply(step, holds, lists, undo: true);
+        return step;
     }
 
     /// <summary>Does the step taken back last again.</summary>
-    public void Redo(List<Hold> holds, EditLists lists)
+    public WallEditStep? Redo(List<Hold> holds, EditLists lists)
     {
-        if (undone.TryPop(out var step))
+        if (!undone.TryPop(out var step))
         {
-            done.Add(step);
-            Apply(step, holds, lists, undo: false);
+            return null;
         }
+
+        done.Add(step);
+        Apply(step, holds, lists, undo: false);
+        return step;
     }
 
     /// <summary>A hold was changed without this being an edit.</summary>
