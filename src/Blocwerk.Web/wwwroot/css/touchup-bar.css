@@ -22,3 +22,11 @@
 @media (min-width: 721px) {
     .touchup-tools { grid-template-columns: repeat(4, 96px); justify-content: center; }
 }
+/* With more room than a phone has the photo leaves the bar and the step's buttons on the screen: 390px are they, the page's own
+   bars and the photo's caption. Its width follows, or it would show only a part of itself. */
+@media (min-width: 721px) {
+    .panel-step-solo:has(+ .bigupdate-edit-tools > .touchup-bar) .panel-step-viewport {
+        --panel-step-max-h: max(240px, min(70vh, 100dvh - 390px));
+        max-width: min(100%, calc(var(--panel-step-max-h) * var(--fit-aspect, 1.4))); margin-inline: auto;
+    }
+}
