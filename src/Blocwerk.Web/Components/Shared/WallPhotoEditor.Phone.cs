@@ -20,8 +20,9 @@ public partial class WallPhotoEditor
 
     private string? phoneMenu;
     private bool filledScreen;
+    private bool isOpen;
 
-    /// <summary>Counts the openings on a phone: the bar forgets with each what was used last.</summary>
+    /// <summary>Counts the openings: the bar forgets with each what was used last.</summary>
     private int visit;
 
     private bool HasPhoneFace => HasNewFace && Page is not null;
@@ -30,19 +31,20 @@ public partial class WallPhotoEditor
         HasPhoneFace ? "wall-phone" : placement == ToolbarPlacement.Sidebar ? "with-sidebar" : string.Empty;
 
     /// <summary>
-    /// After the photo has its size: on a phone it fills the height, and each visit begins with Select and the first tool of
-    /// each group. The tool the member's settings remember is for the wide toolbar and stays as it is. When editing ends
-    /// the whole photo is shown again, because the same element shows the wall then.
+    /// After the photo has its size: on a phone it fills the height. Each visit begins with Select and the first tool of each
+    /// group. The tool the member's settings remember is for today's toolbar and stays as it is. When editing ends the whole
+    /// photo is shown again, because the same element shows the wall then.
     /// </summary>
     private async Task FillScreenAsync()
     {
         if (HasPhoneFace)
         {
-            var (opened, held) = (!filledScreen, _mode);
+            var (opened, held) = (!isOpen, _mode);
+            isOpen = true;
             filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef);
 
             // Whatever was touched while the browser answered stays: a menu that was opened, a tool that was picked.
-            var toSelect = filledScreen && ((opened && _mode == held) || _mode == HoldTouchupTool.None);
+            var toSelect = (opened && _mode == held) || (filledScreen && _mode == HoldTouchupTool.None);
             if (toSelect)
             {
                 tools.SetTool(HoldTouchupTool.Move);
@@ -50,16 +52,16 @@ public partial class WallPhotoEditor
             }
 
             // Drawn once, with the tool set: a new bar would remember the one of the visit before.
-            if (toSelect || (filledScreen && opened))
+            if (toSelect || opened)
             {
                 visit += opened ? 1 : 0;
                 StateHasChanged();
             }
         }
-        else if (filledScreen || (!CanEdit && (phoneMenu is not null || layersOpen)))
+        else if (isOpen || filledScreen || (!CanEdit && (phoneMenu is not null || layersOpen)))
         {
             var zoomed = filledScreen;
-            (filledScreen, phoneMenu, layersOpen) = (false, null, false);        // nothing stays open for the next visit
+            (isOpen, filledScreen, phoneMenu, layersOpen) = (false, false, null, false);        // nothing stays open for the next visit
             if (!zoomed)
             {
                 return;

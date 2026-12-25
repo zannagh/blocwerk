@@ -43,7 +43,6 @@ public sealed class NewFaceWideTests
     public async Task TheCorner_OpensTheRelatives_AndLeavesTheToolInTheHand()
     {
         await using var copy = await OpenAsync();
-        await PressAsync(copy, "Select");
         await PressCornerAsync(copy, "Shape");
 
         Assert.Equal("true", Tool(copy, "Select")["aria-pressed"]);
@@ -75,6 +74,13 @@ public sealed class NewFaceWideTests
         Assert.Equal("true", Border(copy)["aria-pressed"]);
         await copy.FireAsync("put it away", "click", _ => Border(copy), new MouseEventArgs());
         Assert.Equal("false", Border(copy)["aria-pressed"]);
+    }
+
+    [Fact]
+    public async Task AVisitBegins_WithSelect()
+    {
+        await using var copy = await OpenAsync();
+        Assert.Equal("true", Tool(copy, "Select")["aria-pressed"]);
     }
 
     [Fact]
