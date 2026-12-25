@@ -1,6 +1,6 @@
 // A new wall whose first scan went live by itself: the page says that nobody has checked its holds, leads to the hold editor,
 // and stops saying so once somebody has. Pictures at phone and desktop size, light and dark, in .out/shots.
-import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, signIn } from '../harness/fixtures.mjs';
 
 const banner = page => page.locator('.lookover-banner');
 
@@ -73,10 +73,9 @@ test('a wall made by its first scan asks to check its holds until somebody did',
     await expect(banner(page).getByRole('button', { name: 'Check the holds' })).toBeVisible();
 
     // The way back leads to the settings, which ask before anything happens.
-    // Pressed again where the page came back: one that stands still for half a second on its way there turns round.
     const again = page.locator('section[aria-labelledby="start-again-title"]');
-    await clickUntil(banner(page).getByRole('button', { name: 'Start this wall again' }),
-        () => expect(again.getByRole('button', { name: 'Empty this wall and start again' })).toBeInViewport({ timeout: 3000 }));
+    await banner(page).getByRole('button', { name: 'Start this wall again' }).click();
+    await expect(again.getByRole('button', { name: 'Empty this wall and start again' })).toBeInViewport({ timeout: 15000 });
     await page.goto(wall);
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
 

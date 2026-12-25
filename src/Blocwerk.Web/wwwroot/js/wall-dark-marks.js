@@ -52,9 +52,9 @@ window.bwWallMarks = (function () {
     const onScreen = (p, width, height) => p.x < width && p.y < height && p.x + p.w > 0 && p.y + p.h > 0;
     const largestFirst = (a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h);
 
-    /** The numbers in the middle of the holds, largest hold first; one that would touch another is left out. */
-    function drawNumbers(g, places, ratio, width, height) {
-        const taken = [], fits = places.filter(p => p.number && Math.min(p.w, p.h) >= NUMBER_ON && onScreen(p, width, height));
+    /** The numbers in the middle of the holds from `from` px on, largest hold first; one that would touch another is left out. */
+    function drawNumbers(g, places, ratio, width, height, from = NUMBER_ON) {
+        const taken = [], fits = places.filter(p => p.number && Math.min(p.w, p.h) >= from && onScreen(p, width, height));
         if (!fits.length) {
             return;
         }
