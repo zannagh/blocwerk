@@ -9,12 +9,14 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>
 /// The body of <c>PATCH /api/v1/me/profile</c>, read as a merge patch: a field that is absent stays as it is, a field
-/// that is present is set, and <c>null</c> clears the two fields that may be empty (display name, home wall).
+/// that is present is set, and <c>null</c> clears the fields that may be empty (display name, home wall, home gym).
 /// </summary>
 /// <param name="SetsDisplayName">True when <c>displayName</c> was sent.</param>
 /// <param name="DisplayName">The custom display name; null or blank resets to the account name.</param>
 /// <param name="SetsHomeWall">True when <c>homeWallId</c> was sent.</param>
 /// <param name="HomeWallId">The home wall, or null for none.</param>
+/// <param name="SetsHomeGym">True when <c>homeGymId</c> was sent.</param>
+/// <param name="HomeGymId">The home gym, or null for none.</param>
 /// <param name="PreferFontGrades">True for Fontainebleau, false for the V scale, null when <c>gradeScale</c> was not sent.</param>
 /// <param name="SharesInfoOnPublicWalls">The "allow sharing my info on public walls" switch, null when <c>sharesInfoOnPublicWalls</c> was not sent.</param>
 /// <param name="SharesInfoInGyms">The "allow sharing my info in gyms" switch, null when <c>sharesInfoInGyms</c> was not sent.</param>
@@ -27,6 +29,8 @@ public sealed record ProfilePatch(
     string? DisplayName,
     bool SetsHomeWall,
     Guid? HomeWallId,
+    bool SetsHomeGym,
+    Guid? HomeGymId,
     bool? PreferFontGrades,
     bool? SharesInfoOnPublicWalls,
     bool? SharesInfoInGyms,
@@ -52,7 +56,7 @@ public sealed record ProfilePatch(
             return (null, "The body must be a JSON object.");
         }
 
-        var patch = new ProfilePatch(false, null, false, null, null, null, null, null, null, null, new Dictionary<NotificationType, bool>());
+        var patch = new ProfilePatch(false, null, false, null, false, null, null, null, null, null, null, null, new Dictionary<NotificationType, bool>());
         foreach (var property in body.EnumerateObject())
         {
             var (next, error) = Apply(patch, property);
@@ -62,6 +66,11 @@ public sealed record ProfilePatch(
             }
 
             patch = next!;
+        }
+
+        if (patch is { HomeWallId: not null, HomeGymId: not null })
+        {
+            return (null, "Send either homeWallId or homeGymId, not both.");
         }
 
         // The switch and the answer set the same thing: together they could contradict each other.
@@ -77,6 +86,7 @@ public sealed record ProfilePatch(
         {
             "displayName" => ReadDisplayName(patch, property.Value),
             "homeWallId" => ReadHomeWall(patch, property.Value),
+            "homeGymId" => ReadHomeGym(patch, property.Value),
             "gradeScale" => ReadGradeScale(patch, property.Value),
             "sharesInfoOnPublicWalls" => ReadSharesInfo(patch, property.Value),
             "sharesInfoInGyms" => ReadSharesInfoInGyms(patch, property.Value),
@@ -137,6 +147,18 @@ public sealed record ProfilePatch(
         return value.ValueKind == JsonValueKind.String && Guid.TryParse(value.GetString(), out var wallId)
             ? (patch with { SetsHomeWall = true, HomeWallId = wallId }, null)
             : (null, "homeWallId must be a wall id or null.");
+    }
+
+    private static (ProfilePatch? Patch, string? Error) ReadHomeGym(ProfilePatch patch, JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Null)
+        {
+            return (patch with { SetsHomeGym = true, HomeGymId = null }, null);
+        }
+
+        return value.ValueKind == JsonValueKind.String && Guid.TryParse(value.GetString(), out var gymId)
+            ? (patch with { SetsHomeGym = true, HomeGymId = gymId }, null)
+            : (null, "homeGymId must be a gym id or null.");
     }
 
     private static (ProfilePatch? Patch, string? Error) ReadGradeScale(ProfilePatch patch, JsonElement value)
