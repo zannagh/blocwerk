@@ -17,13 +17,14 @@ public static class WallUsageHighlight
 
     private const string Boulders = "Used by {0} boulders";
 
-    private static readonly (string Key, int From, string Name, string Word, string Says, string Color)[] Steps =
+    /// <summary>The steps, the fewest boulders first; also the wall page's colour on each hold.</summary>
+    public static IReadOnlyList<WallUsageStep> Steps { get; } =
     [
-        ("u0", 0, "Never", "never used", "No boulder uses it", "#ffffff"),
-        ("u1", 1, "1", "used by 1 boulder", "Used by 1 boulder", "#8f7bea"),
-        ("u2", 2, "2–3", "used by 2 or 3 boulders", Boulders, "#d95fb0"),
-        ("u4", 4, "4–5", "used by 4 or 5 boulders", Boulders, "#ff8a5c"),
-        ("u6", 6, "6+", "used by 6 or more boulders", Boulders, "#ffe680"),
+        new("u0", 0, "Never", "never used", "No boulder uses it", new("#ffffff", [2, 3], string.Empty)),
+        new("u1", 1, "1", "used by 1 boulder", "Used by 1 boulder", Painted("#8f7bea")),
+        new("u2", 2, "2–3", "used by 2 or 3 boulders", Boulders, Painted("#d95fb0")),
+        new("u4", 4, "4–5", "used by 4 or 5 boulders", Boulders, Painted("#ff8a5c")),
+        new("u6", 6, "6+", "used by 6 or more boulders", Boulders, Painted("#ffe680")),
     ];
 
     /// <summary>The highlight.</summary>
@@ -50,13 +51,12 @@ public static class WallUsageHighlight
         };
     }
 
-    private static WallHighlightChip Chip(
-        (string Key, int From, string Name, string Word, string Says, string Color) step,
-        IReadOnlyList<(Guid Id, int Count)> holds)
+    private static WallHighlightLook Painted(string color) => new(color, [], string.Empty) { Painted = true };
+
+    private static WallHighlightChip Chip(WallUsageStep step, IReadOnlyList<(Guid Id, int Count)> holds)
     {
         var never = step.From == 0;
-        var look = new WallHighlightLook(step.Color, never ? [2, 3] : [], string.Empty) { Painted = !never };
-        return new WallHighlightChip(step.Key, step.Name, step.Word, step.Says, look, [.. holds.Select(h => h.Id)])
+        return new WallHighlightChip(step.Key, step.Name, step.Word, step.Says, step.Look, [.. holds.Select(h => h.Id)])
         {
             StartsOff = never,
             Numbers = never ? null : [.. holds.Select(h => h.Count)],

@@ -61,6 +61,9 @@
     font: 650 0.875rem var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
 }
 .wall-chip[aria-pressed="true"] { background: #fff; color: #14141f; border-color: #fff; }
+/* Nothing of it is on the photo now. The words stay easy to read. */
+.wall-chip[data-dim] { border-style: dashed; color: rgba(255, 255, 255, 0.7); }
+.wall-chip[data-dim] .wall-chip-sign { opacity: 0.55; }
 .wall-chip:focus-visible, .wall-walk button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .wall-chip-sign { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #12121c; border: 1px solid rgba(10, 10, 20, 0.5); }
 .wall-chip-sign svg { width: 13px; height: 13px; }
