@@ -102,9 +102,16 @@ public partial class BoulderService
             throw new UserFacingException("Only the creator, a setter, or a wall admin can archive a boulder");
         }
 
-        if (archived && !boulder.IsHistoric)
+        if (archived && !BoulderArchiving.Allows(boulder))
         {
-            throw new UserFacingException("Only historic boulders can be archived");
+            throw new UserFacingException(BoulderArchiving.RefusedMessage);
+        }
+
+        if (!archived && boulder.IsArchived && await LostItsHoldsAsync(db, boulder))
+        {
+            // As the update would have made it, had it not been in the archive: revised onto the new holds.
+            boulder.IsHistoric = true;
+            boulder.NeedsReview = false;
         }
 
         boulder.IsArchived = archived;
@@ -115,6 +122,21 @@ public partial class BoulderService
         {
             await wallVersion.CommitAsync();
         }
+    }
+
+    /// <summary>
+    /// Whether a hold of this boulder is no longer one of the wall's. The updates leave archived boulders alone, so one
+    /// archived while it was not historic still has the holds of its day when it comes back.
+    /// </summary>
+    private static async Task<bool> LostItsHoldsAsync(BlocwerkDbContext db, Boulder boulder)
+    {
+        if (boulder.IsHistoric || boulder.IsDraft)
+        {
+            return false;
+        }
+
+        var live = await LiveWallHolds.QueryAsync(db, boulder.WallId);
+        return await db.BoulderHolds.AnyAsync(bh => bh.BoulderId == boulder.Id && !live.Any(h => h.Id == bh.HoldId));
     }
 
     /// <summary>

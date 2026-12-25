@@ -58,6 +58,26 @@ public sealed class DeviceBoulderActionsControllerTests
     }
 
     [Fact]
+    public async Task AMarkedBoulder_IsArchivedAndRestored_KeepsItsMark_AndADraftIs409InTheWebsWords()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var marked = await h.BoulderService.CreateBoulderAsync(h.WallId, "Marked", "6A", [new BoulderHoldInput(holds[0].Id)]);
+        var draft = await h.BoulderService.CreateBoulderAsync(h.WallId, "Draft", "6A", [new BoulderHoldInput(holds[1].Id)], isDraft: true);
+        await using (var db = h.CreateContext())
+        {
+            await db.Boulders.ExecuteUpdateAsync(u => u.SetProperty(b => b.NeedsReview, true));
+        }
+
+        Refused(await Controller(h).Archive(h.WallId, draft.Id, default), 409, BoulderArchiving.RefusedMessage);
+        Assert.IsType<OkObjectResult>(await Controller(h).Archive(h.WallId, marked.Id, default));
+        Assert.True(await ArchivedAsync(h, marked.Id));
+        Assert.IsType<OkObjectResult>(await Controller(h).Archive(h.WallId, marked.Id, default)); // a retry sets the same state
+        Assert.IsType<OkObjectResult>(await Controller(h).Unarchive(h.WallId, marked.Id, default));
+        Assert.Equal((false, true), (await ArchivedAsync(h, marked.Id), await NeedsReviewAsync(h, marked.Id)));
+    }
+
+    [Fact]
     public async Task TheCreator_SignsOffAMarkedBoulder_AMemberCannot_AndAHistoricOneIs409()
     {
         using var h = new WallTestHarness();
@@ -310,11 +330,12 @@ public sealed class DeviceBoulderActionsControllerTests
     private static DeviceGradeProposalState State(IActionResult result) =>
         Assert.IsType<DeviceGradeProposalState>(Assert.IsType<OkObjectResult>(result).Value);
 
-    private static void Refused(IActionResult result, int status)
+    private static void Refused(IActionResult result, int status, string? message = null)
     {
         var refused = Assert.IsType<ObjectResult>(result);
         Assert.Equal(status, refused.StatusCode);
-        Assert.IsType<ApiErrorResponse>(refused.Value);
+        var said = Assert.IsType<ApiErrorResponse>(refused.Value);
+        Assert.Equal(message ?? said.Message, said.Message);
     }
 
     private static DeviceBoulderActionsController Controller(WallTestHarness h) =>

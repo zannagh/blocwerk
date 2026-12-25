@@ -1,0 +1,22 @@
+@* On a boulder that is in the archive without being historic (that one has its own notice): how to bring it back. For who
+   may manage it. *@
+
+<div class="bw-revision-notice bw-archived-notice" role="status">
+    <p>
+        <strong>This boulder is in the archive.</strong>
+        @(NeedsReview ? "It is still marked for review." : null)
+    </p>
+    <div class="revision-actions">
+        <UntilLive>
+            <button class="btn-archive" @onclick="OnRestore">Restore from archive</button>
+        </UntilLive>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public bool NeedsReview { get; set; }
+
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
+}

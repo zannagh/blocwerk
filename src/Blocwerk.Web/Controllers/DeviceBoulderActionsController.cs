@@ -67,7 +67,7 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     public Task<IActionResult> Publish(Guid wallId, Guid boulderId, CancellationToken ct) =>
         RunAsync(wallId, boulderId, ct, async _ => Ok(OfflineBouldersController.Canonical(await boulders.PublishBoulderAsync(boulderId))));
 
-    /// <summary>Moves a historic boulder into the archive.</summary>
+    /// <summary>Moves a historic boulder, or a published one marked for review, into the archive; any other is a 409.</summary>
     [HttpPost("archive")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Archive(Guid wallId, Guid boulderId, CancellationToken ct) =>

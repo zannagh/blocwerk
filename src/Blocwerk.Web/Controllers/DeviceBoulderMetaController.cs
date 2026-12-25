@@ -8,6 +8,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.HoldMoves;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -70,6 +71,9 @@ public sealed class DeviceBoulderMetaController : ControllerBase
                 b.Id,
                 b.CreatedByUserId,
                 b.NeedsReview,
+                b.IsHistoric,
+                b.IsDraft,
+                b.IsArchived,
                 Setters = b.Setters.Select(s => s.UserId).ToList(),
                 HasBeta = clips.Any(v => v.BoulderId == b.Id),
             })
@@ -90,7 +94,8 @@ public sealed class DeviceBoulderMetaController : ControllerBase
                     r.HasBeta,
                     r.NeedsReview,
                     canEdit,
-                    canEdit ? moved.GetValueOrDefault(r.Id) : null);
+                    canEdit ? moved.GetValueOrDefault(r.Id) : null,
+                    canEdit && !r.IsArchived && BoulderArchiving.Allows(r.IsHistoric, r.NeedsReview, r.IsDraft));
             })
             .ToList());
     }
