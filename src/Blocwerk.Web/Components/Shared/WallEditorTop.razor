@@ -1,25 +1,36 @@
-@* The wall editor's top row on a phone: leave, which photo, undo, redo, more, save. *@
+@* The wall editor's top row: leave, which photo, undo, redo, more, save. A wide screen has room for words: there the first
+   button says Done, and More is the Wall menu. *@
 <div class="wall-top">
-    <button type="button" class="wall-top-button" title="Leave the editor" aria-label="Leave the editor" @onclick="OnLeave">
+    <button type="button" class="wall-top-button wall-narrow-only" title="Leave the editor" aria-label="Leave the editor" @onclick="OnLeave">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
+    <button type="button" class="wall-top-button wall-top-text wall-wide-only" @onclick="OnLeave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>Done
+    </button>
+    @if (!string.IsNullOrEmpty(Page.WallName))
+    {
+        <b class="wall-top-name wall-wide-only" title="@Page.WallName">@Page.WallName</b>
+    }
     @if (Page.Photos > 1)
     {
         <div class="wall-top-photo" role="group" aria-label="Photo of the wall">
             <button type="button" class="wall-top-button" title="Photo before" aria-label="Photo before" disabled="@(!Page.CanStep)" @onclick="() => Page.Step.InvokeAsync(-1)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
-            <span>@Page.Photo<span class="wall-top-of"> of </span>@Page.Photos</span>
+            <span><span class="wall-wide-only">Photo </span>@Page.Photo<span class="wall-top-of"> of </span>@Page.Photos</span>
             <button type="button" class="wall-top-button" title="Photo after" aria-label="Photo after" disabled="@(!Page.CanStep)" @onclick="() => Page.Step.InvokeAsync(1)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             </button>
         </div>
     }
     <span class="wall-top-room"></span>
-    <button type="button" class="wall-top-button" title="Undo" aria-label="Undo" disabled="@(!CanUndo)" @onclick="OnUndo">@WallUndoIcons.Undo</button>
-    <button type="button" class="wall-top-button" title="Redo" aria-label="Redo" disabled="@(!CanRedo)" @onclick="OnRedo">@WallUndoIcons.Redo</button>
-    <button type="button" class="wall-top-button" title="More" aria-label="More" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
+    <button type="button" class="wall-top-button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled="@(!CanUndo)" @onclick="OnUndo">@WallUndoIcons.Undo</button>
+    <button type="button" class="wall-top-button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled="@(!CanRedo)" @onclick="OnRedo">@WallUndoIcons.Redo</button>
+    <button type="button" class="wall-top-button wall-narrow-only" title="More" aria-label="More" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
+    </button>
+    <button type="button" class="wall-top-button wall-top-text wall-wide-only" aria-expanded="@(MoreOpen ? "true" : "false")" @onclick="OnMore">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 14h16M12 4v10" /></svg>Wall
     </button>
     <button type="button" class="wall-top-save" disabled="@(Unsaved == 0 || Saving)" @onclick="OnSave">@(Unsaved == 0 ? "Saved" : $"Save {Unsaved}")</button>
 </div>

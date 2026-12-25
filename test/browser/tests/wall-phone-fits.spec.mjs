@@ -85,7 +85,7 @@ test('it keeps clear of the notch and the home bar, and large text fits', async 
     await page.addStyleTag({ content: '.app-shell { --wall-inset-top: 59px !important; --wall-inset-bottom: 34px !important; }' });
     await fits(page, 'with insets');
     const { top, bottom } = await page.evaluate(() => {
-        const of = css => [...document.querySelectorAll(css)].map(e => e.getBoundingClientRect());
+        const of = css => [...document.querySelectorAll(css)].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
         return { top: Math.min(...of('.wall-top button').map(r => r.top)), bottom: Math.max(...of('.wall-tool').map(r => r.bottom)) };
     });
     expect(top).toBeGreaterThanOrEqual(59);

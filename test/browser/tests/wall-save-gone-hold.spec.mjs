@@ -2,6 +2,7 @@
 // so, saves everything else and leaves the editor open. In today's editor (Pam's Busy wall) and in the new one (Wes's Large
 // wall). The marks, which a panel's editor does not save this way, are in HoldBatchSaverTests.cs.
 import { test, expect, signIn, clickUntil, leaveEditors, leaveCircuit } from '../harness/fixtures.mjs';
+import { pickTool, saveChanges } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -15,25 +16,16 @@ const openEditor = async (page, wall) => {
     await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
     await expect(page.locator(HOLDS).first()).toBeAttached();
     // The editor opens with a tool until the browser has said which one is stored; a click before that puts it away.
-    await expect(page.getByTitle('Add hold (A)')).not.toHaveClass(/is-active/);
-};
-
-const pick = async (page, title) => {
-    const tool = page.getByTitle(title);
-    if (!/is-active/.test(await tool.getAttribute('class'))) {
-        await tool.click();
-    }
-
-    await expect(tool).toHaveClass(/is-active/);
+    await expect(page.locator('.bw-toolbar button[title="Add hold (A)"]')).not.toHaveClass(/is-active/);
 };
 
 const tap = (page, id) => page.locator(`.editing svg.hold-overlay > [data-hold="${id}"]:not([pointer-events="none"])`).first().dispatchEvent('click');
-const save = page => page.getByRole('button', { name: /^Save Changes/ }).click();
+const save = page => saveChanges(page);
 
 /** Holds of this test alone, saved; answers their ids. */
 const addHolds = async (page, count) => {
     const before = await ids(page);
-    await pick(page, 'Add hold (A)');
+    await pickTool(page, 'Add hold');
     for (let i = 0; i < count; i++) {
         await page.locator('.editing svg.hold-overlay').evaluate((svg, x) => {
             const b = svg.getBoundingClientRect();
@@ -49,7 +41,7 @@ const addHolds = async (page, count) => {
 };
 
 const remove = async (page, holds) => {
-    await pick(page, 'Delete hold (D)');
+    await pickTool(page, 'Delete hold');
     for (const id of holds) {
         await tap(page, id);
         await expect(page.locator(`.editing [data-hold="${id}"]`)).toHaveCount(0);
@@ -75,7 +67,7 @@ for (const [face, user, wall] of [["today's editor", 'pam', 'busy'], ['the new e
         await expect(other).toHaveURL(/\/walls$/);
         await other.close();
 
-        await pick(page, 'Select / Move (M)');
+        await pickTool(page, 'Select / Move');
         await tap(page, changed);
         await kind(page, 'Foot').click();
         await tap(page, kept);
@@ -93,7 +85,7 @@ for (const [face, user, wall] of [["today's editor", 'pam', 'busy'], ['the new e
 
         // The change to the hold that is still there was saved, and the editor goes on.
         await openEditor(page, place);
-        await pick(page, 'Select / Move (M)');
+        await pickTool(page, 'Select / Move');
         await tap(page, kept);
         await expect(kind(page, 'Foot')).toHaveClass(/active/);
         await remove(page, [kept]);

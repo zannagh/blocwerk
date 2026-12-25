@@ -1,6 +1,7 @@
 // Leaving the wall editor with unsaved hold changes asks first, in today's editor (Alice's wall) and in the new one (Wes's
 // Large wall): by its cross, a link, the browser's back button and a reload. Without changes nothing asks.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { pickTool, discardChanges, leaveEditor } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -22,11 +23,10 @@ const openEditor = async (page, user, wall) => {
 /** A new hold in the working copy only; no test here saves it. The browser guards it once it has the second entry. */
 const change = async page => {
     const entries = await page.evaluate(() => history.length);
-    const add = page.getByTitle('Add hold (A)');
+    const add = page.locator('.bw-toolbar button[title="Add hold (A)"]');
     // The editor opens with this tool until the browser has said that none is stored; a click before that puts it away.
     await expect(add).not.toHaveClass(/is-active/);
-    await add.click();
-    await expect(add).toHaveClass(/is-active/);
+    await pickTool(page, 'Add hold');
     await page.locator('.editing svg.hold-overlay').evaluate(svg => {
         const b = svg.getBoundingClientRect();
         svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: b.x + (b.width * 0.5), clientY: b.y + (b.height * 0.5) }));
@@ -56,7 +56,7 @@ for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the n
         await openEditor(page, world.users[user], place);
         await change(page);
 
-        await page.getByTitle('Exit edit mode').click();
+        await leaveEditor(page);
         await stay(page);
         await still(page, place);
 
@@ -93,9 +93,9 @@ for (const [face, user, wall] of [['today\'s editor', 'alice', 'alpha'], ['the n
         await still(page, place);
 
         // Discarded, there is nothing to ask about: the cross leaves at once, a reload loads, and back is one step.
-        await page.locator('.batch-discard').click();
+        await discardChanges(page);
         await expect(unsaved(page)).toHaveCount(0);
-        await page.getByTitle('Exit edit mode').click();
+        await leaveEditor(page);
         await expect(toolbar(page)).toHaveCount(0);
         await page.reload();
         await expect(page.getByTitle('Edit wall')).toBeVisible();

@@ -1,12 +1,22 @@
-@* A menu of the wall editor on a phone: it lies on the photo, at its lower edge. *@
-<div class="wall-sheet" role="group" aria-label="@Title">
-    <WallEditorSheetHead Title="@Title" OnClose="OnClose" />
+@* A menu of the wall editor. It lies on the photo: at its lower edge on a phone, on a wide screen beside the tool or the button
+   that opened it. *@
+<div class="wall-sheet" role="group" aria-label="@Title" data-menu="@(WideTitle is null ? null : "wall")" style="--group: @Group; --rows: @Rows">
+    <WallEditorSheetHead Title="@Title" WideTitle="@WideTitle" OnClose="OnClose" />
     @ChildContent
 </div>
 
 @code {
     /// <summary>What it is.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>What a wide screen calls it, if not the same: it is the menu of the top row then.</summary>
+    [Parameter] public string? WideTitle { get; set; }
+
+    /// <summary>The place in the rail of the tool it belongs to, from 0.</summary>
+    [Parameter] public int Group { get; set; }
+
+    /// <summary>How many rows it has.</summary>
+    [Parameter] public int Rows { get; set; }
 
     /// <summary>Its cross was pressed.</summary>
     [Parameter] public EventCallback OnClose { get; set; }

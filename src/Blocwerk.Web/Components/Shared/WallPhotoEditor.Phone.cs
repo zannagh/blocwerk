@@ -8,8 +8,9 @@ using Microsoft.JSInterop;
 namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
-/// The new face on a phone: the editor fills the screen, with a row above and two below the photo, and whatever opens lies
-/// on the photo, so that never moves. The markup is the same at every width; wall-editor-phone.css shows it up to 720 px.
+/// The new face fills the window, and whatever opens lies on the photo, so that never moves. The markup is the same at every
+/// width: wall-editor-phone.css puts a row above and two below the photo, wall-editor-wide.css the tools in a rail at the left.
+/// "Phone" in the names here is what only the narrow one has.
 /// </summary>
 public partial class WallPhotoEditor
 {
@@ -19,45 +20,53 @@ public partial class WallPhotoEditor
 
     private string? phoneMenu;
     private bool filledScreen;
+    private bool isOpen;
 
-    /// <summary>Counts the openings on a phone: the bar forgets with each what was used last.</summary>
+    /// <summary>Counts the openings: the bar forgets with each what was used last.</summary>
     private int visit;
 
     private bool HasPhoneFace => HasNewFace && Page is not null;
 
     private string ShellClass =>
-        (placement == ToolbarPlacement.Sidebar ? "with-sidebar" : string.Empty) + (HasPhoneFace ? " wall-phone" : string.Empty);
+        HasPhoneFace ? "wall-phone" : placement == ToolbarPlacement.Sidebar ? "with-sidebar" : string.Empty;
 
     /// <summary>
-    /// After the photo has its size: on a phone it fills the height, and each visit begins with Select and the first tool of
-    /// each group. The tool the member's settings remember is for the wide toolbar and stays as it is. When editing ends
-    /// the whole photo is shown again, because the same element shows the wall then.
+    /// After the photo has its size: on a phone it fills the height. Each visit begins with Select and the first tool of each
+    /// group. The tool the member's settings remember is for today's toolbar and stays as it is. When editing ends the whole
+    /// photo is shown again, because the same element shows the wall then.
     /// </summary>
     private async Task FillScreenAsync()
     {
         if (HasPhoneFace)
         {
-            var (opened, held) = (!filledScreen, _mode);
+            var (opened, held) = (!isOpen, _mode);
             filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef);
+            isOpen = true;      // not before: a call that fails is made again, and is the opening then
 
             // Whatever was touched while the browser answered stays: a menu that was opened, a tool that was picked.
-            var toSelect = filledScreen && ((opened && _mode == held) || _mode == HoldTouchupTool.None);
+            var toSelect = (opened && _mode == held) || (filledScreen && _mode == HoldTouchupTool.None);
             if (toSelect)
             {
                 tools.SetTool(HoldTouchupTool.Move);
                 ClearToolState(HoldTouchupTool.Move);
             }
 
-            // Drawn once, with the tool set: a new bar would remember the one of the visit before.
-            if (toSelect || (filledScreen && opened))
+            // Drawn once, with the tool set: the bar would else remember the one of the visit before.
+            if (toSelect || opened)
             {
                 visit += opened ? 1 : 0;
                 StateHasChanged();
             }
         }
-        else if (filledScreen)
+        else if (isOpen || filledScreen || (!CanEdit && (phoneMenu is not null || layersOpen)))
         {
-            (filledScreen, phoneMenu, layersOpen) = (false, null, false);        // nothing stays open for the next visit
+            var zoomed = filledScreen;
+            (isOpen, filledScreen, phoneMenu, layersOpen) = (false, false, null, false);        // nothing stays open for the next visit
+            if (!zoomed)
+            {
+                return;
+            }
+
             await JS.InvokeVoidAsync("bwViewport.zoomTo", _viewportRef, 1.0);
         }
     }
@@ -66,6 +75,37 @@ public partial class WallPhotoEditor
     {
         phoneMenu = null;
         SetMode(tool);
+    }
+
+    /// <summary>
+    /// A tool of the bar or the rail. On a wide screen one that is in use and has no relatives is put away by a second press: without
+    /// a tool a drag moves only the photo, never a hold.
+    /// </summary>
+    private void PressTool(HoldTouchupTool tool)
+    {
+        if (_mode != tool)
+        {
+            PickOnPhone(tool);
+        }
+        else if (!filledScreen)
+        {
+            PickOnPhone(HoldTouchupTool.None);
+        }
+    }
+
+    /// <summary>
+    /// On a wide screen a press on the photo closes the menu, and does nothing else: meant for the menu, it must not delete a hold.
+    /// On a phone the menu covers what one would press.
+    /// </summary>
+    private bool CloseMenuFromPhoto()
+    {
+        if (filledScreen || phoneMenu is null)
+        {
+            return false;
+        }
+
+        phoneMenu = null;
+        return true;
     }
 
     private void ToggleMenu(string menu)
