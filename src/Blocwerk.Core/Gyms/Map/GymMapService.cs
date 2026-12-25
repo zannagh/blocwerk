@@ -27,6 +27,10 @@ public sealed partial class GymMapService(
     /// <summary>The refusal of a section id that stands for something else; it does not say for what.</summary>
     public const string SectionMessage = "A section on the map can't be used. Take it off the map and try again.";
 
+    public const string ClosedTargetMessage = "The section the boulders should go to is closed. Pick another one.";
+
+    public const string TooManyBouldersMessage = "That section can't take so many boulders. Archive some of them, or pick another section.";
+
     public const string NothingChangedMessage = "Nothing has changed since the last version.";
 
     public const string NoVersionMessage = "That version is no longer there.";

@@ -38,6 +38,10 @@ public static class GymMapRules
     public const string OutsideMessage = "Everything on a floor has to be inside it.";
     public const string CrossingMessage = "The lines of a shape can't cross.";
     public const string TooBigMessage = "The map is too large.";
+    public const string SamePointMessage = "Two points can't be in the same place.";
+    public const string NoRoomMessage = "A section needs some room inside.";
+    public const double MinArea = 0.01;
+    public const string RemovedTargetMessage = "Boulders can't move to a section that is removed as well.";
 
     /// <summary>The map as it is stored: texts trimmed, sizes and points rounded.</summary>
     /// <exception cref="UserFacingException">It breaks a rule.</exception>
@@ -47,6 +51,7 @@ public static class GymMapRules
         Require(map.Floors.Count is >= 1 and <= MaxFloors, FloorCountMessage);
         Require(map.Floors.Select(f => f.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == map.Floors.Count, SameFloorNameMessage);
         CheckIds(map);
+        CheckRemovals(map);
         foreach (var floor in map.Floors)
         {
             CheckFloor(floor);
@@ -68,6 +73,18 @@ public static class GymMapRules
         Require(ids.Distinct().Count() == ids.Count && !ids.Contains(Guid.Empty), SameIdMessage);
     }
 
+    // A section that is removed is on no floor; whether it is one of the gym's is for the service to say.
+    private static void CheckRemovals(GymMapDocument map)
+    {
+        var removed = map.Removed ?? [];
+        var ids = removed.Select(r => r.SectionId).ToHashSet();
+        var drawn = map.Floors.SelectMany(f => f.Sections).Select(s => s.Id);
+        Require(removed.Count <= MaxSections, SectionCountMessage);
+        Require(ids.Count == removed.Count, SameSectionMessage);
+        Require(!ids.Contains(Guid.Empty) && !drawn.Any(ids.Contains), GymMapService.SectionMessage);
+        Require(!removed.Any(r => r.MoveTo is { } to && ids.Contains(to)), RemovedTargetMessage);
+    }
+
     private static void CheckFloor(GymMapFloor floor)
     {
         Require(floor.Name.Length is >= 1 and <= FloorNameMaxLength, FloorNameMessage);
@@ -84,12 +101,15 @@ public static class GymMapRules
         foreach (var line in floor.Walls)
         {
             Require(line.Points.Count >= 2, TooFewPointsMessage);
+            Require(!GymMapShape.Repeats(line.Points, closed: false), SamePointMessage);
         }
 
         foreach (var closed in floor.Sections.Select(s => s.Points).Append(floor.Outline).OfType<IReadOnlyList<GymMapPoint>>())
         {
             Require(closed.Count >= 3, TooFewPointsMessage);
+            Require(!GymMapShape.Repeats(closed, closed: true), SamePointMessage);
             Require(!GymMapCrossing.Crosses(closed), CrossingMessage);
+            Require(GymMapShape.Area(closed) > MinArea, NoRoomMessage);
         }
 
         CheckTexts(floor);

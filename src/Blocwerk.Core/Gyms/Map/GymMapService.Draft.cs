@@ -47,7 +47,10 @@ public sealed partial class GymMapService
 
         // A name that is the section's own is no rename, and would undo a later one.
         var sections = await GymMapGymSections.LoadAsync(write.Db, gymId, ct);
-        var draft = GymMapGymSections.Map(map, _ => true, s => s.Name == sections.NameOf(s.Id) ? s with { Name = null } : s);
+        sections.EnsureRemovalsKnown(map);
+        var draft = GymMapGymSections.Keeping(
+            GymMapGymSections.Map(map, _ => true, s => s.Name == sections.NameOf(s.Id) ? s with { Name = null } : s),
+            r => sections.IsOpen(r.SectionId));
         return await write.StoreDraftAsync(GymMapJson.Write(draft), ct);
     }
 

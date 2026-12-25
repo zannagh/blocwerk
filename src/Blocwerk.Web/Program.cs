@@ -556,6 +556,9 @@ public static class Program
         // Wall Training's photo upload and previews (see WallTrainingEndpoints).
         app.MapWallTraining();
 
+        // The picture a gym's map is traced from, for the gym's people (see GymPlanPictureEndpoints).
+        app.MapGymPlanPictures();
+
         // An earlier photo of any wall, for the administration page that removes one (see EarlierPhotoAdministrationEndpoint).
         app.MapEarlierPhotoAdministration();
 
