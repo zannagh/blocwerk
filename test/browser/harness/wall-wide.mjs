@@ -26,6 +26,9 @@ export async function startEditing(page) {
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
     await clickUntil(page.getByTitle('Edit wall'), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
     await expect(page.locator('.editing svg.hold-overlay [data-hold-on]').first()).toBeAttached();
+    // Before the photo is there it has another shape, and so other places.
+    await expect.poll(() => page.locator('.editing img.wall-photo').first().evaluate(i => i.complete && i.naturalWidth > 0
+        && i.closest('.photo-viewport').style.getPropertyValue('--fit-aspect') !== '')).toBe(true);
     // The editor picks it itself when it has opened; a press on it at the same moment would be the second one, which puts it away.
     await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
 }

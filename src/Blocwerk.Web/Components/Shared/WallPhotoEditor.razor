@@ -380,6 +380,12 @@
 
     private RenderFragment? PhoneOnPhoto => !HasPhoneFace ? null :
         @<text><div class="wall-floats">
+            <button type="button" class="wall-float wall-wide-only" data-wall-zoom="1.5" title="Zoom in (+)" aria-label="Zoom in">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+            <button type="button" class="wall-float wall-wide-only" data-wall-zoom="0.6667" title="Zoom out (-)" aria-label="Zoom out">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
             <button type="button" class="wall-float" data-wall-fit aria-label="Show the whole photo, or fill the screen">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
             </button>
