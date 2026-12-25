@@ -71,8 +71,13 @@ public sealed class VisitFieldCoverageTests
             ["PublicGuestBoulder.Comments"] = "comments of members who share, and of everybody else those since the guest view shows them; no id, no time of day",
             ["PublicGuestBoulder.Videos"] = "ready clips of sharing members",
             ["PublicGuestBoulder.Activity"] = "their entries on this boulder, as PublicGuestPeople.Activity",
+
+            // The same for the app, which gets it as the records VisitorWireFieldsTests decides.
+            ["PublicWallGlance.People"] = "the sharing members and the activity above",
+            ["PublicWallGlance.Leaderboard"] = "entries above, only where the owner shows them to visitors",
+            ["PublicWallGlance.View3D"] = "whether the wall has a 3D model to show",
         };
-        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage), typeof(PublicGuestPeople), typeof(PublicGuestActivity), typeof(PublicGuestBoulder), typeof(GuestIdentity), typeof(GuestComment) };
+        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage), typeof(PublicGuestPeople), typeof(PublicGuestActivity), typeof(PublicGuestBoulder), typeof(PublicWallGlance), typeof(GuestIdentity), typeof(GuestComment) };
 
         // Every record of the namespace is either one a visit is sent (above) or one that stays on the server: a new
         // record fails here until it is put on one side.

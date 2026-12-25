@@ -104,7 +104,7 @@ public static class VisitorContentEndpoints
         return (db, identities, await ViewerAsync(services.GetService<ICurrentUserService>()));
     }
 
-    private static async Task<Guid?> ViewerAsync(ICurrentUserService? currentUser)
+    internal static async Task<Guid?> ViewerAsync(ICurrentUserService? currentUser)
     {
         if (currentUser is null)
         {

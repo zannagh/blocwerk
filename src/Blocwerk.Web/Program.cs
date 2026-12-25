@@ -521,6 +521,7 @@ public static class Program
 
         // A new visit for an app that reads a public wall with no account.
         app.MapPublicVisit();
+        app.MapVisitorWall();
 
         // The working-data documents beside them (/api/walls/{w}/d/view3d/{sha}, design §6.5); same posture.
         app.MapWallDocuments();

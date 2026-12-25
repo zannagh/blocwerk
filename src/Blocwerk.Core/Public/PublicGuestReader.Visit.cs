@@ -46,7 +46,7 @@ public sealed partial class PublicGuestReader
         static DateTimeOffset Day(DateTimeOffset at) => new(at.UtcDateTime.Date, TimeSpan.Zero);
     }
 
-    private static async Task<IReadOnlyList<PublicLeaderboardEntry>> BoardAsync(BlocwerkDbContext db, Guid wallId, GuestCast cast, CancellationToken ct)
+    internal static async Task<IReadOnlyList<PublicLeaderboardEntry>> BoardAsync(BlocwerkDbContext db, Guid wallId, GuestCast cast, CancellationToken ct)
     {
         var identities = cast.Named.Concat(cast.MadeUp).ToDictionary(id => id, id => new VisitorIdentity(cast.Of(id)!.Name, cast.Of(id)!.MadeUp, null));
         return PublicLeaderboard.For(await ProgressionService.VisitorBoardAsync(db, wallId, identities.Keys, ct), identities);
