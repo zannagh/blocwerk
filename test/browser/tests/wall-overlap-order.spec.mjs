@@ -1,6 +1,7 @@
 // Two holds overlap, the small one saved first and the large one last: the small one lies on top, so a tap picks it. In
 // today's editor (Pam's Busy wall) and in the new one (Wes's Large wall). The order itself is in HoldStackOrderTests.cs.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { pickTool, saveChanges } from '../harness/wall-wide.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -16,20 +17,11 @@ const openEditor = async (page, wall) => {
     await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});       // the cookie note
     await expect(page.locator(HOLDS).first()).toBeAttached();
     // The editor opens with a tool until the browser has said which one is stored; a click before that puts it away.
-    await expect(page.getByTitle('Add hold (A)')).not.toHaveClass(/is-active/);
-};
-
-const pick = async (page, title) => {
-    const tool = page.getByTitle(title);
-    if (!/is-active/.test(await tool.getAttribute('class'))) {
-        await tool.click();
-    }
-
-    await expect(tool).toHaveClass(/is-active/);
+    await expect(page.locator('.bw-toolbar button[title="Add hold (A)"]')).not.toHaveClass(/is-active/);
 };
 
 const save = async page => {
-    await page.getByRole('button', { name: /^Save Changes/ }).click();
+    await saveChanges(page);
     await expect(unsaved(page)).toHaveCount(0);
 };
 
@@ -44,14 +36,14 @@ const saveNew = async (page, before) => {
 /** A new hold of that size (thousandths of the photo) at the test's place; answers its id. Not saved yet. */
 const addHold = async (page, size) => {
     const before = await ids(page);
-    await pick(page, 'Add hold (A)');
+    await pickTool(page, 'Add hold');
     await page.locator('.editing svg.hold-overlay').evaluate((svg, at) => {
         const b = svg.getBoundingClientRect();
         svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: b.x + (b.width * at.x), clientY: b.y + (b.height * at.y) }));
     }, AT);
     await expect(unsaved(page)).toContainText('(1)');
     const [id] = (await ids(page)).filter(other => !before.includes(other));
-    await pick(page, 'Select / Move (M)');
+    await pickTool(page, 'Select / Move');
     await shape(page, id).dispatchEvent('click');
     await expect(shape(page, id)).toHaveAttribute('stroke', '#ffffff');
     await page.locator('.option-group', { hasText: 'Size:' }).locator('input[type="range"]').fill(String(size));
@@ -80,14 +72,14 @@ for (const [face, user, wall] of [["today's editor", 'pam', 'busy'], ['the new e
         await expect.poll(() => met(page, small), 'saved, it goes to its place').toBe(small);
 
         await openEditor(page, world.walls[wall]);
-        await pick(page, 'Select / Move (M)');
+        await pickTool(page, 'Select / Move');
         expect(await met(page, small)).toBe(small);
         const box = await shape(page, small).boundingBox();
         await page.mouse.click(box.x + (box.width / 2), box.y + (box.height / 2));
         await expect(shape(page, small)).toHaveAttribute('stroke', '#ffffff');
         await expect(shape(page, large)).not.toHaveAttribute('stroke', '#ffffff');
 
-        await pick(page, 'Delete hold (D)');
+        await pickTool(page, 'Delete hold');
         for (const id of [small, large]) {
             await shape(page, id).dispatchEvent('click');
             await expect(page.locator(`.editing [data-hold="${id}"]`)).toHaveCount(0);

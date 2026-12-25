@@ -1,11 +1,13 @@
-// The cookie note, not answered yet, while a wall is edited on a phone: it lies at the bottom of the screen and the editor's
-// tools stand on it, in today's editor and in the new one, with a home indicator and without. OK gives the room back.
+// The cookie note, not answered yet, while a wall is edited: on a phone it lies at the bottom of the screen and the
+// editor's tools stand on it, in today's editor and in the new one, with a home indicator and without; the new editor's tools
+// on a wide screen too. OK gives the room back.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { switchOnTess } from '../harness/wall-training.mjs';
 
 const EDITORS = [
-    { name: "today's editor", user: 'alice', wall: 'alpha', tools: '.bw-toolbar.docked-bottom' },
-    { name: 'the new editor', user: 'wes', wall: 'large', tools: '.wall-tools' },
+    { name: "today's editor on a phone", size: { width: 390, height: 844 }, user: 'alice', wall: 'alpha', tools: '.bw-toolbar.docked-bottom' },
+    { name: 'the new editor on a phone', size: { width: 390, height: 844 }, user: 'wes', wall: 'large', tools: '.wall-tools' },
+    { name: 'the new editor on a wide screen', size: { width: 1280, height: 900 }, user: 'wes', wall: 'large', tools: '.wall-tools' },
 ];
 
 test.afterEach(({ page }) => leaveEditors(page));
@@ -28,9 +30,9 @@ const places = (page, tools) => page.evaluate(selector => {
     };
 }, tools);
 
-for (const { name, user, wall, tools } of EDITORS) {
-    test(`the cookie note covers none of the tools of ${name} on a phone`, async ({ page, world }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
+for (const { name, size, user, wall, tools } of EDITORS) {
+    test(`the cookie note covers none of the tools of ${name}`, async ({ page, world }) => {
+        await page.setViewportSize(size);
         await signIn(page, world.users[user], `/walls/${world.walls[wall].id}`);
         const note = page.locator('.bw-consent');
         await expect(note).toBeVisible();

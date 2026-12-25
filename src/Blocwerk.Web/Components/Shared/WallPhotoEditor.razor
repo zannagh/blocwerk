@@ -15,7 +15,7 @@
    sidebar rules are switched off and the phone still needs its thumb-reachable docked bar. *@
 <div class="editor-shell @ShellClass">
 @PhoneTop<UnifiedToolbar Spec="Toolbar" State="tools" ToolChanged="OnToolPicked"
-                Placement="placement" Class="@(BottomToolbar ? "docked-bottom" : null)" />
+                Placement="@(HasPhoneFace ? ToolbarPlacement.TopBar : placement)" Class="@(BottomToolbar ? "docked-bottom" : null)" />
 @PhoneTools<div class="editor-stage">
 
 @* Zoom geometry is owned by JS via the `--zoom` custom property (viewport.js); the
@@ -363,14 +363,14 @@
             }
         </WallHighlightBar>;
 
-    @* The phone's parts of the new face (WallPhotoEditor.Phone.cs, wall-editor-phone.css). *@
+    @* The parts of the new face that fill the window (WallPhotoEditor.Phone.cs, wall-editor-face.css). *@
     private RenderFragment? PhoneTop => !HasPhoneFace ? null :
         @<WallEditorTop Page="Page!" Unsaved="_pendingChanges" Saving="_isSavingBatch" MoreOpen="phoneMenu == WallEditorMenus.MoreMenu"
                         CanUndo="CanUndo" CanRedo="CanRedo" OnUndo="UndoAsync" OnRedo="RedoAsync"
                         OnLeave="Page!.Close" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="SaveChanges" />;
 
     private RenderFragment? PhoneTools => !HasPhoneFace ? null :
-        @<WallEditorTools @key="visit" Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PickOnPhone" OnGroup="ToggleMenu" />;
+        @<WallEditorTools Visit="visit" Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PressTool" OnGroup="ToggleMenu" />;
 
     private RenderFragment? PhoneOnPhoto => !HasPhoneFace ? null :
         @<text><div class="wall-floats">

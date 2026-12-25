@@ -2,6 +2,7 @@
 // page lists is pressed and does what it says there, and every key a tool's button names is on the help page. The keys are
 // read from that page, so a new row without a check here fails. The update wizard's keys, on the same page, are not its subject.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { layers } from '../harness/wall-wide.mjs';
 
 const EDITORS = [
     // The border is edited on a wall without panels only: EditorKeysTests.cs presses its key. A panel has no border to show,
@@ -30,6 +31,8 @@ async function keysOfTheHelpPage(page) {
 }
 
 const button = (page, key) => page.locator(`.bw-toolbar button[title$="(${key.toUpperCase()})"]`);
+/** The new editor's rail shows the tool in use of each group only. */
+const railButton = (page, key) => page.locator(`.wall-tools .wall-tool[title$="(${key.toUpperCase()})"][aria-pressed="true"]`);
 const swatch = (page, i) => page.locator('.bw-toolbar-row .color-swatch').nth(i);
 const zoom = page => page.locator('.editing .photo-viewport').evaluate(v =>
     Number(v.firstElementChild.style.getPropertyValue('--zoom') || 1));
@@ -49,6 +52,13 @@ function checks(page, isNew) {
     const all = {};
     for (const key of TOOLS) {
         all[key] = async () => {
+            if (isNew) {
+                await expect(railButton(page, key)).toHaveCount(0);
+                await press(key);
+                await expect(railButton(page, key), key).toHaveCount(1);
+                return;
+            }
+
             await expect(button(page, key)).not.toHaveClass(/is-active/);
             await press(key);
             await expect(button(page, key), key).toHaveClass(/is-active/);
@@ -91,10 +101,10 @@ function checks(page, isNew) {
         }
 
         // The new editor has this switch in its layers.
-        const layers = page.locator('.bw-toolbar button[title="Layers and highlights"]');
-        await layers.click();
+        const toggle = layers(page);
+        await toggle.click();
         await changesASwitch(page, 'l', () => page.getByRole('checkbox', { name: 'Hold names' }).isChecked());
-        await layers.click();
+        await toggle.click();
     };
     all.o = () => changesASwitch(page, 'o', () => button(page, 'o').getAttribute('aria-pressed'));
     // In the new editor it is a highlight.
@@ -143,15 +153,15 @@ function checks(page, isNew) {
             await expect(page.locator('.editing .hold-pull-dot.chosen')).toHaveCount(0, { timeout: 2000 });
         }).toPass();
     };
-    // The slider that made the edit still has the focus: the keys count there too.
-    const undone = () => expect(page.locator('.batch-save')).toHaveCount(0);
+    // Only the new editor has these two. The slider that made the edit still has the focus: the keys count there too.
+    const undone = () => expect(page.locator('.wall-top-save')).toHaveText('Saved');
     all['Ctrl+Z'] = async () => {
         await press('m');
         await tapAHold(page);
         const size = page.locator('.option-group', { hasText: 'Size:' }).locator('input[type="range"]');
         await size.focus();
         await size.press('ArrowRight');
-        await expect(page.locator('.batch-save')).toBeVisible();
+        await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
         // Held: it undoes once, and the browser gets none of the repeats (Safari would bring back a closed tab).
         await page.evaluate(() => {
             window.heldZ = [];
@@ -167,7 +177,7 @@ function checks(page, isNew) {
     };
     all['Ctrl+Shift+Z'] = async () => {
         await press('Control+Shift+z');
-        await expect(page.locator('.batch-save')).toBeVisible();
+        await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
         await press('Control+z');
         await undone();
         await tapAHold(page);
@@ -178,7 +188,9 @@ function checks(page, isNew) {
         // Twice, so that the wall is as it was for the other specs.
         for (let i = 0; i < 2; i++) {
             await page.locator('.bw-toolbar-row .opt-btn:not(.active)').filter({ hasText: /^(Hand|Foot)$/ }).click();
-            await expect(page.locator('.batch-save')).toBeVisible();
+            // The new editor keeps today's bar in the page, hidden.
+            const unsaved = expect(page.locator('.batch-save'));
+            await (isNew ? unsaved.toHaveCount(1) : unsaved.toBeVisible());
             // Again until it is saved: the editor takes the key only a moment after the button is drawn.
             await expect(async () => {
                 if (await page.locator('.batch-save').count() > 0) {

@@ -13,11 +13,13 @@ namespace Blocwerk.Core.Tests.EditorCopies;
 public sealed class NewFacePhoneVisitTests
 {
     [Theory]
-    [InlineData("More", "wall-sheet")]
-    [InlineData("Layers and highlights", "wall-layers")]
-    public async Task AMenuLeftOpen_IsClosedAtTheNextVisit(string button, string menu)
+    [InlineData("More", "wall-sheet", true)]
+    [InlineData("Layers and highlights", "wall-layers", true)]
+    [InlineData("More", "wall-sheet", false)]
+    [InlineData("Layers and highlights", "wall-layers", false)]
+    public async Task AMenuLeftOpen_IsClosedAtTheNextVisit(string button, string menu, bool phone)
     {
-        await using var copy = await OpenAsync(editing: true);
+        await using var copy = await OpenAsync(editing: true, phone);
         await TapAsync(copy, button);
         Assert.Contains(copy.Page.Elements, e => e["class"] == menu);
 
@@ -91,12 +93,12 @@ public sealed class NewFacePhoneVisitTests
 
     private static string Colour(PageCopy copy) => Assert.Single(copy.Page.Elements, e => e["data-group"] == "Colour").Text;
 
-    private static Task<PageCopy> OpenAsync(bool editing) => PageCopy.OpenAsync<WallPhotoEditor>(
+    private static Task<PageCopy> OpenAsync(bool editing, bool phone = true) => PageCopy.OpenAsync<WallPhotoEditor>(
         c => Wall(c, editing),
         services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
             .Build())),
-        phone: true);
+        phone);
 
     private static Task TapAsync(PageCopy copy, string button) =>
         copy.FireAsync($"open {button}", "click", p => p.Find("click", e => e.Tag == "button" && e["aria-label"] == button), new MouseEventArgs());

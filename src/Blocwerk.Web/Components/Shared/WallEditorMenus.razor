@@ -1,12 +1,12 @@
 @using Blocwerk.Web.Components.Shared.Toolbar
-@* The menus a phone opens from the bar and the top row: the relatives of a tool, and More. *@
+@* The menus opened from the tools and the top row: the relatives of a tool, and More, which a wide screen calls Wall. *@
 @if (Open == MoreMenu)
 {
-    <WallEditorSheet Title="More" OnClose="OnClose">
+    <WallEditorSheet Title="More" WideTitle="Wall" OnClose="OnClose">
         @foreach (var item in WallEditorGroups.More.Select(Find).OfType<ToolbarItem>())
         {
-            <button type="button" class="wall-row" @key="item.Id" disabled="@(!item.IsEnabled)" aria-pressed="@Pressed(item)" @onclick="() => PressAsync(item)">
-                <span aria-hidden="true">@item.Icon</span><span>@item.Label</span>
+            <button type="button" class="wall-row" data-item="@item.Id" @key="item.Id" disabled="@(!item.IsEnabled)" aria-pressed="@Pressed(item)" @onclick="() => PressAsync(item)">
+                <span aria-hidden="true">@item.Icon</span><span>@item.Label</span>@Key(item)
             </button>
         }
         @if (Page.Crop.HasDelegate)
@@ -25,11 +25,12 @@
 }
 else if (WallEditorGroups.Bar.FirstOrDefault(g => g.Name == Open) is { Name: { } name, Items: { } ids })
 {
-    <WallEditorSheet Title="@name" OnClose="OnClose">
-        @foreach (var item in ids.Select(Find).OfType<ToolbarItem>())
+    var items = ids.Select(Find).OfType<ToolbarItem>().ToList();
+    <WallEditorSheet Title="@name" Group="PlaceOf(name)" Rows="items.Count" OnClose="OnClose">
+        @foreach (var item in items)
         {
             <button type="button" class="wall-row" @key="item.Id" aria-pressed="@Pressed(item)" @onclick="() => PressAsync(item)">
-                <span aria-hidden="true">@item.Icon</span><span>@item.Label</span>
+                <span aria-hidden="true">@item.Icon</span><span>@item.Label</span>@Key(item)
             </button>
         }
     </WallEditorSheet>
@@ -64,6 +65,10 @@ else if (WallEditorGroups.Bar.FirstOrDefault(g => g.Name == Open) is { Name: { }
     [Parameter] public EventCallback OnClose { get; set; }
 
     private ToolbarItem? Find(string id) => Spec.VisibleItems.FirstOrDefault(i => i.Id == id);
+
+    private int PlaceOf(string group) => WallEditorGroups.Bar.TakeWhile(g => g.Name != group).Count(g => g.Items.Any(id => Find(id) is not null));
+
+    private RenderFragment? Key(ToolbarItem item) => item.ShortcutKey is not { } key ? null : @<kbd class="wall-wide-only">@key</kbd>;
 
     private string? Pressed(ToolbarItem item) => item.Kind != ToolbarItemKind.Tool ? null : item.Tool == Tool ? "true" : "false";
 

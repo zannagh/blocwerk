@@ -1,6 +1,13 @@
-@* The title and the cross of a menu on a phone. *@
+@* The title and the cross of a menu. *@
 <div class="wall-sheet-head">
-    <b>@Title</b>
+    @if (WideTitle is null)
+    {
+        <b>@Title</b>
+    }
+    else
+    {
+        <b class="wall-narrow-only">@Title</b><b class="wall-wide-only">@WideTitle</b>
+    }
     <button type="button" class="wall-top-button" title="Close" aria-label="Close" @onclick="OnClose">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
@@ -9,6 +16,9 @@
 @code {
     /// <summary>What the menu is.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>What a wide screen calls it, if not the same.</summary>
+    [Parameter] public string? WideTitle { get; set; }
 
     /// <summary>The cross was pressed.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
