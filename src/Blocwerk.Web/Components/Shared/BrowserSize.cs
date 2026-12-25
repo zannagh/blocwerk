@@ -16,6 +16,15 @@ public static class BrowserSize
     /// <returns>The css value.</returns>
     public static string Length(double units) => $"calc({N(units)}px / var(--mark-zoom, 1))";
 
+    /// <summary>
+    /// The style of a round handle. The overlay is stretched to the photo's shape, and a circle on it with it: this takes
+    /// that back, by the shape viewport.js writes. wall-shape-live.js copies the style to the handles of its preview.
+    /// </summary>
+    /// <param name="units">The radius at zoom 1, in units of the photo's height.</param>
+    /// <returns>The radius and the shape.</returns>
+    public static string Round(double units) =>
+        $"r: {Length(units)}; transform-box: fill-box; transform-origin: center; transform: scaleX(calc(1 / var(--fit-aspect, 1)))";
+
     /// <summary>The point a mark shrinks toward, for the css of the new face (<c>--mark-at</c>).</summary>
     /// <param name="x">Across the overlay, 0..100.</param>
     /// <param name="y">Down the overlay, 0..100.</param>

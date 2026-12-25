@@ -97,6 +97,16 @@ internal sealed class PageCopy : IAsyncDisposable
         await WriteAsync(step);
     }
 
+    /// <summary>
+    /// Raises an event whose handler waits for the page itself, such as a way out that asks first. Nothing is written down:
+    /// answer on the page after <see cref="LookAsync"/>, then await this.
+    /// </summary>
+    public Task BeginAsync(string name, Func<LivePage, LiveElement?> find, EventArgs args) =>
+        renderer.FireAsync(find(Page) ?? throw new InvalidOperationException($"Nothing on the page to {name}."), name, args);
+
+    /// <summary>Reads the page as it is now.</summary>
+    public Task LookAsync(string step) => WriteAsync(step);
+
     /// <summary>Changes a field: the element whose tag and attributes fit, to <paramref name="value"/>.</summary>
     public Task SetAsync(string step, string name, Func<LiveElement, bool> fits, object value) =>
         FireAsync(step, name, p => p.Find(name, fits), new ChangeEventArgs { Value = value });

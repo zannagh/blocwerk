@@ -108,6 +108,46 @@ test('gym-map-view: a canvas that was hidden is fitted again, though it comes ba
     assert.deepEqual(sizes, [400, 400]);
 });
 
+/* A view whose grab hook gives a drag, and what that drag is told. */
+function grabbing(live = false) {
+    const made = view();
+    const told = [];
+    made.view.hooks.grab = () => ({ live, move: p => told.push(p), end: () => told.push('end'), cancel: () => told.push('cancel') });
+    return { ...made, told };
+}
+
+test('gym-map-view: what is grabbed moves with the finger, not the floor', () => {
+    const { view: v, finger, told, taps } = grabbing();
+    finger('pointerdown', 1, 50, 60);
+    finger('pointermove', 1, 52, 60);
+    finger('pointermove', 1, 80, 70);
+    finger('pointerup', 1, 80, 70);
+    assert.deepEqual([told, v.x, taps], [[[80, 70], 'end'], 0, []]);
+});
+
+test('gym-map-view: what was grabbed and not moved is a tap, unless the drag is live', () => {
+    const still = grabbing();
+    still.finger('pointerdown', 1, 50, 60);
+    still.finger('pointerup', 1, 50, 60);
+    assert.deepEqual([still.told, still.taps], [['cancel'], [[50, 60]]]);
+    const live = grabbing(true);
+    live.finger('pointerdown', 1, 50, 60);
+    live.finger('pointermove', 1, 51, 60);
+    live.finger('pointerup', 1, 51, 60);
+    assert.deepEqual([live.told, live.taps], [[[51, 60], 'end'], []]);
+});
+
+test('gym-map-view: a second finger or a lost one cancels the drag once', () => {
+    for (const end of [['pointerdown', 2], ['pointercancel', 1]]) {
+        const { finger, told, taps } = grabbing(true);
+        finger('pointerdown', 1, 50, 60);
+        finger(...end, 90, 60);
+        finger('pointerup', 2, 90, 60);
+        finger('pointerup', 1, 50, 60);
+        assert.deepEqual([told, taps], [['cancel'], []]);
+    }
+});
+
 test('gym-map-view: dispose ends the listeners and the observer', () => {
     const { view: v, taps, finger } = view();
     const before = observing;

@@ -33,7 +33,7 @@ public partial class WallPhotoEditor
     private ToolbarItem LayersItem => new()
     {
         Id = "layers", Kind = ToolbarItemKind.Toggle, Label = "Layers and highlights", Icon = IconLayers,
-        Visible = () => HasNewFace, IsOn = () => layersOpen,
+        Visible = () => HasHighlights, IsOn = () => layersOpen,
         Badge = () => ChangeReview && Holds.Count(h => KindOf(h) is not null) is > 0 and var n ? BrowserSize.N(n) : null,
         OnInvoke = EventCallback.Factory.Create(this, ToggleLayers),
     };
@@ -52,6 +52,7 @@ public partial class WallPhotoEditor
     /// </summary>
     private IReadOnlyList<WallHighlight> Highlights =>
     [
+        .. MoreHighlights,
         .. ChangeReview ? [WallChangesHighlight.Of(Holds.ToLookup(KindOf, h => h.Id))] : Array.Empty<WallHighlight>(),
         .. UsageOffered ? [UsageHighlight] : Array.Empty<WallHighlight>(),
         WallDetailsHighlights.Missing(HoldsOnPhoto, chosenHighlight == WallDetailsHighlights.MissingKey),

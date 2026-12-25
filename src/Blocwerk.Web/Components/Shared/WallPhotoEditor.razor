@@ -325,13 +325,13 @@
     // state machine around them; that copy is what drifted.
 
     @* An expression, not an @if in the markup: that would take a line break out of today's page. *@
-    private RenderFragment? DarkLayer => HasNewFace ? @<WallDarkLayer Highlights="Highlights" /> : null;
+    private RenderFragment? DarkLayer => HasHighlights ? @<WallDarkLayer Highlights="Highlights" /> : null;
 
     private RenderFragment? HeatLayer => !HeatShown || shownUsage is null ? null : @<WallHeatLayer Points="HeatPoints" Max="HeatMax" />;
 
     private RenderFragment? HeatScale => !HeatShown ? null : @<WallHeatScale Max="@(shownUsage is null ? null : HeatMax)" Failed="shownUsageFailed" />;
 
-    private RenderFragment? HighlightWalk => !HasNewFace ? null :
+    private RenderFragment? HighlightWalk => !HasHighlights ? null :
         @<WallHighlightWalk>
             @if (usageHighlighted && !HasPhoneFace && Holds.FirstOrDefault(h => h.Id == _selectedHoldId) is { } sel && ShownUsageOf(sel).Count > 0)
             {
@@ -348,7 +348,7 @@
             }
         </div>;
 
-    private RenderFragment? HighlightBar => !HasNewFace ? null :
+    private RenderFragment? HighlightBar => !HasHighlights ? null :
         @<WallHighlightBar @ref="highlightBar" OnChosen="OnHighlightChosenAsync" Highlights="Highlights" Notes="HighlightNotes" Subject="ResetToken" LayersOpen="layersOpen" LayersStay="HasPhoneFace" OnWalk="SelectOnWalk" OnClose="ToggleLayers">
             <WallLayerSwitch Name="Hold names" On="_showNames" OnToggle="ToggleShowNames" />
             @if (BorderToggleAvailable && BorderPoints.Count >= 3)
@@ -372,11 +372,11 @@
     @* The parts of the new face that fill the window (WallPhotoEditor.Phone.cs, wall-editor-face.css). *@
     private RenderFragment? PhoneTop => !HasPhoneFace ? null :
         @<WallEditorTop Page="Page!" Unsaved="_pendingChanges" Saving="_isSavingBatch" MoreOpen="phoneMenu == WallEditorMenus.MoreMenu"
-                        CanUndo="CanUndo" CanRedo="CanRedo" OnUndo="UndoAsync" OnRedo="RedoAsync"
-                        OnLeave="Page!.Close" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="SaveChanges" />;
+                        CanUndo="CanUndo" CanRedo="CanRedo" HasChanges="!BorderOnly" OnUndo="UndoAsync" OnRedo="RedoAsync"
+                        OnLeave="Page!.Close" OnMore="() => ToggleMenu(WallEditorMenus.MoreMenu)" OnSave="@(Page!.Save.HasDelegate ? Page.Save : EventCallback.Factory.Create(this, SaveChanges))" />;
 
-    private RenderFragment? PhoneTools => !HasPhoneFace ? null :
-        @<WallEditorTools Visit="visit" Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PickOnPhone" OnAgain="PutToolAway" OnGroup="ToggleMenu" />;
+    private RenderFragment? PhoneTools => !HasPhoneFace || BorderOnly ? null :
+        @<WallEditorTools Visit="visit" Page="Page!" Spec="Toolbar" Tool="_mode" OpenGroup="@phoneMenu" OnPick="PickOnPhone" OnAgain="PutToolAway" OnGroup="ToggleMenu" />;
 
     private RenderFragment? PhoneOnPhoto => !HasPhoneFace ? null :
         @<text><div class="wall-floats">
@@ -389,7 +389,10 @@
             <button type="button" class="wall-float" data-wall-fit aria-label="Show the whole photo, or fill the screen">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
             </button>
-            <button type="button" class="wall-float" aria-label="Layers and highlights" aria-expanded="@(layersOpen ? "true" : "false")" @onclick="ToggleLayers">@IconLayers</button>
+            @if (HasHighlights)
+            {
+                <button type="button" class="wall-float" aria-label="Layers and highlights" aria-expanded="@(layersOpen ? "true" : "false")" @onclick="ToggleLayers">@IconLayers</button>
+            }
         </div>
         <WallEditorMenus Open="@phoneMenu" Spec="Toolbar" Page="Page!" Tool="_mode" CanDiscard="_pendingChanges > 0"
                          OnPick="PickOnPhone" OnDiscard="DiscardChanges" OnClose="() => phoneMenu = null" /></text>;
@@ -563,7 +566,7 @@
     </div>;
 
     private RenderFragment RowShape => @<div class="option-bar">
-        <span class="option-hint">Click a hold to edit its shape. Drag the control points.</span>
+        <span class="option-hint">@(Page?.Tools is null ? "Click a hold to edit its shape. Drag the control points." : "Drag the points, or draw with Brush and Eraser.")</span>
         <div class="option-group"><label>Point size:</label><input type="range" min="2" max="20" value="@((int)(_shapePointRadius * 10))" @oninput="OnShapePointSizeChange" /></div>
         @{
             var shapeHold = Holds.FirstOrDefault(h => h.Id == _shapeEditHoldId);
@@ -748,7 +751,7 @@
     </text>;
 
     private RenderFragment RowShapeTilt => @<div class="option-bar">
-        <span class="option-hint">Click a hold to select, then drag the violet handle to tilt its polygon outline in X/Y.</span>
+        <span class="option-hint">@(Page?.Tools is null ? "Click a hold to select, then drag the violet handle to tilt its polygon outline in X/Y." : "Drag the violet handle to tilt the outline.")</span>
         @if (_shapeTiltHoldId.HasValue)
         {
             <button class="opt-btn" @onclick="ResetShapeTilt">Reset shape</button>

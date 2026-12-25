@@ -23,7 +23,7 @@
             var p = Points[i];
             <circle data-shape-handle="@i" cx="@F((Hold.X + p.Dx) * 100)" cy="@F((Hold.Y + p.Dy) * 100)"
                     r="@F(HandleRadius)" fill="white" stroke="var(--accent)" stroke-width="@(BrowserSized ? BrowserSize.Length(StrokeWidth) : F(StrokeWidth))"
-                    style="cursor: grab@(BrowserSized ? $"; r: {BrowserSize.Length(HandleRadius)}" : null)" />
+                    style="cursor: grab@(BrowserSized ? $"; {BrowserSize.Round(HandleRadius)}" : null)" />
         }
     }
 </g>
