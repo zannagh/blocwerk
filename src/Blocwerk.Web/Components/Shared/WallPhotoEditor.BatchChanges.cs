@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -27,6 +28,11 @@ public partial class WallPhotoEditor
         /// for those <c>StackedOnHoldId</c> is to be written (its base may be an <see cref="Added"/> hold).
         /// </summary>
         public IReadOnlySet<Guid> Restacked { get; init; } = new HashSet<Guid>();
+
+        /// <summary>
+        /// For <see cref="MarkedChanged"/> holds, what was set on them here: written again after the mark, which forgets it.
+        /// </summary>
+        internal IReadOnlyDictionary<Guid, HoldEdit> AfterMark { get; init; } = new Dictionary<Guid, HoldEdit>();
 
         /// <summary>
         /// Set by a host that did not save the batch (Wall Training: saved meanwhile elsewhere, or refused). The editor

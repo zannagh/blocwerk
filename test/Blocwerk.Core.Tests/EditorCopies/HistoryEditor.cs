@@ -87,7 +87,7 @@ internal sealed class HistoryEditor : IAsyncDisposable
         kind, e => Task.FromResult($"{e.CommitShapeEdit(hold.ToString(), kind, [.. points.SelectMany(p => new[] { p.Dx, p.Dy })], false)}"));
 
     public Task ResizeAsync(int thousandths) =>
-        Copy.SetAsync("resize", "input", e => e["type"] == "range" && e["max"] == "40", $"{thousandths}");
+        Copy.SetAsync("resize", "input", e => e["type"] == "range" && e["max"] == "80", $"{thousandths}");
 
     public Task SelectAsync(string listed, string choice) =>
         Copy.SetAsync("choose " + choice, "change", e => e.Tag == "select" && e.Inner.Contains(listed, StringComparison.Ordinal), choice);

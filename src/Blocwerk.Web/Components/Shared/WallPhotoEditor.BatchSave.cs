@@ -3,6 +3,7 @@
 // </copyright>
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -41,7 +42,11 @@ public partial class WallPhotoEditor
             List<Guid> deleted = includeDestructive ? [.. _deletedHoldIds] : [];
             List<Guid> markedChanged = includeDestructive ? [.. _markChangedHoldIds] : [];
 
-            var (accepted, outcome) = await SendBatchAsync(added, updated, deleted, markedChanged);
+            var set = SetOnMarkedHolds();
+            var restackedNew = added.Where(h => restackedIds.Contains(h.Id)).ToList();
+            var afterMark = set.Where(s => markedChanged.Contains(s.Hold.Id)).ToDictionary(s => s.Hold.Id, s => s.Edit);
+
+            var (accepted, outcome) = await SendBatchAsync(added, updated, deleted, markedChanged, afterMark);
             if (!accepted)
             {
                 // The host did not save it: everything stays pending, to be saved again or flushed as not saved.
@@ -64,6 +69,7 @@ public partial class WallPhotoEditor
                 touched.ExceptWith(outcome.NotUpdated);
                 deleted.RemoveAll(outcome.NotDeleted.Contains);
                 markedChanged.RemoveAll(outcome.NotMarked.Contains);
+                markedChanged.RemoveAll(outcome.NotAdded.Contains);
                 ForgetGone(outcome.Gone);
             }
 
@@ -74,7 +80,16 @@ public partial class WallPhotoEditor
             restackedIds.ExceptWith(touched);
             _deletedHoldIds.ExceptWith(deleted);
             _markChangedHoldIds.ExceptWith(markedChanged);
-            KeepBasesNotSaved(added, outcome);
+            KeepBasesNotSaved(restackedNew, outcome);
+            if (outcome is not null)
+            {
+                // Also a new hold's mark, now under its saved id, and a hold whose values could not be written again.
+                _markChangedHoldIds.UnionWith(outcome.NotMarked);
+                _updatedHoldIds.UnionWith(outcome.NotUpdated);
+                ShowAsStored(outcome);
+            }
+
+            RememberSetBeforeMarks(set);
             if (_pendingChanges == 0)
             {
                 _snapshotHolds = null;
@@ -134,7 +149,8 @@ public partial class WallPhotoEditor
     }
 
     /// <summary>Hands the batch to the host: false when the host rejected it, and what became of it where the host says so.</summary>
-    private async Task<(bool Accepted, HoldBatchOutcome? Outcome)> SendBatchAsync(List<Hold> added, List<Hold> updated, List<Guid> deleted, List<Guid> markedChanged)
+    private async Task<(bool Accepted, HoldBatchOutcome? Outcome)> SendBatchAsync(
+        List<Hold> added, List<Hold> updated, List<Guid> deleted, List<Guid> markedChanged, Dictionary<Guid, HoldEdit> afterMark)
     {
         if (OnBatchSave.HasDelegate)
         {
@@ -145,6 +161,7 @@ public partial class WallPhotoEditor
             {
                 ResetToCircle = resetToCircle,
                 Restacked = restacked,
+                AfterMark = afterMark,
                 Names = NamesOf([.. updated.Select(h => h.Id), .. deleted, .. markedChanged]),
             };
             await OnBatchSave.InvokeAsync(batch);
