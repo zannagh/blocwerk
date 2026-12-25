@@ -46,6 +46,13 @@ const covered = page => page.evaluate(() => {
     return { box: [r.left, r.top, r.right, r.bottom].map(Math.round).join(), met, wide: editor.scrollWidth > w };
 });
 
+/** A handle is as wide as high, though the photo is twice as wide. */
+async function expectRound(handle) {
+    const box = await handle.boundingBox();
+    expect(Math.abs(box.width - box.height), `${box.width} x ${box.height}`).toBeLessThan(1);
+    return box;
+}
+
 async function pictures(page, width) {
     if (!process.env.BW_PICTURES) {
         return;
@@ -90,6 +97,16 @@ for (const [index, size] of [{ width: 390, height: 844 }, { width: 1280, height:
         await expect(verdict).toHaveText(before);
 
         await clickUntil(adjust, () => expect(editor).toBeVisible({ timeout: 1500 }));
+        const corner = editor.locator('[data-shape-handle="0"]');
+        await expect.poll(async () => (await corner.boundingBox())?.width ?? 0).toBeGreaterThan(4);
+        const box = await expectRound(corner);
+        await page.mouse.move(box.x + (box.width / 2), box.y + (box.height / 2));
+        await page.mouse.down();
+        await page.mouse.move(box.x + 25, box.y + 25, { steps: 5 });
+        await expectRound(editor.locator('.shape-live circle').first());
+        await page.mouse.up();
+        await expect.poll(async () => Math.abs((await corner.boundingBox()).x - box.x)).toBeGreaterThan(10);
+        await expectRound(corner);
         await editor.getByRole('button', { name: 'Save shape', exact: true }).click();
         await expect(editor).toHaveCount(0);
         await expect(verdict).toHaveText('adjusted');

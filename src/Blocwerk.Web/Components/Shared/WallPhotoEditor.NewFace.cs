@@ -43,6 +43,6 @@ public partial class WallPhotoEditor
     /// <summary>A stroke width that keeps its size on screen: sized here today, by the browser in the new face.</summary>
     private string HandleStroke(double units) => HasNewFace ? BrowserSize.Length(units) : F(units * HandleScale);
 
-    /// <summary>The same for a handle's radius, as an addition to its style; nothing today, where the attribute has it.</summary>
-    private string? HandleRadius(double units) => HasNewFace ? $"; r: {BrowserSize.Length(units)}" : null;
+    /// <summary>A handle's radius, and that it is round, as an addition to its style; nothing today, where the attribute has it.</summary>
+    private string? HandleRadius(double units) => HasNewFace ? $"; {BrowserSize.Round(units)}" : null;
 }
