@@ -28,3 +28,13 @@ for (const width of [320, 1280]) {
         await expect(page).toHaveURL(/\/account\/login\?returnUrl=/);
     });
 }
+
+test('what a visitor may not see is a page that says so, with a 404', async ({ page, world }) => {
+    const gym = `/public/gyms/${world.mapGyms.floors.id}`;
+    const nobody = '00000000-0000-4000-8000-000000000000';
+    for (const path of [`/public/gyms/${nobody}`, `${gym}/sections/${nobody}`, `${gym}/boulders/${nobody}`]) {
+        const answer = await page.goto(path);
+        expect(answer.status()).toBe(404);
+        await expect(page.locator('h1')).toBeVisible();
+    }
+});

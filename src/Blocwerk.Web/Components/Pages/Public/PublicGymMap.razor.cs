@@ -53,6 +53,14 @@ public partial class PublicGymMap
 
     private static string Number(double value) => SvgWords.Number(value);
 
+    // A quarter of a dot, clockwise from the top, as gym-map-dots.js draws them.
+    private static string Quarter(double x, double y, double r, int index)
+    {
+        (double X, double Y)[] rim = [(x, y - r), (x + r, y), (x, y + r), (x - r, y)];
+        var (from, to) = (rim[index], rim[(index + 1) % rim.Length]);
+        return $"M{Number(x)} {Number(y)}L{Number(from.X)} {Number(from.Y)}A{Number(r)} {Number(r)} 0 0 1 {Number(to.X)} {Number(to.Y)}Z";
+    }
+
     private string Href(Guid section) => $"/public/gyms/{GymId}/sections/{section}";
 
     private IEnumerable<(GymMapSection Drawn, GymSectionCard Card)> On(GymMapFloor floor) =>

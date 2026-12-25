@@ -38,6 +38,8 @@ public sealed class PublicGymEndpointTests
         var card = Assert.Single(gym.GetProperty("sections").EnumerateArray());
         Assert.Equal("boulderCount,holdColors,id,lastSet,name", Names(card));
         Assert.Equal(2, card.GetProperty("boulderCount").GetInt32());
+        Assert.Equal("2026-12-20", card.GetProperty("lastSet").GetString());
+        Assert.Equal(["blue", "red"], card.GetProperty("holdColors").EnumerateArray().Select(c => c.GetString()).Order());
         var map = gym.GetProperty("map");
         Assert.Equal("floors", Names(map));
         var floor = Assert.Single(map.GetProperty("floors").EnumerateArray());
@@ -66,7 +68,7 @@ public sealed class PublicGymEndpointTests
         [
             Gym(w.Hidden.Gym), Gym(Guid.NewGuid()), Section(w.Hidden.Gym, w.Hidden.Section), Boulder(w.Hidden.Gym, w.Hidden.Boulder),
             Section(w.GymId, w.ShutSectionId), Section(w.GymId, w.Other.Section), Section(w.Other.Gym, w.SectionId),
-            Boulder(w.GymId, w.Gone.Draft), Boulder(w.GymId, w.Gone.Archived), Boulder(w.GymId, w.Gone.Taken), Boulder(w.GymId, w.Gone.Shut),
+            Boulder(w.GymId, w.Gone.Draft), Boulder(w.GymId, w.Gone.Archived), Boulder(w.GymId, w.Gone.Taken), Boulder(w.GymId, w.Gone.Reported), Boulder(w.GymId, w.Gone.Shut),
             Boulder(w.GymId, w.Other.Boulder), Boulder(w.Other.Gym, w.Red),
         ];
 

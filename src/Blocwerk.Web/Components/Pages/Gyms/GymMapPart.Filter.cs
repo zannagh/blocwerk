@@ -14,7 +14,7 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 public partial class GymMapPart
 {
     // As .hold-dot-several shows them.
-    private static readonly string[] SeveralFill = ["#cc3333", "#e6c800", "#33aa44", "#3366dd"];
+    internal static readonly string[] SeveralFill = ["#cc3333", "#e6c800", "#33aa44", "#3366dd"];
 
     private GymMapFilter filter = GymMapFilter.None;
     private ShownGrades grades = new([], true);

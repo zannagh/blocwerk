@@ -29,9 +29,11 @@ public sealed class DeviceGymMapControllerTests
         var floor = Assert.Single(answer.GetProperty("map").GetProperty("floors").EnumerateArray());
         Assert.Equal(w.SectionId, Assert.Single(floor.GetProperty("sections").EnumerateArray()).GetProperty("id").GetGuid());
         var boulders = answer.GetProperty("boulders").EnumerateArray().ToList();
-        Assert.Equal([w.Red, w.Outside], boulders.Select(b => b.GetProperty("id").GetGuid()));
+
+        // A reported one too: somebody signed in sees it until the gym decides.
+        Assert.Equal([w.Gone.Reported, w.Red, w.Outside], boulders.Select(b => b.GetProperty("id").GetGuid()));
         Assert.All(boulders, b => Assert.Equal("grade,holdColor,id,name,place,sectionId,setOn", Names(b)));
-        Assert.Equal(19, boulders[1].GetProperty("place").GetProperty("x").GetDouble());
+        Assert.Equal(19, boulders[2].GetProperty("place").GetProperty("x").GetDouble());
     }
 
     [Fact]

@@ -11,13 +11,13 @@ namespace Blocwerk.Core.Tests.Public;
 
 /// <summary>
 /// A gym with an open and a closed section, a hidden gym and another one. In the open section a boulder that stands, one whose
-/// place lies outside the section, and a draft, an archived one and one taken down; people commented, filmed, logged and set.
+/// place lies outside the section, and a draft, an archived one, one taken down and one reported; people commented, filmed, logged and set.
 /// </summary>
 internal sealed class PublicGymWorld
 {
     /// <summary>What no stranger may read: the names of boulders and sections that are not to be seen, and what people wrote.</summary>
     public static readonly string[] Unseen =
-        ["Draft one", "Archived one", "Taken one", "Shut one", "Shut room", "Hidden one", "Cellar", "Kellerwand", "Secret beta", "Uwe Unshared", "owner-of-", "secret-file"];
+        ["Draft one", "Archived one", "Taken one", "Reported one", "Shut one", "Shut room", "Hidden one", "Cellar", "Kellerwand", "Secret beta", "Uwe Unshared", "owner-of-", "secret-file"];
 
     private PublicGymWorld()
     {
@@ -37,7 +37,7 @@ internal sealed class PublicGymWorld
 
     public Guid Outside { get; private set; }
 
-    public (Guid Draft, Guid Archived, Guid Taken, Guid Shut) Gone { get; private set; }
+    public (Guid Draft, Guid Archived, Guid Taken, Guid Reported, Guid Shut) Gone { get; private set; }
 
     public (Guid Gym, Guid Section, Guid Boulder) Hidden { get; private set; }
 
@@ -85,11 +85,17 @@ internal sealed class PublicGymWorld
             Boulder(world.SectionId, "Draft one", b => b.IsDraft = true),
             Boulder(world.SectionId, "Archived one", b => b.IsArchived = true),
             Boulder(world.SectionId, "Taken one", b => b.TakenDown = BoulderTakeDown.ByGym),
+            Boulder(world.SectionId, "Reported one", b => (b.SetOn, b.HoldColor) = (new DateOnly(2026, 12, 24), "green")),
             Boulder(world.ShutSectionId, "Shut one"));
         var cellar = Section(hidden, hiddenOwner, "Cellar");
         world.Hidden = (hidden, cellar, Boulder(cellar, "Hidden one"));
         var hall = Section(other, otherOwner, "Hall");
         world.Other = (other, hall, Boulder(hall, "Other one"));
+
+        // One nobody has decided about yet, and one that was dismissed: that boulder is shown.
+        ContentReport Report(Guid boulder, ReportStatus status) =>
+            new() { WallId = world.SectionId, ReporterId = world.Owner.Id, TargetKind = ReportTargetKind.Boulder, TargetId = boulder, Status = status };
+        db.AddRange(Report(world.Gone.Reported, ReportStatus.Open), Report(world.Red, ReportStatus.Dismissed));
 
         db.Add(new BoulderComment { BoulderId = world.Red, UserId = world.Climber.Id, Text = "Secret beta" });
         db.Add(new BetaVideo { BoulderId = world.Red, UploadedByUserId = world.Climber.Id, ContentType = "video/mp4", FileName = "secret-file.mp4" });
@@ -114,7 +120,7 @@ internal sealed class PublicGymWorld
     public void AssertNothingUnseen(string text)
     {
         Assert.All(Unseen, word => Assert.DoesNotContain(word, text, StringComparison.OrdinalIgnoreCase));
-        var ids = new[] { Climber.Id, Owner.Id, Gone.Draft, Gone.Archived, Gone.Taken, Gone.Shut, ShutSectionId, Hidden.Gym };
+        var ids = new[] { Climber.Id, Owner.Id, Gone.Draft, Gone.Archived, Gone.Taken, Gone.Reported, Gone.Shut, ShutSectionId, Hidden.Gym };
         Assert.All(ids, id => Assert.DoesNotContain(id.ToString(), text, StringComparison.OrdinalIgnoreCase));
     }
 }

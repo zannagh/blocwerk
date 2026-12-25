@@ -51,8 +51,18 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
         }
 
         var sections = await OpenSections(db, gymId).OrderBy(w => w.Name).ThenBy(w => w.Id).Select(w => new { w.Id, w.Name }).ToListAsync(ct);
-        var boulders = (await Standing(db, gymId).Select(b => new { b.WallId, b.SetOn, b.HoldColor }).ToListAsync(ct)).ToLookup(b => b.WallId);
-        var cards = sections.ConvertAll(s => GymSectionCard.Of(s.Id, s.Name, boulders[s.Id].Select(b => (b.SetOn, b.HoldColor)).ToList()));
+
+        // Counted by the database: a gym can have thousands, and every page of it asks.
+        var counts = (await Standing(db, gymId)
+            .GroupBy(b => new { b.WallId, b.HoldColor })
+            .Select(g => new { g.Key.WallId, g.Key.HoldColor, Count = g.Count(), LastSet = g.Max(b => b.SetOn) })
+            .ToListAsync(ct)).ToLookup(c => c.WallId);
+        var cards = sections.ConvertAll(s => new GymSectionCard(
+            s.Id,
+            s.Name,
+            counts[s.Id].Sum(c => c.Count),
+            counts[s.Id].Max(c => c.LastSet),
+            SectionColors.Keys.Where(key => counts[s.Id].Any(c => c.HoldColor == key)).ToList()));
         return new PublicGymDetail(gym, cards, await MapAsync(db, gymId, sections.ToDictionary(s => s.Id, s => s.Name), ct));
     }
 

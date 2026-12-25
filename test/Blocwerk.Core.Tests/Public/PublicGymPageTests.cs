@@ -4,6 +4,7 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Web.Components.Pages.Public;
 using Microsoft.AspNetCore.Components;
@@ -56,6 +57,23 @@ public sealed class PublicGymPageTests
     }
 
     [Fact]
+    public async Task ABoulderOfSeveralColours_HasADotInFourQuarters()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            db.Boulders.Single(b => b.Id == w.Red).HoldColor = SectionColors.Several;
+            await db.SaveChangesAsync();
+        }
+
+        var svg = Regex.Match(await BoulderPageAsync(h, w.GymId, w.Red), "<svg.*</svg>", RegexOptions.Singleline).Value;
+
+        Assert.Equal(4, Regex.Matches(svg, "<path d=\"M3 4L[^\"]*Z\" fill=\"#[0-9a-f]{6}\"").Count);
+        Assert.Contains("fill=\"none\"", Assert.Single(Regex.Matches(svg, "<circle[^>]*>")).Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task HiddenClosedGoneAnotherGyms_AndTheSwitchOff_ShowNothing()
     {
         using var h = new WallTestHarness();
@@ -68,7 +86,7 @@ public sealed class PublicGymPageTests
             await BoulderPageAsync(h, w.Hidden.Gym, w.Hidden.Boulder), await SectionPageAsync(h, w.GymId, w.ShutSectionId),
             await SectionPageAsync(h, w.GymId, w.Other.Section), await BoulderPageAsync(h, w.GymId, w.Gone.Draft),
             await BoulderPageAsync(h, w.GymId, w.Gone.Archived), await BoulderPageAsync(h, w.GymId, w.Gone.Taken),
-            await BoulderPageAsync(h, w.GymId, w.Gone.Shut), await BoulderPageAsync(h, w.GymId, w.Other.Boulder),
+            await BoulderPageAsync(h, w.GymId, w.Gone.Reported), await BoulderPageAsync(h, w.GymId, w.Gone.Shut), await BoulderPageAsync(h, w.GymId, w.Other.Boulder),
             await SectionPageAsync(h, w.GymId, w.SectionId, off), await BoulderPageAsync(h, w.GymId, w.Red, off),
         ];
 

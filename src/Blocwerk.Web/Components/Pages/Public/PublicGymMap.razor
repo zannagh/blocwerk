@@ -50,9 +50,17 @@
                 }
                 @foreach (var boulder in DotsOn(floor))
                 {
-                    var color = boulder.HoldColor == SectionColors.Several ? "red" : boulder.HoldColor;
-                    <circle class="gym-plan-dot" cx="@Number(boulder.Place!.X)" cy="@Number(boulder.Place.Y)" r="@Number(size * 0.45)"
-                            fill="@HoldPalette.Hex(color)" aria-hidden="true" />
+                    var several = boulder.HoldColor == SectionColors.Several;
+                    var (x, y, r) = (boulder.Place!.X, boulder.Place.Y, size * 0.45);
+                    @if (several)
+                    {
+                        @for (var i = 0; i < GymMapPart.SeveralFill.Length; i++)
+                        {
+                            <path d="@Quarter(x, y, r, i)" fill="@GymMapPart.SeveralFill[i]" aria-hidden="true" />
+                        }
+                    }
+                    <circle class="gym-plan-dot" cx="@Number(x)" cy="@Number(y)" r="@Number(r)"
+                            fill="@(several ? "none" : HoldPalette.Hex(boulder.HoldColor))" aria-hidden="true" />
                 }
             </svg>
         }

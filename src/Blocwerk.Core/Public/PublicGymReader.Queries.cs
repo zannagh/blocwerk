@@ -17,10 +17,14 @@ public sealed partial class PublicGymReader
         db.Walls.IgnoreQueryFilters()
             .Where(w => w.GymId == gymId && !w.Gym!.IsHidden && w.Kind == WallKind.Section && w.IsActive);
 
-    private static IQueryable<Boulder> Standing(BlocwerkDbContext db, Guid gymId) =>
-        db.Boulders.IgnoreQueryFilters()
+    // As on public walls, a reported boulder waits for the decision. The lifted filters open the reports to this query too.
+    private static IQueryable<Boulder> Standing(BlocwerkDbContext db, Guid gymId)
+    {
+        var reported = GuestReports.Open(db, ReportTargetKind.Boulder);
+        return db.Boulders.IgnoreQueryFilters()
             .Where(b => b.Wall.GymId == gymId && !b.Wall.Gym!.IsHidden && b.Wall.Kind == WallKind.Section && b.Wall.IsActive
-                && !b.IsDraft && !b.IsArchived && b.TakenDown == null);
+                && !b.IsDraft && !b.IsArchived && b.TakenDown == null && !reported.Contains(b.Id));
+    }
 
     // The latest set first; what has no day comes last, the newest added first.
     private static async Task<List<(Guid SectionId, string SectionName, PublicSectionBoulder Boulder)>> ReadAsync(
