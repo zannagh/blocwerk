@@ -19,6 +19,9 @@ public static class WallEditorGroups
         ("Mark", ["mark-changed", "mark-unchanged", "name", "pull"]),
     ];
 
+    /// <summary>In the top row.</summary>
+    public static IReadOnlyList<string> Top { get; } = ["undo", "redo"];
+
     /// <summary>Under More.</summary>
     public static IReadOnlyList<string> More { get; } = ["redetect", "link-panels", "border"];
 

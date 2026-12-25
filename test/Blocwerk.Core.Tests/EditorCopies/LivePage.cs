@@ -10,7 +10,10 @@ internal sealed record LivePage(string Html, IReadOnlyList<LiveElement> Elements
     public LiveElement? Find(string name, Func<LiveElement, bool> fits) =>
         Elements.FirstOrDefault(e => e.Events.ContainsKey(name) && fits(e));
 
-    /// <summary>The button a person would find by its title's or its text's beginning.</summary>
+    /// <summary>The button a person would find by its title's or its text's beginning; "Red" is the colour before it is "Redo".</summary>
     public LiveElement? Button(string label) =>
-        Find("click", e => e.Tag == "button" && (e["title"].StartsWith(label, StringComparison.Ordinal) || e.Text.StartsWith(label, StringComparison.Ordinal)));
+        Button(text => text.StartsWith(label, StringComparison.Ordinal) && (text.Length == label.Length || !char.IsLetter(text[label.Length])))
+        ?? Button(text => text.StartsWith(label, StringComparison.Ordinal));
+
+    private LiveElement? Button(Func<string, bool> fits) => Find("click", e => e.Tag == "button" && (fits(e["title"]) || fits(e.Text)));
 }
