@@ -11,7 +11,8 @@ namespace Blocwerk.Core.Services;
 /// <summary>
 /// Applies <see cref="LinkedHoldSyncRules"/> to a wall's linked holds. It only changes tracked entities and never saves:
 /// the caller saves, inside the journal batch it owns, so the sync and the edit that triggered it revert together.
-/// Works on the wall's current generation only (links of an older generation describe holds that were replaced).
+/// Works on the wall's live holds only (links of replaced ones describe an older photo). A panel the last wall update left
+/// out is live at its own, older generation.
 /// </summary>
 public static class LinkedHoldSync
 {
@@ -41,7 +42,7 @@ public static class LinkedHoldSync
             .FirstOrDefault();
     }
 
-    /// <summary>Reconciles every link group of the wall's current generation, or only the group of one hold.</summary>
+    /// <summary>Reconciles every link group of the wall's live holds, or only the group of one hold.</summary>
     /// <param name="db">The context; changes are left unsaved.</param>
     /// <param name="wallId">The wall.</param>
     /// <param name="onlyGroupOf">When set, only the link group containing this hold.</param>
@@ -71,8 +72,9 @@ public static class LinkedHoldSync
         }
 
         var wanted = groups.SelectMany(g => g).ToList();
-        var holds = await db.Holds
-            .Where(h => h.WallId == wallId && h.Generation == wall.CurrentGeneration && wanted.Contains(h.Id))
+        var live = LiveWallHolds.Query(db, wallId, wall.CurrentGeneration, await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct));
+        var holds = await live
+            .Where(h => wanted.Contains(h.Id))
             .ToDictionaryAsync(h => h.Id, ct);
 
         var position = (await db.WallPanels.AsNoTracking().Where(p => p.WallId == wallId)
