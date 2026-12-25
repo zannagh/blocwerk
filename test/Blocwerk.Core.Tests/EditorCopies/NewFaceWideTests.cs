@@ -48,6 +48,7 @@ public sealed class NewFaceWideTests
         Assert.Equal("true", Tool(copy, "Select")["aria-pressed"]);
         Assert.Equal("true", Tool(copy, "Shape")["aria-expanded"]);
         Assert.Single(copy.Page.Elements, e => e["class"] == "wall-sheet");
+        Assert.DoesNotContain("@on", copy.Page.Html, StringComparison.Ordinal);      // an event Blazor does not know is written out as text
     }
 
     [Theory]
@@ -64,6 +65,23 @@ public sealed class NewFaceWideTests
         await PressAsync(copy, "Select");
 
         Assert.Equal(pressed, Tool(copy, "Select")["aria-pressed"]);
+    }
+
+    [Theory]
+    [InlineData("Select")]
+    [InlineData("Shape")]
+    [InlineData("border")]
+    public async Task ATool_PressedBySomebodyWhoSawItOff_StaysOn_ThoughItIsOnByNow(string tool)
+    {
+        await using var copy = await OpenAsync();
+        LiveElement Button() => tool == "border" ? Border(copy) : Tool(copy, tool);
+        await copy.FireAsync("pick it", "toolpress", _ => Button(), new ToolPressEventArgs());
+        Assert.Equal("true", Button()["aria-pressed"]);
+
+        await copy.FireAsync("press what was still off on the screen", "toolpress", _ => Button(), new ToolPressEventArgs());
+
+        Assert.Equal("true", Button()["aria-pressed"]);
+        Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == "wall-sheet");
     }
 
     [Fact]

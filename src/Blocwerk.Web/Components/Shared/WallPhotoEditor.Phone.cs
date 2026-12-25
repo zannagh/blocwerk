@@ -78,16 +78,12 @@ public partial class WallPhotoEditor
     }
 
     /// <summary>
-    /// A tool of the bar or the rail. On a wide screen one that is in use and has no relatives is put away by a second press: without
-    /// a tool a drag moves only the photo, never a hold.
+    /// A second press on a tool of the bar or the rail that has no relatives. On a wide screen it is put away: without a tool a
+    /// drag moves only the photo, never a hold.
     /// </summary>
-    private void PressTool(HoldTouchupTool tool)
+    private void PutToolAway()
     {
-        if (_mode != tool)
-        {
-            PickOnPhone(tool);
-        }
-        else if (!filledScreen)
+        if (!filledScreen)
         {
             PickOnPhone(HoldTouchupTool.None);
         }

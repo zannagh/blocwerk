@@ -3,7 +3,7 @@
 // letters and on a phone held sideways too. A picked hold's fields stand at the right, from 1000 px on with the layers below. Above all Done, Save and the question about unsaved changes.
 // BW_PICTURES names a folder that gets the pictures, light and dark.
 import path from 'node:path';
-import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { GROUPS } from '../harness/wall-phone.mjs';
 import { openWideEditor, startEditing, top, rail, railTool, menu, save, done, wallMenu, showLayers, pickWide } from '../harness/wall-wide.mjs';
 
@@ -199,6 +199,44 @@ test('the rail that is there first is the one that stays: a press right after th
     await startEditing(page);
     await expect(railTool(page, 'Select')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.railsSeen.size)).toBe(1);
+});
+
+test('Select pressed in the moment before the editor turns it on by itself stays on; a press on a lit one puts it away', async ({ page, world }) => {
+    // What the server says after it asked the browser for the opening is held back: it has turned Select on, the screen does not know.
+    const held = [];
+    let holding = false;
+    await page.routeWebSocket(/\/_blazor\?id=/, ws => {
+        const server = ws.connectToServer();
+        server.onMessage(message => {
+            if (holding) {
+                held.push(() => ws.send(message));
+                return;
+            }
+
+            ws.send(message);
+            holding = Buffer.isBuffer(message) && message.includes('bwWallPhone.open');
+        });
+    });
+    // Not startEditing: that waits until Select is on, to keep clear of this very moment.
+    await signIn(page, world.users.wes, `/walls/${world.walls.large.id}`);
+    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+    await clickUntil(page.getByTitle('Edit wall'), () => expect(top(page)).toBeVisible({ timeout: 1500 }));
+    const select = railTool(page, 'Select');
+    await expect.poll(() => holding && held.length > 0).toBe(true);
+    await page.waitForTimeout(500);
+    await expect(select).toHaveAttribute('aria-pressed', 'false');
+    await select.click();
+    await page.waitForTimeout(500);
+    holding = false;
+    held.splice(0).forEach(send => send());
+
+    await expect(select).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(500);
+    await expect(select).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.editing [data-hold-drag]')).toHaveCount(1);
+    await select.click();
+    await expect(select).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.editing [data-hold-drag]')).toHaveCount(0);
 });
 
 test('the toolbar at the side, from the profile, changes nothing here', async ({ page, world }) => {
