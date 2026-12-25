@@ -94,6 +94,48 @@ test('it keeps clear of the notch and the home bar, and large text fits', async 
     await walkThrough(page, 'large-text');
 });
 
+test('zoomed in, the photo\'s right edge comes out from under the round buttons', async ({ page, world }) => {
+    await openPhoneEditor(page, world, { width: 390, height: 844 });
+    const view = page.locator('.editing .photo-viewport');
+    await expect.poll(() => page.locator('.editing img.wall-photo').first().evaluate(i => i.complete && i.naturalWidth > 0
+        && i.closest('.photo-viewport').style.getPropertyValue('--fit-aspect') !== '')).toBe(true);
+    // It may open on the wall in it, which is zoomed in already.
+    await page.waitForTimeout(500);
+    if (await view.evaluate(v => v._bwModel.getZoom()) <= 1.01) {
+        await view.evaluate(v => v._bwModel.zoomTo(3));
+    }
+
+    await expect.poll(() => view.evaluate(v => {
+        v.scrollLeft = v.scrollWidth;
+        const photo = v.querySelector('img.wall-photo').getBoundingClientRect();
+        return photo.right - document.querySelector('.wall-floats').getBoundingClientRect().left;
+    }), 'how far the photo reaches under the buttons').toBeLessThanOrEqual(0.5);
+    await picture(page, 'past-the-edge');
+});
+
+test('the top row fits the narrowest phone with two photos and a change to save', async ({ page, world }) => {
+    await openPhoneEditor(page, world, { width: 320, height: 568 }, world.users.pia, world.walls.wide);
+    await expect(page.locator('.wall-top-photo')).toBeVisible();
+    await tool(page, 'Add').click();
+    await expect(tool(page, 'Add')).toHaveAttribute('aria-pressed', 'true');
+    const photo = await page.locator('.editing .photo-viewport').boundingBox();
+    await page.mouse.click(photo.x + (photo.width / 2), photo.y + (photo.height / 2));
+    await expect(page.locator('.wall-top-save')).toHaveText('Save 1');
+    await expect(page.locator('.wall-top').getByRole('button', { name: 'Undo' })).toBeEnabled();
+    const { over, wrong } = await page.locator('.wall-top').evaluate(top => {
+        const all = [...top.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => [b.getAttribute('aria-label') || b.textContent.trim(), b.getBoundingClientRect()]);
+        const wrong = all.flatMap(([name, r], i) => [
+            ...(r.left < -0.5 || r.right > innerWidth + 0.5 ? [`${name} is outside`] : []),
+            ...all.slice(i + 1).filter(([, o]) => r.left < o.right - 0.5 && o.left < r.right - 0.5 && r.top < o.bottom - 0.5 && o.top < r.bottom - 0.5)
+                .map(([other]) => `${name} lies over ${other}`),
+        ]);
+        return { over: top.scrollWidth - top.clientWidth, wrong };
+    });
+    expect(over, 'wider than the row').toBeLessThanOrEqual(0);
+    expect(wrong).toEqual([]);
+    await picture(page, '320-top-row');
+});
+
 test('every tool is reached from the bar, and the bar says which one is in use', async ({ page, world }) => {
     await openPhoneEditor(page, world, { width: 390, height: 844 });
     for (const [group, tools] of Object.entries(GROUPS)) {

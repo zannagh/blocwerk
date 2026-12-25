@@ -1,0 +1,148 @@
+// A gym's page with its published map. BW_PICTURES names a folder that gets pictures of it, light and dark.
+import path from 'node:path';
+import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+
+const SIZES = [[390, 844], [768, 1024], [1280, 800], [844, 390]];
+
+for (const [width, height] of SIZES) {
+    for (const colorScheme of ['light', 'dark']) {
+        test(`pictures of the gym's map at ${width}, ${colorScheme}`, async ({ page, world }) => {
+            test.skip(!process.env.BW_PICTURES, 'BW_PICTURES names no folder');
+            await page.setViewportSize({ width, height });
+            await page.emulateMedia({ colorScheme });
+            await signIn(page, world.users.finn, `/gyms/${world.mapGyms.floors.id}`);
+            const cookies = page.getByRole('button', { name: 'OK', exact: true });
+            await expect(cookies).toBeVisible();
+            await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
+            const shoot = async name => {
+                await page.waitForTimeout(700);
+                await page.screenshot({ path: path.join(process.env.BW_PICTURES, `${test.info().project.name}-${name}-${width}-${colorScheme}.png`) });
+                const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+                expect.soft(wide, `${name} does not scroll sideways`).toBeLessThanOrEqual(0);
+            };
+            const button = name => page.getByRole('button', { name, exact: true });
+            const floor = name => clickUntil(button(name), () => expect(button(name)).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
+            await page.waitForSelector('.gym-map-sheet[data-at]');
+            await shoot('opened');
+            await page.locator('.gym-map .content-menu-button').click();
+            await expect(page.getByRole('button', { name: 'Report', exact: true })).toBeInViewport({ ratio: 1 });
+            await shoot('menu');
+            await page.locator('.gym-map .content-menu-button').click();
+            if (width === 390) {
+                await button('Show more or less').click();
+                await button('Show more or less').click();
+                await shoot('full');
+                await button('Show more or less').click();
+            }
+            await page.goto(`/gyms/${world.mapGyms.floors.id}?section=${world.mapGyms.floors.sections.Mushroom}`);
+            await page.waitForSelector('.gym-map-sheet[data-at]');
+            await expect(page.locator('.section-boulder').first()).toBeVisible();
+            await shoot('section');
+            await button('Close Mushroom').click();
+            await floor('Upstairs');
+            await shoot('upstairs');
+            await floor('List');
+            await shoot('list');
+            await floor('Map');
+            await floor('Roof terrace');
+            await shoot('nomap');
+            for (const [name, gym] of [['one', world.mapGyms.one], ['empty', world.mapGyms.empty]]) {
+                await page.goto(`/gyms/${gym.id}`);
+                await page.waitForSelector('.gym-map-sheet[data-at]');
+                await shoot(name);
+            }
+
+            const long = Object.entries(world.mapGyms.one.sections).find(([name]) => name.startsWith('Competition'));
+            await page.goto(`/gyms/${world.mapGyms.one.id}?section=${long[1]}`);
+            await expect(page.locator('.section-boulder').first()).toBeVisible();
+            await shoot('long-name');
+        });
+    }
+}
+
+const sideways = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+async function openMap(page, world, width) {
+    await page.setViewportSize({ width, height: 844 });
+    await signIn(page, world.users.finn, `/gyms/${world.mapGyms.floors.id}`);
+    const cookies = page.getByRole('button', { name: 'OK', exact: true });
+    await expect(cookies).toBeVisible();
+    await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
+    await page.waitForSelector('.gym-map-sheet[data-at]');
+}
+
+// Where a point of the ground floor (26 x 34, outline 1,1 to 25,33) lies on the page, fitted as gym-map.js does: the
+// legend above, the sheet's low 74 px below where it lies over the map.
+async function onPage(page, width, [px, py]) {
+    const canvas = await page.locator('.gym-map canvas').boundingBox();
+    const [top, right, bottom, left] = [38, 10, (width < 900 ? 74 : 0) + 10, 10];
+    const w = canvas.width - left - right;
+    const h = canvas.height - top - bottom;
+    const s = Math.min(w / 24, h / 32, 60);
+    return [canvas.x + left + (w - 24 * s) / 2 + (px - 1) * s, canvas.y + top + (h - 32 * s) / 2 + (py - 1) * s];
+}
+
+for (const width of [390, 1280]) {
+    test(`a tap on the map opens a section, and Back from a boulder comes back to it at ${width}`, async ({ page, world }) => {
+        await openMap(page, world, width);
+        await page.mouse.click(...await onPage(page, width, [13, 16]));
+        const title = page.locator('.gym-map-title h2');
+        await expect(title).toHaveText('Mushroom');
+        await expect(page).toHaveURL(new RegExp(`section=${world.mapGyms.floors.sections.Mushroom}`));
+        await page.locator('.section-boulder').first().click();
+        await expect(page).toHaveURL(/\/boulders\//);
+        // The address changes before the boulder's page is drawn: the map has to be gone before going back.
+        await expect(title).toHaveCount(0);
+        await page.goBack();
+        await expect(title).toHaveText('Mushroom');
+    });
+
+    test(`the list, the map and the other floor at ${width}`, async ({ page, world }) => {
+        await openMap(page, world, width);
+        const button = name => page.getByRole('button', { name, exact: true });
+        const press = name => clickUntil(button(name), () => expect(button(name)).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
+        const canvas = page.locator('.gym-map canvas');
+        await press('List');
+        await expect(canvas).toBeHidden();
+        await expect(page).toHaveURL(/view=list/);
+        await press('Map');
+        await expect(canvas).toBeVisible();
+        await press('Upstairs');
+        await expect(page.locator('.gym-map-card-name')).toHaveText(['Cave', 'Gallery slab', 'Kids\' corner', 'Training board']);
+    });
+}
+
+test('a section shown on the map from the list lies above the sheet', async ({ page, world }) => {
+    await openMap(page, world, 390);
+    const button = name => page.getByRole('button', { name, exact: true });
+    await clickUntil(button('List'), () => expect(button('List')).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
+    await page.locator('.gym-map-card', { hasText: 'Mushroom' }).click();
+    await button('Show on the map').click();
+    const canvas = page.locator('.gym-map canvas');
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(600);
+
+    // The middle of what the sheet leaves free is the section: a tap beside every section would close it.
+    const [map, sheet] = [await canvas.boundingBox(), await page.locator('.gym-map-sheet').boundingBox()];
+    await page.mouse.click(map.x + map.width / 2, (map.y + 38 + sheet.y - 10) / 2);
+    await page.waitForTimeout(600);
+    await expect(page.locator('.gym-map-title h2')).toHaveText('Mushroom');
+});
+
+test('without its script the page shows the list', async ({ page, world, server }) => {
+    await server.faults([{ path: '^/js/gym-map\\.js', status: 503 }]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, world.users.finn, `/gyms/${world.mapGyms.floors.id}`);
+    await expect(page.locator('.gym-map.listed')).toBeVisible();
+    await expect(page.locator('.gym-map-card').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Map', exact: true })).toHaveCount(0);
+    expect(page.url()).not.toContain('view=');
+});
+
+test('the map fits a small phone: no scrolling of the page, nothing sideways', async ({ page, world }) => {
+    await openMap(page, world, 390);
+    const down = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+    expect.soft(down, 'the page does not scroll at 390').toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect.poll(() => sideways(page), { message: 'nothing scrolls sideways at 320' }).toBeLessThanOrEqual(0);
+});

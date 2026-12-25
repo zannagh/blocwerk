@@ -4,6 +4,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
@@ -23,6 +24,9 @@ public partial class GymPage
     private GymView? gym;
     private IReadOnlyList<GymWallView> walls = [];
     private IReadOnlyList<GymSectionCard> sections = [];
+
+    // The published map, when there is one with anything drawn on it: the page then opens on it.
+    private GymMapDocument? map;
 
     // The card photos' hashes as the asset reader gives them to this reader; a wall without one keeps the plain photo url.
     private IReadOnlyDictionary<Guid, string> photos = new Dictionary<Guid, string>();
@@ -44,6 +48,9 @@ public partial class GymPage
     private ISectionBoulderService Boulders { get; set; } = null!;
 
     [Inject]
+    private IGymMapService Maps { get; set; } = null!;
+
+    [Inject]
     private IGymReportService Reports { get; set; } = null!;
 
     [Inject]
@@ -57,7 +64,7 @@ public partial class GymPage
 
     protected override async Task OnParametersSetAsync()
     {
-        (gym, walls, sections, openReports, loading) = (null, [], [], 0, true);
+        (gym, walls, sections, map, openReports, loading) = (null, [], [], null, 0, true);
         (picked, asksSession) = (null, false);
         try
         {
@@ -65,6 +72,7 @@ public partial class GymPage
             if (gym is not null)
             {
                 sections = await Boulders.SectionsAsync(GymId);
+                map = sections.Count > 0 ? await ReadMapAsync() : null;
                 openReports = gym.MyRole is null ? 0 : (await Reports.ListAsync(GymId, openOnly: true)).Count;
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
@@ -74,10 +82,25 @@ public partial class GymPage
         catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
         {
             // A suspended account, or a gym hidden between the two reads: a missing gym, as for anybody it is hidden from.
-            (gym, walls, sections) = (null, [], []);
+            (gym, walls, sections, map) = (null, [], [], null);
         }
 
         loading = false;
+    }
+
+    // An extra on the page: whatever goes wrong, the sections are listed as without a map.
+    private async Task<GymMapDocument?> ReadMapAsync()
+    {
+        try
+        {
+            var found = await Maps.PublishedAsync(GymId);
+            return found?.Floors.Any(GymMapPart.IsDrawn) == true ? found : null;
+        }
+        catch (Exception ex)
+        {
+            Log.LogWarning(ex, "Could not read the map of gym {GymId}", GymId);
+            return null;
+        }
     }
 
     private void ClimbsChanged() => climbsVersion++;
