@@ -156,6 +156,7 @@ public sealed partial class WallRefreshProcessor
     private async Task<RefreshSummary> SummarizeAsync(
         Guid wallId, QuickDecisions quick, int relocations, IReadOnlyList<string> panels, CancellationToken ct, HoldMoves.HoldMovePlan? moves = null)
     {
+        quick = await WithEveryStagedPanelAsync(wallId, quick, ct);
         var kept = quick.Carryover.Where(d => d.Kind == CarryKind.Carried && d.NewHoldId is null).Select(d => d.OldHoldId).ToList();
         var linkedNew = quick.Neighbours.SelectMany(n => n.Links).Select(l => l.NewHoldId).ToHashSet();
         var consumed = quick.Carryover.Where(d => d.NewHoldId is not null).Select(d => d.NewHoldId!.Value).ToHashSet();
@@ -187,6 +188,24 @@ public sealed partial class WallRefreshProcessor
             BouldersChanging: await CountBouldersChangingAsync(quick, moves, ct),
             BouldersToArchive: toArchive.Named,
             DraftsToArchive: toArchive.Drafts);
+    }
+
+    /// <summary>
+    /// The decisions with a set for every staged side panel. They are stored as one row per link or dropped detection, so
+    /// a panel that has neither is missing when they are read back, though Apply creates all its holds.
+    /// </summary>
+    private async Task<QuickDecisions> WithEveryStagedPanelAsync(Guid wallId, QuickDecisions quick, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var known = quick.Neighbours.Select(n => n.PanelId).ToList();
+        var missing = await db.WallPanels.AsNoTracking()
+            .Where(p => p.WallId == wallId && p.Generation == p.Wall.CurrentGeneration + 1 && p.StagedPhoto != null)
+            .Where(p => !(p.Col == 0 && p.Row == 0) && !known.Contains(p.Id))
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+        return missing.Count == 0
+            ? quick
+            : quick with { Neighbours = [.. quick.Neighbours, .. missing.Select(id => new NeighbourLinkSet(id, [], []))] };
     }
 
     private async Task<int> CountNeighbourNewAsync(
