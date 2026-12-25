@@ -21,7 +21,8 @@ const area = points => Math.abs(edges(points, true).reduce((sum, [a, b]) => sum 
 export class Build {
     /*
      * root carries the colours. hooks, all optional: answered(answer), render() after anything that may change the bars,
-     * away(on), covered() (a card lies over the map), shut() (close it), escape() (true when it closed something).
+     * away(on), covered() (a card lies over the map), shut() (close it), escape() (true when it closed something),
+     * under(floorId) (the picture that lies under the drawing).
      */
     constructor({ root, canvas, lens }, draft, hooks = {}, keys = globalThis) {
         Object.assign(this, { root, lens, draft, hooks, snapping: true, finger: null, touch: false, pace: new Pace(), abort: new AbortController() });
@@ -97,7 +98,7 @@ export class Build {
     snapNew(at) {
         const points = this.draft.drawing?.points ?? [];
         const near = points.length ? [points.at(-1), points[0]] : [];
-        const first = points.length > 2 && this.draft.tool !== 'wall' ? points[0] : null;
+        const first = points.length > 2 ? points[0] : null;
         const held = this.snap(at, { near, first });
         held.p = this.draft.clamp(held.p);
         return held;
@@ -128,12 +129,13 @@ export class Build {
 
     draw(g) {
         const held = this.finger?.held ?? null;
-        drawScene(g, this.view, this.draft, held, this.colours);
+        const under = this.hooks.under?.(this.draft.floor.id);
+        drawScene(g, this.view, this.draft, held, this.colours, { under });
         const on = !!held && this.pace.shown;
         this.lens.classList.toggle('on', on);
         if (on) {
             drawLens(this.lens, this.view, { at: this.finger.at, spot: held.p }, this.colours,
-                (into, view) => drawScene(into, view, this.draft, held, this.colours, true));
+                (into, view) => drawScene(into, view, this.draft, held, this.colours, { inLens: true, under }));
         }
     }
 

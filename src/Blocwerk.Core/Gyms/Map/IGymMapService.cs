@@ -21,6 +21,9 @@ public interface IGymMapService
     /// <summary>Goes back to the published map.</summary>
     Task<GymMapSaved> DiscardDraftAsync(Guid gymId, int revision, CancellationToken ct = default);
 
+    /// <summary>What publishing the draft as it is stored now would change; empty when nothing differs.</summary>
+    Task<IReadOnlyList<GymMapChange>> ChangesAsync(Guid gymId, CancellationToken ct = default);
+
     /// <summary>Publishes the draft as the next version, creating and renaming sections as it says.</summary>
     Task<GymMapPublished> PublishAsync(Guid gymId, int revision, CancellationToken ct = default);
 
@@ -28,7 +31,7 @@ public interface IGymMapService
     Task<IReadOnlyList<GymMapVersion>> VersionsAsync(Guid gymId, CancellationToken ct = default);
 
     /// <summary>One version's map, or null when it is not kept.</summary>
-    Task<GymMapDocument?> VersionAsync(Guid gymId, int number, CancellationToken ct = default);
+    Task<GymMapOldVersion?> VersionAsync(Guid gymId, int number, CancellationToken ct = default);
 
     /// <summary>Makes a version the draft. Climbers see no change.</summary>
     Task<GymMapSaved> RestoreAsync(Guid gymId, int number, int revision, CancellationToken ct = default);

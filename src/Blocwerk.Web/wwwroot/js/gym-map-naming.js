@@ -19,9 +19,10 @@ export class Naming extends Steps {
     /* Whether the map has no room for another section; one that is in it already takes none. */
     sectionsFull(id) { return this.sections.length >= 200 && !this.sections.some(s => s.id === id); }
 
-    /* The sections of the map and the open ones of the gym that are not in it. */
+    /* The sections of the map and the open ones of the gym that are not in it, without those that are deleted. */
     everySection() {
-        const all = new Map([...this.open.keys()].map(id => [id, { id, name: null, points: null }]));
+        const gone = new Set(this.document.removed.map(r => r.sectionId));
+        const all = new Map([...this.open.keys()].filter(id => !gone.has(id)).map(id => [id, { id, name: null, points: null }]));
         for (const section of this.sections) {
             all.set(section.id, section);
         }

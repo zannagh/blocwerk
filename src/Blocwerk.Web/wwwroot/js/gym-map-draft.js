@@ -5,7 +5,8 @@
  */
 import { fromServer } from './gym-map-form.js';
 import { crosses, shapeFault } from './gym-map-snap.js';
-import { many, Naming, SECTIONS_FULL } from './gym-map-naming.js';
+import { many, SECTIONS_FULL } from './gym-map-naming.js';
+import { Removing, TARGET_TAKEN } from './gym-map-removing.js';
 
 export { fromServer, toServer } from './gym-map-form.js';
 export { many } from './gym-map-naming.js';
@@ -17,7 +18,7 @@ const FLOORS_FULL = 'A map needs at least one floor and at most 20.';
 
 export const nice = p => p.map(n => Math.round(n * 100) / 100);
 
-export class Draft extends Naming {
+export class Draft extends Removing {
     /* document: the server's; sections: all open ones of the gym, { id, name, boulders }. */
     constructor(document, { sections = [], changed = () => {} } = {}) {
         super(fromServer(document), changed);
@@ -109,7 +110,9 @@ export class Draft extends Naming {
 
     /* A tap while drawing, as snapTo gives it: the first point again closes the shape. */
     addPoint({ p, kind }) {
-        if (kind === 'start') {
+        const wall = this.tool === 'wall';
+        // The first point again closes a shape; a wall line gets it as its last one.
+        if (kind === 'start' && !wall) {
             return this.finish();
         }
         const points = this.drawing?.points ?? [];
@@ -117,7 +120,7 @@ export class Draft extends Naming {
         if (points.length && String(points.at(-1)) === String(at)) {
             return {};
         }
-        if (this.tool === 'wall' && !points.length && this.floor.walls.length >= MOST.lines) {
+        if (wall && !points.length && this.floor.walls.length >= MOST.lines) {
             return { refused: 'A floor can have at most 100 wall lines.' };
         }
         if (points.length >= MOST.points) {
@@ -126,14 +129,15 @@ export class Draft extends Naming {
         if (this.pointCount + points.length >= MOST.total) {
             return { refused: MAP_FULL };
         }
-        if (points.some(q => String(q) === String(at))) {
+        const closes = wall && points.length > 2 && String(points[0]) === String(at);
+        if (!closes && points.some(q => String(q) === String(at))) {
             return { refused: shapeFault([at, at], false) };
         }
         if (crosses([...points, at], false)) {
             return { refused: 'That line would cross another one' };
         }
         this.drawing = { points: [...points, at], gone: [] };
-        return {};
+        return closes ? this.finish() : {};
     }
 
     finish() {
@@ -192,13 +196,7 @@ export class Draft extends Naming {
         });
     }
 
-    takeOffMap(id) {
-        const section = this.sections.find(s => s.id === id);
-        this.letGo();
-        return this.commit(`${this.nameOf(section)} taken off the map`, () => { section.points = null; });
-    }
-
-    /* Deletes what is chosen; a section with boulders asks first. */
+    /* Deletes what is chosen; a section of the gym with boulders asks first. */
     remove() {
         const chosen = this.chosen;
         if (!chosen) {
@@ -207,12 +205,12 @@ export class Draft extends Naming {
         if (chosen.kind === 'outline') {
             return this.redrawOutline();
         }
-        if (chosen.kind === 'section' && this.boulders(chosen.id)) {
-            return { asks: 'delete', id: chosen.id, name: this.shape.name, boulders: this.boulders(chosen.id) };
+        if (chosen.kind === 'section' && this.targeted(chosen.id)) {
+            return { refused: TARGET_TAKEN };
         }
-        // A section the gym has stays one of it: only its shape goes.
         if (chosen.kind === 'section' && this.open.has(chosen.id)) {
-            return this.takeOffMap(chosen.id);
+            const boulders = this.boulders(chosen.id);
+            return boulders ? { asks: 'delete', id: chosen.id, name: this.shape.name, boulders } : this.removeSection(chosen.id);
         }
         const name = this.shape.name;
         const list = `${chosen.kind}s`;
@@ -268,12 +266,6 @@ export class Draft extends Naming {
         }
         this.letGo();
         return this.commit(`${floor.name} deleted`, () => { this.document.floors = this.document.floors.filter(f => f !== floor); });
-    }
-
-    /* Puts another of the server's documents in place of the draft, as one step. */
-    replace(document, text) {
-        this.letGo();
-        return this.commit(text, () => { this.document = fromServer(document); });
     }
 
     /* The floor shown as drawFloor takes it. */

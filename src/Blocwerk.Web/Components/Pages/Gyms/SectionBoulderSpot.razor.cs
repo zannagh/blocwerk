@@ -19,6 +19,7 @@ public partial class SectionBoulderSpot : IAsyncDisposable
 
     // The script did not load: the form works on without the map.
     private bool broken;
+    private bool gone;
 
     /// <summary>Gets or sets the section on its floor.</summary>
     [Parameter]
@@ -54,6 +55,7 @@ public partial class SectionBoulderSpot : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        gone = true;
         try
         {
             if (handle is not null)
@@ -84,9 +86,7 @@ public partial class SectionBoulderSpot : IAsyncDisposable
         {
             if (firstRender)
             {
-                self = DotNetObjectReference.Create(this);
-                module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/gym-map-spot.js");
-                handle = await module.InvokeAsync<IJSObjectReference>("mount", canvas, self, Drawing());
+                await MountAsync();
             }
 
             if (handle is not null)
@@ -103,6 +103,29 @@ public partial class SectionBoulderSpot : IAsyncDisposable
                 StateHasChanged();
             }
         }
+    }
+
+    // The page may be left while this waits: nothing is mounted on a gone one, and what was mounted is taken down.
+    private async Task MountAsync()
+    {
+        self = DotNetObjectReference.Create(this);
+        var imported = await JS.InvokeAsync<IJSObjectReference>("import", "/js/gym-map-spot.js");
+        if (gone)
+        {
+            await imported.DisposeAsync();
+            return;
+        }
+
+        module = imported;
+        var mounted = await imported.InvokeAsync<IJSObjectReference>("mount", canvas, self, Drawing());
+        if (gone)
+        {
+            await mounted.InvokeVoidAsync("dispose");
+            await mounted.DisposeAsync();
+            return;
+        }
+
+        handle = mounted;
     }
 
     // What the dot is filled with: grey while no colour is picked, four quarters for "several" as .hold-dot-several has them.

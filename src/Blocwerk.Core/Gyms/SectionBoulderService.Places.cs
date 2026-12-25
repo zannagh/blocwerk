@@ -36,7 +36,7 @@ public sealed partial class SectionBoulderService
         var open = db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && w.Kind == WallKind.Section && w.IsActive).Select(w => w.Id);
         var rows = await Listed(db.Boulders.IgnoreQueryFilters().AsNoTracking(), runs, reader)
             .Where(b => open.Contains(b.WallId) && !b.IsArchived)
-            .OrderByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt)
+            .OrderBy(b => b.SetOn == null).ThenByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt)
             .Select(b => new { b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, b.PlanX, b.PlanY })
             .ToListAsync(ct);
         return rows.ConvertAll(b => new GymMapBoulder(b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, Place(b.PlanX, b.PlanY)));

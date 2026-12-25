@@ -80,6 +80,23 @@ public class PublicWallsPrivacyTextTests
         Assert.EndsWith("The beta videos you uploaded there are shown to you alone;", GymSharingText.NeverShared, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ThePrivacyPage_SaysWhoIsStoredWithAGymsMap()
+    {
+        var privacy = Normalised(Read("Pages", "Privacy.razor"));
+
+        Assert.Contains(
+            "If you change or publish the gym's map, we store that it was you and when. The others who run the gym see it with your name while you help run it. "
+                + "If you stop, your name is no longer shown there, but your account number stays stored: with the draft until somebody else changes it, "
+                + "and with a version you published until 50 newer ones have pushed it out. Deleting your account removes it from both.",
+            privacy,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "<li>Your roles in gyms, your name on the versions of a gym's map, and the gyms you suggested, with your reasons</li>",
+            privacy,
+            StringComparison.Ordinal);
+    }
+
     /// <summary>Whoever objects, or takes back a yes, picks "Nothing": nobody has to show their name for a moment first.</summary>
     [Fact]
     public void ThePrivacyPage_NamesNothing_AsTheWayToObjectAndToWithdraw_ForBothPlaces()

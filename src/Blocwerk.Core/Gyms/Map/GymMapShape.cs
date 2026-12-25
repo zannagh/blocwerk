@@ -25,4 +25,12 @@ public static class GymMapShape
 
         return inside;
     }
+
+    // Whether a point is followed by an equal one; in a closed shape the first follows the last.
+    internal static bool Repeats(IReadOnlyList<GymMapPoint> points, bool closed) =>
+        points.Zip(points.Skip(1)).Any(p => p.First == p.Second) || (closed && points[0] == points[^1]);
+
+    // What a closed shape encloses.
+    internal static double Area(IReadOnlyList<GymMapPoint> shape) =>
+        Math.Abs(shape.Select((a, i) => (a.X * shape[(i + 1) % shape.Count].Y) - (shape[(i + 1) % shape.Count].X * a.Y)).Sum()) / 2;
 }

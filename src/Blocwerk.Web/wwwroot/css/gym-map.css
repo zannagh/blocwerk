@@ -1,15 +1,17 @@
 /* A gym's page with its published map (GymMapPart.razor). The canvas takes its colours from the properties here. */
 .gym-map {
-    --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678;
+    --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678; --map-grid: #eceae2;
     display: flex; flex-direction: column; min-width: 0; background: var(--bg);
 }
+/* The builder's canvas has the same. */
+.gym-build { --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678; --map-grid: #eceae2; }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .gym-map {
-        --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e;
+    :root:not([data-theme="light"]) :is(.gym-map, .gym-build) {
+        --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e; --map-grid: #27273a;
     }
 }
-:root[data-theme="dark"] .gym-map {
-    --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e;
+:root[data-theme="dark"] :is(.gym-map, .gym-build) {
+    --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e; --map-grid: #27273a;
 }
 :where(.gym-map) button { font: inherit; color: inherit; cursor: pointer; }
 .gym-map-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }

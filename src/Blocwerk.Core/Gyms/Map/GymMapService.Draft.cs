@@ -47,7 +47,10 @@ public sealed partial class GymMapService
 
         // A name that is the section's own is no rename, and would undo a later one.
         var sections = await GymMapGymSections.LoadAsync(write.Db, gymId, ct);
-        var draft = GymMapGymSections.Map(map, _ => true, s => s.Name == sections.NameOf(s.Id) ? s with { Name = null } : s);
+        sections.EnsureRemovalsKnown(map);
+        var draft = GymMapGymSections.Keeping(
+            GymMapGymSections.Map(map, _ => true, s => s.Name == sections.NameOf(s.Id) ? s with { Name = null } : s),
+            r => sections.IsOpen(r.SectionId));
         return await write.StoreDraftAsync(GymMapJson.Write(draft), ct);
     }
 
@@ -78,5 +81,7 @@ public sealed partial class GymMapService
         return await write.StoreDraftAsync(GymMapJson.Write(sections.AsDraft(map)), ct);
     }
 
-    private static GymMapDocument Empty() => new([new GymMapFloor(Guid.NewGuid(), "Ground floor", 20, 20, null, [], [], [])]);
+    // What a gym without a map begins with.
+    internal static GymMapDocument Empty(Guid? floorId = null) =>
+        new([new GymMapFloor(floorId ?? Guid.NewGuid(), "Ground floor", 20, 20, null, [], [], [])]);
 }
