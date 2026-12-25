@@ -211,6 +211,7 @@ internal sealed class SeedWalls
         var finn = AddUser("finn@browser.test", "Finn");
         var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id, AddUser("nele@browser.test", "Nele"));
         var emptyGyms = SeedGym.AddEmpty(db, hugo.Id);
+        var mapGyms = SeedGymMap.Add(db, hugo.Id);
         var kit = AddUser("kit@browser.test", "Kit");
         var pinMembers = Enumerable.Range(0, SeedTabletPin.Members).Select(i => AddUser($"pin{i}@browser.test", $"Pin climber {i}")).ToList();
         var tablet = SeedTabletPin.Add(db, AddWall("Tablet", kit, panels: 1, seed: 170).Wall.Id, pinMembers);
@@ -322,6 +323,7 @@ internal sealed class SeedWalls
             expiredVisitToken,
             gym,
             emptyGyms,
+            mapGyms,
             tablet,
             training);
     }
@@ -466,7 +468,7 @@ internal sealed class SeedWalls
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
     SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym,
-    Dictionary<string, Guid> EmptyGyms, SeededTablet Tablet, Guid Training);
+    Dictionary<string, Guid> EmptyGyms, Dictionary<string, SeededGym> MapGyms, SeededTablet Tablet, Guid Training);
 
 internal sealed record SeededUser(Guid Id, string Name);
 

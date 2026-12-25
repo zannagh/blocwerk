@@ -79,7 +79,7 @@ public sealed partial class WallScanProcessService
             return (kept, true);
         }
 
-        if (RawGone(scanId))
+        if (RawGone(files, scanId))
         {
             throw new ScanUploadException(ScanUploadException.Conflict, RawGoneRefusal);
         }
@@ -116,17 +116,29 @@ public sealed partial class WallScanProcessService
         return (job.Id, false);
     }
 
-    /// <summary>
-    /// The job of a failed scan whose checked result is still kept (its import failed, not its run), or of an imported scan
-    /// whose update was discarded (checked by the caller), when the wall's model (for a create job: still none, or the model it proposed) and the
-    /// chosen photos are still the job's; null when a new run is needed.
-    /// </summary>
+    /// <summary>The job whose kept result is imported again (<see cref="ReusableJobAsync"/>) with these photos, or null.</summary>
     private async Task<Guid?> KeptResultAsync(
         BlocwerkDbContext db, WallCapture capture, WallGeometryModel? model, ScanManifest manifest, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
     {
-        if (resultImporter is null || capture.Status is not (WallCaptureStatus.ProcessingFailed or WallCaptureStatus.Imported)
-            || await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null } job
-            || (job.InstalledAt is not null && capture.Status != WallCaptureStatus.Imported))
+        if (resultImporter is null || await ReusableJobAsync(db, files, capture.Id, capture.Status, model, ct) is not { } kept)
+        {
+            return null;
+        }
+
+        return photos is null || SamePhotos(ScanJobPhotos.Choose(manifest, photos), kept.Document.Photos) ? kept.JobId : null;
+    }
+
+    /// <summary>
+    /// The job of a failed scan whose checked result is still kept (its import failed, not its run), or of an imported scan
+    /// whose update was discarded (checked by the caller), when the wall's model (for a create job: still none, or the model it
+    /// proposed) is still the job's; null when a new run is needed.
+    /// </summary>
+    private static async Task<(Guid JobId, ScanJobDocument Document)?> ReusableJobAsync(
+        BlocwerkDbContext db, ICaptureFileStore files, Guid scanId, WallCaptureStatus status, WallGeometryModel? model, CancellationToken ct)
+    {
+        if (status is not (WallCaptureStatus.ProcessingFailed or WallCaptureStatus.Imported)
+            || await LatestJobAsync(db, scanId, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null } job
+            || (job.InstalledAt is not null && status != WallCaptureStatus.Imported))
         {
             return null;
         }
@@ -134,12 +146,11 @@ public sealed partial class WallScanProcessService
         try
         {
             var document = new ScanJobFiles(files).Read(job);
-            var samePhotos = photos is null || SamePhotos(ScanJobPhotos.Choose(manifest, photos), document.Photos);
             var sameModel = model is null
                 ? document.IsCreate
                 : document.IsCreate ? model.Source == ScanResultImporter.ProposalSource(job.Id)
                 : document.ModelId == model.Id && document.ModelSha256 == ScanJobBundle.ModelSha256(model.Json);
-            return samePhotos && sameModel ? job.Id : null;
+            return sameModel ? (job.Id, document) : null;
         }
         catch (InvalidDataException)
         {

@@ -2,9 +2,12 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Capture.Scan;
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Jobs;
+using Blocwerk.Core.Runners;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Scan;
 using Blocwerk.Web.Components.Shared;
@@ -78,7 +81,7 @@ public sealed class DeviceWallStandingControllerTests
         var api = Controller(h, searches, s);
 
         Assert.Equal(
-            new DeviceScanStanding(s.ScanId, "Failed", "The 3D scan of this wall could not be used yet.", false, true, false, null, false, false, false),
+            new DeviceScanStanding(s.ScanId, "Failed", "The 3D scan of this wall could not be used yet.", false, true, false, null, false, false, false, false),
             (await ReadAsync(api, h)).Scan);
 
         // A photo on the wall ends its first setup: the scan's line is the admins' from then on.
@@ -103,6 +106,24 @@ public sealed class DeviceWallStandingControllerTests
         var scan = (await ReadAsync(Controller(h, searches, s), h)).Scan!;
 
         Assert.Equal((text, start is not null, start, checkModel), (scan.Text, scan.CanStart, scan.Start, scan.CheckModel));
+    }
+
+    [Theory]
+    [InlineData(WallCaptureStatus.Received)]
+    [InlineData(WallCaptureStatus.ProcessingFailed)]
+    public async Task RawFilesGone_TheAppIsToldToScanAgain(WallCaptureStatus status)
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, status, error: "it broke. " + RunnerFailureWords.Retry);
+        using var scans = new ScanScenario(h);
+        s.Files = scans.Files;
+        ScanRawFiles.Delete(scans.Storage, s.ScanId, DateTimeOffset.UtcNow);
+        using var searches = new HoldSearchJobs();
+
+        var scan = (await ReadAsync(Controller(h, searches, s), h)).Scan!;
+
+        Assert.Equal((false, (string?)null, true), (scan.CanStart, scan.Start, scan.ScanAgain));
+        Assert.Equal("The 3D scan of this wall cannot be processed again. " + WallScanProcessService.RawGoneRefusal, scan.Text);
     }
 
     [Fact]

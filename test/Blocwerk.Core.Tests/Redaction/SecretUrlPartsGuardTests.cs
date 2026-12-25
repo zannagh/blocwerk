@@ -50,13 +50,16 @@ public sealed partial class SecretUrlPartsGuardTests
 
         // What a page shows or says.
         "apple", "at", "error", "kerror", "kiosk_pin_error", "link", "perror", "reopened", "reset", "saved", "tab", "terror", "update", "view",
-        "browse", "hold", "mine", "mode", "style", "pendingType", "keep", "correct", "prereleases", "device", "provider", "code_challenge_method",
+        "browse", "hold", "mine", "mode", "style", "pendingType", "keep", "correct", "prereleases", "device", "provider", "code_challenge_method", "frame",
 
         // The hangboard session to go on with: answered only to the signed-in person whose it is.
         "session",
 
         // A past session's gym, whose id is its page's address too, and the grade that was tapped there.
         "gym", "grade",
+
+        // The floor and the section a gym's map shows: ids of what whoever opens the gym's page reads there anyway.
+        "floor", "section",
 
         // The colour entered when looking for a boulder of a section that is there already.
         "holdColor",
@@ -70,6 +73,7 @@ public sealed partial class SecretUrlPartsGuardTests
     {
         ["src/Blocwerk.Authentication/View3D/View3DSessionRedeemMiddleware.cs"] = [View3DViewerPaths.TokenQueryKey],
         ["src/Blocwerk.Web/Components/Layout/MainLayout.razor"] = ["kiosk_pin_error"],
+        ["src/Blocwerk.Web/Components/Pages/Gyms/GymMapPart.razor.cs"] = ["floor", "section", "view"],
         ["src/Blocwerk.Web/Components/Pages/Settings/DeleteAccount.razor"] = [AccountReauthRoutes.TicketQueryParameter],
     };
 

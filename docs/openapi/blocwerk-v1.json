@@ -3018,6 +3018,10 @@
             "description": "The found holds wait for the caller, an admin, to check them.",
             "type": "boolean"
           },
+          "scanAgain": {
+            "description": "Another try cannot help; the caller, an admin, can record or upload another scan.",
+            "type": "boolean"
+          },
           "scanId": {
             "description": "The scan.",
             "format": "uuid",
@@ -3047,6 +3051,7 @@
           "alert",
           "canStart",
           "start",
+          "scanAgain",
           "checkModel",
           "openUpdate",
           "reviewWaits"
@@ -4293,6 +4298,105 @@
           "approved",
           "rejected",
           "withdrawn"
+        ],
+        "type": "object"
+      },
+      "DeviceWallCatalogAdd": {
+        "description": "The body of a POST that adds a boulder style or a hold type to a wall.",
+        "properties": {
+          "name": {
+            "description": "The new one's name.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "DeviceWallCatalogChange": {
+        "description": "The body of a PUT on one of a wall's own styles or hold types; what is left out stays.",
+        "properties": {
+          "hidden": {
+            "description": "Hide it, or bring it back.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "name": {
+            "description": "The new name.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "hidden"
+        ],
+        "type": "object"
+      },
+      "DeviceWallCatalogEntry": {
+        "description": "One boulder style or hold type of a wall, as its settings page lists it.",
+        "properties": {
+          "flag": {
+            "description": "Its bit in a boulder's value, as the `boulders` document carries it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "hidden": {
+            "description": "Not offered for tagging or browsing; only one of the wall's own can be.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The name boulders show.",
+            "type": "string"
+          },
+          "own": {
+            "description": "True for one the wall added, the only kind that can be renamed or hidden.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "flag",
+          "name",
+          "hidden",
+          "own"
+        ],
+        "type": "object"
+      },
+      "DeviceWallCatalogResponse": {
+        "description": "A wall's whole catalog of boulder styles or of hold types.",
+        "properties": {
+          "canAdd": {
+            "description": "How many more of its own the wall can have.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "entries": {
+            "description": "The built-in ones, then the wall's own, hidden ones included.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceWallCatalogEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries",
+          "canAdd"
         ],
         "type": "object"
       },
@@ -15446,6 +15550,147 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/boulder-styles": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallCatalogResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The wall's boulder styles, hidden ones included; admins only.",
+        "tags": [
+          "DeviceWallStyles"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogAdd"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogAdd"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallCatalogResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Adds a style of the wall's own; admins only.",
+        "tags": [
+          "DeviceWallStyles"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/boulder-styles/{flag}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "flag",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogChange"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogChange"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallCatalogResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Renames, hides or brings back a style of the wall's own; only what is sent changes. Admins only.",
+        "tags": [
+          "DeviceWallStyles"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/boulders": {
       "post": {
         "parameters": [
@@ -17425,6 +17670,147 @@
         "summary": "Breaks the link between two holds, either order, as the tool's \"Break link\". No such link is done already.",
         "tags": [
           "DeviceHoldLinks"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-types": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallCatalogResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The wall's hold types, hidden ones included; admins only.",
+        "tags": [
+          "DeviceWallHoldTypes"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogAdd"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogAdd"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallCatalogResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Adds a hold type of the wall's own; admins only.",
+        "tags": [
+          "DeviceWallHoldTypes"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-types/{flag}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "flag",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogChange"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogChange"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWallCatalogChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceWallCatalogResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Renames, hides or brings back a hold type of the wall's own; only what is sent changes. Admins only.",
+        "tags": [
+          "DeviceWallHoldTypes"
         ]
       }
     },
@@ -26045,6 +26431,9 @@
       "name": "DeviceWallGalleryReads"
     },
     {
+      "name": "DeviceWallHoldTypes"
+    },
+    {
       "name": "DeviceWallModeration"
     },
     {
@@ -26067,6 +26456,9 @@
     },
     {
       "name": "DeviceWallStanding"
+    },
+    {
+      "name": "DeviceWallStyles"
     },
     {
       "name": "HoldProposals"
