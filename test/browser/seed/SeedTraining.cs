@@ -11,7 +11,8 @@ namespace Blocwerk.Browser.Seed;
 
 /// <summary>
 /// Tess's training photo "Seeded photo" with detection done and two proposed holds, for the labelling tests: the browser
-/// app has no detector model, so an uploaded photo always ends with detection failed.
+/// app has no detector model, so an uploaded photo always ends with detection failed. One photo more, "Window photo", is
+/// the one the harness switches the new editor on for, so the others keep today's.
 /// </summary>
 internal static class SeedTraining
 {
@@ -21,7 +22,8 @@ internal static class SeedTraining
     // --repeat-each run) needs a fresh one.
     private const int ReadyPerBrowser = 24;
 
-    public static async Task AddAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId)
+    /// <returns>The id of the photo for the new editor.</returns>
+    public static async Task<Guid> AddAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId)
     {
         await AddOneAsync(db, settings, ownerId, Title, 77, ready: false);
 
@@ -33,9 +35,11 @@ internal static class SeedTraining
                 await AddOneAsync(db, settings, ownerId, $"Ready photo {browser} {i}", offset + i, ready: true);
             }
         }
+
+        return await AddOneAsync(db, settings, ownerId, "Window photo", 78, ready: false);
     }
 
-    private static async Task AddOneAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId, string title, int seed, bool ready)
+    private static async Task<Guid> AddOneAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId, string title, int seed, bool ready)
     {
         var store = TrainingFileStore.For(settings).Files;
         var photo = SeedImages.Jpeg(1600, 1200, seed);
@@ -47,7 +51,7 @@ internal static class SeedTraining
             Model = new TrainingModelInfo { Name = "seed.onnx" },
         };
         var now = DateTimeOffset.UtcNow;
-        db.TrainingProjects.Add(new TrainingProject
+        var project = new TrainingProject
         {
             OwnerUserId = ownerId,
             Title = title,
@@ -69,7 +73,9 @@ internal static class SeedTraining
             EditStamp = 1,
             CreatedAt = now,
             UpdatedAt = now,
-        });
+        };
+        db.TrainingProjects.Add(project);
+        return project.Id;
     }
 
     private static TrainingHold Hold(double x, double y) => new()

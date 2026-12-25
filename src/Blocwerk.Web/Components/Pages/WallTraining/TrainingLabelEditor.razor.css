@@ -44,3 +44,26 @@
     gap: 0.5rem;
     margin: 0.25rem 0 0.5rem;
 }
+
+.edit-holds {
+    margin: 0.25rem 0 0.5rem;
+}
+
+/* Why a save did not happen: the editor covers the page, so it stands over it. */
+.save-message.over-editor {
+    position: fixed;
+    z-index: 61;
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(32rem, calc(100% - 24px));
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    color: var(--text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}

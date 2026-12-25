@@ -38,6 +38,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>scanReview</b>: a new wall whose 3D model nobody confirmed and whose update waits in the review (<see cref="SeedScanLine.AddScanInReview"/>).</item>
 /// <item><b>modelCheck-*</b>: Sina's walls whose scan's 3D model waits to be checked (<see cref="SeedModelCheck"/>): <b>confirm</b> and <b>drop</b> one per browser, <b>sure</b>, <b>angle</b>, <b>content</b>, <b>other</b> and <b>update</b> only to look at.</item>
 /// <item><b>updateReview</b>: an ordinary update with old and new photos that waits in the review (<see cref="SeedUpdateReview"/>).</item>
+/// <item><b>outlines</b>: Ivo's wall with an update at the review of the recognised outlines (<see cref="SeedOutlineReview"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// <item><b>earlier</b>: Enya's wall after two updates, for removing its earlier photos (<see cref="SeedEarlierPhotos"/>).</item>
 /// <item><b>foreign</b>: another one of Enya's like it, for the administrator who is no member.</item>
@@ -165,7 +166,7 @@ internal sealed class SeedWalls
         SeedSignIn.Add(db);
         var circuit = SeedBusyWall.AddCircuit(db, busy.Wall, pam.Id);
         var (tara, tess) = SeedWallTraining();
-        await SeedTraining.AddAsync(db, settings, tess.Id);
+        var training = await SeedTraining.AddAsync(db, settings, tess.Id);
         var quinn = AddUser("quinn@browser.test", "Quinn");
         var remy = AddUser("remy@browser.test", "Remy");
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
@@ -200,6 +201,9 @@ internal sealed class SeedWalls
 
         var updateReview = AddWall("Update in review", sina, panels: 1, seed: 170);
         SeedUpdateReview.Add(db, updateReview.Wall, sina.Id);
+        var ivo = AddUser("ivo@browser.test", "Ivo");
+        var outlines = AddWall("Outlines in review", ivo, panels: 1, seed: 190);
+        SeedOutlineReview.Add(db, outlines.Wall, ivo.Id);
 
         var modelChecks = AddModelChecks(sina);
 
@@ -263,6 +267,7 @@ internal sealed class SeedWalls
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
                 ["sina"] = new(sina.Id, sina.DisplayName),
+                ["ivo"] = new(ivo.Id, ivo.DisplayName),
                 ["timo"] = new(timo.Id, timo.DisplayName),
                 ["pam"] = new(pam.Id, pam.DisplayName),
                 ["wes"] = new(wes.Id, wes.DisplayName),
@@ -308,6 +313,7 @@ internal sealed class SeedWalls
                 ["scanLive-webkit"] = new(scanLive["webkit"].Wall.Id, scanLive["webkit"].Shas, null, null, null, null),
                 ["scanReview"] = new(scanReview.Wall.Id, scanReview.Shas, null, null, null, null),
                 ["updateReview"] = new(updateReview.Wall.Id, updateReview.Shas, null, null, null, null),
+                ["outlines"] = new(outlines.Wall.Id, outlines.Shas, null, null, null, null),
                 ["scanNotChecked"] = new(scanNotChecked.Wall.Id, scanNotChecked.Shas, null, null, null, null),
             },
             kioskToken,
@@ -318,7 +324,8 @@ internal sealed class SeedWalls
             gym,
             emptyGyms,
             mapGyms,
-            tablet);
+            tablet,
+            training);
     }
 
     // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this
@@ -461,7 +468,7 @@ internal sealed class SeedWalls
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
     SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym,
-    Dictionary<string, Guid> EmptyGyms, Dictionary<string, SeededGym> MapGyms, SeededTablet Tablet);
+    Dictionary<string, Guid> EmptyGyms, Dictionary<string, SeededGym> MapGyms, SeededTablet Tablet, Guid Training);
 
 internal sealed record SeededUser(Guid Id, string Name);
 
