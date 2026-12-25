@@ -84,12 +84,15 @@ public sealed class NewFaceWideTests
     }
 
     [Fact]
-    public async Task APressOnAHold_ClosesTheMenu()
+    public async Task APressOnAHold_ClosesTheMenu_AndDoesNothingElse()
     {
         await using var copy = await OpenAsync();
+        await copy.KeyAsync("d");
         await PressCornerAsync(copy, "Mark");
         await copy.TapAsync(EditorWall.Pocket);
         Assert.DoesNotContain(copy.Page.Elements, e => e["class"] == "wall-sheet");
+        Assert.Contains(copy.Page.Elements, e => e["data-hold"] == EditorWall.Pocket.ToString());
+        Assert.Equal("Saved", Assert.Single(copy.Page.Elements, e => e["class"] == "wall-top-save").Text);
     }
 
     [Theory]

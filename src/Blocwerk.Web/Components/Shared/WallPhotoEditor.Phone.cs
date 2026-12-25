@@ -40,8 +40,8 @@ public partial class WallPhotoEditor
         if (HasPhoneFace)
         {
             var (opened, held) = (!isOpen, _mode);
-            isOpen = true;
             filledScreen = await JS.InvokeAsync<bool>("bwWallPhone.open", _viewportRef);
+            isOpen = true;      // not before: a call that fails is made again, and is the opening then
 
             // Whatever was touched while the browser answered stays: a menu that was opened, a tool that was picked.
             var toSelect = (opened && _mode == held) || (filledScreen && _mode == HoldTouchupTool.None);
@@ -93,8 +93,20 @@ public partial class WallPhotoEditor
         }
     }
 
-    /// <summary>On a wide screen a press on the photo closes the menu; on a phone the menu covers what one would press.</summary>
-    private void CloseMenuFromPhoto() => phoneMenu = filledScreen ? phoneMenu : null;
+    /// <summary>
+    /// On a wide screen a press on the photo closes the menu, and does nothing else: meant for the menu, it must not delete a hold.
+    /// On a phone the menu covers what one would press.
+    /// </summary>
+    private bool CloseMenuFromPhoto()
+    {
+        if (filledScreen || phoneMenu is null)
+        {
+            return false;
+        }
+
+        phoneMenu = null;
+        return true;
+    }
 
     private void ToggleMenu(string menu)
     {

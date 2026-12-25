@@ -88,7 +88,11 @@ public partial class WallPhotoEditor
 
     private async Task OnSvgClick(MouseEventArgs e)
     {
-        CloseMenuFromPhoto();
+        if (CloseMenuFromPhoto())
+        {
+            return;
+        }
+
         if (CanEdit && _mode == HoldTouchupTool.Pull)
         {
             await OnPullTapAsync(null, e);
