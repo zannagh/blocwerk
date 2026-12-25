@@ -65,4 +65,7 @@ public enum GymLogType
 
     /// <summary>What went with a section's reset was brought back together; the details keep how many and its name.</summary>
     SectionResetUndone = 19,
+
+    /// <summary>The gym's map was published; the details keep the version's number.</summary>
+    MapPublished = 20,
 }

@@ -66,23 +66,9 @@ public sealed class GymSectionService(
 
         // One after the other with a hand-over, so the owner read here is still the gym's owner when this is saved.
         await GymRoleLock.TakeAsync(db, [gymId], ct);
-        var owner = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => (Guid?)g.OwnerId).FirstOrDefaultAsync(ct);
-
-        // In update mode for good, for a version from before sections (BlocwerkDbContext.SectionInUpdateModeConstraint).
-        var section = new Wall { Name = clean, Kind = WallKind.Section, GymId = gymId, OwnerId = owner ?? Guid.Empty, UnderMaintenance = true };
-        if (owner is null || !await GymClimberAccess.OpenNewAsync(db, section, user.Id, ct))
-        {
-            throw new UnauthorizedAccessException(NotAllowed);
-        }
-
-        if (await Sections(db, gymId).CountAsync(ct) >= MaxPerGym)
-        {
-            throw new UserFacingException(LimitMessage);
-        }
-
+        var section = await GymSectionAdding.PrepareAsync(db, gymId, Guid.NewGuid(), clean, user.Id, ct);
         await EnsureNameFreeAsync(db, section, clean, ct);
-        db.Walls.Add(section);
-        Log(db, section, user, GymLogType.SectionAdded);
+        GymSectionAdding.Add(db, section, user);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         logger.LogInformation("Section {SectionId} added to gym {GymId} by {UserId}", section.Id, gymId, user.Id);
@@ -133,7 +119,7 @@ public sealed class GymSectionService(
     private static IQueryable<Wall> Sections(BlocwerkDbContext db, Guid gymId) =>
         db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && w.Kind == WallKind.Section);
 
-    private static void Log(BlocwerkDbContext db, Wall section, User actor, GymLogType type) =>
+    internal static void Log(BlocwerkDbContext db, Wall section, User actor, GymLogType type) =>
         db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = actor.Id, Type = type, Details = section.Name });
 
     // Names are compared one change after the other, so two sections never take the same one at once.
