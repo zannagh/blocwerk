@@ -1,6 +1,7 @@
 /*
- * The wall editor on a phone (WallPhotoEditor.Phone.cs, wall-editor-phone.css): the photo opens as high as the screen
- * leaves it, and the round button shows the whole of it, or fills the screen again.
+ * The photo of the new wall editor (WallPhotoEditor.Phone.cs, wall-editor-phone.css, wall-editor-wide.css). On a phone it
+ * opens as high as the screen leaves it, on a wide screen on the wall in it (wall-photo-wide.js). The round button shows
+ * the whole of it, or fills the screen again.
  */
 window.bwWallPhone = (function () {
     'use strict';
@@ -58,7 +59,8 @@ window.bwWallPhone = (function () {
     function fill(viewport) {
         const img = viewport.querySelector('img.wall-photo');
         if (img && img.naturalWidth > 0 && viewport.clientWidth > 0) {
-            const zoom = (viewport.clientHeight * img.naturalWidth) / (viewport.clientWidth * img.naturalHeight);
+            const photo = viewport.firstElementChild, now = viewport._bwModel ? viewport._bwModel.getZoom() : 1;
+            const zoom = now * Math.max(viewport.clientHeight / photo.offsetHeight, viewport.clientWidth / photo.offsetWidth);
             window.bwViewport.centerOn(viewport, 0.5, 0.5, Math.max(1, zoom));
         }
     }
@@ -99,6 +101,11 @@ window.bwWallPhone = (function () {
      * again, unless somebody has moved it meanwhile. During the walk wall-highlight.js has the photo.
      */
     function uncover(viewport, options) {
+        if (!PHONE.matches) {
+            window.bwWallPhotoWide.uncover(viewport);
+            return;
+        }
+
         const last = lifts.get(viewport), photo = viewport.firstElementChild;
         lifts.delete(viewport);
         if (last && Math.abs(viewport.scrollTop - last.at) < 2 && photo.style.marginBottom === last.room) {
@@ -158,14 +165,16 @@ window.bwWallPhone = (function () {
         return path;
     }
 
-    /** Answers whether this is a phone; the photo may still be loading. */
-    function open(viewport) {
+    /** Answers whether this is a phone; the photo may still be loading. `frame` is where the wall is in it, if that is known. */
+    function open(viewport, frame) {
         if (!viewport || !viewport.closest) {
             return false;
         }
 
         watchOptions(viewport);                 // on every screen: a phone held sideways is turned upright later
+        window.bwWallPhotoWide.watch(viewport, frame);
         if (!PHONE.matches) {
+            window.bwWallPhotoWide.open(viewport);
             return false;
         }
 
@@ -186,7 +195,7 @@ window.bwWallPhone = (function () {
         if (viewport && viewport._bwModel) {
             if (viewport._bwModel.getZoom() > 1.01) {
                 viewport._bwModel.resetToFit();
-            } else {
+            } else if (PHONE.matches || !window.bwWallPhotoWide.toWall(viewport)) {
                 fill(viewport);
             }
         }

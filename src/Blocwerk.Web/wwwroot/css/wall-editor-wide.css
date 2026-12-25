@@ -50,11 +50,17 @@
     .wall-side-hint { grid-area: options; align-self: center; margin: 0; padding: 0 12px; color: var(--text-secondary); font-size: 0.8125rem; }
     .wall-side-hint b { margin-right: 8px; color: var(--text-heading); font-size: 0.9rem; }
 
-    /* The photo's box has the photo's shape and stands in the middle. */
-    .wall-carousel-root.editing .wall-phone > .editor-stage { display: flex; flex-direction: column; justify-content: center; container-type: size; }
+    /* The photo's box is all the space beside the panel. The photo is as large as fits into the whole space at zoom 1, and in its
+       middle (its height: viewport.js); a card that comes makes the box narrower, never the photo. */
+    .wall-carousel-root.editing .wall-phone > .editor-stage { container-type: size; }
     .wall-carousel-root.editing .wall-main .wall-phone .photo-viewport.photo-viewport {
-        --avail-h: 100cqh;
-        flex: none; max-height: 100cqh; max-width: min(100%, calc(100cqh * var(--fit-aspect, 1.4))); margin: 0 auto; border-radius: 0;
+        position: absolute; inset: 0 var(--panel) 0 0; width: auto; height: auto; min-height: 0; max-width: none; max-height: none; margin: 0;
+        aspect-ratio: auto !important; border-radius: 0; touch-action: none !important; scrollbar-width: none;
+    }
+    .wall-phone .photo-viewport::-webkit-scrollbar { width: 0; height: 0; }
+    .wall-phone .photo-viewport > .photo-editor {
+        --whole: min(100cqw, 100cqh * var(--fit-aspect, 1.4));
+        width: calc(var(--zoom, 1) * var(--whole)); min-width: 0; margin-left: max(0px, (100cqw - var(--zoom, 1) * var(--whole)) / 2);
     }
 
     /* On the photo. */
@@ -100,6 +106,10 @@
     .wall-phone .bw-toolbar.docked-bottom:has(.wall-hold-card) { max-height: 60%; }
     .wall-phone:has(.wall-hold-card) .wall-layers.wall-layers { top: var(--options-h, 60%); }
     .wall-phone .wall-layers .wall-top-button, .wall-float[aria-label="Layers and highlights"] { display: none; }
+}
+/* + and - would meet the chips here; the keys, the wheel and two fingers zoom too. */
+@media (min-width: 721px) and (max-height: 520px) {
+    .wall-float[data-wall-zoom] { display: none; }
 }
 /* Too low for both. */
 @media (min-width: 1000px) and (max-height: 600px) {
