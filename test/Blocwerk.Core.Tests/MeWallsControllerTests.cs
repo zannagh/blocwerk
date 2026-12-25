@@ -58,6 +58,25 @@ public sealed class MeWallsControllerTests
         Assert.False(walls[0].IsOwner);
     }
 
+    /// <summary>The demo wall has no photo of its own: its panels carry them all.</summary>
+    [Fact]
+    public async Task AWallWithOnlyPanelPhotos_ShowsItsCentrePanels()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var wallId = await AddWallAsync(h, "Panels only", h.ActingUser);
+        await using (var db = h.CreateContext())
+        {
+            db.WallPanels.Add(new WallPanel { WallId = wallId, Photo = [1, 2, 3], PhotoContentType = "image/jpeg" });
+            await db.SaveChangesAsync();
+        }
+
+        var card = Assert.Single(await ListAsync(h, DeviceKeyTestPrincipals.Device()), w => w.Id == wallId);
+
+        Assert.True(card.HasPhoto);
+        Assert.NotNull(card.PhotoSha);
+    }
+
     [Fact]
     public async Task AnOutsidersDeviceKey_GetsAnEmptyList()
     {
