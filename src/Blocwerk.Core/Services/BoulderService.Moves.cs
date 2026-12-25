@@ -56,10 +56,7 @@ public partial class BoulderService
             ? db.Boulders.Where(b => b.Id == boulderId).OnSharedWall(shareToken)
             : db.Boulders.Where(b => b.Id == boulderId && db.Walls.Any(w => w.Id == b.WallId));
         var rows = await (
-            from b in gated
-            where b.NeedsReview
-            from m in db.BoulderHoldMoves
-            where m.BoulderId == b.Id && m.ToGeneration == b.Generation
+            from m in gated.OpenMoves(db)
             select new
             {
                 m.OldHoldId, m.NewHoldId, m.DistanceMm, m.Source, m.RotationDeg, m.Outcome, m.Type, m.RemeasuredDistanceMm, m.RemeasuredOutcome,
@@ -74,9 +71,7 @@ public partial class BoulderService
             .AsNoTracking()
             .ToListAsync(ct);
 
-        // A hold not found again that somebody saw is still there (the look-over's "Still there") is no reason any more.
         return rows
-            .Where(r => !(r.Outcome == HoldMoveOutcome.NotFound && r.RemeasuredOutcome == HoldMoveOutcome.Stayed))
             .OrderByDescending(r => Rank(r.Outcome))
             .ThenByDescending(r => r.DistanceMm)
             .Select(r => new BoulderMoveView(
