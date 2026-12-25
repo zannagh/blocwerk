@@ -3,7 +3,7 @@
 // BW_PICTURES names a folder that gets the pictures.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
-import { openPhoneEditor, card, closeMenu, layersButton, tool, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
+import { openPhoneEditor, card, closeMenu, layersButton, tool, pickFrom, pickHold, changeType, photo, wrongPlaces } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -168,7 +168,14 @@ for (const width of [390, 1280]) {
             await undo(page).click();
             await expect(said(page).locator('p:not([data-before])')).toHaveText(/^\s*Undone: deleting/);
         };
-        await page.keyboard.press('d');
+        // By its button: the editor takes a key only a moment after it is drawn.
+        if (phone) {
+            await pickFrom(page, 'Add', 'Delete hold');
+        } else {
+            await page.getByTitle('Delete hold (D)').click();
+            await expect(page.getByTitle('Delete hold (D)')).toHaveClass(/is-active/);
+        }
+
         await layers.click();
         await page.getByRole('checkbox', { name: 'Heat map' }).check();
         await close();
