@@ -10,8 +10,9 @@ namespace Blocwerk.Core.Services.HoldProducts;
 internal static class HoldProductNames
 {
     /// <summary>
-    /// The trimmed name, or a refusal when it is blank, has no letter or digit, is too long or has a refused word. A
-    /// rename leaves the words out (<paramref name="checkWords"/>) and checks them against the stored name itself.
+    /// The trimmed name, or a refusal when it is blank, has no letter or digit, is too long, has a line break or another
+    /// control character inside, or has a refused word. A rename leaves the words out (<paramref name="checkWords"/>) and
+    /// checks them against the stored name itself.
     /// </summary>
     public static string Checked(string? name, int maxLength, string what, bool checkWords = true)
     {
@@ -24,6 +25,12 @@ internal static class HoldProductNames
         if (trimmed.Length > maxLength)
         {
             throw new UserFacingException($"A {what} name can be at most {maxLength} characters.");
+        }
+
+        // Names are written into the log too: a line break inside one could pass for a log line of its own.
+        if (trimmed.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029'))
+        {
+            throw new UserFacingException($"A {what} name can't contain line breaks or other control characters.");
         }
 
         // Names are shown to every wall as plain text; a web address belongs in the buy link, which is reviewed as one.

@@ -168,11 +168,7 @@ public interface IWallService
     /// </summary>
     Task<IReadOnlyList<RetiredBoulder>> DeleteHoldRetiringAsync(Guid holdId);
 
-    Task ClearAutoDetectedHoldsAsync(Guid wallId);
-
     Task SetBorderPointsAsync(Guid wallId, List<ShapePoint> points);
-
-    Task<int> CleanOutsideBorderAsync(Guid wallId);
 
     Task<List<WallMember>> GetMembersAsync(Guid wallId);
 

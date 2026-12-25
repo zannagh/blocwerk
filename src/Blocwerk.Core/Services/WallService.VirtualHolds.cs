@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldStacks;
@@ -113,6 +114,9 @@ public partial class WallService
                 .ToListAsync(ct);
             db.HoldLinks.RemoveRange(actualHoldLinks);
 
+            // Where the detected hold came from stays known: a wall update's lineage moves onto the survivor.
+            await HoldRelinking.RepointGenerationLinksAsync(db, virtualHoldId, actualHoldId, ct);
+
             // The survivor took the detected hold's place on the photo: what that hold sat on, and what sat on it.
             virtualHold.StackedOnHoldId = actualHold.StackedOnHoldId == virtualHold.Id ? null : actualHold.StackedOnHoldId;
             await HoldStacker.MergeAsync(db, virtualHold, actualHold, ct);
@@ -160,11 +164,8 @@ public partial class WallService
             // Virtual holds created before AddHoldAsync stamped panels carry no panel id; their
             // coordinates are the center photo's, which is exactly where the viewer draws them. Make
             // that explicit now the hold is a real one so the panel-keyed reads can see it too. A hold
-            // that already has a panel keeps it, and Generation is left alone (see the helper).
-            if (hold.WallPanelId is null)
-            {
-                hold.WallPanelId = await ResolveCenterPanelStampAsync(db, hold.WallId, ct);
-            }
+            // that already has a panel keeps it.
+            await StampPanelAsync(db, hold, ct);
 
             await db.SaveChangesAsync(ct);
             BlocwerkMetrics.RecordHoldUpdated(hold.WallId, "modified");

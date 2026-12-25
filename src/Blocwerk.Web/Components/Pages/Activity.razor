@@ -34,24 +34,12 @@
                             </button>
                             @if (_showTrainingMenu)
                             {
-                                <div class="training-dropdown">
-                                    <a href="/training/hangboard" class="dropdown-item">Hangboard</a>
-                                    <a href="/training/pullups" class="dropdown-item">Pull-ups</a>
-                                    @if (SessionState.HasActiveSession)
-                                    {
-                                        <a href="/session" class="dropdown-item">Go to session</a>
-                                        <button class="dropdown-item danger" @onclick="EndSession">End session</button>
-                                    }
-                                    else
-                                    {
-                                        <button class="dropdown-item" @onclick="OpenStart">Start session</button>
-                                    }
-                                    @if (!KioskContext.IsKiosk)
-                                    {
-                                        <button class="dropdown-item" @onclick="OpenLogByGrade">Log by grade</button>
-                                        <a href="/session/past" class="dropdown-item">Log a past session</a>
-                                    }
-                                </div>
+                                <Blocwerk.Web.Components.Pages.Sessions.AddActivityMenu
+                                    HasSession="SessionState.HasActiveSession"
+                                    IsKiosk="KioskContext.IsKiosk"
+                                    OnStart="OpenStart"
+                                    OnLogByGrade="OpenLogByGrade"
+                                    OnEnd="EndSession" />
                             }
                         </div>
                     </div>

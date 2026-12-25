@@ -7,15 +7,15 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
-/// The editor's new face, behind <see cref="NewWallEditorWalls"/>. The same component shows a wall to members and guests,
-/// so the switch alone is not enough: only somebody who edits gets it. For the border alone that is once it was opened, with a page.
+/// The editor's new face, unless <see cref="BlocwerkSettings.OldWallEditor"/> brings the old one back. The same component
+/// shows a wall to members and guests: only somebody who edits gets it. For the border alone that is once it was opened, with a page.
 /// </summary>
 public partial class WallPhotoEditor
 {
     [Inject]
     private BlocwerkSettings InstallationSettings { get; set; } = default!;
 
-    private bool HasNewFace => (CanEdit || (BorderToolAvailable && Page is not null)) && InstallationSettings.NewEditorWalls.Has(WallId);
+    private bool HasNewFace => (CanEdit || (BorderToolAvailable && Page is not null)) && !InstallationSettings.OldWallEditor;
 
     /// <summary>For one task only, one outline or the border: no highlights, no layers, and it opens with its own tool. The border has no bar of tools.</summary>
     private bool IsForOneTask => BorderOnly || Page?.Tools is not null;

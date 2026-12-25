@@ -223,6 +223,7 @@ public partial class WallPhotoEditor
             restackedIds.Clear();
             _deletedHoldIds.Clear();
             _markChangedHoldIds.Clear();
+            setBeforeMark.Clear();
             _snapshotHolds = null;
             _selectedHoldId = null;
             EndHistory();

@@ -26,7 +26,7 @@ public sealed class EditorWatchTests
         Assert.Equal(10, log.Written.Count);
         Assert.All(log.Written, line =>
         {
-            Assert.StartsWith($"Error A script failed in the old wall editor on wall {EditorWall.WallId}: x is null", line, StringComparison.Ordinal);
+            Assert.StartsWith($"Error A script failed in the new wall editor on wall {EditorWall.WallId}: x is null", line, StringComparison.Ordinal);
             Assert.EndsWith("at viewport.js:12", line, StringComparison.Ordinal);
             Assert.DoesNotContain('\n', line);
             Assert.InRange(line.Length, 300, 500);

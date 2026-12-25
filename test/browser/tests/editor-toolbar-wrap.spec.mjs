@@ -3,6 +3,8 @@
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
+// The old editor's toolbar; the new one's places are in wall-phone-fits.spec.mjs.
+test.skip(!process.env.BW_OLD_EDITOR, 'only the old editor, BW_OLD_EDITOR=true');
 
 const overflow = locator => locator.evaluate(el => el.scrollWidth - el.clientWidth);
 

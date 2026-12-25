@@ -97,9 +97,6 @@ web:
     # only through its proxy).
     BLOCWERK__PUBLICWALLS__ENABLED: "false"
     BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY: "false"
-    # The new wall editor, until it is on for everybody: the walls that get it, as wall ids with commas between, or "all".
-    # "" = today's editor everywhere; anything else stops the start.
-    BLOCWERK__NEWEDITORWALLS: ""
     # API-key browser login for automation: enable only temporarily.
     BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: "false"
     BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ""

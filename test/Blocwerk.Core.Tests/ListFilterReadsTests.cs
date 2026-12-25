@@ -50,8 +50,9 @@ public sealed class ListFilterReadsTests
     }
 
     [Fact]
-    public async Task TwoLoadsOfOneWall_BothWait_AndOnePutsTheFiltersOn()
+    public Task TwoLoadsOfOneWall_BothWait_AndOnePutsTheFiltersOn() => new ExclusiveDispatcher().Run(async () =>
     {
+        // On a page's one thread: elsewhere both loads could go on at the same time and both take the read.
         reads.Begin(a);
         var first = reads.TakeAsync(a.WallId);
         var second = reads.TakeAsync(a.WallId);
@@ -62,5 +63,5 @@ public sealed class ListFilterReadsTests
 
         Assert.Single(await Task.WhenAll(first, second), read => read is not null);
         Assert.Null(await reads.TakeAsync(a.WallId));
-    }
+    });
 }

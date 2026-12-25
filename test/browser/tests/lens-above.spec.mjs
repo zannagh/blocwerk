@@ -2,8 +2,9 @@
 // the page and the bar at the top. The photo can be pulled down until a hold at its very top shows in a whole magnifier.
 // BW_PICTURES names a folder that gets the pictures, light and dark.
 import path from 'node:path';
-import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
 import { UPRIGHT, SIDEWAYS, VIEW, onScreen, touch, drag, press, expectAbove, zoomIn, open, openStage } from '../harness/lens.mjs';
+import { startEditing } from '../harness/wall-wide.mjs';
 
 test.use({ phone: 'iPhone 13' });
 
@@ -190,7 +191,7 @@ test('the hold picker zooms without a gap above its photo', async ({ page, world
 
 test('the wall editor zooms without a gap, and its photo can be pulled down once its box is full', async ({ page, world }) => {
     await open(page, world, 'wall', UPRIGHT);
-    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+    await startEditing(page, null);
     const view = '.editing .photo-viewport';
     await zoomsWithoutAGap(page, view);
     await page.locator(view).first().evaluate(box => window.bwViewport.zoomTo(box, 6));

@@ -7,8 +7,8 @@ namespace Blocwerk.Core.Tests;
 /// Cover for the panel stamp a virtual hold carries. Historically <c>AddHoldAsync</c> never set
 /// <c>WallPanelId</c>, so every virtual hold was panel-less and only rendered because the viewer and
 /// the editors fall back to the live CENTER panel (Col 0, Row 0). Create, merge and promote must now
-/// write that panel down explicitly — without ever moving a hold that renders today, and without
-/// rewriting <c>Generation</c>, which keys cross-generation lineage and the change journal.
+/// write that panel down explicitly — without ever moving a hold that renders today — together with the panel's own
+/// generation, by which the panel's lists read.
 /// </summary>
 public class VirtualHoldPanelStampTests
 {
@@ -89,14 +89,13 @@ public class VirtualHoldPanelStampTests
 
         var survivor = await LoadHoldAsync(h, virtualHold);
 
-        // Nothing to inherit, so the survivor is pinned to the panel it already rendered on, and its
-        // generation is left exactly where it was.
+        // Nothing to inherit, so the survivor is pinned to the panel it already rendered on, at that panel's generation.
         Assert.Equal(centerId, survivor.WallPanelId);
-        Assert.Equal(WallGeneration, survivor.Generation);
+        Assert.Equal(WallGeneration - 1, survivor.Generation);
     }
 
     [Fact]
-    public async Task Promote_StampsTheCenterPanelAndLeavesGenerationAlone()
+    public async Task Promote_StampsTheCenterPanelAndItsGeneration()
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0, generation: WallGeneration);
@@ -112,9 +111,8 @@ public class VirtualHoldPanelStampTests
         Assert.Equal(centerId, promoted.WallPanelId);
         Assert.False(promoted.IsVirtual);
 
-        // Generation keys HoldGenerationLink, the outdated flag and the change journal; a promote is
-        // not a generation change.
-        Assert.Equal(WallGeneration, promoted.Generation);
+        // The panel's lists read by the panel's generation: with the wall's the hold would be in none of them.
+        Assert.Equal(WallGeneration - 1, promoted.Generation);
     }
 
     [Fact]

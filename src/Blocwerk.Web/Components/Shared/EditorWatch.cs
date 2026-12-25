@@ -37,7 +37,7 @@ public sealed class EditorWatch : ComponentBase, IAsyncDisposable
     [Inject]
     private ILogger<EditorWatch> Logger { get; set; } = default!;
 
-    private string Face => Settings.NewEditorWalls.Has(WallId) ? "new" : "old";
+    private string Face => Settings.OldWallEditor ? "old" : "new";
 
     /// <summary>A script failed, from editor-watch.js.</summary>
     /// <param name="message">What the browser says.</param>
@@ -79,7 +79,7 @@ public sealed class EditorWatch : ComponentBase, IAsyncDisposable
                 {
                     Logger.LogError(
                         "The page of the {Face} wall editor on wall {WallId} was gone without having been left: the browser's tab crashed or its memory ran out; may also be a duplicated tab",
-                        Settings.NewEditorWalls.Has(lost) ? "new" : "old",
+                        Face,
                         lost);
                 }
             });

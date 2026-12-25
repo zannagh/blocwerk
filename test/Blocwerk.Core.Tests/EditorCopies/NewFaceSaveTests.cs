@@ -1,14 +1,11 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.Components.Shared.Toolbar;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
@@ -136,15 +133,7 @@ public sealed class NewFaceSaveTests : EditorCopyTests
 
                 return given;
             },
-            services =>
-            {
-                if (way != Way.Today)
-                {
-                    services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-                        .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
-                        .Build()));
-                }
-            });
+            way == Way.Today ? OldFace.SwitchOn : null);
 
         await work(copy, way == Way.NewOnAPhone ? tool => PickOnPhoneAsync(copy, tool) : copy.PressAsync);
         await (way == Way.NewOnAPhone

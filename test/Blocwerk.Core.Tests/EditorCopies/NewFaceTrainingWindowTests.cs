@@ -115,12 +115,8 @@ public sealed class NewFaceTrainingWindowTests
         drafts.SaveAsync(default, default, null!).ReturnsForAnyArgs(new TrainingSaveResult(save, 4));
         return PageCopy.OpenAsync<TrainingLabelEditor>(
             _ => new Dictionary<string, object?> { [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId },
-            services =>
-            {
-                NewFaceWindow.SwitchOn(services);
-                services.AddSingleton(drafts)
-                    .AddSingleton(new TrainingMergeSplitService(null!))
-                    .AddSingleton(new CircuitEditFlush(new EditFlushHub(NullLogger<EditFlushHub>.Instance)));
-            });
+            services => services.AddSingleton(drafts)
+                .AddSingleton(new TrainingMergeSplitService(null!))
+                .AddSingleton(new CircuitEditFlush(new EditFlushHub(NullLogger<EditFlushHub>.Instance))));
     }
 }

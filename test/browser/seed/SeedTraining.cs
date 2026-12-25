@@ -12,7 +12,7 @@ namespace Blocwerk.Browser.Seed;
 /// <summary>
 /// Tess's training photo "Seeded photo" with detection done and two proposed holds, for the labelling tests: the browser
 /// app has no detector model, so an uploaded photo always ends with detection failed. One photo more, "Window photo", is
-/// the one the harness switches the new editor on for, so the others keep today's.
+/// the one of wall-editor-window.spec.mjs, which no other spec changes.
 /// </summary>
 internal static class SeedTraining
 {

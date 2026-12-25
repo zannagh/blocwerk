@@ -114,6 +114,36 @@ public class HoldBatchSaverTests
         Assert.DoesNotContain("database", HoldBatchNotice.Text(outcome, new Dictionary<Guid, string>()));
     }
 
+    [Fact]
+    public async Task HoldsChangedBeforeTheirTurn_AreSavedAsTheyWereSent()
+    {
+        using var harness = new WallTestHarness();
+        var holds = (await harness.SeedWallAsync(2)).Select(h => h.Clone()).ToList();
+        holds[0].X = 0.77;
+        Hold[] fresh = [New(0.6, holds[0].Id), New(0.7, null)];
+        var saver = new HoldBatchSaver(
+            harness.WallService,
+            async h =>
+            {
+                // The first is being saved: the user goes on with all of them.
+                (fresh[0].StackedOnHoldId, fresh[1].X, holds[0].X) = (holds[1].Id, 0.9, 0.9);
+                return (await harness.WallService.AddHoldAsync(harness.WallId, h.X, h.Y, h.Radius, h.Color)).Id;
+            },
+            NullLogger.Instance);
+
+        var outcome = await saver.SaveAsync(new([.. fresh], [holds[0]], [], []) { Restacked = new HashSet<Guid> { fresh[0].Id } });
+
+        Assert.True(outcome.Complete);
+        await using var db = harness.DbContextFactory.CreateDbContext();
+        db.CurrentUserId = harness.Owner.Id;
+        var stored = await db.Holds.Where(h => h.WallId == harness.WallId).ToDictionaryAsync(h => h.Id);
+        Assert.Equal((0.77, 0.7), (stored[holds[0].Id].X, stored[fresh[1].Id].X));
+        Assert.Equal(holds[0].Id, stored[fresh[0].Id].StackedOnHoldId);
+        Assert.Equal((0.9, 0.9), (holds[0].X, fresh[1].X));      // the editor's own stay as the user left them
+
+        Hold New(double x, Guid? on) => new() { Id = Guid.NewGuid(), WallId = harness.WallId, X = x, Y = 0.6, Radius = 0.02, StackedOnHoldId = on };
+    }
+
     [Theory]
     [InlineData("update")]
     [InlineData("mark")]

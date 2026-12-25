@@ -10,6 +10,12 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>A hold the editor added, on the panel photo.</summary>
 public sealed class DevicePanelHoldAdd
 {
+    /// <summary>The reason a hold with an unusable pull direction is left out.</summary>
+    public const string PullWithoutDirection = "That pull direction has no direction on the photo. Draw it again.";
+
+    /// <summary>The reason a hold with an unusable squeeze axis is left out.</summary>
+    public const string SqueezeWithoutDirection = "That squeeze axis has no direction on the photo. Draw it again.";
+
     /// <summary>The caller's own id for the hold: the answer maps it to the saved id, and an update may name it as stackedOn.</summary>
     public Guid ClientId { get; set; }
 
@@ -52,6 +58,18 @@ public sealed class DevicePanelHoldAdd
     [JsonConverter(typeof(JsonStringEnumConverter<HoldHandType>))]
     public HoldHandType? HandType { get; set; }
 
+    /// <summary>The direction a climber pulls on it, as an offset from the centre; null or left out, none.</summary>
+    public ShapePoint? Pull { get; set; }
+
+    /// <summary>The squeeze axis of a pinch, as an offset from the centre; null or left out, none.</summary>
+    public ShapePoint? Squeeze { get; set; }
+
+    /// <summary>
+    /// The shared hold product it is; null or left out, none. A merged product's id is taken as the product it became; an id
+    /// of no product stops the batch with 400.
+    /// </summary>
+    public Guid? ProductId { get; set; }
+
     /// <summary>
     /// The hold this one is screwed onto: a saved id, or the clientId of another added hold. Left out, the server decides:
     /// a hold that lies on a clearly larger one is put on it. A base deleted since counts as left out.
@@ -63,4 +81,13 @@ public sealed class DevicePanelHoldAdd
 
     /// <summary>The hold it is to sit on; null on the wall, and where the server decides.</summary>
     internal Guid? ChosenBase => Unstack ? null : StackedOnHoldId;
+
+    /// <summary>Why the pull or the squeeze cannot be stored; null when both can.</summary>
+    internal string? DirectionProblem() => DirectionProblem(Pull, Squeeze);
+
+    /// <summary>Why <paramref name="pull"/> or <paramref name="squeeze"/> cannot be stored; null when both can.</summary>
+    internal static string? DirectionProblem(ShapePoint? pull, ShapePoint? squeeze) =>
+        pull is not null && !Hold.IsValidPull(pull) ? PullWithoutDirection
+        : squeeze is not null && !Hold.IsValidPull(squeeze) ? SqueezeWithoutDirection
+        : null;
 }

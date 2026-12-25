@@ -2,14 +2,11 @@
 // See License in the project root for license information.
 
 using System.Text.Json;
-using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.EditorCopies;
 
@@ -162,8 +159,5 @@ public sealed class NewFaceHighlightTests
                 [EditorWall.Circle] = new(300, null, HoldMoveOutcome.Suspected),
             };
             return given;
-        },
-        services => services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:" + NewWallEditorWalls.Key] = EditorWall.WallId.ToString() })
-            .Build())));
+        });
 }

@@ -14,7 +14,7 @@ public sealed class TouchupBarTests : EditorCopyTests
     [Fact]
     public async Task TouchUp()
     {
-        await using var copy = await TouchupBarPlaces.TouchUpAsync();
+        await using var copy = await TouchupBarPlaces.TouchUpAsync(OldFace.SwitchOn);
         await EveryToolAsync(copy);
         copy.AssertMatches("bar-touch-up");
     }
@@ -22,7 +22,7 @@ public sealed class TouchupBarTests : EditorCopyTests
     [Fact]
     public async Task Carryover()
     {
-        await using var copy = await TouchupBarPlaces.CarryoverAsync();
+        await using var copy = await TouchupBarPlaces.CarryoverAsync(OldFace.SwitchOn);
         await EveryToolAsync(copy);
         copy.AssertMatches("bar-carryover");
     }
@@ -30,7 +30,7 @@ public sealed class TouchupBarTests : EditorCopyTests
     [Fact]
     public async Task CarryoverOneByOne()
     {
-        await using var copy = await TouchupBarPlaces.CarryoverOneByOneAsync();
+        await using var copy = await TouchupBarPlaces.CarryoverOneByOneAsync(OldFace.SwitchOn);
         await EveryToolAsync(copy);
         copy.AssertMatches("bar-carryover-one-by-one");
     }
@@ -38,7 +38,7 @@ public sealed class TouchupBarTests : EditorCopyTests
     [Fact]
     public async Task ConfirmTheMatches()
     {
-        await using var copy = await TouchupBarPlaces.ConfirmTheMatchesAsync();
+        await using var copy = await TouchupBarPlaces.ConfirmTheMatchesAsync(OldFace.SwitchOn);
         await EveryToolAsync(copy);
         copy.AssertMatches("bar-confirm-the-matches");
     }
@@ -46,7 +46,7 @@ public sealed class TouchupBarTests : EditorCopyTests
     [Fact]
     public async Task Overlaps()
     {
-        await using var copy = await TouchupBarPlaces.OverlapsAsync();
+        await using var copy = await TouchupBarPlaces.OverlapsAsync(OldFace.SwitchOn);
         await EveryToolAsync(copy);
         copy.AssertMatches("bar-overlaps");
     }

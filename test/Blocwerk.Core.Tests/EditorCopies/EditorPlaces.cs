@@ -62,7 +62,7 @@ internal static class EditorPlaces
         WithMergeSplit + more);
 
     /// <summary>The border of the wall, in the wall's settings.</summary>
-    public static Task<PageCopy> BorderOnlyAsync() => PageCopy.OpenAsync<WallPhotoEditor>(copy => new Dictionary<string, object?>
+    public static Task<PageCopy> BorderOnlyAsync(Action<IServiceCollection>? more = null) => PageCopy.OpenAsync<WallPhotoEditor>(copy => new Dictionary<string, object?>
     {
         [nameof(WallPhotoEditor.WallId)] = EditorWall.WallId,
         [nameof(WallPhotoEditor.Holds)] = EditorWall.Holds(),
@@ -71,10 +71,11 @@ internal static class EditorPlaces
         [nameof(WallPhotoEditor.CanEditShape)] = true,
         [nameof(WallPhotoEditor.BorderOnly)] = true,
         [nameof(WallPhotoEditor.OnBorderChanged)] = Border(copy),
-    });
+    },
+    more);
 
     /// <summary>One outline of an update, in the shape review.</summary>
-    public static Task<PageCopy> AdjustShapeAsync() => PageCopy.OpenAsync<ShapeAdjustOverlay>(copy => new Dictionary<string, object?>
+    public static Task<PageCopy> AdjustShapeAsync(Action<IServiceCollection>? more = null) => PageCopy.OpenAsync<ShapeAdjustOverlay>(copy => new Dictionary<string, object?>
     {
         [nameof(ShapeAdjustOverlay.WallId)] = EditorWall.WallId,
         [nameof(ShapeAdjustOverlay.PhotoUrl)] = "/staged-photo",
@@ -83,10 +84,11 @@ internal static class EditorPlaces
         [nameof(ShapeAdjustOverlay.OnSave)] = copy.Host<List<ShapePoint>>(
             nameof(ShapeAdjustOverlay.OnSave), points => BatchText.Of(new Hold { Id = EditorWall.Outline, ShapePoints = points })),
         [nameof(ShapeAdjustOverlay.OnCancel)] = copy.Host(nameof(ShapeAdjustOverlay.OnCancel)),
-    });
+    },
+    more);
 
     /// <summary>The labels of a training photo.</summary>
-    public static Task<PageCopy> TrainingAsync()
+    public static Task<PageCopy> TrainingAsync(Action<IServiceCollection>? more = null)
     {
         var labels = new TrainingLabels
         {
@@ -97,9 +99,13 @@ internal static class EditorPlaces
         drafts.SaveAsync(default, default, null!).ReturnsForAnyArgs(new TrainingSaveResult(TrainingSaveOutcome.Saved, 4));
         return PageCopy.OpenAsync<TrainingLabelEditor>(
             _ => new Dictionary<string, object?> { [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId },
-            services => services.AddSingleton(drafts)
-                .AddSingleton(new TrainingMergeSplitService(null!))
-                .AddSingleton(new CircuitEditFlush(new EditFlushHub(NullLogger<EditFlushHub>.Instance))));
+            services =>
+            {
+                services.AddSingleton(drafts)
+                    .AddSingleton(new TrainingMergeSplitService(null!))
+                    .AddSingleton(new CircuitEditFlush(new EditFlushHub(NullLogger<EditFlushHub>.Instance)));
+                more?.Invoke(services);
+            });
     }
 
     private static Dictionary<string, object?> WallCallbacks(PageCopy copy, bool usage = true) => new()

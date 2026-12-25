@@ -47,6 +47,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions and for circuits (<see cref="SeedBusyWall"/>).</item>
 /// <item><b>large</b>: Wes's wall of 800 holds, with the new wall editor (<see cref="SeedLargeWall"/>).</item>
 /// <item><b>Runner shed</b>: Rudi's wall without photos, whose training failed on one of his 3D runners (<see cref="SeedRunners"/>).</item>
+/// <item><b>lookers</b>: Oda's wall with Piet as a member and a share link, for those who only look (<see cref="SeedLookers"/>).</item>
 /// </list>
 /// Besides the walls there is Hugo's gym with its sections, where Finn climbs (<see cref="SeedGym"/>).
 /// </summary>
@@ -228,6 +229,10 @@ internal sealed class SeedWalls
         var moved = AddWall("Moved", mona, panels: 1, seed: 185);
         var movedBoulder = SeedMovedHold.Add(db, moved.Wall, db.WallPanels.Local.Single(p => p.WallId == moved.Wall.Id), mona.Id);
         SeedRunners.Add(db, AddWall("Runner shed", rudi, panels: 0, seed: 0).Wall, rudi.Id);
+        var oda = AddUser("oda@browser.test", "Oda");
+        var piet = AddUser("piet@browser.test", "Piet");
+        var lookers = AddWall("Looked at", oda, panels: 1, seed: 195);
+        SeedLookers.Add(db, lookers.Wall, db.WallPanels.Local.Single(p => p.WallId == lookers.Wall.Id), oda.Id, piet.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -275,6 +280,8 @@ internal sealed class SeedWalls
                 ["hugo"] = new(hugo.Id, hugo.DisplayName),
                 ["finn"] = new(finn.Id, finn.DisplayName),
                 ["kit"] = new(kit.Id, kit.DisplayName),
+                ["oda"] = new(oda.Id, oda.DisplayName),
+                ["piet"] = new(piet.Id, piet.DisplayName),
                 ["health-chromium"] = new(hedda.Id, hedda.DisplayName),
                 ["health-webkit"] = new(heidi.Id, heidi.DisplayName),
             },
@@ -299,6 +306,7 @@ internal sealed class SeedWalls
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
                 ["foreign"] = new(foreign.Wall.Id, foreign.Shas, null, null, null, null),
                 ["earlier"] = new(earlier.Wall.Id, earlier.Shas, null, null, null, null, earlierBoulder),
+                ["lookers"] = new(lookers.Wall.Id, lookers.Shas, null, null, null, null),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
                 ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null, circuit),
                 ["large"] = new(large.Wall.Id, large.Shas, null, null, null, null),
