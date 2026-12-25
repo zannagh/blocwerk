@@ -7,6 +7,8 @@ const viewport = page => page.locator('.photo-viewport').first();
 const colours = page => page.locator('.photo-viewport canvas.usage-colours');
 const cloud = page => page.locator('.photo-viewport canvas.usage-heat');
 const legend = page => page.locator('.heat-legend');
+/** What the first drawn hold of "Show all holds" is filled with. */
+const holdFill = page => viewport(page).locator('.hold-overlay :is(circle, rect, polygon)').first().evaluate(h => getComputedStyle(h).fill);
 const zoomTo = (page, zoom) => viewport(page).evaluate((v, z) => v._bwModel.centerOn(0.5, 0.5, z), zoom);
 
 /** Pixels of the canvas in each step colour (painted, so half see-through or more), and the numbers' solid white ones. */
@@ -72,6 +74,10 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
         await expectLegendClear(page);
         await tapUsedHold(page);
 
+        // Every hold's outline over the colours, without the paint that would tint them.
+        await page.getByTitle('Show all holds').click();
+        await expect.poll(() => holdFill(page)).toBe('none');
+
         // The legend names what is there: on a phone the unused holds get their outline only close up.
         const never = legend(page).getByText('Never', { exact: true });
         await expect(never).toBeVisible({ visible: size.width > 1000 });
@@ -86,5 +92,6 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
         await expect(cloud(page)).toBeAttached();
         await expect(colours(page)).toHaveCount(0);
         await expect(page.getByTitle('Show counts')).toBeVisible();
+        expect(await holdFill(page)).not.toBe('none');
     });
 }
