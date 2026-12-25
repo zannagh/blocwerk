@@ -44,7 +44,7 @@ public partial class WallService
 
     private static void MarkChanged(Hold hold)
     {
-        if (!hold.MarkedChanged)
+        if (!hold.IsMarkedChanged)
         {
             hold.InvalidateGlyphMeasurements();
             hold.ForgetMountedHold();

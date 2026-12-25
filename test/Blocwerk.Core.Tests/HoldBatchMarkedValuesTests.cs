@@ -62,6 +62,42 @@ public sealed class HoldBatchMarkedValuesTests : IDisposable
     }
 
     [Fact]
+    public async Task ASecondMark_KeepsWhatWasSetSinceTheFirst_AlsoThroughTheNextChange()
+    {
+        var (editor, hold) = await SeedAsync();
+        Mark(editor, hold);
+        await SaveAsync(editor);
+        Change(editor, hold, h => h.SetPull(new() { Dx = -0.1, Dy = 0.05 }));
+        await SaveAsync(editor);
+
+        Mark(editor, hold);
+        await SaveAsync(editor);
+        await AssertStoredAndShownAsync(hold, (-0.1, null));
+
+        // The hold is sent whole: what the editor lost would be lost on the server now.
+        Change(editor, hold, h => h.X += 0.01);
+        await SaveAsync(editor);
+
+        await AssertStoredAndShownAsync(hold, (-0.1, null));
+    }
+
+    [Fact]
+    public async Task ASecondMark_WithASqueezeSetInTheSameSave_KeepsThePullToo()
+    {
+        var (editor, hold) = await SeedAsync();
+        Mark(editor, hold);
+        await SaveAsync(editor);
+        Change(editor, hold, h => h.SetPull(new() { Dx = -0.1, Dy = 0.05 }));
+        await SaveAsync(editor);
+
+        Change(editor, hold, h => h.SetSqueeze(new() { Dx = 0.2, Dy = 0 }));
+        Mark(editor, hold);
+        await SaveAsync(editor);
+
+        await AssertStoredAndShownAsync(hold, (-0.1, 0.2));
+    }
+
+    [Fact]
     public async Task AHoldWhoseSaveFailed_GetsNothingAfterTheMark_AndKeepsItForTheNextSave()
     {
         var (editor, hold) = await SeedAsync();

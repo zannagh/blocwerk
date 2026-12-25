@@ -6,7 +6,7 @@ using Blocwerk.Core.Entities;
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// What is written again after a hold is marked changed. The mark forgets the pull, squeeze and product
+/// What is written again after a hold is marked changed. The first mark forgets the pull, squeeze and product
 /// (<see cref="Hold.ForgetMountedHold"/>), also those set in the same save: those belong to the new hold.
 /// </summary>
 public static class HoldEditAfterChange

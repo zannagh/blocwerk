@@ -78,7 +78,7 @@ public sealed record DevicePanelHold(
             hold.IsAutoDetected,
             hold.Confidence,
             hold.NeedsReview,
-            hold.MarkedChanged,
+            hold.IsMarkedChanged,
             hold.IsVirtual,
             hold.StackedOnHoldId,
             hold.Revision,

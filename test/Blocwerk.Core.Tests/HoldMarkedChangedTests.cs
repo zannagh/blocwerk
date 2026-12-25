@@ -71,6 +71,20 @@ public sealed class HoldMarkedChangedTests
         Assert.Null((await GetAsync(h, centre)).PullDx);
     }
 
+    [Fact]
+    public async Task AMarkWhoseReviewFlagAnOlderServerCleared_CountsAsNone()
+    {
+        using var h = new WallTestHarness();
+        var (centre, _) = await SeedAsync(h);
+        await SetAsync(h, x => (x.MarkedChanged, x.NeedsReview) = (true, false));
+        Assert.False(DevicePanelHold.From(await GetAsync(h, centre)).MarkedChanged);
+
+        await h.WallService.MarkHoldModifiedAsync(centre);
+
+        var hold = await GetAsync(h, centre);
+        Assert.Equal((true, null), (hold.IsMarkedChanged, hold.PullDx));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
