@@ -72,9 +72,14 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
         await expectLegendClear(page);
         await tapUsedHold(page);
 
+        // The legend names what is there: on a phone the unused holds get their outline only close up.
+        const never = legend(page).getByText('Never', { exact: true });
+        await expect(never).toBeVisible({ visible: size.width > 1000 });
         const atFit = (await painted(page)).white;
-        await zoomTo(page, 8);                                                                            // on a phone 4 is short of 24 px
-        await expect.poll(async () => (await painted(page)).white).toBeGreaterThan(atFit);
+        await zoomTo(page, 4);
+        await expect.poll(async () => (await painted(page)).white, 'the numbers').toBeGreaterThan(atFit + 0.0002);
+        await expect(never).toBeVisible();
+        await expectLegendClear(page);
         await zoomTo(page, 1);
 
         await page.getByTitle('Colour each hold instead').click();

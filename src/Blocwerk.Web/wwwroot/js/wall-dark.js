@@ -119,9 +119,10 @@ window.bwWallDark = (function () {
 
     /**
      * Darkens the visible part of the photo and draws the holds on it (also usage-colours.js). A hold is
-     * { look, number, quiet, path, box, el }: path and box in 0..100 units, el only where a drag may move it.
+     * { look, number, quiet, path, box, el }: path and box in 0..100 units, el only where a drag may move it. numberFrom:
+     * how large a hold has to be on screen for its number, where that is not the editor's.
      */
-    function cover(canvas, viewport, photo, holds) {
+    function cover(canvas, viewport, photo, holds, numberFrom) {
         const { left, top, full, w, h, ratio } = fit(canvas, viewport, photo), pw = canvas.width, ph = canvas.height;
         const g = canvas.getContext('2d');
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -146,11 +147,11 @@ window.bwWallDark = (function () {
                 x: (b.x * sx + x) / ratio, y: (b.y * sy + y) / ratio, w: b.width * sx / ratio, h: b.height * sy / ratio,
             };
         });
-        drawMarks(g, places, ratio, w, h);
+        drawMarks(g, places, ratio, w, h, numberFrom);
     }
 
     /** The outlines and signs over the finished dark: after the last hole, or a neighbour's would cut into them. */
-    function drawMarks(g, places, ratio, w, h) {
+    function drawMarks(g, places, ratio, w, h, numberFrom) {
         g.globalCompositeOperation = 'source-over';
         g.setTransform(1, 0, 0, 1, 0, 0);
         const faint = new Map();
@@ -177,7 +178,7 @@ window.bwWallDark = (function () {
 
         const bright = places.filter(p => !p.quiet);
         window.bwWallMarks.signs(g, bright, ratio, w, h);
-        window.bwWallMarks.numbers(g, bright, ratio, w, h);
+        window.bwWallMarks.numbers(g, bright, ratio, w, h, numberFrom);
     }
 
     /** At most one drawing per frame, however many holds changed. */

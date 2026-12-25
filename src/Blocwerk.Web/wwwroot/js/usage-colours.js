@@ -15,6 +15,8 @@ window.bwUsageColours = (function () {
     const SMALL = 14;
     /** An unused one below this gets no outline. */
     const UNSEEN = 12;
+    /** From here on a hold has its number: less than in the editor, as nothing else is written on it and a phone's photo is small. */
+    const NUMBER_FROM = 16;
     const EDGE = 'rgba(10, 10, 20, 0.85)';
     const layers = new WeakMap();
 
@@ -53,7 +55,9 @@ window.bwUsageColours = (function () {
 
     function draw(canvas, viewport, photo, holds) {
         const parts = split(holds, { w: photo.offsetWidth, h: photo.offsetHeight });
-        window.bwWallDark.cover(canvas, viewport, photo, parts.marked);
+        window.bwWallDark.cover(canvas, viewport, photo, parts.marked, NUMBER_FROM);
+        // The legend names the unused holds only while their outlines are there (usage-heat.css).
+        viewport.parentElement.toggleAttribute('data-unused-drawn', parts.marked.some(h => h.quiet));
         const view = window.bwWallDark.fit(canvas, viewport, photo), g = canvas.getContext('2d');
         const sx = view.full.w / 100 * view.ratio, sy = view.full.h / 100 * view.ratio;
         const move = new DOMMatrix([sx, 0, 0, sy, -view.left * view.ratio, -view.top * view.ratio]);

@@ -74,6 +74,8 @@
 .usage-steps-title { font-size: 0.65rem; }
 .usage-steps-line { display: flex; gap: 8px; white-space: nowrap; }
 .usage-step { display: inline-flex; align-items: center; gap: 3px; }
+/* The unused holds have no outline while they are too small for one: set by usage-colours.js. */
+.panel-viewer:not([data-unused-drawn]) .usage-step:has(> .never) { display: none; }
 .usage-patch { box-sizing: border-box; width: 10px; height: 10px; border: 1px solid var(--border); border-radius: 3px; background: var(--step); }
 /* Never used has no colour: a dashed line alone, in the words' colour, as its own would not show on a light legend. */
 .usage-patch.never { border: 1px dashed var(--text); background: none; }
