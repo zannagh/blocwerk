@@ -107,7 +107,9 @@ function checks(page, isNew) {
     all.o = () => changesASwitch(page, 'o', () => button(page, 'o').getAttribute('aria-pressed'));
     // In the new editor it is a highlight.
     const highlighted = key => () => page.locator('.editing .wall-dark').evaluate((c, k) => (c.getAttribute('data-highlight') || '').includes(k), key);
-    all.u = () => changesASwitch(page, 'u', isNew ? highlighted('u1') : () => button(page, 'u').getAttribute('aria-pressed'));
+    // Whether it is on, not what is lit: no boulder uses a hold of the Busy wall.
+    const usage = () => page.locator('.wall-highlight input[value="usage"]').evaluate(i => i.checked);
+    all.u = () => changesASwitch(page, 'u', isNew ? usage : () => button(page, 'u').getAttribute('aria-pressed'));
     all.i = async () => {
         if (isNew) {
             return changesASwitch(page, 'i', highlighted('nc'));

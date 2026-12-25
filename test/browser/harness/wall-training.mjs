@@ -69,12 +69,26 @@ export async function editHolds(page, label) {
     await pickWide(page, label);
 }
 
-/** A click on the photo in the window, at (`x`, `y`), fractions of the photo. */
+/**
+ * A click on the photo in the window, at (`x`, `y`), fractions of the photo. The window opens zoomed onto the holds there are:
+ * the whole photo is shown first, or the spot may lie outside it, on another button.
+ */
 export async function tapPhoto(page, x, y) {
-    const photo = page.locator('.training-editor img.wall-photo');
+    const viewport = page.locator('.training-editor .photo-viewport');
+    const photo = viewport.locator('img.wall-photo');
     await expect.poll(() => photo.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
-    const box = await photo.boundingBox();
-    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    const zoomed = () => viewport.evaluate(v => Number(v.firstElementChild.style.getPropertyValue('--zoom') || 1) > 1.01);
+    await expect(async () => {
+        if (await zoomed()) {
+            await page.locator('.training-editor [data-wall-fit]').click();
+        }
+
+        await expect.poll(zoomed, { timeout: 1000 }).toBe(false);
+    }).toPass();
+    const [box, seen] = [await photo.boundingBox(), await viewport.boundingBox()];
+    const at = { x: box.x + box.width * x, y: box.y + box.height * y };
+    expect(at.x > seen.x && at.x < seen.x + seen.width && at.y > seen.y && at.y < seen.y + seen.height, 'the spot is in sight').toBe(true);
+    await page.mouse.click(at.x, at.y);
 }
 
 /**

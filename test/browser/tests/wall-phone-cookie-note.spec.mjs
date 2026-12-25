@@ -1,11 +1,12 @@
 // The cookie note, not answered yet, while a wall is edited: on a phone it lies at the bottom of the screen and the
-// editor's tools stand on it, in today's editor and in the new one, with a home indicator and without; the new editor's tools
-// on a wide screen too. OK gives the room back.
+// editor's tools stand on it, with a home indicator and without; on a wide screen too. OK gives the room back. The old
+// editor's docked tools are looked at with BW_OLD_EDITOR=true only.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 import { switchOnTess } from '../harness/wall-training.mjs';
 
+const OLD = process.env.BW_OLD_EDITOR === 'true';
 const EDITORS = [
-    { name: "today's editor on a phone", size: { width: 390, height: 844 }, user: 'alice', wall: 'alpha', tools: '.bw-toolbar.docked-bottom' },
+    { name: 'the old editor on a phone', old: true, size: { width: 390, height: 844 }, user: 'alice', wall: 'alpha', tools: '.bw-toolbar.docked-bottom' },
     { name: 'the new editor on a phone', size: { width: 390, height: 844 }, user: 'wes', wall: 'large', tools: '.wall-tools' },
     { name: 'the new editor on a wide screen', size: { width: 1280, height: 900 }, user: 'wes', wall: 'large', tools: '.wall-tools' },
 ];
@@ -30,8 +31,9 @@ const places = (page, tools) => page.evaluate(selector => {
     };
 }, tools);
 
-for (const { name, size, user, wall, tools } of EDITORS) {
+for (const { name, old = false, size, user, wall, tools } of EDITORS) {
     test(`the cookie note covers none of the tools of ${name}`, async ({ page, world }) => {
+        test.skip(old !== OLD, old ? 'only the old editor, BW_OLD_EDITOR=true' : 'only the new editor');
         await page.setViewportSize(size);
         await signIn(page, world.users[user], `/walls/${world.walls[wall].id}`);
         const note = page.locator('.bw-consent');
@@ -55,6 +57,8 @@ for (const { name, size, user, wall, tools } of EDITORS) {
 }
 
 test("the last button of a training photo's page can be pressed above the docked tools, with the note and without", async ({ page, world }) => {
+    // In the new editor nothing is docked on that page: its tools are in the window.
+    test.skip(!OLD, 'only the old editor, BW_OLD_EDITOR=true');
     await page.setViewportSize({ width: 390, height: 664 });
     await switchOnTess(page, world);
     await signIn(page, world.users.tess, '/wall-training');
