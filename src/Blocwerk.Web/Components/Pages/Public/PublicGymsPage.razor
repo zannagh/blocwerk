@@ -20,14 +20,18 @@
     {
         @if (PublicWalls.Enabled)
         {
-            <a href="/public/gyms" class="back-link">&larr; Gyms</a>
+            <a href="/public/walls" class="back-link">&larr; Browse</a>
         }
         <h1 class="page-title" tabindex="-1">Gyms</h1>
         <p>@(PublicWalls.Enabled ? "Gym not found." : "Public gyms aren't available.")</p>
+        @if (PublicWalls.Enabled && GymId is not null)
+        {
+            <GymSignInHint Login="@Login" />
+        }
     }
     else if (gym is not null)
     {
-        <a href="/public/gyms" class="back-link">&larr; Gyms</a>
+        <a href="/public/walls" class="back-link">&larr; Browse</a>
         <h1 class="page-title" tabindex="-1">@gym.Name</h1>
         <p class="guest-intro">@gym.Address</p>
         <p class="guest-intro">
@@ -57,13 +61,13 @@
     }
     else
     {
+        <a href="/public/walls" class="back-link">&larr; Browse</a>
         <div class="list-header">
             <h1 class="page-title" tabindex="-1">Gyms</h1>
         </div>
         <p class="guest-intro">
             You're looking around as a guest.
             <a href="@Login" data-enhance-nav="false">Sign in</a> to log your climbs
-            · <a href="/public/walls">Public walls</a>
         </p>
         @if (list.Count == 0)
         {
@@ -72,12 +76,7 @@
         <div class="wall-cards">
             @foreach (var item in list)
             {
-                <a href="/public/gyms/@item.Id" class="wall-card gym-card">
-                    <div class="wall-card-info">
-                        <h3>@item.Name</h3>
-                        <span class="member-count">@item.Address</span>
-                    </div>
-                </a>
+                <GuestGymCard Gym="item" />
             }
         </div>
         <nav class="guest-pages" aria-label="Gym pages">

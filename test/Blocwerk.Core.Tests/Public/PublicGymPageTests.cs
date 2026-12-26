@@ -127,9 +127,17 @@ public sealed class PublicGymPageTests
         var listed = await GymPageAsync(h, w.GymId, off);
         Assert.Contains("Public gyms aren", listed, StringComparison.Ordinal);
         Assert.DoesNotContain("Blockhaus", listed, StringComparison.Ordinal);
+
+        // A hidden gym reads exactly like one that never was, apart from the address asked for.
+        var nobody = Guid.NewGuid();
+        Assert.Equal(
+            (await GymPageAsync(h, nobody)).Replace(nobody.ToString(), "id", StringComparison.Ordinal),
+            pages[0].Replace(w.Hidden.Gym.ToString(), "id", StringComparison.Ordinal));
         Assert.All(pages, page =>
         {
             Assert.Contains("not found", page, StringComparison.Ordinal);
+            Assert.Contains("If it is a gym you belong to,", page, StringComparison.Ordinal);
+            Assert.Contains("href=\"/account/login?returnUrl=%2Fgyms%2F", page, StringComparison.Ordinal);
             Assert.DoesNotContain("<svg", page, StringComparison.Ordinal);
             Assert.DoesNotContain("Red one", page, StringComparison.Ordinal);
             Assert.DoesNotContain("Cave", page, StringComparison.Ordinal);

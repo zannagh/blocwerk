@@ -1,0 +1,12 @@
+@using Blocwerk.Core.Gyms
+<a href="/public/gyms/@Gym.Id" class="wall-card gym-card">
+    <div class="wall-card-info">
+        <h3>@Gym.Name</h3>
+        <span class="member-count">@Gym.Address</span>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public GymView Gym { get; set; } = null!;
+}

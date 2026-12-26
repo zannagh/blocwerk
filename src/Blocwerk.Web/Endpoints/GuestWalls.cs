@@ -16,10 +16,17 @@ public sealed class GuestWalls(
     BlocwerkSettings settings, ILogger<GuestWalls> logger, TimeSpan? interval = null) : BackgroundService
 {
     private volatile bool demoReady;
+    private volatile bool gymsListed;
     private bool failing;
 
     /// <summary>Gets a value indicating whether to offer guest browsing, without a query on the sign-in path.</summary>
-    public bool Available => !reads.Closed && (walls.HasListedWalls || demoReady);
+    public bool Available => !reads.Closed && (HasWalls || HasGyms);
+
+    /// <summary>Gets a value indicating whether there is a public wall or the demo to show.</summary>
+    public bool HasWalls => walls.HasListedWalls || demoReady;
+
+    /// <summary>Gets a value indicating whether there is a gym a visitor may see, as of the last check.</summary>
+    public bool HasGyms => gymsListed;
 
     /// <summary>Gets a value indicating whether the public pages are switched on.</summary>
     public bool Enabled => !reads.Closed;
@@ -57,6 +64,13 @@ public sealed class GuestWalls(
         if (Enabled)
         {
             await walls.RefreshAsync(reads);
+
+            // Before the demo, so that a demo check that fails does not hide the gyms.
+            await using (var db = reads.CreateDbContext())
+            {
+                gymsListed = await db.Gyms.AnyAsync(gym => !gym.IsHidden, ct);
+            }
+
             demoReady = await DemoAsync(ct) is not null;
         }
     }

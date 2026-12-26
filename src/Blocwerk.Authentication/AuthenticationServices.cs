@@ -223,7 +223,7 @@ public static class AuthenticationServices
         options.AddPolicy(BlocwerkPolicies.AppAdmin, BuildAppAdminPolicy(new AuthorizationPolicyBuilder()));
     }
 
-    public static WebApplication ConfigureAuthenticationMiddlewares(this WebApplication app)
+    public static WebApplication ConfigureAuthenticationMiddlewares(this WebApplication app, Action<IApplicationBuilder>? beforeAuthorization = null)
     {
         // Before authentication, so a throttled sign-in attempt costs no database lookup. Only endpoints
         // that opt in with RequireRateLimiting or [EnableRateLimiting] are limited; there is no global limiter.
@@ -248,6 +248,7 @@ public static class AuthenticationServices
         // its wall's 3D paths (View3DViewerPaths).
         app.UseMiddleware<View3D.View3DSessionRedeemMiddleware>();
 
+        beforeAuthorization?.Invoke(app);
         app.UseAuthorization();
         app.UseAntiforgery();
         return app;

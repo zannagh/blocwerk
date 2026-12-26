@@ -146,7 +146,7 @@ public sealed class GymSignedOutTests
         var context = new DefaultHttpContext();
         (context.Request.Method, context.Request.Path, context.Request.QueryString) = (method, path, new QueryString(query));
 
-        Assert.Equal(expected, PublicWallRedirect.GymTarget(context));
+        Assert.Equal(expected, PublicGymRedirect.GymTarget(context));
         Assert.True(AnonymousReadRoutes.IsRead("GET", "/public/gyms"));
         Assert.False(AnonymousReadRoutes.IsRead("GET", "/gyms/create"));
         Assert.False(AnonymousReadRoutes.IsRead("POST", "/public/gyms"));

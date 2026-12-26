@@ -1,0 +1,10 @@
+@* Under a "not found" of a gym's pages for visitors. A hidden gym and one that never was read the same, so it tells nothing. *@
+<p class="guest-intro">
+    If it is a gym you belong to, <a href="@Login" data-enhance-nav="false">sign in</a> to see it.
+</p>
+
+@code {
+    /// <summary>The sign-in address that comes back to the same page for people with an account.</summary>
+    [Parameter, EditorRequired]
+    public string Login { get; set; } = string.Empty;
+}

@@ -413,7 +413,8 @@ public static class Program
         app.ConfigureCoreApplication();
         // Before authentication, so it runs after the cookie handler on the way out (see the method).
         app.UsePublicWallListWithoutCookies(app.Services.GetRequiredService<Blocwerk.Core.Access.PublicWallsSwitch>());
-        app.ConfigureAuthenticationMiddlewares();
+        // A signed-out read of a gym goes to its page for visitors, before authorization would ask for an account.
+        app.ConfigureAuthenticationMiddlewares(b => b.UseMiddleware<Access.PublicGymRedirect>());
 
         // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
         app.UseMiddleware<Access.AnonymousRequestMiddleware>();
