@@ -113,6 +113,12 @@ public class Boulder
     /// </summary>
     public BoulderHoldType HoldTypes { get; set; }
 
+    /// <summary>Voted styles a gym does not show on this boulder of its own.</summary>
+    public BoulderStyle HiddenStyles { get; set; }
+
+    /// <summary>Voted hold types a gym does not show on it.</summary>
+    public BoulderHoldType HiddenHoldTypes { get; set; }
+
     /// <summary>The colour of its holds in a gym's section, a key of <c>SectionColors</c>; null on a wall, where the holds have theirs.</summary>
     [MaxLength(32)]
     public string? HoldColor { get; set; }

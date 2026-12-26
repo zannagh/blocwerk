@@ -35,11 +35,15 @@ namespace Blocwerk.Web.Controllers;
 /// For the people who run the gym, when somebody who doesn't marked it as gone: how many are gone because of that person, this
 /// one included. Else 0.
 /// </param>
+/// <param name="Tags">Its styles and hold types.</param>
+/// <param name="MyStyles">The caller's own vote on them, or null.</param>
+/// <param name="MaySayStyles">Whether the caller may vote on them now.</param>
 public sealed record DeviceSectionBoulderPage(
     Guid Id, Guid GymId, string GymName, Guid SectionId, string SectionName, bool IsSectionClosed, string Name, string? Grade,
     string? HoldColor, DateOnly? SetOn, string? Rule, bool IsArchived, bool IsTakenDown, string? AddedBy, bool AddedByMe,
     bool MayTakePart, bool MayModerate, string ShownAs, DeviceSectionRating Rating, IReadOnlyList<DeviceSectionLog> Logs,
-    bool MayEdit, bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson)
+    bool MayEdit, bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson,
+    DeviceSectionTags? Tags = null, DeviceStyleChoice? MyStyles = null, bool MaySayStyles = false)
 {
     /// <summary>The app's shape of <paramref name="detail"/>.</summary>
     public static DeviceSectionBoulderPage From(
@@ -48,5 +52,6 @@ public sealed record DeviceSectionBoulderPage(
         detail.Boulder.Grade, detail.Boulder.HoldColor, detail.Boulder.SetOn, detail.Boulder.Rule, detail.Boulder.IsArchived,
         detail.Boulder.IsTakenDown, detail.AddedBy, detail.AddedByReader, detail.MayTakePart, detail.MayModerate,
         detail.ReaderNaming.ToString(), new DeviceSectionRating(rating.Average, rating.Count, rating.MyRating), logs,
-        detail.MayEdit, detail.MayGrade, detail.MayArchive, detail.MayBringBack, detail.GoneBySamePerson);
+        detail.MayEdit, detail.MayGrade, detail.MayArchive, detail.MayBringBack, detail.GoneBySamePerson,
+        DeviceSectionTags.From(detail.Boulder.Tags), detail.MyStyles is { } mine ? DeviceStyleChoice.From(mine) : null, detail.MaySayStyles);
 }

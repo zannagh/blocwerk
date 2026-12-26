@@ -7,4 +7,4 @@ using Blocwerk.Core.Gyms.Map;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>A gym's published map and what stands on it; <see cref="Map"/> null when none is published, and then no boulders.</summary>
-public sealed record DeviceGymMapResponse(GymMapDocument? Map, IReadOnlyList<GymMapBoulder> Boulders);
+public sealed record DeviceGymMapResponse(GymMapDocument? Map, IReadOnlyList<DeviceGymMapBoulder> Boulders);

@@ -64,10 +64,12 @@ public sealed partial class GymBarService
         var ratings = await db.BoulderRatings.IgnoreQueryFilters().Where(r => r.UserId == userId && r.Boulder.WallId == sectionId).ToListAsync(ct);
         var boulders = await db.Boulders.IgnoreQueryFilters().Where(b => b.CreatedByUserId == userId && b.WallId == sectionId && b.TakenDown == null).ToListAsync(ct);
         var votes = await db.GradeVotes.IgnoreQueryFilters().Where(v => v.UserId == userId && v.Boulder.WallId == sectionId).ToListAsync(ct);
+        var styles = await db.BoulderStyleVotes.IgnoreQueryFilters().Where(v => v.UserId == userId && v.Boulder.WallId == sectionId).ToListAsync(ct);
         var clips = db.BetaVideos.IgnoreQueryFilters().Where(v => v.UploadedByUserId == userId && v.Boulder.WallId == sectionId);
-        var gone = comments.Count + ratings.Count + boulders.Count + votes.Count;
+        var gone = comments.Count + ratings.Count + boulders.Count + votes.Count + styles.Count;
         db.BoulderComments.RemoveRange(comments);
         db.GradeVotes.RemoveRange(votes);
+        db.BoulderStyleVotes.RemoveRange(styles);
         db.BoulderRatings.RemoveRange(ratings);
         foreach (var boulder in boulders)
         {

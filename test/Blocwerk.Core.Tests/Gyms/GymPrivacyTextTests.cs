@@ -44,6 +44,11 @@ public class GymPrivacyTextTests
     [InlineData("the runners you connected, and photos you gave to Wall Training</li>")]
     [InlineData("undoing a reset, publishing the gym's map, letting climbers add boulders,")]
     [InlineData("A picture of a floor plan that is put under the drawing is stored until it is taken away. Only the people who run the gym see it. We do not store who put it there.")]
+    [InlineData("votes on the styles and hold types of a gym's boulder, favourites and the boulders you mark as projects")]
+    [InlineData("place on the gym's map, and the styles and hold types the gym gives it. Comments, videos, names and climbers' votes on styles and hold types there are for people who are signed in.")]
+    [InlineData("votes on a boulder's styles and hold types are shown as numbers too, without names, whatever you answered above. Yours counts only while you have a log of the boulder or if you added it, and you can take it back.")]
+    [InlineData("For what you log, add and vote on there, it is performing the service you asked for (Art. 6(1)(b)).")]
+    [InlineData("your grade votes, your votes on styles and hold types and your projects</li>")]
     public void ThePrivacyPage_Says(string claim) =>
         Assert.Contains(claim, Page("Privacy.razor"), StringComparison.Ordinal);
 
@@ -51,6 +56,7 @@ public class GymPrivacyTextTests
     [InlineData("GitHub / Google / Microsoft / Apple logins")]
     [InlineData("and the climbs you logged by grade (@preview.TrainingSessionsRemoved in total)")]
     [InlineData("A gym you maintain passes to its longest-standing other admin; without one it is hidden")]
+    [InlineData("Your favourites, projects, grade votes and votes on styles and hold types, your TopLogger connection")]
     public void TheDeletePage_Says(string claim) =>
         Assert.Contains(claim, Page("Settings", "DeleteAccount.razor"), StringComparison.Ordinal);
 

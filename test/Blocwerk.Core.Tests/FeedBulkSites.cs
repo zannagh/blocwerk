@@ -94,6 +94,7 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(BoulderFavorite), 1, "user-private (favorite.changed is User); the erasure scrubs every row addressed to the user"),
         Resync(Erase, typeof(GradeVote), 1, "the erased person's votes; " + ErasedWalls),
         Resync(Erase, typeof(BoulderProject), 1, "user-private (project.changed is User); the erasure scrubs every row addressed to the user"),
+        Excluded(Erase, typeof(BoulderStyleVote), 1, "the erased person's votes on gym boulders (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(WallFormerGuest), 1, "who left a wall as a guest; no wall view shows it (FeedCoverage: excluded)"),

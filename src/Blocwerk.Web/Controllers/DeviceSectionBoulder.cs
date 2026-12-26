@@ -15,10 +15,13 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Rule">Its own rule, or null.</param>
 /// <param name="IsTakenDown">Whether it was taken down: only the gym's people and whoever added it are answered it.</param>
 /// <param name="MyBest">The caller's best result on it, Attempt, Send or Flash; null when they have not logged it.</param>
+/// <param name="Tags">Its styles and hold types.</param>
 public sealed record DeviceSectionBoulder(
-    Guid Id, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, string? Rule, bool IsTakenDown, string? MyBest)
+    Guid Id, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, string? Rule, bool IsTakenDown, string? MyBest,
+    DeviceSectionTags? Tags = null)
 {
     /// <summary>The app's shape of <paramref name="boulder"/>, with the caller's own best result on it.</summary>
     public static DeviceSectionBoulder From(SectionBoulderView boulder, AttemptType? best) => new(
-        boulder.Id, boulder.Name, boulder.Grade, boulder.HoldColor, boulder.SetOn, boulder.Rule, boulder.IsTakenDown, best?.ToString());
+        boulder.Id, boulder.Name, boulder.Grade, boulder.HoldColor, boulder.SetOn, boulder.Rule, boulder.IsTakenDown, best?.ToString(),
+        DeviceSectionTags.From(boulder.Tags));
 }

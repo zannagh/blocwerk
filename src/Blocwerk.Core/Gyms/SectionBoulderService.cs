@@ -69,8 +69,9 @@ public sealed partial class SectionBoulderService(
         var mayAdd = await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
         var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
         var mayChange = (boulder.TakenDown is null || runs) && await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
+        var maySay = mayChange && await HasSaySoAsync(db, boulder, user.Id, ct);
         return new SectionBoulderDetail(
-            View(boulder),
+            await TaggedAsync(db, boulder, ct),
             gymId,
             boulder.WallId,
             section.Name,
@@ -85,7 +86,10 @@ public sealed partial class SectionBoulderService(
             mayChange && boulder.TakenDown is null,
             runs || appAdmin,
             runs && await db.GymMembers.IgnoreQueryFilters().AnyAsync(m => m.GymId == gymId && m.UserId == user.Id && m.Role == GymRole.Admin, ct),
-            await GymSharingConsent.NamingAsync(db, user.Id, ct));
+            await GymSharingConsent.NamingAsync(db, user.Id, ct),
+            await OwnStylesAsync(db, boulderId, user.Id, ct),
+            maySay,
+            runs ? new SectionStyleChoice(boulder.HiddenStyles, boulder.HiddenHoldTypes) : null);
     }
 
     /// <inheritdoc />
@@ -115,7 +119,8 @@ public sealed partial class SectionBoulderService(
         var rows = await Listed(db.Boulders.AsNoTracking(), runs, readerId)
             .Where(b => b.WallId == sectionId && b.IsArchived == archived)
             .ToListAsync(ct);
-        return rows.OrderByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
+        var tags = await StyleVoteQuery.TagsAsync(db, rows, ct);
+        return rows.OrderByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt).Select(b => View(b, tags[b.Id])).ToList();
     }
 
     // The types stand in the order of the results: an attempt, a send, a flash.
@@ -128,7 +133,8 @@ public sealed partial class SectionBoulderService(
             .Select(g => new { g.Key, Best = g.Max(a => a.Type) })
             .ToDictionaryAsync(g => g.Key, g => g.Best, ct);
 
-    private static SectionBoulderView View(Boulder b) => new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null, Place(b.PlanX, b.PlanY));
+    private static SectionBoulderView View(Boulder b, SectionBoulderTags tags) =>
+        new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null, Place(b.PlanX, b.PlanY), tags);
 
     // The place on the Font scale, or -1 for a grade that is no whole one.
     private static int Step(string? grade) =>

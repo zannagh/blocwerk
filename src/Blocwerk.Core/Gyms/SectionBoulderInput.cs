@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
+
 namespace Blocwerk.Core.Gyms;
 
 /// <summary>What somebody enters about a boulder in a section.</summary>
@@ -10,5 +12,8 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="SetOn">The day it was set, if known.</param>
 /// <param name="Rule">A rule of its own ("no arete"), or null.</param>
 /// <param name="Place">Its place on the gym's map. Null leaves it: a client that does not know places takes none away.</param>
+/// <param name="Styles">The gym's word on its styles, only from the people who run it. Null leaves them.</param>
+/// <param name="HoldTypes">The gym's word on its hold types, likewise.</param>
 public sealed record SectionBoulderInput(
-    string? Grade, string HoldColor, string? Name = null, DateOnly? SetOn = null, string? Rule = null, SectionBoulderPlaceChange? Place = null);
+    string? Grade, string HoldColor, string? Name = null, DateOnly? SetOn = null, string? Rule = null, SectionBoulderPlaceChange? Place = null,
+    BoulderStyle? Styles = null, BoulderHoldType? HoldTypes = null);

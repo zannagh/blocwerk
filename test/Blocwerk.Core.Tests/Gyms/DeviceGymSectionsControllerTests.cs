@@ -51,7 +51,7 @@ public sealed class DeviceGymSectionsControllerTests
 
         Assert.Equal((w.SectionId, "Cave", false, false), (mine.Id, mine.Name, mine.IsClosed, mine.HasArchive));
         Assert.Equal([added.Id, w.BoulderId], mine.Boulders.Select(b => b.Id));
-        Assert.Equal(new DeviceSectionBoulder(added.Id, "Dach", "6A+", "red", Day, "no arete", false, "Send"), mine.Boulders[0]);
+        Assert.Equal(new DeviceSectionBoulder(added.Id, "Dach", "6A+", "red", Day, "no arete", false, "Send"), mine.Boulders[0] with { Tags = null });
         Assert.Null(mine.Boulders[1].MyBest);
 
         var others = Ok<DeviceSectionBoulders>(await As(h, other).Boulders(w.GymId, w.SectionId));

@@ -63,7 +63,8 @@ public sealed partial class SectionBoulderService
 
         // The climber's own row is held first: the daily limit holds for several boulders at once too.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        if (!await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct))
+        var runs = await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct);
+        if (!runs)
         {
             await LimitLock.LockPersonAsync(db, user.Id, ct);
         }
@@ -72,6 +73,7 @@ public sealed partial class SectionBoulderService
         await EnsureNotFullAsync(db, sectionId, ct);
         var boulder = new Boulder { WallId = sectionId, Name = string.Empty, CreatedByUserId = user.Id, PublishedAt = DateTimeOffset.UtcNow };
         Fill(boulder, input);
+        Name(boulder, input, runs);
         await PutAsync(db, boulder, gym, input.Place, ct);
         boulder.Grade = Font(input.Grade);
         db.Boulders.Add(boulder);
@@ -87,7 +89,7 @@ public sealed partial class SectionBoulderService
         await EnsureStillTakesAsync(db, sectionId, ct);
         await transaction.CommitAsync(ct);
         logger.LogInformation("Boulder {BoulderId} added to section {SectionId} by {UserId}", boulder.Id, sectionId, user.Id);
-        return View(boulder);
+        return await TaggedAsync(db, boulder, ct);
     }
 
     /// <inheritdoc />
@@ -97,6 +99,7 @@ public sealed partial class SectionBoulderService
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         Fill(boulder, input);
+        Name(boulder, input, runs);
         await PutAsync(db, boulder, gymId, input.Place, ct);
         var before = boulder.Grade;
         var grade = input.Grade is null ? before : Font(input.Grade, before);
@@ -108,7 +111,7 @@ public sealed partial class SectionBoulderService
 
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return View(boulder);
+        return await TaggedAsync(db, boulder, ct);
     }
 
     /// <inheritdoc />
