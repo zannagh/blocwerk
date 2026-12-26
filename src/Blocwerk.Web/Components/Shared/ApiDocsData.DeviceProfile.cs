@@ -13,16 +13,16 @@ internal static partial class ApiDocsData
             null,
             "{\n  \"id\": \"<guid>\",\n  \"name\": \"Crimp Queen\",\n  \"accountName\": \"octocat\",\n  \"customDisplayName\": \"Crimp Queen\","
                 + "\n  \"role\": \"User\",\n  \"memberSince\": \"2026-01-03T10:00:00+00:00\",\n  \"avatarUrl\": \"/api/users/<guid>/avatar\","
-                + "\n  \"homeWallId\": \"<guid>\",\n  \"gradeScale\": \"font\",\n  \"notifications\": { \"BoulderAdded\": true, \"MemberJoined\": false },"
+                + "\n  \"homeWallId\": null,\n  \"homeGymId\": \"<guid>\",\n  \"gradeScale\": \"font\",\n  \"notifications\": { \"BoulderAdded\": true, \"MemberJoined\": false },"
                 + "\n  \"appleLinked\": false\n}",
             "Device key only. appleLinked is true when an Apple ID is linked (POST /api/v1/me/apple)."),
-        new("PATCH", "/api/v1/me/profile", "Change the fields you send; null resets the display name or clears the home wall.",
+        new("PATCH", "/api/v1/me/profile", "Change the fields you send; null resets the display name or clears the home wall or gym.",
             [],
             "{\n  \"displayName\": \"Crimp Queen\",\n  \"homeWallId\": null,\n  \"gradeScale\": \"v\",\n  \"notifications\": { \"BoulderAdded\": false }\n}",
             null,
             "Device key only; per-key write limit. Answers the whole profile. 400 for an unknown field or value, a name over 256 "
-                + "characters or with invisible or text-direction characters, or a home "
-                + "wall you are not a member of; a refused body changes nothing."),
+                + "characters or with invisible or text-direction characters, a home "
+                + "wall you are not a member of, a gym you can't see, or a wall and a gym at once; a refused body changes nothing."),
         new("GET", "/api/v1/me/public-wall-notice", "The one-time notice that visitors of a public wall can read what you write; 204 when there is none.",
             [],
             null,

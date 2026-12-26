@@ -83,7 +83,7 @@ public sealed class MeProfileController : ControllerBase
                 return BadRequest(new ApiErrorResponse(new MadeUpNameRefusedException().Message));
             }
 
-            if (patch.SetsHomeWall && await HomeWallRefusedAsync(patch.HomeWallId) is { } refused)
+            if (await HomeRefusedAsync(patch) is { } refused)
             {
                 return refused;
             }
@@ -111,17 +111,38 @@ public sealed class MeProfileController : ControllerBase
             || (patch.ShownInGyms == ShownAs.MadeUp && !OwnSharingAnswer.AllowsMadeUpInGyms(user));
     }
 
-    /// <summary>Sets the home wall first, the one write that can be refused, so a refusal changes nothing.</summary>
-    private async Task<IActionResult?> HomeWallRefusedAsync(Guid? wallId)
+    /// <summary>
+    /// Sets the home first, the one write that can be refused, so a refusal changes nothing. At most one of the two has a
+    /// value (<see cref="ProfilePatch.Parse"/>), and it is written before the other's null, which cannot be refused.
+    /// </summary>
+    private async Task<IActionResult?> HomeRefusedAsync(ProfilePatch patch)
     {
         try
         {
-            await currentUser.SetHomeWallAsync(wallId);
+            if (patch.HomeGymId is not null)
+            {
+                await currentUser.SetHomeGymAsync(patch.HomeGymId);
+            }
+
+            if (patch.SetsHomeWall)
+            {
+                await currentUser.SetHomeWallAsync(patch.HomeWallId);
+            }
+
+            if (patch.SetsHomeGym && patch.HomeGymId is null)
+            {
+                await currentUser.SetHomeGymAsync(null);
+            }
+
             return null;
         }
         catch (NotAWallMemberException)
         {
             return BadRequest(new ApiErrorResponse("homeWallId must be a wall you are a member of, or a public one."));
+        }
+        catch (GymNotVisibleException)
+        {
+            return BadRequest(new ApiErrorResponse("homeGymId must be a gym you can see."));
         }
     }
 

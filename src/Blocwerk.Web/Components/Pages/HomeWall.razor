@@ -7,6 +7,7 @@
 @inject IWallService WallService
 @inject Blocwerk.Core.Data.PublicOnlyDbContextFactory PublicReads
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
+@inject Blocwerk.Core.Gyms.IGymService Gyms
 
 <PageTitle>Blocwerk</PageTitle>
 
@@ -36,10 +37,12 @@
         // Resolve the current user's home wall. This page is [Authorize], but GetCurrentUserAsync
         // can still throw for an edge-case unauthenticated call — ask for a home wall rather than crash.
         Guid? homeWallId;
+        Guid? homeGymId = null;
         try
         {
             var user = await CurrentUserService.GetCurrentUserAsync();
             homeWallId = user?.HomeWallId;
+            homeGymId = user?.HomeGymId;
         }
         catch (UnauthorizedAccessException)
         {
@@ -57,6 +60,12 @@
                 _kioskWallHref = $"/walls/{kioskWallId}";
             }
 
+            return;
+        }
+
+        if (homeGymId is { } gymId)
+        {
+            Navigation.NavigateTo(await MayReadAsync(gymId) ? $"/gyms/{gymId}" : "/home/choose", replace: true);
             return;
         }
 
@@ -93,6 +102,19 @@
         // places. The wall overview is the whole meaning of "home"; the last-page resume stays on the
         // landing page ("/"), where it belongs.
         Navigation.NavigateTo($"/walls/{homeWallId}", replace: true);
+    }
+
+    // Gone or hidden since it was picked: ask for another home.
+    private async Task<bool> MayReadAsync(Guid gymId)
+    {
+        try
+        {
+            return await Gyms.GetAsync(gymId) is not null;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     // Somebody who is not on the wall sees its guest view.

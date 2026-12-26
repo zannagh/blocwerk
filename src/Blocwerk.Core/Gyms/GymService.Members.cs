@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -84,6 +85,7 @@ public sealed partial class GymService
         db.GymMembers.Remove(member);
         Log(db, gym, user.Id, GymLogType.MemberRemoved, userId, null);
         await db.SaveChangesAsync(ct);
+        await HiddenGymHomes.ClearAsync(db, gymId, logger, ct);
 
         // Their open streams on the gym's walls decide again now, not at the next periodic check.
         await GymWallRevocation.MemberRemovedAsync(db, await GymWallRevocation.WallsAsync(db, gymId, ct), userId, member.Role, logger);
@@ -142,6 +144,7 @@ public sealed partial class GymService
         }
 
         await db.SaveChangesAsync(ct);
+        await HiddenGymHomes.ClearAsync(db, gym.Id, logger, ct);
         await db.GymInvitations.IgnoreQueryFilters().Where(i => i.GymId == gym.Id).ExecuteDeleteAsync(ct);
 
         // Their open streams on the gym's walls decide again now, as when one person is removed.
@@ -207,6 +210,7 @@ public sealed partial class GymService
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var walls = await GymWallRevocation.WallsAsync(db, gymId, ct);
         await db.SaveChangesAsync(ct);
+        await HiddenGymHomes.ClearAsync(db, gymId, logger, ct);
         await GymWallRevocation.ClosedAsync(db, walls, logger, ct);
         await transaction.CommitAsync(ct);
         foreach (var wall in walls)

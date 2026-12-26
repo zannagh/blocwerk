@@ -27,6 +27,8 @@ internal sealed class RedetectActingUser(User user) : ICurrentUserService
 
     public Task SetHomeWallAsync(Guid? wallId) => throw NotSupported();
 
+    public Task SetHomeGymAsync(Guid? gymId) => throw NotSupported();
+
     public Task SetPreferFontGradesAsync(bool preferFont) => throw NotSupported();
 
     public Task SetTimeZoneAsync(string zoneId) => throw NotSupported();

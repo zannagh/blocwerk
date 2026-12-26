@@ -7,12 +7,13 @@
 @inject Blocwerk.Core.Services.IPushNotificationService Push
 @inject IJSRuntime JS
 @inject ILogger<ProfilePreferencesPane> Logger
+@inject Blocwerk.Core.Gyms.IGymService Gyms
 
 <UntilLive>
     <div class="profile-grid">
         <div class="section profile-section-card">
-            <h2>Home wall</h2>
-            <select class="window-select home-wall-select" value="@Viewer.HomeWallId" @onchange="OnHomeWallChange">
+            <h2>Home</h2>
+            <select class="window-select home-wall-select" value="@HomeValue" @onchange="OnHomeWallChange">
                 <option value="">None</option>
                 @foreach (var wall in MyWalls)
                 {
@@ -22,8 +23,14 @@
                 {
                     <option value="@home">A public wall</option>
                 }
+                @if (Viewer.HomeGymId is not null)
+                {
+                    <optgroup label="Gym">
+                        <option value="@HomeValue">@(homeGymName ?? "Your gym")</option>
+                    </optgroup>
+                }
             </select>
-            <p class="member-since">Home in the bottom bar opens this wall. <a href="/home/choose">Pick a public wall</a></p>
+            <p class="member-since">Home in the bottom bar opens it. <a href="/home/choose">Pick a public wall or a gym</a></p>
             @if (homeWallError != null)
             {
                 <p class="field-error">@homeWallError</p>
@@ -167,6 +174,10 @@
     private string toolbarPlacement = ToolbarPlacementPreference.TopBarValue;
 
     private string? homeWallError;
+    private string? homeGymName;
+
+    // A gym's value is marked, so it is never read as a wall's id.
+    private string? HomeValue => Viewer.HomeGymId is { } gym ? $"gym:{gym}" : Viewer.HomeWallId?.ToString();
     private string? preferFontError;
     private string? notificationError;
     private string? toolbarPlacementError;
@@ -185,6 +196,23 @@
     private DotNetObjectReference<ProfilePreferencesPane>? pushDotNetRef;
     private string? pushEnableInfo;
     private string? pushEnableError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Viewer.HomeGymId is not { } gymId)
+        {
+            return;
+        }
+
+        try
+        {
+            homeGymName = (await Gyms.GetAsync(gymId))?.Name;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the home gym of user {UserId}", Viewer.Id);
+        }
+    }
 
     private async Task OnZoomLensMagChange(ChangeEventArgs e)
     {
@@ -240,9 +268,18 @@
 
         try
         {
-            await CurrentUserService.SetHomeWallAsync(selected);
+            if (selected is null && Viewer.HomeGymId is not null)
+            {
+                await CurrentUserService.SetHomeGymAsync(null);
+            }
+            else
+            {
+                await CurrentUserService.SetHomeWallAsync(selected);
+            }
+
             homeWallError = null;
             Viewer.HomeWallId = selected;
+            Viewer.HomeGymId = null;
         }
         catch (Exception ex)
         {

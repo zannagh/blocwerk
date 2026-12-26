@@ -28,7 +28,8 @@ public class ErasedAccountRowTests
         await using (var db = harness.CreateContext())
         {
             var row = db.Entry(await db.Users.SingleAsync(u => u.Id == fixture.LeaverId));
-            var cleared = row.Metadata.GetProperties().Where(p => !Staying.Contains(p.Name)).ToList();
+            // A home gym can't be set beside the home wall the fixture gives; GymHomeTests covers its erasure.
+            var cleared = row.Metadata.GetProperties().Where(p => !Staying.Contains(p.Name) && p.Name != nameof(User.HomeGymId)).ToList();
             foreach (var property in cleared.Where(p => p.Name != nameof(User.HomeWallId)))
             {
                 row.Property(property.Name).CurrentValue = Filled(property, property.PropertyInfo!.GetValue(unset));

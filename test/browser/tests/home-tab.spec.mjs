@@ -24,3 +24,20 @@ test('the bar keeps its order, and a picked wall becomes Home', async ({ page, w
     await expect(page).toHaveURL(new RegExp(`/walls/${world.walls.wide.id}$`));
     await expect(tabs(page).nth(2)).toHaveAttribute('aria-current', 'page');
 });
+
+test('a picked gym becomes Home', async ({ page, world }) => {
+    const { gym } = world;
+    await signIn(page, world.users.pia, '/session');
+    await withoutSession(page);
+
+    await page.goto('/home/choose');
+    const pick = page.locator('.wall-pick-item', { hasText: gym.name });
+    await clickUntil(pick, () => expect(page).toHaveURL(new RegExp(`/gyms/${gym.id}$`), { timeout: 2000 }));
+    await expect(tabs(page).nth(2)).toHaveAttribute('href', `/gyms/${gym.id}`);
+
+    await tabs(page).filter({ hasText: 'Tools' }).click();
+    await expect(page).toHaveURL(/\/tools$/);
+    await tabs(page).nth(2).click();
+    await expect(page).toHaveURL(new RegExp(`/gyms/${gym.id}$`));
+    await expect(tabs(page).nth(2)).toHaveAttribute('aria-current', 'page');
+});

@@ -3539,6 +3539,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("HiddenOnPublicWalls")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("HomeGymId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("HomeWallId")
                         .HasColumnType("uuid");
 
@@ -3621,6 +3624,8 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"Email\" IS NOT NULL");
 
+                    b.HasIndex("HomeGymId");
+
                     b.HasIndex("HomeWallId");
 
                     b.HasIndex("Identifier")
@@ -3630,7 +3635,10 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"LoginUsername\" IS NOT NULL");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", t =>
+                        {
+                            t.HasCheckConstraint("CK_Users_OneHome", "NOT (\"HomeWallId\" IS NOT NULL AND \"HomeGymId\" IS NOT NULL)");
+                        });
 
                     b.HasData(
                         new
@@ -6998,6 +7006,11 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.User", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.Gym", null)
+                        .WithMany()
+                        .HasForeignKey("HomeGymId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Blocwerk.Core.Entities.Wall", null)
                         .WithMany()
                         .HasForeignKey("HomeWallId")
