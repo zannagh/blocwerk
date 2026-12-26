@@ -2,6 +2,7 @@
 import { drawFloor } from './gym-map-draw.js';
 import { edges } from './gym-map-shapes.js';
 import { handleSize, shownLabels } from './gym-map-room.js';
+import { stairHandles } from './gym-map-stairs.js';
 
 function line(g, view, points, closed, colour, width) {
     g.beginPath();
@@ -67,9 +68,28 @@ function labels(g, view, floor, colours, chosen) {
     }
 }
 
+/* The accent line around the chosen stairs, a handle at each corner and one on a stem that turns them. */
+function stairs(g, view, shape, colours) {
+    const { corners, from, knob } = stairHandles(view, shape);
+    g.beginPath();
+    corners.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.moveTo(...from);
+    g.lineTo(...knob);
+    g.strokeStyle = colours.accent;
+    g.lineWidth = 2.4;
+    g.stroke();
+    corners.forEach(c => ring(g, c, 6, '#fff', colours.accent, 2.1));
+    ring(g, knob, 8, colours.accent, '#fff');
+}
+
 function chosen(g, view, draft, colours) {
     const shape = draft.shape;
     if (!shape) {
+        return;
+    }
+    if (shape.stairs) {
+        stairs(g, view, shape.stairs, colours);
         return;
     }
     if (shape.label) {
@@ -109,8 +129,10 @@ function unfinished(g, view, draft, held, colours, inLens) {
     }
     if (points.length > 2 && !wall) {
         line(g, view, points, true, 'transparent', 0);
-        g.globalAlpha = 0.6;
-        g.fillStyle = colours.fresh;
+        // A climbing wall and mats look as they will; the climbing wall's colour lets through by itself.
+        const own = { climbing: colours.climb, mats: colours.mats }[draft.tool];
+        g.globalAlpha = own ? 1 : 0.6;
+        g.fillStyle = own ?? colours.fresh;
         g.fill();
         g.globalAlpha = 1;
     }

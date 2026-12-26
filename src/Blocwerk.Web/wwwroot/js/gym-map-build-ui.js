@@ -1,11 +1,10 @@
 /* The builder's bars and where its cards go: the top bar, the row above the tools, the tools, the side or the dock. */
-import { many } from './gym-map-draft.js';
 import { CARDS } from './gym-map-build-cards.js';
 import { PUBLISH_CARDS } from './gym-map-publish-cards.js';
 import { button, el, fill, icon, iconButton } from './gym-map-build-dom.js';
+import { renderHint } from './gym-map-build-hint.js';
+import { renderTools } from './gym-map-tools.js';
 
-const TOOLS = [['move', 'Move'], ['outline', 'Outline'], ['wall', 'Wall'], ['section', 'Section'], ['label', 'Label']];
-const TAPS = { wall: 'Tap along the wall.', outline: 'Tap the corners of the floor.', section: 'Tap the corners of the section.' };
 /* What the bar shows, and what more a screen reader and the title say. */
 const STATES = { saved: ['Saved'], saving: ['Saving'], retry: ['Not saved', ', trying again'], stale: ['Not saved'], refused: ['Not saved'] };
 
@@ -154,8 +153,8 @@ export class BuildUi {
 
     render() {
         this.top();
-        this.hint();
-        this.tools();
+        renderHint(this);
+        renderTools(this);
         this.cards();
         this.build.view.paint();
     }
@@ -170,56 +169,6 @@ export class BuildUi {
             iconButton('redo', 'redo', 'Redo', { disabled: !draft.canRedo || this.locked, tap: () => this.act(draft.redo()) }),
             iconButton('menu', 'dots', 'More', { disabled: this.locked, tap: () => this.open({ is: 'menu' }) }),
             this.pub.button());
-    }
-
-    /* The row above the tools; it has one height, so the map never moves. */
-    hint() {
-        const { draft } = this;
-        const words = text => el('span', { class: 'gb-hint' }, text);
-        const act = (key, label, answer, props) => button(key, { class: 'gb-b gb-line', tap: () => this.act(answer()), ...props }, label);
-        const space = () => el('span', { class: 'gb-space' });
-        const set = draft.drawing?.points.length ?? 0;
-        const shape = draft.shape;
-        let row;
-        if (this.locked) {
-            row = [words(this.pub.waiting ? 'No answer yet. Waiting to hear whether it was published.' : this.pub.busy ? 'Publishing' : 'Loading')];
-        } else if (draft.drawsNow && !set) {
-            row = [words(`${TAPS[draft.tool]} Two fingers move the map.`)];
-        } else if (draft.drawsNow) {
-            const least = draft.tool === 'wall' ? 2 : 3;
-            const text = set < least ? `${many(set, 'point')} set` : draft.tool === 'wall' ? `${set} points` : 'Tap the first point to close it';
-            row = [words(text), space(), act('drop', 'Cancel', () => draft.letGo()),
-                act('done', 'Done', () => draft.finish(), { class: 'gb-b gb-main', disabled: set < least })];
-        } else if (draft.tool === 'label') {
-            row = [words('Tap where the word stands.')];
-        } else if (draft.point !== null && shape?.points) {
-            const least = shape.closed ? 3 : 2;
-            row = [words(`Point ${draft.point + 1} of ${shape.points.length}`), space(),
-                act('unpoint', 'Remove point', () => draft.removePoint(), { class: 'gb-b gb-line gb-danger', disabled: shape.points.length <= least })];
-        } else if (draft.tool === 'outline') {
-            row = [words('Drag a point, tap a line to add one.'), space(), act('again', 'Draw again', () => draft.redrawOutline())];
-        } else if (shape) {
-            row = [el('b', { class: 'gb-which' }, shape.name), space(),
-                draft.chosen.kind !== 'wall' && act('rename', 'Rename', () => draft.rename()),
-                act('remove', 'Delete', () => draft.remove(), { class: 'gb-b gb-line gb-danger' })];
-        } else {
-            row = [words('Tap something to change it.')];
-        }
-        fill(this.parts.ctx, ...row);
-    }
-
-    tools() {
-        const { draft } = this;
-        const tools = () => TOOLS.map(([tool, label], i) => button(tool, {
-            class: 'gb-tool', disabled: this.locked, 'aria-pressed': String(draft.tool === tool), title: `${label} (${i + 1})`, tap: () => {
-                if (!this.held) {
-                    this.sheet = null;
-                }
-                this.act(draft.setTool(tool));
-            },
-        }, icon(tool, 24), label));
-        fill(this.parts.bar, ...tools());
-        fill(this.parts.rail, ...tools());
     }
 
     cards() {

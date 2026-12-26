@@ -6,7 +6,9 @@
 import { fromServer } from './gym-map-form.js';
 import { crosses, shapeFault } from './gym-map-snap.js';
 import { many, SECTIONS_FULL } from './gym-map-naming.js';
-import { Removing, TARGET_TAKEN } from './gym-map-removing.js';
+import { TARGET_TAKEN } from './gym-map-removing.js';
+import { Layers } from './gym-map-draft-layers.js';
+import { AREAS, FULL, LISTS, TITLES } from './gym-map-kinds.js';
 
 export { fromServer, toServer } from './gym-map-form.js';
 export { many } from './gym-map-naming.js';
@@ -18,7 +20,7 @@ const FLOORS_FULL = 'A map needs at least one floor and at most 20.';
 
 export const nice = p => p.map(n => Math.round(n * 100) / 100);
 
-export class Draft extends Removing {
+export class Draft extends Layers {
     /* document: the server's; sections: all open ones of the gym, { id, name, boulders }. */
     constructor(document, { sections = [], changed = () => {} } = {}) {
         super(fromServer(document), changed);
@@ -35,7 +37,7 @@ export class Draft extends Removing {
     /* The points of all shapes, as the server counts them. */
     get pointCount() {
         return this.document.floors
-            .flatMap(f => [f.outline, ...f.walls.map(w => w.points), ...f.sections.map(s => s.points)])
+            .flatMap(f => [f.outline, ...[...f.walls, ...f.sections, ...f.climbing, ...f.mats].map(s => s.points)])
             .reduce((sum, points) => sum + (points?.length ?? 0), 0);
     }
 
@@ -57,7 +59,7 @@ export class Draft extends Removing {
         return this.shapeOf(this.picked) ? this.picked : null;
     }
 
-    /* What is chosen: { points, closed, name }, or { label, name }. */
+    /* What is chosen: { points, closed, name }, { label, name } or { stairs, name }. */
     get shape() { return this.shapeOf(this.chosen); }
 
     shapeOf(chosen) {
@@ -68,15 +70,18 @@ export class Draft extends Removing {
         if (chosen.kind === 'outline') {
             return floor.outline && { points: floor.outline, closed: true, name: 'Outline' };
         }
-        const found = floor[`${chosen.kind}s`].find(q => q.id === chosen.id);
+        const found = floor[LISTS[chosen.kind]].find(q => q.id === chosen.id);
         if (chosen.kind === 'label') {
             return found ? { label: found, name: found.text } : null;
         }
-        const name = chosen.kind === 'wall' ? 'Wall line' : found && this.nameOf(found);
-        return found?.points ? { points: found.points, closed: chosen.kind === 'section', name } : null;
+        if (chosen.kind === 'stairs') {
+            return found ? { stairs: found, name: TITLES.stairs } : null;
+        }
+        const name = chosen.kind === 'section' ? found && this.nameOf(found) : TITLES[chosen.kind];
+        return found?.points ? { points: found.points, closed: chosen.kind !== 'wall', name } : null;
     }
 
-    get drawsNow() { return this.tool === 'section' || this.tool === 'wall' || (this.tool === 'outline' && !this.floor.outline); }
+    get drawsNow() { return ['section', 'wall', ...AREAS].includes(this.tool) || (this.tool === 'outline' && !this.floor.outline); }
 
     clamp([x, y]) {
         const { width, height } = this.floor;
@@ -120,8 +125,8 @@ export class Draft extends Removing {
         if (points.length && String(points.at(-1)) === String(at)) {
             return {};
         }
-        if (wall && !points.length && this.floor.walls.length >= MOST.lines) {
-            return { refused: 'A floor can have at most 100 wall lines.' };
+        if (!points.length && FULL[this.tool] && this.floor[LISTS[this.tool]].length >= MOST.lines) {
+            return { refused: FULL[this.tool] };
         }
         if (points.length >= MOST.points) {
             return { refused: SHAPE_FULL };
@@ -149,17 +154,18 @@ export class Draft extends Removing {
         if (!wall && crosses(points, true)) {
             return { refused: 'The last line would cross another one' };
         }
-        const fault = shapeFault(points, !wall);
+        const fault = shapeFault(points, !wall, this.tool);
         if (fault) {
             return { refused: fault };
         }
         if (this.tool === 'section') {
             return { asks: 'name', of: 'section', points, offMap: this.offMap() };
         }
+        const tool = this.tool;
         this.drawing = null;
-        return wall
-            ? this.commit('Wall line drawn', () => this.floor.walls.push({ id: crypto.randomUUID(), points }))
-            : this.commit('Outline drawn', () => { this.floor.outline = points; });
+        return tool === 'outline'
+            ? this.commit('Outline drawn', () => { this.floor.outline = points; })
+            : this.commit(`${TITLES[tool]} drawn`, () => this.floor[LISTS[tool]].push({ id: crypto.randomUUID(), points }));
     }
 
     askLabel(at) {
@@ -213,7 +219,7 @@ export class Draft extends Removing {
             return boulders ? { asks: 'delete', id: chosen.id, name: this.shape.name, boulders } : this.removeSection(chosen.id);
         }
         const name = this.shape.name;
-        const list = `${chosen.kind}s`;
+        const list = LISTS[chosen.kind];
         this.letGo();
         return this.commit(`${name} deleted`, () => { this.floor[list] = this.floor[list].filter(q => q.id !== chosen.id); });
     }
@@ -240,7 +246,7 @@ export class Draft extends Removing {
             return {};
         }
         const left = points.filter((_, i) => i !== index);
-        const refused = crosses(left, closed) ? 'Without it the lines would cross' : shapeFault(left, closed);
+        const refused = crosses(left, closed) ? 'Without it the lines would cross' : shapeFault(left, closed, this.chosen.kind);
         if (refused) {
             return { refused };
         }
@@ -266,17 +272,5 @@ export class Draft extends Removing {
         }
         this.letGo();
         return this.commit(`${floor.name} deleted`, () => { this.document.floors = this.document.floors.filter(f => f !== floor); });
-    }
-
-    /* The floor shown as drawFloor takes it. */
-    drawn() {
-        const floor = this.floor;
-        return {
-            ...floor,
-            walls: floor.walls.map(w => w.points),
-            sections: floor.sections.filter(s => s.points).map(s => ({
-                id: s.id, name: this.nameOf(s), points: s.points, age: 'month', lines: [[many(this.boulders(s.id), 'boulder')]],
-            })),
-        };
     }
 }

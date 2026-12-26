@@ -13,7 +13,7 @@ const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 export const many = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-export const floorNamed = name => ({ id: crypto.randomUUID(), name, width: 26, height: 30, outline: null, walls: [], sections: [], labels: [] });
+export const floorNamed = name => ({ id: crypto.randomUUID(), name, width: 26, height: 30, outline: null, walls: [], sections: [], labels: [], climbing: [], mats: [], stairs: [] });
 
 export class Naming extends Steps {
     /* Whether the map has no room for another section; one that is in it already takes none. */

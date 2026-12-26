@@ -35,3 +35,15 @@ test('gym-map-snap: lines that cross, not those that only share a corner', () =>
     assert.ok(crosses([[0, 0], [4, 0], [0, 4], [4, 4]], true));
     assert.ok(!crosses([[0, 0], [4, 0], [0, 4], [4, 4]], false), 'the closing line is not there yet');
 });
+
+test('gym-map-snap: a climbing wall holds on to the slanted lines and corners of a section, and a section to its corners', () => {
+    const slanted = { outline: null, walls: [], mats: [], climbing: [{ id: 'c', points: [[4, 20], [9, 26], [2, 26]] }],
+        sections: [{ id: 's', points: [[1, 3], [6, 1], [11, 4], [9, 9], [5, 7], [2, 8]] }] };
+    const held = p => snapTo(view, slanted, p);
+    assert.deepEqual(held([112, 47]), { p: [11, 4], kind: 'point' });
+    const edge = held([84, 32]);          // near the line from 6, 1 to 11, 4
+    assert.equal(edge.kind, 'edge');
+    const [x, y] = edge.p;
+    assert.ok(Math.abs((y - 1) - (x - 6) * 0.6) < 0.02, `${edge.p} is on the line`);
+    assert.deepEqual(held([92, 263]), { p: [9, 26], kind: 'point' });
+});
