@@ -8,7 +8,7 @@
 <div class="gym-page">
     @if (loading)
     {
-        <p class="loading">Loading...</p>
+        <p class="loading section-loading">Loading...</p>
     }
     else if (section is null)
     {
@@ -42,6 +42,8 @@
         {
             <a href="@SectionBoulderAdd.Href(GymId, SectionId)" class="btn-primary section-add-boulders">Add boulders</a>
         }
+
+        <SectionMap @key="section.SectionId" GymId="GymId" Section="section" Spot="spot" Shown="shown" PreferFont="preferFont" Archive="Archive" />
 
         @if (section.Boulders.Count > 1)
         {

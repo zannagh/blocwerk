@@ -5205,6 +5205,26 @@
         ],
         "type": "object"
       },
+      "GymMapArea": {
+        "description": "A closed shape on a floor, a climbing wall or a mat. It is tied to no section.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "points"
+        ],
+        "type": "object"
+      },
       "GymMapBoulder": {
         "description": "One boulder standing in an open section, as the gym's map shows and filters it. It names nobody.",
         "properties": {
@@ -5294,6 +5314,15 @@
       "GymMapFloor": {
         "description": "One floor of a gym's map, measured in its own units from 0 to double GymMapFloor.Width and double GymMapFloor.Height.",
         "properties": {
+          "climbing": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapArea"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "height": {
             "format": "double",
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
@@ -5312,6 +5341,15 @@
             },
             "type": "array"
           },
+          "mats": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapArea"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "name": {
             "type": "string"
           },
@@ -5329,6 +5367,15 @@
               "$ref": "#/components/schemas/GymMapSection"
             },
             "type": "array"
+          },
+          "stairs": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapStairs"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
           },
           "walls": {
             "items": {
@@ -5393,7 +5440,7 @@
         "type": "object"
       },
       "GymMapLine": {
-        "description": "A wall drawn on a floor.",
+        "description": "A wall drawn on a floor. GymMapThickness? GymMapLine.Thickness null: a normal one.",
         "properties": {
           "id": {
             "format": "uuid",
@@ -5404,6 +5451,16 @@
               "$ref": "#/components/schemas/GymMapPoint"
             },
             "type": "array"
+          },
+          "thickness": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GymMapThickness"
+              }
+            ]
           }
         },
         "required": [
@@ -5488,6 +5545,72 @@
           "points"
         ],
         "type": "object"
+      },
+      "GymMapStairs": {
+        "description": "Stairs on a floor. double GymMapStairs.X and double GymMapStairs.Y are the middle, double GymMapStairs.Turn is in degrees clockwise.",
+        "properties": {
+          "height": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "turn": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "width": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "x": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height",
+          "turn"
+        ],
+        "type": "object"
+      },
+      "GymMapThickness": {
+        "enum": [
+          "thin",
+          "thick",
+          "normal",
+          null
+        ]
       },
       "HangboardTotalsRequest": {
         "description": "Body of `PUT /api/v1/me/training/hangboard/by-key/{key}`: the session with all sets so far.",

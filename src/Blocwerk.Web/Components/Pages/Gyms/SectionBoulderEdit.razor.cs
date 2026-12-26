@@ -15,6 +15,7 @@ public partial class SectionBoulderEdit
     private SectionBoulderDetail? detail;
     private SectionBoulderForm? form;
     private SectionSpot? spot;
+    private IReadOnlyList<SectionBoulderView> others = [];
     private bool preferFont = true;
     private bool loading = true;
     private bool busy;
@@ -90,6 +91,7 @@ public partial class SectionBoulderEdit
             var found = await Boulders.GetAsync(BoulderId);
             detail = found is { MayEdit: true } && found.GymId == GymId ? found : null;
             spot = detail is null ? null : await SectionSpot.ReadAsync(Maps, GymId, detail.SectionId, Logger);
+            others = spot is null ? [] : await ReadOthersAsync(detail!.SectionId);
             preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
         }
         catch (UnauthorizedAccessException)
@@ -98,5 +100,20 @@ public partial class SectionBoulderEdit
         }
 
         loading = false;
+    }
+
+    // An extra on the map: without them the boulder is changed all the same.
+    private async Task<IReadOnlyList<SectionBoulderView>> ReadOthersAsync(Guid sectionId)
+    {
+        try
+        {
+            var list = await Boulders.ListAsync(sectionId);
+            return [.. (list?.Boulders ?? []).Where(b => b.Id != BoulderId && !b.IsTakenDown)];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The other boulders of section {SectionId} were not read", sectionId);
+            return [];
+        }
     }
 }

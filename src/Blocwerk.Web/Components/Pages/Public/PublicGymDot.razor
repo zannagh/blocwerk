@@ -1,0 +1,22 @@
+@* A boulder's dot in the server's drawing of a map, as gym-map-dots.js draws it; with a grade, the grade in it. *@
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Web.Components.Pages.Gyms
+
+@{
+    var several = Boulder.HoldColor == SectionColors.Several;
+    var (x, y) = (Boulder.Place!.X, Boulder.Place.Y);
+}
+@if (several)
+{
+    @for (var i = 0; i < GymMapPart.SeveralFill.Length; i++)
+    {
+        <path d="@Quarter(x, y, Radius, i)" fill="@GymMapPart.SeveralFill[i]" aria-hidden="true" />
+    }
+}
+<circle class="gym-plan-dot" cx="@SvgWords.Number(x)" cy="@SvgWords.Number(y)" r="@SvgWords.Number(Radius)"
+        fill="@(several ? "none" : HoldPalette.Hex(Boulder.HoldColor))" aria-hidden="true" />
+@if (Grade is not null)
+{
+    <SvgWords Class="@($"gym-plan-dot-grade {(several ? "several" : TextClass(HoldPalette.Hex(Boulder.HoldColor)))}")"
+              Lines="new[] { Grade }" X="x" Y="y" Size="Radius * 0.85" />
+}

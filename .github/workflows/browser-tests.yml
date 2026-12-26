@@ -86,7 +86,9 @@ jobs:
         tests/early-fields
         tests/first-html-
         tests/gym-adding
+        tests/gym-map-layers
         tests/gym-map-touchpad
+        tests/gym-section-map
         tests/gym-sessions
         tests/gym-takeover
         tests/hangboard-

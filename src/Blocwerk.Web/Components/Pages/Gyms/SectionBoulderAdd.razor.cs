@@ -53,6 +53,10 @@ public partial class SectionBoulderAdd
     /// <summary>Gets what went wrong.</summary>
     internal string? Error { get; private set; }
 
+    // What hangs there now, with what was added on this page.
+    private IReadOnlyList<SectionBoulderView> Others =>
+        [.. added.Concat(section?.Boulders ?? []).Where(b => !b.IsArchived && !b.IsTakenDown).DistinctBy(b => b.Id)];
+
     [Inject]
     private ISectionBoulderService Boulders { get; set; } = null!;
 

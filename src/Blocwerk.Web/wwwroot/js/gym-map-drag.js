@@ -6,6 +6,7 @@ import { inside } from './gym-map-shapes.js';
 import { nice } from './gym-map-draft.js';
 import { shownLabels } from './gym-map-room.js';
 import { crosses, foot, shapeFault } from './gym-map-snap.js';
+import { grabStairs } from './gym-map-stairs-drag.js';
 
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 
@@ -71,7 +72,7 @@ function dragPoint(build, index, p) {
             const closed = kind !== 'wall';
             const refused = mates.some(m => crosses(m.points, closed))
                 ? 'Its lines would cross, so the point went back'
-                : mates.map(m => shapeFault(m.points, closed)).find(Boolean);
+                : mates.map(m => shapeFault(m.points, closed, kind)).find(Boolean);
             if (refused) {
                 draft.revert();
                 build.after({ refused });
@@ -183,6 +184,9 @@ export function grab(build, p, touch) {
     }
     if (shape.label) {
         return labelAt(build, p) === shape.label ? dragLabel(build, shape.label, p) : null;
+    }
+    if (shape.stairs) {
+        return grabStairs(build, shape.stairs, p, touch);
     }
     const on = shape.closed ? inside(shape.points, view.toW(p)) : nearLine(view, shape.points, false, p, 18);
     return on ? dragShape(build, p) : null;

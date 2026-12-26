@@ -4,6 +4,8 @@
  */
 import { many } from './gym-map-draft.js';
 import { button, el, icon, iconButton } from './gym-map-build-dom.js';
+import { toolRows } from './gym-map-tools.js';
+import { TITLES } from './gym-map-kinds.js';
 
 export function head(title, ui, back) {
     const way = back === 'menu' && !ui.wide
@@ -94,6 +96,8 @@ function items(ui, sheet) {
     const all = [
         ...floor.sections.filter(s => s.points).map(s => thing('section', s.id, draft.nameOf(s), many(draft.boulders(s.id), 'boulder'))),
         ...draft.offMap().map(s => row(s.id, null, s.name, 'Not on the map yet: draw it', { tap: draw })),
+        ...['climbing', 'mats'].flatMap(kind => floor[kind].map((a, i) => thing(kind, a.id, `${TITLES[kind]} ${i + 1}`, many(a.points.length, 'point')))),
+        ...floor.stairs.map((s, i) => thing('stairs', s.id, `Stairs ${i + 1}`, 'Pick it to move, size or turn it')),
         ...floor.walls.map((w, i) => thing('wall', w.id, `Wall line ${i + 1}`, many(w.points.length, 'point'))),
         ...floor.labels.map(l => thing('label', l.id, l.text, 'Label')),
     ];
@@ -146,4 +150,6 @@ const leave = (ui, { answer }) => [
     el('div', { class: 'gb-two' }, plain('stay', 'Stay', () => answer(false), 'gb-main'), plain('leave', 'Leave', () => answer(true))),
 ];
 
-export const CARDS = { name, menu, floors, items, delete: remove, stale, refused, leave };
+const tools = ui => [head('More tools', ui), ...toolRows(ui)];
+
+export const CARDS = { name, menu, floors, items, tools, delete: remove, stale, refused, leave };

@@ -1,17 +1,17 @@
 /* A gym's page with its published map (GymMapPart.razor). The canvas takes its colours from the properties here. */
 .gym-map {
-    --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678; --map-grid: #eceae2;
+    --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678; --map-grid: #eceae2; --map-mats: #e3eaee; --map-mats-edge: #bccad2; --map-climb: rgba(66, 48, 40, 0.15); --map-climb-edge: rgba(66, 48, 40, 0.5); --map-stairs: #f3f1ea;
     display: flex; flex-direction: column; min-width: 0; background: var(--bg);
 }
 /* The builder's canvas has the same. */
-.gym-build, .gym-plan { --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678; --map-grid: #eceae2; }
+.gym-build, .gym-plan { --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678; --map-grid: #eceae2; --map-mats: #e3eaee; --map-mats-edge: #bccad2; --map-climb: rgba(66, 48, 40, 0.15); --map-climb-edge: rgba(66, 48, 40, 0.5); --map-stairs: #f3f1ea; }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) :is(.gym-map, .gym-build, .gym-plan) {
-        --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e; --map-grid: #27273a;
+        --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e; --map-grid: #27273a; --map-mats: #1f2a36; --map-mats-edge: #36485a; --map-climb: rgba(255, 255, 255, 0.15); --map-climb-edge: rgba(255, 255, 255, 0.42); --map-stairs: #232334;
     }
 }
 :root[data-theme="dark"] :is(.gym-map, .gym-build, .gym-plan) {
-    --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e; --map-grid: #27273a;
+    --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e; --map-grid: #27273a; --map-mats: #1f2a36; --map-mats-edge: #36485a; --map-climb: rgba(255, 255, 255, 0.15); --map-climb-edge: rgba(255, 255, 255, 0.42); --map-stairs: #232334;
 }
 :where(.gym-map) button { font: inherit; color: inherit; cursor: pointer; }
 .gym-map-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
@@ -151,7 +151,8 @@
 .gym-plan-floors { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .gym-plan-floors a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; }
 .gym-plan-floors a[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
-.gym-plan svg { display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: var(--map-ground); stroke-linecap: round; stroke-linejoin: round; }
+/* The page's letter-spacing is in pixels: here it would count in units of the floor. */
+.gym-plan svg { letter-spacing: 0; display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: var(--map-ground); stroke-linecap: round; stroke-linejoin: round; }
 .gym-plan-ground { fill: var(--map-floor); }
 .gym-plan-section { fill: var(--map-older); stroke: var(--map-line); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
 .gym-plan-section.fresh { fill: var(--map-fresh); }
@@ -160,6 +161,18 @@
 .gym-plan a:focus-visible { outline: 2px solid var(--accent); }
 .gym-plan-outline { fill: none; stroke: var(--text-heading); stroke-width: 2.6px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .gym-plan-wall { fill: none; stroke: var(--text-heading); stroke-width: 0.34px; pointer-events: none; }
-.gym-plan-name { fill: var(--text-heading); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-.gym-plan-label { fill: var(--text-secondary); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gym-plan-wall.thin { stroke-width: 0.17px; }
+.gym-plan-wall.thick { stroke-width: 0.56px; }
+.gym-plan-mats, .gym-plan-climbing, .gym-plan-stairs :is(rect, line) { stroke-width: 1.2px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.gym-plan-mats { fill: var(--map-mats); stroke: var(--map-mats-edge); }
+.gym-plan-climbing { fill: var(--map-climb); stroke: var(--map-climb-edge); }
+.gym-plan-stairs :is(rect, line) { fill: var(--map-stairs); stroke: var(--map-line); }
+.gym-plan-name { fill: var(--text-heading); font-weight: 700; text-anchor: middle; pointer-events: none; }
+.gym-plan-label { fill: var(--text-secondary); font-weight: 600; text-anchor: middle; pointer-events: none; }
 .gym-plan-dot { stroke: var(--text-heading); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+/* A section's piece of the floor (the visitors' section page). */
+.gym-plan.gym-plan-crop svg { height: auto; min-height: 110px; max-height: 220px; }
+@media (min-width: 900px) { .gym-plan.gym-plan-crop svg { max-height: 300px; } }
+.gym-plan-dot-grade { fill: #14141f; font-weight: 750; text-anchor: middle; }
+.gym-plan-dot-grade.light { fill: #ffffff; }
+.gym-plan-dot-grade.several { fill: #ffffff; stroke: #14141f; stroke-width: 0.25em; paint-order: stroke; }

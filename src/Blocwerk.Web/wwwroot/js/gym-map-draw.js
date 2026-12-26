@@ -2,6 +2,7 @@
    used. Their places are searched only while the map rests; meanwhile they stay where they were. */
 import { box, edges, heart, inside } from './gym-map-shapes.js';
 import { drawDot, shownDots } from './gym-map-dots.js';
+import { drawClimbing, drawMats, drawStairs, wallPoints, wallWidth } from './gym-map-layers.js';
 
 const fontOf = t => `${t.weight} ${t.px}px 'Manrope', ui-sans-serif, system-ui, sans-serif`;
 const clash = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -114,7 +115,7 @@ export function place(g, view, points, versions, taken) {
 
 /* Whether the outline or a wall runs through this box. */
 function crossed(view, floor, b) {
-    const lines = [...(floor.outline ? edges(floor.outline, true) : []), ...floor.walls.flatMap(w => edges(w, false))];
+    const lines = [...(floor.outline ? edges(floor.outline, true) : []), ...floor.walls.flatMap(w => edges(wallPoints(w), false))];
     return lines.some(([p, q]) => {
         const [x, y] = view.toS(p);
         const [u, v] = view.toS(q);
@@ -177,6 +178,7 @@ export function drawFloor(g, view, floor, colours, chosen, memory) {
     if (floor.under) {
         trace(g, view, floor);
     }
+    drawMats(g, view, floor, colours);
     for (const s of floor.sections) {
         path(g, view, s.points, true);
         // Over a picture the sections let it through.
@@ -186,11 +188,13 @@ export function drawFloor(g, view, floor, colours, chosen, memory) {
         g.globalAlpha = 1;
         stroke(g, view, s.points, true, colours.line, 1.4);
     }
+    drawClimbing(g, view, floor, colours);
+    drawStairs(g, view, floor, colours);
     if (floor.outline) {
         stroke(g, view, floor.outline, true, colours.head, 2.6);
     }
     for (const wall of floor.walls) {
-        stroke(g, view, wall, false, colours.head, Math.max(3.5, view.s * 0.34));
+        stroke(g, view, wallPoints(wall), false, colours.head, wallWidth(view, wall));
     }
     const open = floor.sections.find(s => s.id === chosen);
     if (open) {

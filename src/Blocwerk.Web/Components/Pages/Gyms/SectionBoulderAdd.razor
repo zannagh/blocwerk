@@ -28,7 +28,7 @@
         else
         {
             <p class="add-hint">Pick the colour and the grade, add it, and go on with the next one.</p>
-            <SectionBoulderForm @ref="form" PreferFont="preferFont" DayIsKnown="section.MayManage" Spot="spot" Busy="Off" OnPicked="LookAsync" />
+            <SectionBoulderForm @ref="form" PreferFont="preferFont" DayIsKnown="section.MayManage" Spot="spot" Others="Others" Busy="Off" OnPicked="LookAsync" />
             @* The question and what came of the last one stand with the button: at the end of the form nobody on a phone would see them. *@
             <div class="add-bar">
                 @if (Similar.Count > 0)

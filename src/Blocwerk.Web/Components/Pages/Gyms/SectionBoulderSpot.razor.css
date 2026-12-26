@@ -1,17 +1,4 @@
-.boulder-spot {
-    --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-older: #e9e6de; --map-line: #8a8678;
-    margin-top: 20px; margin-bottom: 20px;
-}
-:root[data-theme="dark"] .boulder-spot { --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-older: #2b2b3e; --map-line: #74748e; }
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .boulder-spot { --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-older: #2b2b3e; --map-line: #74748e; }
-}
+.boulder-spot { margin-top: 20px; margin-bottom: 20px; }
 .boulder-spot-title { display: block; font-weight: 600; color: var(--text-heading); }
 .boulder-spot-hint { margin: 4px 0 8px; font-size: 0.9rem; color: var(--text-secondary); }
-.boulder-spot-map {
-    overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--map-ground);
-    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-}
-/* One finger scrolls the page past the map; only a tap is the map's. */
-.boulder-spot-map canvas { display: block; width: 100%; height: 220px; touch-action: pan-y pinch-zoom; cursor: crosshair; }
 .boulder-spot-off { min-height: 44px; margin-top: 8px; }

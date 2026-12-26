@@ -51,6 +51,31 @@ public sealed class SectionBoulderPlaceTests
     }
 
     [Fact]
+    public async Task ClimbingWallsMatsAndStairs_AreOnlyDrawn_APlaceIsTakenAnywhereInASlantedSection()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        GymMapPoint[] slanted = [new(1, 3), new(6, 1), new(11, 4), new(9, 9), new(5, 7), new(2, 8)];
+        var floor = GymMapKit.Floor(new GymMapSection(w.SectionId, null, slanted)) with
+        {
+            Climbing = [new(Guid.NewGuid(), [slanted[0], slanted[1], slanted[2], new(6, 3.5)])],
+            Mats = [new(Guid.NewGuid(), [new(2, 5), new(9, 5), new(9, 12), new(2, 12)])],
+            Stairs = [new(Guid.NewGuid(), 8, 6, 1, 2, 30)],
+        };
+        await GymMapKit.PublishAsync(h, w.Moderator, w.GymId, new([floor]));
+        var service = BouldersAs(h, w.Moderator);
+
+        // On the climbing wall, beside it, on the mats, on the stairs.
+        foreach (var (x, y) in new[] { (6d, 2d), (3d, 4.5), (4d, 6d), (8d, 6d) })
+        {
+            Assert.Equal(new SectionBoulderPlace(x, y), (await service.AddAsync(w.SectionId, Red6A with { Place = At(x, y) })).Place);
+        }
+
+        // On the mats still, but no longer in the section.
+        await RefusedAsync(h, w, At(5, 8));
+    }
+
+    [Fact]
     public async Task ASectionThatIsNotDrawn_AndADraftNeverPublished_TakeNoPlace()
     {
         using var h = new WallTestHarness();

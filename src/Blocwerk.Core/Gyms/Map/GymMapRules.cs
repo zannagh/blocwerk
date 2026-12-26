@@ -63,12 +63,23 @@ public static class GymMapRules
         return map;
     }
 
+    // False for a number that is none, too.
+    internal static bool IsInside(GymMapFloor floor, double x, double y) => x >= 0 && x <= floor.Width && y >= 0 && y <= floor.Height;
+
+    internal static void Require(bool holds, string message)
+    {
+        if (!holds)
+        {
+            throw new UserFacingException(message);
+        }
+    }
+
     private static void CheckIds(GymMapDocument map)
     {
         var sections = map.Floors.SelectMany(f => f.Sections).Select(s => s.Id).ToList();
         Require(sections.Distinct().Count() == sections.Count, SameSectionMessage);
         var ids = map.Floors
-            .SelectMany(f => f.Walls.Select(l => l.Id).Concat(f.Labels.Select(l => l.Id)).Append(f.Id))
+            .SelectMany(f => f.Walls.Select(l => l.Id).Concat(f.Labels.Select(l => l.Id)).Concat(GymMapLayerRules.Ids(f)).Append(f.Id))
             .Concat(sections).ToList();
         Require(ids.Distinct().Count() == ids.Count && !ids.Contains(Guid.Empty), SameIdMessage);
     }
@@ -112,6 +123,7 @@ public static class GymMapRules
             Require(GymMapShape.Area(closed) > MinArea, NoRoomMessage);
         }
 
+        GymMapLayerRules.Check(floor);
         CheckTexts(floor);
     }
 
@@ -132,16 +144,6 @@ public static class GymMapRules
 
     private static IEnumerable<IReadOnlyList<GymMapPoint>> Shapes(GymMapFloor floor) =>
         floor.Walls.Select(l => l.Points)
-            .Concat(floor.Sections.Select(s => s.Points).Append(floor.Outline).OfType<IReadOnlyList<GymMapPoint>>());
-
-    // False for a number that is none, too.
-    private static bool IsInside(GymMapFloor floor, double x, double y) => x >= 0 && x <= floor.Width && y >= 0 && y <= floor.Height;
-
-    private static void Require(bool holds, string message)
-    {
-        if (!holds)
-        {
-            throw new UserFacingException(message);
-        }
-    }
+            .Concat(floor.Sections.Select(s => s.Points).Append(floor.Outline).OfType<IReadOnlyList<GymMapPoint>>())
+            .Concat(GymMapLayerRules.Areas(floor).Select(a => a.Points));
 }

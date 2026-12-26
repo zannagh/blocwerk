@@ -5,7 +5,15 @@ import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 
 const state = page => page.locator('.gym-build-state');
 const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
-const tool = (page, name) => page.locator(`.gb-tool[data-key="${name}"]:visible`).click();
+// Upright on a phone the last three tools are rows in the card behind the bar's sixth button.
+async function tool(page, name) {
+    if (page.viewportSize().width < 640 && ['outline', 'wall', 'label'].includes(name)) {
+        await page.locator('.gb-tool[data-key="more"]:visible').click();
+        await page.locator(`.gb-row[data-key="${name}"]:visible`).click();
+        return;
+    }
+    await page.locator(`.gb-tool[data-key="${name}"]:visible`).click();
+}
 const row = (page, key) => page.locator(`.gb-row[data-key="${key}"]:visible`);
 const listed = (page, text) => page.locator('.gb-card:visible .gb-row', { hasText: text });
 const publishButton = page => page.locator('.gb-publish');

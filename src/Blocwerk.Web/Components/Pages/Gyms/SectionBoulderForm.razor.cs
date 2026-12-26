@@ -44,6 +44,10 @@ public partial class SectionBoulderForm
     [Parameter]
     public SectionSpot? Spot { get; set; }
 
+    /// <summary>Gets or sets the boulders that hang in the section, without this one: dots on the map.</summary>
+    [Parameter]
+    public IReadOnlyList<SectionBoulderView> Others { get; set; } = [];
+
     /// <summary>Gets or sets what is called when the colour or the grade was picked.</summary>
     [Parameter]
     public EventCallback OnPicked { get; set; }

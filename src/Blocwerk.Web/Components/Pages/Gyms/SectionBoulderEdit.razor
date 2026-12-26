@@ -20,7 +20,7 @@
     {
         <a href="@SectionBoulderPage.Href(GymId, BoulderId)" class="back-link">&larr; @detail.Boulder.Name</a>
         <h1 class="page-title">Edit boulder</h1>
-        <SectionBoulderForm @ref="form" Of="detail.Boulder" PreferFont="preferFont" GradeIsOpen="detail.MayGrade" Spot="spot" Busy="Off" />
+        <SectionBoulderForm @ref="form" Of="detail.Boulder" PreferFont="preferFont" GradeIsOpen="detail.MayGrade" Spot="spot" Others="others" Busy="Off" />
         @if (Error is not null)
         {
             <p class="field-error" role="alert">@Error</p>

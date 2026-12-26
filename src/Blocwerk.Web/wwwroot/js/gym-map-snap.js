@@ -1,5 +1,6 @@
 /* What a point of the builder holds on to. No DOM; `view` gives toS, toW and s (pixels per unit of the floor). */
 import { edges, segment } from './gym-map-shapes.js';
+import { AREAS } from './gym-map-kinds.js';
 
 const START = 20;
 const POINT = 16;
@@ -18,7 +19,7 @@ export function crosses(points, closed) {
 }
 
 /* Why a shape can't stay as it is, or null. Crossing lines are crosses(). */
-export function shapeFault(points, closed) {
+export function shapeFault(points, closed, kind = 'section') {
     // A wall line may end where it began, as around a pillar.
     const ring = !closed && points.length > 2 && String(points[0]) === String(points.at(-1));
     if (new Set(points.map(String)).size < points.length - (ring ? 1 : 0)) {
@@ -26,13 +27,15 @@ export function shapeFault(points, closed) {
     }
     const [[x, y], [u, v]] = points;
     const flat = points.every(([a, b]) => Math.abs((u - x) * (b - y) - (v - y) * (a - x)) < 1e-6);
-    return closed && points.length > 2 && flat ? 'A section needs some room inside.' : null;
+    const what = AREAS.includes(kind) ? 'A climbing wall or a mat' : 'A section';
+    return closed && points.length > 2 && flat ? `${what} needs some room inside.` : null;
 }
 
 const shapesOf = floor => [
     ['outline', undefined, floor.outline, true],
     ...floor.sections.map(s => ['section', s.id, s.points, true]),
     ...floor.walls.map(w => ['wall', w.id, w.points, false]),
+    ...AREAS.flatMap(kind => (floor[kind] ?? []).map(a => [kind, a.id, a.points, true])),
 ].filter(shape => shape[2]);
 
 function nearestPoint(view, shapes, at, skip) {

@@ -50,7 +50,7 @@ function thumb(canvas, map, floorId, colours) {
     const view = { s, toS: ([x, y]) => [x * s + (width - floor.width * s) / 2, y * s + (height - floor.height * s) / 2] };
     drawFloor(g, view, {
         ...floor,
-        walls: floor.walls.map(w => w.points),
+        walls: floor.walls.map(w => ({ points: w.points, thickness: w.thickness })),
         sections: floor.sections.filter(p => p.points).map(p => ({ id: p.id, name: '', points: p.points, age: 'month', lines: [] })),
         labels: [],
     }, colours);

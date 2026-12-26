@@ -15,10 +15,35 @@ internal static class GymMapCleaning
         Width = Round(floor.Width),
         Height = Round(floor.Height),
         Outline = floor.Outline is null ? null : Points(floor.Outline),
-        Walls = [.. (floor.Walls ?? []).Select(l => l with { Points = Points(l.Points) })],
+        Walls = [.. (floor.Walls ?? []).Select(Line)],
         Sections = [.. (floor.Sections ?? []).Select(s => s with { Name = s.Name?.Trim(), Points = s.Points is null ? null : Points(s.Points) })],
         Labels = [.. (floor.Labels ?? []).Select(l => l with { Text = l.Text?.Trim() ?? string.Empty, X = Round(l.X), Y = Round(l.Y) })],
+        Climbing = Areas(floor.Climbing),
+        Mats = Areas(floor.Mats),
+        Stairs = floor.Stairs is { Count: > 0 } stairs ? [.. stairs.Select(Stairs)] : null,
     };
+
+    private static GymMapLine Line(GymMapLine line) =>
+        line with { Points = Points(line.Points), Thickness = line.Thickness == GymMapThickness.Normal ? null : line.Thickness };
+
+    private static IReadOnlyList<GymMapArea>? Areas(IReadOnlyList<GymMapArea>? areas) =>
+        areas is { Count: > 0 } ? [.. areas.Select(a => a with { Points = Points(a.Points) })] : null;
+
+    private static GymMapStairs Stairs(GymMapStairs stairs) => stairs with
+    {
+        X = Round(stairs.X),
+        Y = Round(stairs.Y),
+        Width = Round(stairs.Width),
+        Height = Round(stairs.Height),
+        Turn = Turn(stairs.Turn),
+    };
+
+    // Into [0, 360). A number that is none, or endless, comes out as none and is refused by the rules.
+    private static double Turn(double degrees)
+    {
+        var turn = Round(((degrees % 360) + 360) % 360);
+        return turn >= 360 ? 0 : turn;
+    }
 
     private static IReadOnlyList<GymMapPoint> Points(IReadOnlyList<GymMapPoint>? points) =>
         [.. (points ?? []).Select(p => new GymMapPoint(Round(p.X), Round(p.Y)))];

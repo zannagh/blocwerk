@@ -184,8 +184,6 @@ public partial class GymMapPart : IAsyncDisposable
     private static List<GymSectionCard> Sorted(IEnumerable<GymSectionCard> cards) =>
         [.. cards.OrderByDescending(c => c.LastSet ?? DateOnly.MinValue).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)];
 
-    private static double[][]? Points(IReadOnlyList<GymMapPoint>? points) => points?.Select(p => new[] { p.X, p.Y }).ToArray();
-
     private GymMapFloor? FloorOf(Guid section) => Map.Floors.FirstOrDefault(f => f.Sections.Any(s => s.Id == section));
 
     private async Task SyncAsync()
@@ -222,8 +220,11 @@ public partial class GymMapPart : IAsyncDisposable
         Filtered = filter.IsSet,
         Filtering = filtering,
         Dots = Dots(floor),
-        Outline = Points(floor.Outline),
-        Walls = floor.Walls.Select(w => Points(w.Points)),
+        Outline = GymMapDrawing.Points(floor.Outline),
+        Walls = GymMapDrawing.Walls(floor),
+        Mats = GymMapDrawing.Areas(floor.Mats),
+        Climbing = GymMapDrawing.Areas(floor.Climbing),
+        Stairs = GymMapDrawing.Stairs(floor),
         Labels = floor.Labels.Select(l => new { l.Text, At = new[] { l.X, l.Y } }),
         Sections = from section in floor.Sections
                    join card in Sections on section.Id equals card.Id
@@ -232,7 +233,7 @@ public partial class GymMapPart : IAsyncDisposable
                    {
                        card.Id,
                        card.Name,
-                       Points = Points(section.Points),
+                       Points = GymMapDrawing.Points(section.Points),
                        Age = GymMapWords.Age(GymMapWords.Days(card.LastSet, Today)),
                        Pale = filter.IsSet && !matching[card.Id].Any(),
                        Lines = filter.IsSet ? [[$"{matching[card.Id].Count()} of {standing[card.Id].Count()}"]] : GymMapWords.Lines(card, Today),

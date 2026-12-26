@@ -1,0 +1,24 @@
+@* The stairs in a floor's static drawing, as gym-map-layers.js draws them. *@
+@using Blocwerk.Core.Gyms.Map
+
+@foreach (var each in Stairs ?? [])
+{
+    var steps = Math.Clamp((int)Math.Round(each.Height / Tread), 2, MostSteps);
+    var (left, top) = (-each.Width / 2, -each.Height / 2);
+    <g class="gym-plan-stairs" transform="@($"translate({SvgWords.Number(each.X)} {SvgWords.Number(each.Y)}) rotate({SvgWords.Number(each.Turn)})")">
+        <rect x="@SvgWords.Number(left)" y="@SvgWords.Number(top)" width="@SvgWords.Number(each.Width)" height="@SvgWords.Number(each.Height)" />
+        @for (var i = 1; i < steps; i++)
+        {
+            var y = SvgWords.Number(top + (each.Height * i / steps));
+            <line x1="@SvgWords.Number(left)" x2="@SvgWords.Number(-left)" y1="@y" y2="@y" />
+        }
+    </g>
+}
+
+@code {
+    private const double Tread = 0.6;
+    private const int MostSteps = 60;
+
+    [Parameter]
+    public IReadOnlyList<GymMapStairs>? Stairs { get; set; }
+}

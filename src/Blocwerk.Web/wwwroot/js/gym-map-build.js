@@ -3,20 +3,20 @@
  * calls the draft's methods and hands each answer to after().
  */
 import { View } from './gym-map-view.js';
-import { inside, edges } from './gym-map-shapes.js';
 import { nice } from './gym-map-draft.js';
 import { snapTo } from './gym-map-snap.js';
 import { drawLens, Pace } from './gym-map-lens.js';
 import { drawScene } from './gym-map-build-draw.js';
-import { grab, labelAt, nearLine, nearPoint } from './gym-map-drag.js';
+import { grab, nearLine, nearPoint } from './gym-map-drag.js';
+import { pickAt } from './gym-map-pick.js';
+import { TOOLS } from './gym-map-tools.js';
+import { LAYER_COLOURS } from './gym-map-layers.js';
 
-const TOOLS = ['move', 'outline', 'wall', 'section', 'label'];
 const COLOURS = {
     ground: '--map-ground', floor: '--map-floor', fresh: '--map-fresh', month: '--map-month', older: '--map-older', line: '--map-line',
     grid: '--map-grid', surface: '--bg-surface', head: '--text-heading', text: '--text', soft: '--text-secondary', accent: '--accent',
+    ...LAYER_COLOURS,
 };
-
-const area = points => Math.abs(edges(points, true).reduce((sum, [a, b]) => sum + a[0] * b[1] - b[0] * a[1], 0) / 2);
 
 export class Build {
     /*
@@ -145,6 +145,8 @@ export class Build {
             this.hooks.shut?.();
         } else if (draft.tool === 'label') {
             this.after(draft.askLabel(nice(view.toW(p))));
+        } else if (draft.tool === 'stairs') {
+            this.after(draft.addStairs(view.toW(p)));
         } else if (draft.drawsNow) {
             this.after(draft.addPoint(this.snapNew(p)));
         } else {
@@ -162,18 +164,10 @@ export class Build {
         }
     }
 
-    /* A label first, then a wall line, then the smallest section under the finger. */
     choose(p) {
-        const { draft, view, touch } = this;
-        draft.point = null;
-        if (draft.tool === 'move') {
-            const floor = draft.floor;
-            const label = labelAt(this, p);
-            const wall = floor.walls.find(w => nearLine(view, w.points, false, p, touch ? 18 : 9));
-            const section = floor.sections.filter(s => s.points && inside(s.points, view.toW(p)))
-                .sort((a, b) => area(a.points) - area(b.points))[0];
-            const [kind, found] = label ? ['label', label] : wall ? ['wall', wall] : ['section', section];
-            draft.picked = found ? { kind, id: found.id } : null;
+        this.draft.point = null;
+        if (this.draft.tool === 'move') {
+            this.draft.picked = pickAt(this, p);
         }
         this.after();
     }
@@ -209,7 +203,7 @@ export class Build {
             return this.hooks.escape?.() ? {} : draft.letGo();
         }
         if (TOOLS[e.key - 1]) {
-            return draft.setTool(TOOLS[e.key - 1]);
+            return draft.setTool(TOOLS[e.key - 1][0]);
         }
         // On a button Enter presses that button.
         if (e.key === 'Enter' && draft.drawing && !e.target.closest?.('button')) {

@@ -1,0 +1,16 @@
+@* Mats or climbing walls in a floor's static drawing. Not links: a tap goes to what lies under them. *@
+@using Blocwerk.Core.Gyms.Map
+
+@foreach (var area in Areas ?? [])
+{
+    <polygon class="@Class" points="@string.Join(' ', area.Points.Select(p => $"{SvgWords.Number(p.X)},{SvgWords.Number(p.Y)}"))" />
+}
+
+@code {
+    [Parameter]
+    public IReadOnlyList<GymMapArea>? Areas { get; set; }
+
+    [Parameter]
+    [EditorRequired]
+    public string Class { get; set; } = string.Empty;
+}
