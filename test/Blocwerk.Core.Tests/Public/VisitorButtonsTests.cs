@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Security.Claims;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Public;
@@ -41,7 +42,7 @@ public sealed class VisitorButtonsTests
         var back = Uri.EscapeDataString($"/gyms/{w.GymId}/boulders/{w.Red}");
         Assert.Contains($"href=\"/signup?returnUrl={back}\"", html, StringComparison.Ordinal);
         Assert.Contains($"href=\"/account/login?returnUrl={back}\"", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("admins let you in", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-wall", html, StringComparison.Ordinal);
         w.AssertNothingUnseen(html);
         foreach (var data in new[] { "comment-row", "No comments", "rating-count", "rating-summary", "beta-count", "vote-said" })
         {
@@ -80,6 +81,20 @@ public sealed class VisitorButtonsTests
                 Assert.Contains($"href=\"/signup?returnUrl={Uri.EscapeDataString($"/walls/{w.Harness.WallId}/boulders/{w.BoulderId}")}\"", html, StringComparison.Ordinal);
             }
         }
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void OnATablet_OrInAVisitByLink_TheStaticPagesHaveNone(bool tablet, bool visit, bool expected)
+    {
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(tablet);
+        kiosk.VisitorWallId.Returns(visit ? Guid.NewGuid() : null);
+        using var services = new ServiceCollection().AddSingleton(kiosk).BuildServiceProvider();
+
+        Assert.Equal(expected, SignedOutVisitor.Is(new DefaultHttpContext { RequestServices = services }));
     }
 
     // Each kind is there, and no marked control is greyed out.

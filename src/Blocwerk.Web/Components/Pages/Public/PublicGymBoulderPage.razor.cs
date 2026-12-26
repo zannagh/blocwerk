@@ -24,6 +24,8 @@ public partial class PublicGymBoulderPage
     [Inject]
     private PublicGymReader Reader { get; set; } = null!;
 
+    private bool SignedOut => SignedOutVisitor.Is(Http);
+
     private string Twin => $"/gyms/{GymId}/boulders/{BoulderId}";
 
     private string Login => "/account/login?returnUrl=" + Uri.EscapeDataString(Twin);

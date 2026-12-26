@@ -55,10 +55,10 @@ beforeEach(() => {
     hovered = false;
 });
 
-test('a tap says what needs an account, and a wall that its admins let you in', () => {
+test('a tap says what needs an account, and a wall that its admins then let you in', () => {
     assert.equal(tap(log), true);
     assert.ok(shown());
-    assert.equal(text.textContent, "Create an account or sign in to log this climb. This wall's admins let you in.");
+    assert.equal(text.textContent, "Create an account or sign in to log this climb. The wall's admins then let you in.");
     assert.equal(more.hidden, false);
     assert.equal(focused, log);
 });

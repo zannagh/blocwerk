@@ -54,7 +54,7 @@
         }
 
         opener = button;
-        const wall = box.getAttribute('data-wall') ? ' This wall\'s admins let you in.' : '';
+        const wall = box.getAttribute('data-wall') ? ' The wall\'s admins then let you in.' : '';
         box.classList.add('open');
         box.querySelector('.visitor-pill-text').textContent = `Create an account or sign in to ${what}.${wall}`;
         box.querySelector('.visitor-pill-more').hidden = false;

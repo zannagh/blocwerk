@@ -152,7 +152,7 @@ test('a public wall\'s boulder and list, signed out: every button brings the pil
         await page.goto(all);
         await page.waitForLoadState('networkidle');
         const add = page.locator('[data-visitor="add"]:visible').first();
-        await clickUntil(add, () => expect(pill(page)).toContainText(`${WORDS.add} This wall's admins let you in.`, { timeout: 1000 }));
+        await clickUntil(add, () => expect(pill(page)).toContainText(`${WORDS.add} The wall's admins then let you in.`, { timeout: 1000 }));
         await shoot(page, 'wall-page', 390, 'light');
         // The list is one page of a carousel whose other pages are inert: the pill must still take a tap here.
         await pill(page).getByRole('link', { name: 'Sign in' }).click();
