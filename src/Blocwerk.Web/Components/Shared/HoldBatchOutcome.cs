@@ -27,6 +27,12 @@ internal sealed class HoldBatchOutcome
     /// <summary>The holds that were marked as changed, each with what was to be written again after the mark.</summary>
     public Dictionary<Guid, HoldEdit?> Marked { get; } = [];
 
+    /// <summary>
+    /// The marked holds as the mark left them, before anything was written again: a first mark forgets the pull, squeeze
+    /// and product, a later one keeps them.
+    /// </summary>
+    public Dictionary<Guid, Hold> StoredByMark { get; } = [];
+
     /// <summary>Holds that were not deleted.</summary>
     public HashSet<Guid> NotDeleted { get; } = [];
 

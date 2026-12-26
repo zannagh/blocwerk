@@ -37,6 +37,7 @@ public sealed partial class WallLookOverService
         detection.Id = Guid.NewGuid();
         (detection.Name, detection.Color, detection.ProposedColor, detection.Material, detection.HandType) = (null, null, null, null, null);
         (detection.Category, detection.NeedsReview, detection.KeptUnconfirmedGeneration) = (HoldCategory.Hand, false, null);
+        detection.MarkedChanged = false;
         db.Holds.Add(detection);
 
         var old = finding.OldHoldId is { } oldId && oldId != holdId

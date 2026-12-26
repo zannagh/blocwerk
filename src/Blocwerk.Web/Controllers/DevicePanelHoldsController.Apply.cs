@@ -58,8 +58,8 @@ public sealed partial class DevicePanelHoldsController
     }
 
     /// <summary>
-    /// "Mark changed", then "Mark unchanged". A mark forgets the pull, squeeze and product, so what a written update of
-    /// this batch sent for the hold is written again.
+    /// "Mark changed", then "Mark unchanged". The first mark forgets the pull, squeeze and product, so what a written
+    /// update of this batch sent for the hold is written again.
     /// </summary>
     private async Task MarkAsync(DevicePanelHoldBatchRequest body, DevicePanelHoldBatchProgress done)
     {

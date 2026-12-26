@@ -37,26 +37,36 @@ public partial class WallPhotoEditor
     }
 
     /// <summary>
-    /// Makes the editor's holds, and what Discard goes back to, forget what the landed marks forgot: a hold is sent
-    /// whole, so an old value left here would come back with its next change. What was set here stays, as it was sent.
+    /// Gives the editor's holds, and what Discard goes back to, the pull, squeeze and product the landed marks left: a
+    /// hold is sent whole, so a value that differs here would be written with its next change. The first mark forgets
+    /// them, a later one keeps them. What was set here stays, as it was sent.
     /// </summary>
     private void ShowAsStored(HoldBatchOutcome outcome, HoldsAsSent asSent)
     {
         foreach (var (id, again) in outcome.Marked)
         {
+            var stored = outcome.StoredByMark.GetValueOrDefault(id);
             foreach (var copy in Holds.Concat(_snapshotHolds ?? []).Where(h => h.Id == id))
             {
-                copy.ForgetMountedHold();
+                Show(copy, stored?.GetPull(), stored?.GetSqueeze(), stored?.HoldProductId);
             }
 
             foreach (var hold in new[] { HoldById(id), asSent.Find(id) }.OfType<Hold>())
             {
-                hold.ForgetMountedHold();
-                hold.SetPull(again?.Pull.Or(null));
-                hold.SetSqueeze(again?.Squeeze.Or(null));
-                hold.HoldProductId = again?.Product.Or(null);
+                Show(
+                    hold,
+                    again is null ? stored?.GetPull() : again.Pull.Or(stored?.GetPull()),
+                    again is null ? stored?.GetSqueeze() : again.Squeeze.Or(stored?.GetSqueeze()),
+                    again is null ? stored?.HoldProductId : again.Product.Or(stored?.HoldProductId));
             }
         }
+    }
+
+    private static void Show(Hold hold, ShapePoint? pull, ShapePoint? squeeze, Guid? product)
+    {
+        hold.SetPull(pull);
+        hold.SetSqueeze(squeeze);
+        hold.HoldProductId = product;
     }
 
     private void RememberSetBeforeMarks(List<(Hold Hold, HoldEdit Edit)> set)

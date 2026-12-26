@@ -30,7 +30,7 @@ public partial class WallPhotoEditor
         public IReadOnlySet<Guid> Restacked { get; init; } = new HashSet<Guid>();
 
         /// <summary>
-        /// For <see cref="MarkedChanged"/> holds, what was set on them here: written again after the mark, which forgets it.
+        /// For <see cref="MarkedChanged"/> holds, what was set on them here: written again after the mark, as the first one forgets it.
         /// </summary>
         internal IReadOnlyDictionary<Guid, HoldEdit> AfterMark { get; init; } = new Dictionary<Guid, HoldEdit>();
 
