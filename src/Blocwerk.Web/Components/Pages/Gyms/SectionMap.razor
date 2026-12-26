@@ -1,0 +1,12 @@
+@* A section's piece of the gym's map above its list, the boulders as dots that open them. *@
+@if (spot is not null && !broken && Shows(Archive, Section, spot))
+{
+    <div class="section-map">
+        <SectionCanvas Spot="spot" Opens="true" Ratio="@MapCrop.Around(spot.Shape).Ratio" Dots="SectionDot.Of(Shown, spot, PreferFont)"
+                       Label="@($"Map of {Section.Name} with its boulders. The list below has them all.")" OnDot="Open" OnBroken="() => broken = true" />
+        @if (Section.MayManage && Unplaced > 0)
+        {
+            <p class="section-map-unplaced">@(Unplaced == 1 ? "1 boulder has" : $"{Unplaced} boulders have") no place on the map yet</p>
+        }
+    </div>
+}

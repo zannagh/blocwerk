@@ -21,10 +21,10 @@
         <p class="guest-intro">
             <a href="@Login" data-enhance-nav="false">Sign in</a> to log your climbs here
         </p>
-        @if (gym.Map is { } map && map.Floors.Any(f => f.Sections.Any(s => s.Id == SectionId)))
+        @if (gym.Map is { } map && PublicGymMap.HasDot(map, SectionId, section.Boulders))
         {
             <PublicGymMap GymId="GymId" Map="map" Sections="gym.Sections" Page="@($"/public/gyms/{GymId}/sections/{SectionId}")"
-                          Floor="@Http?.Request.Query["floor"].ToString()" Marked="SectionId" Dots="section.Boulders" />
+                          Marked="SectionId" Dots="section.Boulders" Crop="true" />
         }
         <h2>@SectionPage.Count(section.Boulders.Count)</h2>
         <ul class="public-boulder-list">

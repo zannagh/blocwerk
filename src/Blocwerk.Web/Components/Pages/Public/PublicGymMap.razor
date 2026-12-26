@@ -1,12 +1,14 @@
 @* A floor of a gym's map as a static drawing. Free text goes through Razor's encoding only. *@
 @using Blocwerk.Core.Gyms
 @using Blocwerk.Core.Gyms.Map
+@using Blocwerk.Core.Grades
+@using Blocwerk.Core.Helpers
 @using Blocwerk.Web.Components.Pages.Gyms
 
 @if (Shown is { } floor)
 {
-    <div class="gym-plan">
-        @if (Map.Floors.Count > 1)
+    <div class="gym-plan @(Crop ? "gym-plan-crop" : null)">
+        @if (Map.Floors.Count > 1 && !Crop)
         {
             <nav class="gym-plan-floors" aria-label="Floor">
                 @foreach (var each in Map.Floors)
@@ -17,8 +19,10 @@
         }
         @if (GymMapPart.IsDrawn(floor))
         {
-            var size = floor.Width / 30;
-            <svg viewBox="@($"-0.5 -0.5 {Number(floor.Width + 1)} {Number(floor.Height + 1)}")" role="group" aria-label="@($"Map of {floor.Name}")">
+            var crop = CropOf(floor);
+            var size = crop is null ? floor.Width / 30 : crop.Pixel * 12;
+            <svg viewBox="@(crop?.ViewBox ?? $"-0.5 -0.5 {Number(floor.Width + 1)} {Number(floor.Height + 1)}")" role="group" aria-label="@Label(floor)"
+                 style="@(crop is null ? null : $"aspect-ratio: {crop.Ratio}")">
                 @if (floor.Outline is { } ground)
                 {
                     <polygon class="gym-plan-ground" points="@Points(ground)" />
@@ -29,7 +33,7 @@
                     {
                         <a href="@Href(card.Id)" aria-label="@card.Name" aria-current="@(card.Id == Marked ? "true" : null)">
                             <polygon class="gym-plan-section @GymMapWords.Age(GymMapWords.Days(card.LastSet, Today))" points="@Points(shape)" />
-                            @if (PublicSectionName.Fit(card.Name, shape, size) is { } name)
+                            @if (!(Crop && card.Id == Marked) && PublicSectionName.Fit(card.Name, shape, size) is { } name)
                             {
                                 <SvgWords Class="gym-plan-name" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" />
                             }
@@ -50,17 +54,17 @@
                 }
                 @foreach (var boulder in DotsOn(floor))
                 {
-                    var several = boulder.HoldColor == SectionColors.Several;
-                    var (x, y, r) = (boulder.Place!.X, boulder.Place.Y, size * 0.45);
-                    @if (several)
+                    var grade = boulder.Grade is { Length: > 0 } stored ? GradeScale.Display(stored, true) : null;
+                    if (crop is null)
                     {
-                        @for (var i = 0; i < GymMapPart.SeveralFill.Length; i++)
-                        {
-                            <path d="@Quarter(x, y, r, i)" fill="@GymMapPart.SeveralFill[i]" aria-hidden="true" />
-                        }
+                        <PublicGymDot Boulder="boulder" Radius="size * 0.45" />
                     }
-                    <circle class="gym-plan-dot" cx="@Number(x)" cy="@Number(y)" r="@Number(r)"
-                            fill="@(several ? "none" : HoldPalette.Hex(boulder.HoldColor))" aria-hidden="true" />
+                    else
+                    {
+                        <a href="@($"/public/gyms/{GymId}/boulders/{boulder.Id}")" aria-label="@(grade is null ? boulder.Name : $"{boulder.Name}, {grade}")">
+                            <PublicGymDot Boulder="boulder" Radius="crop.Pixel * 13" Grade="@grade" />
+                        </a>
+                    }
                 }
             </svg>
         }

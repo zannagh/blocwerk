@@ -163,3 +163,9 @@
 .gym-plan-name { fill: var(--text-heading); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 .gym-plan-label { fill: var(--text-secondary); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .gym-plan-dot { stroke: var(--text-heading); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+/* A section's piece of the floor (the visitors' section page). */
+.gym-plan.gym-plan-crop svg { height: auto; min-height: 110px; max-height: 220px; }
+@media (min-width: 900px) { .gym-plan.gym-plan-crop svg { max-height: 300px; } }
+.gym-plan-dot-grade { fill: #14141f; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.gym-plan-dot-grade.light { fill: #ffffff; }
+.gym-plan-dot-grade.several { fill: #ffffff; stroke: #14141f; stroke-width: 0.25em; paint-order: stroke; }

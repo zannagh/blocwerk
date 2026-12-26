@@ -43,6 +43,8 @@
             <a href="@SectionBoulderAdd.Href(GymId, SectionId)" class="btn-primary section-add-boulders">Add boulders</a>
         }
 
+        <SectionMap @key="section.SectionId" GymId="GymId" Section="section" Shown="shown" PreferFont="preferFont" Archive="Archive" />
+
         @if (section.Boulders.Count > 1)
         {
             <SectionFilter @key="section" Boulders="section.Boulders" PreferFont="preferFont" OnChanged="Show" />

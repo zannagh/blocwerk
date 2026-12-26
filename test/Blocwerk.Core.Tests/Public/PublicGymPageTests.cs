@@ -57,6 +57,37 @@ public sealed class PublicGymPageTests
     }
 
     [Fact]
+    public async Task TheSectionPage_CropsTheMapToTheSection_ItsDotsLeadingToTheirBoulders()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h, Hostile);
+
+        var section = await SectionPageAsync(h, w.GymId, w.SectionId);
+        var svg = XElement.Parse(Regex.Match(section, "<svg.*</svg>", RegexOptions.Singleline).Value);
+
+        // The square from 1,1 to 17,17 with 1.6 around it.
+        Assert.Equal("-0.6 -0.6 19.2 19.2", svg.Attribute("viewBox")!.Value);
+        var dot = Assert.Single(svg.Descendants("a"), a => a.Attribute("href")!.Value == $"/public/gyms/{w.GymId}/boulders/{w.Red}");
+        Assert.Equal("Red one" + Hostile + ", 6A", dot.Attribute("aria-label")!.Value);
+        Assert.Equal("6A", Assert.Single(dot.Descendants("text")).Value);
+        Assert.DoesNotContain("gym-plan-floors", section, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASectionPageWithoutADot_HasNoDrawing()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            db.Boulders.Single(b => b.Id == w.Red).PlanX = null;
+            await db.SaveChangesAsync();
+        }
+
+        Assert.DoesNotContain("<svg", await SectionPageAsync(h, w.GymId, w.SectionId), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ABoulderOfSeveralColours_HasADotInFourQuarters()
     {
         using var h = new WallTestHarness();
@@ -121,7 +152,10 @@ public sealed class PublicGymPageTests
             var words = svg.Descendants("text").Select(t => string.Join(' ', t.Elements("tspan").Select(s => s.Value))).ToList();
             Assert.Contains("Entrance" + Hostile, words);
             Assert.Contains(svg.Descendants("a"), a => a.Attribute("aria-label")!.Value == "Cave" + Hostile);
-            Assert.Equal("Map of Ground" + Hostile, svg.Attribute("aria-label")!.Value);
+            Assert.Contains(svg.Attribute("aria-label")!.Value, new[]
+            {
+                "Map of Ground" + Hostile, $"Map of Cave{Hostile} with its boulders. The list below has them all.",
+            });
         });
     }
 
