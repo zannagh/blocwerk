@@ -533,6 +533,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("LapGrades")
                         .HasColumnType("text");
 
+                    b.Property<bool>("LostHold")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(256)

@@ -127,6 +127,6 @@ internal static class WallUpdateRecorder
         }
 
         return new BoulderState(
-            before.Id, boulder.IsHistoric, boulder.IsArchived, boulder.NeedsReview, boulder.Generation, [.. marks.Values], boulder.ParentBoulderId);
+            before.Id, boulder.IsHistoric, boulder.IsArchived, boulder.NeedsReview, boulder.Generation, [.. marks.Values], boulder.ParentBoulderId, boulder.LostHold);
     }
 }

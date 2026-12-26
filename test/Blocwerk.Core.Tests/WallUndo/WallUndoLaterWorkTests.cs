@@ -152,12 +152,37 @@ public class WallUndoLaterWorkTests
             await Data.HoldDeletion.PrepareHoldForDeleteAsync(db, s.TwinId);
             db.Holds.Remove(await db.Holds.SingleAsync(h => h.Id == s.TwinId));
         });
-        Assert.True((await s.BoulderAsync(s.Plain)).IsHistoric);
+        Assert.Equal((true, true), await LostAsync(s, s.Plain));
 
         await s.UndoAsync();
 
-        Assert.False((await s.BoulderAsync(s.Plain)).IsHistoric);
+        Assert.Equal((false, false), await LostAsync(s, s.Plain));
         Assert.Contains(await s.CopyOfAsync(0), await s.HoldsOfAsync(s.Plain));
         Assert.True((await s.BoulderAsync(s.Plain)).NeedsReview);
+    }
+
+    /// <summary>One the update does not touch, and one it does: what was lost before the update stays lost.</summary>
+    [Fact]
+    public async Task ABoulderThatHadLostAHoldBefore_HasStillLostItAfterTheUndo()
+    {
+        using var s = await UndoScenario.UpdatedAsync(beforeUpdate: x => x.EditAsync(async db =>
+        {
+            foreach (var b in await db.Boulders.Where(b => b.Id == x.Plain || b.Id == x.Frozen).ToListAsync())
+            {
+                (b.IsHistoric, b.LostHold) = (true, true);
+            }
+        }));
+
+        await s.UndoAsync();
+
+        Assert.Equal((true, true), await LostAsync(s, s.Plain));
+        Assert.Equal((true, true), await LostAsync(s, s.Frozen));
+        Assert.Equal((false, false), await LostAsync(s, s.Span));
+    }
+
+    private static async Task<(bool Historic, bool Lost)> LostAsync(UndoScenario s, Guid id)
+    {
+        var boulder = await s.BoulderAsync(id);
+        return (boulder.IsHistoric, boulder.LostHold);
     }
 }
