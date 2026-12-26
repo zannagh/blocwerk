@@ -93,8 +93,8 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
     }
 
     /// <summary>
-    /// The marks, which arrive only here, come after the geometry: the flag describes the hold as saved. A mark forgets
-    /// the pull, squeeze and product, so what was set on the hold here is written again; not for a hold whose own save
+    /// The marks, which arrive only here, come after the geometry: the flag describes the hold as saved. The first mark
+    /// forgets the pull, squeeze and product, so what was set on the hold here is written again; not for a hold whose own save
     /// failed, which keeps it to be saved.
     /// </summary>
     private async Task MarkAsync(WallPhotoEditor.BatchChanges changes)
@@ -111,7 +111,7 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
             var again = changes.AfterMark.GetValueOrDefault(id);
             await TryAsync(holdId, outcome.NotMarked, async () =>
             {
-                await walls.MarkHoldModifiedAsync(holdId);
+                outcome.StoredByMark[holdId] = await walls.MarkHoldModifiedAsync(holdId);
                 outcome.Marked[holdId] = again;
             });
             if (again is not null && outcome.Marked.ContainsKey(holdId) && !outcome.NotUpdated.Contains(holdId))

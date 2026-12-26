@@ -138,6 +138,7 @@ public sealed partial class WallLookOverService
         if (finding.FlaggedHold && hold is { NeedsReview: true })
         {
             hold.NeedsReview = false;
+            hold.MarkedChanged = false;
             finding.ClearedHoldMark = true;
         }
 

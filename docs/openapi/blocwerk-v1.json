@@ -2019,6 +2019,10 @@
             "description": "True for a placeholder without an outline.",
             "type": "boolean"
           },
+          "markedChanged": {
+            "description": "True when somebody marked the hold as changed, itself or on a more central photo. `markedUnchanged` takes it back.",
+            "type": "boolean"
+          },
           "material": {
             "description": "The hold's material, if known.",
             "type": [
@@ -2034,7 +2038,7 @@
             ]
           },
           "needsReview": {
-            "description": "True when the hold is marked for review.",
+            "description": "True when the hold is marked for review, for any reason: detection, a wall update and a merge set it too.",
             "type": "boolean"
           },
           "productId": {
@@ -2163,6 +2167,7 @@
           "isAutoDetected",
           "confidence",
           "needsReview",
+          "markedChanged",
           "isVirtual",
           "stackedOnHoldId",
           "revision",

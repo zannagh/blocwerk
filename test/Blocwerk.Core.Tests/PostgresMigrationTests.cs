@@ -64,6 +64,23 @@ public class PostgresMigrationTests
     }
 
     [PostgresFact]
+    public async Task HoldMarkedChanged_IsFalseForOldHolds_AndForAServerThatDoesNotKnowIt()
+    {
+        using var database = PostgresTestDatabase.CreateEmpty();
+        await MigrateBeforeAsync(database, nameof(AddHoldMarkedChanged));
+        var user = await PostgresRows.InsertAsync(database.ConnectionString, "Users", ("Identifier", "u@test"), ("DisplayName", "U"));
+        var wall = await PostgresRows.InsertAsync(database.ConnectionString, "Walls", ("Name", "W"), ("OwnerId", user));
+        await PostgresRows.InsertAsync(database.ConnectionString, "Holds", ("WallId", wall), ("NeedsReview", true));
+
+        await MigrateToAsync(database, nameof(AddHoldMarkedChanged));
+
+        // PostgresRows fills only required columns without a default, so this one is left out, as an older server does.
+        await PostgresRows.InsertAsync(database.ConnectionString, "Holds", ("WallId", wall), ("NeedsReview", true));
+        var marks = await PostgresRows.QueryAsync(database.ConnectionString, "SELECT \"MarkedChanged\" FROM \"Holds\"", r => r.GetBoolean(0));
+        Assert.Equal([false, false], marks);
+    }
+
+    [PostgresFact]
     public async Task TheRetiredAtBackfill_StampsEveryInactiveModelOnce_AndNoActiveOne()
     {
         using var database = PostgresTestDatabase.CreateEmpty();

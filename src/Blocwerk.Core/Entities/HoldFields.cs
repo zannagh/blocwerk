@@ -33,6 +33,7 @@ public static class HoldFields
         Field(nameof(Hold.DiscardReason), h => h.DiscardReason, (h, v) => h.DiscardReason = v),
         Field(nameof(Hold.Generation), h => h.Generation, (h, v) => h.Generation = v),
         Field(nameof(Hold.NeedsReview), h => h.NeedsReview, (h, v) => h.NeedsReview = v),
+        Field(nameof(Hold.MarkedChanged), h => h.MarkedChanged, (h, v) => h.MarkedChanged = v),
         Field(nameof(Hold.IsVirtual), h => h.IsVirtual, (h, v) => h.IsVirtual = v),
         Field(nameof(Hold.KeptUnconfirmedGeneration), h => h.KeptUnconfirmedGeneration, (h, v) => h.KeptUnconfirmedGeneration = v),
         Field(nameof(Hold.AlignmentSourceHoldId), h => h.AlignmentSourceHoldId, (h, v) => h.AlignmentSourceHoldId = v),
