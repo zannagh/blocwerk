@@ -11,10 +11,13 @@ const browse = page => tab(page, 'Browse');
 const allWalls = page => page.getByRole('link', { name: '← All walls' });
 const boulders = page => page.locator('.wall-carousel > .wall-page').nth(3);
 
-/** The page of the carousel on screen: 2 is the overview, 3 the boulders. */
+/**
+ * The page of the carousel on screen: 2 is the overview, 3 the boulders. Null until the page is live: before that its
+ * start still puts the track where it began, over any move made here; `reported` is what the end of that start sets.
+ */
 const slide = page => page.evaluate(() => {
     const el = document.querySelector('.wall-carousel:not(.carousel-pending)');
-    return el ? window.wallCarousel.currentPage(el) : null;
+    return el?._bwCarousel?.reported >= 0 ? window.wallCarousel.currentPage(el) : null;
 });
 
 async function begin(page, user, place) {
