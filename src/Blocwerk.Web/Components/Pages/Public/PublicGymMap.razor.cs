@@ -40,6 +40,13 @@ public partial class PublicGymMap
     [Parameter]
     public IReadOnlyList<PublicSectionBoulder> Dots { get; set; } = [];
 
+    /// <summary>Gets or sets a value indicating whether only the marked section and a little around it is drawn, its dots as links.</summary>
+    [Parameter]
+    public bool Crop { get; set; }
+
+    internal static bool HasDot(GymMapDocument map, Guid section, IReadOnlyList<PublicSectionBoulder> boulders) =>
+        map.Floors.SelectMany(f => f.Sections).Any(s => s.Id == section && boulders.Any(b => Inside(s, b)));
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     // The floor asked for, else the marked section's, else the first with something drawn.
@@ -53,13 +60,16 @@ public partial class PublicGymMap
 
     private static string Number(double value) => SvgWords.Number(value);
 
-    // A quarter of a dot, clockwise from the top, as gym-map-dots.js draws them.
-    private static string Quarter(double x, double y, double r, int index)
-    {
-        (double X, double Y)[] rim = [(x, y - r), (x + r, y), (x, y + r), (x - r, y)];
-        var (from, to) = (rim[index], rim[(index + 1) % rim.Length]);
-        return $"M{Number(x)} {Number(y)}L{Number(from.X)} {Number(from.Y)}A{Number(r)} {Number(r)} 0 0 1 {Number(to.X)} {Number(to.Y)}Z";
-    }
+    private static bool Inside(GymMapSection section, PublicSectionBoulder boulder) =>
+        boulder.Place is { } at && GymMapShape.Contains(section.Points, at.X, at.Y);
+
+    private MapCrop? CropOf(GymMapFloor floor) =>
+        Crop && floor.Sections.FirstOrDefault(s => s.Id == Marked)?.Points is { } shape ? MapCrop.Around(shape) : null;
+
+    private string Label(GymMapFloor floor) =>
+        Crop && Sections.FirstOrDefault(c => c.Id == Marked) is { } card
+            ? $"Map of {card.Name} with its boulders. The list below has them all."
+            : $"Map of {floor.Name}";
 
     private string Href(Guid section) => $"/public/gyms/{GymId}/sections/{section}";
 
@@ -73,6 +83,6 @@ public partial class PublicGymMap
         from section in floor.Sections
         where section.Id == Marked
         from boulder in Dots
-        where boulder.Place is { } at && GymMapShape.Contains(section.Points, at.X, at.Y)
+        where Inside(section, boulder)
         select boulder;
 }

@@ -1,5 +1,5 @@
 /* A canvas with a floor on it: pan, wheel, pinch, tap and fitting a part of it. s is pixels per unit of the floor. */
-import { wheelAndGestures } from './gym-map-wheel.js';
+import { twoFingers, wheelAndGestures } from './gym-map-wheel.js';
 
 const MOST = 90;
 
@@ -8,8 +8,10 @@ export class View {
         Object.assign(this, { canvas, hooks, g: canvas.getContext('2d'), s: 10, x: 0, y: 0, w: 0, h: 0, size: [1, 1], fingers: new Map() });
         this.abort = new AbortController();
         const on = (name, handler, passive = true) => canvas.addEventListener(name, handler, { signal: this.abort.signal, passive });
-        // hooks.still: no pointer moves the floor, one finger scrolls the page.
-        if (!hooks.still) {
+        // hooks.still: one pointer never moves the floor, one finger scrolls the page.
+        if (hooks.still) {
+            twoFingers(this, on);
+        } else {
             on('pointerdown', e => this.down(e));
             on('pointermove', e => this.move(e));
             on('pointerup', e => this.up(e));

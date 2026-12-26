@@ -1,0 +1,202 @@
+// A section's piece of the gym's map, and the boulders around one that is placed. BW_PICTURES names a folder that gets
+// pictures of it, light and dark.
+import path from 'node:path';
+import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+
+/** Opens the page, past the cookie bar. */
+async function open(page, user, url) {
+    await signIn(page, user, url);
+    const cookies = page.getByRole('button', { name: 'OK', exact: true });
+    await expect(cookies).toBeVisible();
+    await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
+}
+
+const picture = page => page.locator('.section-canvas canvas');
+const sectionUrl = (gym, name) => `/gyms/${gym.id}/sections/${gym.sections[name]}`;
+
+/** The middle of the salmon dot, the one boulder of that colour (Mushroom), in the canvas's CSS pixels; null without one. */
+const salmonAt = canvas => canvas.evaluate(c => {
+    const { data, width } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    const found = [];
+    for (let i = 0; i < data.length; i += 4) {
+        if (Math.abs(data[i] - 240) < 6 && Math.abs(data[i + 1] - 138) < 6 && Math.abs(data[i + 2] - 112) < 6) {
+            found.push([(i / 4) % width, Math.floor(i / 4 / width)]);
+        }
+    }
+    const middle = n => (Math.min(...found.map(p => p[n])) + Math.max(...found.map(p => p[n]))) / 2;
+    const k = c.width / c.clientWidth;
+    return found.length ? { x: middle(0) / k, y: middle(1) / k } : null;
+});
+
+async function drawnSalmon(page) {
+    await expect.poll(() => salmonAt(picture(page))).not.toBeNull();
+    return salmonAt(picture(page));
+}
+
+test('a tap on a dot opens its boulder, and back leads to the section where one was', async ({ page, world }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    await open(page, world.users.hugo, sectionUrl(world.mapGyms.floors, 'Mushroom'));
+    const canvas = picture(page);
+    const href = await page.locator('a.section-boulder', { hasText: 'Salmon' }).first().getAttribute('href');
+    await drawnSalmon(page);
+    await page.mouse.wheel(0, 60);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const before = (await canvas.boundingBox()).y;
+
+    await canvas.click({ position: await drawnSalmon(page) });
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/sections/${world.mapGyms.floors.sections.Mushroom}$`));
+    await expect.poll(async () => Math.abs((await canvas.boundingBox()).y - before)).toBeLessThan(3);
+});
+
+test('the filter takes dots away with the rows', async ({ page, world }) => {
+    await open(page, world.users.hugo, sectionUrl(world.mapGyms.floors, 'Mushroom'));
+    await drawnSalmon(page);
+    const other = page.locator('.section-filter-color:not([aria-label="Salmon"])').first();
+    await clickUntil(other, () => expect(other).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
+    await expect.poll(() => salmonAt(picture(page))).toBeNull();
+    await expect(picture(page)).toBeVisible();
+});
+
+test('one finger over the picture scrolls the page', async ({ page, world, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    await open(page, world.users.hugo, sectionUrl(world.mapGyms.floors, 'Mushroom'));
+    await drawnSalmon(page);
+    const canvas = picture(page);
+    await expect(canvas).toHaveCSS('touch-action', 'pan-y');
+    const kept = await canvas.evaluate(c => !c.dispatchEvent(new Event('touchmove', { bubbles: true, cancelable: true })));
+    expect(kept, 'the move is left to the page').toBe(false);
+
+    // Only Chromium can be made to scroll by a touch.
+    if (browserName === 'chromium') {
+        const box = await canvas.boundingBox();
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.synthesizeScrollGesture', {
+            x: box.x + box.width / 2, y: box.y + box.height / 2, yDistance: -150, gestureSourceType: 'touch',
+        });
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+    }
+});
+
+// Two fingers go apart on the canvas: Chromium's own touches, in WebKit events that look like them.
+async function spread(page, canvas, browserName) {
+    const box = await canvas.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const steps = [30, 45, 60, 75].map(d => [{ x: x - d, y, id: 0 }, { x: x + d, y, id: 1 }]);
+    if (browserName === 'chromium') {
+        const cdp = await page.context().newCDPSession(page);
+        const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await send('touchStart', steps[0]);
+        for (const step of steps.slice(1)) {
+            await send('touchMove', step);
+        }
+        await send('touchEnd', []);
+        return;
+    }
+    await canvas.evaluate((c, all) => all.forEach((step, i) => {
+        const targetTouches = step.map(p => ({ clientX: p.x, clientY: p.y }));
+        c.dispatchEvent(Object.assign(new Event(i ? 'touchmove' : 'touchstart', { bubbles: true, cancelable: true }), { touches: targetTouches, targetTouches }));
+    }), steps);
+}
+
+test('two fingers zoom the map and not the page, and "Whole section" shows all of it again', async ({ page, world, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, world.users.hugo, sectionUrl(world.mapGyms.floors, 'Mushroom'));
+    const before = await drawnSalmon(page);
+    const whole = page.getByRole('button', { name: 'Whole section' });
+    await expect(whole).toBeHidden();
+
+    await spread(page, picture(page), browserName);
+    await expect(whole).toBeVisible();
+    expect(await page.evaluate(() => [window.visualViewport.scale, window.scrollY])).toEqual([1, 0]);
+    await expect(page).toHaveURL(/\/sections\/[^/]*$/);
+
+    await whole.click();
+    await expect(whole).toBeHidden();
+    await expect.poll(async () => {
+        const now = await salmonAt(picture(page));
+        return now ? Math.hypot(now.x - before.x, now.y - before.y) : 99;
+    }).toBeLessThan(2);
+});
+
+test('a visitor sees the section\'s piece of the map, and a dot leads to the boulder', async ({ page, world }) => {
+    const gym = world.mapGyms.floors;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/public/gyms/${gym.id}/sections/${gym.sections.Mushroom}`);
+    await expect(page.locator('.gym-plan-crop svg')).toBeVisible();
+    await expect(page.locator('.gym-plan-floors')).toHaveCount(0);
+    const href = await page.locator('.public-boulder-row', { hasText: 'Salmon' }).first().getAttribute('href');
+
+    await page.locator(`.gym-plan-crop a[href="${href}"]`).click();
+
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+});
+
+// How red a spot of the canvas is, given from its middle in CSS pixels: a red dot also where it is drawn pale.
+const redness = (canvas, spot) => canvas.evaluate((c, [x, y]) => {
+    const k = c.width / c.clientWidth;
+    const [r, g] = c.getContext('2d').getImageData(c.width / 2 + x * k, c.height / 2 + y * k, 1, 1).data;
+    return r - g;
+}, spot);
+
+test('while adding, the others show, a tap beside one places, and the next add has it too', async ({ page, world, browserName }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const url = `${sectionUrl(world.mapGyms.one, 'Slab')}/add`;
+    await open(page, world.users.hugo, url);
+    const canvas = page.locator('.boulder-spot canvas');
+    const takeOff = page.getByRole('button', { name: 'Take it off the map' });
+    const red = page.getByRole('button', { name: 'Red', exact: true });
+    const add = page.getByRole('button', { name: /Add boulder|It's another one, add it/ });
+    // The two engines may share one world: each places its own, above or below the middle.
+    const dy = browserName === 'chromium' ? -55 : 55;
+    // Beside the grade's letters, inside the dot.
+    const spot = [0, dy - 8];
+
+    await clickUntil(red, () => expect(red).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
+    await page.getByRole('button', { name: '6A', exact: true }).click();
+    const size = await canvas.boundingBox();
+    const position = { x: size.width / 2, y: size.height / 2 + dy };
+    await expect(async () => {
+        await canvas.click({ position });
+        await expect(takeOff).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await add.click();
+    await expect(page.locator('.add-list a.section-boulder')).toHaveCount(1);
+    await expect(takeOff).toHaveCount(0);
+    await expect.poll(() => redness(canvas, spot)).toBeGreaterThan(60);
+
+    await canvas.click({ position: { x: position.x + 6, y: position.y } });
+    await expect(takeOff).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${url}$`));
+
+    await page.goto(url);
+    await expect.poll(() => redness(canvas, spot)).toBeGreaterThan(60);
+});
+
+for (const [width, height] of [[390, 844], [1280, 800]]) {
+    for (const colorScheme of ['light', 'dark']) {
+        test(`pictures of a section's map at ${width}, ${colorScheme}`, async ({ page, world }) => {
+            test.skip(!process.env.BW_PICTURES, 'BW_PICTURES names no folder');
+            await page.setViewportSize({ width, height });
+            await page.emulateMedia({ colorScheme });
+            const shoot = async name => {
+                await page.waitForTimeout(500);
+                await page.screenshot({ path: path.join(process.env.BW_PICTURES, `${test.info().project.name}-${name}-${width}-${colorScheme}.png`) });
+            };
+            // A canvas its script has not sized yet is 300 wide.
+            const drawn = canvas => expect.poll(() => canvas.evaluate(c => c.width)).not.toBe(300);
+            await open(page, world.users.hugo, sectionUrl(world.mapGyms.floors, 'Comp wall'));
+            await drawn(picture(page));
+            await shoot('section-map');
+            if (width === 390) {
+                await page.goto(`${sectionUrl(world.mapGyms.floors, 'Comp wall')}/add`);
+                const canvas = page.locator('.boulder-spot canvas');
+                await drawn(canvas);
+                await canvas.evaluate(c => c.scrollIntoView({ block: 'center' }));
+                await shoot('section-map-add');
+            }
+        });
+    }
+}

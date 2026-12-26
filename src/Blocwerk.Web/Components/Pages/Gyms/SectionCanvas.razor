@@ -1,0 +1,6 @@
+@* The floor around one section on a canvas, with boulders' dots. Its script (gym-map-spot.js) draws it and hears the taps. *@
+<div class="section-canvas">
+    @* The script owns the canvas' size: the server renders no width or height here. *@
+    <canvas @ref="canvas" role="img" aria-label="@Label" class="@(Classes)" style="@(Ratio is null ? null : $"aspect-ratio: {Ratio}")"></canvas>
+    <button type="button" class="section-canvas-whole">Whole section</button>
+</div>
