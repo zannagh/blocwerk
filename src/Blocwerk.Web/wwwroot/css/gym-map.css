@@ -4,13 +4,13 @@
     display: flex; flex-direction: column; min-width: 0; background: var(--bg);
 }
 /* The builder's canvas has the same. */
-.gym-build { --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678; --map-grid: #eceae2; }
+.gym-build, .gym-plan { --map-ground: #e8e5dd; --map-floor: #fbfaf7; --map-fresh: #f3b3be; --map-month: #f8dade; --map-older: #e9e6de; --map-line: #8a8678; --map-grid: #eceae2; }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) :is(.gym-map, .gym-build) {
+    :root:not([data-theme="light"]) :is(.gym-map, .gym-build, .gym-plan) {
         --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e; --map-grid: #27273a;
     }
 }
-:root[data-theme="dark"] :is(.gym-map, .gym-build) {
+:root[data-theme="dark"] :is(.gym-map, .gym-build, .gym-plan) {
     --map-ground: #0a0a13; --map-floor: #1c1c2b; --map-fresh: #7a2a3d; --map-month: #472638; --map-older: #2b2b3e; --map-line: #74748e; --map-grid: #27273a;
 }
 :where(.gym-map) button { font: inherit; color: inherit; cursor: pointer; }
@@ -145,3 +145,21 @@
     .gym-map:not(.listed) .gym-map-row { grid-area: 1 / 1; justify-self: end; align-self: center; max-width: calc(100% - 200px); margin: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .gym-map-sheet { transition: none; } }
+
+/* The same floor drawn by the server, on the pages of a signed-out visitor (PublicGymMap.razor). */
+.gym-plan { margin: 16px 0; }
+.gym-plan-floors { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.gym-plan-floors a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; }
+.gym-plan-floors a[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.gym-plan svg { display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: var(--map-ground); stroke-linecap: round; stroke-linejoin: round; }
+.gym-plan-ground { fill: var(--map-floor); }
+.gym-plan-section { fill: var(--map-older); stroke: var(--map-line); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
+.gym-plan-section.fresh { fill: var(--map-fresh); }
+.gym-plan-section.month { fill: var(--map-month); }
+.gym-plan a[aria-current] .gym-plan-section, .gym-plan a:focus-visible .gym-plan-section { stroke: var(--accent); stroke-width: 3.4px; }
+.gym-plan a:focus-visible { outline: 2px solid var(--accent); }
+.gym-plan-outline { fill: none; stroke: var(--text-heading); stroke-width: 2.6px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.gym-plan-wall { fill: none; stroke: var(--text-heading); stroke-width: 0.34px; pointer-events: none; }
+.gym-plan-name { fill: var(--text-heading); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.gym-plan-label { fill: var(--text-secondary); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gym-plan-dot { stroke: var(--text-heading); stroke-width: 1px; vector-effect: non-scaling-stroke; }

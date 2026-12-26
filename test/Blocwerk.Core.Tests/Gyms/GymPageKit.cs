@@ -10,6 +10,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.State;
@@ -49,7 +50,7 @@ internal sealed class GymPageKit : IComponentActivator
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
         IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null,
-        IKioskContext? kiosk = null, IGymMapService? maps = null, IJSRuntime? js = null)
+        IKioskContext? kiosk = null, IGymMapService? maps = null, IJSRuntime? js = null, HttpContext? http = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -92,7 +93,8 @@ internal sealed class GymPageKit : IComponentActivator
             .AddSingleton<IGymPlanPictureService>(new GymPlanPictureService(
                 h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymPlanPictureService>.Instance, kiosk))
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
-            .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
+            .AddSingleton(new PublicGymReader(new PublicOnlyDbContextFactory(h.RootContextFactory, publicWalls)))
+            .AddCascadingValue(_ => http ?? new DefaultHttpContext())
             .BuildServiceProvider();
         await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given));
         kit.HtmlNow = await renderer.RenderLiveAsync<TPage>(parameters ?? []);

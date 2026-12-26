@@ -1,0 +1,78 @@
+@* A floor of a gym's map as a static drawing. Free text goes through Razor's encoding only. *@
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Core.Gyms.Map
+@using Blocwerk.Web.Components.Pages.Gyms
+
+@if (Shown is { } floor)
+{
+    <div class="gym-plan">
+        @if (Map.Floors.Count > 1)
+        {
+            <nav class="gym-plan-floors" aria-label="Floor">
+                @foreach (var each in Map.Floors)
+                {
+                    <a href="@($"{Page}?floor={each.Id}")" aria-current="@(each.Id == floor.Id ? "true" : null)">@each.Name</a>
+                }
+            </nav>
+        }
+        @if (GymMapPart.IsDrawn(floor))
+        {
+            var size = floor.Width / 30;
+            <svg viewBox="@($"-0.5 -0.5 {Number(floor.Width + 1)} {Number(floor.Height + 1)}")" role="group" aria-label="@($"Map of {floor.Name}")">
+                @if (floor.Outline is { } ground)
+                {
+                    <polygon class="gym-plan-ground" points="@Points(ground)" />
+                }
+                @foreach (var (drawn, card) in On(floor))
+                {
+                    @if (drawn.Points is { } shape)
+                    {
+                        <a href="@Href(card.Id)" aria-label="@card.Name" aria-current="@(card.Id == Marked ? "true" : null)">
+                            <polygon class="gym-plan-section @GymMapWords.Age(GymMapWords.Days(card.LastSet, Today))" points="@Points(shape)" />
+                            @if (PublicSectionName.Fit(card.Name, shape, size) is { } name)
+                            {
+                                <SvgWords Class="gym-plan-name" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" />
+                            }
+                        </a>
+                    }
+                }
+                @if (floor.Outline is { } outline)
+                {
+                    <polygon class="gym-plan-outline" points="@Points(outline)" />
+                }
+                @foreach (var wall in floor.Walls)
+                {
+                    <polyline class="gym-plan-wall" points="@Points(wall.Points)" />
+                }
+                @foreach (var label in floor.Labels)
+                {
+                    <SvgWords Class="gym-plan-label" Lines="new[] { label.Text }" X="label.X" Y="label.Y" Size="size * 0.85" />
+                }
+                @foreach (var boulder in DotsOn(floor))
+                {
+                    var several = boulder.HoldColor == SectionColors.Several;
+                    var (x, y, r) = (boulder.Place!.X, boulder.Place.Y, size * 0.45);
+                    @if (several)
+                    {
+                        @for (var i = 0; i < GymMapPart.SeveralFill.Length; i++)
+                        {
+                            <path d="@Quarter(x, y, r, i)" fill="@GymMapPart.SeveralFill[i]" aria-hidden="true" />
+                        }
+                    }
+                    <circle class="gym-plan-dot" cx="@Number(x)" cy="@Number(y)" r="@Number(r)"
+                            fill="@(several ? "none" : HoldPalette.Hex(boulder.HoldColor))" aria-hidden="true" />
+                }
+            </svg>
+        }
+        else
+        {
+            <p class="public-muted">@floor.Name has no map yet.</p>
+            <ul>
+                @foreach (var (_, card) in On(floor))
+                {
+                    <li><a href="@Href(card.Id)">@card.Name</a></li>
+                }
+            </ul>
+        }
+    </div>
+}

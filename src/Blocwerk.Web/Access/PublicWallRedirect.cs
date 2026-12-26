@@ -28,7 +28,7 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
         HttpContext context, IKioskContext kiosk, PublicWallsSwitch publicWalls, PublicOnlyDbContextFactory publicReads, Endpoints.PublicWallSet publicSet,
         PublicGuestReader reader)
     {
-        // The gyms and one gym: somebody not signed in reads the static pages; adding a gym still asks them to sign in.
+        // Gyms, sections and boulders: somebody not signed in reads the static pages; adding or changing still asks them to sign in.
         if (publicWalls.Enabled && GymTarget(context) is { } gyms && await IsStrangerAsync(context, kiosk))
         {
             context.Response.Redirect(gyms);
@@ -107,15 +107,32 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
         return Guid.TryParse(match.Groups["wall"].Value, out var wallId) ? wallId : null;
     }
 
+    // The gyms, a gym, a section and a boulder; no other page of a gym. Built from the parsed ids.
     internal static string? GymTarget(HttpContext context)
     {
         var parts = (context.Request.Path.Value ?? string.Empty).Trim('/').Split('/');
-        if (!HttpMethods.IsGet(context.Request.Method) || parts.Length > 2 || !parts[0].Equals("gyms", StringComparison.OrdinalIgnoreCase))
+        if (!HttpMethods.IsGet(context.Request.Method) || !parts[0].Equals("gyms", StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
-        return parts.Length == 1 ? "/public/gyms" : Guid.TryParse(parts[1], out var gymId) ? $"/public/gyms/{gymId}" : null;
+        if (parts.Length == 1)
+        {
+            return "/public/gyms";
+        }
+
+        if (!Guid.TryParse(parts[1], out var gymId))
+        {
+            return null;
+        }
+
+        if (parts.Length == 2)
+        {
+            return $"/public/gyms/{gymId}";
+        }
+
+        var kind = parts.Length == 4 ? parts[2].ToLowerInvariant() : null;
+        return kind is "sections" or "boulders" && Guid.TryParse(parts[3], out var id) ? $"/public/gyms/{gymId}/{kind}/{id}" : null;
     }
 
     private static async Task<bool> IsStrangerAsync(HttpContext context, IKioskContext kiosk)

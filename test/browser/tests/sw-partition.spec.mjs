@@ -48,9 +48,9 @@ test('signed out, the anonymous viewer is not served the signed-in partition', a
     await signOutByNavigation(page);
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
     expect(await partitionOf(page)).toBe('anon');
-    // Anonymous: the server says 401. The worker must ask it.
+    // Anonymous: the server says 404, as for any wall that is not public. The worker must ask it.
     const mark = await server.mark();
-    expect((await pageFetch(page, path)).status).toBe(401);
+    expect((await pageFetch(page, path)).status).toBe(404);
     expect(await server.hits(mark, path)).toBe(1);
 });
 });

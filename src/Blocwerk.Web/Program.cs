@@ -524,6 +524,9 @@ public static class Program
         app.MapPublicVisit();
         app.MapVisitorWall();
 
+        // A gym's sections, boulders and map for an app with no account.
+        app.MapPublicGyms(app.Services.GetRequiredService<Blocwerk.Core.Access.PublicWallsSwitch>());
+
         // The working-data documents beside them (/api/walls/{w}/d/view3d/{sha}, design §6.5); same posture.
         app.MapWallDocuments();
 

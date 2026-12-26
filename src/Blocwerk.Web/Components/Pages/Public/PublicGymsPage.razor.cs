@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages.Public;
 
 /// <summary>
-/// The gyms, and one gym, as somebody who is not signed in reads them: name, address and the public walls. Nothing here
+/// The gyms, and one gym, as somebody who is not signed in reads them: name, address, sections, map and the public walls. Nothing here
 /// depends on a person: no role, no climbs, no maintainer. Somebody signed in is sent to the pages that know them.
 /// </summary>
 public partial class PublicGymsPage
@@ -16,6 +16,7 @@ public partial class PublicGymsPage
     private IReadOnlyList<GymView> list = [];
     private IReadOnlyList<PublicWallListItem> walls = [];
     private GymView? gym;
+    private PublicGymDetail? detail;
     private int page;
     private int? nextPage;
     private bool found = true;
@@ -46,7 +47,7 @@ public partial class PublicGymsPage
         catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
         {
             // Public walls are switched off, or the gym was hidden between the two reads: nothing to show.
-            (found, gym, list, walls) = (false, null, [], []);
+            (found, gym, detail, list, walls) = (false, null, null, [], []);
         }
 
         PublicResponse.Apply(Http, found);
@@ -56,7 +57,8 @@ public partial class PublicGymsPage
     {
         if (GymId is { } id)
         {
-            gym = await Gyms.GetAsync(id, ct);
+            detail = await Reader.GymAsync(id, ct);
+            gym = detail is null ? null : await Gyms.GetAsync(id, ct);
             found = gym is not null;
             walls = gym is null ? [] : (await Gyms.WallsAsync(id, ct)).Select(w => new PublicWallListItem(w.Id, w.Name, w.PhotoSha256)).ToList();
             return;

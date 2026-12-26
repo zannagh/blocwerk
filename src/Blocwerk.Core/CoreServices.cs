@@ -146,6 +146,7 @@ public static class CoreServices
         builder.Services.AddSingleton<PublicOnlyDbContextFactory>();
         builder.Services.AddSingleton<Public.PublicVideoAccess>();
         builder.Services.AddSingleton<Public.PublicWallPages>();
+        builder.Services.AddSingleton<Public.PublicGymReader>();
         Public.GuestNameServices.AddGuestNames(builder.Services);
 
         // The plain scoped BlocwerkDbContext resolves the factory from the SAME scope, so it is

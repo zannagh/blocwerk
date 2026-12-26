@@ -57,7 +57,7 @@ public class PublicWallsPrivacyTextTests
         {
             "It is the made-up name until you pick another, whatever you answered for public walls",
             "We store what you chose, and whether it ever was \"My name\"",
-            "that is everybody who is signed in, not only people you share a wall with",
+            "They can be read by everybody, also without an account: a boulder's name, grade, colour, day, rule and place on the gym's map. Comments, videos and names there are for people who are signed in.",
             "(the default), @GymSharingText.NeverShared",
             "your name stands with your comments and videos there, and with boulders you add",
             "others see none of your comments and videos there",

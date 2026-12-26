@@ -1392,6 +1392,32 @@
         },
         "type": "object"
       },
+      "DeviceGymMapResponse": {
+        "description": "A gym's published map and what stands on it; GymMapDocument? DeviceGymMapResponse.Map null when none is published, and then no boulders.",
+        "properties": {
+          "boulders": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapBoulder"
+            },
+            "type": "array"
+          },
+          "map": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GymMapDocument"
+              }
+            ]
+          }
+        },
+        "required": [
+          "map",
+          "boulders"
+        ],
+        "type": "object"
+      },
       "DeviceGymRequest": {
         "description": "The body of `POST /api/v1/gyms` and `PUT /api/v1/gyms/{gymId}`.",
         "properties": {
@@ -5179,6 +5205,290 @@
         ],
         "type": "object"
       },
+      "GymMapBoulder": {
+        "description": "One boulder standing in an open section, as the gym's map shows and filters it. It names nobody.",
+        "properties": {
+          "grade": {
+            "description": "Its grade, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdColor": {
+            "description": "The key of its colour, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, or its colour's.",
+            "type": "string"
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SectionBoulderPlace",
+                "description": "Its place as it was tapped, or null. The section may have been drawn anew since: only one inside it counts."
+              }
+            ]
+          },
+          "sectionId": {
+            "description": "Its section.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "setOn": {
+            "description": "The day it was set, or null.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sectionId",
+          "name",
+          "grade",
+          "holdColor",
+          "setOn",
+          "place"
+        ],
+        "type": "object"
+      },
+      "GymMapDocument": {
+        "description": "A gym's one map: its floors, and in a draft the sections publishing removes (null when none).",
+        "properties": {
+          "floors": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapFloor"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapRemoval"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "floors"
+        ],
+        "type": "object"
+      },
+      "GymMapFloor": {
+        "description": "One floor of a gym's map, measured in its own units from 0 to double GymMapFloor.Width and double GymMapFloor.Height.",
+        "properties": {
+          "height": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapLabel"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapPoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapSection"
+            },
+            "type": "array"
+          },
+          "walls": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapLine"
+            },
+            "type": "array"
+          },
+          "width": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "width",
+          "height",
+          "outline",
+          "walls",
+          "sections",
+          "labels"
+        ],
+        "type": "object"
+      },
+      "GymMapLabel": {
+        "description": "A word written on a floor.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "x": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "GymMapLine": {
+        "description": "A wall drawn on a floor.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "points"
+        ],
+        "type": "object"
+      },
+      "GymMapPoint": {
+        "description": "A spot on a floor, in the floor's own units.",
+        "properties": {
+          "x": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "GymMapRemoval": {
+        "description": "A section a draft removes for good: publishing closes it, and its boulders go to MoveTo or, without one, to the archive.",
+        "properties": {
+          "moveTo": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sectionId",
+          "moveTo"
+        ],
+        "type": "object"
+      },
+      "GymMapSection": {
+        "description": "A section on a floor. Guid GymMapSection.Id is the section's wall id. string? GymMapSection.Name is set only where a draft changes it (a new\nsection, or a rename): null means as the section is called now, so an old draft never undoes a rename made elsewhere.\nIReadOnlyList&lt;GymMapPoint&gt;? GymMapSection.Points null: listed on the floor but not drawn.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/GymMapPoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "points"
+        ],
+        "type": "object"
+      },
       "HangboardTotalsRequest": {
         "description": "Body of `PUT /api/v1/me/training/hangboard/by-key/{key}`: the session with all sets so far.",
         "properties": {
@@ -7725,6 +8035,34 @@
           "frontMm",
           "reason",
           "areaM2"
+        ],
+        "type": "object"
+      },
+      "SectionBoulderPlace": {
+        "description": "Where a boulder stands on its section's floor of the gym's map, in that floor's units.",
+        "properties": {
+          "x": {
+            "description": "From the left.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "From the top.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "x",
+          "y"
         ],
         "type": "object"
       },
@@ -10622,6 +10960,37 @@
         "summary": "Keeps or moves the set grade.",
         "tags": [
           "DeviceGymGradeVotes"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/map": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymMapResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The published map with its open sections, and the boulders standing in the gym.",
+        "tags": [
+          "DeviceGymMap"
         ]
       }
     },
@@ -27234,6 +27603,9 @@
     },
     {
       "name": "DeviceGymGradeVotes"
+    },
+    {
+      "name": "DeviceGymMap"
     },
     {
       "name": "DeviceGymRequests"

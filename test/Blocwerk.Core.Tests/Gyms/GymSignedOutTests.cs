@@ -132,11 +132,16 @@ public sealed class GymSignedOutTests
     [InlineData("GET", "/gyms", "", "/public/gyms")]
     [InlineData("GET", "/gyms", "?name=block", "/public/gyms")]
     [InlineData("GET", "/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301", "", "/public/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301")]
+    [InlineData("GET", "/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301/sections/4f2504e0-4f89-11d3-9a0c-0305e82c3301", "", "/public/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301/sections/4f2504e0-4f89-11d3-9a0c-0305e82c3301")]
+    [InlineData("GET", "/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301/boulders/4f2504e0-4f89-11d3-9a0c-0305e82c3301", "", "/public/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301/boulders/4f2504e0-4f89-11d3-9a0c-0305e82c3301")]
+    [InlineData("GET", "/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301/sections/4f2504e0-4f89-11d3-9a0c-0305e82c3301/add", "", null)]
+    [InlineData("GET", "/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301/boulders/4f2504e0-4f89-11d3-9a0c-0305e82c3301/edit", "", null)]
+    [InlineData("GET", "/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301/map", "", null)]
     [InlineData("GET", "/gyms/create", "", null)]
     [InlineData("POST", "/gyms", "", null)]
     [InlineData("GET", "/gyms/3f2504e0-4f89-11d3-9a0c-0305e82c3301/settings", "", null)]
     [InlineData("GET", "/walls", "", null)]
-    public void SignedOut_OnlyTheTwoReadPages_LeadToTheirPublicCopies(string method, string path, string query, string? expected)
+    public void SignedOut_OnlyTheReadPages_LeadToTheirPublicCopies(string method, string path, string query, string? expected)
     {
         var context = new DefaultHttpContext();
         (context.Request.Method, context.Request.Path, context.Request.QueryString) = (method, path, new QueryString(query));

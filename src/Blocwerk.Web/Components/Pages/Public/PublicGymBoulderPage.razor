@@ -1,0 +1,39 @@
+@page "/public/gyms/{GymId:guid}/boulders/{BoulderId:guid}"
+@layout PublicLayout
+@attribute [AllowAnonymous]
+@using Blocwerk.Core.Public
+@using Blocwerk.Web.Components.Pages.Gyms
+
+@* A boulder of a gym's section for somebody who is not signed in: no people, comments or clips. *@
+<PageTitle>@(view?.Boulder.Name ?? "Boulder") - Blocwerk</PageTitle>
+<PublicHead Tags="@(new[] { ("robots", "noindex") })" />
+
+<div class="wall-list gym-list gym-one">
+    @if (view is null)
+    {
+        <a href="/public/gyms" class="public-back">&larr; Gyms</a>
+        <h1 tabindex="-1">Boulder not found.</h1>
+    }
+    else
+    {
+        var boulder = view.Boulder;
+        <a href="/public/gyms/@GymId/sections/@view.SectionId" class="public-back">&larr; @view.SectionName</a>
+        <h1 tabindex="-1">@boulder.Name @if (boulder.Grade is { Length: > 0 } grade) { <span class="public-boulder-grade">@GradeScale.Display(grade, true)</span> }</h1>
+        <p>
+            <HoldColorDot Color="@boulder.HoldColor" />
+            @PublicBoulderWords.Meta(boulder with { Rule = null })
+        </p>
+        @if (!string.IsNullOrWhiteSpace(boulder.Rule))
+        {
+            <p class="public-rule"><strong>Rule:</strong> @boulder.Rule</p>
+        }
+        <p class="guest-intro">
+            <a href="@Login" data-enhance-nav="false">Sign in</a> to log this boulder
+        </p>
+        @if (gym?.Map is { } map && map.Floors.Any(f => f.Sections.Any(s => s.Id == view.SectionId)))
+        {
+            <PublicGymMap GymId="GymId" Map="map" Sections="gym.Sections" Page="@($"/public/gyms/{GymId}/boulders/{BoulderId}")"
+                          Floor="@Http?.Request.Query["floor"].ToString()" Marked="view.SectionId" Dots="new[] { boulder }" />
+        }
+    }
+</div>

@@ -2248,7 +2248,7 @@ img.avatar { object-fit: cover; }
 .public-boulder-row .public-boulder-grade { min-width: 3.2em; text-align: center; box-sizing: border-box; }
 .public-boulder-page > .public-boulder-setter { margin: 0 0 12px; }
 h1 .public-boulder-grade { vertical-align: middle; margin-left: 6px; font-size: 1rem; }
-.public-boulder-text { display: flex; flex-direction: column; min-width: 0; }
+.public-boulder-text { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .public-boulder-name { font-weight: 600; color: var(--text-heading); }
 .public-boulder-setter { font-size: 0.85rem; color: var(--text-secondary); }
 .public-video { margin: 0 0 16px; }

@@ -18,7 +18,10 @@
  * (WPE, libsoup) crashes its network process now and then when requests die on open connections, and that process
  * holds the service worker registry, so the page silently loses its worker. A refused connect never does that.
  *
- * The control API (log, mark, faults) is also served on a port of its own, which stays up while the proxy's port is
+ * The app sees one client address per test (POST /__pw/person moves on to the next): it counts by address what a
+ * stranger may do, and a whole run from a single one would use that up.
+ *
+ * The control API (log, mark, faults, person) is also served on a port of its own, which stays up while the proxy's port is
  * closed; `unreachable` is served only there.
  *
  * Control paths are under /__pw/ and never forwarded. The proxy holds no state the app relies on.
@@ -31,7 +34,7 @@ import net from 'node:net';
 const CONTROL = '/__pw/';
 
 export async function startProxy(appPort) {
-    const state = { log: [], faults: [], setUnreachable: null };
+    const state = { log: [], faults: [], setUnreachable: null, person: 0 };
 
     const server = http.createServer((req, res) => {
         // The control API is always answered; the probe pages under /__pw/ are subject to the fault rules like the app.
@@ -39,6 +42,7 @@ export async function startProxy(appPort) {
             control(state, req, res);
             return;
         }
+        req.headers['x-forwarded-for'] = addressOf(state);
         // `cookie`: a short fingerprint of the Cookie header, so a test can tell which identity a request carried.
         const cookie = req.headers.cookie ? createHash('sha256').update(req.headers.cookie).digest('hex').slice(0, 8) : null;
         const entry = { seq: state.log.length, method: req.method, url: req.url, status: null, cookie };
@@ -99,7 +103,7 @@ export async function startProxy(appPort) {
         forward(appPort, req, res, entry);
     });
 
-    server.on('upgrade', (req, socket, head) => tunnel(appPort, req, socket, head));
+    server.on('upgrade', (req, socket, head) => tunnel(appPort, req, socket, head, addressOf(state)));
 
     const sockets = new Set();
     server.on('connection', socket => {
@@ -142,8 +146,11 @@ function listen(server, port) {
 }
 
 function isControlApi(url) {
-    return /^\/__pw\/(log|mark|faults)(\?|$)/.test(url);
+    return /^\/__pw\/(log|mark|faults|person)(\?|$)/.test(url);
 }
+
+// From the range set aside for tests of networks (RFC 2544).
+const addressOf = ({ person }) => `198.18.${(person >> 8) & 255}.${person & 255}`;
 
 // Names only: the log ends up in traces and test output.
 const setCookieNames = headers => [headers['set-cookie'] || []].flat().map(c => c.split('=')[0].trim());
@@ -205,12 +212,13 @@ function abortWithClient(res, upstream) {
 }
 
 // A raw TCP tunnel for the WebSocket upgrade: the request head is replayed, then both sockets are piped.
-function tunnel(appPort, req, socket, head) {
+function tunnel(appPort, req, socket, head, address) {
     const upstream = net.connect(appPort, '127.0.0.1', () => {
         const lines = [`${req.method} ${req.url} HTTP/${req.httpVersion}`];
         for (let i = 0; i < req.rawHeaders.length; i += 2) {
             lines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
         }
+        lines.push(`X-Forwarded-For: ${address}`);
         upstream.write(lines.join('\r\n') + '\r\n\r\n');
         if (head && head.length) {
             upstream.write(head);
@@ -235,6 +243,11 @@ function control(state, req, res, ownPort = false) {
     }
     if (url.pathname === '/__pw/mark') {
         send(200, JSON.stringify({ seq: state.log.length }), { 'content-type': 'application/json' });
+        return;
+    }
+    if (url.pathname === '/__pw/person' && req.method === 'POST') {
+        state.person++;
+        send(204, '');
         return;
     }
     if (url.pathname === '/__pw/faults' && req.method === 'POST') {

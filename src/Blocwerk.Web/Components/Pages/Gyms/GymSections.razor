@@ -5,7 +5,7 @@
     <div class="gym-sections">
         @foreach (var section in Sections)
         {
-            <a href="@SectionPage.Href(GymId, section.Id)" class="gym-section" @key="section.Id">
+            <a href="@(Href?.Invoke(section.Id) ?? SectionPage.Href(GymId, section.Id))" class="gym-section" @key="section.Id">
                 <span class="gym-section-name">@section.Name</span>
                 <span class="gym-section-meta">@SectionPage.Count(section.Boulders)</span>
                 @if (section.LastSet is { } day)
@@ -37,4 +37,8 @@
     [Parameter]
     [EditorRequired]
     public IReadOnlyList<GymSectionCard> Sections { get; set; } = [];
+
+    /// <summary>Gets or sets where a card leads, when not to the signed-in page.</summary>
+    [Parameter]
+    public Func<Guid, string>? Href { get; set; }
 }

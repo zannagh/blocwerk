@@ -31,12 +31,17 @@ public static partial class AnonymousReadRoutes
             || IsSharePage(path)
             || PublicWallRedirect.TryLiveWall(path, out _)
             || path.StartsWithSegments(PublicPages)
-            || path.StartsWithSegments(PublicGyms));
+            || path.StartsWithSegments(PublicGyms)
+            || GymRead().IsMatch(path.Value ?? string.Empty));
 
     /// <summary>True for the share pages: a wall or a boulder opened with a share token (rendered, and possibly a circuit).</summary>
     /// <param name="path">The page path, with a leading slash.</param>
     /// <returns>Whether the path is a share page.</returns>
     public static bool IsSharePage(PathString path) => SharePath().IsMatch(path.Value ?? string.Empty);
+
+    // Exactly the four signed-out gym routes: the floor plans' pictures under /api/gyms stay out.
+    [GeneratedRegex(@"^/api/gyms(/[^/]+(/(sections|boulders)/[^/]+)?)?/visitor/?$", RegexOptions.IgnoreCase)]
+    private static partial Regex GymRead();
 
     [GeneratedRegex(@"^/api/users/[^/]+/avatar/?$", RegexOptions.IgnoreCase)]
     private static partial Regex AvatarPath();
