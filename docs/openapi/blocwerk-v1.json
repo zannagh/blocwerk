@@ -1411,6 +1411,12 @@
             "format": "uuid",
             "type": "string"
           },
+          "myBest": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "name": {
             "type": "string"
           },
@@ -1454,6 +1460,7 @@
           "holdColor",
           "setOn",
           "place",
+          "myBest",
           "tags"
         ],
         "type": "object"
@@ -4034,7 +4041,7 @@
               },
               {
                 "$ref": "#/components/schemas/DeviceSectionTags",
-                "description": "What the boulder is like now."
+                "description": "What the boulder is like now; null after taking back where the caller does not read it."
               }
             ]
           }
@@ -11347,7 +11354,7 @@
             "description": "OK"
           }
         },
-        "summary": "Sets the caller's whole vote; empty lists take it back.",
+        "summary": "Sets the caller's whole vote; empty lists take it back. That works also where the caller no longer reads the boulder,\nand is then answered alike whether there was a vote, a boulder or nothing.",
         "tags": [
           "DeviceGymStyles"
         ]

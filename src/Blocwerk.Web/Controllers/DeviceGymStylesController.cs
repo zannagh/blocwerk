@@ -21,26 +21,43 @@ namespace Blocwerk.Web.Controllers;
 [Produces("application/json")]
 public sealed class DeviceGymStylesController(ISectionBoulderService boulders, ISectionStyleService styles) : ControllerBase
 {
-    /// <summary>Sets the caller's whole vote; empty lists take it back.</summary>
+    /// <summary>
+    /// Sets the caller's whole vote; empty lists take it back. That works also where the caller no longer reads the boulder,
+    /// and is then answered alike whether there was a vote, a boulder or nothing.
+    /// </summary>
     [HttpPut]
     [ProducesResponseType<DeviceStyleVoteResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Put(Guid gymId, Guid boulderId, [FromBody] DeviceStyleChoice? body, CancellationToken ct = default) =>
-        DeviceGymBoulderCall.RunAsync(
-            boulders,
-            gymId,
-            boulderId,
-            async _ =>
-            {
-                await styles.VoteAsync(
-                    boulderId,
-                    DeviceStyleChoice.ReadStyles(body?.Styles) ?? BoulderStyle.None,
-                    DeviceStyleChoice.ReadHoldTypes(body?.HoldTypes) ?? BoulderHoldType.None,
-                    ct);
-                var found = await boulders.GetAsync(boulderId, ct);
-                return Ok(new DeviceStyleVoteResponse(
-                    DeviceSectionTags.From(found?.Boulder.Tags),
-                    found?.MyStyles is { } mine ? DeviceStyleChoice.From(mine) : null));
-            },
-            ct,
-            SectionBoulderService.NotAllowed);
+        body is null or { Styles: null or { Count: 0 }, HoldTypes: null or { Count: 0 } }
+            ? GymAnswers.RunAsync(
+                async () =>
+                {
+                    await styles.VoteAsync(boulderId, BoulderStyle.None, BoulderHoldType.None, ct);
+                    return await AnswerAsync(gymId, boulderId, ct);
+                },
+                SectionBoulderService.NotAllowed)
+            : DeviceGymBoulderCall.RunAsync(
+                boulders,
+                gymId,
+                boulderId,
+                async _ =>
+                {
+                    await styles.VoteAsync(
+                        boulderId,
+                        DeviceStyleChoice.ReadStyles(body.Styles) ?? BoulderStyle.None,
+                        DeviceStyleChoice.ReadHoldTypes(body.HoldTypes) ?? BoulderHoldType.None,
+                        ct);
+                    return await AnswerAsync(gymId, boulderId, ct);
+                },
+                ct,
+                SectionBoulderService.NotAllowed);
+
+    private async Task<IActionResult> AnswerAsync(Guid gymId, Guid boulderId, CancellationToken ct)
+    {
+        var found = await boulders.GetAsync(boulderId, ct);
+        found = found?.GymId == gymId ? found : null;
+        return Ok(new DeviceStyleVoteResponse(
+            DeviceSectionTags.From(found?.Boulder.Tags),
+            found?.MyStyles is { } mine ? DeviceStyleChoice.From(mine) : null));
+    }
 }

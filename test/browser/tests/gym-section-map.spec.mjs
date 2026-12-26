@@ -16,18 +16,19 @@ const picture = page => page.locator('.section-canvas canvas');
 const sectionUrl = (gym, name) => `/gyms/${gym.id}/sections/${gym.sections[name]}`;
 
 /** The middle of the salmon dot, the one boulder of that colour (Mushroom), in the canvas's CSS pixels; null without one. */
-const salmonAt = canvas => canvas.evaluate(c => {
+const SALMON = [240, 138, 112];
+const salmonAt = (canvas, colour = SALMON) => canvas.evaluate((c, [red, green, blue]) => {
     const { data, width } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
     const found = [];
     for (let i = 0; i < data.length; i += 4) {
-        if (Math.abs(data[i] - 240) < 6 && Math.abs(data[i + 1] - 138) < 6 && Math.abs(data[i + 2] - 112) < 6) {
+        if (Math.abs(data[i] - red) < 6 && Math.abs(data[i + 1] - green) < 6 && Math.abs(data[i + 2] - blue) < 6) {
             found.push([(i / 4) % width, Math.floor(i / 4 / width)]);
         }
     }
     const middle = n => (Math.min(...found.map(p => p[n])) + Math.max(...found.map(p => p[n]))) / 2;
     const k = c.width / c.clientWidth;
     return found.length ? { x: middle(0) / k, y: middle(1) / k } : null;
-});
+}, colour);
 
 async function drawnSalmon(page) {
     await expect.poll(() => salmonAt(picture(page))).not.toBeNull();
@@ -82,6 +83,40 @@ test('the filter takes dots away with the rows', async ({ page, world }) => {
     await clickUntil(other, () => expect(other).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
     await expect.poll(() => salmonAt(picture(page))).toBeNull();
     await expect(picture(page)).toBeVisible();
+});
+
+test('a flashed boulder is dimmed for whoever flashed it, on both maps, and only for them', async ({ page, world, browser, baseURL }) => {
+    const gym = world.mapGyms.floors;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await open(page, world.users.tilda, sectionUrl(gym, 'Mushroom'));
+    // Three fifths of it, the rest the floor's #fbfaf7.
+    const pale = SALMON.map((c, i) => Math.round(c * 0.6 + [251, 250, 247][i] * 0.4));
+    await expect.poll(() => salmonAt(picture(page), pale)).not.toBeNull();
+    expect(await salmonAt(picture(page))).toBeNull();
+    await expect(page.locator('a.section-boulder', { hasText: 'Salmon' }).getByRole('img', { name: 'Flashed' })).toBeVisible();
+    const shoot = async name => {
+        if (process.env.BW_PICTURES) {
+            await page.waitForTimeout(700);
+            await page.screenshot({ path: path.join(process.env.BW_PICTURES, `${test.info().project.name}-${name}.png`) });
+        }
+    };
+    await shoot('done-section');
+
+    await page.goto(`/gyms/${gym.id}?section=${gym.sections.Mushroom}`);
+    await page.waitForSelector('.gym-map-sheet[data-at]');
+    const map = page.locator('.gym-map canvas');
+    await expect.poll(() => salmonAt(map, pale)).not.toBeNull();
+    await shoot('done-gym');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await shoot('done-gym-dark');
+
+    const other = await browser.newContext({ baseURL });
+    const theirs = await other.newPage();
+    await open(theirs, world.users.hugo, sectionUrl(gym, 'Mushroom'));
+    await drawnSalmon(theirs);
+    expect(await salmonAt(picture(theirs), pale)).toBeNull();
+    await other.close();
 });
 
 test('one finger over the picture scrolls the page', async ({ page, world, browserName }) => {

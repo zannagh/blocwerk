@@ -72,8 +72,8 @@ internal static partial class ApiDocsData
         new("PUT", "/api/v1/gyms/{gymId}/boulders/{boulderId}/styles", "Say what a section's boulder is like.", SectionBoulderParams,
             "{\n  \"styles\": [ \"Dynamic\" ],\n  \"holdTypes\": [ \"Crimp\" ]\n}",
             "{\n  \"tags\": " + SectionTagsJson + ",\n  \"mine\": { \"styles\": [ \"Dynamic\" ], \"holdTypes\": [ \"Crimp\" ] }\n}",
-            SectionWriteNotes + " Sets your whole vote, at most three; empty lists take it back. For whoever may take part there and has logged "
-            + "the boulder or added it (maySayStyles on the boulder). The section's list, the map and the boulder carry tags; "
+            SectionWriteNotes + " Sets your whole vote, at most three; empty lists take it back, also where you no longer read the boulder "
+            + "(200, and tags is null then). Voting is for whoever may take part there and has logged the boulder or added it (maySayStyles on the boulder). The section's list, the map and the boulder carry tags; "
             + "adding and changing a boulder take styles and holdTypes from the people who run the gym, left out they stay."),
     ];
 }

@@ -87,7 +87,7 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/gyms/{gymId}/map", "The gym's published map and the boulders standing in its open sections.", [GymParam], null,
             "{\n  \"map\": { \"floors\": [ { \"id\": \"<guid>\", \"name\": \"Ground floor\", \"width\": 26, \"height\": 34, \"outline\": [], "
             + "\"walls\": [], \"sections\": [], \"labels\": [] } ] },\n  \"boulders\": [\n    { \"id\": \"<guid>\", \"sectionId\": \"<guid>\", "
-            + "\"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\", \"place\": { \"x\": 3.2, \"y\": 4.1 },\n"
+            + "\"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\", \"place\": { \"x\": 3.2, \"y\": 4.1 }, \"myBest\": \"Send\",\n"
             + "      \"tags\": " + SectionTagsJson + " }\n  ]\n}",
             GymNotes + " map is null when the gym has published none, and boulders is empty then. place may lie outside its section after the map was drawn anew: draw no dot then."),
         new("GET", "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders", "A section and its boulders, the latest set first.",
