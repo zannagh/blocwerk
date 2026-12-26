@@ -17,6 +17,8 @@
  *   keep()           -> remember the offsets in memory (blazor-boot.js, before a resume)
  *   restore()        -> apply what keep() remembered (blazor-boot.js, after a resume)
  *   keepForReload()  -> remember them across a location.reload() (maintenance.js)
+ *   back()           -> after the browser's Back, put the page where it was left (a page whose content comes late
+ *                       calls it when the content stands; anywhere else it does nothing)
  */
 (function () {
     'use strict';
@@ -136,7 +138,29 @@
         }
     }
 
+    // The browser puts the scroll back once on Back. When that falls on the page being left, or on one that is still
+    // short, the place is lost: so where each address was left is remembered here too.
+    const places = new Map();
+    let returning = null;
+
+    // A scroll event comes a frame late, so a tap that leaves the page tells the place too.
+    ['scroll', 'click'].forEach(function (name) {
+        window.addEventListener(name, function () { places.set(here(), window.scrollY); }, { passive: true, capture: true });
+    });
+    window.addEventListener('popstate', function () {
+        const y = places.get(here()) || 0;
+        returning = y > 0 ? { url: here(), at: Date.now(), x: 0, y: y, spots: [] } : null;
+    });
+    CANCEL_EVENTS.forEach(function (name) {
+        window.addEventListener(name, function () { returning = null; }, { passive: true, capture: true });
+    });
+
     window.bwScrollKeeper = {
+        back: function () {
+            const saved = returning;
+            returning = null;
+            restoreFrom(saved);
+        },
         keep: function () {
             kept = capture();
         },

@@ -57,6 +57,24 @@ test('a tap on a dot opens its boulder, and back leads to the section where one 
     expect(await off()).toBeLessThan(3);
 });
 
+test('back returns to the place also where the browser does not put it back', async ({ page, world }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    await open(page, world.users.hugo, sectionUrl(world.mapGyms.floors, 'Mushroom'));
+    await drawnSalmon(page);
+    // The browser's one try can fall on the page being left: here it never tries.
+    await page.evaluate(() => { history.scrollRestoration = 'manual'; });
+    await page.mouse.wheel(0, 60);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(60);
+    await picture(page).click({ position: await drawnSalmon(page) });
+    // The address changes first: the boulder's page is there when the section's is gone.
+    await expect(picture(page)).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.goBack();
+    await drawnSalmon(page);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(60);
+});
+
 test('the filter takes dots away with the rows', async ({ page, world }) => {
     await open(page, world.users.hugo, sectionUrl(world.mapGyms.floors, 'Mushroom'));
     await drawnSalmon(page);
