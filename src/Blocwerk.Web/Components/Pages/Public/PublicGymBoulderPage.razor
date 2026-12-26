@@ -11,8 +11,9 @@
 <div class="wall-list gym-list gym-one">
     @if (view is null)
     {
-        <a href="/public/gyms" class="public-back">&larr; Gyms</a>
+        <a href="/public/walls" class="public-back">&larr; Browse</a>
         <h1 tabindex="-1">Boulder not found.</h1>
+        <GymSignInHint Login="@Login" />
     }
     else
     {
