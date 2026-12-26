@@ -38,7 +38,10 @@ for (const [width, height] of SIZES) {
             await shoot('section');
             const canvas = await page.locator('.gym-map canvas').boundingBox();
             await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + 120);
+            await page.keyboard.down('Control');
             await page.mouse.wheel(0, -500);
+            await page.mouse.wheel(0, -500);
+            await page.keyboard.up('Control');
             await shoot('zoomed');
             await button('Close Mushroom').click();
             await button('Filter').click();

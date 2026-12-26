@@ -21,6 +21,7 @@ class GymMap {
         this.stage = root.querySelector('.gym-map-stage');
         this.button = root.querySelector('.gym-map-whole');
         this.view = new View(root.querySelector('canvas'), {
+            scrolls: true,
             draw: g => this.floor && drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory),
             resized: () => {
                 this.sheet.to(this.sheet.at);

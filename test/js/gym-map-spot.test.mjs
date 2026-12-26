@@ -88,18 +88,41 @@ test('gym-map-spot: the dot stands at the place in the fills given, and none wit
     assert.deepEqual(paint(), []);
 });
 
-test('gym-map-spot: one finger scrolls the page: no gesture moves the map, and dispose lets go of everything', () => {
-    const { made, sent, click, canvas } = spot();
-    const held = watching;
+test('gym-map-spot: one finger scrolls the page: no pointer moves the map, a pinch there is left to the page', () => {
+    const { made, canvas } = spot();
     const before = [made.view.x, made.view.y, made.view.s];
-    canvas.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY: -100, clientX: 100, clientY: 100 }));
-    const down = Object.assign(new Event('pointerdown'), { pointerId: 1, button: 0, clientX: 100, clientY: 100 });
-    canvas.dispatchEvent(down);
+    const send = (type, props) => {
+        const event = Object.assign(new Event(type, { cancelable: true }), { clientX: 100, clientY: 100, ...props });
+        canvas.dispatchEvent(event);
+        return event.defaultPrevented;
+    };
+    send('pointerdown', { pointerId: 1, button: 0 });
+    send('pointermove', { pointerId: 1, clientX: 160 });
+    send('touchstart', { touches: [{}, {}] });
+    const kept = [send('gesturestart', { scale: 1 }), send('gesturechange', { scale: 2 }), send('contextmenu'), send('dblclick')];
+    assert.deepEqual(kept, [false, false, false, false]);
     assert.deepEqual([made.view.x, made.view.y, made.view.s], before);
     assert.equal(made.view.fingers.size, 0);
+});
+
+test('gym-map-spot: the wheel and a touchpad pinch move and zoom, a tap still says the right place, and dispose lets go', () => {
+    const { made, sent, click, canvas } = spot();
+    const held = watching;
+    const wheel = (deltaX, deltaY, ctrlKey) => canvas.dispatchEvent(Object.assign(
+        new Event('wheel', { cancelable: true }), { deltaX, deltaY, deltaMode: 0, ctrlKey, clientX: 160, clientY: 130 }));
+    const s = made.view.s;
+    wheel(0, -20, true);
+    wheel(15, 10);
+    assert.ok(made.view.s > s);
+    click(made.view.toS([2, 4]));
+    const [, x, y] = sent[0];
+    assert.ok(Math.abs(x - 2) < 1e-9 && Math.abs(y - 4) < 1e-9, `${x},${y}`);
 
     made.dispose();
+    const after = [made.view.x, made.view.y, made.view.s];
+    wheel(15, 10);
     click(made.view.toS([2, 4]));
-    assert.equal(sent.length, 0);
+    assert.deepEqual([made.view.x, made.view.y, made.view.s], after);
+    assert.equal(sent.length, 1);
     assert.equal(watching, held - 2);
 });
