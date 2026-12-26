@@ -4509,6 +4509,7 @@ a.wall-update-link, a.wall-inventory-link {
 .guest-entry { display: grid; gap: 6px; margin-top: 20px; text-align: center; }
 .guest-entry a { justify-content: center; text-decoration: none; }
 .landing .guest-entry { justify-items: center; }
+.landing .guest-entry a { width: auto; }
 .public-footer:has(+ .bw-tabbar) { padding-bottom: calc(32px + var(--bw-tabbar-h)); }
 .public-main:has(> .wall-list) { padding: 0; max-width: none; }
 .public-main .page-title { margin: 0; line-height: inherit; }
