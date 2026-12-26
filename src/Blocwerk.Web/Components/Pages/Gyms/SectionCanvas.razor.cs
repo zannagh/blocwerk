@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Blocwerk.Core.Gyms;
-using Blocwerk.Core.Gyms.Map;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -155,8 +154,6 @@ public partial class SectionCanvas : IAsyncDisposable
         handle = mounted;
     }
 
-    private static double[][] Points(IReadOnlyList<GymMapPoint> points) => [.. points.Select(p => new[] { p.X, p.Y })];
-
     // The floor as gym-map-draw.js draws it. The chosen section stays without its name: the dots go there.
     private object Drawing() => new
     {
@@ -164,14 +161,17 @@ public partial class SectionCanvas : IAsyncDisposable
         Opens,
         Spot.Floor.Width,
         Spot.Floor.Height,
-        Outline = Spot.Floor.Outline is { } outline ? Points(outline) : null,
-        Walls = Spot.Floor.Walls.Select(w => Points(w.Points)),
+        Outline = GymMapDrawing.Points(Spot.Floor.Outline),
+        Walls = GymMapDrawing.Walls(Spot.Floor),
+        Mats = GymMapDrawing.Areas(Spot.Floor.Mats),
+        Climbing = GymMapDrawing.Areas(Spot.Floor.Climbing),
+        Stairs = GymMapDrawing.Stairs(Spot.Floor),
         Labels = Spot.Floor.Labels.Select(l => new { l.Text, At = new[] { l.X, l.Y } }),
         Sections = Spot.Floor.Sections.Where(s => s.Points is not null).Select(s => new
         {
             s.Id,
             Name = s.Id == Spot.SectionId ? string.Empty : s.Name ?? string.Empty,
-            Points = Points(s.Points!),
+            Points = GymMapDrawing.Points(s.Points),
             Lines = Array.Empty<string[]>(),
         }),
     };

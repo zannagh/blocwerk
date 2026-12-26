@@ -199,3 +199,19 @@ test('gym-map-spot: "whole section" shows once the view was moved, and fits agai
     [made.view.x, made.view.y, made.view.s].forEach((v, i) => assert.ok(Math.abs(v - home[i]) < 1e-9, `${v} ${home[i]}`));
     assert.equal(attributes.has('data-away'), false);
 });
+
+test('gym-map-spot: climbing walls, mats and stairs are only drawn, a tap places anywhere in a slanted section', () => {
+    const { sections, ...had } = floor;
+    const points = [[1, 3], [6, 1], [11, 4], [9, 9], [5, 7], [2, 8]];
+    Object.assign(floor, {
+        sections: [{ ...sections[0], points }], climbing: [{ points: [[1, 3], [6, 1], [11, 4], [6, 3.5]] }],
+        mats: [{ points: [[2, 5], [9, 5], [9, 12], [2, 12]] }], stairs: [{ x: 8, y: 6, width: 1, height: 2, turn: 30 }],
+    });
+    const { made, click, paint, sent } = spot();
+    Object.keys(floor).forEach(key => delete floor[key]);
+    Object.assign(floor, had, { sections });
+    paint();
+    [[6, 2], [3, 4.5], [4, 6], [8, 6], [5, 8]].forEach(p => click(made.view.toS(p)));
+    assert.deepEqual(sent.map(([name, x, y]) => [name, +x.toFixed(3), +y.toFixed(3)]),
+        [[6, 2], [3, 4.5], [4, 6], [8, 6]].map(p => ['SpotTapped', ...p]), 'the last is on the mats but not in the section');
+});

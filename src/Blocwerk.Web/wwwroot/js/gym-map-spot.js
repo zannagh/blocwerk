@@ -2,11 +2,13 @@
 import { box, inside } from './gym-map-shapes.js';
 import { View } from './gym-map-view.js';
 import { drawFloor } from './gym-map-draw.js';
+import { LAYER_COLOURS } from './gym-map-layers.js';
 import { drawDot, nearest } from './gym-map-dots.js';
 
 const COLOURS = {
     floor: '--map-floor', older: '--map-older', line: '--map-line',
     head: '--text-heading', text: '--text', soft: '--text-secondary', accent: '--accent',
+    ...LAYER_COLOURS,
 };
 const MARGIN = 1.6; // floor units around the section
 const RADIUS = 9;

@@ -27,27 +27,36 @@
                 {
                     <polygon class="gym-plan-ground" points="@Points(ground)" />
                 }
+                <PublicGymAreas Areas="floor.Mats" Class="gym-plan-mats" />
                 @foreach (var (drawn, card) in On(floor))
                 {
                     @if (drawn.Points is { } shape)
                     {
                         <a href="@Href(card.Id)" aria-label="@card.Name" aria-current="@(card.Id == Marked ? "true" : null)">
                             <polygon class="gym-plan-section @GymMapWords.Age(GymMapWords.Days(card.LastSet, Today))" points="@Points(shape)" />
-                            @if (!(Crop && card.Id == Marked) && PublicSectionName.Fit(card.Name, crop?.Cut(shape) ?? shape, size) is { } name)
-                            {
-                                <SvgWords Class="gym-plan-name" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" />
-                            }
                         </a>
                     }
                 }
+                <PublicGymAreas Areas="floor.Climbing" Class="gym-plan-climbing" />
+                <PublicGymStairs Stairs="floor.Stairs" />
                 @if (floor.Outline is { } outline)
                 {
                     <polygon class="gym-plan-outline" points="@Points(outline)" />
                 }
                 @foreach (var wall in floor.Walls)
                 {
-                    <polyline class="gym-plan-wall" points="@Points(wall.Points)" />
+                    <polyline class="gym-plan-wall @(wall.Thickness?.ToString().ToLowerInvariant())" points="@Points(wall.Points)" />
                 }
+                @* Over the climbing walls; a tap goes to the section, and its link has the name already. *@
+                <g aria-hidden="true">
+                    @foreach (var (drawn, card) in On(floor).Where(s => s.Drawn.Points is not null && !(Crop && s.Card.Id == Marked)))
+                    {
+                        @if (PublicSectionName.Fit(card.Name, crop?.Cut(drawn.Points!) ?? drawn.Points!, size) is { } name)
+                        {
+                            <SvgWords Class="gym-plan-name" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" />
+                        }
+                    }
+                </g>
                 @foreach (var label in floor.Labels.Where(l => crop is null || crop.Holds(l, size * 0.85)))
                 {
                     <SvgWords Class="gym-plan-label" Lines="new[] { label.Text }" X="label.X" Y="label.Y" Size="size * 0.85" />

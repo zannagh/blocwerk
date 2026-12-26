@@ -153,6 +153,9 @@ public static class GymMapChanges
             Moved(GymMapJson.Same(was.Outline, floor.Outline), "Outline");
             Moved(GymMapJson.Same(was.Walls, floor.Walls), "Wall lines");
             Moved(GymMapJson.Same(was.Labels, floor.Labels), "Labels");
+            Moved(GymMapJson.Same(was.Climbing ?? [], floor.Climbing ?? []), "Climbing walls");
+            Moved(GymMapJson.Same(was.Mats ?? [], floor.Mats ?? []), "Mats");
+            Moved(GymMapJson.Same(was.Stairs ?? [], floor.Stairs ?? []), "Stairs");
         }
     }
 }

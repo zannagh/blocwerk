@@ -2,12 +2,14 @@
 import { box, inside } from './gym-map-shapes.js';
 import { View } from './gym-map-view.js';
 import { drawFloor } from './gym-map-draw.js';
+import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
 
 const COLOURS = {
     floor: '--map-floor', fresh: '--map-fresh', month: '--map-month', older: '--map-older', line: '--map-line',
     head: '--text-heading', text: '--text', soft: '--text-secondary', accent: '--accent',
+    ...LAYER_COLOURS,
 };
 
 function readColours(root) {
