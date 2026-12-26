@@ -22,7 +22,7 @@ namespace Blocwerk.Core.Tests.Public;
 public sealed partial class GuestBoulderDemoTests
 {
     // The controls a guest may use on the boulder page: they change the view of the wall, and none of them writes.
-    private static readonly string[] ReadOnlyControls = ["class=\"bw-stage-open", "class=\"heat-tool boulder-focus-tool\"", "class=\"tb-btn tb-toggle\""];
+    private static readonly string[] ReadOnlyControls = ["class=\"bw-stage-open", "class=\"heat-tool boulder-focus-tool\"", "class=\"tb-btn tb-toggle\"", "class=\"visitor-pill-close\"", "data-visitor="];
 
     [Theory]
     [InlineData(true)]
@@ -42,9 +42,10 @@ public sealed partial class GuestBoulderDemoTests
         var (html, called) = await GuestPageRenderTests.RenderAsync<BoulderDetail>(w, user, GuestPageRenderTests.Route(w, w.BoulderId));
         var plain = ScopeAttribute().Replace(html, string.Empty);
 
-        // Attempt, Send and Flash: greyed-out look-alikes that carry no action, and the way in under them.
+        // Attempt, Send and Flash: look-alikes that carry no action, greyed out for somebody signed in, and the way in under them.
         Assert.Equal(3, AttemptButton().Matches(plain).Count);
-        Assert.Equal(3, Count(plain, $"disabled title=\"{(signedIn ? GuestAttemptBar.MemberHint : GuestAttemptBar.Hint)}\""));
+        Assert.Equal(signedIn ? 3 : 0, Count(plain, $"disabled title=\"{GuestAttemptBar.MemberHint}\""));
+        Assert.Equal(signedIn ? 0 : 3, Count(plain, "data-visitor=\"log\""));
         Assert.DoesNotContain("data-bw-action", html, StringComparison.Ordinal);
         Assert.Contains(
             signedIn
@@ -62,7 +63,7 @@ public sealed partial class GuestBoulderDemoTests
         foreach (var secret in new[]
                  {
                      w.Hidden.DisplayName, w.Hidden.Id.ToString(), w.Sharing.Id.ToString(), h.Owner.Id.ToString(), "secret-comment",
-                     hiddenClip.ToString(), "logged an attempt", "rating", "Log at a specific time", "Felt like",
+                     hiddenClip.ToString(), "logged an attempt", "rating-summary", "rating-count", "Log at a specific time", "vote-said",
                      "/profile/", "/api/users/", "comment-time", "public-comment-skeleton", "delete-btn",
                  })
         {
@@ -259,7 +260,7 @@ public sealed partial class GuestBoulderDemoTests
     [GeneratedRegex(" b-[a-z0-9]+(=\"\")?")]
     private static partial Regex ScopeAttribute();
 
-    [GeneratedRegex("<button type=\"button\" class=\"attempt-btn (try|send|flash)\" disabled title=\"[^\"]+\">")]
+    [GeneratedRegex("<button type=\"button\" class=\"attempt-btn (try|send|flash)\" (disabled title=\"[^\"]+\"|data-visitor=\"log\")>")]
     private static partial Regex AttemptButton();
 
     [GeneratedRegex("<(button|input|select|textarea)\\b[^>]*>")]

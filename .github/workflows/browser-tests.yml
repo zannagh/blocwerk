@@ -125,6 +125,7 @@ jobs:
         tests/taps-while-
         tests/update-ready
         tests/update-review-cards
+        tests/visitor-pill
         tests/wall-dark-layer
         tests/wall-editor-keys
         tests/wall-editor-leave

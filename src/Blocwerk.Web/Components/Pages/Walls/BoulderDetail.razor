@@ -418,6 +418,14 @@ else
 
         <BoulderRulesSummary Boulder="_boulder" Marks="DisputeMarks" />
 
+        @if (IsVisitorSignedOut)
+        {
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Vote" />
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Saves" />
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Rating" />
+            <VisitorPill Back="@($"/walls/{WallId}/boulders/{BoulderId}")" Wall="true" />
+        }
+
         @if (!_isAnonymous && !_boulder.IsDraft)
         {
             <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" First="_firstVotes" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" OnRead="read => _readVotes = read" />
@@ -497,6 +505,7 @@ else
         <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken" First="_firstComments"
                          CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous" ReadOnly="_isGuest" CanModerate="CanModerate" />
         }
+        @if (IsVisitorSignedOut) { <VisitorBoulderButtons Group="VisitorButtonGroup.Comment" /> }
         </div>
 
         <div class="boulder-wide-group">
@@ -507,6 +516,7 @@ else
                            CanModerate="CanModerate" First="_firstVideos" Uploaded="OnBetaVideoUploaded" />
         }
         @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Videos" WallId="WallId" /> }
+        @if (IsVisitorSignedOut) { <VisitorBoulderButtons Group="VisitorButtonGroup.Video" /> }
 
         <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" First="_firstVariants" />
         @if (!IsPublicGuest)

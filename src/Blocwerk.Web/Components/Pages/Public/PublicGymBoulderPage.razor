@@ -28,13 +28,22 @@
         {
             <p class="public-rule"><strong>Rule:</strong> @boulder.Rule</p>
         }
-        <p class="guest-intro">
-            <a href="@Login" data-enhance-nav="false">Sign in</a> to log this boulder
-        </p>
+        @if (SignedOut)
+        {
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Ascent" />
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Vote" />
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Rating" />
+            <VisitorPill Back="@Twin" />
+        }
         @if (gym?.Map is { } map && map.Floors.Any(f => f.Sections.Any(s => s.Id == view.SectionId)))
         {
             <PublicGymMap GymId="GymId" Map="map" Sections="gym.Sections" Page="@($"/public/gyms/{GymId}/boulders/{BoulderId}")"
                           Floor="@Http?.Request.Query["floor"].ToString()" Marked="view.SectionId" Dots="new[] { boulder }" />
+        }
+        @if (SignedOut)
+        {
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Comment" />
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Video" />
         }
     }
 </div>

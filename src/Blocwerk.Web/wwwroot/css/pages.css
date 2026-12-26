@@ -1314,6 +1314,8 @@ a.wall3d-link {
 .attempt-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 10px; }
 
 .attempt-buttons { display: flex; gap: 10px; }
+/* A visitor's static boulder page: the buttons follow the boulder's facts and stand clear of the grade vote under them. */
+.public-main .attempt-buttons { margin: 14px 0 10px; }
 .lap-grades-editor { margin-top: 10px; }
 /* Two classes: `.form-group label` around the editor would make both rows blocks again. */
 .lap-grades-editor .lap-grades-switch { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 0; cursor: pointer; }

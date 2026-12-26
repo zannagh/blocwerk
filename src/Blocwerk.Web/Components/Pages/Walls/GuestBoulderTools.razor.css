@@ -2,3 +2,4 @@
     opacity: 1; cursor: not-allowed; font: inherit; font-weight: 600;
     color: var(--text-secondary); background: var(--bg-surface-alt, var(--bg-surface)); border: 1px dashed var(--text-secondary);
 }
+.visitor-new { font: inherit; font-weight: 600; border: 0; cursor: pointer; }
