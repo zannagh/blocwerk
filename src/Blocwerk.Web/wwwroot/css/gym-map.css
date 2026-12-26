@@ -151,7 +151,8 @@
 .gym-plan-floors { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .gym-plan-floors a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; }
 .gym-plan-floors a[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
-.gym-plan svg { display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: var(--map-ground); stroke-linecap: round; stroke-linejoin: round; }
+/* The page's letter-spacing is in pixels: here it would count in units of the floor. */
+.gym-plan svg { letter-spacing: 0; display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: var(--map-ground); stroke-linecap: round; stroke-linejoin: round; }
 .gym-plan-ground { fill: var(--map-floor); }
 .gym-plan-section { fill: var(--map-older); stroke: var(--map-line); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
 .gym-plan-section.fresh { fill: var(--map-fresh); }
@@ -160,12 +161,12 @@
 .gym-plan a:focus-visible { outline: 2px solid var(--accent); }
 .gym-plan-outline { fill: none; stroke: var(--text-heading); stroke-width: 2.6px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .gym-plan-wall { fill: none; stroke: var(--text-heading); stroke-width: 0.34px; pointer-events: none; }
-.gym-plan-name { fill: var(--text-heading); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-.gym-plan-label { fill: var(--text-secondary); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gym-plan-name { fill: var(--text-heading); font-weight: 700; text-anchor: middle; }
+.gym-plan-label { fill: var(--text-secondary); font-weight: 600; text-anchor: middle; pointer-events: none; }
 .gym-plan-dot { stroke: var(--text-heading); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 /* A section's piece of the floor (the visitors' section page). */
 .gym-plan.gym-plan-crop svg { height: auto; min-height: 110px; max-height: 220px; }
 @media (min-width: 900px) { .gym-plan.gym-plan-crop svg { max-height: 300px; } }
-.gym-plan-dot-grade { fill: #14141f; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.gym-plan-dot-grade { fill: #14141f; font-weight: 750; text-anchor: middle; }
 .gym-plan-dot-grade.light { fill: #ffffff; }
 .gym-plan-dot-grade.several { fill: #ffffff; stroke: #14141f; stroke-width: 0.25em; paint-order: stroke; }

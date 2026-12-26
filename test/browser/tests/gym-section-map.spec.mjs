@@ -136,6 +136,9 @@ test('a visitor sees the section\'s piece of the map, and a dot leads to the bou
 
 // How red a spot of the canvas is, given from its middle in CSS pixels: a red dot also where it is drawn pale.
 const redness = (canvas, spot) => canvas.evaluate((c, [x, y]) => {
+    if (!c.clientWidth) {
+        return 0; // not laid out yet
+    }
     const k = c.width / c.clientWidth;
     const [r, g] = c.getContext('2d').getImageData(c.width / 2 + x * k, c.height / 2 + y * k, 1, 1).data;
     return r - g;

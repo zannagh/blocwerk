@@ -74,7 +74,7 @@ public sealed class PublicGymPageTests
     }
 
     [Fact]
-    public async Task ASectionPageWithoutADot_HasNoDrawing()
+    public async Task ASectionPageWithoutADot_StillShowsWhereTheSectionIs()
     {
         using var h = new WallTestHarness();
         var w = await PublicGymWorld.CreateAsync(h);
@@ -84,7 +84,10 @@ public sealed class PublicGymPageTests
             await db.SaveChangesAsync();
         }
 
-        Assert.DoesNotContain("<svg", await SectionPageAsync(h, w.GymId, w.SectionId), StringComparison.Ordinal);
+        var section = await SectionPageAsync(h, w.GymId, w.SectionId);
+
+        Assert.Contains("aria-label=\"Map of Cave and what is around it.\"", section, StringComparison.Ordinal);
+        Assert.DoesNotContain("<circle", section, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -150,7 +153,8 @@ public sealed class PublicGymPageTests
             // The drawing still parses, and the words come out as they went in.
             var svg = XElement.Parse(Regex.Match(page, "<svg.*</svg>", RegexOptions.Singleline).Value);
             var words = svg.Descendants("text").Select(t => string.Join(' ', t.Elements("tspan").Select(s => s.Value))).ToList();
-            Assert.Contains("Entrance" + Hostile, words);
+            // The section's piece of the map leaves out a label too long for it.
+            Assert.Equal(page != pages[1], words.Contains("Entrance" + Hostile));
             Assert.Contains(svg.Descendants("a"), a => a.Attribute("aria-label")!.Value == "Cave" + Hostile);
             Assert.Contains(svg.Attribute("aria-label")!.Value, new[]
             {

@@ -43,18 +43,13 @@ public sealed class SectionMapPageTests
     [InlineData("no map")]
     [InlineData("not drawn")]
     [InlineData("throws")]
-    [InlineData("no place")]
-    [InlineData("outside")]
     [InlineData("archive")]
     [InlineData("closed")]
     public async Task ElseThePageHasNoPicture_AndStillItsList(string state)
     {
         using var h = new WallTestHarness();
         var w = await SectionBoulderPlaceTests.PublishedAsync(h);
-        if (state != "no place")
-        {
-            await PlacedAsync(h, w, "red", 2, 3);
-        }
+        await PlacedAsync(h, w, "red", 2, 3);
 
         IGymMapService maps = GymMapKit.MapsAs(h, w.Moderator);
         switch (state)
@@ -69,9 +64,6 @@ public sealed class SectionMapPageTests
             case "not drawn":
                 await GymMapKit.PublishAsync(h, w.Moderator, w.GymId, GymMapKit.Map(new GymMapSection(w.SectionId, null, null)));
                 break;
-            case "outside":
-                await GymMapKit.PublishAsync(h, w.Moderator, w.GymId, GymMapKit.Map(GymMapKit.Section(w.SectionId, x: 10)));
-                break;
             case "closed":
                 await SectionKit.SectionsAs(h, w.Moderator).SetArchivedAsync(w.SectionId, true);
                 break;
@@ -82,6 +74,26 @@ public sealed class SectionMapPageTests
         Assert.DoesNotContain(Picture, kit.Html, StringComparison.Ordinal);
         Assert.DoesNotContain(Unplaced, kit.Html, StringComparison.Ordinal);
         Assert.Contains(state == "archive" ? "Archive of Cave" : "Red", kit.Html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WithoutADot_ThePictureStillShowsWhereTheSectionIs(bool outside)
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionBoulderPlaceTests.PublishedAsync(h);
+        if (outside)
+        {
+            await PlacedAsync(h, w, "red", 2, 3);
+            await GymMapKit.PublishAsync(h, w.Moderator, w.GymId, GymMapKit.Map(GymMapKit.Section(w.SectionId, x: 10)));
+        }
+
+        var kit = await PageAsync(h, w, w.Moderator);
+
+        Assert.Empty(kit.The<SectionCanvas>().Dots);
+        Assert.Contains("Map of Cave and what is around it.", kit.Html, StringComparison.Ordinal);
+        Assert.Contains($"1 boulder has {Unplaced}", kit.Html, StringComparison.Ordinal);
     }
 
     [Fact]

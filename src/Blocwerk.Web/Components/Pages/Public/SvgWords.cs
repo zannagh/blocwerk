@@ -10,6 +10,10 @@ namespace Blocwerk.Web.Components.Pages.Public;
 /// <summary>Words in a drawing, one line under the other around a point. Code, because Razor takes a "text" tag for its own.</summary>
 public sealed class SvgWords : ComponentBase
 {
+    // From the middle of a capital letter down to its foot, in font sizes. dominant-baseline is not used: where a
+    // drawing's unit is many pixels, WebKit rounds the font's height to whole units and the words stand too high.
+    private const double Foot = 0.36;
+
     [Parameter]
     [EditorRequired]
     public IReadOnlyList<string> Lines { get; set; } = [];
@@ -34,7 +38,7 @@ public sealed class SvgWords : ComponentBase
         builder.OpenElement(0, "text");
         builder.AddAttribute(1, "class", Class);
         builder.AddAttribute(2, "font-size", Number(Size));
-        var top = Y - ((Lines.Count - 1) * Size * 0.6);
+        var top = Y - ((Lines.Count - 1) * Size * 0.6) + (Size * Foot);
         for (var i = 0; i < Lines.Count; i++)
         {
             builder.OpenElement(3, "tspan");

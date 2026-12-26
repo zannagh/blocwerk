@@ -44,8 +44,8 @@ public partial class PublicGymMap
     [Parameter]
     public bool Crop { get; set; }
 
-    internal static bool HasDot(GymMapDocument map, Guid section, IReadOnlyList<PublicSectionBoulder> boulders) =>
-        map.Floors.SelectMany(f => f.Sections).Any(s => s.Id == section && boulders.Any(b => Inside(s, b)));
+    internal static bool Draws(GymMapDocument map, Guid section) =>
+        map.Floors.SelectMany(f => f.Sections).Any(s => s.Id == section && s.Points is not null);
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -68,7 +68,7 @@ public partial class PublicGymMap
 
     private string Label(GymMapFloor floor) =>
         Crop && Sections.FirstOrDefault(c => c.Id == Marked) is { } card
-            ? $"Map of {card.Name} with its boulders. The list below has them all."
+            ? SectionMap.Label(card.Name, DotsOn(floor).Any())
             : $"Map of {floor.Name}";
 
     private string Href(Guid section) => $"/public/gyms/{GymId}/sections/{section}";

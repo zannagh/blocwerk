@@ -21,7 +21,7 @@
         <p class="guest-intro">
             <a href="@Login" data-enhance-nav="false">Sign in</a> to log your climbs here
         </p>
-        @if (gym.Map is { } map && PublicGymMap.HasDot(map, SectionId, section.Boulders))
+        @if (gym.Map is { } map && PublicGymMap.Draws(map, SectionId))
         {
             <PublicGymMap GymId="GymId" Map="map" Sections="gym.Sections" Page="@($"/public/gyms/{GymId}/sections/{SectionId}")"
                           Marked="SectionId" Dots="section.Boulders" Crop="true" />

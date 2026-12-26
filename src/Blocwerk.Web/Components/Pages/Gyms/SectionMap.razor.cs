@@ -49,14 +49,18 @@ public partial class SectionMap
     private int Unplaced => Section.Boulders.Count(b => !b.IsTakenDown && b.Place is null);
 
     internal static bool Shows(bool archive, SectionBoulderList section, SectionSpot? spot) =>
-        !archive && !section.IsArchived && spot is not null && section.Boulders.Any(b => SectionDot.Inside(b, spot));
+        !archive && !section.IsArchived && spot is not null;
+
+    /// <summary>What the picture is called, for the visitors' too.</summary>
+    internal static string Label(string section, bool hasDots) =>
+        hasDots ? $"Map of {section} with its boulders. The list below has them all." : $"Map of {section} and what is around it.";
 
     internal void Open(Guid boulder) => Navigation.NavigateTo(SectionBoulderPage.Href(GymId, boulder));
 
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
-        if (asked || Archive || Section.IsArchived || Section.Boulders.All(b => b.Place is null))
+        if (asked || Archive || Section.IsArchived)
         {
             return;
         }

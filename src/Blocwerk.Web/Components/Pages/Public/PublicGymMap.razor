@@ -33,7 +33,7 @@
                     {
                         <a href="@Href(card.Id)" aria-label="@card.Name" aria-current="@(card.Id == Marked ? "true" : null)">
                             <polygon class="gym-plan-section @GymMapWords.Age(GymMapWords.Days(card.LastSet, Today))" points="@Points(shape)" />
-                            @if (!(Crop && card.Id == Marked) && PublicSectionName.Fit(card.Name, shape, size) is { } name)
+                            @if (!(Crop && card.Id == Marked) && PublicSectionName.Fit(card.Name, crop?.Cut(shape) ?? shape, size) is { } name)
                             {
                                 <SvgWords Class="gym-plan-name" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" />
                             }
@@ -48,7 +48,7 @@
                 {
                     <polyline class="gym-plan-wall" points="@Points(wall.Points)" />
                 }
-                @foreach (var label in floor.Labels)
+                @foreach (var label in floor.Labels.Where(l => crop is null || crop.Holds(l, size * 0.85)))
                 {
                     <SvgWords Class="gym-plan-label" Lines="new[] { label.Text }" X="label.X" Y="label.Y" Size="size * 0.85" />
                 }
