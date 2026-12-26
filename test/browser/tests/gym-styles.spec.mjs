@@ -74,7 +74,7 @@ test('a climber says a style, finds the boulder by it in the section and on the 
     await shoot(page, 'styles-card');
 
     await page.goto(section);
-    const like = page.getByLabel('Like');
+    const like = page.getByLabel('Style or holds');
     await expect(async () => {
         await like.selectOption({ label: 'Dynamic' }, { timeout: 1000 });
         await expect(rows).toHaveCount(2, { timeout: 1000 });
@@ -84,6 +84,12 @@ test('a climber says a style, finds the boulder by it in the section and on the 
     await expect(page.getByText('Pale dots are what climbers say.')).toBeVisible();
     await fits(page);
     await shoot(page, 'styles-section');
+    await page.setViewportSize({ width: 320, height: 844 });
+    const [words, picker] = [await page.getByText('Style or holds', { exact: true }).boundingBox(), await like.boundingBox()];
+    expect(words.height, 'the label stands on one line').toBeLessThan(30);
+    expect(picker.x, 'the picker stands beside its label').toBeGreaterThan(words.x + words.width);
+    expect(picker.x + picker.width, 'the picker is not cut off').toBeLessThanOrEqual(304);
+    await page.setViewportSize({ width: 360, height: 844 });
 
     await page.goto(`/gyms/${gym.id}`);
     await page.waitForSelector('.gym-map-sheet[data-at]');
