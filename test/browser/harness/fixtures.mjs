@@ -33,6 +33,8 @@ function proxyClient(controlURL) {
         mark: async () => (await call('/__pw/mark')).seq,
         log: since => call(`/__pw/log?since=${since || 0}`),
         faults: rules => call('/__pw/faults', { method: 'POST', body: JSON.stringify(rules || []) }),
+        /** What follows comes from another client address. */
+        person: () => call('/__pw/person', { method: 'POST' }),
         /** The server down: open connections closed, connects refused, until the next `faults`. */
         unreachable: () => call('/__pw/unreachable', { method: 'POST' }),
         /** How many requests for `path` (no query) reached the app since `since`. */
@@ -57,6 +59,7 @@ export const test = base.extend({
         const asked = Object.fromEntries(Object.entries({ viewport, hasTouch })
             .filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(testInfo.project.use[name])));
         const options = { baseURL, serviceWorkers, ...asked };
+        await proxyClient(readState().controlURL).person();
         const device = name => {
             const { defaultBrowserType, ...descriptor } = devices[phone || name];
             return descriptor;
