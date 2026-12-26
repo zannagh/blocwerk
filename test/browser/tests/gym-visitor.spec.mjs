@@ -24,7 +24,8 @@ for (const width of [320, 1280]) {
         await expect(page).toHaveURL(new RegExp(`/public/gyms/${gym.id}/boulders/`));
         expect(await fits(page)).toBe(true);
 
-        await page.locator('.guest-intro a', { hasText: 'Sign in' }).click();
+        // The address changes before the page does, and the section's page has such a line too.
+        await page.locator('.guest-intro', { hasText: 'to log this boulder' }).getByRole('link', { name: 'Sign in' }).click();
         await expect(page).toHaveURL(new RegExp(`returnUrl=%2Fgyms%2F${gym.id}%2Fboulders%2F`));
     });
 }
