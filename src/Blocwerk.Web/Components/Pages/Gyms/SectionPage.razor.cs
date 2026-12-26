@@ -5,6 +5,7 @@ using System.Globalization;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
@@ -16,6 +17,7 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 public partial class SectionPage
 {
     private SectionBoulderList? section;
+    private SectionSpot? spot;
     private IReadOnlyList<SectionBoulderView> shown = [];
     private string gymName = string.Empty;
     private bool preferFont = true;
@@ -36,6 +38,9 @@ public partial class SectionPage
 
     [Inject]
     private ISectionBoulderService Boulders { get; set; } = null!;
+
+    [Inject]
+    private IGymMapService Maps { get; set; } = null!;
 
     [Inject]
     private IGradeDisputeReader Disputes { get; set; } = null!;
@@ -66,7 +71,7 @@ public partial class SectionPage
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
-        (section, shown, marks, loading) = (null, [], GradeMarks.None, true);
+        (section, spot, shown, marks, loading) = (null, null, [], GradeMarks.None, true);
         await ReadAsync();
         loading = false;
     }
@@ -86,6 +91,9 @@ public partial class SectionPage
             {
                 gymName = (await Gyms.GetAsync(GymId))?.Name ?? "Gym";
                 preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+
+                // Before the page shows, never after it: a picture that comes later would push the list down.
+                spot = SectionMap.Wants(Archive, found) ? await SectionSpot.ReadAsync(Maps, GymId, SectionId, Logger) : null;
                 (section, shown) = (found, found.Boulders);
                 await ReadMarksAsync();
             }
