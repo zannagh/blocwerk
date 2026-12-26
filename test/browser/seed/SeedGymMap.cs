@@ -61,6 +61,44 @@ internal static class SeedGymMap
         return gyms;
     }
 
+    /// <summary>
+    /// Gyms for the walk that draws climbing walls, mats and stairs, one for each browser, width and try: a published map
+    /// with a wall line and a section, its one boulder salmon at (6, 9). "visitor" has all three drawn already.
+    /// </summary>
+    public static Dictionary<string, SeededGym> AddForLayers(BlocwerkDbContext db, Guid ownerId)
+    {
+        var keys = new[] { "chromium", "webkit" }.SelectMany(b => new[] { "390-0", "390-1", "1280-0", "1280-1" }.Select(k => $"{b}-{k}"));
+        var gyms = keys.Select((key, i) => (key, gym: AddLayered(db, ownerId, $"Werksweg {i + 1}", drawn: false))).ToDictionary(g => g.key, g => g.gym);
+        gyms["visitor"] = AddLayered(db, ownerId, "Werksweg 20", drawn: true);
+        return gyms;
+    }
+
+    private static SeededGym AddLayered(BlocwerkDbContext db, Guid ownerId, string address, bool drawn)
+    {
+        var gym = Publish(db, ownerId, "Kellerwerk", $"{address}, 24103 Kiel", section =>
+        {
+            var hall = Floor("Hall", 20, "1,1 25,1 25,19 1,19", ["3,17 10,17"], [section("Cellar wall", 0, 90, "3,3 9,2.5 13,4 14,8 11,11 6,10 3.5,7")], []);
+            return
+            [
+                drawn
+                    ? hall with
+                    {
+                        Climbing = [new GymMapArea(Guid.NewGuid(), Points("14,8 11,11 6,10 3.5,7 7,8 10,7"))],
+                        Mats = [new GymMapArea(Guid.NewGuid(), Points("15.5,9.5 12.5,12.5 14.5,14.5 17.5,11.5"))],
+                        Stairs = [new GymMapStairs(Guid.NewGuid(), 19, 14, 2, 3.6, 90)],
+                    }
+                    : hall,
+            ];
+        });
+        var day = DateTimeOffset.UtcNow.AddDays(-90);
+        db.Boulders.Add(new Boulder
+        {
+            WallId = gym.Sections["Cellar wall"], CreatedByUserId = ownerId, Name = "Low one", Grade = "6A", HoldColor = "salmon",
+            PlanX = 6, PlanY = 9, SetOn = DateOnly.FromDateTime(day.UtcDateTime), CreatedAt = day,
+        });
+        return gym;
+    }
+
     private static SeededGym Publish(BlocwerkDbContext db, Guid ownerId, string name, string address, Func<Draw, GymMapFloor[]> floors)
     {
         var gym = new Gym { Name = name, Address = address, OwnerId = ownerId };

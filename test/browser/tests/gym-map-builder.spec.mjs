@@ -14,7 +14,15 @@ async function open(page, world, gym, width, height = 844) {
 
 const state = page => page.locator('.gym-build-state');
 const button = (page, name) => page.getByRole('button', { name, exact: true }).filter({ visible: true });
-const tool = (page, name) => page.locator(`.gb-tool[data-key="${name}"]:visible`).click();
+// Upright on a phone the last three tools are rows in the card behind the bar's sixth button.
+async function tool(page, name) {
+    if (page.viewportSize().width < 640 && ['outline', 'wall', 'label'].includes(name)) {
+        await page.locator('.gb-tool[data-key="more"]:visible').click();
+        await page.locator(`.gb-row[data-key="${name}"]:visible`).click();
+        return;
+    }
+    await page.locator(`.gb-tool[data-key="${name}"]:visible`).click();
+}
 
 // Taps a spot of the new gym's floor (20 x 20), fitted with 12 px around it.
 async function tap(page, x, y) {
