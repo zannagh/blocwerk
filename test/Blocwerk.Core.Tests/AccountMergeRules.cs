@@ -40,6 +40,7 @@ internal static class AccountMergeRules
         ["GpuRunner.OwnerUserId"] = Moved,
         ["GpuRunnerApproval.ApprovedByUserId"] = Moved,
         ["GradeProposal.ProposedByUserId"] = Moved,
+        ["BoulderStyleVote.UserId"] = "moved; where both voted, one row with the target's choices first, three at most",
         ["GradeVote.UserId"] = "moved, unless the target has the same: one per boulder and number of laps",
         ["Gym.OwnerId"] = Moved,
         ["GymAscent.UserId"] = Moved,

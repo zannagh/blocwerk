@@ -23,6 +23,10 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="MayModerate">Whether the reader may delete anybody's comments and clips there.</param>
 /// <param name="MayBar">Whether the reader is an admin of the gym, who may bar people from it.</param>
 /// <param name="ReaderNaming">How others see the reader there.</param>
+/// <param name="MyStyles">The reader's own vote on its styles and hold types, or null.</param>
+/// <param name="MaySayStyles">Whether the reader may vote on them now.</param>
+/// <param name="HiddenStyles">What the gym does not show, for the people who run it; null for anybody else.</param>
 public sealed record SectionBoulderDetail(
     SectionBoulderView Boulder, Guid GymId, Guid SectionId, string SectionName, bool SectionIsArchived, string? AddedBy, bool AddedByReader, bool MayEdit,
-    bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson, bool MayTakePart, bool MayModerate, bool MayBar, SectionNaming ReaderNaming);
+    bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson, bool MayTakePart, bool MayModerate, bool MayBar, SectionNaming ReaderNaming,
+    SectionStyleChoice? MyStyles = null, bool MaySayStyles = false, SectionStyleChoice? HiddenStyles = null);

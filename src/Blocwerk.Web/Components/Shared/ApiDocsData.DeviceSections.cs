@@ -10,9 +10,14 @@ internal static partial class ApiDocsData
         "Device key only; counted in the key's write limit. A refusal is { message }: 400 with the reason, 403 without the role "
         + "(with code terms-not-accepted before you agreed to the community rules), 404 for what is not there, is another gym's or is not yours to read.";
 
+    private const string SectionTagsJson =
+        "{ \"styles\": [ \"Power\" ], \"holdTypes\": [], \"votedStyles\": [ { \"name\": \"Dynamic\", \"count\": 2 } ], "
+        + "\"votedHoldTypes\": [ { \"name\": \"Crimp\", \"count\": 1 } ] }";
+
     private const string SectionBoulderJson =
         "{\n  \"id\": \"<guid>\", \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\",\n"
-        + "  \"rule\": null, \"isTakenDown\": false, \"myBest\": null\n}";
+        + "  \"rule\": null, \"isTakenDown\": false, \"myBest\": null,\n"
+        + "  \"tags\": " + SectionTagsJson + "\n}";
 
     private const string BroughtBackJson = "{\n  \"broughtBack\": 12,\n  \"left\": 0\n}";
 
@@ -48,12 +53,13 @@ internal static partial class ApiDocsData
             null, "[ " + "{ … }" + " ]",
             "Device key only. The same colour and at most one grade away, in the shape of the section's list; empty for unknown values."),
         new("POST", "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders", "Add a boulder to a section.", SectionParams,
-            "{\n  \"clientRequestId\": \"<guid>\",\n  \"grade\": \"6A\",\n  \"holdColor\": \"red\",\n  \"setOn\": \"2026-12-20\"\n}",
+            "{\n  \"clientRequestId\": \"<guid>\",\n  \"grade\": \"6A\",\n  \"holdColor\": \"red\",\n  \"setOn\": \"2026-12-20\",\n"
+            + "  \"styles\": [ \"Power\" ],\n  \"holdTypes\": []\n}",
             SectionBoulderJson,
             SectionWriteNotes + " For who may add there (mayAdd). grade and holdColor are required; name, setOn and rule are optional. "
             + "The same clientRequestId again answers the boulder already added; 409 while the first send is still running."),
         new("PUT", "/api/v1/gyms/{gymId}/boulders/{boulderId}", "Change a section's boulder.", SectionBoulderParams,
-            "{\n  \"holdColor\": \"blue\",\n  \"name\": \"Dach\"\n}", SectionBoulderJson,
+            "{\n  \"holdColor\": \"blue\",\n  \"name\": \"Dach\",\n  \"styles\": [ \"Power\" ]\n}", SectionBoulderJson,
             SectionWriteNotes + " The body is the whole boulder: name, setOn or rule left out is cleared, grade left out stays. "
             + "Another grade is for the people who run the gym."),
         new("POST", "/api/v1/gyms/{gymId}/boulders/{boulderId}/archive", "Mark a boulder as gone.", SectionBoulderParams,
@@ -63,5 +69,11 @@ internal static partial class ApiDocsData
         new("POST", "/api/v1/gyms/{gymId}/boulders/{boulderId}/bring-back-all",
             "Bring back all that is gone because of whoever marked this one as gone. The people who run the gym.", SectionBoulderParams,
             null, BroughtBackJson, SectionWriteNotes + " goneBySamePerson on the boulder says how many it is about."),
+        new("PUT", "/api/v1/gyms/{gymId}/boulders/{boulderId}/styles", "Say what a section's boulder is like.", SectionBoulderParams,
+            "{\n  \"styles\": [ \"Dynamic\" ],\n  \"holdTypes\": [ \"Crimp\" ]\n}",
+            "{\n  \"tags\": " + SectionTagsJson + ",\n  \"mine\": { \"styles\": [ \"Dynamic\" ], \"holdTypes\": [ \"Crimp\" ] }\n}",
+            SectionWriteNotes + " Sets your whole vote, at most three; empty lists take it back, also where you no longer read the boulder "
+            + "(200, and tags is null then). Voting is for whoever may take part there and has logged the boulder or added it (maySayStyles on the boulder). The section's list, the map and the boulder carry tags; "
+            + "adding and changing a boulder take styles and holdTypes from the people who run the gym, left out they stay."),
     ];
 }

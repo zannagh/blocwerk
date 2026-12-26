@@ -12,9 +12,14 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Name">A name, or null: it is then called by its colour.</param>
 /// <param name="SetOn">The day it was set, or null.</param>
 /// <param name="Rule">A rule of its own, or null.</param>
+/// <param name="Styles">The gym's word on its styles, only from the people who run it; left out, they stay.</param>
+/// <param name="HoldTypes">The gym's word on its hold types, likewise.</param>
 public sealed record DeviceSectionBoulderRequest(
-    Guid? ClientRequestId, string? Grade, string? HoldColor, string? Name, DateOnly? SetOn, string? Rule)
+    Guid? ClientRequestId, string? Grade, string? HoldColor, string? Name, DateOnly? SetOn, string? Rule,
+    IReadOnlyList<string?>? Styles = null, IReadOnlyList<string?>? HoldTypes = null)
 {
     /// <summary>The service's shape; a colour left out is one that is not offered.</summary>
-    public SectionBoulderInput ToInput() => new(Grade, HoldColor ?? string.Empty, Name, SetOn, Rule);
+    public SectionBoulderInput ToInput() => new(
+        Grade, HoldColor ?? string.Empty, Name, SetOn, Rule,
+        Styles: DeviceStyleChoice.ReadStyles(Styles), HoldTypes: DeviceStyleChoice.ReadHoldTypes(HoldTypes));
 }

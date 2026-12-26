@@ -157,6 +157,7 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/archive"),
         ("POST", "api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/bring-back"),
         ("POST", "api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/bring-back-all"),
+        ("PUT", "api/v1/gyms/{gymId:guid}/boulders/{boulderId:guid}/styles"),
         ("POST", "api/v1/gyms/{gymId:guid}/sections"),
         ("PUT", "api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}"),
         ("POST", "api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/close"),

@@ -511,6 +511,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("HandsFollowFeet")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("HiddenHoldTypes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("HiddenStyles")
+                        .HasColumnType("integer");
+
                     b.Property<string>("HoldColor")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
@@ -779,6 +785,40 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("BoulderSetters");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderStyleVote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("HoldTypes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Styles")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BoulderId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("BoulderStyleVotes");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.CaptureDetectionRecord", b =>
@@ -6284,6 +6324,25 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderStyleVote", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany()
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.ChangeJournalEntry", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.ChangeJournalBatch", null)
@@ -6590,17 +6649,6 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
-                {
-                    b.HasOne("Blocwerk.Core.Entities.ExternalGym", "ExternalGym")
-                        .WithMany()
-                        .HasForeignKey("ExternalGymId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ExternalGym");
-                });
-
             modelBuilder.Entity("Blocwerk.Core.Entities.GymBar", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.User", "BarredBy")
@@ -6625,6 +6673,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Gym");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.ExternalGym", "ExternalGym")
+                        .WithMany()
+                        .HasForeignKey("ExternalGymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExternalGym");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymInvitation", b =>

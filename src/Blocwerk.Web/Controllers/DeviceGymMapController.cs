@@ -29,7 +29,7 @@ public sealed class DeviceGymMapController(IGymService gyms, IGymMapService maps
             async () => await gyms.GetAsync(gymId, ct) is not { } gym || gym is { IsHidden: true, MyRole: null }
                 ? DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, GymService.NotFoundMessage)
                 : Ok(await maps.PublishedAsync(gymId, ct) is { } map
-                    ? new DeviceGymMapResponse(map, await boulders.OnMapAsync(gymId, ct))
+                    ? new DeviceGymMapResponse(map, (await boulders.OnMapAsync(gymId, ct)).Select(DeviceGymMapBoulder.From).ToList())
                     : new DeviceGymMapResponse(null, [])),
             GymAnswers.AccountRefused);
 }
