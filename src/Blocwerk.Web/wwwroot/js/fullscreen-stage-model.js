@@ -77,6 +77,10 @@ window.bwStageModel = (function () {
             kill: function () {
                 dead = true;
             },
+            // For the scan's tiles over the photo (scan-zoom.js): 1 is fit, as in viewport.js.
+            getZoom: function () {
+                return zoom;
+            },
             // Re-seat at fit: zoom 1 with the world (w x h) sized to the stage (sw x sh), centred.
             // Also the only place the pan bounds are learned.
             reset: function (sw, sh, w, h) {
