@@ -18,7 +18,7 @@ public sealed class FillBoulderLostHold : Migration
 {
     /// <summary>
     /// A historic boulder has lost a hold when one batch took a hold out of it and deleted that hold, and either retired the
-    /// boulder with it or was a plain delete (it was historic already). A merge takes holds out too, but does neither.
+    /// boulder with it or is of a kind that never moves a boulder off a hold it deletes (it was historic already). A merge does.
     /// Not counted: a reverted batch, a hold that is back, and a loss before the boulder was last in use again (revised).
     /// Boulders retired before the journal began (13 September 2026) stay false.
     /// </summary>
@@ -47,7 +47,7 @@ public sealed class FillBoulderLostHold : Migration
             FROM taken_out t
             JOIN candidate c ON c."Id" = t.boulder
             JOIN deleted_hold d ON d."BatchId" = t."BatchId" AND d.hold = t.hold
-            WHERE (t."Label" IN ('hold-delete', 'look-over-remove-kept', 'panel-crop')
+            WHERE (t."Label" IN ('hold-delete', 'look-over-remove-kept', 'panel-crop', 'panel-confirm', 'wall-update')
                    OR EXISTS (SELECT 1 FROM boulder_change r WHERE r."BatchId" = t."BatchId" AND r.boulder = t.boulder AND r.retires))
               AND NOT EXISTS (SELECT 1 FROM boulder_change r WHERE r.boulder = t.boulder AND r.returns AND r."CreatedAt" > t."CreatedAt")
               AND NOT EXISTS (SELECT 1 FROM "Holds" h WHERE h."Id" = t.hold)
