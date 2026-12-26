@@ -66,7 +66,8 @@ public partial class GymMapPart
             section.Id,
             [boulder.Place!.X, boulder.Place!.Y],
             boulder.HoldColor == SectionColors.Several ? SeveralFill : [HoldPalette.Hex(boulder.HoldColor)],
-            boulder.Grade is { } grade ? GradeScale.Display(grade, PreferFont) : null);
+            boulder.Grade is { } grade ? GradeScale.Display(grade, PreferFont) : null,
+            SectionDot.ChecksOf(boulder.Best));
 
     private bool Filterable => colors.Count > 0 || grades.All.Count > 0;
 

@@ -217,6 +217,8 @@ internal sealed class SeedWalls
         var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id, AddUser("nele@browser.test", "Nele"));
         var emptyGyms = SeedGym.AddEmpty(db, hugo.Id);
         var mapGyms = SeedGymMap.Add(db, hugo.Id);
+        var tilda = AddUser("tilda@browser.test", "Tilda");
+        SeedGymMap.AddLogs(db, mapGyms["floors"].Sections["Mushroom"], tilda.Id);
         var walkGyms = SeedGymMap.AddForWalks(db, hugo.Id);
         var layerGyms = SeedGymMap.AddForLayers(db, hugo.Id);
         var kit = AddUser("kit@browser.test", "Kit");
@@ -283,6 +285,7 @@ internal sealed class SeedWalls
                 ["timo"] = new(timo.Id, timo.DisplayName),
                 ["pam"] = new(pam.Id, pam.DisplayName),
                 ["wes"] = new(wes.Id, wes.DisplayName),
+                ["tilda"] = new(tilda.Id, tilda.DisplayName),
                 ["hugo"] = new(hugo.Id, hugo.DisplayName),
                 ["finn"] = new(finn.Id, finn.DisplayName),
                 ["kit"] = new(kit.Id, kit.DisplayName),

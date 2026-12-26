@@ -120,7 +120,10 @@ public sealed partial class SectionBoulderService(
 
     // The types stand in the order of the results: an attempt, a send, a flash.
     private static Task<Dictionary<Guid, AttemptType>> MineAsync(BlocwerkDbContext db, Guid sectionId, Guid readerId, CancellationToken ct) =>
-        db.Attempts.Where(a => a.UserId == readerId && a.Boulder.WallId == sectionId)
+        BestAsync(db.Attempts.Where(a => a.Boulder.WallId == sectionId), readerId, ct);
+
+    private static Task<Dictionary<Guid, AttemptType>> BestAsync(IQueryable<Attempt> attempts, Guid readerId, CancellationToken ct) =>
+        attempts.Where(a => a.UserId == readerId)
             .GroupBy(a => a.BoulderId)
             .Select(g => new { g.Key, Best = g.Max(a => a.Type) })
             .ToDictionaryAsync(g => g.Key, g => g.Best, ct);

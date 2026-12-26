@@ -26,6 +26,35 @@ export function textOn(fill) {
     return 1.05 / (light + 0.05) >= (light + 0.05) / 0.057 ? '#ffffff' : DARK;
 }
 
+/* A #rrggbb mixed with another: what a dot that is done looks like, on the floor's colour. */
+export function dimmed(fill, floor) {
+    const at = (c, i) => parseInt(c.slice(i, i + 2), 16);
+    return `#${[1, 3, 5].map(i => Math.round(at(fill, i) * 0.6 + at(floor, i) * 0.4).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/* One check mark for a send, two for a flash, around x. */
+function checks(g, { x, y, r, fill, checks: count }) {
+    const [w, step] = [r * 0.5, r * 0.44];
+    const left = x - (w + (count - 1) * step) / 2;
+    const path = () => {
+        g.beginPath();
+        for (let i = 0; i < count; i++) {
+            g.moveTo(left + i * step, y);
+            g.lineTo(left + i * step + w * 0.36, y + w * 0.36);
+            g.lineTo(left + i * step + w, y - w * 0.4);
+        }
+    };
+    path();
+    if (fill.length > 1) {
+        g.strokeStyle = DARK;
+        g.lineWidth = 4;
+        g.stroke();
+    }
+    g.strokeStyle = fill.length > 1 ? '#ffffff' : textOn(fill[0]);
+    g.lineWidth = 1.8;
+    g.stroke();
+}
+
 function grade(g, { x, y, fill, grade: text }) {
     g.font = `750 ${text.length > 2 ? 10 : 11.5}px 'Manrope', ui-sans-serif, system-ui, sans-serif`;
     g.textAlign = 'center';
@@ -40,8 +69,10 @@ function grade(g, { x, y, fill, grade: text }) {
     g.fillText(text, x, y + 0.6);
 }
 
-export function drawDot(g, dot, rim) {
-    const { x, y, r, fill } = dot;
+/* checks: 1 for a boulder the reader sent, 2 for one they flashed. It is dimmed, but its words are not. */
+export function drawDot(g, dot, colours) {
+    const { x, y, r } = dot;
+    const fill = dot.checks ? dot.fill.map(colour => dimmed(colour, colours.floor)) : dot.fill;
     fill.forEach((colour, i) => {
         const [from, to] = [i, i + 1].map(n => n * 2 * Math.PI / fill.length - Math.PI / 2);
         g.beginPath();
@@ -54,10 +85,14 @@ export function drawDot(g, dot, rim) {
     });
     g.beginPath();
     g.arc(x, y, r, 0, 2 * Math.PI);
-    g.strokeStyle = rim;
+    g.strokeStyle = colours.head;
     g.lineWidth = 1.6;
     g.stroke();
-    if (dot.large && dot.grade) {
-        grade(g, dot);
+    const worded = dot.large && dot.grade;
+    if (worded) {
+        grade(g, { ...dot, fill, y: dot.checks ? y - 3 : y });
+    }
+    if (dot.checks) {
+        checks(g, { ...dot, fill, y: worded ? y + 7 : y });
     }
 }

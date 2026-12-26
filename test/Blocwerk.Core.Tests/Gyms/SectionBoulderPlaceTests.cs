@@ -154,9 +154,45 @@ public sealed class SectionBoulderPlaceTests
         }
 
         Assert.Equal(
-            ["Grade", "HoldColor", "Id", "Name", "Place", "SectionId", "SetOn"],
+            ["Best", "Grade", "HoldColor", "Id", "MyBest", "Name", "Place", "SectionId", "SetOn"],
             typeof(GymMapBoulder).GetProperties().Select(p => p.Name).Order());
     }
+
+    [Fact]
+    public async Task OnTheMap_EachReaderHasTheirOwnBestResult()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublishedAsync(h);
+        var (climber, other) = (await GymKit.AccountAsync(h, "climber"), await GymKit.AccountAsync(h, "other"));
+        var service = BouldersAs(h, w.Moderator);
+        var (flashed, sent, tried, untouched) = (
+            await service.AddAsync(w.SectionId, Red6A), await service.AddAsync(w.SectionId, Red6A),
+            await service.AddAsync(w.SectionId, Red6A), await service.AddAsync(w.SectionId, Red6A));
+        await using (var db = h.CreateContext())
+        {
+            Attempt Log(Guid boulder, User who, AttemptType type) => new() { BoulderId = boulder, UserId = who.Id, Type = type };
+            db.Attempts.AddRange(
+                Log(flashed.Id, climber, AttemptType.Send), Log(flashed.Id, climber, AttemptType.Flash), Log(flashed.Id, climber, AttemptType.Attempt),
+                Log(sent.Id, climber, AttemptType.Attempt), Log(sent.Id, climber, AttemptType.Send), Log(tried.Id, climber, AttemptType.Attempt),
+                Log(untouched.Id, other, AttemptType.Flash));
+            await db.SaveChangesAsync();
+        }
+
+        var read = (await BouldersAs(h, climber).OnMapAsync(w.GymId)).ToDictionary(b => b.Id, b => b.Best);
+
+        Assert.Equal(
+            [AttemptType.Flash, AttemptType.Send, AttemptType.Attempt, null],
+            new[] { flashed, sent, tried, untouched }.Select(b => read[b.Id]));
+        Assert.All(await BouldersAs(h, w.Owner).OnMapAsync(w.GymId), b => Assert.Null(b.Best));
+    }
+
+    [Theory]
+    [InlineData(AttemptType.Flash, 2)]
+    [InlineData(AttemptType.Send, 1)]
+    [InlineData(AttemptType.Attempt, 0)]
+    [InlineData(null, 0)]
+    public void ADot_HasACheckForASend_AndTwoForAFlash(AttemptType? best, int checks) =>
+        Assert.Equal(checks, Blocwerk.Web.Components.Pages.Gyms.SectionDot.ChecksOf(best));
 
     [Fact]
     public async Task OnTheMap_AHiddenGym_ATablet_AndASuspendedAccount_ReadNothing()
