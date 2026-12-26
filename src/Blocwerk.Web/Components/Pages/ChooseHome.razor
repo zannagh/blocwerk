@@ -14,8 +14,10 @@
             <p>You're not a member of any wall yet.</p>
             <a href="/walls" class="btn-secondary choose-home-link">Create or join a wall</a>
         </Empty>
+        <Last>
+            <GymHomePicker OnPick="SaveGymAsync" />
+        </Last>
     </WallPicker>
-    <GymHomePicker OnPick="SaveGymAsync" />
     @if (error is not null)
     {
         <p class="field-error" role="alert">@error</p>
