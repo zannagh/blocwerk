@@ -52,6 +52,7 @@
             <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" />
         }
         <GradeVotes @ref="votes" BoulderId="BoulderId" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
+        <SectionBoulderStyles @key="@($"style-{BoulderId}")" Detail="detail" OnChanged="ReloadAsync" />
         <div class="rating-section">
             <div class="rating-summary">
                 @if (rating.Count > 0)

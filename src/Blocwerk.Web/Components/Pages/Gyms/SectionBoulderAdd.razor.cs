@@ -61,6 +61,9 @@ public partial class SectionBoulderAdd
     private ISectionBoulderService Boulders { get; set; } = null!;
 
     [Inject]
+    private ISectionStyleService Styles { get; set; } = null!;
+
+    [Inject]
     private IGymMapService Maps { get; set; } = null!;
 
     [Inject]
@@ -111,11 +114,13 @@ public partial class SectionBoulderAdd
         (busy, Error, Said) = (true, null, null);
         try
         {
+            var said = form.Said;
             var boulder = await Boulders.AddAsync(SectionId, form.Input());
             added.Insert(0, boulder);
             form.Next();
             asked++;
             (Similar, Said) = ([], $"Added: {boulder.Name}, {GradeScale.Display(boulder.Grade!, preferFont)}");
+            await SayAsync(boulder.Id, said);
         }
         catch (Exception ex)
         {
@@ -124,6 +129,25 @@ public partial class SectionBoulderAdd
         finally
         {
             busy = false;
+        }
+    }
+
+    // The boulder is added by now: a vote that fails is said, and the next one goes on.
+    private async Task SayAsync(Guid boulderId, SectionStyleChoice said)
+    {
+        if (said.IsEmpty)
+        {
+            return;
+        }
+
+        try
+        {
+            await Styles.VoteAsync(boulderId, said.Styles, said.HoldTypes);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "What boulder {BoulderId} is like was not saved", boulderId);
+            Error = "Added, but what it is like was not saved. You can say it on its page.";
         }
     }
 

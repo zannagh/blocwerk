@@ -9,7 +9,7 @@
         var on = Value.HasFlag(def.Value);
         var hint = Value == BoulderHoldType.None && Inferred == def.Value;
         <button type="button" class="@("style-pick" + (on ? " on" : string.Empty) + (hint ? " inferred" : string.Empty))"
-                aria-pressed="@(on ? "true" : "false")" data-hold-type="@BoulderHoldTypes.Slug(def.Value)" title="@def.Description" disabled="@Disabled"
+                aria-pressed="@(on ? "true" : "false")" data-hold-type="@BoulderHoldTypes.Slug(def.Value)" title="@def.Description" disabled="@(Disabled || (OnlyTakesOff && !on))"
                 @onclick="() => ValueChanged.InvokeAsync(Value ^ def.Value)">
             <BrowseIcon Markup="@def.Icon" Size="15" /><span>@def.Label</span>
         </button>
@@ -31,4 +31,7 @@
 
     /// <summary>Gets or sets a value indicating whether the chips are inert (a save is running).</summary>
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether no more can be chosen: only the chosen ones stay live.</summary>
+    [Parameter] public bool OnlyTakesOff { get; set; }
 }
