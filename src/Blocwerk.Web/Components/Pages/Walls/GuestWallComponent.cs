@@ -24,6 +24,9 @@ public abstract class GuestWallComponent : ComponentBase
 
     protected string GuestAccessLabel => IsPublicGuest && PublicReader.SignedIn ? "Request access" : "Sign in";
 
+    /// <summary>A guest of the public wall who is not signed in: their buttons bring the sign-in pill.</summary>
+    protected bool IsVisitorSignedOut => IsPublicGuest && !PublicReader.SignedIn;
+
     private int decision;
 
     protected string GuestAccessHref(Guid wall) => IsPublicGuest && PublicReader.SignedIn ? $"/walls/{wall}/request-access" : "/account/login";

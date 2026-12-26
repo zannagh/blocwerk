@@ -36,6 +36,12 @@
     <PublicGuestWatch @key="WallId" WallId="WallId" Shown="@GuestPage?.Stamp" Revoked="EndPublicView" Changed="ReloadPublicWallAsync" />
 }
 
+@* Outside the carousel: a page that is not showing is inert, and the pill in it could not be tapped. *@
+@if (IsVisitorSignedOut)
+{
+    <VisitorPill Back="@($"/walls/{WallId}")" Wall="true" />
+}
+
 <PageTitle>@(_wall?.Name ?? "Wall") - Blocwerk</PageTitle>
 
 @if (_wall == null)
@@ -923,7 +929,7 @@ else
                             {
                                 <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
                             }
-                            @if (IsPublicGuest) { <GuestBoulderTools /> }
+                            @if (IsPublicGuest) { <GuestBoulderTools Visitor="IsVisitorSignedOut" /> }
                         </div>
                     </div>
                     <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" Styles="_styleCatalog" HoldTypes="_holdTypeCatalog" />
@@ -955,7 +961,7 @@ else
                     {
                         <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
                     }
-                    @if (IsPublicGuest) { <GuestBoulderTools /> }
+                    @if (IsPublicGuest) { <GuestBoulderTools Visitor="IsVisitorSignedOut" /> }
                 </div>
 
                 var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, _styleCatalog, _holdTypeCatalog);
@@ -1049,7 +1055,7 @@ else
                                         <label class="filter-check"><input type="checkbox" @bind="_fNeedsReview" /> Needs review</label>
                                     </div>
                                 }
-                                @if (IsPublicGuest) { <GuestBoulderTools Filters="true" /> }
+                                @if (IsPublicGuest) { <GuestBoulderTools Filters="true" Visitor="IsVisitorSignedOut" /> }
                                 <button type="button" class="btn-primary filter-show" @onclick="CloseFiltersAsync">
                                     @(ActiveBoulders.Count switch { 0 => "No boulders match", 1 => "Show 1 boulder", var n => $"Show {n} boulders" })
                                 </button>

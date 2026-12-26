@@ -28,7 +28,7 @@ public sealed partial class GuestWallDemoTests
     private static readonly string[] ReadOnlyControls =
     [
         "class=\"dot", "class=\"stat clickable", "class=\"btn-primary guest-all-boulders\"", "list-search-chip", "list-search-input", "list-search-close",
-        "settings-card-summary", "filter-select", "grade-select", "class=\"tb-btn tb-toggle\"",
+        "settings-card-summary", "filter-select", "grade-select", "class=\"tb-btn tb-toggle\"", "class=\"visitor-pill-close\"", "data-visitor=",
     ];
 
     [Theory]
@@ -93,7 +93,7 @@ public sealed partial class GuestWallDemoTests
         // Nothing a guest can never use stands in the first row; "+ New" is a plain disabled button, and no enabled control writes.
         Assert.DoesNotContain("wall-invite", html, StringComparison.Ordinal);
         Assert.DoesNotContain("wall-visit", html, StringComparison.Ordinal);
-        Assert.Matches("<button[^>]*class=\"btn-add-boulder guest-new\"[^>]* disabled", html);
+        Assert.Matches(signedIn ? "<button[^>]*class=\"btn-add-boulder guest-new\"[^>]* disabled" : "<button[^>]*class=\"btn-add-boulder visitor-new\"[^>]* data-visitor=\"add\"", html);
         Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
         // The page is live here: UntilLive's group is on and holds nothing back. Only its opening tag goes, what is in it is looked at.
         var outside = FieldsetDisabled().Replace(LiveGroup().Replace(html, string.Empty), string.Empty);
@@ -158,7 +158,7 @@ public sealed partial class GuestWallDemoTests
         Assert.Equal(2, Count(all, "class=\"boulder-card\""));
         Assert.Contains("list-search-chip", all, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"boulder-filter-panel\"", all, StringComparison.Ordinal);
-        Assert.Matches("<button[^>]*class=\"btn-add-boulder guest-new\"[^>]* disabled", all);
+        Assert.Matches("<button[^>]*class=\"btn-add-boulder visitor-new\"[^>]* data-visitor=\"add\"", all);
         Assert.Equal(1, Count(styled, "class=\"boulder-card\""));
         Assert.Contains($"/boulders/{dynamic}", styled, StringComparison.Ordinal);
         Assert.Matches("class=\"dot active\"[^>]*aria-label=\"Page 4\"", all);

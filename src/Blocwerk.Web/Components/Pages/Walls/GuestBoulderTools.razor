@@ -1,6 +1,16 @@
-@* The parts of the boulder list a guest of a public wall is shown greyed out: "+ New", and the filters about the
-   reader's own climbing. Look-alikes without handlers or bindings; search, sort and the grade range stay real. *@
-@if (Filters)
+@* The parts of the boulder list a guest of a public wall cannot use: "+ New", and the filters about the reader's own
+   climbing. Look-alikes without handlers or bindings; search, sort and the grade range stay real. Greyed out for somebody
+   signed in who is no member; for somebody signed out they look usable and bring the pill (visitor-pill.js). *@
+@if (Filters && Visitor)
+{
+    <div class="filter-checks">
+        @foreach (var label in Own)
+        {
+            <label class="filter-check"><input type="checkbox" data-visitor="filter" /> @label</label>
+        }
+    </div>
+}
+else if (Filters)
 {
     <GuestDisabled>
         <div class="filter-checks">
@@ -10,6 +20,10 @@
             }
         </div>
     </GuestDisabled>
+}
+else if (Visitor)
+{
+    <button type="button" class="btn-add-boulder visitor-new" data-visitor="add">+ New</button>
 }
 else
 {
@@ -22,4 +36,7 @@ else
 
     /// <summary>True for the filters, false for the "+ New" button.</summary>
     [Parameter] public bool Filters { get; set; }
+
+    /// <summary>Whether the guest is signed out.</summary>
+    [Parameter] public bool Visitor { get; set; }
 }

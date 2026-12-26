@@ -1,0 +1,19 @@
+@* The one pill a signed-out visitor's tap brings up, filled and shown by wwwroot/js/visitor-pill.js: no handler here, so
+   it works on a static page and on a live one that has lost its connection. The status line stands empty until a tap,
+   so that a screen reader says what is put into it. *@
+<div class="visitor-pill" data-wall="@(Wall ? "true" : null)">
+    <p class="visitor-pill-text" role="status"></p>
+    <div class="visitor-pill-more" hidden>
+        <a class="visitor-pill-link" href="@($"/signup?returnUrl={Uri.EscapeDataString(Back)}")" data-enhance-nav="false">Create an account</a>
+        <a class="visitor-pill-link" href="@($"/account/login?returnUrl={Uri.EscapeDataString(Back)}")" data-enhance-nav="false">Sign in</a>
+        <button type="button" class="visitor-pill-close" aria-label="Close">&times;</button>
+    </div>
+</div>
+
+@code {
+    /// <summary>The local address both links come back to: the signed-in twin of the page.</summary>
+    [Parameter, EditorRequired] public string Back { get; set; } = "/";
+
+    /// <summary>A public wall, where an account alone is not enough.</summary>
+    [Parameter] public bool Wall { get; set; }
+}

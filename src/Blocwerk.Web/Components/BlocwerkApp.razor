@@ -83,6 +83,8 @@
     @* Inert unless the page renders the kiosk PIN form; it only types into that form and submits it.
        Deferred: its listeners bind on/after DOM-ready and it defines no parse-time global. *@
     <script defer src="@Assets["js/kiosk-numpad.js"]"></script>
+    @* Inert unless the page holds a signed-out visitor's pill; it only listens on the document. *@
+    <script defer src="@Assets["js/visitor-pill.js"]"></script>
     @if (Settings.Staging)
     {
         <meta name="robots" content="noindex,nofollow" />

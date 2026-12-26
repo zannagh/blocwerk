@@ -142,6 +142,10 @@ internal sealed class SeedWalls
         var ola = AddUser("ola@browser.test", "Ola");
         var members = AddWall("Members", rhea, panels: 1, seed: 100);
         SeedMembers.Add(db, members.Wall, max.Id, nia.Id, ola.Id);
+        // A wall its owner switches public and private again (visitor-pill.spec.mjs); private in the seed.
+        var pella = AddUser("pella@browser.test", "Pella");
+        var open = AddWall("Open", pella, panels: 1, seed: 200);
+        AddListBoulders(open.Wall.Id, pella.Id, 3);
         var theo = AddUser("theo@browser.test", "Theo");
         var model = AddWall("Model", theo, panels: 1, seed: 110);
         var modelTwo = AddWall("Model two", theo, panels: 1, seed: 120);
@@ -262,6 +266,7 @@ internal sealed class SeedWalls
                 ["max"] = new(max.Id, max.DisplayName),
                 ["nia"] = new(nia.Id, nia.DisplayName),
                 ["ola"] = new(ola.Id, ola.DisplayName),
+                ["pella"] = new(pella.Id, pella.DisplayName),
                 ["theo"] = new(theo.Id, theo.DisplayName),
                 ["uma"] = new(uma.Id, uma.DisplayName),
                 ["enya"] = new(enya.Id, enya.DisplayName),
@@ -300,6 +305,7 @@ internal sealed class SeedWalls
                 ["compare"] = new(compare.Wall.Id, compare.Shas, null, null, null, null, compareBoulder),
                 ["grips"] = new(grips.Wall.Id, grips.Shas, null, null, null, null),
                 ["landing"] = new(landing.Wall.Id, landing.Shas, null, null, null, null),
+                ["open"] = new(open.Wall.Id, open.Shas, null, null, null, null),
                 ["visit"] = new(visit.Wall.Id, visit.Shas, null, null, null, null),
                 ["members"] = new(members.Wall.Id, members.Shas, null, null, null, null),
                 ["model"] = new(model.Wall.Id, model.Shas, null, null, null, null),

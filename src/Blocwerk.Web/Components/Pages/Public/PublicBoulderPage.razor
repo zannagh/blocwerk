@@ -39,9 +39,23 @@
             </div>
         }
 
+        @if (SignedOut)
+        {
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Ascent" />
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Vote" />
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Saves" />
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Rating" />
+            <VisitorPill Back="@($"/walls/{WallId}/boulders/{BoulderId}")" Wall="true" />
+        }
+
         <PublicRequestAccessNote WallId="WallId" />
 
         <h2>Beta videos</h2>
+        @if (SignedOut)
+        {
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Video" />
+        }
+
         @if (view.Videos.Count == 0)
         {
             <p class="public-muted">No beta videos to show.</p>
@@ -57,6 +71,11 @@
         }
 
         <h2>Comments</h2>
+        @if (SignedOut)
+        {
+            <VisitorBoulderButtons Group="VisitorButtonGroup.Comment" />
+        }
+
         @if (view.Comments.Count == 0)
         {
             <p class="public-muted">No comments yet.</p>

@@ -31,6 +31,8 @@ public partial class PublicBoulderPage
     [CascadingParameter]
     public HttpContext? Http { get; set; }
 
+    private bool SignedOut => Http?.User.Identity?.IsAuthenticated != true;
+
     [Inject]
     private PublicWallPages Pages { get; set; } = default!;
 

@@ -159,7 +159,7 @@ public sealed class PublicGymPageTests
             Assert.Equal(Regex.Matches(page, "<text[ >]").Count, Regex.Matches(page, "</text>").Count);
 
             // The drawing still parses, and the words come out as they went in.
-            var svg = XElement.Parse(Regex.Match(page, "<svg.*</svg>", RegexOptions.Singleline).Value);
+            var svg = XElement.Parse(Regex.Match(page, "<svg(?=[^>]*aria-label=\"Map of).*</svg>", RegexOptions.Singleline).Value);
             var words = svg.Descendants("text").Select(t => string.Join(' ', t.Elements("tspan").Select(s => s.Value))).ToList();
             // The section's piece of the map leaves out a label too long for it.
             Assert.Equal(page != pages[1], words.Contains("Entrance" + Hostile));

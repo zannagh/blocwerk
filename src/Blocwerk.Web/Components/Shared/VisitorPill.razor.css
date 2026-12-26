@@ -1,0 +1,30 @@
+/* Above the guest bar and a bottom banner, never over them. Nothing of it can be seen or tapped while it is closed. */
+.visitor-pill {
+    position: fixed; left: 12px; right: 12px; z-index: 2200; max-width: 480px; margin: 0 auto;
+    bottom: calc(var(--bw-banner-h, 0px) + env(safe-area-inset-bottom, 0px) + 8px);
+    pointer-events: none;
+}
+body:has(.bw-tabbar) .visitor-pill { bottom: calc(var(--bw-tabbar-h) + var(--bw-banner-h, 0px) + 8px); }
+/* The bar is hidden: the handle that brings it back stands where it was. */
+body.bw-tabbar-collapsed:has(.bw-tabbar) .visitor-pill { bottom: calc(var(--bw-banner-h, 0px) + max(12px, env(safe-area-inset-bottom, 0px)) + 48px); }
+.visitor-pill.open {
+    pointer-events: auto; padding: 12px; border-radius: 16px; border: 1px solid var(--nav-border);
+    background: var(--bg-surface); color: var(--text-heading); box-shadow: 0 8px 28px -8px var(--shadow-md);
+    animation: visitor-pill-up 0.18s ease-out;
+}
+.visitor-pill-text { margin: 0; }
+.visitor-pill.open .visitor-pill-text { padding-right: 44px; min-height: 36px; }
+.visitor-pill-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.visitor-pill-more[hidden] { display: none; }
+.visitor-pill-link {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--secondary); color: var(--secondary); font-weight: 600; text-decoration: none;
+}
+.visitor-pill-close {
+    position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none;
+    color: var(--text-secondary); font-size: 1.5rem; cursor: pointer;
+}
+@keyframes visitor-pill-up { from { transform: translateY(12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .visitor-pill.open { animation: none; }
+}
