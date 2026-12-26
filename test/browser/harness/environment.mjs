@@ -177,6 +177,9 @@ function appEnvironment(pg, port, runDir, storage, githubUrl, world) {
         Blocwerk__GitHubOAuth__ClientSecret: 'made-up',
         Blocwerk__Server__Url: `http://127.0.0.1:${port}`,
         Blocwerk__Releases__ApiBaseUrl: githubUrl,
+        // As on a real instance: visitors read public walls and gyms. The proxy in front is the only way in.
+        Blocwerk__PublicWalls__Enabled: 'true',
+        Blocwerk__PublicWalls__AllowUntrustedProxy: 'true',
         // The seeded installation administrator (SeedWalls.SeedWallTraining); the role follows this list.
         Blocwerk__AdminIdentifiers__0: 'Tara__tara@browser.test',
         // BW_OLD_EDITOR=true brings the old wall editor back, for gate/wall-editor.spec.mjs to measure it.
