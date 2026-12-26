@@ -2,6 +2,7 @@
 // pictures of it, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { finger } from '../harness/finger.mjs';
 
 /** Opens the page, past the cookie bar. */
 async function open(page, user, url) {
@@ -48,7 +49,12 @@ test('a tap on a dot opens its boulder, and back leads to the section where one 
 
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`/sections/${world.mapGyms.floors.sections.Mushroom}$`));
-    await expect.poll(async () => Math.abs((await canvas.boundingBox()).y - before)).toBeLessThan(3);
+    // Null while the page goes live. It stays there: neither the list nor the picture may move it once more.
+    const off = async () => Math.abs(((await canvas.boundingBox())?.y ?? 9999) - before);
+    await drawnSalmon(page);
+    await expect.poll(off).toBeLessThan(3);
+    await page.waitForTimeout(700);
+    expect(await off()).toBeLessThan(3);
 });
 
 test('the filter takes dots away with the rows', async ({ page, world }) => {
@@ -72,10 +78,13 @@ test('one finger over the picture scrolls the page', async ({ page, world, brows
     // Only Chromium can be made to scroll by a touch.
     if (browserName === 'chromium') {
         const box = await canvas.boundingBox();
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Input.synthesizeScrollGesture', {
-            x: box.x + box.width / 2, y: box.y + box.height / 2, yDistance: -150, gestureSourceType: 'touch',
-        });
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+        const hand = await finger(page, 'touch');
+        await hand.down({ x, y });
+        for (let up = 12; up <= 120; up += 12) {
+            await hand.move({ x, y: y - up });
+        }
+        await hand.up();
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
     }
 });
@@ -136,6 +145,9 @@ test('a visitor sees the section\'s piece of the map, and a dot leads to the bou
 
 // How red a spot of the canvas is, given from its middle in CSS pixels: a red dot also where it is drawn pale.
 const redness = (canvas, spot) => canvas.evaluate((c, [x, y]) => {
+    if (!c.clientWidth) {
+        return 0; // not laid out yet
+    }
     const k = c.width / c.clientWidth;
     const [r, g] = c.getContext('2d').getImageData(c.width / 2 + x * k, c.height / 2 + y * k, 1, 1).data;
     return r - g;
