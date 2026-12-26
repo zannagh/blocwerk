@@ -37,9 +37,9 @@ public sealed partial class SectionBoulderService
         var rows = await Listed(db.Boulders.IgnoreQueryFilters().AsNoTracking(), runs, reader)
             .Where(b => open.Contains(b.WallId) && !b.IsArchived)
             .OrderBy(b => b.SetOn == null).ThenByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt)
-            .Select(b => new { b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, b.PlanX, b.PlanY })
             .ToListAsync(ct);
-        return rows.ConvertAll(b => new GymMapBoulder(b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, Place(b.PlanX, b.PlanY)));
+        var tags = await StyleVoteQuery.TagsAsync(db, rows, ct);
+        return rows.ConvertAll(b => new GymMapBoulder(b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, Place(b.PlanX, b.PlanY), tags[b.Id]));
     }
 
     private static SectionBoulderPlace? Place(double? x, double? y) => x is { } left && y is { } top ? new SectionBoulderPlace(left, top) : null;

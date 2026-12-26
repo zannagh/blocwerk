@@ -11,5 +11,6 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="HoldColor">The key of its colour, or null.</param>
 /// <param name="SetOn">The day it was set, or null.</param>
 /// <param name="Place">Its place as it was tapped, or null. The section may have been drawn anew since: only one inside it counts.</param>
+/// <param name="Tags">Its styles and hold types.</param>
 public sealed record GymMapBoulder(
-    Guid Id, Guid SectionId, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, SectionBoulderPlace? Place);
+    Guid Id, Guid SectionId, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, SectionBoulderPlace? Place, SectionBoulderTags? Tags = null);

@@ -96,6 +96,7 @@ public class AccountDeletionTests
         Assert.Empty(await db.Activities.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.BetaVideos.Where(x => x.UploadedByUserId == leaver).ToListAsync());
         Assert.Empty(await db.GradeVotes.Where(x => x.UserId == leaver).ToListAsync());
+        Assert.Empty(await db.BoulderStyleVotes.Where(x => x.UserId == leaver).ToListAsync());
 
         // The membership goes, and with it the kiosk PIN hash and the kiosk consent stamp.
         Assert.Empty(await db.WallMembers.Where(x => x.UserId == leaver).ToListAsync());

@@ -154,7 +154,7 @@ public sealed class SectionBoulderPlaceTests
         }
 
         Assert.Equal(
-            ["Grade", "HoldColor", "Id", "Name", "Place", "SectionId", "SetOn"],
+            ["Grade", "HoldColor", "Id", "Name", "Place", "SectionId", "SetOn", "Tags"],
             typeof(GymMapBoulder).GetProperties().Select(p => p.Name).Order());
     }
 

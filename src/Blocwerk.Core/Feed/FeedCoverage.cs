@@ -16,6 +16,7 @@ public static class FeedCoverage
     /// <summary>Gets the entities that are deliberately not in the feed, with why.</summary>
     public static IReadOnlyDictionary<Type, string> ReviewedExcluded { get; } = new Dictionary<Type, string>
     {
+        [typeof(BoulderStyleVote)] = "votes on a gym boulder's styles; a section has no live feed",
         [typeof(ApiKey)] = "credentials, managed on the owner's settings page; no wall view shows them",
         [typeof(ContentReport)] = "moderation queue for admins, read on demand; no wall view shows it",
         [typeof(WallVisitLink)] = "one-time visitor links: only their hash is stored, and no wall view lists them",

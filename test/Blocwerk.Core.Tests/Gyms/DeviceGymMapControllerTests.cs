@@ -32,7 +32,7 @@ public sealed class DeviceGymMapControllerTests
 
         // A reported one too: somebody signed in sees it until the gym decides.
         Assert.Equal([w.Gone.Reported, w.Red, w.Outside], boulders.Select(b => b.GetProperty("id").GetGuid()));
-        Assert.All(boulders, b => Assert.Equal("grade,holdColor,id,name,place,sectionId,setOn", Names(b)));
+        Assert.All(boulders, b => Assert.Equal("grade,holdColor,id,name,place,sectionId,setOn,tags", Names(b)));
         Assert.Equal(19, boulders[2].GetProperty("place").GetProperty("x").GetDouble());
     }
 

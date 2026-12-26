@@ -87,14 +87,16 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/gyms/{gymId}/map", "The gym's published map and the boulders standing in its open sections.", [GymParam], null,
             "{\n  \"map\": { \"floors\": [ { \"id\": \"<guid>\", \"name\": \"Ground floor\", \"width\": 26, \"height\": 34, \"outline\": [], "
             + "\"walls\": [], \"sections\": [], \"labels\": [] } ] },\n  \"boulders\": [\n    { \"id\": \"<guid>\", \"sectionId\": \"<guid>\", "
-            + "\"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\", \"place\": { \"x\": 3.2, \"y\": 4.1 } }\n  ]\n}",
+            + "\"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\", \"place\": { \"x\": 3.2, \"y\": 4.1 },\n"
+            + "      \"tags\": " + SectionTagsJson + " }\n  ]\n}",
             GymNotes + " map is null when the gym has published none, and boulders is empty then. place may lie outside its section after the map was drawn anew: draw no dot then."),
         new("GET", "/api/v1/gyms/{gymId}/sections/{sectionId}/boulders", "A section and its boulders, the latest set first.",
             [GymParam, new("sectionId", "path", "A section of the gym."), new("archived", "query", "true for the boulders that stood there before (default false).")],
             null,
             "{\n  \"id\": \"<guid>\", \"name\": \"Cave\", \"isClosed\": false, \"hasArchive\": true,\n  \"boulders\": [\n"
             + "    { \"id\": \"<guid>\", \"name\": \"Red\", \"grade\": \"6A\", \"holdColor\": \"red\", \"setOn\": \"2026-12-20\",\n"
-            + "      \"rule\": null, \"isTakenDown\": false, \"myBest\": \"Send\" }\n  ],\n"
+            + "      \"rule\": null, \"isTakenDown\": false, \"myBest\": \"Send\",\n"
+            + "      \"tags\": " + SectionTagsJson + " }\n  ],\n"
             + "  \"mayAdd\": true, \"mayManage\": true, \"lastReset\": { \"at\": \"2026-12-20T18:05:00.123456+00:00\", \"boulders\": 12 }\n}",
             GymNotes + " grade, holdColor, setOn and rule can be null. myBest is your own best result, Attempt, Send or Flash, or null; nobody else is named. "
             + "holdColor is a colour of the holds, or several. A closed section is not in the list but still answers here. 404 for a section of another gym. "
@@ -111,7 +113,8 @@ internal static partial class ApiDocsData
             + "  \"isArchived\": false, \"isTakenDown\": false, \"addedBy\": null, \"addedByMe\": false, \"mayTakePart\": true, \"mayModerate\": false,\n"
             + "  \"shownAs\": \"MadeUp\", \"rating\": { \"average\": 3.5, \"count\": 2, \"mine\": 4 },\n"
             + "  \"logs\": [ { \"id\": \"<guid>\", \"type\": \"Send\", \"timestamp\": \"2026-12-20T18:05:00+00:00\", \"timeIsWallClock\": false, \"laps\": null } ],\n"
-            + "  \"mayEdit\": false, \"mayGrade\": false, \"mayArchive\": true, \"mayBringBack\": false, \"goneBySamePerson\": 0\n}",
+            + "  \"mayEdit\": false, \"mayGrade\": false, \"mayArchive\": true, \"mayBringBack\": false, \"goneBySamePerson\": 0,\n"
+            + "  \"tags\": " + SectionTagsJson + ",\n  \"myStyles\": { \"styles\": [ \"Dynamic\" ], \"holdTypes\": [] }, \"maySayStyles\": true\n}",
             GymNotes + " logs are your own only. Log, rate, comment and report on the routes a wall's boulder uses. A taken down boulder is "
             + "answered to the gym's people and to whoever added it."),
         new("GET", "/api/v1/gyms/{gymId}/boulders/{boulderId}/comments", "The boulder's comments, newest first.",

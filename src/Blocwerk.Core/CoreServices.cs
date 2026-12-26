@@ -169,6 +169,7 @@ public static class CoreServices
             s.GetRequiredService<ICurrentUserService>(),
             s.GetRequiredService<ILogger<GradeVoteService>>(),
             s.GetService<IPushNotificationService>()));
+        builder.Services.AddScoped<Gyms.ISectionStyleService, Gyms.SectionStyleService>();
         builder.Services.AddScoped<Demo.DemoWallCopy>();
         builder.Services.AddScoped<Demo.IDemoAdminService, Demo.DemoAdminService>();
         builder.Services.AddScoped<IWallStyleService, WallStyleService>();
