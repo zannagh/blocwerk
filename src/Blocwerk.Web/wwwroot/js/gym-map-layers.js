@@ -7,6 +7,7 @@ export const LAYER_COLOURS = {
 
 const TREAD = 0.6; // floor units from one tread to the next
 const LEAST_TREAD = 4; // pixels
+const MOST_STEPS = 60;
 const WIDTHS = { thin: [2, 0.17], normal: [3.5, 0.34], thick: [5.5, 0.56] }; // at least so many pixels, else floor units
 
 export const wallPoints = wall => wall.points ?? wall;
@@ -24,9 +25,9 @@ export function stairCorners({ x, y, width, height, turn }) {
         .map(([a, b]) => [x + a * cos - b * sin, y + a * sin + b * cos]);
 }
 
-/* How many steps are drawn: fewer when small, so that they stay lines. */
+/* How many steps are drawn: fewer when small, so that they stay lines, and never more than so many (PublicGymStairs.razor). */
 export function stepCount({ height }, scale) {
-    return Math.max(2, Math.min(Math.round(height / TREAD), Math.floor(height * scale / LEAST_TREAD)));
+    return Math.max(2, Math.min(MOST_STEPS, Math.round(height / TREAD), Math.floor(height * scale / LEAST_TREAD)));
 }
 
 function shape(g, view, points) {

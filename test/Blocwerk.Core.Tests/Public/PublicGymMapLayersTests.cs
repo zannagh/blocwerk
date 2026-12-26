@@ -37,6 +37,14 @@ public sealed class PublicGymMapLayersTests
     }
 
     [Fact]
+    public async Task LongStairs_HaveAtMostSixtySteps()
+    {
+        var html = await DrawAsync(Bare() with { Width = 500, Height = 500, Stairs = [new(Guid.NewGuid(), 250, 250, 2, 500, 0)] });
+
+        Assert.Equal(59, html.Split("<line ").Length - 1);
+    }
+
+    [Fact]
     public async Task AMapWithoutThem_HasNone()
     {
         var html = await DrawAsync(Bare());

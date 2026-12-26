@@ -3,7 +3,7 @@
 
 @foreach (var each in Stairs ?? [])
 {
-    var steps = Math.Max(2, (int)Math.Round(each.Height / Tread));
+    var steps = Math.Clamp((int)Math.Round(each.Height / Tread), 2, MostSteps);
     var (left, top) = (-each.Width / 2, -each.Height / 2);
     <g class="gym-plan-stairs" transform="@($"translate({SvgWords.Number(each.X)} {SvgWords.Number(each.Y)}) rotate({SvgWords.Number(each.Turn)})")">
         <rect x="@SvgWords.Number(left)" y="@SvgWords.Number(top)" width="@SvgWords.Number(each.Width)" height="@SvgWords.Number(each.Height)" />
@@ -17,6 +17,7 @@
 
 @code {
     private const double Tread = 0.6;
+    private const int MostSteps = 60;
 
     [Parameter]
     public IReadOnlyList<GymMapStairs>? Stairs { get; set; }

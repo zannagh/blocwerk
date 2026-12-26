@@ -31,7 +31,7 @@ test('gym-map-layers: mats lie under the sections, climbing walls and stairs ove
 test('gym-map-layers: stairs turn clockwise around their middle, and show fewer steps when small', () => {
     const turned = stairCorners({ x: 5, y: 5, width: 2, height: 4, turn: 90 }).map(p => p.map(n => Math.round(n * 1000) / 1000));
     assert.deepEqual(turned, [[7, 4], [7, 6], [3, 6], [3, 4]]);
-    assert.deepEqual([stepCount({ height: 3 }, 20), stepCount({ height: 3 }, 5), stepCount({ height: 0.2 }, 5)], [5, 3, 2]);
+    assert.deepEqual([[3, 20], [3, 5], [0.2, 5], [500, 40]].map(([height, scale]) => stepCount({ height }, scale)), [5, 3, 2, 60]);
 });
 
 test('gym-map-layers: a wall line is thin, normal or thick at every scale', () => {
