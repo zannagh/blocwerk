@@ -119,7 +119,7 @@ internal static class WallUndoWriter
 
             // An archived boulder moves along too: taken out of the archive later it must be on the current wall.
             var active = !state.Historic;
-            (boulder.IsHistoric, boulder.IsArchived, boulder.NeedsReview) = (state.Historic, state.Archived, state.Review);
+            (boulder.IsHistoric, boulder.IsArchived, boulder.NeedsReview, boulder.LostHold) = (state.Historic, state.Archived, state.Review, state.Lost);
             if (state.Parent is not { } parent || (parents.TryGetValue(parent, out var above) && above is null))
             {
                 boulder.ParentBoulderId = state.Parent;

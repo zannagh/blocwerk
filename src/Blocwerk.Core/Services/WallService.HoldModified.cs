@@ -104,49 +104,7 @@ public partial class WallService
                 cleared.MarkedChanged = false;
             }
 
-            // Candidate boulders: historic ones that reference this hold or any of its settled twins.
-            var candidates = await db.Boulders
-                .Include(b => b.BoulderHolds)
-                .Where(b => b.IsHistoric && b.BoulderHolds.Any(bh => confirmedUnchanged.Contains(bh.HoldId)))
-                .ToListAsync(ct);
-
-            // Every hold still present on this wall — used to test each boulder's completeness.
-            var existingHoldIds = (await db.Holds
-                .Where(h => h.WallId == hold.WallId)
-                .Select(h => h.Id)
-                .ToListAsync(ct))
-                .ToHashSet();
-
-            // Holds on this wall STILL flagged as modified, excluding the ones we just settled (the DB
-            // query can't see those unsaved changes yet). A boulder referencing any of these genuinely
-            // changed on some OTHER hold; restoring it would present stale geometry as current, so it
-            // must stay historic even though these holds are unchanged.
-            var stillModifiedHoldIds = (await db.Holds
-                .Where(h => h.WallId == hold.WallId && h.NeedsReview && !confirmedUnchanged.Contains(h.Id))
-                .Select(h => h.Id)
-                .ToListAsync(ct))
-                .ToHashSet();
-
-            var restored = 0;
-            var skipped = 0;
-            foreach (var boulder in candidates)
-            {
-                // Restore only when EVERY hold the boulder references still exists AND none of them is
-                // still flagged modified — i.e. all of the boulder's holds are confirmed unchanged.
-                var allHoldsExist = boulder.BoulderHolds.All(bh => existingHoldIds.Contains(bh.HoldId));
-                var anyStillModified = boulder.BoulderHolds.Any(bh => stillModifiedHoldIds.Contains(bh.HoldId));
-                if (allHoldsExist && !anyStillModified)
-                {
-                    boulder.IsHistoric = false;
-                    boulder.NeedsReview = false;
-                    restored++;
-                }
-                else
-                {
-                    skipped++;
-                }
-            }
-
+            var (restored, skipped) = await RestoreWholeBouldersAsync(db, hold.WallId, confirmedUnchanged, ct);
             await db.SaveChangesAsync(ct);
             _logger.LogInformation(
                 "Hold {HoldId} on wall {WallId} marked unchanged by {UserId}: {Restored} boulder(s) restored, {Skipped} skipped; {Twins} peripheral twin(s) settled",
@@ -158,5 +116,39 @@ public partial class WallService
             op.Fail(ex);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Brings the historic boulders on the settled holds back to the wall: only a boulder that never lost a hold
+    /// (<see cref="Boulder.LostHold"/>), whose holds are all on the wall as it is now, and none of them still under review.
+    /// </summary>
+    private static async Task<(int Restored, int Skipped)> RestoreWholeBouldersAsync(
+        BlocwerkDbContext db, Guid wallId, HashSet<Guid> confirmedUnchanged, CancellationToken ct)
+    {
+        var candidates = await db.Boulders
+            .Include(b => b.BoulderHolds)
+            .Where(b => b.IsHistoric && b.BoulderHolds.Any(bh => confirmedUnchanged.Contains(bh.HoldId)))
+            .ToListAsync(ct);
+        if (candidates.Count == 0)
+        {
+            return (0, 0);
+        }
+
+        // Live, not only stored: the holds of a replaced photo stay in the database.
+        var live = await (await LiveWallHolds.QueryAsync(db, wallId, ct))
+            .Select(h => new { h.Id, h.NeedsReview })
+            .ToListAsync(ct);
+
+        // The query cannot see that the settled holds are settled: that is not saved yet.
+        var sound = live.Where(h => !h.NeedsReview || confirmedUnchanged.Contains(h.Id)).Select(h => h.Id).ToHashSet();
+        var restored = 0;
+        foreach (var boulder in candidates.Where(b => !b.LostHold && b.BoulderHolds.All(bh => sound.Contains(bh.HoldId))))
+        {
+            boulder.IsHistoric = false;
+            boulder.NeedsReview = false;
+            restored++;
+        }
+
+        return (restored, candidates.Count - restored);
     }
 }

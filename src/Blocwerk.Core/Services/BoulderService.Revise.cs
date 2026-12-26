@@ -237,6 +237,7 @@ public partial class BoulderService
                 // revise replayed later decides the same way.
                 var backFromUpdate = boulder.IsHistoric && boulder.IsArchived && boulder.ArchivedByUpdate;
                 boulder.IsHistoric = false;
+                boulder.LostHold = false;
                 boulder.NeedsReview = false;
                 if (backFromUpdate)
                 {

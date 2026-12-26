@@ -140,6 +140,7 @@ public partial class WallService
                         else if (!boulder.IsHistoric)
                         {
                             boulder.IsHistoric = true;
+                            boulder.LostHold = false;
                         }
                     }
                 }

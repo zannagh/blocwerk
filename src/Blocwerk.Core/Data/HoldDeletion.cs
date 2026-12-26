@@ -117,6 +117,8 @@ public static class HoldDeletion
         var historic = 0;
         foreach (var membership in memberships)
         {
+            // Also on one that is historic already (retired by a moved hold, say): from here on it cannot come back whole.
+            membership.Boulder.LostHold = true;
             if (membership.Boulder is { IsHistoric: false } boulder)
             {
                 boulder.IsHistoric = true;
