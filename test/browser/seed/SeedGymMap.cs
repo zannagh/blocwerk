@@ -38,6 +38,14 @@ internal static class SeedGymMap
         }),
     };
 
+    /// <summary>What Tilda did in the Mushroom: she flashed the salmon one, sent the next and tried the third.</summary>
+    public static void AddLogs(BlocwerkDbContext db, Guid sectionId, Guid climberId)
+    {
+        var boulders = db.Boulders.Local.Where(b => b.WallId == sectionId).OrderBy(b => b.HoldColor != "salmon").ThenByDescending(b => b.CreatedAt);
+        AttemptType[] results = [AttemptType.Flash, AttemptType.Send, AttemptType.Attempt];
+        db.Attempts.AddRange(boulders.Zip(results, (b, type) => new Attempt { BoulderId = b.Id, UserId = climberId, Type = type }));
+    }
+
     /// <summary>
     /// Gyms without a map for the walk that publishes one, each with a section of two boulders: one for each browser, width
     /// and try ("browser-width-try"). No other spec reads them.

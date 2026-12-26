@@ -102,7 +102,7 @@ class Spot {
         drawFloor(g, this.view, this.shown(), this.colours, this.floor.sectionId);
         // While a place is set the others are only there to go by, and paler.
         g.globalAlpha = this.floor.opens ? 1 : 0.6;
-        this.placedDots().forEach(d => drawDot(g, d, this.colours.head));
+        this.placedDots().forEach(d => drawDot(g, d, this.colours));
         g.globalAlpha = 1;
         if (this.place) {
             drawMark(g, this.view.toS(this.place), this.fills, this.dots.length ? AMONG_DOTS : RADIUS);

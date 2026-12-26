@@ -5247,6 +5247,13 @@
             "format": "uuid",
             "type": "string"
           },
+          "myBest": {
+            "description": "The caller's own best result on it, Attempt, Send or Flash; null when they have not logged it.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "name": {
             "description": "Its name, or its colour's.",
             "type": "string"

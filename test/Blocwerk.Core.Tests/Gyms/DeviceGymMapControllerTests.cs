@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,12 @@ public sealed class DeviceGymMapControllerTests
         var w = await PublicGymWorld.CreateAsync(h);
         var climber = await GymKit.AccountAsync(h, "climber");
 
+        await using (var db = h.CreateContext())
+        {
+            db.Attempts.Add(new Attempt { BoulderId = w.Red, UserId = climber.Id, Type = AttemptType.Flash });
+            await db.SaveChangesAsync();
+        }
+
         var answer = await ReadAsync(h, climber, w.GymId);
 
         Assert.Equal("boulders,map", Names(answer));
@@ -32,7 +39,8 @@ public sealed class DeviceGymMapControllerTests
 
         // A reported one too: somebody signed in sees it until the gym decides.
         Assert.Equal([w.Gone.Reported, w.Red, w.Outside], boulders.Select(b => b.GetProperty("id").GetGuid()));
-        Assert.All(boulders, b => Assert.Equal("grade,holdColor,id,name,place,sectionId,setOn", Names(b)));
+        Assert.All(boulders, b => Assert.Equal("grade,holdColor,id,myBest,name,place,sectionId,setOn", Names(b)));
+        Assert.Equal([null, "Flash", null], boulders.Select(b => b.GetProperty("myBest").GetString()));
         Assert.Equal(19, boulders[2].GetProperty("place").GetProperty("x").GetDouble());
     }
 

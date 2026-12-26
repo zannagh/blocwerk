@@ -201,6 +201,6 @@ export function drawFloor(g, view, floor, colours, chosen, memory) {
         stroke(g, view, open.points, true, colours.accent, 3.4);
     }
     const dots = shownDots(view, floor, chosen);
-    dots.forEach(d => drawDot(g, d, colours.head));
+    dots.forEach(d => drawDot(g, d, colours));
     drawWords(g, view, floor, colours, { dots, memory });
 }
