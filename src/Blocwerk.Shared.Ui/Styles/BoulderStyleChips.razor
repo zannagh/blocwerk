@@ -7,7 +7,7 @@
         var style = definition.Value;
         var on = Value.HasFlag(style);
         <button type="button" class="style-pick@(on ? " on" : string.Empty)" aria-pressed="@(on ? "true" : "false")"
-                data-style="@BoulderStyles.Slug(style)" title="@definition.Description" disabled="@Disabled" @onclick="() => Toggle(style)">
+                data-style="@BoulderStyles.Slug(style)" title="@definition.Description" disabled="@(Disabled || (OnlyTakesOff && !on))" @onclick="() => Toggle(style)">
             <BrowseIcon Markup="@definition.Icon" Size="15" /><span>@definition.Label</span>
         </button>
     }
@@ -25,6 +25,9 @@
 
     /// <summary>Gets or sets a value indicating whether the chips are inert (a save is running).</summary>
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether no more can be chosen: only the chosen ones stay live.</summary>
+    [Parameter] public bool OnlyTakesOff { get; set; }
 
     private Task Toggle(Blocwerk.Core.Enums.BoulderStyle style) => ValueChanged.InvokeAsync(Value ^ style);
 }

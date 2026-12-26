@@ -216,6 +216,19 @@ public partial class SectionBoulderPage : IAsyncDisposable
     // As on a wall: whoever reported it is led away from it.
     private void LeaveReported() => Navigation.NavigateTo(SectionHref);
 
-    // Without a log there is no vote on the grade.
-    private Task LogDeletedAsync() => votes?.ReloadAsync() ?? Task.CompletedTask;
+    // Without a log there is no vote on the grade, and none on what it is like.
+    private async Task LogDeletedAsync()
+    {
+        try
+        {
+            await ReloadAsync();
+        }
+        catch (Exception ex)
+        {
+            // The log is deleted; only the page is old.
+            Logger.LogWarning(ex, "The page of boulder {BoulderId} could not be read again", BoulderId);
+        }
+
+        await (votes?.ReloadAsync() ?? Task.CompletedTask);
+    }
 }

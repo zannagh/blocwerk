@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
@@ -20,6 +21,10 @@ public partial class SectionBoulderForm
     private SectionBoulderPlace? place;
     private bool placeTouched;
 
+    // Null until touched.
+    private BoulderStyle? styles;
+    private BoulderHoldType? holdTypes;
+
     /// <summary>Gets or sets the boulder to change; null for a new one.</summary>
     [Parameter]
     public SectionBoulderView? Of { get; set; }
@@ -35,6 +40,14 @@ public partial class SectionBoulderForm
     /// <summary>Gets or sets a value indicating whether whoever fills this in set the boulder: a new one then opens on today.</summary>
     [Parameter]
     public bool DayIsKnown { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the gym's word on styles and hold types is entered: by the people who run it.</summary>
+    [Parameter]
+    public bool NamesTags { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a climber says what a new boulder is like, three at most.</summary>
+    [Parameter]
+    public bool SaysTags { get; set; }
 
     /// <summary>Gets or sets a value indicating whether something is being saved.</summary>
     [Parameter]
@@ -73,16 +86,28 @@ public partial class SectionBoulderForm
     /// <summary>Gets the place on the map, or null.</summary>
     internal SectionBoulderPlace? Place => place;
 
-    /// <summary>What was entered. Of a boulder that is changed, the grade goes along only when picked here, and the place only when touched.</summary>
+    /// <summary>Gets what a climber says it is like; empty for anybody else.</summary>
+    internal SectionStyleChoice Said => SaysTags ? new(Styles, HoldTypes) : StyleTags.None;
+
+    private BoulderStyle Styles => styles ?? Of?.Tags?.Styles ?? BoulderStyle.None;
+
+    private BoulderHoldType HoldTypes => holdTypes ?? Of?.Tags?.HoldTypes ?? BoulderHoldType.None;
+
+    /// <summary>What was entered. Of a boulder that is changed, the grade goes along only when picked here, and the place and the gym's styles only when touched.</summary>
     /// <returns>The input for the service.</returns>
-    internal SectionBoulderInput Input() => new(Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule, placeTouched ? new SectionBoulderPlaceChange(place) : null);
+    internal SectionBoulderInput Input() => new(
+        Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule, placeTouched ? new SectionBoulderPlaceChange(place) : null,
+        NamesTags ? styles : null, NamesTags ? holdTypes : null);
 
     /// <summary>Empties the form for the next boulder of the same set: the day and the scale stay.</summary>
-    internal void Next() =>
-        (color, grade, gradePicked, Name, Rule, place, placeTouched) = (null, new GradeChoice(null), false, null, null, null, false);
+    internal void Next() => (color, grade, gradePicked, Name, Rule, place, placeTouched, styles, holdTypes) =
+        (null, new GradeChoice(null), false, null, null, null, false, null, null);
 
     /// <summary>Sets the place, or takes it off the map.</summary>
     internal void Put(SectionBoulderPlace? to) => (place, placeTouched) = (to, true);
+
+    /// <summary>Sets the styles and hold types.</summary>
+    internal void Tag(BoulderStyle newStyles, BoulderHoldType newHoldTypes) => (styles, holdTypes) = (newStyles, newHoldTypes);
 
     /// <summary>Picks the colour.</summary>
     internal Task PickColorAsync(string key)

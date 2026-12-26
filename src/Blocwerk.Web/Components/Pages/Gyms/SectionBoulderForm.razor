@@ -28,6 +28,11 @@
     {
         <SectionBoulderSpot Spot="Spot" Color="@color" Place="place" PlaceChanged="Put" Busy="Busy" Others="Others" PreferFont="PreferFont" />
     }
+    @if (NamesTags || SaysTags)
+    {
+        <SectionBoulderFormTags Styles="Styles" HoldTypes="HoldTypes" GymsWord="NamesTags" Busy="Busy"
+                                StylesChanged="value => styles = value" HoldTypesChanged="value => holdTypes = value" />
+    }
     <details class="boulder-form-more" open="@moreOpen">
         <summary>Name and rule</summary>
         <div class="form-group">

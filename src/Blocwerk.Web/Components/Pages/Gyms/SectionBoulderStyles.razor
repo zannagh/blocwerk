@@ -1,0 +1,108 @@
+@* What the boulder is like: the gym's word, what climbers say beside it, the reader's vote, and for the people who run
+   the gym what of it is shown. *@
+@if (Shows)
+{
+    <section class="boulder-styles-card" aria-label="Styles and hold types">
+        @if (GymSays.Count > 0)
+        {
+            <h2>The gym says</h2>
+            <div class="tags">
+                @foreach (var tag in GymSays)
+                {
+                    <span class="tag tag-gym"><BrowseIcon Markup="@StyleTags.Icon(tag)" Size="15" /><span>@StyleTags.Label(tag)</span></span>
+                }
+            </div>
+        }
+        <h2>Climbers say</h2>
+        @if (Listed.Count == 0)
+        {
+            <p class="tag-note">Nothing yet.</p>
+        }
+        else
+        {
+            @if (Detail.MaySayStyles)
+            {
+                <p class="tag-note">Tap to join in, tap again to leave.</p>
+            }
+            <div class="tags">
+                @foreach (var tag in Listed)
+                {
+                    var count = CountOf(tag);
+                    var mine = StyleTags.Has(Mine, tag);
+                    var icon = StyleTags.Icon(tag);
+                    var label = StyleTags.Label(tag);
+                    var spoken = count == 0 ? label : $"{label}, {count} climber{(count == 1 ? "" : "s")}";
+                    @if (Detail.MaySayStyles)
+                    {
+                        <button type="button" @key="tag" class="tag @(mine ? "tag-mine" : null)" aria-pressed="@(mine ? "true" : "false")"
+                                aria-label="@spoken" disabled="@(Off || (Full && !mine))" @onclick="() => VoteAsync(tag)">
+                            <span class="tag-check" aria-hidden="true">@(mine ? "\u2713" : null)</span><BrowseIcon Markup="@icon" Size="15" />
+                            <span>@label@(count > 0 ? $" \u00b7 {count}" : null)</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <span @key="tag" class="tag" role="img" aria-label="@spoken"><BrowseIcon Markup="@icon" Size="15" /><span>@label · @count</span></span>
+                    }
+                }
+            </div>
+        }
+        @if (Detail.MaySayStyles)
+        {
+            @if (Full)
+            {
+                <p class="tag-note">You have said three. Take one back to say another.</p>
+            }
+            <button type="button" class="tag-more" aria-expanded="@(open ? "true" : "false")" disabled="@Off" @onclick="() => open = !open">
+                @(open ? "Close" : "Add another")
+            </button>
+            @if (open)
+            {
+                @foreach (var (caption, offered) in Offered)
+                {
+                    <h3>@caption</h3>
+                    <div class="tags">
+                        @foreach (var tag in offered)
+                        {
+                            <button type="button" @key="tag" class="tag" aria-pressed="false" disabled="@(Off || Full)" @onclick="() => VoteAsync(tag)">
+                                <BrowseIcon Markup="@StyleTags.Icon(tag)" Size="15" /><span>@StyleTags.Label(tag)</span>
+                            </button>
+                        }
+                    </div>
+                }
+            }
+        }
+        else if (LogFirst)
+        {
+            <p class="tag-note">Log it, then say what it is like.</p>
+        }
+        @if (Left.Count > 0)
+        {
+            <div class="tag-left">
+                <span class="tag-note">You said @string.Join(", ", Left.Select(StyleTags.Label)).</span>
+                <button type="button" disabled="@Off" @onclick="TakeBackAsync">Take it back</button>
+            </div>
+        }
+        @if (error is not null)
+        {
+            <p class="tag-error" role="alert">@error</p>
+        }
+        @if (MayHide)
+        {
+            <details class="tag-shown">
+                <summary>What the gym shows</summary>
+                <p class="tag-note">Hidden ones are not shown to anybody. To name one yourself, edit the boulder.</p>
+                <ul>
+                    @foreach (var tag in Voted)
+                    {
+                        <li @key="tag"><span>@StyleTags.Label(tag)</span><button type="button" disabled="@Off" @onclick="() => HideAsync(tag)" aria-label="@($"Hide {StyleTags.Label(tag)}")">Hide</button></li>
+                    }
+                    @foreach (var tag in StyleTags.Split(Hidden))
+                    {
+                        <li @key="tag"><span>@StyleTags.Label(tag) (hidden)</span><button type="button" disabled="@Off" @onclick="() => ShowAsync(tag)" aria-label="@($"Show {StyleTags.Label(tag)} again")">Show again</button></li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+}

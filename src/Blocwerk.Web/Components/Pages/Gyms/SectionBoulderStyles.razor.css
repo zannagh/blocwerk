@@ -1,0 +1,28 @@
+.boulder-styles-card { margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); }
+h2, h3 { margin: 10px 0 6px; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+h2:first-child { margin-top: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--r-pill);
+    background: transparent; color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600;
+}
+button.tag { min-height: 44px; cursor: pointer; }
+.tag-gym { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+/* The check mark and the thicker edge say it without the colour. */
+.tag-mine { border: 3px solid var(--accent); background: var(--accent-soft); }
+.tag-check:empty { display: none; }
+button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tag-note { margin: 0 0 8px; font-size: 0.85rem; color: var(--text-secondary); }
+.tags + .tag-note, .tags + .tag-more { margin-top: 8px; }
+.tag-error { margin: 8px 0 0; font-size: 0.85rem; color: var(--danger-text); }
+.tag-more, .tag-left button, li button {
+    min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-pill);
+    background: var(--bg-surface); color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.tag-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.tag-left .tag-note { margin: 0; }
+.tag-shown { margin-top: 10px; }
+.tag-shown summary { padding: 10px 0; color: var(--text-secondary); cursor: pointer; }
+.tag-shown ul { margin: 0; padding: 0; list-style: none; }
+.tag-shown li { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }

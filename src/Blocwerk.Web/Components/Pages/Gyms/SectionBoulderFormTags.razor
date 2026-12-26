@@ -1,0 +1,31 @@
+@using Blocwerk.Core.Gyms
+@* The styles and hold types in the boulder form: the gym's word, or what a climber says about a boulder they add. *@
+<div class="form-tags" role="group" aria-label="@Title">
+    <span class="form-tags-title">@Title</span>
+    <BoulderStyleChips Value="Styles" ValueChanged="StylesChanged" Disabled="Busy" OnlyTakesOff="Full" />
+    <HoldTypeChips Value="HoldTypes" ValueChanged="HoldTypesChanged" Disabled="Busy" OnlyTakesOff="Full" />
+</div>
+
+@code {
+    /// <summary>The chosen styles.</summary>
+    [Parameter] public BoulderStyle Styles { get; set; }
+
+    /// <summary>The chosen hold types.</summary>
+    [Parameter] public BoulderHoldType HoldTypes { get; set; }
+
+    /// <summary>Raised with the new set of styles.</summary>
+    [Parameter] public EventCallback<BoulderStyle> StylesChanged { get; set; }
+
+    /// <summary>Raised with the new set of hold types.</summary>
+    [Parameter] public EventCallback<BoulderHoldType> HoldTypesChanged { get; set; }
+
+    /// <summary>Whether this is the gym's word, which has no limit; else a climber's, three at most.</summary>
+    [Parameter] public bool GymsWord { get; set; }
+
+    /// <summary>Whether something is being saved.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    private string Title => GymsWord ? "What it is like" : "What is it like? Three at most.";
+
+    private bool Full => !GymsWord && new SectionStyleChoice(Styles, HoldTypes).Count >= SectionStyleChoice.Most;
+}
