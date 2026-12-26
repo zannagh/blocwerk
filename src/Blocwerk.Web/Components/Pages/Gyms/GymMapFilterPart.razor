@@ -1,4 +1,4 @@
-@* The filter's pickers in the map's sheet. It offers only the colours and grades that hang in the gym. *@
+@* The filter's pickers in the map's sheet. It offers only what hangs in the gym. *@
 @using Blocwerk.Core.Gyms
 
 <div class="gym-map-body">
@@ -36,6 +36,15 @@
             </label>
         </div>
     }
+    @if (Tags.Count > 0)
+    {
+        <div class="gym-map-two">
+            <label class="gym-map-like">
+                <span>Like</span>
+                <SectionTagSelect Offered="Tags" Value="Filter.Like" OnPick="tag => OnChange.InvokeAsync(Filter with { Like = tag })" />
+            </label>
+        </div>
+    }
     <div class="gym-map-two">
         <button type="button" class="gym-map-link" disabled="@(!Filter.IsSet)" @onclick="() => OnChange.InvokeAsync(GymMapFilter.None)">Clear</button>
         <button type="button" class="btn-primary" @onclick="() => OnDone.InvokeAsync()">Show @SectionPage.Count(Count).ToLowerInvariant()</button>
@@ -57,6 +66,10 @@
     [Parameter]
     [EditorRequired]
     public ShownGrades Grades { get; set; } = null!;
+
+    /// <summary>Gets or sets the styles and hold types offered.</summary>
+    [Parameter]
+    public IReadOnlyList<SectionTag> Tags { get; set; } = [];
 
     /// <summary>Gets or sets how many boulders are left.</summary>
     [Parameter]

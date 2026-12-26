@@ -159,13 +159,13 @@ public sealed class GymSectionPagesTests
     {
         IReadOnlyList<SectionBoulderView> kept = [];
         using var h = new WallTestHarness();
-        Action<IReadOnlyList<SectionBoulderView>> keep = b => kept = b;
+        Action<(IReadOnlyList<SectionBoulderView> Boulders, SectionTag? Like)> keep = left => kept = left.Boulders;
         IReadOnlyList<SectionBoulderView> all = [View("a", "6A", "red"), View("b", "6C", "blue"), View("c", "7A", "blue"), View("d", null, "red")];
         var given = new Dictionary<string, object?>
         {
             [nameof(SectionFilter.Boulders)] = all,
             [nameof(SectionFilter.PreferFont)] = font,
-            [nameof(SectionFilter.OnChanged)] = new EventCallback<IReadOnlyList<SectionBoulderView>>(null, keep),
+            [nameof(SectionFilter.OnChanged)] = new EventCallback<(IReadOnlyList<SectionBoulderView> Boulders, SectionTag? Like)>(null, keep),
         };
         await GymPageKit.RenderAsync<SectionFilter>(h, await GymKit.AccountAsync(h, "climber"), "gyms", given, whileOpen: async open =>
         {

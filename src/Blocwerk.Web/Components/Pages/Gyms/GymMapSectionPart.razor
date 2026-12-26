@@ -28,7 +28,11 @@
         {
             <p class="empty-msg">No boulder here matches the filter.</p>
         }
-        @foreach (var set in shown.GroupBy(b => b.SetOn))
+        @if (Like is not null)
+        {
+            <SectionTagGroups GymId="GymId" Tag="Like" Boulders="shown" PreferFont="PreferFont" Marks="marks" Mine="found.Mine" InSheet="true" />
+        }
+        @foreach (var set in (Like is null ? shown : []).GroupBy(b => b.SetOn))
         {
             <h3 class="gym-map-set">@(set.Key is { } day ? $"Set {SectionPage.Day(day)}" : "No date")</h3>
             @foreach (var boulder in set)
@@ -65,6 +69,10 @@
     /// <summary>Gets or sets which boulders the filter leaves; null for all.</summary>
     [Parameter]
     public Func<SectionBoulderView, bool>? Match { get; set; }
+
+    /// <summary>Gets or sets the style or hold type the filter has; the list is then grouped by who says so.</summary>
+    [Parameter]
+    public SectionTag? Like { get; set; }
 
     /// <summary>Gets or sets what takes the filter off.</summary>
     [Parameter]

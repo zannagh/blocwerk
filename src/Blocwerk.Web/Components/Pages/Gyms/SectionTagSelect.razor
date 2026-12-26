@@ -1,0 +1,32 @@
+@* The picker of one style or hold type, or any. *@
+<select id="@Id" class="grade-select" value="@(Value?.Slug)" @onchange="e => OnPick.InvokeAsync(SectionTag.FromSlug(e.Value?.ToString(), Offered))">
+    <option value="">Any</option>
+    @foreach (var group in Offered.GroupBy(t => t.IsStyle))
+    {
+        <optgroup label="@(group.Key ? "Styles" : "Hold types")">
+            @foreach (var tag in group)
+            {
+                <option value="@tag.Slug">@tag.Label</option>
+            }
+        </optgroup>
+    }
+</select>
+
+@code {
+    /// <summary>Gets or sets the id a label points at.</summary>
+    [Parameter]
+    public string? Id { get; set; }
+
+    /// <summary>Gets or sets what can be picked.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<SectionTag> Offered { get; set; } = [];
+
+    /// <summary>Gets or sets what is picked; null for any.</summary>
+    [Parameter]
+    public SectionTag? Value { get; set; }
+
+    /// <summary>Gets or sets what is told a new pick.</summary>
+    [Parameter]
+    public EventCallback<SectionTag?> OnPick { get; set; }
+}

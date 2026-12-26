@@ -43,7 +43,7 @@
             <a href="@SectionBoulderAdd.Href(GymId, SectionId)" class="btn-primary section-add-boulders">Add boulders</a>
         }
 
-        <SectionMap @key="section.SectionId" GymId="GymId" Section="section" Spot="spot" Shown="shown" PreferFont="preferFont" Archive="Archive" />
+        <SectionMap @key="section.SectionId" GymId="GymId" Section="section" Spot="spot" Shown="shown" Like="like" PreferFont="preferFont" Archive="Archive" />
 
         @if (section.Boulders.Count > 1)
         {
@@ -58,7 +58,11 @@
         {
             <p class="empty-msg" role="status">No boulder matches.</p>
         }
-        @foreach (var set in shown.GroupBy(b => b.SetOn))
+        @if (like is not null)
+        {
+            <SectionTagGroups GymId="GymId" Tag="like" Boulders="shown" PreferFont="preferFont" Marks="marks" Mine="section.Mine" />
+        }
+        @foreach (var set in (like is null ? shown : []).GroupBy(b => b.SetOn))
         {
             <h2 class="section-set">@(set.Key is { } day ? $"Set {Day(day)}" : "No date")</h2>
             <div class="section-boulders">

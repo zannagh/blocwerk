@@ -1,0 +1,2 @@
+.public-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.public-chips li { padding: 4px 12px; border-radius: 99px; background: var(--text-heading); color: var(--bg-surface); font-size: 0.85rem; font-weight: 700; }

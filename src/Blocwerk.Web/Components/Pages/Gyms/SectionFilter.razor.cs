@@ -6,12 +6,13 @@ using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
-/// <summary>The filter of a section's boulders: one hold colour, and the easiest and hardest grade, in the reader's scale.</summary>
+/// <summary>The filter of a section's boulders: one hold colour, the easiest and hardest grade in the reader's scale, and one style or hold type.</summary>
 public partial class SectionFilter
 {
     private string? color;
     private string? from;
     private string? to;
+    private SectionTag? like;
 
     /// <summary>Gets or sets all boulders of the list.</summary>
     [Parameter]
@@ -22,15 +23,17 @@ public partial class SectionFilter
     [Parameter]
     public bool PreferFont { get; set; } = true;
 
-    /// <summary>Gets or sets what is told the boulders that are left, in the order of the list.</summary>
+    /// <summary>Gets or sets what is told the boulders that are left, in the order of the list, and the picked style or hold type.</summary>
     [Parameter]
-    public EventCallback<IReadOnlyList<SectionBoulderView>> OnChanged { get; set; }
+    public EventCallback<(IReadOnlyList<SectionBoulderView> Boulders, SectionTag? Like)> OnChanged { get; set; }
 
     private IReadOnlyList<string> Colors => SectionColors.Keys.Where(key => Boulders.Any(b => b.HoldColor == key)).ToList();
 
     private ShownGrades Shown => new(Boulders.Select(b => b.Grade), PreferFont);
 
     private IReadOnlyList<string> Grades => Shown.All;
+
+    private IReadOnlyList<SectionTag> Offered => SectionTag.Offered(Boulders.Select(b => b.Tags));
 
     /// <summary>Picks a colour, or takes it back when it was picked.</summary>
     internal Task PickAsync(string key)
@@ -53,9 +56,17 @@ public partial class SectionFilter
         return ChangedAsync();
     }
 
+    /// <summary>Picks one style or hold type; null for any.</summary>
+    internal Task LikeAsync(SectionTag? tag)
+    {
+        like = tag;
+        return ChangedAsync();
+    }
+
     private Task ChangedAsync()
     {
         var shown = Shown;
-        return OnChanged.InvokeAsync(Boulders.Where(b => (color is null || b.HoldColor == color) && shown.Within(b.Grade, from, to)).ToList());
+        var left = Boulders.Where(b => (color is null || b.HoldColor == color) && shown.Within(b.Grade, from, to) && like?.Has(b.Tags) != false);
+        return OnChanged.InvokeAsync((left.ToList(), like));
     }
 }

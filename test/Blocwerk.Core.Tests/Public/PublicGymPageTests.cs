@@ -44,6 +44,22 @@ public sealed class PublicGymPageTests
     }
 
     [Fact]
+    public async Task ABoulderPage_ShowsTheGymsStylesAsChips_AndNoVotedOne()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+        var bare = await BoulderPageAsync(h, w.GymId, w.Red);
+        await w.NameAndVoteAsync(h);
+
+        var page = await BoulderPageAsync(h, w.GymId, w.Red);
+
+        Assert.DoesNotContain("public-chips", bare, StringComparison.Ordinal);
+        Assert.Matches("<li[^>]*>Dynamic</li>\\s*<li[^>]*>Heel hook</li>", page);
+        Assert.DoesNotContain(">Power<", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Crimp<", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task APlaceOutsideItsSection_HasNoDot_AndTheBoulderIsStillListed()
     {
         using var h = new WallTestHarness();

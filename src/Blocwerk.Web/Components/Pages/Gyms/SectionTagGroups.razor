@@ -1,0 +1,59 @@
+@* A list filtered to one style or hold type: what the gym says is it, then what only climbers say. *@
+@using Blocwerk.Core.Gyms
+
+@foreach (var (byGym, group) in Groups)
+{
+    var heading = $"{(byGym ? "The gym says" : "Climbers say")} {Tag.Label.ToLowerInvariant()}";
+    @if (InSheet)
+    {
+        <h3 class="gym-map-set">@heading</h3>
+    }
+    else
+    {
+        <h2 class="section-set">@heading</h2>
+    }
+    <div class="@(InSheet ? "section-tag-sheet" : "section-boulders")">
+        @foreach (var boulder in group)
+        {
+            <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="PreferFont" Marks="Marks"
+                               Climbers="@(byGym ? 0 : Tag.Climbers(boulder.Tags))" Mine="@(Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets the picked style or hold type.</summary>
+    [Parameter]
+    [EditorRequired]
+    public SectionTag Tag { get; set; } = null!;
+
+    /// <summary>Gets or sets the boulders, newest set first.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<SectionBoulderView> Boulders { get; set; } = [];
+
+    /// <summary>Gets or sets the reader's best results.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyDictionary<Guid, AttemptType> Mine { get; set; } = null!;
+
+    /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale, else on the V scale.</summary>
+    [Parameter]
+    public bool PreferFont { get; set; } = true;
+
+    /// <summary>Gets or sets the disputed grades of the section.</summary>
+    [Parameter]
+    public Blocwerk.Core.Grades.GradeMarks Marks { get; set; } = Blocwerk.Core.Grades.GradeMarks.None;
+
+    /// <summary>Gets or sets a value indicating whether this stands in the map's sheet, else on a section's page.</summary>
+    [Parameter]
+    public bool InSheet { get; set; }
+
+    private IEnumerable<(bool ByGym, List<SectionBoulderView> Boulders)> Groups =>
+        Tag.Order(Boulders, b => b.Tags).GroupBy(b => Tag.NamedByGym(b.Tags)).Select(g => (g.Key, g.ToList()));
+}

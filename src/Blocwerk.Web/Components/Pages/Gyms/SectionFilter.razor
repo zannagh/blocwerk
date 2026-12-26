@@ -1,4 +1,4 @@
-@* Narrows the boulders of a section by hold colour and grade. Offers only what stands there. *@
+@* Narrows the boulders of a section by hold colour, grade and one style or hold type. Offers only what stands there. *@
 @using Blocwerk.Core.Gyms
 <UntilLive>
     <div class="section-filter" role="group" aria-label="Filter">
@@ -33,6 +33,13 @@
                         <option value="@grade">@grade</option>
                     }
                 </select>
+            </div>
+        }
+        @if (Offered.Count > 0)
+        {
+            <div class="section-filter-like">
+                <label for="section-like">Like</label>
+                <SectionTagSelect Id="section-like" Offered="Offered" Value="like" OnPick="LikeAsync" />
             </div>
         }
     </div>

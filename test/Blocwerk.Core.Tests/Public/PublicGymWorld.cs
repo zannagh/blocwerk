@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Core.Tests.Gyms;
@@ -114,6 +115,16 @@ internal sealed class PublicGymWorld
         });
         await db.SaveChangesAsync();
         return world;
+    }
+
+    /// <summary>The gym says "Red one" is dynamic with a heel hook; a climber votes it power and crimpy.</summary>
+    public async Task NameAndVoteAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        var red = db.Boulders.IgnoreQueryFilters().Single(b => b.Id == Red);
+        (red.Styles, red.HoldTypes) = (BoulderStyle.Dynamic, BoulderHoldType.HeelHook);
+        db.Add(new BoulderStyleVote { BoulderId = Red, UserId = Climber.Id, Styles = BoulderStyle.Power, HoldTypes = BoulderHoldType.Crimp });
+        await db.SaveChangesAsync();
     }
 
     /// <summary>Fails when the text holds anybody's name or account, or anything a stranger does not see.</summary>

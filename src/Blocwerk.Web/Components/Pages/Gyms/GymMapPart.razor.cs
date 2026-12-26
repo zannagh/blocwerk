@@ -208,6 +208,7 @@ public partial class GymMapPart : IAsyncDisposable
             await address.InvokeVoidAsync("setQuery", path, "color", filter.Colors.Count > 0 ? string.Join(',', filter.Colors) : null);
             await address.InvokeVoidAsync("setQuery", path, "from", filter.From);
             await address.InvokeVoidAsync("setQuery", path, "to", filter.To);
+            await address.InvokeVoidAsync("setQuery", path, "like", filter.Like?.Slug);
         }
     }
 

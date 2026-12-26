@@ -20,6 +20,7 @@ public partial class SectionPage
     private SectionBoulderList? section;
     private SectionSpot? spot;
     private IReadOnlyList<SectionBoulderView> shown = [];
+    private SectionTag? like;
     private string gymName = string.Empty;
     private bool preferFont = true;
     private bool loading = true;
@@ -76,7 +77,7 @@ public partial class SectionPage
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
-        (section, spot, shown, marks, loading) = (null, null, [], GradeMarks.None, true);
+        (section, spot, shown, like, marks, loading) = (null, null, [], null, GradeMarks.None, true);
         await ReadAsync();
         (loading, placed) = (false, false);
     }
@@ -100,7 +101,7 @@ public partial class SectionPage
         }
     }
 
-    private void Show(IReadOnlyList<SectionBoulderView> boulders) => shown = boulders;
+    private void Show((IReadOnlyList<SectionBoulderView> Boulders, SectionTag? Like) left) => (shown, like) = left;
 
     private async Task ReadAsync()
     {
@@ -118,7 +119,7 @@ public partial class SectionPage
 
                 // Before the page shows, never after it: a picture that comes later would push the list down.
                 spot = SectionMap.Wants(Archive, found) ? await SectionSpot.ReadAsync(Maps, GymId, SectionId, Logger) : null;
-                (section, shown) = (found, found.Boulders);
+                (section, shown, like) = (found, found.Boulders, null);
                 await ReadMarksAsync();
             }
         }

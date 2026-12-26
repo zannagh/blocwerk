@@ -26,10 +26,10 @@ export function textOn(fill) {
     return 1.05 / (light + 0.05) >= (light + 0.05) / 0.057 ? '#ffffff' : DARK;
 }
 
-/* A #rrggbb mixed with another: what a dot that is done looks like, on the floor's colour. */
-export function dimmed(fill, floor) {
+/* A #rrggbb mixed with the floor's colour: what a dot that is done or pale looks like. share is how much of it stays. */
+export function dimmed(fill, floor, share = 0.6) {
     const at = (c, i) => parseInt(c.slice(i, i + 2), 16);
-    return `#${[1, 3, 5].map(i => Math.round(at(fill, i) * 0.6 + at(floor, i) * 0.4).toString(16).padStart(2, '0')).join('')}`;
+    return `#${[1, 3, 5].map(i => Math.round(at(fill, i) * share + at(floor, i) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
 }
 
 /* One check mark for a send, two for a flash, around x. */
@@ -69,10 +69,12 @@ function grade(g, { x, y, fill, grade: text }) {
     g.fillText(text, x, y + 0.6);
 }
 
-/* checks: 1 for a boulder the reader sent, 2 for one they flashed. It is dimmed, but its words are not. */
+/* checks: 1 for a boulder the reader sent, 2 for one they flashed. It is dimmed, but its words are not.
+   pale: only climbers call it what the map is filtered to, not the gym. It is fainter still, and its rim is dashed. */
 export function drawDot(g, dot, colours) {
     const { x, y, r } = dot;
-    const fill = dot.checks ? dot.fill.map(colour => dimmed(colour, colours.floor)) : dot.fill;
+    const share = dot.pale ? 0.4 : dot.checks ? 0.6 : 1;
+    const fill = share < 1 ? dot.fill.map(colour => dimmed(colour, colours.floor, share)) : dot.fill;
     fill.forEach((colour, i) => {
         const [from, to] = [i, i + 1].map(n => n * 2 * Math.PI / fill.length - Math.PI / 2);
         g.beginPath();
@@ -87,7 +89,13 @@ export function drawDot(g, dot, colours) {
     g.arc(x, y, r, 0, 2 * Math.PI);
     g.strokeStyle = colours.head;
     g.lineWidth = 1.6;
+    if (dot.pale) {
+        g.setLineDash([3, 3]);
+    }
     g.stroke();
+    if (dot.pale) {
+        g.setLineDash([]);
+    }
     const worded = dot.large && dot.grade;
     if (worded) {
         grade(g, { ...dot, fill, y: dot.checks ? y - 3 : y });

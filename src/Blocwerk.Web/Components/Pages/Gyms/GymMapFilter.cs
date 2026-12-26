@@ -5,20 +5,23 @@ using Blocwerk.Core.Gyms;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
-/// <summary>What a gym's map is narrowed to: any of some hold colours, and an easiest and a hardest grade as shown.</summary>
-public sealed record GymMapFilter(IReadOnlyList<string> Colors, string? From = null, string? To = null)
+/// <summary>
+/// What a gym's map is narrowed to: any of some hold colours, an easiest and a hardest grade as shown, and one style or hold type.
+/// </summary>
+public sealed record GymMapFilter(IReadOnlyList<string> Colors, string? From = null, string? To = null, SectionTag? Like = null)
 {
     /// <summary>Nothing left out.</summary>
     public static readonly GymMapFilter None = new([]);
 
     /// <summary>Gets a value indicating whether anything is left out.</summary>
-    public bool IsSet => Colors.Count > 0 || From is not null || To is not null;
+    public bool IsSet => Colors.Count > 0 || From is not null || To is not null || Like is not null;
 
-    /// <summary>From the address: only the colours and grades that are offered here count.</summary>
-    public static GymMapFilter Read(string? colors, string? from, string? to, IReadOnlyList<string> offered, ShownGrades grades)
+    /// <summary>From the address: only the colours, grades, styles and hold types that are offered here count.</summary>
+    public static GymMapFilter Read(
+        string? colors, string? from, string? to, IReadOnlyList<string> offered, ShownGrades grades, string? like = null, IReadOnlyList<SectionTag>? tags = null)
     {
         var asked = colors?.Split(',') ?? [];
-        var read = new GymMapFilter([.. offered.Where(asked.Contains)], grades.All.FirstOrDefault(g => g == from));
+        var read = new GymMapFilter([.. offered.Where(asked.Contains)], grades.All.FirstOrDefault(g => g == from), Like: SectionTag.FromSlug(like, tags ?? []));
         return read.Hardest(grades.All.FirstOrDefault(g => g == to), grades);
     }
 
@@ -39,11 +42,11 @@ public sealed record GymMapFilter(IReadOnlyList<string> Colors, string? From = n
         return this with { To = to, From = Past(From, to, grades) ? to : From };
     }
 
-    /// <summary>Whether a boulder of this colour and stored grade stays.</summary>
-    public bool Matches(string? color, string? grade, ShownGrades grades) =>
-        (Colors.Count == 0 || (color is not null && Colors.Contains(color))) && grades.Within(grade, From, To);
+    /// <summary>Whether a boulder of this colour, stored grade and these styles and hold types stays.</summary>
+    public bool Matches(string? color, string? grade, SectionBoulderTags? tags, ShownGrades grades) =>
+        (Colors.Count == 0 || (color is not null && Colors.Contains(color))) && grades.Within(grade, From, To) && Like?.Has(tags) != false;
 
-    /// <summary>The filter in words: "Red, Blue · 6A and up".</summary>
+    /// <summary>The filter in words: "Red, Blue · 6A and up · Dynamic".</summary>
     public string Words()
     {
         var range = (From, To) switch
@@ -53,7 +56,7 @@ public sealed record GymMapFilter(IReadOnlyList<string> Colors, string? From = n
             (_, null) => $"{From} and up",
             _ => From == To ? From : $"{From} to {To}",
         };
-        return string.Join(" · ", new[] { string.Join(", ", Colors.Select(SectionColors.Name)), range }.Where(t => !string.IsNullOrEmpty(t)));
+        return string.Join(" · ", new[] { string.Join(", ", Colors.Select(SectionColors.Name)), range, Like?.Label }.Where(t => !string.IsNullOrEmpty(t)));
     }
 
     private static bool Past(string? from, string? to, ShownGrades grades) =>

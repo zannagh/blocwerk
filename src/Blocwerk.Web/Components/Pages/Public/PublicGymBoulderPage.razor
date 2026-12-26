@@ -28,6 +28,15 @@
         {
             <p class="public-rule"><strong>Rule:</strong> @boulder.Rule</p>
         }
+        @if (boulder.Styles.Count + boulder.HoldTypes.Count > 0)
+        {
+            <ul class="public-chips" aria-label="The gym says">
+                @foreach (var name in boulder.Styles.Concat(boulder.HoldTypes))
+                {
+                    <li>@name</li>
+                }
+            </ul>
+        }
         @if (SignedOut)
         {
             <VisitorBoulderButtons Group="VisitorButtonGroup.Ascent" />
