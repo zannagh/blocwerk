@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
@@ -65,10 +66,54 @@ public sealed class SectionStyleVoteTests
         Assert.False((await ReadAsync(h, w, w.Moderator)).MaySayStyles);
         await RefusedAsync(SectionStyleService.GoneMessage, () => styles.VoteAsync(w.BoulderId, BoulderStyle.Power, BoulderHoldType.None));
         Assert.Single(await RowsAsync(h));
+    }
 
-        // One's own word can be taken back at any time.
+    [Theory]
+    [InlineData("barred")]
+    [InlineData("closed section")]
+    [InlineData("hidden gym")]
+    [InlineData("archived")]
+    [InlineData("taken down")]
+    [InlineData("rules not accepted")]
+    public async Task OnesOwnVote_CanAlwaysBeTakenBack(string when)
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await VoterAsync(h, w, "climber", BoulderStyle.Power);
+        await VoterAsync(h, w, "other", BoulderStyle.Funky);
+        if (when == "barred")
+        {
+            await using (var db = h.CreateContext())
+            {
+                db.BoulderComments.Add(new BoulderComment { BoulderId = w.BoulderId, UserId = climber.Id, Text = "Nice" });
+                await db.SaveChangesAsync();
+            }
+
+            await GymBarTests.BarAsync(h, w, climber);
+        }
+
+        if (when == "rules not accepted")
+        {
+            climber.TermsAcceptedAt = null;
+        }
+
+        await using (var db = h.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().Where(s => s.Id == w.SectionId && when == "closed section")
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false));
+            await db.Gyms.IgnoreQueryFilters().Where(g => when == "hidden gym").ExecuteUpdateAsync(s => s.SetProperty(g => g.IsHidden, true));
+            await db.Boulders.IgnoreQueryFilters().Where(b => when == "archived").ExecuteUpdateAsync(s => s.SetProperty(b => b.IsArchived, true));
+            await db.Boulders.IgnoreQueryFilters().Where(b => when == "taken down")
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.TakenDown, BoulderTakeDown.ByGym));
+        }
+
+        var styles = StylesAs(h, climber);
+
+        // A new one is refused, but nothing holds the old one.
+        await Assert.ThrowsAnyAsync<Exception>(() => styles.VoteAsync(w.BoulderId, BoulderStyle.Dynamic, BoulderHoldType.None));
         await styles.VoteAsync(w.BoulderId, BoulderStyle.None, BoulderHoldType.None);
-        Assert.Empty(await RowsAsync(h));
+
+        Assert.Equal(BoulderStyle.Funky, Assert.Single(await RowsAsync(h)).Styles);
     }
 
     [Fact]

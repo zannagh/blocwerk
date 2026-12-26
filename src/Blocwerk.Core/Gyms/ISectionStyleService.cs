@@ -11,7 +11,7 @@ public interface ISectionStyleService
     /// <summary>
     /// Sets the caller's whole choice on a boulder that stands there, so sending less takes back. For whoever may take part
     /// there and has a log of the boulder or added it; at most <see cref="SectionStyleChoice.Most"/>. Taking all of it back
-    /// needs no log and works on an archived boulder too.
+    /// is always possible, also for somebody barred or in a closed section.
     /// </summary>
     /// <param name="boulderId">The boulder.</param>
     /// <param name="styles">The built-in styles.</param>

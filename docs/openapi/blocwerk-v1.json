@@ -1392,12 +1392,78 @@
         },
         "type": "object"
       },
+      "DeviceGymMapBoulder": {
+        "description": "One boulder on a gym's map for the companion app (GymMapBoulder with names for its tags).",
+        "properties": {
+          "grade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdColor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SectionBoulderPlace"
+              }
+            ]
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "setOn": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceSectionTags"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sectionId",
+          "name",
+          "grade",
+          "holdColor",
+          "setOn",
+          "place",
+          "tags"
+        ],
+        "type": "object"
+      },
       "DeviceGymMapResponse": {
         "description": "A gym's published map and what stands on it; GymMapDocument? DeviceGymMapResponse.Map null when none is published, and then no boulders.",
         "properties": {
           "boulders": {
             "items": {
-              "$ref": "#/components/schemas/GymMapBoulder"
+              "$ref": "#/components/schemas/DeviceGymMapBoulder"
             },
             "type": "array"
           },
@@ -3405,6 +3471,17 @@
               "null",
               "string"
             ]
+          },
+          "tags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceSectionTags",
+                "description": "Its styles and hold types."
+              }
+            ]
           }
         },
         "required": [
@@ -3509,9 +3586,25 @@
             "description": "Whether the caller may delete anybody's comments and videos there.",
             "type": "boolean"
           },
+          "maySayStyles": {
+            "default": false,
+            "description": "Whether the caller may vote on them now.",
+            "type": "boolean"
+          },
           "mayTakePart": {
             "description": "Whether the caller may log, rate, comment and add videos now.",
             "type": "boolean"
+          },
+          "myStyles": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceStyleChoice",
+                "description": "The caller's own vote on them, or null."
+              }
+            ]
           },
           "name": {
             "description": "The boulder's name, or its colour's.",
@@ -3548,6 +3641,17 @@
           "shownAs": {
             "description": "How others see the caller there: `MadeUp`, `Named` or `LeftOut`.",
             "type": "string"
+          },
+          "tags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceSectionTags",
+                "description": "Its styles and hold types."
+              }
+            ]
           }
         },
         "required": [
@@ -3604,6 +3708,16 @@
               "string"
             ]
           },
+          "holdTypes": {
+            "description": "The gym's word on its hold types, likewise.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "name": {
             "description": "A name, or null: it is then called by its colour.",
             "type": [
@@ -3624,6 +3738,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "styles": {
+            "description": "The gym's word on its styles, only from the people who run it; left out, they stay.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
             ]
           }
         },
@@ -3779,6 +3903,46 @@
         ],
         "type": "object"
       },
+      "DeviceSectionTags": {
+        "description": "A gym boulder's styles and hold types for the companion app. It names nobody.",
+        "properties": {
+          "holdTypes": {
+            "description": "The hold types the gym named.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "styles": {
+            "description": "The styles the gym named.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "votedHoldTypes": {
+            "description": "The other hold types climbers named, the most named first.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceStyleCount"
+            },
+            "type": "array"
+          },
+          "votedStyles": {
+            "description": "The other styles climbers named, the most named first.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceStyleCount"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "styles",
+          "holdTypes",
+          "votedStyles",
+          "votedHoldTypes"
+        ],
+        "type": "object"
+      },
       "DeviceSectionUndoResetRequest": {
         "description": "Which reset of a section the companion app undoes.",
         "properties": {
@@ -3793,6 +3957,91 @@
         },
         "required": [
           "at"
+        ],
+        "type": "object"
+      },
+      "DeviceStyleChoice": {
+        "description": "Styles and hold types by name, as the companion app sends and reads them. A list left out names none.",
+        "properties": {
+          "holdTypes": {
+            "description": "The hold types.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "styles": {
+            "description": "The styles.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "styles",
+          "holdTypes"
+        ],
+        "type": "object"
+      },
+      "DeviceStyleCount": {
+        "description": "A style or hold type climbers named, for the companion app.",
+        "properties": {
+          "count": {
+            "description": "How many named it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ],
+        "type": "object"
+      },
+      "DeviceStyleVoteResponse": {
+        "description": "A boulder's styles after the caller voted, and the caller's own vote.",
+        "properties": {
+          "mine": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceStyleChoice",
+                "description": "The caller's vote, or null when they took it all back."
+              }
+            ]
+          },
+          "tags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceSectionTags",
+                "description": "What the boulder is like now."
+              }
+            ]
+          }
+        },
+        "required": [
+          "tags",
+          "mine"
         ],
         "type": "object"
       },
@@ -5222,68 +5471,6 @@
         "required": [
           "id",
           "points"
-        ],
-        "type": "object"
-      },
-      "GymMapBoulder": {
-        "description": "One boulder standing in an open section, as the gym's map shows and filters it. It names nobody.",
-        "properties": {
-          "grade": {
-            "description": "Its grade, or null.",
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "holdColor": {
-            "description": "The key of its colour, or null.",
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "id": {
-            "description": "The boulder.",
-            "format": "uuid",
-            "type": "string"
-          },
-          "name": {
-            "description": "Its name, or its colour's.",
-            "type": "string"
-          },
-          "place": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SectionBoulderPlace",
-                "description": "Its place as it was tapped, or null. The section may have been drawn anew since: only one inside it counts."
-              }
-            ]
-          },
-          "sectionId": {
-            "description": "Its section.",
-            "format": "uuid",
-            "type": "string"
-          },
-          "setOn": {
-            "description": "The day it was set, or null.",
-            "format": "date",
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "sectionId",
-          "name",
-          "grade",
-          "holdColor",
-          "setOn",
-          "place"
         ],
         "type": "object"
       },
@@ -11083,6 +11270,86 @@
         "summary": "Keeps or moves the set grade.",
         "tags": [
           "DeviceGymGradeVotes"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/styles": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceStyleChoice"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceStyleChoice"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceStyleChoice"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceStyleVoteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Sets the caller's whole vote; empty lists take it back.",
+        "tags": [
+          "DeviceGymStyles"
         ]
       }
     },
@@ -27738,6 +28005,9 @@
     },
     {
       "name": "DeviceGymSectionWrites"
+    },
+    {
+      "name": "DeviceGymStyles"
     },
     {
       "name": "DeviceHoldLinks"
