@@ -30,6 +30,9 @@ public partial class GymPage : IDisposable
 
     private bool IsSessionHere => SessionState.Current is { } open && open.GymId == GymId;
 
+    // During a session here Browse leads to this page, so its link to the other gyms stays also where a swipe goes back.
+    private string GymsLinkClass => IsSessionHere ? "back-link back-link-keep" : "back-link";
+
     private bool CanLog => IsSessionHere && !checksSession;
 
     /// <inheritdoc/>

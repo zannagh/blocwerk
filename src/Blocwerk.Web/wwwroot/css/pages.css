@@ -747,6 +747,8 @@ a.wall3d-link {
     padding: 0 16px 12px;
     box-sizing: border-box;
 }
+/* The way to the other walls while a session runs here (SessionWallsLink.razor). */
+.boulders-page .session-walls-link { grid-column: 1 / -1; align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
 /* Everything that is not a card spans the full width of the grid. Inert in the flex polarity. */
 .boulders-page .boulder-list-head,
 .boulders-page .empty-boulders,
