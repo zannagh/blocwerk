@@ -1,0 +1,11 @@
+@* The first tab. An island of its own like HomeTab: during a session it leads to that session's wall or gym (SessionBrowse).
+   Always a plain link, so middle-click and open-in-new-tab work; data-nav-also keeps the tab marked on every wall and gym. *@
+<a href="@href" class="nav-item" data-nav-also="/walls /gyms">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+        <rect x="3" y="3" width="7" height="7" />
+        <rect x="14" y="3" width="7" height="7" />
+        <rect x="3" y="14" width="7" height="7" />
+        <rect x="14" y="14" width="7" height="7" />
+    </svg>
+    <span>Browse</span>
+</a>
