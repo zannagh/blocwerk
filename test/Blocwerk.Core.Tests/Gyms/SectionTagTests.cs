@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Web.Components.Pages.Gyms;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -28,6 +29,25 @@ public sealed class SectionTagTests
     }
 
     [Fact]
+    public void OnASectionsMap_WhatOnlyClimbersSay_IsPale_AndOnlyWhileTheFilterHasIt()
+    {
+        GymMapPoint[] shape = [new(0, 0), new(10, 0), new(10, 10), new(0, 10)];
+        var id = Guid.NewGuid();
+        var spot = new SectionSpot(new GymMapFloor(Guid.NewGuid(), "Hall", 10, 10, null, [], [new GymMapSection(id, "Cave", shape)], []), id);
+        SectionBoulderView[] shown =
+        [
+            Boulder("gym", new SectionBoulderTags(BoulderStyle.Dynamic, BoulderHoldType.None, [], [])),
+            Boulder("climbers", new SectionBoulderTags(BoulderStyle.None, BoulderHoldType.None, [new SectionStyleCount(BoulderStyle.Dynamic, 1)], [])),
+        ];
+
+        Assert.Equal([false, true], SectionDot.Of(shown, spot, true, like: new SectionTag(BoulderStyle.Dynamic, BoulderHoldType.None)).Select(d => d.Pale));
+        Assert.Equal([false, false], SectionDot.Of(shown, spot, true).Select(d => d.Pale));
+    }
+
+    [Fact]
     public void NoStyleIsAddressedLikeAHoldType() =>
         Assert.Equal(SectionTag.All.Count, SectionTag.All.Select(t => t.Slug).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+
+    private static SectionBoulderView Boulder(string name, SectionBoulderTags tags) =>
+        new(Guid.NewGuid(), name, null, "red", null, null, false, false, new SectionBoulderPlace(5, 5), tags);
 }

@@ -109,6 +109,7 @@ public sealed class GymMapBoulderPageTests
         Assert.Contains("2 of 3 boulders", html, StringComparison.Ordinal);
         Assert.Contains("The gym says dynamic", open, StringComparison.Ordinal);
         Assert.Contains("Climbers say dynamic", open, StringComparison.Ordinal);
+        Assert.Contains("Dynamic. Pale dots are what climbers say.", html, StringComparison.Ordinal);
         Assert.Contains("1 climber<", open, StringComparison.Ordinal);
         Assert.Equal(plain, unknown);
     }
