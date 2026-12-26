@@ -36,7 +36,14 @@
                     {
                         <button type="button" @key="tag" class="tag @(mine ? "tag-mine" : null)" aria-pressed="@(mine ? "true" : "false")"
                                 aria-label="@spoken" disabled="@(Off || (Full && !mine))" @onclick="() => VoteAsync(tag)">
-                            <span class="tag-check" aria-hidden="true">@(mine ? "\u2713" : null)</span><BrowseIcon Markup="@icon" Size="15" />
+                            @if (mine)
+                            {
+                                <span class="tag-check" aria-hidden="true">✓</span>
+                            }
+                            else
+                            {
+                                <BrowseIcon Markup="@icon" Size="15" />
+                            }
                             <span>@label@(count > 0 ? $" \u00b7 {count}" : null)</span>
                         </button>
                     }

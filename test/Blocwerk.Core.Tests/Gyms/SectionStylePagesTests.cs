@@ -2,12 +2,14 @@
 // See License in the project root for license information.
 
 using System.Net;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Components.Pages.Gyms;
 using Microsoft.AspNetCore.Components;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -123,6 +125,35 @@ public sealed class SectionStylePagesTests
         Assert.Contains("aria-label=\"Show Crimp again\"", seen[1], StringComparison.Ordinal);
         Assert.DoesNotContain("Crimp, 1 climber", seen[1], StringComparison.Ordinal);
         Assert.Contains("Crimp, 1 climber", seen[2], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task HidingASecondOne_KeepsTheFirstHidden_AlsoWhenThePageCouldNotBeReadAgain()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await StyleKit.VoterAsync(h, w, "one", BoulderStyle.Dynamic, BoulderHoldType.Crimp);
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(w.Moderator);
+        var read = await new SectionBoulderService(h.DbContextFactory, current, NullLogger<SectionBoulderService>.Instance).GetAsync(w.BoulderId);
+        var boulders = Substitute.For<ISectionBoulderService>();
+        var broken = false;
+        boulders.GetAsync(w.BoulderId, Arg.Any<CancellationToken>()).Returns(_ => broken ? throw new InvalidOperationException("no") : Task.FromResult(read));
+        var seen = string.Empty;
+
+        await PageAsync(h, w.Moderator, w, async kit =>
+        {
+            broken = true;
+            await TapAsync(kit, c => c.HideAsync(Crimp));
+            seen = Read(kit);
+            await TapAsync(kit, c => c.HideAsync(Dynamic));
+        }, boulders);
+
+        Assert.Contains("aria-label=\"Show Crimp again\"", seen, StringComparison.Ordinal);
+        Assert.DoesNotContain("aria-label=\"Hide Crimp\"", seen, StringComparison.Ordinal);
+        await using var db = h.CreateContext();
+        var kept = await db.Boulders.IgnoreQueryFilters().SingleAsync(b => b.Id == w.BoulderId);
+        Assert.Equal((BoulderStyle.Dynamic, BoulderHoldType.Crimp), (kept.HiddenStyles, kept.HiddenHoldTypes));
     }
 
     [Fact]
@@ -249,12 +280,12 @@ public sealed class SectionStylePagesTests
         await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == w.BoulderId).ExecuteUpdateAsync(s => s.SetProperty(b => b.Styles, styles));
     }
 
-    private static Task<GymPageKit> PageAsync(WallTestHarness h, User who, SectionWorld w, Func<GymPageKit, Task>? whileOpen = null) =>
+    private static Task<GymPageKit> PageAsync(WallTestHarness h, User who, SectionWorld w, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null) =>
         GymPageKit.RenderAsync<SectionBoulderPage>(h, who, $"gyms/{w.GymId}/boulders/{w.BoulderId}", new()
         {
             [nameof(SectionBoulderPage.GymId)] = w.GymId,
             [nameof(SectionBoulderPage.BoulderId)] = w.BoulderId,
-        }, whileOpen: whileOpen);
+        }, whileOpen: whileOpen, boulders: boulders);
 
     private static Task<GymPageKit> EditAsync(WallTestHarness h, User who, SectionWorld w, Func<GymPageKit, Task> whileOpen) =>
         GymPageKit.RenderAsync<SectionBoulderEdit>(h, who, $"gyms/{w.GymId}/boulders/{w.BoulderId}/edit", new()

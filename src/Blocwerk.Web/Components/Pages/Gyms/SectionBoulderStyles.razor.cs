@@ -18,6 +18,9 @@ public partial class SectionBoulderStyles
 
     // The reader's vote as tapped, until the page has read it again.
     private SectionStyleChoice? pending;
+
+    // What the gym hides as last saved, until the page has read it again: the next one adds to it.
+    private SectionStyleChoice? hiding;
     private bool open;
     private bool busy;
     private string? error;
@@ -53,8 +56,9 @@ public partial class SectionBoulderStyles
 
     private IReadOnlyList<SectionStyleChoice> Voted => Detail.Boulder.Tags is not { } t ? [] :
     [
-        .. t.VotedStyles.Select(v => StyleTags.None with { Styles = v.Style }),
-        .. t.VotedHoldTypes.Select(v => StyleTags.None with { HoldTypes = v.HoldType }),
+        .. t.VotedStyles.Select(v => StyleTags.None with { Styles = v.Style })
+            .Concat(t.VotedHoldTypes.Select(v => StyleTags.None with { HoldTypes = v.HoldType }))
+            .Where(tag => !StyleTags.Has(Hidden, tag)),
     ];
 
     // Styles first, the most named first; the reader's own that the gym hides stays, so that it can be taken back.
@@ -82,7 +86,7 @@ public partial class SectionBoulderStyles
 
     private bool LogFirst => !Detail.MaySayStyles && Detail is { MayTakePart: true, SectionIsArchived: false, Boulder.IsArchived: false };
 
-    private SectionStyleChoice Hidden => Detail.HiddenStyles ?? StyleTags.None;
+    private SectionStyleChoice Hidden => hiding ?? Detail.HiddenStyles ?? StyleTags.None;
 
     private bool MayHide => Detail.HiddenStyles is not null && Detail.MayTakePart && (Voted.Count > 0 || !Hidden.IsEmpty);
 
@@ -135,7 +139,7 @@ public partial class SectionBoulderStyles
     {
         if (!ReferenceEquals(seen, Detail))
         {
-            (seen, pending) = (Detail, null);
+            (seen, pending, hiding) = (Detail, null, null);
         }
     }
 
@@ -151,7 +155,11 @@ public partial class SectionBoulderStyles
     }
 
     private Task SetHiddenAsync(SectionStyleChoice hidden) =>
-        busy ? Task.CompletedTask : SaveAsync(() => Styles.HideAsync(Detail.Boulder.Id, hidden.Styles, hidden.HoldTypes));
+        busy ? Task.CompletedTask : SaveAsync(async () =>
+        {
+            await Styles.HideAsync(Detail.Boulder.Id, hidden.Styles, hidden.HoldTypes);
+            hiding = hidden;
+        });
 
     private async Task SaveAsync(Func<Task> save)
     {
