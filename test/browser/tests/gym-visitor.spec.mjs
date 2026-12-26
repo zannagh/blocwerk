@@ -25,7 +25,7 @@ for (const width of [320, 1280]) {
         expect(await fits(page)).toBe(true);
 
         await page.locator('.guest-intro a', { hasText: 'Sign in' }).click();
-        await expect(page).toHaveURL(/\/account\/login\?returnUrl=/);
+        await expect(page).toHaveURL(new RegExp(`returnUrl=%2Fgyms%2F${gym.id}%2Fboulders%2F`));
     });
 }
 
