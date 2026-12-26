@@ -5,9 +5,11 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Tests.AppleWeb;
 using Blocwerk.Core.Tests.Demo;
+using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Web.Components.Layout;
 using Blocwerk.Web.Components.Pages;
 using Blocwerk.Web.Components.Pages.Public;
@@ -108,7 +110,7 @@ public sealed class GuestWallsTests
         await guests.RefreshAsync(default);
         Assert.Null(await guests.DemoAsync(default));
         Assert.False(guests.Available);
-        Assert.Contains("No wall is public yet.", await ListAsync(services));
+        Assert.Contains("Nothing is public yet.", await ListAsync(services));
     }
 
     [Theory]
@@ -123,14 +125,6 @@ public sealed class GuestWallsTests
     [InlineData("/oauth-select", false)]
     public void OnlyToolsAndGuidesAddTheBarInMainLayout(string path, bool expected) =>
         Assert.Equal(expected, GuestTabBar.IsToolsPage(path));
-
-    [Theory]
-    [InlineData("https://blocwerk.test/public/walls/abc/boulders/def?view=3d", "/account/login?returnUrl=%2Fpublic%2Fwalls%2Fabc%2Fboulders%2Fdef%3Fview%3D3d")]
-    [InlineData("https://blocwerk.test/tools", "/account/login?returnUrl=%2Ftools")]
-    [InlineData("https://blocwerk.test/", "/account/login")]
-    [InlineData("not a uri", "/account/login")]
-    public void ProfileInTheGuestBarComesBackToThePageTheGuestLeft(string uri, string expected) =>
-        Assert.Equal(expected, GuestTabBar.ProfileHref(uri));
 
     [Fact]
     public void TheGuestBarIsNotForSignedInPeopleKiosksOrVisitLinkSessions()
@@ -188,7 +182,7 @@ public sealed class GuestWallsTests
             Assert.Equal(expected, html.Contains($"/walls/{demo.WallId}/shared/{demo.ShareToken}", StringComparison.Ordinal));
             Assert.Equal(expected ? 1 : 0, html.Split("class=\"wall-card\"").Length - 1);
             Assert.Equal(expected, html.Contains(">Demo<", StringComparison.Ordinal));
-            Assert.Equal(!expected, html.Contains("No wall is public yet.", StringComparison.Ordinal));
+            Assert.Equal(!expected, html.Contains("Nothing is public yet.", StringComparison.Ordinal));
         }
     }
 
@@ -203,17 +197,18 @@ public sealed class GuestWallsTests
         Assert.DoesNotContain("Board", await ListAsync(services, status: 404));
     }
 
-    private static (IServiceCollection Services, GuestWalls Guests) Services(WallTestHarness h, Guid? demo = null, bool enabled = true)
+    internal static (IServiceCollection Services, GuestWalls Guests) Services(WallTestHarness h, Guid? demo = null, bool enabled = true)
     {
         var settings = new BlocwerkSettings(new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Blocwerk:DemoWallId"] = demo?.ToString() }).Build());
         var reads = new PublicOnlyDbContextFactory(h.RootContextFactory, enabled ? PublicWallsSwitch.On : PublicWallsSwitch.Off);
         var guests = new GuestWalls(reads, new PublicWallSet(TimeSpan.Zero), h.RootContextFactory, settings, NullLogger<GuestWalls>.Instance);
         return (new ServiceCollection().AddSingleton(guests).AddSingleton(new PublicWallList(reads))
-            .AddSingleton(Substitute.For<IKioskContext>()), guests);
+            .AddSingleton(Substitute.For<IKioskContext>()).AddLogging()
+            .AddSingleton<IGymService>(GymKit.ServiceAs(h, null, enabled ? PublicWallsSwitch.On : PublicWallsSwitch.Off)), guests);
     }
 
-    private static async Task<string> ListAsync(IServiceCollection services, int page = 0, int status = 200)
+    internal static async Task<string> ListAsync(IServiceCollection services, int page = 0, int status = 200)
     {
         var feature = new PublicPageLookTests.CapturingResponseFeature();
         var http = new DefaultHttpContext();

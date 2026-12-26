@@ -1,16 +1,20 @@
 @page "/public/walls"
 @layout PublicLayout
 @attribute [AllowAnonymous]
+@using Blocwerk.Core.Gyms
 @using Blocwerk.Core.Public
 @inject PublicWallList Walls
 @inject GuestWalls Guests
+@inject IGymService Gyms
+@inject ILogger<PublicWallsPage> Log
+@* The visitor's Browse: the demo, the public walls and the gyms, in the order of the app. A part with nothing is left out. *@
 
-<PageTitle>Walls - Blocwerk</PageTitle>
+<PageTitle>Browse - Blocwerk</PageTitle>
 <PublicHead Tags="@(new[] { ("robots", "noindex") })" />
 
 <div class="wall-list">
     <div class="list-header">
-        <h1 class="page-title" tabindex="-1">Walls</h1>
+        <h1 class="page-title" tabindex="-1">Browse</h1>
     </div>
     @if (!Guests.Enabled)
     {
@@ -24,37 +28,53 @@
                 You're looking around as a guest.
                 <a href="/account/login?returnUrl=%2Fpublic%2Fwalls" data-enhance-nav="false">Sign in</a>
                 · <a href="/signup">Create an account</a>
-                · <a href="/public/gyms">Gyms</a>
             </p>
         }
         @if (demo is { } shown)
         {
             <GuestWallCard Wall="shown.Wall" Token="@shown.Token" />
-            @if (list.Walls.Count > 0)
-            {
-                <h2>Public walls</h2>
-            }
         }
-        @if (list.Walls.Count == 0 && demo is null && page == 0)
+        @if (list.Walls.Count == 0 && demo is null && gyms.Gyms.Count == 0 && page == 0)
         {
-            <p>No wall is public yet.</p>
+            <p>Nothing is public yet.</p>
         }
-        <div class="wall-cards">
-            @foreach (var wall in list.Walls)
+        @if (list.Walls.Count > 0)
+        {
+            <h2>Public walls</h2>
+            <div class="wall-cards">
+                @foreach (var wall in list.Walls)
+                {
+                    <GuestWallCard Wall="wall" />
+                }
+            </div>
+        }
+        @if (page > 0 || list.NextPage is not null)
+        {
+            <nav class="guest-pages" aria-label="Wall pages">
+                @if (page > 0)
+                {
+                    <a href="@($"/public/walls?page={page - 1}")">Previous</a>
+                }
+                @if (list.NextPage is { } next)
+                {
+                    <a href="@($"/public/walls?page={next}")">Next</a>
+                }
+            </nav>
+        }
+        @if (gyms.Gyms.Count > 0)
+        {
+            <h2>Gyms</h2>
+            <div class="wall-cards">
+                @foreach (var gym in gyms.Gyms)
+                {
+                    <GuestGymCard Gym="gym" />
+                }
+            </div>
+            @if (gyms.NextPage is not null)
             {
-                <GuestWallCard Wall="wall" />
+                <a href="/public/gyms">All gyms</a>
             }
-        </div>
-        <nav class="guest-pages" aria-label="Wall pages">
-            @if (page > 0)
-            {
-                <a href="@($"/public/walls?page={page - 1}")">Previous</a>
-            }
-            @if (list.NextPage is { } next)
-            {
-                <a href="@($"/public/walls?page={next}")">Next</a>
-            }
-        </nav>
+        }
     }
 </div>
 
@@ -65,6 +85,7 @@
     private int page;
     private PublicWallListPage list = new([], null);
     private (PublicWallListItem Wall, string Token)? demo;
+    private GymPage gyms = new([], null);
 
     protected override async Task OnInitializedAsync()
     {
@@ -81,6 +102,21 @@
         if (page == 0)
         {
             demo = await Guests.DemoAsync(ct);
+            gyms = await GymsAsync(ct);
+        }
+    }
+
+    private async Task<GymPage> GymsAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await Gyms.ListAsync(0, GymService.MaxPageSize, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The walls are still worth showing.
+            Log.LogWarning(ex, "Could not read the gyms for the guest's Browse page");
+            return new([], null);
         }
     }
 }

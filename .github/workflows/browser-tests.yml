@@ -85,6 +85,7 @@ jobs:
         tests/device-link
         tests/early-fields
         tests/first-html-
+        tests/guest-door
         tests/gym-adding
         tests/gym-map-layers
         tests/gym-map-touchpad
