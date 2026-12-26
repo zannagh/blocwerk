@@ -61,6 +61,7 @@ internal static class FeedBulkSites
         Rows("LookOver/WallLookOverService.Missing.cs", typeof(Hold), 1, "Hold.NeedsReview after a tap-move: hold.changed, in one transaction with the settle"),
         Rows("Services/HoldProducts/HoldProductFeed.cs", typeof(Hold), 1, "a merge repoints the holds of a product: wall.resync for every wall showing either product, in the merge's transaction"),
         Rows("Access/VisitorHomes.cs", typeof(User), 1, "a wall that is no longer public stops being a visitor's home: user.profile to their own devices, in the write's transaction"),
+        Rows("Access/HiddenGymHomes.cs", typeof(User), 1, "a hidden gym stops being the home of those with no role in it: user.profile to their own devices, in the write's transaction"),
         Excluded("Services/HoldTexturePlacementService.EditedWrite.cs", typeof(Hold), 1, "a no-op row lock (FacetId = FacetId) that guards the edited write"),
         Excluded("Data/LinkedHoldSyncStartup.cs", typeof(Wall), 1, "Wall.LinkedHoldSyncVersion only (an unseen column); the hold writes before it are SaveChanges and mapped"),
         Excluded(

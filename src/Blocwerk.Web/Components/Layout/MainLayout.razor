@@ -211,6 +211,7 @@
 
 @code {
     private Guid? _homeWallId;
+    private Guid? _homeGymId;
     private bool _signedIn;
     private bool _needsTerms;
     private Guid? _userId;
@@ -256,6 +257,7 @@
             _signedIn = user is not null;
             _needsTerms = TermsGate.Blocks(user, KioskContext.IsKiosk, Navigation.ToBaseRelativePath(Navigation.Uri));
             _homeWallId = user?.HomeWallId;
+            _homeGymId = user?.HomeGymId;
             _userId = user?.Id;
             _userName = user?.Name;
             _userHasAvatar = user?.HasAvatar ?? false;
@@ -265,20 +267,22 @@
             _signedIn = false;
             _needsTerms = false;
             _homeWallId = null;
+            _homeGymId = null;
             _userId = null;
             _userName = null;
             _userHasAvatar = false;
         }
     }
 
-    // The Home tab is a fixed destination: the home wall's overview, or the page to choose one. It links
+    // The Home tab is a fixed destination: the home gym's page or home wall's overview, or the page to choose one. It links
     // straight at the wall instead of at /home so there is no cookie resume and no server round-trip
     // deciding where "home" is. The link alone only covers taps that actually change the URL — from a
     // boulder, another wall, or a "?view=" variant; when the user is already on this exact URL and has
     // swiped to another carousel page there is nothing to navigate to, and bwNav.goHomeWall moves the
     // carousel instead.
     private string HomeWallHref =>
-        _homeWallId is { } homeWallId ? $"/walls/{homeWallId}" : "/home/choose";
+        _homeGymId is { } homeGymId ? $"/gyms/{homeGymId}"
+        : _homeWallId is { } homeWallId ? $"/walls/{homeWallId}" : "/home/choose";
 
     private bool ShowGuestBar =>
         GuestTabBar.ShownInMainLayout(_signedIn, KioskContext, Guests.Available, new Uri(Navigation.Uri).AbsolutePath);

@@ -317,6 +317,7 @@ public partial class AccountDeletionService
         user.Role = IdentityRole.User;
 
         user.HomeWallId = null;
+        user.HomeGymId = null;
         user.HealthSyncSince = null;
         user.HealthRatingsCountSince = null;
         user.TimeZoneId = null;

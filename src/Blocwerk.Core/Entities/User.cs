@@ -158,6 +158,9 @@ public class User : IEquatable<User>
     /// </summary>
     public Guid? HomeWallId { get; set; }
 
+    /// <summary>The gym Home opens instead of a wall. Never set together with <see cref="HomeWallId"/>.</summary>
+    public Guid? HomeGymId { get; set; }
+
     /// <summary>
     /// The user's preferred bouldering grade scale. True (the default) seeds grade inputs with the
     /// Fontainebleau scale; false seeds them with the V-Scale. Only a UI default — a boulder's grade

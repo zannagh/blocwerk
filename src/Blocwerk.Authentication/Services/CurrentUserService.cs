@@ -100,6 +100,34 @@ public partial class CurrentUserService : ICurrentUserService
 
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
         dbUser.HomeWallId = wallId;
+        if (wallId is not null)
+        {
+            dbUser.HomeGymId = null;
+        }
+
+        await dbContext.SaveChangesAsync();
+
+        InvalidateCache();
+    }
+
+    public async Task SetHomeGymAsync(Guid? gymId)
+    {
+        var user = await GetCurrentUserAsync();
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+
+        if (gymId is { } targetGymId && !await GymClimberAccess.MayReadAsync(dbContext, targetGymId, user.Id))
+        {
+            throw new GymNotVisibleException($"Cannot set home gym {targetGymId}: user {user.Id} may not see it.");
+        }
+
+        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
+        dbUser.HomeGymId = gymId;
+        if (gymId is not null)
+        {
+            dbUser.HomeWallId = null;
+        }
+
         await dbContext.SaveChangesAsync();
 
         InvalidateCache();

@@ -26,7 +26,7 @@
 @code {
     private bool _redirecting;
 
-    // A user with a home wall set lands there directly ("The Attic" as the landing page). Otherwise
+    // A user with a home gym or wall set lands there directly ("The Attic" as the landing page). Otherwise
     // resume the last page this account opened here (blocwerk-last-page, recorded client-side), falling back to the walls list.
     // HttpContext is live on the prerender pass and null on an interactive re-render — a failure there
     // simply gives the walls list rather than crashing.
@@ -35,6 +35,11 @@
         try
         {
             var user = await CurrentUser.GetCurrentUserAsync();
+            if (user?.HomeGymId is { } homeGymId)
+            {
+                return $"/gyms/{homeGymId}";
+            }
+
             if (user?.HomeWallId is { } homeWallId)
             {
                 return $"/walls/{homeWallId}";
