@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -14,6 +15,9 @@ public sealed partial class PastSessionRequest
 
     /// <summary>The refusal of a body without its length.</summary>
     public const string MinutesMessage = "minutes is required.";
+
+    /// <summary>The refusal of a boulder without its id.</summary>
+    public const string BoulderIdMessage = "boulderId is required.";
 
     /// <summary>The gym it was in; left out for a session in no gym.</summary>
     public Guid? GymId { get; set; }
@@ -29,6 +33,33 @@ public sealed partial class PastSessionRequest
 
     /// <summary>Optional replay key, unique per user: the same key again answers the session already added. Never the empty id.</summary>
     public Guid? ClientRequestId { get; set; }
+
+    /// <summary>Optional: boulders of the gym climbed in it, at most 100, each once, that hung there on the day of <c>startedAt</c>.</summary>
+    public List<PastSessionBoulderRequest?>? Boulders { get; set; }
+
+    /// <summary>The boulders as the service takes them; false with the refusal for one without its id or type.</summary>
+    public bool TryBoulders(out List<PastSessionBoulder> boulders, out string? refusal)
+    {
+        (boulders, refusal) = ([], null);
+        foreach (var sent in Boulders ?? [])
+        {
+            if (sent?.BoulderId is not { } id)
+            {
+                refusal = BoulderIdMessage;
+                return false;
+            }
+
+            if (!GymAnswers.IsType(sent.Type, out var type))
+            {
+                refusal = GymAnswers.TypeMessage;
+                return false;
+            }
+
+            boulders.Add(new PastSessionBoulder(id, type));
+        }
+
+        return true;
+    }
 
     /// <summary>The start as the instant it names; false for no time and for one without an offset.</summary>
     public bool TryStart(out DateTimeOffset start)

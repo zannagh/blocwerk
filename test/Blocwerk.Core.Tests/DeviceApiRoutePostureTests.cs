@@ -137,6 +137,7 @@ public sealed class DeviceApiRoutePostureTests
         ("DELETE", "api/v1/gyms/{gymId:guid}/members/{userId:guid}"),
         ("GET", "api/v1/gyms/{gymId:guid}/walls"),
         ("GET", "api/v1/gyms/{gymId:guid}/map"),
+        ("GET", "api/v1/gyms/{gymId:guid}/day"),
         ("GET", "api/v1/gyms/{gymId:guid}/sections"),
         ("GET", "api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/boulders"),
         ("GET", "api/v1/gyms/{gymId:guid}/sections/{sectionId:guid}/grade-disputes"),

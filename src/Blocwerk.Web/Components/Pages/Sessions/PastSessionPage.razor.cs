@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
@@ -11,12 +12,13 @@ using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Pages.Sessions;
 
-/// <summary>A session that is over: when it started and how long it lasted, then its climbs by grade, in a gym or in no place.</summary>
+/// <summary>A session that is over, in a gym or in no place: when it started, how long it lasted and its boulders, then its climbs by grade.</summary>
 public partial class PastSessionPage
 {
     private static readonly (string Text, int Minutes)[] Lengths = [("1 h", 60), ("1.5 h", 90), ("2 h", 120), ("3 h", 180)];
 
     private readonly List<GymAscent> climbs = [];
+    private readonly PastPicks picks = new();
     private ClimbingSession? session;
     private GymView? gym;
     private bool gymMissing;
@@ -24,7 +26,7 @@ public partial class PastSessionPage
     private bool startPicked;
 
     // The same times sent again keep their key, so a retry answers the session the first try added; other times are another session.
-    private (string? Start, int Minutes, Guid Key)? sent;
+    private (string? Start, int Minutes, string Picks, Guid Key)? sent;
     private int minutes = 90;
     private bool custom;
     private bool adding;
@@ -53,6 +55,14 @@ public partial class PastSessionPage
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
+
+    // The day on the climber's own calendar: the date of the start as it is typed. A year still being typed
+    // (0002) is none, or the picks would be dropped for it.
+    private DateOnly? Day =>
+        start is { Length: >= 10 } && DateOnly.TryParseExact(start[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            && day.Year >= SessionService.EarliestPast.Year
+            ? day
+            : null;
 
     // The address names a gym that is not read yet, or is not there: added now, the session would be in no place.
     private bool AwaitsGym => !string.IsNullOrEmpty(Gym) && gym is null;
@@ -118,8 +128,8 @@ public partial class PastSessionPage
 
     private Guid KeyOfThisTry()
     {
-        var key = sent is { } last && last.Start == start && last.Minutes == minutes ? last.Key : Guid.NewGuid();
-        sent = (start, minutes, key);
+        var key = sent is { } last && last.Start == start && last.Minutes == minutes && last.Picks == picks.Fingerprint ? last.Key : Guid.NewGuid();
+        sent = (start, minutes, picks.Fingerprint, key);
         return key;
     }
 
@@ -138,17 +148,28 @@ public partial class PastSessionPage
         {
             // The browser knows its own zone, also what it was on that day; the server never guesses it.
             var instant = await Js.InvokeAsync<string?>("bwTime.toInstant", start);
-            if (!DateTimeOffset.TryParse(instant, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var from))
+            if (!DateTimeOffset.TryParse(instant, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var from)
+                || !DateTime.TryParse(start, CultureInfo.InvariantCulture, DateTimeStyles.None, out var clock))
             {
                 error = "Please pick the day and time you started.";
                 return;
             }
 
-            session = await Sessions.AddPastSessionAsync(gym?.Id, from, minutes, KeyOfThisTry());
+            // With the browser's offset: the day of the boulders is the day on the climber's own clock.
+            var offset = TimeSpan.FromMinutes(Math.Round((clock - from.UtcDateTime).TotalMinutes));
+            session = await Sessions.AddPastSessionAsync(gym?.Id, new DateTimeOffset(clock, offset), minutes, KeyOfThisTry(), picks.ForSave());
         }
         catch (UserFacingException ex)
         {
-            error = ex.Message == SessionService.PastLengthMessage ? "A session lasts between 10 minutes and 12 hours." : "This session would end in the future. Please check the start and the length.";
+            error = Words(ex.Message);
+        }
+        catch (TermsNotAcceptedException ex)
+        {
+            error = ex.Message;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == GymClimberAccess.NotNow)
+        {
+            error = ex.Message;
         }
         catch (Exception)
         {
@@ -159,6 +180,13 @@ public partial class PastSessionPage
             adding = false;
         }
     }
+
+    private static string Words(string refusal) => refusal switch
+    {
+        SessionService.PastLengthMessage => "A session lasts between 10 minutes and 12 hours.",
+        SessionService.PastEndMessage => "This session would end in the future. Please check the start and the length.",
+        _ => refusal,
+    };
 
     private void Add(GymAscent climb) => climbs.Add(climb);
 

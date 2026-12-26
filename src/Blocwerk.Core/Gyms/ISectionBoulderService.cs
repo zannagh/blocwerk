@@ -21,6 +21,13 @@ public interface ISectionBoulderService
     /// <returns>The boulders, none for the same readers as <see cref="SectionsAsync"/>.</returns>
     Task<IReadOnlyList<GymMapBoulder>> OnMapAsync(Guid gymId, CancellationToken ct = default);
 
+    /// <summary>What hung in the gym's open sections on a day, with the reader's own result of that day.</summary>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="day">The day on the reader's calendar.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The sections with a boulder that day, none for the same readers as <see cref="SectionsAsync"/>.</returns>
+    Task<GymDay> OnDayAsync(Guid gymId, DateOnly day, CancellationToken ct = default);
+
     /// <summary>A section and its boulders.</summary>
     /// <param name="sectionId">The section.</param>
     /// <param name="archived">The archived boulders instead of those that stand there now.</param>
