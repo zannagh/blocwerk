@@ -38,9 +38,14 @@ public sealed class MePastSessionsController(ISessionService sessions, IProgress
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, PastSessionRequest.MinutesMessage));
         }
 
+        if (!body.TryBoulders(out var boulders, out var refusal))
+        {
+            return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, refusal!));
+        }
+
         return GymAnswers.RunOwnAsync(async () =>
         {
-            var session = await sessions.AddPastSessionAsync(body.GymId, start, minutes, body.ClientRequestId);
+            var session = await sessions.AddPastSessionAsync(body.GymId, start, minutes, body.ClientRequestId, boulders);
             var activity = session.ActivityId is { } activityId ? await progression.GetActivityAsync(activityId) : null;
             return Ok(new PastSessionResponse(session.ToPlacedResponse(), activity?.ToResponse()));
         });

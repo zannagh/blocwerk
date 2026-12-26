@@ -58,6 +58,9 @@ public sealed partial class SecretUrlPartsGuardTests
         // A past session's gym, whose id is its page's address too, and the grade that was tapped there.
         "gym", "grade",
 
+        // The day whose boulders the app asks a gym for, a date like a training day's in its route.
+        "day",
+
         // The floor and the section a gym's map shows: ids of what whoever opens the gym's page reads there anyway.
         "floor", "section",
 

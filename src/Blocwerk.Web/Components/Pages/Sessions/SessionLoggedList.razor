@@ -7,7 +7,7 @@
     }
     @foreach (var b in Logged)
     {
-        <a href="@(b.BoulderId is null ? null : $"/walls/{WallId}/boulders/{b.BoulderId}")" class="summary-row">
+        <a href="@Href(b)" class="summary-row">
             <span class="summary-name">@(b.BoulderId is null ? GradeScale.Display(b.Name, PreferFont) : b.Name)</span>
             <span class="summary-meta">
                 @if (b.BoulderId is not null && !string.IsNullOrEmpty(b.Grade))
@@ -33,6 +33,14 @@
 
     [Parameter] public Guid? WallId { get; set; }
 
+    /// <summary>The gym of the boulders, for a session in one: they stand in its sections, on no wall.</summary>
+    [Parameter] public Guid? GymId { get; set; }
+
     /// <summary>The scale a climb logged by its grade is shown in.</summary>
     [Parameter] public bool PreferFont { get; set; } = true;
+
+    private string? Href(SessionLoggedBoulder b) =>
+        b.BoulderId is not { } boulder ? null
+        : GymId is { } gym ? Blocwerk.Web.Components.Pages.Gyms.SectionBoulderPage.Href(gym, boulder)
+        : $"/walls/{WallId}/boulders/{boulder}";
 }

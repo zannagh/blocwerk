@@ -61,7 +61,8 @@ public partial class SessionService
         }
     }
 
-    public async Task<ClimbingSession> AddPastSessionAsync(Guid? gymId, DateTimeOffset start, int minutes, Guid? clientRequestId = null)
+    public async Task<ClimbingSession> AddPastSessionAsync(
+        Guid? gymId, DateTimeOffset start, int minutes, Guid? clientRequestId = null, IReadOnlyList<PastSessionBoulder>? boulders = null)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
         using var op = BlocwerkMetrics.TimeOperation("Session.AddPast");
@@ -94,7 +95,7 @@ public partial class SessionService
                 {
                     UserId = user.Id, GymId = gymId, StartedAt = from, EndedAt = from.AddMinutes(minutes), AddedAfterwards = true, EndedFrom = _side?.Side,
                     ClientRequestId = clientRequestId,
-                });
+                }, DateOnly.FromDateTime(start.DateTime), boulders ?? []);
             await SessionDetails.PlaceAsync(db, session);
             await SessionDetails.FillAsync(db, session, now);
             return session;
@@ -107,7 +108,9 @@ public partial class SessionService
     }
 
     // Ended from the start, and in the history as a session the climber ended: its activity gets its times.
-    private async Task<ClimbingSession> SavePastAsync(BlocwerkDbContext db, ClimbingSession session)
+    // With boulders it is one transaction: the session first, then their logs, a section at a time.
+    private async Task<ClimbingSession> SavePastAsync(
+        BlocwerkDbContext db, ClimbingSession session, DateOnly day, IReadOnlyList<PastSessionBoulder> boulders)
     {
         // Nobody adds one to a hidden gym, its maintainers included: it takes no climbs either.
         if (session.GymId is { } gymId && !await db.Gyms.AnyAsync(g => g.Id == gymId && !g.IsHidden))
@@ -115,6 +118,8 @@ public partial class SessionService
             throw new InvalidOperationException(GymService.NotFoundMessage);
         }
 
+        var picks = await PicksAsync(db, session, day, boulders);
+        await using var transaction = picks.Count > 0 ? await db.Database.BeginTransactionAsync() : null;
         db.ClimbingSessions.Add(session);
         await SessionActivityLink.ApplyAsync(db, session, session.EndedAt!.Value, CancellationToken.None);
         try
@@ -124,6 +129,11 @@ public partial class SessionService
         catch (DbUpdateException) when (session.ClientRequestId is not null)
         {
             // Two sends of one request at once: the unique key let the other one in, and this one answers its session.
+            if (transaction is not null)
+            {
+                await transaction.RollbackAsync();
+            }
+
             await using var again = await _dbContextFactory.CreateDbContextAsync();
             again.CurrentUserId = session.UserId;
             if (await ReplayedPastAsync(again, session.UserId, session.GymId, session.ClientRequestId) is not { } first)
@@ -132,6 +142,14 @@ public partial class SessionService
             }
 
             return first;
+        }
+
+        if (transaction is not null)
+        {
+            // Outside the catch above: a failure of the logs is not one of the session's key.
+            var sections = await LogPicksAsync(db, session, day, picks);
+            await transaction.CommitAsync();
+            sections.ForEach(BlocwerkMetrics.RecordAttemptLogged);
         }
 
         _logger.LogInformation("Past session {SessionId} added by {UserId}", session.Id, session.UserId);

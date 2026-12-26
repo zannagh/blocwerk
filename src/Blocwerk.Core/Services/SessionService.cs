@@ -35,7 +35,8 @@ public interface ISessionService
     /// set) and leaves a live session alone. The same <paramref name="clientRequestId"/> again answers the session it
     /// made. A suspended caller is refused.
     /// </summary>
-    Task<ClimbingSession> AddPastSessionAsync(Guid? gymId, DateTimeOffset start, int minutes, Guid? clientRequestId = null);
+    Task<ClimbingSession> AddPastSessionAsync(
+        Guid? gymId, DateTimeOffset start, int minutes, Guid? clientRequestId = null, IReadOnlyList<PastSessionBoulder>? boulders = null);
 
     /// <summary>
     /// The user's live session, or null when none is open. A session that has gone quiet is

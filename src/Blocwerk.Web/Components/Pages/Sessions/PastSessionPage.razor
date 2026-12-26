@@ -37,7 +37,13 @@
                     <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" @bind:after="FillStartAsync" />
                 }
             </section>
-            <button type="button" class="session-end" disabled="@(adding || AwaitsGym)" @onclick="AddAsync">Next: add climbs</button>
+            @if (gym is not null && Day is { } day)
+            {
+                <PastBoulderPicker GymId="gym.Id" Day="day" PreferFont="font" Picks="picks" OnChanged="StateHasChanged" />
+            }
+            <button type="button" class="session-end" disabled="@(adding || AwaitsGym)" @onclick="AddAsync">
+                @(picks.Count == 0 ? "Next: add climbs" : $"Save with {PastBoulderPicker.Words(picks.Count)}")
+            </button>
         </UntilLive>
         <a href="@(gym is null ? "/activity" : $"/gyms/{gym.Id}")" class="session-all-walls">Cancel</a>
     }
@@ -49,7 +55,7 @@
         <section class="session-card" aria-label="Add climbs">
             <GradeLogger GymId="gym?.Id" SessionId="session.Id" StartWith="@Grade" OnLogged="Add" OnUndone="Remove" OnScale="SetScale" />
         </section>
-        <SessionLoggedList Logged="SessionLoggedBoulder.FromGym(climbs, session.StartedAt)" PreferFont="font" />
+        <SessionLoggedList Logged="[.. SessionLoggedBoulder.FromGym(climbs, session.StartedAt), .. picks.Logged(font)]" PreferFont="font" GymId="gym?.Id" />
         <button type="button" class="session-end" @onclick="Done">Done</button>
     }
     @if (error is not null)

@@ -5461,6 +5461,123 @@
         ],
         "type": "object"
       },
+      "GymDay": {
+        "description": "What hung in a gym on one day, for somebody who adds what they climbed then.",
+        "properties": {
+          "day": {
+            "description": "The day.",
+            "format": "date",
+            "type": "string"
+          },
+          "sections": {
+            "description": "The open sections that had a boulder that day, by name.",
+            "items": {
+              "$ref": "#/components/schemas/GymDaySection"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "GymDayBoulder": {
+        "description": "A boulder that hung in a gym on the asked day.",
+        "properties": {
+          "grade": {
+            "description": "Its grade, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdColor": {
+            "description": "The key of its colour, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isGone": {
+            "description": "Whether it has been archived since.",
+            "type": "boolean"
+          },
+          "loggedThatDay": {
+            "description": "The caller's own best result on it that day, Attempt, Send or Flash; null when they logged nothing.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SectionBoulderPlace",
+                "description": "Its place on the gym's map as it was tapped, or null."
+              }
+            ]
+          },
+          "setOn": {
+            "description": "The day it was set, or null.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "grade",
+          "holdColor",
+          "setOn",
+          "place",
+          "isGone"
+        ],
+        "type": "object"
+      },
+      "GymDaySection": {
+        "description": "A section with the boulders that hung there on one day.",
+        "properties": {
+          "boulders": {
+            "description": "The boulders, the latest set first.",
+            "items": {
+              "$ref": "#/components/schemas/GymDayBoulder"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The section.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "boulders"
+        ],
+        "type": "object"
+      },
       "GymMapArea": {
         "description": "A closed shape on a floor, a climbing wall or a mat. It is tied to no section.",
         "properties": {
@@ -7402,9 +7519,40 @@
         ],
         "type": "object"
       },
+      "PastSessionBoulderRequest": {
+        "description": "A boulder of List&lt;PastSessionBoulderRequest?&gt;? PastSessionRequest.Boulders.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "description": "`Attempt`, `Send` or `Flash`.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "PastSessionRequest": {
         "description": "Body of `POST /api/v1/me/sessions/past`.",
         "properties": {
+          "boulders": {
+            "description": "Optional: boulders of the gym climbed in it, at most 100, each once, that hung there on the day of `startedAt`.",
+            "items": {
+              "$ref": "#/components/schemas/PastSessionBoulderRequest"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "clientRequestId": {
             "description": "Optional replay key, unique per user: the same key again answers the session already added. Never the empty id.",
             "format": "uuid",
@@ -11357,6 +11505,44 @@
         "summary": "Sets the caller's whole vote; empty lists take it back. That works also where the caller no longer reads the boulder,\nand is then answered alike whether there was a vote, a boulder or nothing.",
         "tags": [
           "DeviceGymStyles"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/day": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymDay"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The boulders that hung in the gym's open sections on `day`, with the caller's own result of that day.",
+        "tags": [
+          "DeviceGymDay"
         ]
       }
     },
@@ -27997,6 +28183,9 @@
     },
     {
       "name": "DeviceGymBoulderWrites"
+    },
+    {
+      "name": "DeviceGymDay"
     },
     {
       "name": "DeviceGymGradeVotes"

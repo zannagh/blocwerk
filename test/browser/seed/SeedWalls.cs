@@ -218,6 +218,9 @@ internal sealed class SeedWalls
         var emptyGyms = SeedGym.AddEmpty(db, hugo.Id);
         var mapGyms = SeedGymMap.Add(db, hugo.Id);
         var tilda = AddUser("tilda@browser.test", "Tilda");
+
+        // Adds a past session with boulders in Hugo's map gym (past-session-boulders.spec.mjs); what she logs shows to nobody else.
+        var paula = AddUser("paula@browser.test", "Paula");
         SeedGymMap.AddLogs(db, mapGyms["floors"].Sections["Mushroom"], tilda.Id);
         var walkGyms = SeedGymMap.AddForWalks(db, hugo.Id);
         var layerGyms = SeedGymMap.AddForLayers(db, hugo.Id);
@@ -286,6 +289,7 @@ internal sealed class SeedWalls
                 ["pam"] = new(pam.Id, pam.DisplayName),
                 ["wes"] = new(wes.Id, wes.DisplayName),
                 ["tilda"] = new(tilda.Id, tilda.DisplayName),
+                ["paula"] = new(paula.Id, paula.DisplayName),
                 ["hugo"] = new(hugo.Id, hugo.DisplayName),
                 ["finn"] = new(finn.Id, finn.DisplayName),
                 ["kit"] = new(kit.Id, kit.DisplayName),
