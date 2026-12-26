@@ -54,14 +54,15 @@ class Spot {
     constructor(canvas, dotnet, floor) {
         Object.assign(this, { canvas, dotnet, floor, fills: [], place: null, colours: readColours(canvas), abort: new AbortController() });
         this.section = floor.sections.find(s => s.id === floor.sectionId);
+        // One finger scrolls the page here (still); the wheel and a touchpad's pinch work as on the gym's page.
         this.view = new View(canvas, {
+            still: true,
+            scrolls: true,
             draw: g => this.draw(g),
             resized: () => this.fit(),
             away() {},
             tap() {},
         });
-        // None of its gestures: here one finger scrolls the page. It still sizes the canvas and fits.
-        this.view.abort.abort();
         this.view.size = [floor.width, floor.height];
         canvas.addEventListener('click', e => this.tap(e), { signal: this.abort.signal });
         this.watch();

@@ -1,4 +1,5 @@
 /* A canvas with a floor on it: pan, wheel, pinch, tap and fitting a part of it. s is pixels per unit of the floor. */
+import { wheelAndGestures } from './gym-map-wheel.js';
 
 const MOST = 90;
 
@@ -7,18 +8,17 @@ export class View {
         Object.assign(this, { canvas, hooks, g: canvas.getContext('2d'), s: 10, x: 0, y: 0, w: 0, h: 0, size: [1, 1], fingers: new Map() });
         this.abort = new AbortController();
         const on = (name, handler, passive = true) => canvas.addEventListener(name, handler, { signal: this.abort.signal, passive });
-        on('pointerdown', e => this.down(e));
-        on('pointermove', e => this.move(e));
-        on('pointerup', e => this.up(e));
-        on('pointercancel', e => this.lost(e));
-        on('wheel', e => {
-            e.preventDefault();
-            this.stop();
-            this.zoomAt(this.at(e), Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0022)));
-        }, false);
-        for (const name of ['gesturestart', 'contextmenu', 'dblclick']) {
-            on(name, e => e.preventDefault(), false);
+        // hooks.still: no pointer moves the floor, one finger scrolls the page.
+        if (!hooks.still) {
+            on('pointerdown', e => this.down(e));
+            on('pointermove', e => this.move(e));
+            on('pointerup', e => this.up(e));
+            on('pointercancel', e => this.lost(e));
+            for (const name of ['contextmenu', 'dblclick']) {
+                on(name, e => e.preventDefault(), false);
+            }
         }
+        wheelAndGestures(this, on);
         this.observer = new ResizeObserver(() => this.resize());
         this.observer.observe(canvas);
     }
@@ -134,7 +134,22 @@ export class View {
         this.g.clearRect(0, 0, this.w, this.h);
         this.hooks.draw(this.g);
         const o = this.home;
-        this.hooks.away(!!o && !this.flying && (o.part || Math.hypot(this.x - o.x, this.y - o.y) + Math.abs(this.s - o.s) * 20 > 6));
+        this.hooks.away(!!o && !this.flying && (o.part || this.shifted()));
+    }
+
+    /* Moved or zoomed away from where it was last fitted. */
+    shifted() {
+        const o = this.home;
+        return Math.hypot(this.x - o.x, this.y - o.y) + Math.abs(this.s - o.s) * 20 > 6;
+    }
+
+    /* Wheel or gesture moved the floor under a pointer that is down: that is no tap, and what it holds follows. */
+    slid() {
+        if (this.fingers.size) {
+            this.moved = true;
+            const [p] = this.fingers.values();
+            this.drag?.move(p);
+        }
     }
 
     down(e) {
