@@ -102,6 +102,11 @@ public sealed class VisitFieldCoverageTests
 
             // The static pages' views: rendered as HTML on the server from the records above, never sent as data.
             nameof(PublicWallView), nameof(PublicBoulderView),
+
+            // A gym's sections, boulders and map for somebody without an account: no visit and no person. PublicGymEndpointTests
+            // holds the exact names of what is sent.
+            nameof(PublicGym), nameof(PublicGymBoulder), nameof(PublicGymDetail), nameof(PublicGymList), nameof(PublicSection),
+            nameof(PublicSectionBoulder),
         ];
         var records = typeof(VisitorIdentity).Assembly.GetTypes()
             .Where(t => t.Namespace == typeof(VisitorIdentity).Namespace && t.IsPublic && t.GetMethod("<Clone>$") is not null)
