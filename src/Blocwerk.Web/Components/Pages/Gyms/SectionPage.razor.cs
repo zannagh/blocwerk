@@ -7,6 +7,7 @@ using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
@@ -22,6 +23,7 @@ public partial class SectionPage
     private string gymName = string.Empty;
     private bool preferFont = true;
     private bool loading = true;
+    private bool placed;
     private GradeMarks marks = GradeMarks.None;
 
     /// <summary>Gets or sets the gym of the route.</summary>
@@ -44,6 +46,9 @@ public partial class SectionPage
 
     [Inject]
     private IGradeDisputeReader Disputes { get; set; } = null!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
 
     [Inject]
     private ILogger<SectionPage> Logger { get; set; } = null!;
@@ -73,7 +78,26 @@ public partial class SectionPage
     {
         (section, spot, shown, marks, loading) = (null, null, [], GradeMarks.None, true);
         await ReadAsync();
-        loading = false;
+        (loading, placed) = (false, false);
+    }
+
+    /// <inheritdoc/>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (loading || placed || section is null)
+        {
+            return;
+        }
+
+        placed = true;
+        try
+        {
+            await JS.InvokeVoidAsync("bwScrollKeeper.back");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            Logger.LogDebug(ex, "The place on a section's page was not put back");
+        }
     }
 
     private void Show(IReadOnlyList<SectionBoulderView> boulders) => shown = boulders;
