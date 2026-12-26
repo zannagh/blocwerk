@@ -13,7 +13,8 @@ const STEM = 34; // pixels from the edge to the handle that turns
 const MARGIN = 14; // pixels that handle keeps from the canvas's edge
 
 const round = n => Math.round(n * 100) / 100;
-const degrees = n => ((round(n) % 360) + 360) % 360;
+// Rounded last, as the server stores it: a lost answer is compared with what was sent, digit by digit.
+const degrees = n => round(((n % 360) + 360) % 360) % 360;
 const turnBy = ([x, y], turn) => {
     const [cos, sin] = [Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180)];
     return [x * cos - y * sin, x * sin + y * cos];

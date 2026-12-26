@@ -40,6 +40,16 @@ test('gym-map-stairs: turned freely, held within 6 degrees of the 45s when snapp
     assert.equal(turnedStairs(stairs, -90, floor).turn, 270);
 });
 
+test('gym-map-stairs: a free turn is sent with the digits the server stores', () => {
+    const stored = n => Math.round(n * 1000) / 1000; // GymMapCleaning
+    assert.equal(turnedStairs(stairs, 0.01, floor).turn, 0.01);
+    assert.equal(turnedStairs(stairs, 359.999, floor).turn, 0);
+    for (let i = -18000; i < 36000; i += 7) {
+        const { turn } = turnedStairs(stairs, i / 100 + 0.0012, floor);
+        assert.equal(JSON.stringify(turn), JSON.stringify(stored(turn)));
+    }
+});
+
 test('gym-map-stairs: held to the direction of a line near by, not of one far off', () => {
     const wall = y => ({ ...floor, walls: [{ points: [[5, y], [15, y + 10 * Math.tan(20 * Math.PI / 180)]] }] });
     assert.ok(Math.abs(turnedStairs(stairs, 23, wall(11), 20).turn - 20) < 0.01);

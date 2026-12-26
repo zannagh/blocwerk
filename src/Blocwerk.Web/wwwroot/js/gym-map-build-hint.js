@@ -17,7 +17,8 @@ function drawing(ui) {
     const { draft } = ui;
     const set = draft.drawing?.points.length ?? 0;
     if (!set) {
-        return [words(`${TAPS[draft.tool]} Two fingers move the map.`)];
+        // The climbing wall's own words fill the row of a small phone on its side.
+        return [words(draft.tool === 'climbing' ? TAPS.climbing : `${TAPS[draft.tool]} Two fingers move the map.`)];
     }
     const least = draft.tool === 'wall' ? 2 : 3;
     const text = set < least ? `${many(set, 'point')} set` : draft.tool === 'wall' ? `${set} points` : 'Tap the first point to close it';
