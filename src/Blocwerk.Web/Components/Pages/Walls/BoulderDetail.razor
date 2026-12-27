@@ -535,7 +535,7 @@ else
         @if (!IsPublicGuest)
         {
         <BoulderActivityFeed @ref="_activityFeed" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
-                             CurrentUserId="_currentUserId" ReadOnly="@(ReadOnlyViewer || !_canWriteAttempts)" OnDeleteAttempt="DeleteAttempt" />
+                             CurrentUserId="_currentUserId" ReadOnly="@(ReadOnlyViewer || !_canWriteAttempts)" OnDeleteAttempt="DeleteAttempt" OnMovedAttempt="LoadBoulder" />
         }
         @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Activity" WallId="WallId" /> }
         </div>

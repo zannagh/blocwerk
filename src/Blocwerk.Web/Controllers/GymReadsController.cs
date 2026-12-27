@@ -20,7 +20,7 @@ namespace Blocwerk.Web.Controllers;
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
 [Tags("DeviceGyms")]
-public sealed class GymReadsController(IGymService gyms) : ControllerBase
+public sealed class GymReadsController(IGymService gyms, IGymPreferenceService preferences) : ControllerBase
 {
     /// <summary>One page of the gyms, by name: <c>?page=0&amp;limit=20</c> (at most 50 a page, 20 pages).</summary>
     [HttpGet]
@@ -29,26 +29,37 @@ public sealed class GymReadsController(IGymService gyms) : ControllerBase
         GymAnswers.RunAsync(async () =>
         {
             var result = await gyms.ListAsync(page, limit, ct);
-            return Ok(new { gyms = result.Gyms.Select(DeviceGym.From), nextPage = result.NextPage });
+            var stars = await DeviceGymStars.OfAsync(preferences, ct);
+            return Ok(new { gyms = result.Gyms.Select(g => DeviceGym.From(g, stars)), nextPage = result.NextPage });
         });
 
     /// <summary>The duplicate check before adding a gym: <c>?name=</c> (two characters or more) and optionally <c>&amp;town=</c>.</summary>
     [HttpGet("search")]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> Search([FromQuery] string? name, [FromQuery] string? town, CancellationToken ct) =>
-        GymAnswers.RunAsync(async () => Ok((await gyms.SearchAsync(name, town, ct)).Select(DeviceGym.From)));
+        GymAnswers.RunAsync(async () =>
+        {
+            var found = await gyms.SearchAsync(name, town, ct);
+            var stars = await DeviceGymStars.OfAsync(preferences, ct);
+            return Ok(found.Select(g => DeviceGym.From(g, stars)));
+        });
 
     /// <summary>The gyms the caller climbs in, by their own climbs, the latest first: <c>?limit=5</c> (1 to 50).</summary>
     [HttpGet("climbed-in")]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> ClimbedIn([FromQuery] int limit = 5, CancellationToken ct = default) =>
-        GymAnswers.RunAsync(async () => Ok(new { gyms = (await gyms.ClimbedInAsync(limit, ct)).Select(DeviceGym.From) }));
+        GymAnswers.RunAsync(async () =>
+        {
+            var found = await gyms.ClimbedInAsync(limit, ct);
+            var stars = await DeviceGymStars.OfAsync(preferences, ct);
+            return Ok(new { gyms = found.Select(g => DeviceGym.From(g, stars)) });
+        });
 
     /// <summary>One gym.</summary>
     [HttpGet("{gymId:guid}")]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> Get(Guid gymId, CancellationToken ct) =>
         GymAnswers.RunAsync(async () => await gyms.GetAsync(gymId, ct) is { } gym
-            ? Ok(DeviceGym.From(gym))
+            ? Ok(DeviceGym.From(gym, await DeviceGymStars.OfAsync(preferences, ct)))
             : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, GymService.NotFoundMessage));
 }

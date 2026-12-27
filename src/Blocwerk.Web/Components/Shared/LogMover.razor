@@ -1,0 +1,31 @@
+@* Moves one of the reader's climbs to another day or time, then says what moved, with Undo. One per list of climbs. *@
+@if (target is { } climb)
+{
+    <div class="log-move-sheet" role="group" aria-labelledby="@TitleId">
+        <p id="@TitleId" class="log-move-title">When was this @climb.Label?</p>
+        <label class="log-move-label" for="@InputId">Day and time</label>
+        <input @ref="atInput" id="@InputId" class="log-move-at" type="datetime-local" step="60" min="2000-01-01T00:00" max="@Latest"
+               value="@pickedText" @onchange="OnPicked" disabled="@busy" />
+        <div class="log-move-actions">
+            <button type="button" class="btn-primary" disabled="@(busy || picked is null)" @onclick="MoveAsync">Move</button>
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="Close">Cancel</button>
+        </div>
+        @if (error is not null)
+        {
+            <p class="log-move-error" role="alert">@error</p>
+        }
+    </div>
+}
+<div class="log-move-answer" role="status" aria-live="polite">
+    @if (answer is not null)
+    {
+        <div class="toast-msg log-move-toast">
+            <span class="log-move-message">@answer</span>
+            @if (undo is not null)
+            {
+                <button type="button" class="log-move-undo" disabled="@busy" @onclick="UndoAsync">Undo</button>
+            }
+            <button type="button" class="log-move-dismiss" aria-label="Dismiss" @onclick="Dismiss">&times;</button>
+        </div>
+    }
+</div>

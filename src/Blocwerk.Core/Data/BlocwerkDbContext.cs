@@ -209,6 +209,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureAccessRequests(modelBuilder);
         ConfigureGyms(modelBuilder);
         ConfigureGymMaps(modelBuilder);
+        ConfigureGymPreferences(modelBuilder);
         ConfigureActivity(modelBuilder);
         ConfigureApiKey(modelBuilder);
         ConfigureWallTemperatureReading(modelBuilder);

@@ -39,6 +39,7 @@ public partial class GymPage
     private int openReports;
     private bool preferFont = true;
     private bool loading = true;
+    private bool favourite;
 
     // Counts the changes to the reader's climbs made on this page: the list below reads itself again.
     private int climbsVersion;
@@ -71,6 +72,9 @@ public partial class GymPage
     [Inject]
     private Blocwerk.Web.State.PastGymDay PastDay { get; set; } = null!;
 
+    [Inject]
+    private IGymPreferenceService Preferences { get; set; } = null!;
+
     protected override async Task OnParametersSetAsync()
     {
         (gym, walls, sections, map, onMap, openReports, loading, past) = (null, [], [], null, null, 0, true, null);
@@ -87,6 +91,7 @@ public partial class GymPage
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
                 preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+                favourite = (await Preferences.FavouriteIdsAsync()).Contains(GymId);
                 await ReadPastAsync();
             }
         }

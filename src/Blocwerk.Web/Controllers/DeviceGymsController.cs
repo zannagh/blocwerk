@@ -24,7 +24,7 @@ namespace Blocwerk.Web.Controllers;
 [DeviceKeyOnly]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
-public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
+public sealed class DeviceGymsController(IGymService gyms, IGymPreferenceService preferences) : ControllerBase
 {
     /// <summary>Adds a gym; app admins only. The caller becomes its owner.</summary>
     [HttpPost]
@@ -36,7 +36,12 @@ public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
     [HttpGet("mine")]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> Mine(CancellationToken ct) =>
-        GymAnswers.RunOwnAsync(async () => Ok(new { gyms = (await gyms.MineAsync(ct)).Select(DeviceGym.From) }));
+        GymAnswers.RunOwnAsync(async () =>
+        {
+            var mine = await gyms.MineAsync(ct);
+            var stars = await DeviceGymStars.OfAsync(preferences, ct);
+            return Ok(new { gyms = mine.Select(g => DeviceGym.From(g, stars)) });
+        });
 
     /// <summary>Changes a gym; its admins only.</summary>
     [HttpPut("{gymId:guid}")]

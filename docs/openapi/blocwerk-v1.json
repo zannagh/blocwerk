@@ -1392,6 +1392,41 @@
         },
         "type": "object"
       },
+      "DeviceGymFavourite": {
+        "description": "Whether the caller has starred a gym, after a change.",
+        "properties": {
+          "favourite": {
+            "description": "True while it is starred.",
+            "type": "boolean"
+          },
+          "gymId": {
+            "description": "The gym.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gymId",
+          "favourite"
+        ],
+        "type": "object"
+      },
+      "DeviceGymFavouriteRequest": {
+        "description": "What the companion app sends to star a gym or take the star back.",
+        "properties": {
+          "favourite": {
+            "description": "True to star the gym, false to take the star back.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "favourite"
+        ],
+        "type": "object"
+      },
       "DeviceGymMapBoulder": {
         "description": "One boulder on a gym's map for the companion app (GymMapBoulder with names for its tags).",
         "properties": {
@@ -1462,6 +1497,49 @@
           "place",
           "myBest",
           "tags"
+        ],
+        "type": "object"
+      },
+      "DeviceGymMapFilter": {
+        "description": "What a person left filtered on a gym's map, as the companion app reads and writes it.",
+        "properties": {
+          "colors": {
+            "description": "The colour keys; empty for none. Unknown ones are dropped on saving.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "from": {
+            "description": "The easiest grade, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "like": {
+            "description": "The style slug the boulders are like, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "to": {
+            "description": "The hardest grade, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "colors",
+          "from",
+          "to",
+          "like"
         ],
         "type": "object"
       },
@@ -11641,6 +11719,77 @@
         ]
       }
     },
+    "/api/v1/gyms/{gymId}/favourite": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymFavouriteRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymFavouriteRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymFavouriteRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymFavourite"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Stars the gym or takes the star back: `{ \"favourite\": true }`. Saying what already is changes nothing.",
+        "tags": [
+          "DeviceGyms"
+        ]
+      }
+    },
     "/api/v1/gyms/{gymId}/map": {
       "get": {
         "parameters": [
@@ -11669,6 +11818,143 @@
         "summary": "The published map with its open sections, and the boulders standing in the gym.",
         "tags": [
           "DeviceGymMap"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/map-filter": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "summary": "Takes the caller's filter on the gym's map away, also where the gym is no longer readable to them.",
+        "tags": [
+          "DeviceGyms"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymMapFilter"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "summary": "The filter the caller left on the gym's map; 204 when none is kept.",
+        "tags": [
+          "DeviceGyms"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymMapFilter"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymMapFilter"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymMapFilter"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceGymMapFilter"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "summary": "Keeps the caller's filter on the gym's map, replacing the one before; an empty one takes it away, as does DELETE.",
+        "tags": [
+          "DeviceGyms"
         ]
       }
     },
@@ -28569,10 +28855,10 @@
       "name": "DeviceGymMap"
     },
     {
-      "name": "DeviceGymRequests"
+      "name": "DeviceGyms"
     },
     {
-      "name": "DeviceGyms"
+      "name": "DeviceGymRequests"
     },
     {
       "name": "DeviceGymSectionWrites"

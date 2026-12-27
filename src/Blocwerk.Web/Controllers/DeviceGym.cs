@@ -16,12 +16,16 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="IsHidden">True while an app admin has it hidden.</param>
 /// <param name="IsOwner">True when the caller maintains it.</param>
 /// <param name="MyRole">Admin, Moderator or null.</param>
+/// <param name="IsFavourite">True when the caller starred this gym; false from a server that does not know stars.</param>
 /// <param name="SyncedFromTopLogger">True when the caller has climbs from this gym that were imported from TopLogger: one logged here again by grade may count twice.</param>
 public sealed record DeviceGym(
     Guid Id, string Name, string Kind, string Address, double? Latitude, double? Longitude, Guid? ExternalGymId, bool IsHidden, bool IsOwner, string? MyRole,
-    bool SyncedFromTopLogger = false)
+    bool SyncedFromTopLogger = false, bool IsFavourite = false)
 {
     /// <summary>The app's shape of <paramref name="gym"/>.</summary>
-    public static DeviceGym From(GymView gym) => new(
-        gym.Id, gym.Name, gym.Kind.ToString(), gym.Address, gym.Latitude, gym.Longitude, gym.ExternalGymId, gym.IsHidden, gym.IsOwner, gym.MyRole?.ToString(), gym.SyncedFromTopLogger);
+    public static DeviceGym From(GymView gym) => From(gym, null);
+
+    /// <summary>The app's shape of <paramref name="gym"/>, starred when <paramref name="favourites"/> holds it.</summary>
+    public static DeviceGym From(GymView gym, IReadOnlySet<Guid>? favourites) => new(
+        gym.Id, gym.Name, gym.Kind.ToString(), gym.Address, gym.Latitude, gym.Longitude, gym.ExternalGymId, gym.IsHidden, gym.IsOwner, gym.MyRole?.ToString(), gym.SyncedFromTopLogger, favourites?.Contains(gym.Id) == true);
 }

@@ -53,6 +53,7 @@ public partial class GymMapPart
     {
         (filter, stale) = (to, true);
         Match();
+        _ = InvokeAsync(() => RememberAsync(to));
     }
 
     internal void ToggleFiltering() => (filtering, stale) = (!filtering, true);
