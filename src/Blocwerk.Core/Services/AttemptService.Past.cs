@@ -16,7 +16,7 @@ namespace Blocwerk.Core.Services;
 /// <content>Climbs logged into a session added afterwards: they take its day, not today.</content>
 public partial class AttemptService
 {
-    /// <summary>The refusal of a session that is not one of the caller's sessions added afterwards.</summary>
+    /// <summary>The refusal of a session that is not one of the caller's ended sessions.</summary>
     public const string PastSessionNotFoundMessage = "Past session not found.";
 
     /// <summary>The refusal of a boulder somewhere else than the past session, or that was not there on its day.</summary>
@@ -44,8 +44,7 @@ public partial class AttemptService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
             var session = await db.ClimbingSessions
-                .FirstOrDefaultAsync(s => s.Id == pastSessionId && s.UserId == user.Id && s.EndedAt != null
-                    && (s.AddedAfterwards || s.LoggingOpenedAt != null))
+                .FirstOrDefaultAsync(s => s.Id == pastSessionId && s.UserId == user.Id && s.EndedAt != null)
                 ?? throw new InvalidOperationException(PastSessionNotFoundMessage);
             if (clientRequestId is { } key && await db.Attempts.FirstOrDefaultAsync(a => a.UserId == user.Id && a.ClientRequestId == key) is { } replayed)
             {

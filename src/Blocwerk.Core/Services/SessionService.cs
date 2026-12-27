@@ -51,8 +51,8 @@ public interface ISessionService
     Task<ClimbingSession?> GetLoggingSessionAsync();
 
     /// <summary>
-    /// Finishes logging one of the user's sessions added afterwards and returns it; safe to repeat. Null for an unknown
-    /// one, someone else's, and one that was live. Climbs that name it are still taken afterwards, inside its time.
+    /// Finishes logging one of the user's ended sessions and returns it; safe to repeat. Null for an unknown
+    /// one, someone else's, and one still live. Climbs that name it are still taken afterwards, inside its time.
     /// </summary>
     Task<ClimbingSession?> FinishLoggingAsync(Guid sessionId);
 

@@ -64,7 +64,7 @@ internal static partial class ApiDocsData
         new("POST", "/api/v1/me/sessions/{sessionId}/finish-logging", "Finish logging a past session.",
             [new("sessionId", "path", "The past session.")], null, "{\n  \"session\": { … }\n}",
             GradeLoggingNotes + " Safe to repeat. Climbs that name it are still taken afterwards, at its end. 404 for a session that is not "
-            + "yours or was live."),
+            + "yours or is still live."),
         new("GET", "/api/v1/sessions/active", "Your live session wherever it is: on a wall, in a gym or in no place.", [], null, PlacedSessionJson,
             GradeNotes + " place is wall, gym or none. 404 when no session is open."),
     ];

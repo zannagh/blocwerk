@@ -72,6 +72,40 @@ public sealed class PastLoggingOverlapTests
         Assert.NotNull(finished);
         Assert.Null(finished.LoggingOpenedAt);
         Assert.Null(await w.Sessions.GetLoggingSessionAsync());
+
+        // A late tick from an offline queue is kept, and a repeated finish answers the session again.
+        var late = await PastLoggingKit.AttemptsAs(w.Harness).LogPastAttemptAsync(boulder, AttemptType.Attempt, live.Id);
+        Assert.InRange(late.Timestamp, recorded.EndedAt!.Value, recorded.EndedAt.Value.AddMinutes(1));
+        Assert.NotNull(await w.Sessions.FinishLoggingAsync(live.Id));
         Assert.NotNull(await w.StartAsync());
+    }
+
+    [Fact]
+    public async Task TheSameOpenAgain_WithItsKey_AfterAJoin_AnswersThatSession()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var (gymId, _) = await GymKit.GymAsync(w.Harness);
+        var existing = await w.Sessions.AddPastSessionAsync(gymId, PastLoggingKit.Morning, 60);
+        var key = Guid.NewGuid();
+
+        var first = await w.Sessions.OpenPastSessionAsync(gymId, null, PastLoggingKit.Morning.AddMinutes(30), 90, key);
+        var again = await w.Sessions.OpenPastSessionAsync(gymId, null, PastLoggingKit.Morning.AddMinutes(30), 90, key);
+
+        Assert.Equal((existing.Id, existing.Id), (first.Id, again.Id));
+        Assert.Single(await PastLoggingKit.SessionsAsync(w.Harness));
+    }
+
+    [Fact]
+    public async Task TheSameDayOpenedOnTwoDevices_OneAfterTheOther_IsOneSession()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var (gymId, _) = await GymKit.GymAsync(w.Harness);
+
+        var first = await w.Sessions.OpenPastSessionAsync(gymId, null, PastLoggingKit.Morning, 90, Guid.NewGuid());
+        var second = await w.Sessions.OpenPastSessionAsync(gymId, null, PastLoggingKit.Morning, 90, Guid.NewGuid());
+
+        Assert.Equal(first.Id, second.Id);
+        var stored = Assert.Single(await PastLoggingKit.SessionsAsync(w.Harness));
+        Assert.NotNull(stored.LoggingOpenedAt);
     }
 }

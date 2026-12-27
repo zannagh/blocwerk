@@ -5,6 +5,7 @@ using System.Globalization;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services.Sessions;
 using Blocwerk.Core.Telemetry;
@@ -58,7 +59,7 @@ public partial class SessionService
                 {
                     UserId = user.Id, GymId = gymId, WallId = wallId, StartedAt = from, EndedAt = from.AddMinutes(minutes),
                     AddedAfterwards = true, EndedFrom = _side?.Side, ClientRequestId = clientRequestId, LoggingOpenedAt = now,
-                }, DateOnly.FromDateTime(start.DateTime), now);
+                }, PersonDay.Of(from, await PersonDay.ZoneOfAsync(db, user.Id)), now);
             await SessionDetails.PlaceAsync(db, session);
             await SessionDetails.FillAsync(db, session, now);
             return session;
@@ -92,8 +93,7 @@ public partial class SessionService
         var user = await _currentUserService.GetCurrentUserAsync();
         await using var db = await _dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
-        var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && s.EndedAt != null
-            && (s.AddedAfterwards || s.LoggingOpenedAt != null));
+        var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && s.EndedAt != null);
         if (session is null)
         {
             return null;
@@ -134,11 +134,7 @@ public partial class SessionService
 
     private async Task<ClimbingSession> OpenAsync(BlocwerkDbContext db, ClimbingSession wanted, DateOnly day, DateTimeOffset now)
     {
-        if (wanted.WallId is { } wallId && !await db.Walls.AnyAsync(w => w.Id == wallId && w.Kind == WallKind.Board))
-        {
-            throw new InvalidOperationException(PastWallMessage);
-        }
-
+        await RefusePlaceAsync(db, wanted);
         foreach (var live in await db.ClimbingSessions.Where(s => s.UserId == wanted.UserId && s.EndedAt == null).ToListAsync())
         {
             if (!await SessionClosing.CloseIfExpiredAsync(db, live, now))
@@ -147,55 +143,86 @@ public partial class SessionService
             }
         }
 
+        // The same one asked for again (a retry, the other device): it is joined, not refused.
+        if (await OverlappingAsync(db, wanted, openOnly: true) is { } open)
+        {
+            return await JoinAsync(db, open, wanted, now);
+        }
+
         await RefuseWhileLoggingAsync(db, wanted.UserId);
         try
         {
-            return await OverlappingAsync(db, wanted) is { } same
+            return await OverlappingAsync(db, wanted, openOnly: false) is { } same
                 ? await JoinAsync(db, same, wanted, now)
                 : await SavePastAsync(db, wanted, day, []);
         }
         catch (DbUpdateException ex)
         {
-            // The other of two devices opened one first: its answer names that one.
+            // The other of two devices opened one first: the same one is answered, another one names its day.
             _logger.LogInformation(ex, "A past session of {UserId} was opened elsewhere at the same time", wanted.UserId);
             await using var again = await _dbContextFactory.CreateDbContextAsync();
             again.CurrentUserId = wanted.UserId;
+            if (await OverlappingAsync(again, wanted, openOnly: true) is { } first)
+            {
+                return await JoinAsync(again, first, wanted, now);
+            }
+
             await RefuseWhileLoggingAsync(again, wanted.UserId);
             throw;
         }
     }
 
+    // A wall the caller is a member of and no gym's section; a gym that is there and not hidden, also for a join.
+    private static async Task RefusePlaceAsync(BlocwerkDbContext db, ClimbingSession wanted)
+    {
+        if (wanted.WallId is { } wallId && !await db.Walls.AnyAsync(w => w.Id == wallId && w.Kind == WallKind.Board))
+        {
+            throw new InvalidOperationException(PastWallMessage);
+        }
+
+        if (wanted.GymId is { } gymId && !await db.Gyms.AnyAsync(g => g.Id == gymId && !g.IsHidden))
+        {
+            throw new InvalidOperationException(GymService.NotFoundMessage);
+        }
+    }
+
     // An own session of the same place whose time overlaps: opened again instead of a second one beside it.
-    private static Task<ClimbingSession?> OverlappingAsync(BlocwerkDbContext db, ClimbingSession wanted) =>
+    private static Task<ClimbingSession?> OverlappingAsync(BlocwerkDbContext db, ClimbingSession wanted, bool openOnly) =>
         db.ClimbingSessions
             .Where(s => s.UserId == wanted.UserId && s.WallId == wanted.WallId && s.GymId == wanted.GymId && s.EndedAt != null
-                && s.StartedAt < wanted.EndedAt && s.EndedAt > wanted.StartedAt)
+                && s.StartedAt < wanted.EndedAt && s.EndedAt > wanted.StartedAt && (!openOnly || s.LoggingOpenedAt != null))
             .OrderBy(s => s.StartedAt)
             .FirstOrDefaultAsync();
 
-    // One added afterwards covers both from then on; a recorded one keeps its own times.
+    // One added afterwards covers both from then on; a recorded one keeps its own times. One already open keeps its opening.
     private async Task<ClimbingSession> JoinAsync(BlocwerkDbContext db, ClimbingSession same, ClimbingSession wanted, DateTimeOffset now)
     {
-        if (same.AddedAfterwards)
+        var widened = same.AddedAfterwards && (wanted.StartedAt < same.StartedAt || wanted.EndedAt > same.EndedAt);
+        if (widened)
         {
             same.StartedAt = wanted.StartedAt < same.StartedAt ? wanted.StartedAt : same.StartedAt;
             same.EndedAt = wanted.EndedAt > same.EndedAt ? wanted.EndedAt : same.EndedAt;
         }
 
-        if (same.ActivityId is { } activityId && await db.Activities.FirstOrDefaultAsync(a => a.Id == activityId) is { } activity)
+        if (same.ActivityId is { } activityId)
         {
-            SessionActivityLink.Extend(activity, same.StartedAt, same.EndedAt!.Value);
-            activity.StartedAt = same.StartedAt < activity.StartedAt ? same.StartedAt : activity.StartedAt;
-            activity.LastEventAt = same.EndedAt > activity.LastEventAt ? same.EndedAt.Value : activity.LastEventAt;
+            // Only an activity that is this session's alone grows with it: a shared one keeps every session's own time.
+            if (widened && !await db.ClimbingSessions.AnyAsync(s => s.ActivityId == activityId && s.Id != same.Id)
+                && await db.Activities.FirstOrDefaultAsync(a => a.Id == activityId) is { } activity)
+            {
+                SessionActivityLink.Extend(activity, same.StartedAt, same.EndedAt!.Value);
+                activity.StartedAt = same.StartedAt < activity.StartedAt ? same.StartedAt : activity.StartedAt;
+                activity.LastEventAt = same.EndedAt > activity.LastEventAt ? same.EndedAt.Value : activity.LastEventAt;
+            }
         }
-        else if (same.ActivityId is null && !same.AutoClosed)
+        else if (!same.AutoClosed)
         {
             await SessionActivityLink.ApplyAsync(db, same, same.EndedAt!.Value, CancellationToken.None);
         }
 
-        same.LoggingOpenedAt = now;
+        same.LoggingOpenedAt ??= now;
         await db.SaveChangesAsync();
-        _logger.LogInformation("Past session {SessionId} opened again for logging by {UserId}", same.Id, same.UserId);
+        _logger.LogInformation("Past session {SessionId} opened for logging again by {UserId}", same.Id, same.UserId);
         return same;
     }
 }

@@ -6775,6 +6775,14 @@
               "string"
             ]
           },
+          "pastSessionId": {
+            "description": "One of the caller's sessions added afterwards (`POST /api/v1/me/sessions/past/open`): the climb goes into it and\ntakes its day, on a boulder of its wall or gym that was there that day. Not with DateTimeOffset? LogAttemptApiRequest.Timestamp.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "timeIsWallClock": {
             "description": "True when Timestamp gives a picked calendar day and wall-clock time. Its offset is ignored.",
             "type": [
@@ -7581,6 +7589,14 @@
           },
           "startedAt": {
             "description": "When it started, as ISO 8601 with `Z` or an offset (`2026-12-14T18:00:00+01:00`). A time without one is\nrefused: it would be read in the server's zone.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallId": {
+            "description": "The home wall of a past session opened for logging; not with Guid? PastSessionRequest.GymId, not on `past` itself.",
+            "format": "uuid",
             "type": [
               "null",
               "string"
@@ -14418,6 +14434,22 @@
         ]
       }
     },
+    "/api/v1/me/sessions/logging": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The caller's past session open for logging; 404 when there is none.",
+        "tags": [
+          "MeGradeSessions"
+        ]
+      }
+    },
     "/api/v1/me/sessions/past": {
       "post": {
         "requestBody": {
@@ -14474,6 +14506,62 @@
         ]
       }
     },
+    "/api/v1/me/sessions/past/open": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Adds a session that is over, on a home wall, in a gym or in none, and leaves it open for logging. An own session of\nthe same place and overlapping time is opened instead. Refused while a session runs or another is open for logging.",
+        "tags": [
+          "MeGradeSessions"
+        ]
+      }
+    },
     "/api/v1/me/sessions/{sessionId}/finish": {
       "post": {
         "parameters": [
@@ -14498,6 +14586,33 @@
         "summary": "Ends this session; a repeat answers the same again.",
         "tags": [
           "MeSessionFinish"
+        ]
+      }
+    },
+    "/api/v1/me/sessions/{sessionId}/finish-logging": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Finishes logging one of the caller's past sessions; safe to repeat. Climbs that name it are still taken.",
+        "tags": [
+          "MeGradeSessions"
         ]
       }
     },
