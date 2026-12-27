@@ -58,8 +58,8 @@
     /// </summary>
     [Parameter] public bool Smooth { get; set; }
 
-    // Unique on the page: several shines (and the full-screen view's copy of the photo) are on it at once.
-    private readonly string shapeId = "hold-shine-" + Guid.NewGuid().ToString("N")[..12];
+    // From the geometry (HoldShineId), so the prerendered and the live page write the same id.
+    private string shapeId = string.Empty;
 
     private IReadOnlyList<DocumentPoint>? drawnPoints;
     private IReadOnlyList<IReadOnlyList<DocumentPoint>>? drawnHoles;
@@ -68,5 +68,6 @@
     {
         drawnPoints = Smooth ? HoldOutlineSmoothing.Smooth(ShapePoints) : ShapePoints;
         drawnHoles = Smooth ? HoldOutlineSmoothing.SmoothRings(ShapeHoles) : ShapeHoles;
+        shapeId = HoldShineId.For(X, Y, Radius, Foot, FootScale, drawnPoints, drawnHoles);
     }
 }
