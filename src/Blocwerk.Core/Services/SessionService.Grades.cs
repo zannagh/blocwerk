@@ -92,7 +92,7 @@ public partial class SessionService
 
     // The start of a session added afterwards as an instant, whatever offset it was sent with; refused when it or its
     // length is out of bounds.
-    private static DateTimeOffset PastFrom(DateTimeOffset start, int minutes, DateTimeOffset now)
+    internal static DateTimeOffset PastFrom(DateTimeOffset start, int minutes, DateTimeOffset now)
     {
         if (minutes < SessionClosing.MinimumLength.TotalMinutes || minutes > LongestPastMinutes)
         {

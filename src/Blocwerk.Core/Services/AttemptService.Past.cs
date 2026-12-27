@@ -51,6 +51,22 @@ public partial class AttemptService
                 return replayed;
             }
 
+            // The session's entry first, as changing the session's day does: a change in flight is waited for, and the
+            // boulder and time below are taken from the session as it is now.
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            if (session.ActivityId is { } activityId)
+            {
+                await ActivityLock.OwnAsync(db, activityId, user.Id);
+                await db.Entry(session).ReloadAsync();
+
+                // Linked to another entry meanwhile: that one is waited for too.
+                if (session.ActivityId is { } now && now != activityId)
+                {
+                    await ActivityLock.OwnAsync(db, now, user.Id);
+                    await db.Entry(session).ReloadAsync();
+                }
+            }
+
             var boulder = await PastBoulderAsync(db, session, boulderId, user.Id);
             var attempt = new Attempt
             {
@@ -62,6 +78,7 @@ public partial class AttemptService
             db.Attempts.Add(attempt);
             db.ActivityLog.Add(AttemptActivityEntries.For(attempt, boulder.WallId));
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
             BlocwerkMetrics.RecordAttemptLogged(boulder.WallId);
             _logger.LogInformation("Attempt logged into past session {SessionId} on boulder {BoulderId} by {UserId}", session.Id, boulder.Id, user.Id);
             return attempt;
