@@ -112,7 +112,7 @@
             return { tone: 'warn', label: count > 0 ? 'Offline · ' + count : 'Offline', detail: count > 0 ? count + ' action(s) saved on this device, waiting for a connection.' : 'No connection. Ascents, ratings and comments still work and sync later.' };
         }
         if (connection === 'reconnecting' || connection === 'failed') {
-            return { tone: 'warn', label: count > 0 ? 'Reconnecting · ' + count : 'Reconnecting', detail: 'Reconnecting to the server. Queued actions sync automatically.' };
+            return { tone: 'warn', strong: true, label: count > 0 ? 'Connection lost · ' + count : 'Connection lost. Trying again\u2026', detail: 'Reconnecting to the server. Taps that need the server wait until it is back; queued actions sync automatically.' };
         }
         if (count > 0) {
             return { tone: 'info', label: 'Uploading · ' + count, detail: count + ' action(s) still to send.' };
@@ -184,7 +184,7 @@
             ? { tone: 'warn', label: 'Saved with a change', detail: 'Saved, but not exactly as sent. See below.' }
             : { tone: 'error', label: conflict, detail: 'Some actions could not be saved. They are listed below.' });
         return {
-            tone: effective.tone, label: effective.label, bubble: effective.bubble || null, openable: true,
+            tone: effective.tone, label: effective.label, bubble: effective.bubble || null, openable: true, strong: !!effective.strong,
             badge: summary && summary.bubble !== 'conflict' ? rejected : 0, expanded: expanded,
             onToggle: () => { expanded = !expanded; render(); }, panel: panelOf(queueState, effective)
         };
@@ -214,6 +214,20 @@
     if (window.bwStatus) {
         window.bwStatus.subscribe(render);
     }
+
+    // A tap on a page whose circuit is down goes nowhere: the pill comes forward (and the connection is tried again now).
+    document.addEventListener('click', function (event) {
+        const c = window.blocwerkConnection;
+        const down = c && (c.status() === 'reconnecting' || c.status() === 'failed');
+        const pill = down ? document.querySelector('.bw-conn-pill') : null;
+        if (!pill || (event.target.closest && event.target.closest('.bw-conn-pill, .bw-conn-panel'))) {
+            return;
+        }
+        pill.classList.remove('bw-conn-nudge');
+        void pill.offsetWidth;
+        pill.classList.add('bw-conn-nudge');
+        c.reconnect();
+    }, true);
 
     window.addEventListener('bw:offline-error', render);
     document.addEventListener('DOMContentLoaded', render);

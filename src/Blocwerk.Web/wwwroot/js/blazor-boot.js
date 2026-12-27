@@ -52,6 +52,14 @@
     const PROBE_MAX_MS = 5000;
     const PROBE_TIMEOUT_MS = 4000;
 
+    // The server answers but the circuit will not open this many times in a row: it is gone (a reload gets a new one).
+    const STUCK_TRIES = 4;
+
+    // A page that was out of sight this long may have been frozen: its socket can be dead with no event to say so.
+    const AWAY_CHECK_MS = 5000;
+
+    let stuckTries = 0;
+    let hiddenSince = 0;
     let status = 'connected';
     let probeTimer = null;
     let probeDelay = PROBE_MS;
@@ -74,6 +82,7 @@
 
         // Starts the probe on 'failed' and stops it on anything else.
         probeDelay = PROBE_MS;
+        stuckTries = 0;
         scheduleProbe(PROBE_MS);
         subscribers.forEach(cb => {
             try {
@@ -142,6 +151,16 @@
         return /Circuit host not initialized/i.test(String(err && err.message ? err.message : err));
     }
 
+    // The server answered and the circuit still did not come back: after a few of those it is not coming back, and the
+    // 'rejected' state is what has the page reload itself once (maintenance.js, with its cooldown), not loop.
+    function countStuck(done) {
+        stuckTries = done ? 0 : stuckTries + 1;
+        if (stuckTries >= STUCK_TRIES && isOurs()) {
+            publish('rejected');
+        }
+        return done;
+    }
+
     function scheduleProbe(delay) {
         clearTimeout(probeTimer);
         probeTimer = isOurs() ? setTimeout(probe, delay) : null;
@@ -154,11 +173,28 @@
         }
 
         serverReachable()
-            .then(reachable => (reachable ? attempt() : false))
+            .then(reachable => (reachable ? attempt().then(countStuck) : false))
             .then(done => {
                 probeDelay = done ? PROBE_MS : Math.min(Math.round(probeDelay * 1.5), PROBE_MAX_MS);
                 scheduleProbe(probeDelay);
             });
+    }
+
+    /**
+     * Back in sight after a while with the circuit reading 'connected': an Android app frozen in the background (or a
+     * phone asleep) gets no close event for its socket when it thaws, so ask the server. No answer means down.
+     */
+    function checkAfterAway() {
+        const away = hiddenSince ? Date.now() - hiddenSince : 0;
+        hiddenSince = 0;
+        if (away < AWAY_CHECK_MS || status !== 'connected') {
+            return;
+        }
+        serverReachable().then(reachable => {
+            if (!reachable && status === 'connected') {
+                window.blocwerkConnection.markDown();
+            }
+        });
     }
 
     /** The device says it is back (network, foreground): check now instead of on the next tick. */
@@ -292,8 +328,16 @@
     window.addEventListener('pageshow', wake);
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
+            checkAfterAway();
             wake();
+        } else if (!hiddenSince) {
+            hiddenSince = Date.now();
         }
+    });
+    // A page the browser froze (and did not hide first) says so when it thaws.
+    document.addEventListener('resume', function () {
+        hiddenSince = hiddenSince || Date.now() - AWAY_CHECK_MS;
+        checkAfterAway();
     });
 
     attach();
