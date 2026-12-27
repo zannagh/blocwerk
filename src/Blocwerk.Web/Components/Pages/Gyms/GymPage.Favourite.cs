@@ -12,7 +12,7 @@ public partial class GymPage
 
     private async Task SetFavouriteAsync(bool on)
     {
-        starFailed = !await GymStarToggle.TryAsync(Preferences, GymId, on);
+        starFailed = !await GymStarToggle.TryAsync(Preferences, GymId, on, Log);
         if (!starFailed)
         {
             favourite = on;

@@ -1,6 +1,7 @@
 // A gym's page with its published map. BW_PICTURES names a folder that gets pictures of it, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { forgetFilter } from '../harness/gym-filter.mjs';
 
 const SIZES = [[390, 844], [768, 1024], [1280, 800], [844, 390]];
 
@@ -76,14 +77,6 @@ for (const [width, height] of SIZES) {
 }
 
 const sideways = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-// The filter a person leaves on a gym's map is remembered for them: what an earlier test left would change this one.
-async function forgetFilter(page) {
-    const clear = page.locator('.gym-map-clear');
-    if (await clear.count() > 0) {
-        await clickUntil(clear, () => expect(clear).toHaveCount(0, { timeout: 1000 }));
-    }
-}
 
 async function openMap(page, world, width, height = 844) {
     await page.setViewportSize({ width, height });

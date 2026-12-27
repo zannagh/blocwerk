@@ -39,6 +39,8 @@ class Plan {
         });
         this.view.size = [this.whole[2], this.whole[3]];
         this.listen();
+        // A sign that the drawing listens: before it, a wheel or a drag goes to the page.
+        svg.dataset.live = 'true';
     }
 
     listen() {
@@ -128,6 +130,7 @@ class Plan {
     }
 
     dispose() {
+        delete this.svg.dataset.live;
         this.abort.abort();
         this.view.dispose();
     }

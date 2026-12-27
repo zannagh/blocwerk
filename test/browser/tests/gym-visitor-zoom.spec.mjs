@@ -1,6 +1,23 @@
 // A visitor who is not signed in zooms and pans the server's drawing of a gym's map, and taps still follow its links.
 import { test, expect } from '../harness/fixtures.mjs';
 
+// The drawing listens once the page has mounted it (gym-map-plan.js says so); a wheel or a drag before that goes to the page.
+const listening = page => expect(page.locator('.gym-plan-stage > svg')).toHaveAttribute('data-live', 'true');
+
+// The drawing glides to a new zoom: what a drag then starts from is where it has come to rest.
+// Still for three reads 60 ms apart: two equal reads can fall in the same frame, in the middle of a glide.
+async function settled(page) {
+    let last = '';
+    let still = 0;
+    await expect.poll(async () => {
+        const now = (await box(page)).join(' ');
+        still = now === last ? still + 1 : 0;
+        last = now;
+        await page.waitForTimeout(60);
+        return still >= 3;
+    }).toBe(true);
+}
+
 const box = page => page.locator('.gym-plan-stage > svg').evaluate(svg => svg.getAttribute('viewBox').split(' ').map(Number));
 
 for (const width of [390, 1280]) {
@@ -10,6 +27,9 @@ for (const width of [390, 1280]) {
         await page.goto(`/public/gyms/${gym.id}`);
         const svg = page.locator('.gym-plan-stage > svg');
         await expect(svg).toBeVisible();
+        await listening(page);
+        // The drawing is sized in the frame after the observer sees the stage: home is read once it has come to rest.
+        await settled(page);
         const home = await box(page);
         await expect(page.locator('.gym-plan-whole')).toBeHidden();
 
@@ -22,12 +42,15 @@ for (const width of [390, 1280]) {
         await expect.poll(async () => (await box(page))[2]).toBeLessThan(home[2] * 0.8);
         await expect(page.locator('.gym-plan-whole')).toBeVisible();
 
+        await settled(page);
         const zoomed = await box(page);
         await page.mouse.down();
         await page.mouse.move(at.x + at.width / 2 + 60, at.y + at.height / 2 + 30, { steps: 5 });
         await page.mouse.up();
+        // The drag is painted on the next animation frame: the box is read until it has come.
+        await expect.poll(async () => (await box(page))[0]).toBeLessThan(zoomed[0]);
+        await settled(page);
         const moved = await box(page);
-        expect(moved[0]).toBeLessThan(zoomed[0]);
         expect(moved[2]).toBeCloseTo(zoomed[2], 3);
         // The drag was no tap: nothing opened.
         await expect(page).toHaveURL(new RegExp(`/public/gyms/${gym.id}$`));
@@ -43,6 +66,7 @@ test('a tap on a section of the zoomed drawing still opens it', async ({ page, w
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(`/public/gyms/${gym.id}`);
     const svg = page.locator('.gym-plan-stage > svg');
+    await listening(page);
     const at = await svg.boundingBox();
     const link = page.locator('.gym-plan a[aria-label="Mushroom"]');
     const spot = await link.boundingBox();
@@ -76,6 +100,7 @@ test('going between gym, section and another gym starts the map afresh, with no 
         })).toBe(true);
     };
     const zoom = async () => {
+        await listening(page);
         const at = await page.locator('.gym-plan-stage > svg').boundingBox();
         await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
         await page.keyboard.down('Control');

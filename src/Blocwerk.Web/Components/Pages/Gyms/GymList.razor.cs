@@ -34,6 +34,9 @@ public partial class GymList
     private IGymPreferenceService Preferences { get; set; } = null!;
 
     [Inject]
+    private ILogger<GymList> Log { get; set; } = null!;
+
+    [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
     // The favourites and the home gym, listed first and so not again below.

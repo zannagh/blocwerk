@@ -1,5 +1,6 @@
 // A person's star on a gym, and the filter they left on its map: kept for them, shown to nobody else.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { forgetFilter } from '../harness/gym-filter.mjs';
 
 async function open(page, user, url) {
     await signIn(page, user, url);
@@ -40,6 +41,8 @@ test('a star on the gym page stays, lists the gym first, and is nobody else\'s',
 test('the filter left on a gym\'s map is there on the next visit, and clearing it forgets it', async ({ page, world }) => {
     const gym = world.mapGyms.floors;
     await open(page, world.users.finn, `/gyms/${gym.id}`);
+    await page.waitForSelector('.gym-map-sheet[data-at]');
+    await forgetFilter(page);
     const filter = page.locator('.gym-map-filter');
     await expect(filter).toHaveAttribute('aria-pressed', 'false');
     await filter.click();
