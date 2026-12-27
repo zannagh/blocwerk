@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Web.Components.Pages.Public;
 
@@ -27,6 +28,16 @@ public sealed class PublicGymMapZoomTests
     }
 
     [Fact]
+    public async Task ASectionsName_StandsInAPill_WithItsBouldersUnder_AndNoAgeInWords()
+    {
+        var html = await DrawAsync(crop: false);
+
+        Assert.Equal(2, html.Split("class=\"gym-plan-pill\"").Length - 1);
+        Assert.Equal(2, html.Split("class=\"gym-plan-count\"").Length - 1);
+        Assert.DoesNotContain(" old", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ASectionsPiece_HasTheWholeFloorBehindItsButton_AndWordsForBothViews()
     {
         var html = await DrawAsync(crop: true);
@@ -34,11 +45,22 @@ public sealed class PublicGymMapZoomTests
         Assert.Contains("data-whole=\"-0.5 -0.5 61 41\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-view=\"-0.5 -0.5 61 41\"", html, StringComparison.Ordinal);
         Assert.Contains("gym-plan-close", html, StringComparison.Ordinal);
-        Assert.Contains("gym-plan-name gym-plan-beyond", html, StringComparison.Ordinal);
+        Assert.Contains("gym-plan-pills gym-plan-beyond", html, StringComparison.Ordinal);
         Assert.Contains("data-ref=\"whole\"", html, StringComparison.Ordinal);
     }
 
-    private static async Task<string> DrawAsync(bool crop)
+    [Fact]
+    public async Task ThePills_AreDrawnLast_SoNoDotLiesOverAName()
+    {
+        var html = await DrawAsync(crop: false, dots: true);
+
+        var dot = html.IndexOf("gym-plan-dotlink", StringComparison.Ordinal);
+        Assert.True(dot > 0);
+        Assert.True(dot < html.IndexOf("gym-plan-pills", StringComparison.Ordinal));
+        Assert.True(html.LastIndexOf("gym-plan-dot\"", StringComparison.Ordinal) < html.IndexOf("gym-plan-pills", StringComparison.Ordinal));
+    }
+
+    private static async Task<string> DrawAsync(bool crop, bool dots = false)
     {
         using var h = new WallTestHarness();
         var floor = GymMapKit.Floor(new GymMapSection(Cave, null, GymMapKit.Square(2, 2, 20)), new GymMapSection(Slab, null, GymMapKit.Square(15, 2, 20))) with
@@ -54,6 +76,10 @@ public sealed class PublicGymMapZoomTests
             [nameof(PublicGymMap.Sections)] = new[] { new GymSectionCard(Cave, "Cave", 1, null, []), new GymSectionCard(Slab, "Slab", 1, null, []) },
             [nameof(PublicGymMap.Page)] = "/public/gyms",
             [nameof(PublicGymMap.Crop)] = crop,
+            [nameof(PublicGymMap.Everywhere)] = dots,
+            [nameof(PublicGymMap.Dots)] = dots
+                ? new[] { new PublicSectionBoulder(Guid.NewGuid(), "Red", "6A", "red", null, null, new SectionBoulderPlace(10, 10), [], []) }
+                : [],
             [nameof(PublicGymMap.Marked)] = crop ? Cave : null,
         };
         return (await GymPageKit.RenderAsync<PublicGymMap>(h, null, "public/gyms", parameters)).Html;

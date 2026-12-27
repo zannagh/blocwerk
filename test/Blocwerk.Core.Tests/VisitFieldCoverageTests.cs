@@ -106,7 +106,7 @@ public sealed class VisitFieldCoverageTests
             // A gym's sections, boulders and map for somebody without an account: no visit and no person. PublicGymEndpointTests
             // holds the exact names of what is sent.
             nameof(PublicGym), nameof(PublicGymBoulder), nameof(PublicGymDetail), nameof(PublicGymList), nameof(PublicSection),
-            nameof(PublicSectionBoulder),
+            nameof(PublicSectionBoulder), nameof(PublicMapBoulder),
         ];
         var records = typeof(VisitorIdentity).Assembly.GetTypes()
             .Where(t => t.Namespace == typeof(VisitorIdentity).Namespace && t.IsPublic && t.GetMethod("<Clone>$") is not null)

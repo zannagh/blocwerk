@@ -34,7 +34,10 @@ public sealed class PublicGymEndpointTests
         Assert.Equal("gyms,nextPage", Names(list));
         Assert.All(list.GetProperty("gyms").EnumerateArray(), g => Assert.Equal("address,id,name", Names(g)));
         Assert.Equal(["Blockhaus", "Zweite"], list.GetProperty("gyms").EnumerateArray().Select(g => g.GetProperty("name").GetString()));
-        Assert.Equal("address,id,map,name,sections", Names(gym));
+        Assert.Equal("address,id,map,mapBoulders,name,sections", Names(gym));
+        var dots = gym.GetProperty("mapBoulders").EnumerateArray().ToList();
+        Assert.Equal(new[] { w.Red, w.Outside }.Order(), dots.Select(b => b.GetProperty("id").GetGuid()).Order());
+        Assert.All(dots, b => Assert.Equal("grade,holdColor,id,name,place,sectionId,setOn", Names(b)));
         var card = Assert.Single(gym.GetProperty("sections").EnumerateArray());
         Assert.Equal("boulderCount,holdColors,id,lastSet,name", Names(card));
         Assert.Equal(2, card.GetProperty("boulderCount").GetInt32());

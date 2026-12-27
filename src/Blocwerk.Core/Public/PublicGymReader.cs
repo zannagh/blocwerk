@@ -70,7 +70,7 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
     public const int MaxOnMap = 2000;
 
     /// <summary>The standing boulders of a gym's open sections, for the dots of its map, as dots; empty when a stranger may not see it.</summary>
-    public async Task<IReadOnlyList<PublicSectionBoulder>> MapBouldersAsync(Guid gymId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<PublicMapBoulder>> MapBouldersAsync(Guid gymId, CancellationToken ct = default)
     {
         if (contexts.Closed)
         {
@@ -84,7 +84,8 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
         }
 
         var found = await ReadAsync(Standing(db, gymId).Where(b => b.PlanX != null && b.PlanY != null), ct, MaxOnMap);
-        return found.ConvertAll(b => b.Boulder);
+        return [.. found.Where(b => b.Boulder.Place is not null).Select(b => new PublicMapBoulder(
+            b.Boulder.Id, b.SectionId, b.Boulder.Name, b.Boulder.Grade, b.Boulder.HoldColor, b.Boulder.SetOn, b.Boulder.Place!))];
     }
 
     /// <summary>An open section of that gym and its standing boulders; null when a stranger may not see it.</summary>

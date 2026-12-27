@@ -116,13 +116,24 @@ export class View {
         this.hold();
     }
 
-    /* The middle of the canvas stays on the floor, so the map cannot get lost. */
+    /* The middle of the canvas stays on the floor, so the map cannot get lost. A floor smaller than the free part of the canvas
+       (hooks.free: what is not under the legend or the sheet) stays in the middle of it. */
     hold() {
         const [w, h] = this.size;
-        this.x = Math.min(this.w / 2, Math.max(this.w / 2 - w * this.s, this.x));
-        this.y = Math.min(this.h / 2, Math.max(this.h / 2 - h * this.s, this.y));
+        const [top, right, bottom, left] = this.hooks.free?.() ?? [0, 0, 0, 0];
+        this.x = this.kept(this.x, w * this.s, left, this.w - right);
+        this.y = this.kept(this.y, h * this.s, top, this.h - bottom);
         this.stir();
         this.paint();
+    }
+
+    /* One axis: the floor's start, its length, and where the free part of the canvas begins and ends. */
+    kept(start, length, from, to) {
+        if (length <= to - from) {
+            return from + (to - from - length) / 2;
+        }
+        const middle = (from + to) / 2;
+        return Math.min(middle, Math.max(middle - length, start));
     }
 
     paint() {
