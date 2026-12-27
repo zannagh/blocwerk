@@ -1,0 +1,66 @@
+@page "/session/logging"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@implements IDisposable
+
+<PageTitle>Logging - Blocwerk</PageTitle>
+
+<div class="session-page">
+    <h1 class="page-title">Logging</h1>
+    @if (SessionState.Logging is not { } past)
+    {
+        <p class="empty-msg">No past session is open for logging.</p>
+        <a href="/activity" class="session-all-walls">Activity</a>
+    }
+    else
+    {
+        <section class="session-card past-head">
+            <span class="past-dot" aria-hidden="true"></span>
+            <span>
+                <b><LocalTime Value="@past.StartedAt" Format="LocalTimeFormat.ShortDay" />, <LocalTime Value="@past.StartedAt" Format="LocalTimeFormat.Time" /> – <LocalTime Value="@past.EndedAt" Format="LocalTimeFormat.Time" /></b>
+                <span class="past-sub">@(Place(past) ?? "No place") · @PastLength.Words(Minutes(past))</span>
+            </span>
+        </section>
+        @if (PlaceHref(past) is { } href)
+        {
+            <a href="@href" class="session-end past-go">Tick boulders at @Place(past)</a>
+        }
+
+        <section class="session-card" aria-labelledby="bw-past-ticked">
+            <h2 id="bw-past-ticked">What you ticked</h2>
+            @if (ticked.Count == 0)
+            {
+                <p class="past-empty">Nothing yet. Ticks on @(Place(past) ?? "this place") go to this day.</p>
+            }
+            else
+            {
+                <ul class="past-ticked">
+                    @foreach (var boulder in ticked)
+                    {
+                        <li><span>@boulder.BoulderName</span><small>@Grade(boulder) · @boulder.BestResult</small></li>
+                    }
+                </ul>
+            }
+        </section>
+
+        @if (past.WallId is null)
+        {
+            @* Closed until asked for, so that Finish logging stays in sight; open at once for a grade tapped in the gym. *@
+            <button type="button" class="session-end past-go" aria-expanded="@(grading ? "true" : "false")" aria-controls="bw-past-grades" @onclick="() => grading = !grading">
+                @(grading ? "Hide the grades" : "Add by grade")
+            </button>
+            @if (grading)
+            {
+                <section id="bw-past-grades" class="session-card" aria-label="Add by grade">
+                    <GradeLogger GymId="past.GymId" SessionId="past.Id" StartWith="@StartWith" OnLogged="_ => ReadAsync()" OnUndone="_ => ReadAsync()" OnScale="s => font = s" />
+                </section>
+            }
+        }
+
+        <button type="button" class="session-end" disabled="@finishing" @onclick="FinishAsync">Finish logging</button>
+    }
+    @if (error is not null)
+    {
+        <p class="session-hint" role="alert">@error</p>
+    }
+</div>

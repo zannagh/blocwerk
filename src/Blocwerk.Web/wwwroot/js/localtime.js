@@ -52,9 +52,22 @@ window.bwTime = (function () {
         return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     }
 
+    // "Thu 24 Dec" in the browser's language: weekday, day and month in that order, whatever order the locale prefers.
+    function shortDay(date) {
+        var parts = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).formatToParts(date);
+        var part = function (type) {
+            var found = parts.filter(function (p) { return p.type === type; })[0];
+            return found ? found.value.replace(/[.,]$/, '') : '';
+        };
+        return [part('weekday'), part('day'), part('month')].filter(Boolean).join(' ');
+    }
+
     function format(date, key) {
         if (key === 'relative') {
             return relative(date);
+        }
+        if (key === 'short-day') {
+            return shortDay(date);
         }
         var opts = OPTS[key] || OPTS['date'];
         return new Intl.DateTimeFormat(undefined, opts).format(date);

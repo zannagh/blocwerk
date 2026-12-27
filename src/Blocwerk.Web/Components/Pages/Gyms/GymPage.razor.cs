@@ -31,6 +31,9 @@ public partial class GymPage
     // The boulders the map shows as dots and filters; null when they could not be read.
     private IReadOnlyList<GymMapBoulder>? onMap;
 
+    // The gym as it was on the day of the past session open here for logging; null otherwise.
+    private PastGymView? past;
+
     // The card photos' hashes as the asset reader gives them to this reader; a wall without one keeps the plain photo url.
     private IReadOnlyDictionary<Guid, string> photos = new Dictionary<Guid, string>();
     private int openReports;
@@ -65,9 +68,12 @@ public partial class GymPage
     [Inject]
     private IAssetHashReader AssetHashes { get; set; } = null!;
 
+    [Inject]
+    private Blocwerk.Web.State.PastGymDay PastDay { get; set; } = null!;
+
     protected override async Task OnParametersSetAsync()
     {
-        (gym, walls, sections, map, onMap, openReports, loading) = (null, [], [], null, null, 0, true);
+        (gym, walls, sections, map, onMap, openReports, loading, past) = (null, [], [], null, null, 0, true, null);
         (picked, asksSession) = (null, false);
         try
         {
@@ -81,6 +87,7 @@ public partial class GymPage
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
                 preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+                await ReadPastAsync();
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
@@ -119,6 +126,14 @@ public partial class GymPage
             Log.LogWarning(ex, "Could not read the boulders on the map of gym {GymId}", GymId);
             return null;
         }
+    }
+
+    // While a past session here is open for logging the page shows the gym of its day: what hung then, archived since or not.
+    private async Task ReadPastAsync()
+    {
+        past = gym is { IsHidden: false } && LoggingHere is { } open && await PastDay.ReadAsync(open) is { } day
+            ? PastGymView.Of(day, sections, onMap)
+            : null;
     }
 
     private void ClimbsChanged() => climbsVersion++;

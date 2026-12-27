@@ -1,0 +1,27 @@
+.session-page { max-width: 640px; margin: 0 auto; padding: 16px; }
+.page-title { margin-bottom: 16px; }
+.session-card { background: var(--bg-surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; box-shadow: 0 1px 4px var(--shadow-sm); }
+.session-card h2 { margin: 0 0 10px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
+.past-head { display: flex; align-items: center; gap: 12px; }
+.past-head b { display: block; color: var(--text-heading); }
+.past-sub { color: var(--text-secondary); font-size: 0.9rem; }
+.past-dot {
+    flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--status-danger);
+    animation: past-breathe 2.6s ease-in-out infinite;
+}
+@keyframes past-breathe { 0%, 100% { transform: scale(0.72); opacity: 0.55; } 50% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .past-dot { animation: none; } }
+.past-empty { margin: 0; color: var(--text-secondary); }
+.past-ticked { list-style: none; margin: 0; padding: 0; }
+.past-ticked li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-light); }
+.past-ticked li:last-child { border-bottom: none; }
+.past-ticked small { color: var(--text-secondary); white-space: nowrap; }
+.session-card ::deep .grade-logger { margin: 0; }
+.session-end {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 8px 0 16px; border: none; border-radius: 12px;
+    background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.session-end.past-go { background: var(--bg-surface-alt); color: var(--text-heading); border: 1px solid var(--border); }
+.session-end:disabled { opacity: 0.6; cursor: default; }
+.session-all-walls { display: block; padding: 12px; text-align: center; font-weight: 600; color: var(--accent); }
+.session-hint { margin: 10px 0 0; font-size: 0.9rem; color: var(--danger-text); }

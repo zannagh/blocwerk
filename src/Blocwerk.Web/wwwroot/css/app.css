@@ -553,6 +553,11 @@ button.header-link { background: none; border: 0; padding: 0; font-family: inher
 }
 .nav-item.session .session-icon svg { width: 22px; height: 22px; }
 
+/* A past session being logged: the same breathing dot, red, and its own word under it. */
+.nav-item.session.past-logging, .nav-item.session.past-logging.active { color: var(--danger-text); }
+.nav-item.session.past-logging::before { background: var(--status-danger); }
+.nav-item.session.past-logging .session-icon { color: var(--status-danger); }
+
 @keyframes bw-session-breathe {
     0%, 100% { transform: scale(0.72); opacity: 0.55; }
     50% { transform: scale(1); opacity: 1; }

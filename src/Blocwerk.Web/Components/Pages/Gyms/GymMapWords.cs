@@ -37,6 +37,10 @@ internal static class GymMapWords
         return Days(card.LastSet, today) is { } days ? [[count, days == 0 ? "set today" : $"{Ago(days)} old"], .. shorter] : shorter;
     }
 
+    /// <summary>What stands on a section greyed on a past day's map: set after that day, or nothing there then.</summary>
+    public static string[][] Greyed(string why) =>
+        why.StartsWith("Set ", StringComparison.Ordinal) ? [["Set after", "your day"], ["Set later"]] : [["Nothing", "that day"], ["None"]];
+
     private static string Ago(int days)
     {
         var (number, unit) = days switch

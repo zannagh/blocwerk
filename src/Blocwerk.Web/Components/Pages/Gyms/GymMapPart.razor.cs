@@ -69,7 +69,16 @@ public partial class GymMapPart : IAsyncDisposable
     [Inject]
     private ILogger<GymMapPart> Log { get; set; } = null!;
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>Gets or sets the gym as it was on the day of a past session open for logging; null for the gym as it is now.</summary>
+    [Parameter]
+    public PastGymView? Past { get; set; }
+
+    /// <summary>Gets or sets a line above the map, such as the past session's.</summary>
+    [Parameter]
+    public RenderFragment? Notice { get; set; }
+
+    // The day the ages count from: the past session's, else today.
+    private DateOnly Today => Past?.Day ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
     private bool Listed => list || broken || !IsDrawn(floor);
 
@@ -237,7 +246,7 @@ public partial class GymMapPart : IAsyncDisposable
                        Points = GymMapDrawing.Points(section.Points),
                        Age = GymMapWords.Age(GymMapWords.Days(card.LastSet, Today)),
                        Pale = filter.IsSet && !matching[card.Id].Any(),
-                       Lines = filter.IsSet ? [[$"{matching[card.Id].Count()} of {standing[card.Id].Count()}"]] : GymMapWords.Lines(card, Today),
+                       Lines = filter.IsSet ? [[$"{matching[card.Id].Count()} of {standing[card.Id].Count()}"]] : Past?.Why.GetValueOrDefault(card.Id) is { } why ? GymMapWords.Greyed(why) : GymMapWords.Lines(card, Today),
                    },
     };
 }

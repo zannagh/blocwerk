@@ -23,6 +23,7 @@
  *   PER ACTION
  *     attempt   data-bw-type="Attempt" | "Send" | "Flash"
  *               data-bw-laps="<css selector of the list with the finished laps>"  (circuits only)
+ *               data-bw-past-session="<guid>"  (a past session open for logging takes the tick)
  *     rating    data-bw-stars="1".."5"
  *     favorite  data-bw-favorite="true" | "false"
  *     project   data-bw-project="true" | "false"
@@ -168,6 +169,11 @@
             const laps = pickedLaps(element);
             if (laps) {
                 attempt.laps = laps;
+            }
+            // A past session open for logging at this boulder's place takes the tick, on its own day.
+            const pastSessionId = element.getAttribute('data-bw-past-session');
+            if (pastSessionId) {
+                attempt.pastSessionId = pastSessionId;
             }
             return attempt;
         }

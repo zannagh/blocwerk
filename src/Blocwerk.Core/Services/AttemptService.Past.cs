@@ -73,6 +73,30 @@ public partial class AttemptService
         }
     }
 
+    /// <inheritdoc />
+    public async Task<bool> FitsPastSessionAsync(Guid boulderId, Guid pastSessionId)
+    {
+        var user = await _currentUserService.GetCurrentUserAsync();
+        await using var db = await _dbContextFactory.CreateDbContextAsync();
+        db.CurrentUserId = user.Id;
+        var session = await db.ClimbingSessions.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == pastSessionId && s.UserId == user.Id && s.EndedAt != null);
+        if (session is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            await PastBoulderAsync(db, session, boulderId, user.Id);
+            return true;
+        }
+        catch (UserFacingException)
+        {
+            return false;
+        }
+    }
+
     // A boulder of the session's wall, or of its gym's sections, that was there on its day; drafts never.
     private static async Task<Boulder> PastBoulderAsync(BlocwerkDbContext db, ClimbingSession session, Guid boulderId, Guid userId)
     {

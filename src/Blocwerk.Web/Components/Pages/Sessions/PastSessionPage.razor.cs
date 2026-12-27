@@ -3,37 +3,39 @@
 
 using System.Globalization;
 using Blocwerk.Core.Abstractions;
-using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Pages.Sessions;
 
-/// <summary>A session that is over, in a gym or in no place: when it started, how long it lasted and its boulders, then its climbs by grade.</summary>
-public partial class PastSessionPage
+/// <summary>
+/// A session that is over: when it started and how long it lasted, then where. In a gym or on a home wall it stays open
+/// for logging (the red dot) and the climber ticks boulders there; "Grades only" adds it at once and asks for grades.
+/// </summary>
+public partial class PastSessionPage : IDisposable
 {
-    private static readonly (string Text, int Minutes)[] Lengths = [("1 h", 60), ("1.5 h", 90), ("2 h", 120), ("3 h", 180)];
-
     private readonly List<GymAscent> climbs = [];
-    private readonly PastPicks picks = new();
+    private List<Wall> walls = [];
     private ClimbingSession? session;
     private GymView? gym;
     private bool gymMissing;
     private string? start;
     private bool startPicked;
+    private PastStep step = PastStep.When;
 
     // The same times sent again keep their key, so a retry answers the session the first try added; other times are another session.
-    private (string? Start, int Minutes, string Picks, Guid Key)? sent;
+    private (string? Start, int Minutes, Guid Key)? sent;
     private int minutes = 90;
     private bool custom;
     private bool adding;
     private bool font = true;
     private string? error;
 
-    /// <summary>The gym it was in; none for a session in no place.</summary>
+    /// <summary>The gym it was in, from the gym page's own link: the question where is skipped.</summary>
     [SupplyParameterFromQuery(Name = "gym")]
     public string? Gym { get; set; }
 
@@ -45,7 +47,13 @@ public partial class PastSessionPage
     private IGymService Gyms { get; set; } = null!;
 
     [Inject]
+    private IWallService Walls { get; set; } = null!;
+
+    [Inject]
     private ISessionService Sessions { get; set; } = null!;
+
+    [Inject]
+    private SessionState SessionState { get; set; } = null!;
 
     [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
@@ -56,23 +64,25 @@ public partial class PastSessionPage
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
-    // The day on the climber's own calendar: the date of the start as it is typed. A year still being typed
-    // (0002) is none, or the picks would be dropped for it.
-    private DateOnly? Day =>
-        start is { Length: >= 10 } && DateOnly.TryParseExact(start[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
-            && day.Year >= SessionService.EarliestPast.Year
-            ? day
-            : null;
-
     // The address names a gym that is not read yet, or is not there: added now, the session would be in no place.
     private bool AwaitsGym => !string.IsNullOrEmpty(Gym) && gym is null;
+
+    // The start as typed on the climber's own clock, above the question where.
+    private string WhenShown =>
+        DateTime.TryParse(start, CultureInfo.InvariantCulture, DateTimeStyles.None, out var clock)
+            ? $"{clock.ToString("dddd d MMMM, HH:mm", CultureInfo.InvariantCulture)} for {PastLength.Words(minutes)}"
+            : "";
 
     /// <summary>The way here from a gym, with the grade that was tapped there.</summary>
     internal static string Href(Guid gymId, string? grade) =>
         $"/session/past?gym={gymId}{(grade is null ? null : $"&grade={Uri.EscapeDataString(grade)}")}";
 
+    public void Dispose() => SessionState.Changed -= OnChanged;
+
     protected override async Task OnInitializedAsync()
     {
+        SessionState.Changed += OnChanged;
+        await SessionState.EnsureLoadedAsync();
         font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
         if (string.IsNullOrEmpty(Gym))
         {
@@ -92,6 +102,8 @@ public partial class PastSessionPage
             StateHasChanged();
         }
     }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 
     // Until somebody picks a start, the session ended just now, whatever its length.
     private async Task FillStartAsync()
@@ -117,8 +129,6 @@ public partial class PastSessionPage
         startPicked = true;
     }
 
-    private bool IsPicked(int length) => !custom && minutes == length;
-
     private Task PickLength(int length)
     {
         custom = false;
@@ -126,59 +136,25 @@ public partial class PastSessionPage
         return FillStartAsync();
     }
 
+    private Task SetMinutesAsync(int typed)
+    {
+        minutes = typed;
+        return FillStartAsync();
+    }
+
     private Guid KeyOfThisTry()
     {
-        var key = sent is { } last && last.Start == start && last.Minutes == minutes && last.Picks == picks.Fingerprint ? last.Key : Guid.NewGuid();
-        sent = (start, minutes, picks.Fingerprint, key);
+        var key = sent is { } last && last.Start == start && last.Minutes == minutes ? last.Key : Guid.NewGuid();
+        sent = (start, minutes, key);
         return key;
     }
 
     private void SetScale(bool preferFont) => font = preferFont;
 
-    private async Task AddAsync()
+    private void Back()
     {
-        if (adding || AwaitsGym || session is not null)
-        {
-            return;
-        }
-
-        adding = true;
         error = null;
-        try
-        {
-            // The browser knows its own zone, also what it was on that day; the server never guesses it.
-            var instant = await Js.InvokeAsync<string?>("bwTime.toInstant", start);
-            if (!DateTimeOffset.TryParse(instant, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var from)
-                || !DateTime.TryParse(start, CultureInfo.InvariantCulture, DateTimeStyles.None, out var clock))
-            {
-                error = "Please pick the day and time you started.";
-                return;
-            }
-
-            // With the browser's offset: the day of the boulders is the day on the climber's own clock.
-            var offset = TimeSpan.FromMinutes(Math.Round((clock - from.UtcDateTime).TotalMinutes));
-            session = await Sessions.AddPastSessionAsync(gym?.Id, new DateTimeOffset(clock, offset), minutes, KeyOfThisTry(), picks.ForSave());
-        }
-        catch (UserFacingException ex)
-        {
-            error = Words(ex.Message);
-        }
-        catch (TermsNotAcceptedException ex)
-        {
-            error = ex.Message;
-        }
-        catch (InvalidOperationException ex) when (ex.Message == GymClimberAccess.NotNow)
-        {
-            error = ex.Message;
-        }
-        catch (Exception)
-        {
-            error = "The session was not added. Please try again.";
-        }
-        finally
-        {
-            adding = false;
-        }
+        step = step is PastStep.PickGym or PastStep.PickWall ? PastStep.Where : PastStep.When;
     }
 
     private static string Words(string refusal) => refusal switch

@@ -35,6 +35,7 @@ else
             LocalTimeFormat.MonthYear => "month-year",
             LocalTimeFormat.WeekdayDate => "weekday-date",
             LocalTimeFormat.Full => "full",
+            LocalTimeFormat.ShortDay => "short-day",
             LocalTimeFormat.Relative => "relative",
             _ => "date",
         };
@@ -54,6 +55,7 @@ else
             LocalTimeFormat.MonthYear => utc.ToString("MMMM yyyy"),
             LocalTimeFormat.WeekdayDate => utc.ToString("dddd, dd MMM yyyy"),
             LocalTimeFormat.Full => utc.ToString("dddd, d MMM yyyy HH:mm"),
+            LocalTimeFormat.ShortDay => utc.ToString("ddd d MMM"),
             LocalTimeFormat.Relative => TimeText.Relative(value),
             _ => utc.ToString("MMM d, yyyy"),
         };

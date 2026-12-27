@@ -25,3 +25,41 @@
     background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer;
 }
 .session-end:disabled { animation: off-dims 0.5s step-end forwards; cursor: default; }
+
+/* The step components are children: their markup is styled from here. */
+.session-page ::deep .session-card { background: var(--bg-surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; box-shadow: 0 1px 4px var(--shadow-sm); }
+.session-page ::deep .past-label { display: block; margin: 0 0 8px; font-weight: 600; color: var(--text-heading); }
+.session-page ::deep .past-input {
+    display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-bottom: 18px; padding: 0 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--bg-surface); color: var(--text); font: inherit;
+}
+.session-page ::deep .past-lengths { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.session-page ::deep .past-length {
+    flex: 1 1 72px; min-height: 48px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); color: var(--text);
+    font: inherit; font-weight: 600; cursor: pointer;
+}
+.session-page ::deep .past-length.picked { border-color: var(--accent); background: var(--accent-soft); color: var(--text-heading); }
+.past-when { margin: 0 0 12px; color: var(--text-secondary); }
+.past-question { margin: 0 0 12px; color: var(--text); }
+.past-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.past-back { width: 100%; border: none; background: none; font: inherit; cursor: pointer; }
+.session-page ::deep .past-choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.session-page ::deep .past-choice {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; text-align: left;
+    border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); color: var(--text); font: inherit; cursor: pointer;
+}
+.session-page ::deep .past-choice b { display: block; color: var(--text-heading); }
+.session-page ::deep .past-choice-hint { display: block; color: var(--text-secondary); font-size: 0.9rem; }
+.session-page ::deep .past-choice-icon {
+    flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
+    background: var(--accent-soft); color: var(--accent); font-size: 1.3rem;
+}
+.session-page ::deep .past-section-title { margin: 12px 0 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.session-page ::deep .past-list { list-style: none; margin: 0; padding: 0; border-radius: 12px; overflow: hidden; background: var(--bg-surface); box-shadow: 0 1px 4px var(--shadow-sm); }
+.session-page ::deep .past-list li + li { border-top: 1px solid var(--border-light); }
+.session-page ::deep .past-list-item {
+    display: flex; flex-direction: column; width: 100%; min-height: 52px; padding: 10px 14px; text-align: left;
+    border: none; background: none; color: var(--text-heading); font: inherit; font-weight: 600; cursor: pointer;
+}
+.session-page ::deep .past-list-item small { color: var(--text-secondary); font-weight: 400; }
+.session-page ::deep .past-empty { margin: 4px 0 8px; color: var(--text-secondary); }

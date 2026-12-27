@@ -1,10 +1,10 @@
 @* One section beside the map: its age, name, boulders and colours. A tap opens it in the sheet. *@
 @using Blocwerk.Core.Gyms
-<button type="button" class="gym-map-card @(Matches is { Count: 0 } ? "faint" : null)" @onclick="() => OnOpen.InvokeAsync(Card)">
+<button type="button" class="gym-map-card @(Matches is { Count: 0 } || Why is not null ? "faint" : null)" @onclick="() => OnOpen.InvokeAsync(Card)">
     <i class="gym-map-age @GymMapWords.Age(GymMapWords.Days(Card.LastSet, Today))" aria-hidden="true"></i>
     <span class="gym-map-card-text">
         <span class="gym-map-card-name">@Card.Name</span>
-        <span class="gym-map-meta">@GymMapWords.Meta(Card, Today, Matches is null ? null : (Matches.Count, Total))</span>
+        <span class="gym-map-meta">@(Why ?? GymMapWords.Meta(Card, Today, Matches is null ? null : (Matches.Count, Total)))</span>
         @if (Colors.Count > 0)
         {
             <span class="visually-hidden">@string.Join(", ", Colors.Select(SectionColors.Name))</span>
@@ -19,7 +19,15 @@
 </button>
 
 @code {
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private DateOnly Today => On ?? DateOnly.FromDateTime(DateTime.UtcNow);
+
+    /// <summary>Gets or sets the day the age counts from; today when null.</summary>
+    [Parameter]
+    public DateOnly? On { get; set; }
+
+    /// <summary>Gets or sets why the section is greyed on a past day's map; null when it is not.</summary>
+    [Parameter]
+    public string? Why { get; set; }
 
     /// <summary>Gets or sets the section.</summary>
     [Parameter]

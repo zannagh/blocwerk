@@ -43,6 +43,12 @@ public interface IAttemptService
     /// </summary>
     Task<Attempt> LogPastAttemptAsync(Guid boulderId, AttemptType type, Guid pastSessionId, Guid? clientRequestId = null, int? laps = null);
 
+    /// <summary>
+    /// Whether <see cref="LogPastAttemptAsync"/> would take a climb on this boulder into this session: one of its wall, or of its
+    /// gym that hung on its day. The buttons say beforehand that a tick on a boulder set later counts for today.
+    /// </summary>
+    Task<bool> FitsPastSessionAsync(Guid boulderId, Guid pastSessionId);
+
     Task<List<Attempt>> GetAttemptsForBoulderAsync(Guid boulderId);
 
     Task<List<Attempt>> GetMyAttemptsAsync(Guid? wallId = null);

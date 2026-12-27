@@ -20,7 +20,8 @@
     }
     else if (map is not null)
     {
-        <GymMapPart @key="gym.Id" GymId="gym.Id" Map="map" Sections="sections" OnMap="onMap" PreferFont="preferFont" Loggable="!gym.IsHidden">
+        <GymMapPart @key="@($"{gym.Id}-{past?.Day}")" GymId="gym.Id" Map="map" Sections="@(past?.Sections ?? sections)" OnMap="@(past?.OnMap ?? onMap)" Past="past"
+                    Notice="@PastNotice()" PreferFont="preferFont" Loggable="!gym.IsHidden">
             <Header>
                 <a href="@WallBrowse.GymsHref" class="@GymsLinkClass" aria-label="Gyms">&larr;</a>
                 <div class="gym-map-name">@Title(gym)</div>
@@ -36,6 +37,7 @@
     else
     {
         <a href="@WallBrowse.GymsHref" class="@GymsLinkClass">&larr; Gyms</a>
+        @PastNotice()
         <header class="gym-head">
             @Title(gym)
             @Actions(gym)
@@ -44,7 +46,7 @@
         @Session(gym)
         @if (sections.Count > 0)
         {
-            <GymSections GymId="gym.Id" Sections="sections" />
+            <GymSections GymId="gym.Id" Sections="@(past?.Sections ?? sections)" Why="past?.Why" />
         }
         @Rest(gym)
         @Question(gym)
@@ -93,6 +95,10 @@
                 </div>
             }
         </text>;
+
+    private RenderFragment? PastNotice() => LoggingHere is { } open && past is not null
+        ? @<PastSessionBanner Past="open" />
+        : null;
 
     private RenderFragment Session(GymView gym) =>
         @<text>
@@ -178,7 +184,15 @@
             {
                 <p class="gym-note" role="note">You have climbs from this gym that were imported from TopLogger. If you log one of them here again, it may count twice.</p>
             }
-            <GradeLogger @key="at.Id" @ref="logger" GymId="at.Id" CanLog="CanLog" OnPick="PickAsync"
-                         OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
+            @if (LoggingHere is { } open)
+            {
+                @* A past session here takes the grades too; no live session is asked for (one at a time). *@
+                <GradeLogger @key="open.Id" GymId="at.Id" SessionId="open.Id" OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
+            }
+            else
+            {
+                <GradeLogger @key="at.Id" @ref="logger" GymId="at.Id" CanLog="CanLog" OnPick="PickAsync"
+                             OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
+            }
         </div>;
 }

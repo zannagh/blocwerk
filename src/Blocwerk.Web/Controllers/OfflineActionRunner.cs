@@ -88,7 +88,7 @@ public static class OfflineActionRunner
                 return Error(StatusCodes.Status404NotFound, BoulderNotFound, permanent: true);
             }
 
-            var notFound = ex.Message is BoulderNotFound or CommentNotFound;
+            var notFound = ex.Message is BoulderNotFound or CommentNotFound or AttemptService.PastSessionNotFoundMessage;
             return Error(notFound ? StatusCodes.Status404NotFound : StatusCodes.Status403Forbidden, ex.Message, permanent: true);
         }
         catch (Exception ex)
@@ -126,5 +126,6 @@ public static class OfflineActionRunner
         ex.Message is BoulderNotFound or CommentNotFound
         || ex.Message.Equals(NotAWallMember, StringComparison.Ordinal)
         || ex.Message.Equals(GymClimberAccess.NotNow, StringComparison.Ordinal)
-        || ex.Message.Equals(AttemptService.DraftNotLoggableMessage, StringComparison.Ordinal);
+        || ex.Message.Equals(AttemptService.DraftNotLoggableMessage, StringComparison.Ordinal)
+        || ex.Message.Equals(AttemptService.PastSessionNotFoundMessage, StringComparison.Ordinal);
 }
