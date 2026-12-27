@@ -1,10 +1,13 @@
-/* Draws a floor. Words never lie over each other, over a dot or outside their section: the longest version that fits is
-   used. Their places are searched only while the map rests; meanwhile they stay where they were. */
+/* Draws a floor. A section's name stands upright in a pill with the number of its boulders under it; words never lie over
+   each other or over a dot that can be tapped. The longest version that fits is used, in its section if it can be, else
+   sticking out over its edge. Their places are searched only while the map rests; meanwhile they stay where they were. */
 import { box, edges, heart, inside } from './gym-map-shapes.js';
 import { drawDot, shownDots } from './gym-map-dots.js';
 import { drawClimbing, drawMats, drawStairs, wallPoints, wallWidth } from './gym-map-layers.js';
 
 const fontOf = t => `${t.weight} ${t.px}px 'Manrope', ui-sans-serif, system-ui, sans-serif`;
+const FADE_FROM = 12; // pixels per unit of the floor: from here the names fade, and are gone at FADE_TO
+const FADE_TO = 20;
 const clash = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 function path(g, view, points, closed) {
@@ -22,49 +25,84 @@ function stroke(g, view, points, closed, colour, width) {
     g.stroke();
 }
 
-function measure(g, lines) {
-    const width = t => {
-        g.font = fontOf(t);
-        return g.measureText(t.text).width;
-    };
-    return [Math.max(...lines.map(width)), tall(lines)];
+const PAD = { x: 7, y: 3, gap: 2 };
+const LINE_HEIGHT = 1.28;
+
+/* Lines of one group stand in one pill; lines without a group stand bare. */
+function layout(g, lines) {
+    const groups = [];
+    for (const t of lines) {
+        if (t.group && groups.at(-1)?.group === t.group) {
+            groups.at(-1).lines.push(t);
+        } else {
+            groups.push({ group: t.group, lines: [t] });
+        }
+    }
+    for (const group of groups) {
+        const [px, py] = group.group ? [PAD.x, PAD.y] : [0, 0];
+        group.width = Math.max(...group.lines.map(t => {
+            g.font = fontOf(t);
+            return g.measureText(t.text).width;
+        })) + px * 2;
+        group.height = group.lines.reduce((h, t) => h + t.px * LINE_HEIGHT, 0) + py * 2;
+    }
+    const height = groups.reduce((h, e) => h + e.height, 0) + PAD.gap * (groups.length - 1);
+    return { groups, width: Math.max(...groups.map(e => e.width)), height };
 }
 
-const tall = lines => lines.reduce((h, t) => h + t.px * 1.28, 0);
+function pill(g, x, y, w, h, colours) {
+    const r = Math.min(h / 2, 12);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+    g.fillStyle = colours.floor;
+    g.fill();
+    g.strokeStyle = colours.line;
+    g.lineWidth = 1;
+    g.stroke();
+}
 
-function write(g, lines, [x, y], turn) {
+/* The words as layout() measured them when they were placed: writing them measures nothing. */
+function write(g, { layout: { groups, height } }, [x, y], colours) {
     g.save();
     g.translate(x, y);
-    if (turn) {
-        g.rotate(-Math.PI / 2);
-    }
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    let at = -tall(lines) / 2;
-    for (const t of lines) {
-        g.font = fontOf(t);
-        g.fillStyle = t.colour;
-        g.fillText(t.text, 0, at + t.px * 0.66);
-        at += t.px * 1.28;
+    let at = -height / 2;
+    for (const group of groups) {
+        if (group.group) {
+            pill(g, -group.width / 2, at, group.width, group.height, colours);
+        }
+        let line = at + (group.group ? PAD.y : 0);
+        for (const t of group.lines) {
+            g.font = fontOf(t);
+            g.fillStyle = t.colour;
+            g.fillText(t.text, 0, line + t.px * 0.66);
+            line += t.px * LINE_HEIGHT;
+        }
+        at += group.height + PAD.gap;
     }
     g.restore();
 }
 
-/* The name on one line, on two, then alone, then small, each with what may stand under it; last a number alone. */
-export function nameVersions(name, more, colours) {
+/* The name on one line or on two, each with the number under it, then alone, then small; last the number alone. */
+export function nameVersions(name, count, colours) {
     const words = name.split(' ');
     const half = Math.ceil(words.length / 2);
     const names = [[name]];
     if (words.length > 1) {
         names.push([words.slice(0, half).join(' '), words.slice(half).join(' ')]);
     }
-    const line = (px, weight, colour) => text => ({ text, px, weight, colour });
-    const big = line(14, 700, colours.head);
-    const under = line(12, 600, colours.text);
-    const versions = more.flatMap(m => names.map(n => [...n.map(big), ...m.map(under)]));
-    versions.push(...names.map(n => n.map(big)), ...names.map(n => n.map(line(11, 700, colours.head))));
-    if (more.length) {
-        versions.push([line(12, 700, colours.head)(more.at(-1)[0])]);
+    const line = (px, weight, colour, group) => text => ({ text, px, weight, colour, group });
+    const [big, small, number] = [line(14, 700, colours.head, 'name'), line(11, 700, colours.head, 'name'), line(12, 600, colours.text, 'count')];
+    const versions = count ? names.map(n => [...n.map(big), number(count)]) : [];
+    versions.push(...names.map(n => n.map(big)), ...names.map(n => n.map(small)));
+    if (count) {
+        versions.push([number(count)]);
     }
     return versions;
 }
@@ -82,7 +120,8 @@ function within(ring, b) {
     return rim.every(c => inside(ring, c)) && !ring.some(q => q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]);
 }
 
-/* The place of the first version that fits inside the shape and over nothing in taken; null when none does. */
+/* The place of the first version that fits over nothing in taken, inside the shape if it can be, else sticking out of it;
+   null when none does. */
 export function place(g, view, points, versions, taken) {
     const [x, y, u, v] = box(points);
     const first = heart(points);
@@ -96,14 +135,13 @@ export function place(g, view, points, versions, taken) {
     spots.sort((a, b) => far(a) - far(b));
     const ring = points.map(p => view.toS(p));
     for (const lines of versions) {
-        const [width, height] = measure(g, lines);
-        for (const turn of [false, true]) {
-            const w = (turn ? height : width) / 2 + 3;
-            const h = (turn ? width : height) / 2 + 2;
+        const sized = layout(g, lines);
+        const [w, h] = [sized.width / 2 + 1, sized.height / 2 + 1];
+        for (const loose of [false, true]) {
             for (const spot of spots) {
-                const word = { lines, spot, turn, w, h, points };
+                const word = { lines, layout: sized, spot, w, h, points: loose ? null : points, loose, fade: true };
                 const b = boxAt(view, word);
-                if (within(ring, b) && !taken.some(t => clash(t, b))) {
+                if ((loose || within(ring, b)) && !taken.some(t => clash(t, b))) {
                     taken.push(b);
                     return word;
                 }
@@ -126,12 +164,12 @@ function crossed(view, floor, b) {
 }
 
 /* A place for the sections' words, then for the floor's labels where they are still free. */
-function search(g, view, floor, colours, taken) {
-    const found = floor.sections.map(s => place(g, view, s.points, nameVersions(s.name, s.lines, colours), taken)).filter(Boolean);
+function search(g, view, floor, colours, taken, named) {
+    const found = named ? floor.sections.filter(s => s.name || s.count).map(s => place(g, view, s.points, nameVersions(s.name, s.count, colours), taken)).filter(Boolean) : [];
     for (const label of floor.labels) {
         const lines = [{ text: label.text, px: 12.5, weight: 600, colour: colours.soft }];
-        const [width, height] = measure(g, lines);
-        const word = { lines, spot: label.at, turn: false, w: width / 2 + 3, h: height / 2 + 1 };
+        const sized = layout(g, lines);
+        const word = { lines, layout: sized, spot: label.at, w: sized.width / 2 + 3, h: sized.height / 2 + 1 };
         const b = boxAt(view, word);
         if (!taken.some(t => clash(t, b)) && !crossed(view, floor, b)) {
             taken.push(b);
@@ -141,22 +179,30 @@ function search(g, view, floor, colours, taken) {
     return found;
 }
 
+/* How much of the sections' names shows: all of it zoomed out, fading away as the dots take over. */
+export function nameAlpha(s = 0) {
+    return Math.max(0, Math.min(1, (FADE_TO - s) / (FADE_TO - FADE_FROM)));
+}
+
 /* Writes the words. While the view moves those of the last search go with it, and one that no longer fits is left out. */
 export function drawWords(g, view, floor, colours, { dots = [], memory = {} } = {}) {
     const taken = dots.filter(d => d.tap !== false).map(d => [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]);
-    const again = !view.moving || memory.floor !== floor;
+    const alpha = nameAlpha(view.s);
+    const again = !view.moving || memory.floor !== floor || memory.named !== alpha > 0;
     if (again) {
-        Object.assign(memory, { floor, words: search(g, view, floor, colours, [...taken]) });
+        Object.assign(memory, { floor, named: alpha > 0, words: search(g, view, floor, colours, [...taken], alpha > 0) });
     }
     for (const word of memory.words) {
         const b = boxAt(view, word);
         const fits = again || (!taken.some(t => clash(t, b))
-            && (word.points ? within(word.points.map(p => view.toS(p)), b) : !crossed(view, floor, b)));
+            && (word.points ? within(word.points.map(p => view.toS(p)), b) : word.loose || !crossed(view, floor, b)));
         if (fits) {
             taken.push(b);
-            write(g, word.lines, view.toS(word.spot), word.turn);
+            g.globalAlpha = word.fade ? alpha : 1;
+            write(g, word, view.toS(word.spot), colours);
         }
     }
+    g.globalAlpha = 1;
 }
 
 /* The picture to trace: in the middle of the floor's area, keeping its proportions. */

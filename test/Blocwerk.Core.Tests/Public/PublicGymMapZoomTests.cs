@@ -27,6 +27,16 @@ public sealed class PublicGymMapZoomTests
     }
 
     [Fact]
+    public async Task ASectionsName_StandsInAPill_WithItsBouldersUnder_AndNoAgeInWords()
+    {
+        var html = await DrawAsync(crop: false);
+
+        Assert.Equal(2, html.Split("class=\"gym-plan-pill\"").Length - 1);
+        Assert.Equal(2, html.Split("class=\"gym-plan-count\"").Length - 1);
+        Assert.DoesNotContain(" old", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ASectionsPiece_HasTheWholeFloorBehindItsButton_AndWordsForBothViews()
     {
         var html = await DrawAsync(crop: true);
@@ -34,7 +44,7 @@ public sealed class PublicGymMapZoomTests
         Assert.Contains("data-whole=\"-0.5 -0.5 61 41\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-view=\"-0.5 -0.5 61 41\"", html, StringComparison.Ordinal);
         Assert.Contains("gym-plan-close", html, StringComparison.Ordinal);
-        Assert.Contains("gym-plan-name gym-plan-beyond", html, StringComparison.Ordinal);
+        Assert.Contains("gym-plan-pills gym-plan-beyond", html, StringComparison.Ordinal);
         Assert.Contains("data-ref=\"whole\"", html, StringComparison.Ordinal);
     }
 

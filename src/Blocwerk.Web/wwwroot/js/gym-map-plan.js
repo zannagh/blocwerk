@@ -1,6 +1,7 @@
 /* A visitor's map (PublicGymMap.razor): the server's drawing moves by its viewBox, with the same View as the signed-in map. */
 import { View } from './gym-map-view.js';
 import { LARGE_FROM, radiusAt } from './gym-map-dots.js';
+import { nameAlpha } from './gym-map-draw.js';
 
 const NONE = [0, 0, 0, 0];
 const plans = new WeakMap();
@@ -23,6 +24,7 @@ class Plan {
         this.words = marked('[data-at]:not([data-fluid])');
         // Dots, as the signed-in map sizes them: a few pixels zoomed out, growing into the large ones.
         this.dots = marked('[data-fluid]');
+        this.pills = svg.querySelector('.gym-plan-pills');
         this.abort = new AbortController();
         // The height stays where the page put it, whatever the viewBox becomes.
         svg.style.aspectRatio = `${u - x} / ${v - y}`;
@@ -86,6 +88,10 @@ class Plan {
             this.svg.toggleAttribute('data-wide', s < Math.sqrt(home.s * whole));
         }
         this.svg.toggleAttribute('data-large', s >= LARGE_FROM);
+        // The names fade as the dots take over, as on the signed-in map.
+        if (this.pills) {
+            this.pills.style.opacity = nameAlpha(s);
+        }
         for (const word of this.words) {
             this.scale(word, Math.min(1, (word.node.dataset.ref === 'whole' ? whole : home.s) / s));
         }

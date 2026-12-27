@@ -48,7 +48,7 @@ test('a tap on a section of the zoomed drawing still opens it', async ({ page, w
     const spot = await link.boundingBox();
     await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
     await page.keyboard.down('Control');
-    await page.mouse.wheel(0, -120);
+    await page.mouse.wheel(0, -50);
     await page.keyboard.up('Control');
     await expect(page.locator('.gym-plan-whole')).toBeVisible();
     expect(at).toBeTruthy();

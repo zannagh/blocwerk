@@ -237,7 +237,7 @@ public partial class GymMapPart : IAsyncDisposable
                        Points = GymMapDrawing.Points(section.Points),
                        Age = GymMapWords.Age(GymMapWords.Days(card.LastSet, Today)),
                        Pale = filter.IsSet && !matching[card.Id].Any(),
-                       Lines = filter.IsSet ? [[$"{matching[card.Id].Count()} of {standing[card.Id].Count()}"]] : GymMapWords.Lines(card, Today),
+                       Count = GymMapWords.Done(matching[card.Id].Select(b => SectionDot.ChecksOf(b.Best))),
                    },
     };
 }

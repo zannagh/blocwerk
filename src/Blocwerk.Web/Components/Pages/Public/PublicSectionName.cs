@@ -40,6 +40,10 @@ internal sealed record PublicSectionName(IReadOnlyList<string> Lines, double X, 
     }
 
     /// <summary>Half of what the longest line takes, roughly.</summary>
+    /// <summary>The name in the middle of the shape's box, for a section too narrow for <see cref="Fit"/>: its pill sticks out over the edge.</summary>
+    public static PublicSectionName Loose(string name, IReadOnlyList<GymMapPoint> shape) =>
+        new([name], (shape.Min(p => p.X) + shape.Max(p => p.X)) / 2, (shape.Min(p => p.Y) + shape.Max(p => p.Y)) / 2);
+
     public static double HalfWidth(IReadOnlyList<string> lines, double size) => lines.Max(l => l.Length) * size * CharWidth / 2;
 
     private static bool Inside(IReadOnlyList<GymMapPoint> shape, double x, double y, double wide, double high) =>

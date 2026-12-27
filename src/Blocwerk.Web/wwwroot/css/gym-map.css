@@ -177,6 +177,10 @@
 .gym-plan-dot-grade { fill: #14141f; font-weight: 750; text-anchor: middle; }
 .gym-plan-dot-grade.light { fill: #ffffff; }
 .gym-plan-dot-grade.several { fill: #ffffff; stroke: #14141f; stroke-width: 0.25em; paint-order: stroke; }
+/* A section's name in a pill, its number of boulders under it (the signed-in map's pills). */
+.gym-plan-pill { pointer-events: none; }
+.gym-plan-pill rect { fill: var(--map-floor); stroke: var(--map-line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.gym-plan-count { fill: var(--text); font-weight: 600; text-anchor: middle; pointer-events: none; }
 /* Dots on the whole floor: a tap opens a boulder only once its dot is large; before, it is the section's. The grade shows from as far in. */
 .gym-plan-dotlink { pointer-events: none; }
 .gym-plan-stage > svg[data-large] .gym-plan-dotlink { pointer-events: auto; }

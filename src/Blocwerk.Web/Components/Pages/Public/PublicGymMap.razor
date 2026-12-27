@@ -53,23 +53,25 @@
                 }
                 @* Over the climbing walls; a tap goes to the section, and its link has the name already. *@
                 <g aria-hidden="true">
-                    @foreach (var (drawn, card) in On(floor).Where(s => s.Drawn.Points is not null && !(Crop && s.Card.Id == Marked)))
-                    {
-                        @if (PublicSectionName.Fit(card.Name, crop?.Cut(drawn.Points!) ?? drawn.Points!, size) is { } name)
-                        {
-                            <SvgWords Class="@("gym-plan-name" + (crop is null ? null : " gym-plan-close"))" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" Scales="true" />
-                        }
-                    }
-                    @* Zoomed out to the whole floor from a section's piece of it: the names as the whole floor has them. *@
                     @if (crop is not null)
                     {
-                        @foreach (var (drawn, card) in On(floor).Where(s => s.Drawn.Points is not null))
+                        @foreach (var (drawn, card) in On(floor).Where(s => s.Drawn.Points is not null && s.Card.Id != Marked))
                         {
-                            @if (PublicSectionName.Fit(card.Name, drawn.Points!, overall) is { } name)
+                            @if (PublicSectionName.Fit(card.Name, crop.Cut(drawn.Points!), size) is { } name)
                             {
-                                <SvgWords Class="gym-plan-name gym-plan-beyond" Lines="name.Lines" X="name.X" Y="name.Y" Size="overall" Scales="true" AtWhole="true" />
+                                <SvgWords Class="gym-plan-name gym-plan-close" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" Scales="true" />
                             }
                         }
+                    }
+                </g>
+                @* A pill for each name with its number of boulders, fading as the zoom brings the dots; on a section's piece of the floor
+                   only what shows zoomed out to the whole floor. *@
+                <g class="gym-plan-pills @(crop is null ? null : "gym-plan-beyond")" aria-hidden="true">
+                    @foreach (var (drawn, card) in On(floor).Where(s => s.Drawn.Points is not null))
+                    {
+                        var name = PublicSectionName.Fit(card.Name, drawn.Points!, overall) ?? PublicSectionName.Loose(card.Name, drawn.Points!);
+                        <PublicSectionPill Lines="name.Lines" X="name.X" Y="name.Y" Size="overall" Count="@(card.Boulders == 0 ? null : card.Boulders.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                           AtWhole="crop is not null" />
                     }
                 </g>
                 @foreach (var label in floor.Labels.Where(l => crop is null || crop.Holds(l, size * 0.85)))
