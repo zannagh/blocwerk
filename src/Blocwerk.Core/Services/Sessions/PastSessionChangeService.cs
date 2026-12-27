@@ -91,10 +91,11 @@ public sealed partial class PastSessionChangeService(
         var (oldStart, oldEnd) = (session.StartedAt, session.EndedAt!.Value);
         var zone = await PersonDay.ZoneOfAsync(db, userId);
         var climbs = await CheckAsync(db, session, activity, from, from.AddMinutes(minutes), zone, ct);
-        var held = Shift(climbs, from - oldStart, from.AddMinutes(minutes));
+        var moves = Shift(climbs, from - oldStart, from.AddMinutes(minutes));
+        var held = moves.Count(m => m.Held);
         (session.StartedAt, session.EndedAt) = (from, from.AddMinutes(minutes));
-        Follow(activity, session, climbs, minutes);
-        await db.SaveChangesAsync(ct);
+        Follow(activity, session, moves, minutes);
+        await SaveAsync(db, userId, moves, ct);
         await transaction.CommitAsync(ct);
 
         logger.LogInformation("Past session {SessionId} of {UserId} moved, {Held} climbs held at its end", session.Id, userId, held);
@@ -125,26 +126,27 @@ public sealed partial class PastSessionChangeService(
     }
 
     // Each climb keeps its distance from the start; one after the new end sits at it, a step after the one before.
-    private static int Shift(List<SessionClimb> climbs, TimeSpan by, DateTimeOffset end)
+    private static List<ClimbMove> Shift(List<SessionClimb> climbs, TimeSpan by, DateTimeOffset end)
     {
-        var (held, last) = (0, DateTimeOffset.MinValue);
+        var (moves, last) = (new List<ClimbMove>(climbs.Count), DateTimeOffset.MinValue);
         foreach (var climb in climbs)
         {
             var at = climb.At + by;
-            if (at > end)
+            var held = at > end;
+            if (held)
             {
-                (at, held) = (last >= end ? last + Step : end, held + 1);
+                at = last >= end ? last + Step : end;
             }
 
-            climb.MoveTo(at);
+            moves.Add(new ClimbMove(climb, at, held));
             last = at;
         }
 
-        return held;
+        return moves;
     }
 
     // The entry holds only this session: its times are the session's, its typed length the new one.
-    private static void Follow(Activity? activity, ClimbingSession session, List<SessionClimb> climbs, int minutes)
+    private static void Follow(Activity? activity, ClimbingSession session, List<ClimbMove> moves, int minutes)
     {
         if (activity is null)
         {
@@ -152,7 +154,7 @@ public sealed partial class PastSessionChangeService(
         }
 
         var (from, to) = (session.StartedAt, session.EndedAt!.Value);
-        var last = climbs.Count == 0 ? to : climbs.Max(c => c.Attempt?.Timestamp ?? c.Ascent!.LoggedAt);
+        var last = moves.Count == 0 ? to : moves.Max(m => m.At);
         (activity.StartedAt, activity.LastEventAt) = (from, last > to ? last : to);
         if (activity.TimedStart is not null)
         {

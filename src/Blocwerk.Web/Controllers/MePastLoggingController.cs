@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Sessions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -70,4 +71,41 @@ public sealed class MePastLoggingController(ISessionService sessions) : Controll
         GymAnswers.RunOwnAsync(async () => await sessions.FinishLoggingAsync(sessionId) is { } session
             ? Ok(session.ToPlacedResponse())
             : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, "Session not found."));
+
+    /// <summary>
+    /// Changes the day, start or length of one of the caller's sessions added afterwards; its climbs move with it. Undo is
+    /// the same call with the answer's <c>from</c>, offered only when <c>canUndo</c>.
+    /// </summary>
+    [HttpPut("{sessionId:guid}/time")]
+    [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<PastSessionTimeResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> ChangeTime(
+        Guid sessionId,
+        [FromBody] PastSessionTimeRequest? body,
+        [FromServices] IPastSessionChangeService changes,
+        CancellationToken ct)
+    {
+        if ((body ?? new PastSessionTimeRequest()).Refusal(out var start) is { } refusal)
+        {
+            return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, refusal));
+        }
+
+        return GymAnswers.RunOwnAsync(async () =>
+        {
+            try
+            {
+                return await changes.ChangeAsync(sessionId, start, body!.Minutes!.Value, ct) is { } changed
+                    ? Ok(PastSessionTimeResponse.Of(changed))
+                    : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, "Session not found.");
+            }
+            catch (PastSessionConflictException ex)
+            {
+                return DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message);
+            }
+        });
+    }
 }
