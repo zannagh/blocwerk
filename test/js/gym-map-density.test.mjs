@@ -1,7 +1,7 @@
 // The density rule of the gym map's dots (gym-map-density.js, docs/gym-map-density.md). Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LARGE_RADIUS, MIN_RADIUS, SHARE, capAt, largeAt, spacingOf } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-density.js';
+import { LARGE_RADIUS, releaseAt, MIN_RADIUS, SHARE, capAt, largeAt, spacingOf } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-density.js';
 
 const row = (n, gap) => Array.from({ length: n }, (_, i) => [i * gap, 0]);
 
@@ -21,10 +21,10 @@ test('a floor with fewer than two dots, or dots on one spot, has no spacing and 
 
 test('a dense floor caps its dots below the ones the zoom gives, and two capped dots do not touch', () => {
     const spacing = 0.55;
-    const cap = capAt(29, spacing);
-    assert.ok(cap < 6 && cap >= MIN_RADIUS);
-    assert.ok(2 * cap < spacing * 29, 'the gap between two dots is open');
-    assert.equal(cap, SHARE * spacing * 29);
+    const cap = capAt(9, spacing);
+    assert.ok(cap < 3 && cap >= MIN_RADIUS);
+    assert.ok(2 * cap < spacing * 9, 'the gap between two dots is open');
+    assert.equal(cap, SHARE * spacing * 9);
 });
 
 test('a cap never makes a dot smaller than the visible mark', () => {
@@ -33,14 +33,34 @@ test('a cap never makes a dot smaller than the visible mark', () => {
 
 test('a sparse floor is not changed: its cap lies above the dot the zoom gives', () => {
     assert.ok(capAt(10, 3) > 2.75);
-    assert.ok(capAt(21, 3) > 13);
+    assert.ok(capAt(20, 3) > 12);
 });
 
-test('dots are large (grade, tap) only with the scale for it and room for them, and a dense floor gets them by zooming in', () => {
-    assert.equal(largeAt(25, 0.55, 21), false);
-    assert.equal(largeAt(25, 3, 21), true);
-    assert.equal(largeAt(22, 1.3, 21), true);
-    assert.equal(largeAt(10, 3, 21), false);
-    assert.ok(capAt(80, 0.55) >= LARGE_RADIUS);
-    assert.equal(largeAt(80, 0.55, 21), true);
+test('dots are large (grade, tap) with room for them, and on any floor once zoomed in on it', () => {
+    assert.equal(largeAt(25, 3, 12), true);
+    assert.equal(largeAt(20.9, 3, 5), false);
+    assert.equal(largeAt(10, 3, 5), false);
+    // A dense floor whose whole shows at 26 px per unit: no grades there, nor with room for them (spacing 0.55) before 51,
+    // but at twice the whole's scale on, whatever the spacing.
+    assert.equal(largeAt(26, 0.55, 26), false);
+    assert.equal(largeAt(40, 0.2, 26), false);
+    assert.equal(largeAt(52, 0.2, 26), true);
+    assert.equal(largeAt(52, 0.55, 26), true);
+    assert.equal(largeAt(80, 0.05, 60), true);
+    assert.equal(largeAt(21, 0.05, 0), true);
+});
+
+test('the release is twice the whole floor’s scale, at least 21 and at most 70', () => {
+    assert.equal(releaseAt(0), 21);
+    assert.equal(releaseAt(5), 21);
+    assert.equal(releaseAt(26), 52);
+    assert.equal(releaseAt(60), 70);
+});
+
+test('the cap gives way to the large dot as the zoom nears the release, with no jump', () => {
+    const [spacing, whole] = [0.05, 26];
+    assert.equal(capAt(52, spacing, whole), Infinity);
+    assert.ok(Math.abs(capAt(51.999, spacing, whole) - LARGE_RADIUS) < 0.01);
+    assert.equal(capAt(26, spacing, whole), MIN_RADIUS);
+    assert.ok(capAt(45, spacing, whole) > capAt(35, spacing, whole));
 });

@@ -171,11 +171,13 @@ internal static class SeedGymMap
         db.Walls.Add(wall);
         ids[name] = wall.Id;
         var shape = points is null ? null : Points(points);
-        var spots = gym.Name == "Old Sawmill" ? Spots(shape, 1.3, 0.8, 0.6) : gym.Name == "Blockhaus" ? Spots(shape, 0.55, 0.4, 0.25) : [];
+        // The Blockhaus's Hoehle and Kleine Platte are set tight, a boulder every 0.2 of a unit, as a hand-drawn floor has its clumps.
+        var tight = gym.Name == "Blockhaus" && name is "Hoehle" or "Kleine Platte";
+        var spots = gym.Name == "Old Sawmill" ? Spots(shape, 1.3, 0.8, 0.6) : gym.Name == "Blockhaus" ? Spots(shape, tight ? 0.2 : 0.55, 0.4, 0.25) : [];
         for (var i = 0; i < boulders; i++)
         {
             // Spread over the section; one in seven has no place.
-            var at = spots.Count == 0 || (i + ids.Count) % 7 == 3 ? null : spots[i * spots.Count / boulders];
+            var at = spots.Count == 0 || (i + ids.Count) % 7 == 3 ? null : spots[tight ? i : i * spots.Count / boulders];
             var color = Colors[(i + (ids.Count * 3)) % Colors.Length];
             var day = DateTimeOffset.UtcNow.AddDays(-daysAgo - (i >= boulders * 0.6 && daysAgo == 9 ? 21 : 0));
             // For the browser test a colour of its own at a known place; for the map a place outside its section, which must not show.
