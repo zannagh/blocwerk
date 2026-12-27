@@ -89,6 +89,10 @@ internal sealed class SeedWalls
         var heidi = AddUser("heidi@browser.test", "Heidi");
         SeedHealth.Add(db, hedda);
         SeedHealth.Add(db, heidi);
+        var tamsin = AddUser("tamsin@browser.test", "Tamsin");
+        var tove = AddUser("tove@browser.test", "Tove");
+        SeedHealth.AddUnticked(db, tamsin);
+        SeedHealth.AddUnticked(db, tove);
 
         var alpha = AddWall("Alpha", alice, panels: 2, seed: 1);
         db.WallMembers.Add(new WallMember { WallId = alpha.Wall.Id, UserId = carol.Id, Role = WallRole.Member, KioskConsentedAt = DateTimeOffset.UtcNow });
@@ -297,6 +301,8 @@ internal sealed class SeedWalls
                 ["piet"] = new(piet.Id, piet.DisplayName),
                 ["health-chromium"] = new(hedda.Id, hedda.DisplayName),
                 ["health-webkit"] = new(heidi.Id, heidi.DisplayName),
+                ["tick-chromium"] = new(tamsin.Id, tamsin.DisplayName),
+                ["tick-webkit"] = new(tove.Id, tove.DisplayName),
             },
             new Dictionary<string, SeededWall>(modelChecks)
             {

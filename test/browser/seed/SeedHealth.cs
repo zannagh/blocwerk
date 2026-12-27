@@ -29,4 +29,21 @@ internal static class SeedHealth
             });
         }
     }
+
+    /// <summary>Somebody whose app sent one workout of yesterday, 90 minutes, nothing ticked (tick-climbs.spec).</summary>
+    public static void AddUnticked(BlocwerkDbContext db, User user)
+    {
+        user.HealthSyncSince = DateTimeOffset.UtcNow.AddDays(-20);
+        var start = DateTimeOffset.UtcNow.AddDays(-1);
+        db.Activities.Add(new Activity
+        {
+            UserId = user.Id,
+            StartedAt = start,
+            LastEventAt = start,
+            HealthStart = start,
+            HealthEnd = start.AddMinutes(90),
+            Effort = 6,
+            EffortSource = ActivityEffortSource.Health,
+        });
+    }
 }
