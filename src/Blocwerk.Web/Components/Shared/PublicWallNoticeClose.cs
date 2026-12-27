@@ -20,6 +20,12 @@ internal sealed class PublicWallNoticeClose
     /// <summary>Gets a value indicating whether the last close failed and the card is back.</summary>
     public bool Failed { get; private set; }
 
+    /// <summary>
+    /// Gets the number of the card that is shown: it changes when a failed close brings the card back, so that the page gets a new
+    /// element (the old one may have been hidden in the browser at the press) and not the same one with the line added.
+    /// </summary>
+    public int Attempt { get; private set; }
+
     /// <summary>Shows a notice that was read.</summary>
     public void Show(PublicWallNotice? notice) => Shown = notice;
 
@@ -46,5 +52,6 @@ internal sealed class PublicWallNoticeClose
         Shown = closing;
         closing = null;
         Failed = true;
+        Attempt++;
     }
 }

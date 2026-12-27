@@ -42,6 +42,20 @@ public class PublicWallNoticeCloseTests
     }
 
     [Fact]
+    public void AClose_ThatFailsAtOnce_GivesTheCardANewKey_SoTheHiddenElementIsNotKept()
+    {
+        var state = new PublicWallNoticeClose();
+        state.Show(Notice);
+        var first = state.Attempt;
+
+        // A guard that throws before the first await: no render comes between the press and the failure.
+        state.Begin();
+        state.Fail();
+
+        Assert.NotEqual(first, state.Attempt);
+    }
+
+    [Fact]
     public void WithoutANotice_NothingIsClosed()
     {
         Assert.Null(new PublicWallNoticeClose().Begin());

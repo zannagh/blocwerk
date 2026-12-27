@@ -91,3 +91,15 @@ test('the card is hidden in the browser at the tap, before the server has render
         await setPublic(browser, world, false);
     }
 });
+
+test('a card that is still in the page 5 s after the tap is shown again', async ({ page }) => {
+    await page.goto('/');
+    // No server behind this one: the click goes nowhere, as one lost on the way.
+    await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', '<aside class="public-wall-notice"><button type="button" data-notice-close>Got it</button></aside>');
+    });
+    const card = page.locator('.public-wall-notice');
+    await card.getByRole('button').click();
+    await expect(card).toBeHidden();
+    await expect(card).toBeVisible({ timeout: 8000 });
+});

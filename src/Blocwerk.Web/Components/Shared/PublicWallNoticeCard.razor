@@ -8,7 +8,7 @@
 
 @if (state.Shown is { } notice)
 {
-    <aside class="public-wall-notice" aria-labelledby="public-wall-notice-title">
+    <aside @key="state.Attempt" class="public-wall-notice" aria-labelledby="public-wall-notice-title">
         <h2 id="public-wall-notice-title">@Title(notice)</h2>
         <p>
             @Text(notice)
