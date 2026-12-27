@@ -28,6 +28,9 @@ public sealed class MePastLoggingController(ISessionService sessions) : Controll
     /// the same place and overlapping time is opened instead. Refused while a session runs or another is open for logging.
     /// </summary>
     [HttpPost("past/open")]
+    [ProducesResponseType<PlacedSessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Open([FromBody] PastSessionRequest? body)
     {
@@ -57,6 +60,8 @@ public sealed class MePastLoggingController(ISessionService sessions) : Controll
 
     /// <summary>The caller's past session open for logging; 404 when there is none.</summary>
     [HttpGet("logging")]
+    [ProducesResponseType<PlacedSessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> Logging() =>
         GymAnswers.RunOwnAsync(async () => await sessions.GetLoggingSessionAsync() is { } session
@@ -65,6 +70,8 @@ public sealed class MePastLoggingController(ISessionService sessions) : Controll
 
     /// <summary>Finishes logging one of the caller's past sessions; safe to repeat. Climbs that name it are still taken.</summary>
     [HttpPost("{sessionId:guid}/finish-logging")]
+    [ProducesResponseType<PlacedSessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> FinishLogging(Guid sessionId) =>
         GymAnswers.RunOwnAsync(async () => await sessions.FinishLoggingAsync(sessionId) is { } session

@@ -7762,6 +7762,92 @@
         },
         "type": "object"
       },
+      "PlacedSessionResponse": {
+        "description": "A session wherever it is: the session as every route answers it, and which kind of place it has.",
+        "properties": {
+          "activityId": {
+            "description": "The session's activity, where its climbs are listed (`GET /api/v1/me/activities/{id}`); null while it has none.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "closesAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gymId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gymName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "loggingOpenedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "place": {
+            "description": "`wall`, `gym` or `none` (logged by grade in no gym): which of `wallId` and `gymId` is set.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "project": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessionProjectResponse"
+              }
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "wallId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ProblemDetails": {
         "properties": {
           "detail": {
@@ -8746,6 +8832,49 @@
         },
         "required": [
           "boulderId"
+        ],
+        "type": "object"
+      },
+      "SessionProjectResponse": {
+        "description": "Today's project of a session.",
+        "properties": {
+          "boulderId": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "grade": {
+            "description": "Its grade, for a circuit the one of one lap.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lapGrades": {
+            "description": "A circuit's grades of two, three and more laps, as in the boulders document; null for any other boulder.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "wallId": {
+            "description": "Its wall.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "boulderId",
+          "wallId",
+          "name",
+          "grade"
         ],
         "type": "object"
       },
@@ -14985,9 +15114,23 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedSessionResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "summary": "The caller's past session open for logging; 404 when there is none.",
@@ -15097,9 +15240,33 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedSessionResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "summary": "Adds a session that is over, on a home wall, in a gym or in none, and leaves it open for logging. An own session of\nthe same place and overlapping time is opened instead. Refused while a session runs or another is open for logging.",
@@ -15151,9 +15318,23 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedSessionResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "summary": "Finishes logging one of the caller's past sessions; safe to repeat. Climbs that name it are still taken.",
