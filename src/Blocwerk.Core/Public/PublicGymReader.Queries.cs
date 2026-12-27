@@ -29,11 +29,11 @@ public sealed partial class PublicGymReader
 
     // The latest set first; what has no day comes last, the newest added first.
     private static async Task<List<(Guid SectionId, string SectionName, PublicSectionBoulder Boulder)>> ReadAsync(
-        IQueryable<Boulder> standing, CancellationToken ct)
+        IQueryable<Boulder> standing, CancellationToken ct, int limit = SectionBoulderService.MaxStanding)
     {
         var rows = await standing
             .OrderBy(b => b.SetOn == null).ThenByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt)
-            .Take(SectionBoulderService.MaxStanding)
+            .Take(limit)
             .Select(b => new { b.Id, b.WallId, Section = b.Wall.Name, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.PlanX, b.PlanY, b.Styles, b.HoldTypes })
             .ToListAsync(ct);
         return rows.ConvertAll(b => (b.WallId, b.Section, new PublicSectionBoulder(

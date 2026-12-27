@@ -172,7 +172,6 @@ public partial class SectionCanvas : IAsyncDisposable
             s.Id,
             Name = s.Id == Spot.SectionId ? string.Empty : s.Name ?? string.Empty,
             Points = GymMapDrawing.Points(s.Points),
-            Lines = Array.Empty<string[]>(),
         }),
     };
 }

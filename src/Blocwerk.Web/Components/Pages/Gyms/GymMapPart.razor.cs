@@ -245,8 +245,8 @@ public partial class GymMapPart : IAsyncDisposable
                        card.Name,
                        Points = GymMapDrawing.Points(section.Points),
                        Age = GymMapWords.Age(GymMapWords.Days(card.LastSet, Today)),
-                       Pale = filter.IsSet && !matching[card.Id].Any(),
-                       Lines = filter.IsSet ? [[$"{matching[card.Id].Count()} of {standing[card.Id].Count()}"]] : Past?.Why.GetValueOrDefault(card.Id) is { } why ? GymMapWords.Greyed(why) : GymMapWords.Lines(card, Today),
+                       Pale = (filter.IsSet && !matching[card.Id].Any()) || Past?.Why.ContainsKey(card.Id) == true,
+                       Count = Past?.Why.GetValueOrDefault(card.Id) is { } why ? GymMapWords.Greyed(why) : GymMapWords.Done(matching[card.Id].Select(b => SectionDot.ChecksOf(b.Best))),
                    },
     };
 }

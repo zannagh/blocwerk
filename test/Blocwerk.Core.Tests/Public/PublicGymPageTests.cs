@@ -44,6 +44,18 @@ public sealed class PublicGymPageTests
     }
 
     [Fact]
+    public async Task TheGymPage_DrawsEveryBouldersDot_AsALinkOnlyAScriptMakesTappable()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+
+        var gym = await GymPageAsync(h, w.GymId);
+
+        Assert.Contains($"class=\"gym-plan-dotlink\" href=\"/public/gyms/{w.GymId}/boulders/{w.Red}\" tabindex=\"-1\" aria-hidden=\"true\"", gym, StringComparison.Ordinal);
+        Assert.Contains("data-fluid=\"", gym, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ABoulderPage_ShowsTheGymsStylesAsChips_AndNoVotedOne()
     {
         using var h = new WallTestHarness();
@@ -79,7 +91,7 @@ public sealed class PublicGymPageTests
         var w = await PublicGymWorld.CreateAsync(h, Hostile);
 
         var section = await SectionPageAsync(h, w.GymId, w.SectionId);
-        var svg = XElement.Parse(Regex.Match(section, "<svg.*</svg>", RegexOptions.Singleline).Value);
+        var svg = XElement.Parse(Regex.Match(section, "<svg.*?</svg>", RegexOptions.Singleline).Value);
 
         // The square from 1,1 to 17,17 with 1.6 around it.
         Assert.Equal("-0.6 -0.6 19.2 19.2", svg.Attribute("viewBox")!.Value);
@@ -117,7 +129,7 @@ public sealed class PublicGymPageTests
             await db.SaveChangesAsync();
         }
 
-        var svg = Regex.Match(await BoulderPageAsync(h, w.GymId, w.Red), "<svg.*</svg>", RegexOptions.Singleline).Value;
+        var svg = Regex.Match(await BoulderPageAsync(h, w.GymId, w.Red), "<svg(?=[^>]*data-view).*?</svg>", RegexOptions.Singleline).Value;
 
         Assert.Equal(4, Regex.Matches(svg, "<path d=\"M3 4L[^\"]*Z\" fill=\"#[0-9a-f]{6}\"").Count);
         Assert.Contains("fill=\"none\"", Assert.Single(Regex.Matches(svg, "<circle[^>]*>")).Value, StringComparison.Ordinal);
@@ -175,8 +187,9 @@ public sealed class PublicGymPageTests
             Assert.Equal(Regex.Matches(page, "<text[ >]").Count, Regex.Matches(page, "</text>").Count);
 
             // The drawing still parses, and the words come out as they went in.
-            var svg = XElement.Parse(Regex.Match(page, "<svg(?=[^>]*aria-label=\"Map of).*</svg>", RegexOptions.Singleline).Value);
-            var words = svg.Descendants("text").Select(t => string.Join(' ', t.Elements("tspan").Select(s => s.Value))).ToList();
+            var svg = XElement.Parse(Regex.Match(page, "<svg(?=[^>]*aria-label=\"Map of).*?</svg>", RegexOptions.Singleline).Value);
+            // What only shows zoomed out to the whole floor is another matter.
+            var words = svg.Descendants("text").Where(t => t.Attribute("class")?.Value.Contains("gym-plan-beyond") != true).Select(t => string.Join(' ', t.Elements("tspan").Select(s => s.Value))).ToList();
             // The section's piece of the map leaves out a label too long for it.
             Assert.Equal(page != pages[1], words.Contains("Entrance" + Hostile));
             Assert.Contains(svg.Descendants("a"), a => a.Attribute("aria-label")!.Value == "Cave" + Hostile);

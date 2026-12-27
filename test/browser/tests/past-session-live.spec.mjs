@@ -90,6 +90,14 @@ test('a past session in a gym: from Activity to its entry, with the red dot on t
     // The gym as it was then: the red line on top, and the Sawtooth, set after that day, greyed with its reason.
     await expect(page.locator('.past-banner')).toContainText('Ticks go to that day.');
     await expect(page.getByText('after your day: not shown').first()).toBeAttached();
+    // The red line stands above the map, on the phone and wide.
+    for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        const line = await page.locator('.past-banner').boundingBox();
+        const map = await page.locator('.gym-map-box canvas').boundingBox();
+        expect(line.y + line.height).toBeLessThanOrEqual(map.y);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await shoot(page, '4-red-dot');
 
     // Two from the section's list.

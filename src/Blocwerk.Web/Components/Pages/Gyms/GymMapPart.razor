@@ -12,7 +12,10 @@
             </div>
         }
     </div>
-    @Notice
+    @if (Notice is not null)
+    {
+        <div class="gym-map-notice">@Notice</div>
+    }
     @if (Map.Floors.Count > 1 || Filterable)
     {
         <div class="gym-map-row">

@@ -30,6 +30,14 @@ public sealed class SvgWords : ComponentBase
     [Parameter]
     public string? Class { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the words keep their size on screen when a script zooms the drawing in.</summary>
+    [Parameter]
+    public bool Scales { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether that size is the one of the whole floor, not of the drawing as first shown.</summary>
+    [Parameter]
+    public bool AtWhole { get; set; }
+
     /// <summary>A number as a drawing's attribute has it.</summary>
     public static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
@@ -38,6 +46,12 @@ public sealed class SvgWords : ComponentBase
         builder.OpenElement(0, "text");
         builder.AddAttribute(1, "class", Class);
         builder.AddAttribute(2, "font-size", Number(Size));
+        if (Scales)
+        {
+            builder.AddAttribute(7, "data-at", $"{Number(X)} {Number(Y)}");
+            builder.AddAttribute(8, "data-ref", AtWhole ? "whole" : null);
+        }
+
         var top = Y - ((Lines.Count - 1) * Size * 0.6) + (Size * Foot);
         for (var i = 0; i < Lines.Count; i++)
         {

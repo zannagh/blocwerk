@@ -85,6 +85,8 @@
     <script defer src="@Assets["js/kiosk-numpad.js"]"></script>
     @* Inert unless the page holds a signed-out visitor's pill; it only listens on the document. *@
     <script defer src="@Assets["js/visitor-pill.js"]"></script>
+    @* Inert unless the page has a visitor's map drawing; then it loads the module that zooms and pans it. *@
+    <script defer src="@Assets["js/gym-plan.js"]"></script>
     @if (Settings.Staging)
     {
         <meta name="robots" content="noindex,nofollow" />

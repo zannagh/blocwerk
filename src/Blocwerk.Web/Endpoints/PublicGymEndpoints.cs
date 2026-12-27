@@ -49,7 +49,9 @@ public static class PublicGymEndpoints
     }
 
     internal static async Task<IResult> GymAsync(Guid gymId, PublicGymReader gyms, CancellationToken ct) =>
-        Answer(await gyms.GymAsync(gymId, ct) is { } gym ? VisitorGymResponse.Of(gym) : null);
+        Answer(await gyms.GymAsync(gymId, ct) is { } gym
+            ? VisitorGymResponse.Of(gym, gym.Map is null ? [] : await gyms.MapBouldersAsync(gymId, ct))
+            : null);
 
     internal static async Task<IResult> SectionAsync(Guid gymId, Guid sectionId, PublicGymReader gyms, CancellationToken ct) =>
         Answer(await gyms.SectionAsync(gymId, sectionId, ct));

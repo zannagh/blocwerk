@@ -7110,6 +7110,85 @@
         },
         "type": "object"
       },
+      "MoveLogRequest": {
+        "description": "Body of `PUT /api/v1/me/attempts/{id}/time` and `PUT /api/v1/me/gym-ascents/{ascentId}/time`. Undo sends the\nanswer's `from` and `fromIsWallClock` back the same way.",
+        "properties": {
+          "at": {
+            "description": "Gets or sets the new time: an instant, or with bool MoveLogRequest.TimeIsWallClock a picked clock time whose offset is ignored.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeIsWallClock": {
+            "description": "Gets or sets a value indicating whether DateTimeOffset? MoveLogRequest.At is a picked clock time in the climber's zone.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MovedLogResponse": {
+        "description": "The answer to moving a climb to another time.",
+        "properties": {
+          "activityId": {
+            "description": "The history entry it is in now.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "from": {
+            "description": "Its time before, as stored: Undo sends it back as `at`.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "fromIsWallClock": {
+            "description": "Whether From is a picked clock time: Undo sends it as `timeIsWallClock`.",
+            "type": "boolean"
+          },
+          "logId": {
+            "description": "The climb.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "message": {
+            "description": "One or two sentences to show.",
+            "type": "string"
+          },
+          "oldRemoved": {
+            "description": "Whether the entry it left was empty and removed; Undo does not bring that one back.",
+            "type": "boolean"
+          },
+          "sessionId": {
+            "description": "The session it joined, if it fell into one.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "to": {
+            "description": "Its time now, as stored.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "toIsWallClock": {
+            "description": "Whether To is a picked clock time.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "logId",
+          "from",
+          "fromIsWallClock",
+          "to",
+          "toIsWallClock",
+          "activityId",
+          "sessionId",
+          "oldRemoved",
+          "message"
+        ],
+        "type": "object"
+      },
       "NormalizedPoint": {
         "properties": {
           "x": {
@@ -13368,6 +13447,97 @@
         ]
       }
     },
+    "/api/v1/me/attempts/{id}/time": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveLogRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveLogRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovedLogResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Moves one of the caller's ticks to another day or time; Undo is the same call with the answer's old time.",
+        "tags": [
+          "MeAttempts"
+        ]
+      }
+    },
     "/api/v1/me/avatar": {
       "delete": {
         "responses": {
@@ -13924,6 +14094,96 @@
               "application/json": {}
             },
             "description": "OK"
+          }
+        },
+        "tags": [
+          "MeGymAscents"
+        ]
+      }
+    },
+    "/api/v1/me/gym-ascents/{ascentId}/time": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ascentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveLogRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveLogRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovedLogResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "summary": "Deletes one of the caller's climbs, whichever gym it was logged in.",

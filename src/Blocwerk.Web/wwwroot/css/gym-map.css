@@ -15,6 +15,8 @@
 }
 :where(.gym-map) button { font: inherit; color: inherit; cursor: pointer; }
 .gym-map-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+/* A line under the head, such as the past session's: above the map at every width. */
+.gym-map-notice { margin: 0 10px; }
 .gym-map-head .back-link { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -8px; font-size: 1.2rem; }
 .gym-map-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gym-map .gym-map-name .gym-title { justify-content: flex-start; align-items: center; gap: 0; }
@@ -126,12 +128,13 @@
 
 /* Wide, or a phone on its side: the map left, the sheet a column beside it. */
 @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
-    .gym-map:not(.listed) { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) var(--map-column, 400px); }
+    .gym-map:not(.listed) { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) var(--map-column, 400px); }
     .gym-map:not(.listed) .gym-map-head { grid-area: 1 / 1 / 2 / -1; border-bottom: 1px solid var(--border); }
-    .gym-map:not(.listed) .gym-map-row { grid-area: 2 / 1; justify-self: start; max-width: calc(100% - 20px); margin-top: 8px; }
+    .gym-map:not(.listed) .gym-map-notice { grid-area: 2 / 1 / 3 / -1; margin-top: 10px; }
+    .gym-map:not(.listed) .gym-map-row { grid-area: 3 / 1; justify-self: start; max-width: calc(100% - 20px); margin-top: 8px; }
     .gym-map:not(.listed) .gym-map-stage { display: contents; }
-    .gym-map:not(.listed) .gym-map-box { position: relative; grid-area: 3 / 1; min-height: 0; }
-    .gym-map:not(.listed) .gym-map-sheet { position: static; grid-area: 2 / 2 / 4; height: auto !important; min-height: 0; border-left: 1px solid var(--border); border-radius: 0; box-shadow: none; }
+    .gym-map:not(.listed) .gym-map-box { position: relative; grid-area: 4 / 1; min-height: 0; }
+    .gym-map:not(.listed) .gym-map-sheet { position: static; grid-area: 3 / 2 / 5; height: auto !important; min-height: 0; border-left: 1px solid var(--border); border-radius: 0; box-shadow: none; }
     .gym-map:not(.listed) .gym-map-grip { display: none; }
     .gym-map:not(.listed) .gym-map-body { visibility: visible; }
     .gym-map:not(.listed) .gym-map-whole { bottom: 10px !important; }
@@ -152,7 +155,8 @@
 .gym-plan-floors a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-md); text-decoration: none; }
 .gym-plan-floors a[aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
 /* The page's letter-spacing is in pixels: here it would count in units of the floor. */
-.gym-plan svg { letter-spacing: 0; display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: var(--map-ground); stroke-linecap: round; stroke-linejoin: round; }
+.gym-plan-stage { position: relative; }
+.gym-plan-stage > svg { letter-spacing: 0; display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: var(--map-ground); stroke-linecap: round; stroke-linejoin: round; }
 .gym-plan-ground { fill: var(--map-floor); }
 .gym-plan-section { fill: var(--map-older); stroke: var(--map-line); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
 .gym-plan-section.fresh { fill: var(--map-fresh); }
@@ -171,8 +175,26 @@
 .gym-plan-label { fill: var(--text-secondary); font-weight: 600; text-anchor: middle; pointer-events: none; }
 .gym-plan-dot { stroke: var(--text-heading); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 /* A section's piece of the floor (the visitors' section page). */
-.gym-plan.gym-plan-crop svg { height: auto; min-height: 110px; max-height: 220px; }
-@media (min-width: 900px) { .gym-plan.gym-plan-crop svg { max-height: 300px; } }
+.gym-plan.gym-plan-crop .gym-plan-stage > svg { height: auto; min-height: 110px; max-height: 220px; }
+@media (min-width: 900px) { .gym-plan.gym-plan-crop .gym-plan-stage > svg { max-height: 300px; } }
 .gym-plan-dot-grade { fill: #14141f; font-weight: 750; text-anchor: middle; }
 .gym-plan-dot-grade.light { fill: #ffffff; }
 .gym-plan-dot-grade.several { fill: #ffffff; stroke: #14141f; stroke-width: 0.25em; paint-order: stroke; }
+/* A section's name in a pill, its number of boulders under it (the signed-in map's pills). */
+.gym-plan-pill { pointer-events: none; }
+.gym-plan-pill rect { fill: var(--map-floor); stroke: var(--map-line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.gym-plan-count { fill: var(--text); font-weight: 600; text-anchor: middle; pointer-events: none; }
+/* Dots on the whole floor: a tap opens a boulder only once its dot is large; before, it is the section's. The grade shows from as far in. */
+.gym-plan-dotlink { pointer-events: none; }
+.gym-plan-stage > svg[data-large] .gym-plan-dotlink { pointer-events: auto; }
+.gym-plan-dotlink .gym-plan-dot-grade { display: none; }
+.gym-plan-stage > svg[data-large] .gym-plan-dotlink .gym-plan-dot-grade { display: inline; }
+/* What a script adds to the drawing (gym-map-plan.js): the button back to the whole floor, and words that are only there zoomed out. */
+.gym-plan-whole {
+    position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-lg);
+    background: var(--bg-surface); color: var(--text-heading); box-shadow: 0 2px 10px var(--shadow-lg);
+}
+.gym-plan-whole[hidden] { display: none; }
+.gym-plan-beyond { display: none; }
+.gym-plan-stage > svg[data-wide] .gym-plan-beyond { display: inline; }
+.gym-plan-stage > svg[data-wide] .gym-plan-close { display: none; }

@@ -157,3 +157,17 @@ test('gym-map-view: dispose ends the listeners and the observer', () => {
     assert.deepEqual(taps, []);
     assert.equal(observing, before - 1);
 });
+
+test('gym-map-view: a floor smaller than the free part of the canvas stays in the middle of it, however it is pushed', () => {
+    const { view: map } = view();
+    map.hooks.free = () => [40, 0, 100, 0];
+    // 100 units at 1 px: 100 x 100 in a free part of 400 x 160.
+    map.least = 0.1;
+    map.s = 1;
+    map.x = 390;
+    map.y = 250;
+    map.hold();
+    near([map.x, map.y], [150, 70]);
+    map.zoomAt([200, 100], 1);
+    near([map.x, map.y], [150, 70]);
+});

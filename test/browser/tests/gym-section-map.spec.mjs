@@ -187,7 +187,7 @@ test('a visitor sees the section\'s piece of the map, and a dot leads to the bou
     const gym = world.mapGyms.floors;
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/public/gyms/${gym.id}/sections/${gym.sections.Mushroom}`);
-    await expect(page.locator('.gym-plan-crop svg')).toBeVisible();
+    await expect(page.locator('.gym-plan-crop .gym-plan-stage > svg')).toBeVisible();
     await expect(page.locator('.gym-plan-floors')).toHaveCount(0);
     const href = await page.locator('.public-boulder-row', { hasText: 'Salmon' }).first().getAttribute('href');
 

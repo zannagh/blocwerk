@@ -2,6 +2,7 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Activities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -113,6 +114,16 @@ public sealed class MeAttemptsController : ControllerBase
             return NotFound(new ApiErrorResponse(ex.Message));
         }
     }
+
+    /// <summary>Moves one of the caller's ticks to another day or time; Undo is the same call with the answer's old time.</summary>
+    [HttpPut("{id:guid}/time")]
+    [ProducesResponseType<MovedLogResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Move(Guid id, [FromBody] MoveLogRequest request, [FromServices] ILogMoveService moves, CancellationToken ct) =>
+        LogMoveAnswers.RunAsync(request, to => moves.MoveAttemptAsync(id, to, ct));
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)

@@ -159,7 +159,7 @@ test('a visitor sees them too, and a tap on the climbing wall opens its section'
         await expect(page.locator(`.gym-plan-${part}`)).toHaveCount(1);
     }
     // The spot (11, 9) of the floor in the drawing, whose viewBox is half a unit wider than the floor on every side.
-    const box = await page.locator('.gym-plan svg').boundingBox();
+    const box = await page.locator('.gym-plan-stage > svg').boundingBox();
     const s = Math.min(box.width / 27, box.height / 21);
     await page.mouse.click(box.x + box.width / 2 + (11 - 13) * s, box.y + box.height / 2 + (9 - 10) * s);
     await expect(page).toHaveURL(new RegExp(`/sections/${gym.sections['Cellar wall']}$`));

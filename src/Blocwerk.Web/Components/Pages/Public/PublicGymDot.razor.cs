@@ -19,6 +19,10 @@ public partial class PublicGymDot
     [EditorRequired]
     public double Radius { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether a script sizes the dot by the zoom, as the signed-in map does, and shows the grade from far in.</summary>
+    [Parameter]
+    public bool Fluid { get; set; }
+
     /// <summary>Gets or sets the grade written in the dot, or null.</summary>
     [Parameter]
     public string? Grade { get; set; }
