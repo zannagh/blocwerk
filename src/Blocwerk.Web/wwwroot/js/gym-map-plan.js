@@ -97,7 +97,7 @@ class Plan {
     /* Draws a node k times its size around its own place. */
     scale(item, factor) {
         const k = round(factor);
-        if (k === item.k) {
+        if (k === item.k || !Number.isFinite(k)) {
             return;
         }
         item.k = k;

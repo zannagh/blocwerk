@@ -48,11 +48,56 @@ test('a tap on a section of the zoomed drawing still opens it', async ({ page, w
     const spot = await link.boundingBox();
     await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
     await page.keyboard.down('Control');
-    await page.mouse.wheel(0, -120);
+    await page.mouse.wheel(0, -50);
     await page.keyboard.up('Control');
     await expect(page.locator('.gym-plan-whole')).toBeVisible();
     expect(at).toBeTruthy();
-    await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
-    await link.click();
+    // Not on a dot: this floor is small, so the dots are large here already and a tap on one opens its boulder.
+    const now = await link.boundingBox();
+    await page.mouse.click(now.x + 6, now.y + now.height / 2);
     await expect(page).toHaveURL(new RegExp(`/sections/${gym.sections.Mushroom}$`));
+});
+
+// The drawing of the page just left must not carry its state to the page entered, in either direction.
+test('going between gym, section and another gym starts the map afresh, with no console error', async ({ page, world }) => {
+    const [gym, barn] = [world.mapGyms.floors, world.mapGyms.one];
+    const errors = [];
+    page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Where the drawing looks, against where its page says it should: the same middle, and it shows at least all of it.
+    const atHome = async () => {
+        await expect.poll(() => page.locator('.gym-plan-stage > svg').evaluate(svg => {
+            const [x, y, w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+            const [a, b, c, d] = svg.dataset.view.split(' ').map(Number);
+            const off = Math.hypot(x + w / 2 - (a + c / 2), y + h / 2 - (b + d / 2));
+            return off < Math.max(c, d) * 0.01 && w >= c * 0.99 && h >= d * 0.99 && !svg.outerHTML.includes('NaN');
+        })).toBe(true);
+    };
+    const zoom = async () => {
+        const at = await page.locator('.gym-plan-stage > svg').boundingBox();
+        await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+        await page.keyboard.down('Control');
+        await page.mouse.wheel(0, -200);
+        await page.keyboard.up('Control');
+        await expect(page.locator('.gym-plan-whole')).toBeVisible();
+    };
+
+    await page.goto(`/public/gyms/${gym.id}`);
+    await atHome();
+    await zoom();
+    // The section's link in the list below: the one on the drawing may lie under a large dot now.
+    await page.locator(`a[href="/public/gyms/${gym.id}/sections/${gym.sections.Mushroom}"]`).last().click();
+    await expect(page.locator('h1')).toHaveText('Mushroom');
+    await atHome();
+    await zoom();
+    await page.goBack();
+    await expect(page.locator('h1')).toHaveText('Old Sawmill');
+    await atHome();
+    await page.locator('a', { hasText: 'Browse' }).first().click();
+    await page.locator('.gym-card', { hasText: 'Barn' }).click();
+    await expect(page).toHaveURL(new RegExp(`/public/gyms/${barn.id}$`));
+    await atHome();
+    expect(errors).toEqual([]);
 });
