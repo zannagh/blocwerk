@@ -31,6 +31,7 @@ internal static class SeedGymMap
                 ],
                 [("Entrance", 11, 17)]),
         ]),
+        ["dense"] = Publish(db, ownerId, "Blockhaus", "Merdinger Weg 6, 79100 Freiburg", Blockhaus),
         ["empty"] = Publish(db, ownerId, "New Hall", "Am Kanal 1, 79102 Freiburg", section =>
         {
             section("Main wall", 5, 4, null);
@@ -124,6 +125,19 @@ internal static class SeedGymMap
         return new SeededGym(gym.Id, gym.Name, ids, []);
     }
 
+    // 121 boulders on one floor, as in a busy gym: two sections side by side whose names would lie over each other's numbers.
+    private static GymMapFloor[] Blockhaus(Draw section) =>
+    [
+        Floor("Ground floor", 34, "1,1 25,1 25,33 1,33", [],
+            [
+                section("Traversenwand", 25, 3, "1,1 25,1 25,6 1,6"), section("Dach", 18, 6, "9,6 17,6 17,10 9,10"),
+                section("Wettkampfwand", 21, 9, "19,10 25,10 25,22 19,22"), section("Pilz - Links", 18, 14, "2,11 10,11 10,20 2,20"),
+                section("Pilz - Rechts", 19, 20, "2,21 11,21 11,28 2,28"), section("Hoehle", 14, 30, "2,29 12,29 12,33 2,33"),
+                section("Kleine Platte", 6, 40, "13,23 17,23 17,26 13,26"),
+            ],
+            [("Stairs", 14, 31)]),
+    ];
+
     private static GymMapFloor[] Sawmill(Draw section)
     {
         section("Training board", 5, 30, null);
@@ -156,7 +170,7 @@ internal static class SeedGymMap
         db.Walls.Add(wall);
         ids[name] = wall.Id;
         var shape = points is null ? null : Points(points);
-        var spots = gym.Name == "Old Sawmill" ? Spots(shape) : [];
+        var spots = gym.Name is "Old Sawmill" or "Blockhaus" ? Spots(shape) : [];
         for (var i = 0; i < boulders; i++)
         {
             // Spread over the section; one in seven has no place.
