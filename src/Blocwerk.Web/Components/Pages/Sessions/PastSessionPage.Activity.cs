@@ -31,12 +31,8 @@ public partial class PastSessionPage
     /// <summary>The way here from an activity.</summary>
     internal static string ActivityHref(Guid activityId) => $"/session/past?activity={activityId}";
 
-    /// <summary>
-    /// Whether an activity offers "Tick climbs": it has nothing but a length, typed or from Apple Health. Not one with a
-    /// tick, nor a hangboard or pull-up workout, whose day the joined session would lock.
-    /// </summary>
-    internal static bool OffersTicks(ActivityDetail activity) =>
-        activity.DurationMinutes > 0 && activity.Boulders.Count == 0 && activity.Hangboard.Count == 0 && activity.Pullups.Count == 0;
+    /// <summary>Whether an activity offers "Tick climbs": <see cref="ActivityDetail.OffersTickClimbs"/>, as the app is told.</summary>
+    internal static bool OffersTicks(ActivityDetail activity) => activity.OffersTickClimbs;
 
     // An activity that is gone, not the reader's, or ticked meanwhile asks the usual questions.
     private async Task ReadActivityAsync()

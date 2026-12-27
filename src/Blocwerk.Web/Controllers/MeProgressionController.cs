@@ -38,6 +38,8 @@ public sealed class MeProgressionController : ControllerBase
     }
 
     [HttpGet("activities/{id:guid}")]
+    [ProducesResponseType<ActivityDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetActivity(Guid id)
     {
         var detail = await progressionService.GetActivityAsync(id);
