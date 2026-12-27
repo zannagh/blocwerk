@@ -1,0 +1,41 @@
+name: Skip probe
+
+# Throwaway: shows how a skipped indirect ancestor affects a job's implicit success(). Removed before merge.
+on:
+  push:
+    branches:
+      - ci/tests-before-image
+
+permissions: {}
+
+jobs:
+  tests:
+    name: tests (skipped)
+    if: github.event_name == 'never'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo never
+
+  image:
+    name: image (!cancelled)
+    needs: [tests]
+    if: "!cancelled()"
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo image ran
+
+  without-function:
+    name: publish without a status function
+    needs: [image]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ran without a status function
+
+  with-function:
+    name: publish with !cancelled() and image success
+    needs: [image]
+    if: "!cancelled() && needs.image.result == 'success' && github.event_name == 'push'"
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ran with a status function
