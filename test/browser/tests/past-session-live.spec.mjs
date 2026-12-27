@@ -150,7 +150,7 @@ test('a past session in a gym: from Activity to its entry, with the red dot on t
     await page.getByRole('button', { name: '3 h', exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await shoot(page, '7b-change');
-    await page.getByRole('button', { name: 'Change', exact: true }).click();
+    await page.getByRole('button', { name: 'Move', exact: true }).click();
     const answer = page.locator('.past-change-message');
     await expect(answer).toContainText(/^Moved to /);
     await expect(page.locator('.past-sub')).toContainText('3 h');

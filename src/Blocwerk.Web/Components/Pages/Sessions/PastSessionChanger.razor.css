@@ -14,7 +14,7 @@
 .past-change-hint { margin: 0 0 4px; color: var(--text-secondary); font-size: 0.9rem; }
 .past-change ::deep .session-card { margin: 0; padding: 0; box-shadow: none; background: none; }
 
-/* Change first and as wide as Cancel, one row; stacked, both full width, once the text is too large for two. */
+/* Move first and as wide as Cancel, one row; stacked, both full width, once the text is too large for two. */
 .past-change-actions {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr)); grid-auto-rows: 1fr; gap: 8px;
 }

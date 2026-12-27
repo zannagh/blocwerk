@@ -11,7 +11,7 @@ else
         <PastWhenCard Start="@start" OnStart="PickStart" Minutes="minutes" Custom="custom"
                       OnLength="PickLength" OnCustom="() => custom = true" OnMinutes="m => minutes = m" />
         <div class="past-change-actions">
-            <button type="button" class="btn-primary" disabled="@(busy || string.IsNullOrEmpty(start))" @onclick="ChangeAsync">Change</button>
+            <button type="button" class="btn-primary" disabled="@(busy || string.IsNullOrEmpty(start))" @onclick="ChangeAsync">Move</button>
             <button type="button" class="btn-secondary" disabled="@busy" @onclick="Close">Cancel</button>
         </div>
         @if (error is not null)

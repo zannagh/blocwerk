@@ -27,6 +27,7 @@ public sealed class PastSessionChangerPageTests
             var changer = kit.The<PastSessionChanger>();
             await kit.TapAsync<PastSessionChanger>(c => c.OpenAsync());
             Assert.True(changer.IsOpen);
+            Assert.Contains(">Move</button>", kit.HtmlNow(), StringComparison.Ordinal);
             Assert.Contains($"value=\"{Day.ToString(PickFormat, CultureInfo.InvariantCulture)}\"", kit.HtmlNow(), StringComparison.Ordinal);
 
             changer.Pick(to.ToString(PickFormat, CultureInfo.InvariantCulture));
