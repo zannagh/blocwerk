@@ -67,6 +67,14 @@ internal static partial class ApiDocsData
                 null,
                 "204 No Content on success."),
             new ApiEndpointDoc(
+                "PUT",
+                "/api/v1/me/attempts/{id}/time",
+                "Moves one of your attempts to another day or time.",
+                new[] { new ApiParamDoc("id", "path", "The attempt id.") },
+                "{\n  \"at\": \"2026-12-19T18:30:00\",\n  \"timeIsWallClock\": true\n}",
+                "{\n  \"logId\": \"<guid>\",\n  \"from\": \"2026-12-21T17:05:12.345+00:00\",\n  \"fromIsWallClock\": false,\n  \"to\": \"2026-12-19T18:30:00+00:00\",\n  \"toIsWallClock\": true,\n  \"activityId\": \"<guid>\",\n  \"sessionId\": null,\n  \"oldRemoved\": true,\n  \"message\": \"Moved to Sat 19 Dec at Blockhaus. The entry of Mon 21 Dec was left empty and is removed; Undo does not bring it back.\"\n}",
+                "Moves your own climb to another day or time. at is an instant, or with timeIsWallClock a picked clock time in your profile's zone (its offset is ignored). It joins your ended session at that place whose window holds the time, else the day's climbing nearby, else a new entry; no session is made up. The entry it left goes when nothing is left in it and you put nothing in by hand (length, Health, effort, rating, a session added afterwards). Undo: the same call with from and fromIsWallClock. 400 for a time in the future or before 2000, or a day the boulder did not hang; 404 for a climb that is not yours."),
+            new ApiEndpointDoc(
                 "GET",
                 "/api/v1/me/sessions/active",
                 "The session that is currently open, or 404 when none is.",

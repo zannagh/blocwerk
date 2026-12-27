@@ -11,8 +11,16 @@ namespace Blocwerk.Core.Services.Activities;
 public interface ILogMoveService
 {
     /// <summary>Moves a tick on a wall's or a gym's boulder; null for one that is not the caller's.</summary>
-    Task<LogMoved?> MoveAttemptAsync(Guid attemptId, DateTimeOffset at, CancellationToken ct = default);
+    /// <param name="attemptId">The tick.</param>
+    /// <param name="to">The new time.</param>
+    /// <param name="ct">Cancels the move.</param>
+    /// <returns>What moved, or null.</returns>
+    Task<LogMoved?> MoveAttemptAsync(Guid attemptId, LogTime to, CancellationToken ct = default);
 
     /// <summary>Moves a climb logged by grade, in a gym or in none; null for one that is not the caller's.</summary>
-    Task<LogMoved?> MoveAscentAsync(Guid ascentId, DateTimeOffset at, CancellationToken ct = default);
+    /// <param name="ascentId">The climb.</param>
+    /// <param name="to">The new time.</param>
+    /// <param name="ct">Cancels the move.</param>
+    /// <returns>What moved, or null.</returns>
+    Task<LogMoved?> MoveAscentAsync(Guid ascentId, LogTime to, CancellationToken ct = default);
 }
