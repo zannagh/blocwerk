@@ -58,6 +58,13 @@ public partial class AttemptService
             {
                 await ActivityLock.OwnAsync(db, activityId, user.Id);
                 await db.Entry(session).ReloadAsync();
+
+                // Linked to another entry meanwhile: that one is waited for too.
+                if (session.ActivityId is { } now && now != activityId)
+                {
+                    await ActivityLock.OwnAsync(db, now, user.Id);
+                    await db.Entry(session).ReloadAsync();
+                }
             }
 
             var boulder = await PastBoulderAsync(db, session, boulderId, user.Id);
