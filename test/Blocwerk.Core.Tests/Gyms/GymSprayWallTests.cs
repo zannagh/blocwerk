@@ -191,6 +191,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Services/ContentReportTarget.cs", // the same, a default value
             "src/Blocwerk.Core/Services/ContentReportView.cs", // the same, as shown
             "src/Blocwerk.Core/Services/SessionService.Grades.cs", // a past session in a gym
+            "src/Blocwerk.Core/Services/SessionService.Logging.cs", // a past session opened for logging in a gym
             "src/Blocwerk.Core/Services/SessionService.cs", // a session in a gym
             "src/Blocwerk.Core/Services/Sessions/SessionAutoStart.cs", // a session in a gym
             "src/Blocwerk.Core/Services/WallQueryExtensions.cs", // a projection that copies the stored value, never saved
