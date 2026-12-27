@@ -5,13 +5,16 @@ import { test, expect } from '../harness/fixtures.mjs';
 const listening = page => expect(page.locator('.gym-plan-stage > svg')).toHaveAttribute('data-live', 'true');
 
 // The drawing glides to a new zoom: what a drag then starts from is where it has come to rest.
+// Still for three reads 60 ms apart: two equal reads can fall in the same frame, in the middle of a glide.
 async function settled(page) {
     let last = '';
+    let still = 0;
     await expect.poll(async () => {
         const now = (await box(page)).join(' ');
-        const rests = now === last;
+        still = now === last ? still + 1 : 0;
         last = now;
-        return rests;
+        await page.waitForTimeout(60);
+        return still >= 3;
     }).toBe(true);
 }
 
@@ -25,6 +28,8 @@ for (const width of [390, 1280]) {
         const svg = page.locator('.gym-plan-stage > svg');
         await expect(svg).toBeVisible();
         await listening(page);
+        // The drawing is sized in the frame after the observer sees the stage: home is read once it has come to rest.
+        await settled(page);
         const home = await box(page);
         await expect(page.locator('.gym-plan-whole')).toBeHidden();
 
@@ -42,8 +47,10 @@ for (const width of [390, 1280]) {
         await page.mouse.down();
         await page.mouse.move(at.x + at.width / 2 + 60, at.y + at.height / 2 + 30, { steps: 5 });
         await page.mouse.up();
+        // The drag is painted on the next animation frame: the box is read until it has come.
+        await expect.poll(async () => (await box(page))[0]).toBeLessThan(zoomed[0]);
+        await settled(page);
         const moved = await box(page);
-        expect(moved[0]).toBeLessThan(zoomed[0]);
         expect(moved[2]).toBeCloseTo(zoomed[2], 3);
         // The drag was no tap: nothing opened.
         await expect(page).toHaveURL(new RegExp(`/public/gyms/${gym.id}$`));
