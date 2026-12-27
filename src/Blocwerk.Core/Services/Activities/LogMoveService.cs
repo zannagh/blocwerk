@@ -39,7 +39,8 @@ public sealed partial class LogMoveService(
     // A phone's clock is never exact: "now" on it may be a little after the server's.
     private static readonly TimeSpan Skew = TimeSpan.FromMinutes(1);
 
-    // A log whose activity changed between reading and locking is read again; a third change in a row is somebody's loop.
+    // A log whose activity changed between reading and locking, or a save that lost to a newer revision, is tried again;
+    // after a third time in a row the climber is asked to try again.
     private const int Tries = 3;
 
     /// <inheritdoc />
@@ -58,18 +59,25 @@ public sealed partial class LogMoveService(
         try
         {
             var user = await currentUser.GetCurrentUserAsync();
-            for (var tried = 1; ; tried++)
+            Exception? lost = null;
+            for (var tried = 1; tried <= Tries; tried++)
             {
-                if (await MoveOnceAsync(find, user.Id, to, ct) is (true, var moved))
+                try
                 {
-                    return moved;
+                    if (await MoveOnceAsync(find, user.Id, to, ct) is (true, var moved))
+                    {
+                        return moved;
+                    }
                 }
-
-                if (tried == Tries)
+                catch (DbUpdateConcurrencyException ex)
                 {
-                    throw new DbUpdateConcurrencyException("The climb kept changing while it was moved.");
+                    // The entry's revision moved under the save (a tap or a Health write that could not be rebased):
+                    // nothing was committed, so the whole move is tried again on what is stored now.
+                    lost = ex;
                 }
             }
+
+            throw new LogMoveConflictException(lost);
         }
         catch (Exception ex)
         {

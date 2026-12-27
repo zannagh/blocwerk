@@ -18,7 +18,7 @@ internal static class LogMoveAnswers
     /// <summary>Checks the body, moves the climb and answers; refusals as the gym routes give them.</summary>
     /// <param name="request">The body.</param>
     /// <param name="move">The move, with the checked time.</param>
-    /// <returns>200 with what moved, 400, 403 or 404.</returns>
+    /// <returns>200 with what moved, 400, 403, 404, or 409 when it kept losing to another change.</returns>
     public static Task<IActionResult> RunAsync(MoveLogRequest? request, Func<LogTime, Task<LogMoved?>> move)
     {
         if (request?.At is not { } at)
@@ -37,6 +37,10 @@ internal static class LogMoveAnswers
             catch (InvalidOperationException ex) when (ex.Message == LogMoveService.BoulderGoneMessage)
             {
                 return DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, ex.Message);
+            }
+            catch (LogMoveConflictException ex)
+            {
+                return DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message);
             }
         });
     }

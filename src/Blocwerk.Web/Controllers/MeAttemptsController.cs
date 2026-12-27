@@ -121,6 +121,7 @@ public sealed class MeAttemptsController : ControllerBase
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     public Task<IActionResult> Move(Guid id, [FromBody] MoveLogRequest request, [FromServices] ILogMoveService moves, CancellationToken ct) =>
         LogMoveAnswers.RunAsync(request, to => moves.MoveAttemptAsync(id, to, ct));
 

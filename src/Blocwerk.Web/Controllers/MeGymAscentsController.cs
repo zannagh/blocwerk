@@ -40,6 +40,7 @@ public sealed class MeGymAscentsController(IGymAscentService ascents) : Controll
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Move(Guid ascentId, [FromBody] MoveLogRequest request, [FromServices] ILogMoveService moves, CancellationToken ct) =>
         LogMoveAnswers.RunAsync(request, to => moves.MoveAscentAsync(ascentId, to, ct));
