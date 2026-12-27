@@ -81,10 +81,11 @@ public sealed class GymRoleOnWallsWebTests
         {
             var source = File.ReadAllText(Path.Combine(root, "src", "Blocwerk.Web", file));
             Assert.False(direct.IsMatch(source), file + " reads the wall role itself; ask WallStandings");
-            // Asked about the page's own wall and the person signed in, wherever it is asked.
-            var asked = Regex.Matches(source, @"tandings\.OfAsync\(([^)]*)\)").Select(m => m.Groups[1].Value).ToList();
+            // Asked about the page's own wall and the person signed in, wherever it is asked: of a loaded wall, or by the
+            // page's wall id for whoever is signed in (the boulder page, which loads no wall).
+            var asked = Regex.Matches(source, @"tandings\.(OfAsync|ReadAsync)\(([^)]*)\)").Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
             Assert.NotEmpty(asked);
-            Assert.All(asked, a => Assert.Matches(@"^_?wall, (user\.Id|_currentUserId)$", a));
+            Assert.All(asked, a => Assert.Matches(a.Item1 == "OfAsync" ? @"^_?wall, (user\.Id|_currentUserId)$" : @"^WallId, CurrentUserService$", a.Item2));
         }
     }
 

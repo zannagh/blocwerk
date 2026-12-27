@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -20,6 +21,13 @@ namespace Blocwerk.Web.State;
 /// </remarks>
 public sealed class WallStandings(IDbContextFactory<BlocwerkDbContext> contexts)
 {
+    /// <summary>
+    /// The signed-in caller's standing on a wall that was not loaded: one small read instead of the whole wall. Null when
+    /// they cannot see it.
+    /// </summary>
+    public Task<WallCaller?> ReadAsync(Guid wallId, ICurrentUserService currentUser, CancellationToken ct = default) =>
+        WallCaller.ReadAsync(contexts, currentUser, wallId, ct);
+
     /// <summary>The standing of <paramref name="userId"/> on <paramref name="wall"/>, whose members are loaded.</summary>
     public async Task<WallCaller> OfAsync(Wall wall, Guid userId, CancellationToken ct = default)
     {

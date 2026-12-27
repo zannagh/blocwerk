@@ -52,6 +52,22 @@ public static class LiveWallHolds
         return Query(db, wallId, generation, await LoadPanelIdsAsync(db, wallId, ct));
     }
 
+    /// <summary>
+    /// The holds a wall read shows (<c>GetWallAsync</c>, and the boulder page's places): every hold on a live panel
+    /// across generations, the legacy centre-photo holds at the current generation, and the staged ones (one ahead)
+    /// the review overlay needs.
+    /// </summary>
+    /// <param name="db">The context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="generation">The wall's current generation.</param>
+    /// <param name="panels">The wall's live panel ids (<see cref="LoadPanelIdsAsync"/>).</param>
+    /// <returns>The query.</returns>
+    public static IQueryable<Hold> WithStaged(BlocwerkDbContext db, Guid wallId, int generation, List<Guid> panels) =>
+        db.Holds.Where(h => h.WallId == wallId
+            && ((h.WallPanelId != null && panels.Contains(h.WallPanelId.Value))
+                || (h.WallPanelId == null && h.Generation == generation)
+                || h.Generation == generation + 1));
+
     /// <summary>The live holds for a generation and live panel set the caller has already read (no wall lookup, no throw).</summary>
     /// <param name="db">The context.</param>
     /// <param name="wallId">The wall.</param>

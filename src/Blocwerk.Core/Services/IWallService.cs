@@ -127,6 +127,12 @@ public interface IWallService
     Task<List<Hold>> GetHoldsForGenerationAsync(Guid wallId, int generation);
 
     /// <summary>
+    /// The wall's live holds as <see cref="GetWallAsync"/> reads them, but only where they are: id, position, radius,
+    /// colour and generation, without outlines. For a page that frames the photo or counts colours, not one that draws them.
+    /// </summary>
+    Task<List<Hold>> GetLiveHoldPlacesAsync(Guid wallId);
+
+    /// <summary>
     /// The wall photo as it looked at the given generation. Falls back to the live
     /// photo for the current generation; null when that generation was never archived.
     /// </summary>
