@@ -958,6 +958,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("KeptAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("LoggingOpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("ProjectBoulderId")
                         .HasColumnType("uuid");
 
@@ -985,6 +988,10 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UserId", "ClientRequestId")
                         .IsUnique()
                         .HasFilter("\"ClientRequestId\" IS NOT NULL");
+
+                    b.HasIndex(new[] { "UserId" }, "IX_ClimbingSessions_UserId_LoggingOpen")
+                        .IsUnique()
+                        .HasFilter("\"LoggingOpenedAt\" IS NOT NULL");
 
                     b.ToTable("ClimbingSessions", t =>
                         {

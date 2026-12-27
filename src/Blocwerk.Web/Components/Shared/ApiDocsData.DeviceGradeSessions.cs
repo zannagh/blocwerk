@@ -52,6 +52,19 @@ internal static partial class ApiDocsData
             + "ahead of the server. The session is stored ended and enters the history as one you ended: its activity takes its start "
             + "and end. A live session stays open. Log its climbs with sessionId. The same clientRequestId again answers the session "
             + "already added; one used for another session is a 400. 404 for a gym that does not exist or is hidden."),
+        new("POST", "/api/v1/me/sessions/past/open", "Add a session that is over and keep it open for logging, on a home wall, in a gym or in none.", [],
+            "{\n  \"wallId\": \"<guid>\",\n  \"startedAt\": \"2026-12-19T10:00:00+01:00\",\n  \"minutes\": 90,\n  \"clientRequestId\": \"<guid>\"\n}",
+            "{\n  \"session\": { …, \"loggingOpenedAt\": \"2026-12-21T19:00:00+00:00\" }\n}",
+            GradeLoggingNotes + " As /past, without boulders, and wallId or gymId, not both. One at a time: 400 while a session runs or another "
+            + "past session is open for logging. An own session of the same place and overlapping time is opened instead. Tick into it "
+            + "with pastSessionId on POST /api/v1/me/attempts, or sessionId on the climbs by grade. While it is open no live session "
+            + "starts; climbs without its id are still logged, at their own time."),
+        new("GET", "/api/v1/me/sessions/logging", "Your past session open for logging.", [], null, "{\n  \"session\": { … }\n}",
+            GradeLoggingNotes + " 404 when none is open."),
+        new("POST", "/api/v1/me/sessions/{sessionId}/finish-logging", "Finish logging a past session.",
+            [new("sessionId", "path", "The past session.")], null, "{\n  \"session\": { … }\n}",
+            GradeLoggingNotes + " Safe to repeat. Climbs that name it are still taken afterwards, at its end. 404 for a session that is not "
+            + "yours or was live."),
         new("GET", "/api/v1/sessions/active", "Your live session wherever it is: on a wall, in a gym or in no place.", [], null, PlacedSessionJson,
             GradeNotes + " place is wall, gym or none. 404 when no session is open."),
     ];

@@ -43,6 +43,12 @@ public sealed class LogAttemptApiRequest
     /// Ignored on any other entry.
     /// </summary>
     public int? Laps { get; set; }
+
+    /// <summary>
+    /// One of the caller's sessions added afterwards (<c>POST /api/v1/me/sessions/past/open</c>): the climb goes into it and
+    /// takes its day, on a boulder of its wall or gym that was there that day. Not with <see cref="Timestamp"/>.
+    /// </summary>
+    public Guid? PastSessionId { get; set; }
 }
 
 /// <summary>Body of <c>POST /api/v1/me/training/hangboard</c>.</summary>

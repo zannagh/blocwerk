@@ -26,6 +26,9 @@ public partial class BlocwerkDbContext
     /// <summary>The check that a session names a wall, a gym or neither, never both.</summary>
     public const string SessionPlaceConstraint = "CK_ClimbingSessions_WallOrGym";
 
+    /// <summary>The unique index that lets a person have one past session open for logging.</summary>
+    public const string OneLoggingIndex = "IX_ClimbingSessions_UserId_LoggingOpen";
+
     /// <summary>The check that a climb logged without a gym names none.</summary>
     public const string AscentWithoutGymConstraint = "CK_GymAscents_WithoutGym";
 
@@ -98,6 +101,9 @@ public partial class BlocwerkDbContext
             // Stated, as an optional key would stop cascading: a session still goes with its wall.
             entity.HasOne(s => s.Wall).WithMany().HasForeignKey(s => s.WallId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(s => s.Gym).WithMany().HasForeignKey(s => s.GymId).OnDelete(DeleteBehavior.Cascade);
+
+            // One past session open for logging per person: two devices opening at once save one.
+            entity.HasIndex(s => s.UserId, OneLoggingIndex).IsUnique().HasFilter("\"LoggingOpenedAt\" IS NOT NULL");
             entity.ToTable(t => t.HasCheckConstraint(SessionPlaceConstraint, "NOT (\"WallId\" IS NOT NULL AND \"GymId\" IS NOT NULL)"));
         });
         modelBuilder.Entity<Wall>()

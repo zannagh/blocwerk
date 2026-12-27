@@ -39,6 +39,24 @@ public interface ISessionService
         Guid? gymId, DateTimeOffset start, int minutes, Guid? clientRequestId = null, IReadOnlyList<PastSessionBoulder>? boulders = null);
 
     /// <summary>
+    /// Adds a session that is over, like <see cref="AddPastSessionAsync"/>, and leaves it open for logging
+    /// (<see cref="ClimbingSession.LoggingOpenedAt"/>): on the home wall given (one the caller is a member of), in the gym
+    /// given, or in no place. An own session of the same place whose time overlaps is opened instead, one added afterwards
+    /// widened to cover both. Refused while a live session runs and while another one is open for logging; while it is
+    /// open, no live session starts. The same <paramref name="clientRequestId"/> again answers the session it made.
+    /// </summary>
+    Task<ClimbingSession> OpenPastSessionAsync(Guid? gymId, Guid? wallId, DateTimeOffset start, int minutes, Guid? clientRequestId = null);
+
+    /// <summary>The user's session added afterwards that is open for logging, or null.</summary>
+    Task<ClimbingSession?> GetLoggingSessionAsync();
+
+    /// <summary>
+    /// Finishes logging one of the user's sessions added afterwards and returns it; safe to repeat. Null for an unknown
+    /// one, someone else's, and one that was live. Climbs that name it are still taken afterwards, inside its time.
+    /// </summary>
+    Task<ClimbingSession?> FinishLoggingAsync(Guid sessionId);
+
+    /// <summary>
     /// The user's live session, or null when none is open. A session that has gone quiet is
     /// closed here rather than kept alive, so a forgotten session never lingers.
     /// </summary>
@@ -228,6 +246,7 @@ public partial class SessionService : ISessionService
 
     private async Task<ClimbingSession> ReplaceOpenSessionAsync(BlocwerkDbContext db, Guid userId, Guid? wallId, Guid? gymId, Guid? clientRequestId)
     {
+        await RefuseWhileLoggingAsync(db, userId);
         await CloseOpenSessionsAsync(db, userId);
 
         var session = new ClimbingSession

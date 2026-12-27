@@ -61,6 +61,11 @@
                 (open, error) = (SessionState.Current, Changed);
             }
         }
+        catch (UserFacingException ex)
+        {
+            // A past session is still being logged: the refusal says what to do.
+            error = ex.Message;
+        }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Could not start a session in gym {GymId}", GymId);

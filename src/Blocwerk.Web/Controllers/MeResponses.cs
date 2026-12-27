@@ -14,7 +14,8 @@ public record SessionResponse(
     SessionProjectResponse? Project = null,
     DateTimeOffset? ClosesAt = null,
     Guid? GymId = null,
-    string? GymName = null);
+    string? GymName = null,
+    DateTimeOffset? LoggingOpenedAt = null);
 
 public record AttemptResponse(
     Guid Id,

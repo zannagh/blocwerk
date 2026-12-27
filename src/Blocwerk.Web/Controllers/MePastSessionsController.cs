@@ -33,6 +33,11 @@ public sealed class MePastSessionsController(ISessionService sessions, IProgress
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, PastSessionRequest.StartMessage));
         }
 
+        if (body.WallId is not null)
+        {
+            return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, PastSessionRequest.WallOnlyOpenMessage));
+        }
+
         if (body.Minutes is not { } minutes)
         {
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, PastSessionRequest.MinutesMessage));
