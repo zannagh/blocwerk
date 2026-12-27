@@ -31,6 +31,9 @@ internal static class GymMapWords
         return all.Count == 0 ? null : $"{all.Count(c => c > 0)}/{all.Count}";
     }
 
+    /// <summary>What stands in a section's pill on a past day's map instead of its number: set after that day, or nothing there then.</summary>
+    public static string Greyed(string why) => why.StartsWith("Set ", StringComparison.Ordinal) ? "Set later" : "None";
+
     private static string Ago(int days)
     {
         var (number, unit) = days switch

@@ -19,20 +19,20 @@ public sealed class PersonDaySessionTests
     private const string Berlin = "Europe/Berlin";
 
     [Fact]
-    public async Task ASessionEndedInTheAfternoon_HoldsBackTheEvening_AlsoPastTheUtcMidnight()
+    public async Task ASessionEndedInTheAfternoon_HoldsBack4Hours_ThenTheEveningStartsOne_AlsoPastTheUtcMidnight()
     {
-        // From 11:00 to 11:30 in Denver on 10 March; 18:30 there is 00:30 UTC of the 11th.
+        // From 14:00 to 14:30 in Denver on 10 March; 18:00 there is 00:00 UTC of the 11th, 18:31 is past 4 hours.
         using var w = await WorldAsync(Denver);
-        w.Clock.Advance(TimeSpan.FromHours(-1));
+        w.Clock.Advance(TimeSpan.FromHours(2));
         await LogAsync(w);
         w.Clock.Advance(TimeSpan.FromMinutes(30));
         await w.Sessions.EndSessionAsync();
 
-        w.Clock.Advance(TimeSpan.FromHours(7));
+        w.Clock.Advance(TimeSpan.FromHours(3.5));
         await LogAsync(w);
         Assert.Null(await w.Sessions.GetActiveSessionAsync());
 
-        w.Clock.Advance(TimeSpan.FromHours(12));
+        w.Clock.Advance(TimeSpan.FromMinutes(31));
         await LogAsync(w);
         Assert.NotNull(await w.Sessions.GetActiveSessionAsync());
     }

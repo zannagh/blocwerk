@@ -19,7 +19,7 @@
     }
     else if (found.Boulders.Count == 0)
     {
-        <p class="empty-msg">No boulders here right now.</p>
+        <p class="empty-msg">@(Hung is null ? "No boulders here right now." : "Nothing of this section hung on your day.")</p>
     }
     else
     {
@@ -78,6 +78,10 @@
     [Parameter]
     public EventCallback OnClear { get; set; }
 
+    /// <summary>Gets or sets the boulders that hung on a past session's day; the sheet then lists those, archived since or not.</summary>
+    [Parameter]
+    public IReadOnlySet<Guid>? Hung { get; set; }
+
     /// <summary>Gets or sets what else the sheet shows above the boulders.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -86,7 +90,7 @@
     {
         try
         {
-            var read = await Boulders.ListAsync(Section.Id);
+            var read = Hung is null ? await Boulders.ListAsync(Section.Id) : await PastSectionList.ReadAsync(Boulders, Section.Id, Hung);
             found = read?.GymId == GymId ? read : null;
             failed = found is null;
         }

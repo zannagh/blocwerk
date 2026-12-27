@@ -80,3 +80,9 @@ test('gym-map-draw: drawFloor without pills writes the plain names, also zoomed 
         assert.equal(arcs.length, 0, 'no pill');
     }
 });
+
+test('gym-map-draw: a section as SectionCanvas sends it, without lines, still gets its name', () => {
+    // SectionCanvas.Drawing() sends id, name and points only; the words of a 1.22.0 floor read lines.
+    const written = words({ sections: [{ id: 'a', name: 'Cave', points: rect(1, 1, 21, 13) }] });
+    assert.ok(texts(written).includes('Cave'), `${texts(written)}`);
+});

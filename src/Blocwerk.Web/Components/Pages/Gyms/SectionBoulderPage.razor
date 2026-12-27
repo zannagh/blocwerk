@@ -49,7 +49,7 @@
         @if (detail.MayTakePart)
         {
             @* The buttons and the stars are written by offline-actions.js, which calls OnOfflineQueueFlushed afterwards. *@
-            <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" />
+            <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" GymId="GymId" />
         }
         <GradeVotes @ref="votes" BoulderId="BoulderId" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
         <SectionBoulderStyles @key="@($"style-{BoulderId}")" Detail="detail" OnChanged="ReloadAsync" />

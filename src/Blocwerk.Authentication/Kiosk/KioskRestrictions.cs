@@ -318,6 +318,7 @@ public static class KioskRestrictions
 
         // Adding a past session to the climber's own history: for their own device too, like the live one.
         "Blocwerk.Web.Components.Pages.Sessions.PastSessionPage",
+        "Blocwerk.Web.Components.Pages.Sessions.PastLoggingPage",
 
         // Gyms: a tablet belongs to one wall. Finding, adding and logging in a gym is done on a person's own device, and
         // /gyms is under no allowed prefix either.

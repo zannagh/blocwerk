@@ -27,6 +27,10 @@
         else
         {
             <a href="/gyms/@GymId" class="back-link">&larr; @gymName</a>
+            @if (past is not null)
+            {
+                <PastSessionBanner Past="past" Tail="Ticks go to that day. The list shows what hung here then." />
+            }
             <h1 class="page-title">@section.Name</h1>
         }
         @if (section.Boulders.Count > 0)

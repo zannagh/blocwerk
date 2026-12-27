@@ -17,9 +17,11 @@ namespace Blocwerk.Core.Services.Sessions;
 /// Starts a session with the first climb somebody logs on a day of theirs (<see cref="PersonDay"/>), on that climb's wall
 /// (in the gym, for a climb in one of its sections, so climbing on in the next section belongs to the same session), and
 /// again after one that day was forgotten (closed as quiet): an evening visit after an unended morning one gets its own.
-/// Never after one ended on purpose that day or within <see cref="ActivityGrouping.Gap"/>, so that one stays ended, past
-/// midnight and when the person's zone changes too (a session added afterwards was never live and holds nothing back);
-/// never for a climb logged afterwards, and never on a kiosk tablet. Quiet: the wall's members are only told about sessions
+/// Not within <see cref="ActivityGrouping.Gap"/> after one ended on purpose, so that one stays ended, past midnight and
+/// when the person's zone changes too; later the same day the next climb starts a new one. A session ended on purpose
+/// that was shorter than <see cref="SessionClosing.MinimumLength"/> and has nothing logged in it any more (a trial tick,
+/// deleted) holds nothing back, nor does one added afterwards, which was never live. Never for a climb logged afterwards,
+/// and never on a kiosk tablet. Quiet: the wall's members are only told about sessions
 /// somebody started.
 /// </summary>
 public sealed class SessionAutoStart(
@@ -82,9 +84,8 @@ public sealed class SessionAutoStart(
         var justEnded = now - ActivityGrouping.Gap;
         var recent = await db.ClimbingSessions
             .Where(s => s.UserId == userId && (s.StartedAt >= dayStart || s.EndedAt >= justEnded) && !s.AddedAfterwards)
-            .Select(s => new { s.Id, s.AutoClosed, s.StartedAt })
             .ToListAsync();
-        var start = !recent.Any(s => !s.AutoClosed && !forgotten.Contains(s.Id));
+        var start = !await HoldsBackAsync(db, recent.Where(s => !s.AutoClosed && !forgotten.Contains(s.Id)), justEnded);
         if (start)
         {
             var gymId = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.Kind == WallKind.Section).Select(w => w.GymId).FirstOrDefaultAsync();
@@ -103,6 +104,23 @@ public sealed class SessionAutoStart(
         {
             BlocwerkMetrics.RecordSessionStarted(wallId);
         }
+    }
+
+    // An ended session holds the next start back for the gap after its end, unless it was a short one left empty.
+    private static async Task<bool> HoldsBackAsync(BlocwerkDbContext db, IEnumerable<ClimbingSession> endedOnPurpose, DateTimeOffset justEnded)
+    {
+        foreach (var session in endedOnPurpose.Where(s => s.EndedAt >= justEnded))
+        {
+            var (from, to) = (session.StartedAt, session.EndedAt!.Value);
+            if (to - from >= SessionClosing.MinimumLength
+                || await db.Attempts.IgnoreQueryFilters().AnyAsync(a => a.UserId == session.UserId && a.Timestamp >= from && a.Timestamp <= to)
+                || await db.GymAscents.IgnoreQueryFilters().AnyAsync(a => a.UserId == session.UserId && a.LoggedAt >= from && a.LoggedAt <= to))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // One replay key per user, day and number of sessions already started that day: the unique index then holds between

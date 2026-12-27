@@ -12,13 +12,31 @@
     the queue's own 1.2s double-tap guard covers the fat-finger case instead.
 *@
 
+@implements IDisposable
+@inject Blocwerk.Web.State.SessionState SessionState
+@inject Blocwerk.Core.Services.IAttemptService Attempts
+@inject ILogger<BoulderAttemptBar> Log
+
 <div class="attempt-section">
+    @if (Past is { } past)
+    {
+        <p class="attempt-past" role="status"><span class="attempt-past-dot" aria-hidden="true"></span><span>Ticks go to <LocalTime Value="@past.StartedAt" Format="LocalTimeFormat.ShortDay" /></span></p>
+    }
+    else if (SessionState.LoggingAt(WallId, GymId) is { } before && RefusedFor(before))
+    {
+        @* The server takes a tick into the past session only on what hung then: this one counts for today, and says so. *@
+        <p class="attempt-today" role="status"><span>Counts for today, not for <LocalTime Value="@before.StartedAt" Format="LocalTimeFormat.ShortDay" />: this boulder was not there yet on that day.</span></p>
+    }
+    else if (SessionState.Logging is { } elsewhere)
+    {
+        <p class="attempt-today" role="status"><span>Counts for today, not for <LocalTime Value="@elsewhere.StartedAt" Format="LocalTimeFormat.ShortDay" />: you are logging that day somewhere else.</span></p>
+    }
     <LapPicker @key="BoulderId" Id="@LapsId" Grade="@Grade" LapGrades="LapGrades" />
     @* The three ascent buttons are self-explanatory, so no "Log Attempt" heading above them —
        removing it also helps the boulder detail top fit one viewport. *@
     <div class="attempt-buttons">
         <button type="button" class="attempt-btn try"
-                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Attempt">
+                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Attempt" data-bw-past-session="@Past?.Id">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
                 <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
                 <path d="M8 12h8" />
@@ -26,7 +44,7 @@
             <span>Attempt</span>
         </button>
         <button type="button" class="attempt-btn send"
-                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Send" data-bw-laps="@LapPicker.Selector(LapsId, LapGrades)">
+                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Send" data-bw-past-session="@Past?.Id" data-bw-laps="@LapPicker.Selector(LapsId, LapGrades)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
@@ -34,7 +52,7 @@
             <span>Send</span>
         </button>
         <button type="button" class="attempt-btn flash"
-                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Flash" data-bw-laps="@LapPicker.Selector(LapsId, LapGrades)">
+                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Flash" data-bw-past-session="@Past?.Id" data-bw-laps="@LapPicker.Selector(LapsId, LapGrades)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
             </svg>
@@ -51,6 +69,66 @@
 
     /// <summary>A circuit's grades for two and more laps; the bar then asks for the laps too.</summary>
     [Parameter] public IReadOnlyList<string>? LapGrades { get; set; }
+
+    /// <summary>The boulder's wall, when it is a wall's: a past session there takes the tick.</summary>
+    [Parameter] public Guid? WallId { get; set; }
+
+    /// <summary>The boulder's gym, when it hangs in a section: a past session in that gym takes the tick.</summary>
+    [Parameter] public Guid? GymId { get; set; }
+
+    // The open past session here and whether the server takes a tick on this boulder into it (it hung on its day).
+    private (Guid Session, Guid Boulder, bool Fits)? fit;
+
+    // Until the check has answered the tick names the session: the server refuses a boulder that did not hang, and says why.
+    private Blocwerk.Core.Entities.ClimbingSession? Past =>
+        SessionState.LoggingAt(WallId, GymId) is { } past && !RefusedFor(past) ? past : null;
+
+    private bool RefusedFor(Blocwerk.Core.Entities.ClimbingSession past) =>
+        fit is { Fits: false } known && known.Session == past.Id && known.Boulder == BoulderId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SessionState.Changed += OnChanged;
+        await SessionState.EnsureLoadedAsync();
+    }
+
+    // The check never holds the buttons back: until it answers they name the session, and the line changes when it does.
+    protected override void OnParametersSet() => _ = CheckFitAsync();
+
+    private async Task CheckFitAsync()
+    {
+        if (SessionState.LoggingAt(WallId, GymId) is not { } past || fit is { } known && known.Session == past.Id && known.Boulder == BoulderId)
+        {
+            return;
+        }
+
+        var boulder = BoulderId;
+        bool fits;
+        try
+        {
+            fits = await Attempts.FitsPastSessionAsync(boulder, past.Id);
+        }
+        catch (Exception ex)
+        {
+            // Not known: the tick names the session, and a refusal from the server says why.
+            Log.LogWarning(ex, "Could not check boulder {BoulderId} against past session {SessionId}", boulder, past.Id);
+            fits = true;
+        }
+
+        if (boulder == BoulderId)
+        {
+            fit = (past.Id, boulder, fits);
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        await CheckFitAsync();
+    });
+
+    public void Dispose() => SessionState.Changed -= OnChanged;
 
     private string LapsId => $"bw-laps-{BoulderId}";
 }

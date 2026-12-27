@@ -12,6 +12,10 @@
             </div>
         }
     </div>
+    @if (Notice is not null)
+    {
+        <div class="gym-map-notice">@Notice</div>
+    }
     @if (Map.Floors.Count > 1 || Filterable)
     {
         <div class="gym-map-row">
@@ -108,21 +112,21 @@
                 }
                 @foreach (var card in OnFloor)
                 {
-                    <GymMapSectionCard @key="card.Id" Card="card" Matches="@(filter.IsSet ? matching[card.Id].ToList() : null)" Total="standing[card.Id].Count()" OnOpen="Open" />
+                    <GymMapSectionCard @key="card.Id" Card="card" On="Today" Why="@Past?.Why.GetValueOrDefault(card.Id)" Matches="@(filter.IsSet ? matching[card.Id].ToList() : null)" Total="standing[card.Id].Count()" OnOpen="Open" />
                 }
                 @if (OffMap.Count > 0)
                 {
                     <h3 class="gym-map-set">Not on the map</h3>
                     @foreach (var card in OffMap)
                     {
-                        <GymMapSectionCard @key="card.Id" Card="card" Matches="@(filter.IsSet ? matching[card.Id].ToList() : null)" Total="standing[card.Id].Count()" OnOpen="Open" />
+                        <GymMapSectionCard @key="card.Id" Card="card" On="Today" Why="@Past?.Why.GetValueOrDefault(card.Id)" Matches="@(filter.IsSet ? matching[card.Id].ToList() : null)" Total="standing[card.Id].Count()" OnOpen="Open" />
                     }
                 }
                 @ChildContent
             </div>
             @if (open is not null && !filtering)
             {
-                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" PreferFont="PreferFont" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
+                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" Hung="Past?.Hung" PreferFont="PreferFont" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
                     @if (list && !broken && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
                     {
                         <button type="button" class="gym-map-link" @onclick="() => ShowAs(false)">Show on the map</button>

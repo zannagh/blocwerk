@@ -28,6 +28,9 @@ public enum LocalTimeFormat
     /// <summary>A weekday, date and 24-hour time, e.g. "Thursday, 27 Aug 2026 14:05".</summary>
     Full,
 
+    /// <summary>A short weekday, day and month, e.g. "Thu 27 Aug".</summary>
+    ShortDay,
+
     /// <summary>A "how long ago" label mirroring <see cref="TimeText.Relative"/>.</summary>
     Relative,
 }

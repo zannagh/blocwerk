@@ -12,6 +12,30 @@ namespace Blocwerk.Core.Gyms;
 public sealed partial class SectionBoulderService
 {
     /// <inheritdoc />
+    public async Task<GymDay?> OnSessionDayAsync(Guid sessionId, CancellationToken ct = default)
+    {
+        if (kiosk?.IsKiosk == true || await ReaderAsync() is not { } reader)
+        {
+            return null;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = reader;
+        var session = await db.ClimbingSessions.AsNoTracking()
+            .Where(s => s.Id == sessionId && s.UserId == reader && s.GymId != null)
+            .Select(s => new { s.GymId, s.StartedAt })
+            .FirstOrDefaultAsync(ct);
+        if (session is null)
+        {
+            return null;
+        }
+
+        // The day the server checks a tick against: the session's start on the reader's calendar.
+        var day = PersonDay.Of(session.StartedAt, await PersonDay.ZoneOfAsync(db, reader));
+        return await OnDayAsync(session.GymId!.Value, day, ct);
+    }
+
+    /// <inheritdoc />
     public async Task<GymDay> OnDayAsync(Guid gymId, DateOnly day, CancellationToken ct = default)
     {
         var none = new GymDay(day, []);

@@ -15,39 +15,7 @@
         <p class="empty-msg">Gym not found.</p>
         <a href="@WallBrowse.GymsHref" class="session-all-walls">Gyms</a>
     }
-    else if (session is null)
-    {
-        <UntilLive>
-            <section class="session-card">
-                <label class="past-label" for="bw-past-start">When did you start?</label>
-                <input id="bw-past-start" type="datetime-local" class="past-input" value="@start" @onchange="PickStart" />
-
-                <span class="past-label" id="bw-past-length">How long?</span>
-                <div class="past-lengths" role="group" aria-labelledby="bw-past-length">
-                    @foreach (var (text, length) in Lengths)
-                    {
-                        <button type="button" class="past-length @(IsPicked(length) ? "picked" : null)" aria-pressed="@(IsPicked(length) ? "true" : "false")"
-                                @onclick="() => PickLength(length)">@text</button>
-                    }
-                    <button type="button" class="past-length @(custom ? "picked" : null)" aria-pressed="@(custom ? "true" : "false")" @onclick="() => custom = true">Other</button>
-                </div>
-                @if (custom)
-                {
-                    <label class="past-label" for="bw-past-minutes">Minutes</label>
-                    <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" @bind:after="FillStartAsync" />
-                }
-            </section>
-            @if (gym is not null && Day is { } day)
-            {
-                <PastBoulderPicker GymId="gym.Id" Day="day" PreferFont="font" Picks="picks" OnChanged="StateHasChanged" />
-            }
-            <button type="button" class="session-end" disabled="@(adding || AwaitsGym)" @onclick="AddAsync">
-                @(picks.Count == 0 ? "Next: add climbs" : $"Save with {PastBoulderPicker.Words(picks.Count)}")
-            </button>
-        </UntilLive>
-        <a href="@(gym is null ? "/activity" : $"/gyms/{gym.Id}")" class="session-all-walls">Cancel</a>
-    }
-    else
+    else if (session is not null)
     {
         <p class="past-banner">
             <LocalTime Value="@session.StartedAt" Format="LocalTimeFormat.Full" /> – <LocalTime Value="@session.EndedAt" Format="LocalTimeFormat.Time" />
@@ -55,8 +23,46 @@
         <section class="session-card" aria-label="Add climbs">
             <GradeLogger GymId="gym?.Id" SessionId="session.Id" StartWith="@Grade" OnLogged="Add" OnUndone="Remove" OnScale="SetScale" />
         </section>
-        <SessionLoggedList Logged="[.. SessionLoggedBoulder.FromGym(climbs, session.StartedAt), .. picks.Logged(font)]" PreferFont="font" GymId="gym?.Id" />
+        <SessionLoggedList Logged="[.. SessionLoggedBoulder.FromGym(climbs, session.StartedAt)]" PreferFont="font" GymId="gym?.Id" />
         <button type="button" class="session-end" @onclick="Done">Done</button>
+    }
+    else if (SessionState.Logging is { } open)
+    {
+        <section class="session-card">
+            <p class="past-question">You are still logging <LocalTime Value="@open.StartedAt" Format="LocalTimeFormat.ShortDay" />. Finish that first, then log another one.</p>
+            <a href="/session/logging" class="session-end past-link">Go to it</a>
+        </section>
+    }
+    else
+    {
+        <UntilLive>
+            @switch (step)
+            {
+                case PastStep.When:
+                    <PastWhenCard Start="@start" OnStart="PickStart" Minutes="minutes" Custom="custom" OnLength="PickLength" OnCustom="() => custom = true"
+                                  OnMinutes="SetMinutesAsync" />
+                    <button type="button" class="session-end" disabled="@(adding || AwaitsGym)" @onclick="NextAsync">Next</button>
+                    break;
+                case PastStep.Where:
+                    <p class="past-when">@WhenShown</p>
+                    <PastWhereChoice OnGym="() => step = PastStep.PickGym" OnHome="PickHomeAsync" OnGrades="AddAsync" Busy="adding" />
+                    break;
+                case PastStep.PickGym:
+                    <PastGymPicker OnPick="OpenInGymAsync" Busy="adding" />
+                    break;
+                case PastStep.PickWall:
+                    <PastWallPicker Walls="walls" OnPick="OpenOnWallAsync" Busy="adding" />
+                    break;
+            }
+        </UntilLive>
+        @if (step == PastStep.When)
+        {
+            <a href="@(gym is null ? "/activity" : $"/gyms/{gym.Id}")" class="session-all-walls">Cancel</a>
+        }
+        else
+        {
+            <button type="button" class="session-all-walls past-back" @onclick="Back">Back</button>
+        }
     }
     @if (error is not null)
     {

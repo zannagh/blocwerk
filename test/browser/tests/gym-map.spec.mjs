@@ -77,6 +77,14 @@ for (const [width, height] of SIZES) {
 
 const sideways = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+// The filter a person leaves on a gym's map is remembered for them: what an earlier test left would change this one.
+async function forgetFilter(page) {
+    const clear = page.locator('.gym-map-clear');
+    if (await clear.count() > 0) {
+        await clickUntil(clear, () => expect(clear).toHaveCount(0, { timeout: 1000 }));
+    }
+}
+
 async function openMap(page, world, width, height = 844) {
     await page.setViewportSize({ width, height });
     await signIn(page, world.users.finn, `/gyms/${world.mapGyms.floors.id}`);
@@ -84,6 +92,7 @@ async function openMap(page, world, width, height = 844) {
     await expect(cookies).toBeVisible();
     await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
     await page.waitForSelector('.gym-map-sheet[data-at]');
+    await forgetFilter(page);
 }
 
 // Where a point of the ground floor (26 x 34, outline 1,1 to 25,33) lies on the page, fitted as gym-map.js does: the
@@ -148,6 +157,9 @@ for (const width of [390, 1280]) {
         await expect(title).toHaveText('Mushroom');
         await expect(page).toHaveURL(/color=salmon/);
         await expect(page.locator('.section-boulder')).toHaveCount(1);
+        // Leave nothing remembered for the next test.
+        await page.locator('.gym-map-icon[aria-label="Close Mushroom"], .gym-map-icon[aria-label="Back"]').first().click();
+        await forgetFilter(page);
     });
 }
 

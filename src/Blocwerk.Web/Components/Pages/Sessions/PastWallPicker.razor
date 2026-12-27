@@ -1,0 +1,28 @@
+@* Which home wall the past session was on. *@
+<div class="past-pick">
+    <p class="past-label">Which wall?</p>
+    @if (Walls.Count == 0)
+    {
+        <p class="past-empty">You have no home wall yet.</p>
+    }
+    else
+    {
+        <ul class="past-list">
+            @foreach (var wall in Walls)
+            {
+                <li><button type="button" class="past-list-item" disabled="@Busy" @onclick="() => OnPick.InvokeAsync(wall)">@wall.Name</button></li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    /// <summary>The caller's home walls.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<Blocwerk.Core.Entities.Wall> Walls { get; set; } = [];
+
+    /// <summary>A wall was picked.</summary>
+    [Parameter] public EventCallback<Blocwerk.Core.Entities.Wall> OnPick { get; set; }
+
+    /// <summary>Whether a pick is on its way.</summary>
+    [Parameter] public bool Busy { get; set; }
+}

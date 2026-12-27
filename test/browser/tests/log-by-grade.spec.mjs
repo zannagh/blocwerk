@@ -51,7 +51,8 @@ test('afterwards: the session keeps the hours that were picked, and its climbs',
     await expect(page.locator('#bw-past-start')).not.toHaveValue('');
     await page.locator('#bw-past-start').fill('2026-01-14T18:00');
     await button(page, '2 h').click();
-    await button(page, 'Next: add climbs').click();
+    await button(page, 'Next').click();
+    await page.locator('.past-choice', { hasText: 'Grades only' }).click();
 
     await expect(page.locator('.past-banner')).toContainText('18:00');
     await expect(page.locator('.past-banner')).toContainText('20:00');

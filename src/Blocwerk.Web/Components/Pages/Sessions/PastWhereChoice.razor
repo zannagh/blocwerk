@@ -1,0 +1,30 @@
+@* Where the past session was: a gym, a home wall, or grades only (the way it was before). *@
+<div class="past-choices" role="group" aria-label="Where did you climb?">
+    <p class="past-label">Where did you climb?</p>
+    <button type="button" class="past-choice" disabled="@Busy" @onclick="OnGym">
+        <span class="past-choice-icon" aria-hidden="true">⛰</span>
+        <span><b>Gym</b><span class="past-choice-hint">Tick the boulders that hung that day.</span></span>
+    </button>
+    <button type="button" class="past-choice" disabled="@Busy" @onclick="OnHome">
+        <span class="past-choice-icon" aria-hidden="true">⌂</span>
+        <span><b>Home</b><span class="past-choice-hint">A home wall: tick its boulders.</span></span>
+    </button>
+    <button type="button" class="past-choice" disabled="@Busy" @onclick="OnGrades">
+        <span class="past-choice-icon" aria-hidden="true">#</span>
+        <span><b>Grades only</b><span class="past-choice-hint">Just count grades, no boulders.</span></span>
+    </button>
+</div>
+
+@code {
+    /// <summary>"Gym" was tapped.</summary>
+    [Parameter] public EventCallback OnGym { get; set; }
+
+    /// <summary>"Home" was tapped.</summary>
+    [Parameter] public EventCallback OnHome { get; set; }
+
+    /// <summary>"Grades only" was tapped.</summary>
+    [Parameter] public EventCallback OnGrades { get; set; }
+
+    /// <summary>Whether a choice is on its way.</summary>
+    [Parameter] public bool Busy { get; set; }
+}

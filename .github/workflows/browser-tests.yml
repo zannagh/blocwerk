@@ -13,11 +13,12 @@ on:
     - cron: '17 2 * * *'
   workflow_dispatch:
 
-# Only PR runs share a group, so a new push to a PR cancels its older run. So does merging or closing it: that run skips
-# its jobs.
+# Only PR runs share a group, so a new push to a PR cancels its older run. So does closing it unmerged: that run skips its
+# jobs. Merging does not: the run under way finishes, and the merge's own run (which skips its jobs) waits behind it, so a
+# red spec of a merged PR is reported and not cut off unseen. They still block nothing.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !(github.event.action == 'closed' && github.event.pull_request.merged) }}
 
 permissions:
   contents: read

@@ -1,0 +1,34 @@
+@using Blocwerk.Core.Gyms
+
+@* One titled list of gyms to pick from. *@
+<p class="past-section-title">@Title</p>
+@if (Gyms.Count == 0)
+{
+    <p class="past-empty">@Empty</p>
+}
+else
+{
+    <ul class="past-list">
+        @foreach (var gym in Gyms)
+        {
+            <li><button type="button" class="past-list-item" disabled="@Busy" @onclick="() => OnPick.InvokeAsync(gym)">@gym.Name<small>@gym.Address</small></button></li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>What the list is.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>The gyms.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<GymView> Gyms { get; set; } = [];
+
+    /// <summary>Said when there are none.</summary>
+    [Parameter] public string? Empty { get; set; }
+
+    /// <summary>A gym was picked.</summary>
+    [Parameter] public EventCallback<GymView> OnPick { get; set; }
+
+    /// <summary>Whether a pick is on its way.</summary>
+    [Parameter] public bool Busy { get; set; }
+}
