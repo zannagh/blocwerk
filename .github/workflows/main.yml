@@ -241,7 +241,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           # Shard 1 and 2: any of their letters. Shard 3: none of the letters of 1 and 2.
-          first=ABCDEFG
+          first=ABDEFG
           second=HIJKLMNOP
           case "$SHARD" in
             1) letters="$first" op='~' join='|' ;;
