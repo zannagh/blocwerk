@@ -51,9 +51,11 @@ public static class HoldShineId
         }
     }
 
+    // Rounded to 4 decimals (the markup writes 2), so the last bits of a computed outline, which differ between
+    // platforms, do not change the id; + 0.0 turns -0 into 0.
     private static void Mix(ref ulong hash, double value)
     {
-        var bits = (ulong)BitConverter.DoubleToInt64Bits(value);
+        var bits = (ulong)BitConverter.DoubleToInt64Bits(Math.Round(value, 4) + 0.0);
         for (var i = 0; i < 8; i++)
         {
             hash = (hash ^ (bits & 0xff)) * Prime;
