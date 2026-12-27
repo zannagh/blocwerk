@@ -47,11 +47,12 @@ async function tick(page, result) {
     expect((await saved).status()).toBe(200);
 }
 
-test('a past session in a gym: from Activity to its entry, with the red dot on the way', async ({ page, world }) => {
+// One climber per engine: what one ticks (the salmon dot dims) is not there for the other.
+test('a past session in a gym: from Activity to its entry, with the red dot on the way', async ({ page, world, browserName }) => {
     const gym = world.mapGyms.floors;
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: 'light' });
-    await signIn(page, world.users.paula, '/activity');
+    await signIn(page, world.users[`past-${browserName}`], '/activity');
     const cookies = page.getByRole('button', { name: 'OK', exact: true });
     await expect(cookies).toBeVisible();
     await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));

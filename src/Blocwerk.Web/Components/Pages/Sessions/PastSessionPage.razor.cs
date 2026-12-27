@@ -84,6 +84,7 @@ public partial class PastSessionPage : IDisposable
         SessionState.Changed += OnChanged;
         await SessionState.EnsureLoadedAsync();
         font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+        await ReadActivityAsync();
         if (string.IsNullOrEmpty(Gym))
         {
             return;
@@ -99,6 +100,13 @@ public partial class PastSessionPage : IDisposable
         if (firstRender)
         {
             await FillStartAsync();
+            StateHasChanged();
+        }
+
+        // The activity is read after the first render has already happened: its start comes with a later one.
+        if (fromActivity is not null)
+        {
+            await FillStartFromActivityAsync();
             StateHasChanged();
         }
     }

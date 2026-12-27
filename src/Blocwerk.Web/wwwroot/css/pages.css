@@ -1817,6 +1817,8 @@ a.summary-row { text-decoration: none; }
 .result-badge.attempt { background: var(--warning-bg); color: var(--warning-text); }
 .attempt-count { color: var(--text-secondary); }
 .empty-day { text-align: center; color: var(--text-secondary); font-size: 0.85rem; padding: 12px; }
+/* "Tick climbs" under an activity with a length and nothing ticked: a past session for that time, asked only where. */
+.activity-tick { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 12px 0; text-decoration: none; }
 
 .progression-header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .progression-header h2 { margin-bottom: 0; }

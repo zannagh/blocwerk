@@ -99,6 +99,39 @@ public sealed class LogByGradeWebTests
         Assert.DoesNotContain("grade-pad", html);
     }
 
+    // "Tick climbs" on an activity with a picked start: its day, time and length are taken, only where is asked.
+    [Fact]
+    public async Task ThePastSession_FromAnActivityWithALength_AsksOnlyWhere()
+    {
+        var html = await RenderFromActivityAsync(new BoulderAttemptSummary[0]);
+
+        Assert.Contains("Sunday 20 December, 14:30 for", html);
+        Assert.Contains("class=\"past-choice\"", html);
+        Assert.DoesNotContain("When did you start?", html);
+    }
+
+    // Only a day known: no start made up, the length kept, and the climber says when.
+    [Fact]
+    public async Task ThePastSession_FromAnActivityWithOnlyADay_AsksWhen_KeepsTheLength()
+    {
+        var html = await RenderFromActivityAsync([], hasStart: false);
+
+        Assert.Contains("When did you start?", html);
+        Assert.DoesNotMatch("id=\"bw-past-start\"[^>]*value=\"[0-9]", html);
+        Assert.Matches("id=\"bw-past-minutes\"[^>]*value=\"105\"", html);
+        Assert.DoesNotContain("past-choice", html);
+    }
+
+    // Ticked meanwhile: the usual questions, nothing taken from it.
+    [Fact]
+    public async Task ThePastSession_FromAnActivityAlreadyTicked_AsksTheUsualQuestions()
+    {
+        var html = await RenderFromActivityAsync([new BoulderAttemptSummary("Blue", "6A", AttemptType.Send, 1)]);
+
+        Assert.Contains("When did you start?", html);
+        Assert.DoesNotContain("past-choice", html);
+    }
+
     [Fact]
     public async Task ThePastSession_AsksForStartAndLength_BeforeAnyClimb()
     {
@@ -109,8 +142,22 @@ public sealed class LogByGradeWebTests
         Assert.DoesNotContain("grade-pad", html);
     }
 
+    private static Task<string> RenderFromActivityAsync(BoulderAttemptSummary[] boulders, bool hasStart = true)
+    {
+        var id = Guid.NewGuid();
+        var progression = Substitute.For<IProgressionService>();
+        progression.GetActivityAsync(id).Returns(new ActivityDetail(
+            id, new DateOnly(2026, 12, 20), new DateTimeOffset(2026, 12, 20, 13, 30, 0, TimeSpan.Zero), 105, false,
+            [.. boulders], [], [], null, null, HasStartTime: hasStart, PickedStart: hasStart ? new TimeOnly(14, 30) : null));
+        return RenderAsync<PastSessionPage>(null, progression, PastSessionPage.ActivityHref(id).TrimStart('/'));
+    }
+
+    private static Task<string> RenderAsync<T>(ClimbingSession? live, params (string Name, object? Value)[] parameters)
+        where T : IComponent =>
+        RenderAsync<T>(live, Substitute.For<IProgressionService>(), "session", parameters);
+
     // As somebody who prefers the V scale and logged one 6B without a gym.
-    private static async Task<string> RenderAsync<T>(ClimbingSession? live, params (string Name, object? Value)[] parameters)
+    private static async Task<string> RenderAsync<T>(ClimbingSession? live, IProgressionService progression, string path, params (string Name, object? Value)[] parameters)
         where T : IComponent
     {
         var sessions = Substitute.For<ISessionService>();
@@ -126,15 +173,10 @@ public sealed class LogByGradeWebTests
         await using var services = new ServiceCollection().AddLogging()
             .AddSingleton(sessions).AddSingleton(state).AddSingleton(user).AddSingleton(ascents)
             .AddSingleton(Substitute.For<IAttemptService>()).AddSingleton(Substitute.For<IGymService>()).AddSingleton(Substitute.For<IWallService>())
-            .AddSingleton(Substitute.For<IJSRuntime>())
-            .AddSingleton<NavigationManager>(new StubNavigation())
+            .AddSingleton(Substitute.For<IJSRuntime>()).AddSingleton(progression)
+            .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation(path, "https://blocwerk.test/")).AddSupplyValueFromQueryProvider()
             .BuildServiceProvider();
         await using var renderer = new InteractiveHtmlRenderer(services);
         return await renderer.RenderAsync<T>(parameters.ToDictionary(p => p.Name, p => p.Value));
-    }
-
-    private sealed class StubNavigation : NavigationManager
-    {
-        public StubNavigation() => Initialize("https://blocwerk.test/", "https://blocwerk.test/session");
     }
 }

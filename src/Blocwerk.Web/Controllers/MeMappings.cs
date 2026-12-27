@@ -24,7 +24,7 @@ internal static class MeMappings
     }
 
     /// <summary>The session with its kind of place, for the routes that answer a session anywhere.</summary>
-    public static PlacedSessionResponse ToPlacedResponse(this ClimbingSession session) => new(session.ToResponse());
+    public static PlacedSessionResponse ToPlacedResponse(this ClimbingSession session) => new(session.ToResponse(), session.ActivityId);
 
     public static AttemptResponse ToResponse(this Attempt attempt)
     {

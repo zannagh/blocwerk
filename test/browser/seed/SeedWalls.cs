@@ -89,6 +89,10 @@ internal sealed class SeedWalls
         var heidi = AddUser("heidi@browser.test", "Heidi");
         SeedHealth.Add(db, hedda);
         SeedHealth.Add(db, heidi);
+        var tamsin = AddUser("tamsin@browser.test", "Tamsin");
+        var tove = AddUser("tove@browser.test", "Tove");
+        SeedHealth.AddUnticked(db, tamsin);
+        SeedHealth.AddUnticked(db, tove);
 
         var alpha = AddWall("Alpha", alice, panels: 2, seed: 1);
         db.WallMembers.Add(new WallMember { WallId = alpha.Wall.Id, UserId = carol.Id, Role = WallRole.Member, KioskConsentedAt = DateTimeOffset.UtcNow });
@@ -221,6 +225,7 @@ internal sealed class SeedWalls
 
         // Adds a past session with boulders in Hugo's map gym (past-session-boulders.spec.mjs); what she logs shows to nobody else.
         var paula = AddUser("paula@browser.test", "Paula");
+        var pauline = AddUser("pauline@browser.test", "Pauline");
         SeedGymMap.AddLogs(db, mapGyms["floors"].Sections["Mushroom"], tilda.Id);
         var walkGyms = SeedGymMap.AddForWalks(db, hugo.Id);
         var layerGyms = SeedGymMap.AddForLayers(db, hugo.Id);
@@ -289,7 +294,8 @@ internal sealed class SeedWalls
                 ["pam"] = new(pam.Id, pam.DisplayName),
                 ["wes"] = new(wes.Id, wes.DisplayName),
                 ["tilda"] = new(tilda.Id, tilda.DisplayName),
-                ["paula"] = new(paula.Id, paula.DisplayName),
+                ["past-chromium"] = new(paula.Id, paula.DisplayName),
+                ["past-webkit"] = new(pauline.Id, pauline.DisplayName),
                 ["hugo"] = new(hugo.Id, hugo.DisplayName),
                 ["finn"] = new(finn.Id, finn.DisplayName),
                 ["kit"] = new(kit.Id, kit.DisplayName),
@@ -297,6 +303,8 @@ internal sealed class SeedWalls
                 ["piet"] = new(piet.Id, piet.DisplayName),
                 ["health-chromium"] = new(hedda.Id, hedda.DisplayName),
                 ["health-webkit"] = new(heidi.Id, heidi.DisplayName),
+                ["tick-chromium"] = new(tamsin.Id, tamsin.DisplayName),
+                ["tick-webkit"] = new(tove.Id, tove.DisplayName),
             },
             new Dictionary<string, SeededWall>(modelChecks)
             {

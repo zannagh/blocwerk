@@ -7850,6 +7850,14 @@
       "PlacedSessionResponse": {
         "description": "A session wherever it is: the session as every route answers it, and which kind of place it has.",
         "properties": {
+          "activityId": {
+            "description": "The session's activity, where its climbs are listed (`GET /api/v1/me/activities/{id}`); null while it has none.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "closesAt": {
             "format": "date-time",
             "type": [
@@ -15191,9 +15199,23 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedSessionResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "summary": "The caller's past session open for logging; 404 when there is none.",
@@ -15303,9 +15325,33 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedSessionResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "summary": "Adds a session that is over, on a home wall, in a gym or in none, and leaves it open for logging. An own session of\nthe same place and overlapping time is opened instead. Refused while a session runs or another is open for logging.",
@@ -15357,9 +15403,23 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedSessionResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "summary": "Finishes logging one of the caller's past sessions; safe to repeat. Climbs that name it are still taken.",
