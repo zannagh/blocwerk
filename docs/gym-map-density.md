@@ -31,8 +31,11 @@ A section's number always stands in its own section or right beside it, never in
    height more. 3 px are kept free around a pill.
 3. If no place is clear for name and number together, **the number of the smaller section goes first**: the name alone is
    tried at the same places. If even that finds none, the name stays where it is, without its number.
-4. The signed-in map reaches the same: versions from the longest (name with the number under it, name and number on one
-   line, name, small name, the number alone) are tried at places around the section's heart, all of them inside the section's
-   shape first and only then sticking out of it, larger sections first.
+4. The signed-in map reaches the same, in this order, at places searched around the section's heart (larger sections first):
+   a. the name with its number (under it, or on one line "Name · 25"), inside the section's shape;
+   b. the same sticking out of the shape, but only where its box enters no other section's shape;
+   c. the name alone, inside the shape, then sticking out;
+   d. the number alone.
+   So the number of a section is kept wherever it can stand in or beside its own section, as on the visitors' drawing.
 
 Pills may lie over dots that are not tappable; over dots that are tappable they do not.
