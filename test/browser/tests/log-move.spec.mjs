@@ -69,6 +69,15 @@ for (const [width, bigText] of [[375, false], [1280, false], [320, true]]) {
         await at.fill(yesterday());
         await at.blur();
         await page.locator('.log-move-sheet').scrollIntoViewIfNeeded();
+        const [move, cancel] = [await button(page, 'Move').boundingBox(), await button(page, 'Cancel').boundingBox()];
+        expect(Math.abs(move.height - cancel.height), 'Move and Cancel are as high').toBeLessThanOrEqual(1);
+        expect(move.width, 'Move is at least as wide as Cancel').toBeGreaterThanOrEqual(cancel.width - 1);
+        if (bigText) {
+            expect(move.y + move.height, 'with large text Move stands above Cancel').toBeLessThanOrEqual(cancel.y);
+        } else {
+            expect([move.y, move.x + move.width], 'Move comes first, in one row with Cancel').toEqual([cancel.y, expect.any(Number)]);
+            expect(move.x + move.width).toBeLessThanOrEqual(cancel.x);
+        }
         await picture(`${test.info().project.name}-1-move-sheet${suffix}`, { screen: true });
 
         await button(page, 'Move').click();
