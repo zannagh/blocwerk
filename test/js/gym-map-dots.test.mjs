@@ -1,7 +1,7 @@
 // gym-map-dots.js and the words around the dots. Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dimmed, drawDot, nearest, shownDots, textOn } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-dots.js';
+import { dimmed, drawDot, nearest, radiusAt, shownDots, textOn } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-dots.js';
 import { drawWords } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-draw.js';
 
 const view = (s, moving = false) => ({ s, moving, toS: p => [p[0] * s, p[1] * s] });
@@ -15,28 +15,59 @@ function context() {
     const did = [];
     const note = name => (...args) => did.push([name, ...args]);
     const g = { did, measureText: text => (did.push(['measure']), { width: text.length * 7 }) };
-    for (const name of ['beginPath', 'moveTo', 'lineTo', 'arc', 'fill', 'stroke', 'fillText', 'strokeText', 'save', 'restore', 'translate', 'rotate']) {
+    for (const name of ['beginPath', 'moveTo', 'lineTo', 'arc', 'fill', 'stroke', 'fillText', 'strokeText', 'save', 'restore', 'translate', 'rotate', 'arcTo', 'closePath']) {
         g[name] = note(name);
     }
     return g;
 }
 const count = (g, name) => g.did.filter(d => d[0] === name).length;
 
-test('gym-map-dots: the open section\'s show, all of them once zoomed in, each match of a filter', () => {
-    assert.deepEqual(ids(shownDots(view(10), floor(), null)), []);
-    assert.deepEqual(ids(shownDots(view(10), floor(), 'b')), ['2']);
-    assert.deepEqual(ids(shownDots(view(21), floor(), null)), ['1', '2']);
-    assert.deepEqual(ids(shownDots(view(10), floor({ filtered: true }), null)), ['1', '2']);
+const tapped = dots => ids(dots.filter(d => d.tap));
+
+test('gym-map-dots: every dot shows; those of the open section, of a filter or zoomed in can be tapped', () => {
+    assert.deepEqual(ids(shownDots(view(10), floor(), null)), ['1', '2']);
+    assert.deepEqual(tapped(shownDots(view(10), floor(), null)), []);
+    assert.deepEqual(tapped(shownDots(view(10), floor(), 'b')), ['2']);
+    assert.deepEqual(tapped(shownDots(view(21), floor(), null)), ['1', '2']);
+    assert.deepEqual(tapped(shownDots(view(10), floor({ filtered: true }), null)), ['1', '2']);
+    assert.equal(nearest(shownDots(view(10), floor(), null), [10, 10], 22), null);
+    assert.equal(nearest(shownDots(view(10), floor(), 'b'), [20, 20], 22).id, '2');
+});
+
+test('gym-map-dots: small zoomed out, growing smoothly into the large one', () => {
+    assert.equal(radiusAt(4), 2.75);
+    assert.equal(radiusAt(10), 2.75);
+    assert.equal(radiusAt(21), 13);
+    assert.equal(radiusAt(90), 13);
+    let last = radiusAt(10);
+    for (let s = 10.5; s <= 21; s += 0.5) {
+        assert.ok(radiusAt(s) >= last && radiusAt(s) - last < 1.6, `jump at ${s}`);
+        last = radiusAt(s);
+    }
+    assert.ok(shownDots(view(10), floor(), 'a').find(d => d.id === '1').r >= 7);
+    assert.equal(shownDots(view(10), floor(), 'a').find(d => d.id === '2').r, 2.75);
 });
 
 test('gym-map-dots: large with the grade only when zoomed in', () => {
-    for (const [s, r, grades] of [[20, 7, 0], [21, 13, 1]]) {
+    for (const [s, grades] of [[20, 0], [21, 1]]) {
         const g = context();
         const [shown] = shownDots(view(s), floor(), 'a');
         drawDot(g, shown, colours);
-        assert.equal(shown.r, r);
         assert.equal(count(g, 'fillText'), grades);
     }
+    assert.equal(shownDots(view(21), floor(), 'a')[0].r, 13);
+});
+
+test('gym-map-dots: a tiny dot has no checks and no dashes, and a thin rim', () => {
+    const g = context();
+    const lines = [];
+    g.setLineDash = d => lines.push(d.length);
+    Object.defineProperty(g, 'lineWidth', { set: w => lines.push(`w${w}`) });
+    drawDot(g, { x: 0, y: 0, r: 2.75, large: false, grade: '6A', fill: ['#cc3333'], checks: 2, pale: true }, colours);
+    assert.equal(count(g, 'lineTo'), 0);
+    assert.equal(count(g, 'fillText'), 0);
+    assert.ok(!lines.includes(2));
+    assert.ok(lines.includes(`w${2.75 * 0.35}`));
 });
 
 test('gym-map-dots: several colours are four quarters, and the letters stand out', () => {

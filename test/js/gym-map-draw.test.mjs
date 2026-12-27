@@ -1,7 +1,7 @@
 // gym-map-draw.js: where the words of a floor go, at 7 px a character. Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawWords } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-draw.js';
+import { drawFloor, drawWords } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-draw.js';
 
 const view = { toS: p => [p[0] * 10, p[1] * 10] };
 const rect = (x, y, u, v) => [[x, y], [u, y], [u, v], [x, v]];
@@ -63,4 +63,20 @@ test('gym-map-draw: a name that fits nowhere is left out', () => {
 test('gym-map-draw: the chosen section is written like the others', () => {
     const sections = [section('a', 'Slab', rect(0, 0, 20, 10)), section('b', 'Roof', rect(30, 0, 50, 10))];
     assert.deepEqual(texts(words({ sections }, 'a')), ['Slab', '9 in a', 'Roof', '9 in b']);
+});
+
+// The map builder and the spot page call drawFloor as they did: plain names at every zoom, no pills.
+test('gym-map-draw: drawFloor without pills writes the plain names, also zoomed in far, and draws no pill', () => {
+    for (const s of [10, 40]) {
+        const written = [];
+        const arcs = [];
+        const g = new Proxy({ measureText: text => ({ width: text.length * 7 }), fillText: text => written.push(text), arcTo: () => arcs.push(1) }, {
+            get: (on, name) => on[name] ?? (() => {}),
+            set: () => true,
+        });
+        const floor = { sections: [{ id: 'a', name: 'Slab', points: rect(0, 0, 40, 30), lines: [] }], labels: [], walls: [], mats: [], climbing: [], stairs: [] };
+        drawFloor(g, { s, toS: p => [p[0] * s, p[1] * s] }, floor, { head: '#000', text: '#222', floor: '#fff', line: '#999' }, null, {});
+        assert.ok(written.includes('Slab'), `at ${s}: ${written}`);
+        assert.equal(arcs.length, 0, 'no pill');
+    }
 });

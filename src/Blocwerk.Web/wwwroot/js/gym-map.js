@@ -2,6 +2,7 @@
 import { box, inside } from './gym-map-shapes.js';
 import { View } from './gym-map-view.js';
 import { drawFloor } from './gym-map-draw.js';
+import { drawPills } from './gym-map-pills.js';
 import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
@@ -24,7 +25,8 @@ class GymMap {
         this.button = root.querySelector('.gym-map-whole');
         this.view = new View(root.querySelector('canvas'), {
             scrolls: true,
-            draw: g => this.floor && drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory),
+            free: () => this.insets(),
+            draw: g => this.floor && drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory, drawPills),
             resized: () => {
                 this.sheet.to(this.sheet.at);
                 this.frame(false);
@@ -68,12 +70,18 @@ class GymMap {
 
     whole(move) {
         const { outline, width, height } = this.floor;
+        this.view.wholeS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height], this.insets());
         this.view.fit(outline ? box(outline) : [0, 0, width, height], this.insets(), move);
     }
 
     /* The chosen section where one is drawn here, else the whole floor. */
     frame(move) {
         const picked = this.floor?.sections.find(s => s.id === this.chosen);
+        if (this.floor) {
+            const { outline, width, height } = this.floor;
+            this.view.wholeS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height], this.insets());
+        }
+
         if (picked) {
             const [x, y, u, v] = box(picked.points);
             this.view.fit([x - 1.6, y - 1.6, u + 1.6, v + 1.6], this.insets(), move, 26, true);

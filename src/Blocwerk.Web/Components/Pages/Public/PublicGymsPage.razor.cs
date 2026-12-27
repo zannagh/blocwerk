@@ -17,6 +17,7 @@ public partial class PublicGymsPage
     private IReadOnlyList<PublicWallListItem> walls = [];
     private GymView? gym;
     private PublicGymDetail? detail;
+    private IReadOnlyList<PublicSectionBoulder> dots = [];
     private int page;
     private int? nextPage;
     private bool found = true;
@@ -47,7 +48,7 @@ public partial class PublicGymsPage
         catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
         {
             // Public walls are switched off, or the gym was hidden between the two reads: nothing to show.
-            (found, gym, detail, list, walls) = (false, null, null, [], []);
+            (found, gym, detail, list, walls, dots) = (false, null, null, [], [], []);
         }
 
         PublicResponse.Apply(Http, found);
@@ -60,6 +61,7 @@ public partial class PublicGymsPage
             detail = await Reader.GymAsync(id, ct);
             gym = detail is null ? null : await Gyms.GetAsync(id, ct);
             found = gym is not null;
+            dots = detail?.Map is null ? [] : [.. (await Reader.MapBouldersAsync(id, ct)).Select(b => b.AsSectionBoulder())];
             walls = gym is null ? [] : (await Gyms.WallsAsync(id, ct)).Select(w => new PublicWallListItem(w.Id, w.Name, w.PhotoSha256)).ToList();
             return;
         }

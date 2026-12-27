@@ -24,17 +24,11 @@ internal static class GymMapWords
         return Days(card.LastSet, today) is { } days ? $"{count} · {SetAgo(days)}" : count;
     }
 
-    /// <summary>What may stand under a section's name on the map, the longest first.</summary>
-    public static string[][] Lines(GymSectionCard card, DateOnly today)
+    /// <summary>What stands under a section's name on the map: "11/21", the boulders the reader sent or flashed of those shown; null for none.</summary>
+    public static string? Done(IEnumerable<int> checks)
     {
-        if (card.Boulders == 0)
-        {
-            return [["No boulders yet"]];
-        }
-
-        var count = SectionPage.Count(card.Boulders);
-        string[][] shorter = [[count], [$"{card.Boulders}"]];
-        return Days(card.LastSet, today) is { } days ? [[count, days == 0 ? "set today" : $"{Ago(days)} old"], .. shorter] : shorter;
+        var all = checks.ToList();
+        return all.Count == 0 ? null : $"{all.Count(c => c > 0)}/{all.Count}";
     }
 
     private static string Ago(int days)

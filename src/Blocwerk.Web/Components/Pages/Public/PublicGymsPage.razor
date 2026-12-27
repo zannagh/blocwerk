@@ -41,7 +41,7 @@
         @if (detail?.Map is { } map)
         {
             <PublicGymMap GymId="gym.Id" Map="map" Sections="detail.Sections" Page="@($"/public/gyms/{gym.Id}")"
-                          Floor="@Http?.Request.Query["floor"].ToString()" />
+                          Floor="@Http?.Request.Query["floor"].ToString()" Dots="dots" Everywhere="true" />
         }
         @if (detail is { Sections.Count: > 0 })
         {
