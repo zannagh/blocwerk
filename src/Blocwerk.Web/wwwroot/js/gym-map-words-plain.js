@@ -83,7 +83,7 @@ export function place(g, view, points, versions, taken) {
 
 /* A place for the sections' words, then for the floor's labels where they are still free. */
 function search(g, view, floor, colours, taken) {
-    const found = floor.sections.map(s => place(g, view, s.points, nameVersions(s.name, s.lines, colours), taken)).filter(Boolean);
+    const found = floor.sections.map(s => place(g, view, s.points, nameVersions(s.name, s.lines ?? [], colours), taken)).filter(Boolean);
     for (const label of floor.labels) {
         const lines = [{ text: label.text, px: 12.5, weight: 600, colour: colours.soft }];
         const [width, height] = measure(g, lines);
