@@ -59,6 +59,17 @@ public sealed class PastLoggingWebTests
     }
 
     [Fact]
+    public async Task TheTickButtons_WhileTheCheckHasNotAnswered_SendThePastSession()
+    {
+        var html = await RenderAsync<BoulderAttemptBar>(Past, fits: null, (nameof(BoulderAttemptBar.BoulderId), Guid.NewGuid()), (nameof(BoulderAttemptBar.GymId), (Guid?)GymId));
+
+        Assert.Contains("Ticks go to", html);
+        Assert.DoesNotContain("not there yet", html);
+        Assert.DoesNotContain("Counts for today", html);
+        Assert.Equal(3, html.Split($"data-bw-past-session=\"{Past.Id}\"").Length - 1);
+    }
+
+    [Fact]
     public async Task TheTickButtons_Elsewhere_CountForToday_AndSendNoSession()
     {
         var html = await RenderAsync<BoulderAttemptBar>(Past, (nameof(BoulderAttemptBar.BoulderId), Guid.NewGuid()), (nameof(BoulderAttemptBar.WallId), (Guid?)Guid.NewGuid()));
@@ -102,11 +113,12 @@ public sealed class PastLoggingWebTests
     private static Task<string> RenderAsync<T>(ClimbingSession? logging, params (string Name, object? Value)[] parameters)
         where T : IComponent => RenderAsync<T>(logging, fits: true, parameters);
 
-    private static async Task<string> RenderAsync<T>(ClimbingSession? logging, bool fits, params (string Name, object? Value)[] parameters)
+    // fits null: the check never answers while the page renders.
+    private static async Task<string> RenderAsync<T>(ClimbingSession? logging, bool? fits, params (string Name, object? Value)[] parameters)
         where T : IComponent
     {
         var attempts = Substitute.For<IAttemptService>();
-        attempts.FitsPastSessionAsync(default, default).ReturnsForAnyArgs(fits);
+        attempts.FitsPastSessionAsync(default, default).ReturnsForAnyArgs(fits is { } known ? Task.FromResult(known) : new TaskCompletionSource<bool>().Task);
         var sessions = Substitute.For<ISessionService>();
         sessions.GetLoggingSessionAsync().Returns(logging);
         var state = new SessionState(sessions);

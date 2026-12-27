@@ -22,7 +22,7 @@
     {
         <p class="attempt-past" role="status"><span class="attempt-past-dot" aria-hidden="true"></span><span>Ticks go to <LocalTime Value="@past.StartedAt" Format="LocalTimeFormat.ShortDay" /></span></p>
     }
-    else if (SessionState.LoggingAt(WallId, GymId) is { } before)
+    else if (SessionState.LoggingAt(WallId, GymId) is { } before && RefusedFor(before))
     {
         @* The server takes a tick into the past session only on what hung then: this one counts for today, and says so. *@
         <p class="attempt-today" role="status"><span>Counts for today, not for <LocalTime Value="@before.StartedAt" Format="LocalTimeFormat.ShortDay" />: this boulder was not there yet on that day.</span></p>
@@ -79,8 +79,12 @@
     // The open past session here and whether the server takes a tick on this boulder into it (it hung on its day).
     private (Guid Session, Guid Boulder, bool Fits)? fit;
 
+    // Until the check has answered the tick names the session: the server refuses a boulder that did not hang, and says why.
     private Blocwerk.Core.Entities.ClimbingSession? Past =>
-        SessionState.LoggingAt(WallId, GymId) is { } past && fit is { Fits: true } known && known.Session == past.Id && known.Boulder == BoulderId ? past : null;
+        SessionState.LoggingAt(WallId, GymId) is { } past && !RefusedFor(past) ? past : null;
+
+    private bool RefusedFor(Blocwerk.Core.Entities.ClimbingSession past) =>
+        fit is { Fits: false } known && known.Session == past.Id && known.Boulder == BoulderId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -88,34 +92,40 @@
         await SessionState.EnsureLoadedAsync();
     }
 
-    protected override Task OnParametersSetAsync() => ReadFitAsync();
+    // The check never holds the buttons back: until it answers they name the session, and the line changes when it does.
+    protected override void OnParametersSet() => _ = CheckFitAsync();
 
-    private async Task ReadFitAsync()
+    private async Task CheckFitAsync()
     {
         if (SessionState.LoggingAt(WallId, GymId) is not { } past || fit is { } known && known.Session == past.Id && known.Boulder == BoulderId)
         {
             return;
         }
 
+        var boulder = BoulderId;
         bool fits;
         try
         {
-            fits = await Attempts.FitsPastSessionAsync(BoulderId, past.Id);
+            fits = await Attempts.FitsPastSessionAsync(boulder, past.Id);
         }
         catch (Exception ex)
         {
             // Not known: the tick names the session, and a refusal from the server says why.
-            Log.LogWarning(ex, "Could not check boulder {BoulderId} against past session {SessionId}", BoulderId, past.Id);
+            Log.LogWarning(ex, "Could not check boulder {BoulderId} against past session {SessionId}", boulder, past.Id);
             fits = true;
         }
 
-        fit = (past.Id, BoulderId, fits);
+        if (boulder == BoulderId)
+        {
+            fit = (past.Id, boulder, fits);
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
-        await ReadFitAsync();
         StateHasChanged();
+        await CheckFitAsync();
     });
 
     public void Dispose() => SessionState.Changed -= OnChanged;
