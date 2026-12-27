@@ -21,6 +21,16 @@ public partial class GymMapPart
         }
     }
 
+    // What was kept, as the address would have said it.
+    private static Func<string, string?> Remembered(GymFilterMemory kept) => name => name switch
+    {
+        "color" => kept.Colors.Count > 0 ? string.Join(',', kept.Colors) : null,
+        "from" => kept.From,
+        "to" => kept.To,
+        "like" => kept.Like,
+        _ => null,
+    };
+
     // Clearing the filter deletes what was kept. A failure to keep it never gets in the way of the map.
     private async Task RememberAsync(GymMapFilter now)
     {

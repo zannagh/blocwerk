@@ -144,19 +144,14 @@ public partial class GymMapPart : IAsyncDisposable
         var query = QueryHelpers.ParseQuery(Navigation.ToAbsoluteUri(Navigation.Uri).Query);
         string? Asked(string name) => query.TryGetValue(name, out var value) ? value.ToString() : null;
         Guid? Named(string name) => Guid.TryParse(Asked(name), out var id) ? id : null;
+        // The floor and the view first: the page may render while the remembered filter is read.
+        floor = Map.Floors.FirstOrDefault(f => f.Id == Named("floor")) ?? Map.Floors.First(IsDrawn);
+        list = query.TryGetValue("view", out var view) && view == "list";
+
         // An address that names a filter wins; else what this person last used in this gym.
         var asked = new[] { "color", "from", "to", "like" }.Any(name => Asked(name) is not null);
         var kept = asked ? null : await RememberedAsync();
-        ReadFilter(kept is null ? Asked : name => name switch
-        {
-            "color" => kept.Colors.Count > 0 ? string.Join(',', kept.Colors) : null,
-            "from" => kept.From,
-            "to" => kept.To,
-            "like" => kept.Like,
-            _ => null,
-        });
-        floor = Map.Floors.FirstOrDefault(f => f.Id == Named("floor")) ?? Map.Floors.First(IsDrawn);
-        list = query.TryGetValue("view", out var view) && view == "list";
+        ReadFilter(kept is null ? Asked : Remembered(kept));
         if (Sections.FirstOrDefault(c => c.Id == Named("section")) is { } card)
         {
             Open(card);
