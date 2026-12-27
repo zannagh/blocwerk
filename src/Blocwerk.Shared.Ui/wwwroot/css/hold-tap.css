@@ -25,6 +25,9 @@
    original's own styles plus what it inherits from the layer. vector-effect is not inherited, so it is set here. */
 .hold-shine-shape > * {
     vector-effect: non-scaling-stroke;
+    /* The glow's blur, on each shape as before rather than on the whole <use>: a pocket's two rings blurred together
+       come out a few levels lighter in Chromium. Not inherited, so it comes down as a custom property. */
+    filter: var(--hold-shine-filter, none);
 }
 /* A pocket hold's outer outline is also its hit polygon, with stroke="transparent". The layers have always stroked it
    as well, over the pocket's own outer ring, and that double ring is the pocket's stronger halo: keep it. In a <use>
@@ -34,7 +37,9 @@
 }
 /* The soft glow outside, a dark casing so the colour reads on a light panel, the colour itself, and a
    thin light line along it: the "slightly shiny" look. */
-.hold-shine-glow > * { stroke: var(--hold-c, var(--accent)); stroke-width: 11px; stroke-opacity: 0.38; filter: blur(2px); }
+.hold-shine-glow > * { stroke: var(--hold-c, var(--accent)); stroke-width: 11px; stroke-opacity: 0.38; }
+.hold-shine-glow > :not(use) { filter: blur(2px); }    /* hold-tap.js draws the shapes themselves */
+.hold-shine-glow > use { --hold-shine-filter: blur(2px); }    /* HoldShine.razor: on the shapes in the copy */
 .hold-shine-case > * { stroke: rgba(0, 0, 0, 0.6); stroke-width: 5.5px; }
 .hold-shine-main > * { stroke: var(--hold-c, var(--accent)); stroke-width: 3.5px; }
 .hold-shine-light > * { stroke: rgba(255, 255, 255, 0.75); stroke-width: 1px; animation: hold-shine-flash 0.7s ease-out 1; }
