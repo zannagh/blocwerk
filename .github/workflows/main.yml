@@ -444,8 +444,9 @@ jobs:
           fi
 
   # One check that sums up the blocking jobs, the image included, whatever ran: skipped jobs (a docs- or chart-only PR,
-  # a reused verdict, no image to push) pass, a failed or cancelled one fails it. A stable name to require in branch protection. The publishing jobs are left
-  # out on purpose: their concurrency groups may cancel one that is still waiting.
+  # a reused verdict, no image to push) pass, a failed or cancelled one fails it. A stable name to require in branch
+  # protection. The publishing jobs are left out on purpose: their concurrency groups may cancel one that is still
+  # waiting.
   checks-passed:
     name: Blocking Checks
     needs: [determine-jobs, build, core-tests, postgres-tests, image]
@@ -475,8 +476,9 @@ jobs:
   # unchanged, main's tree is the same and its push run skips them (see determine-jobs). A push to main that tested its
   # tree itself (no verdict reused) saves one too, so the release of that commit does not test it again. Verdict only:
   # no binaries and no version are saved, so whatever main publishes is built there with its own version.
-  # Saved only when every blocking test job of this run passed and the tests really ran (all three Core shards too). A reused verdict, a failure or a cancelled run (a newer
-  # push to main cancels the older run) saves nothing. A rerun of failed jobs saves once the rerun jobs pass.
+  # Saved only when every blocking test job of this run passed and the tests really ran (all three Core shards too). A
+  # reused verdict, a failure or a cancelled run (a newer push to main cancels the older run) saves nothing. A rerun of
+  # failed jobs saves once the rerun jobs pass.
   save-test-verdict:
     name: Save Test Verdict
     needs: [determine-jobs, build, core-tests, postgres-tests]
@@ -529,7 +531,8 @@ jobs:
           files: "**/*.tar.gz"
 
   # The Helm chart of a release is published here, after the image job pushed the release image, so a chart never
-  # points at an image that does not exist yet. A failed build, test or image skips this job: no chart. Chart tests run in chart.yml.
+  # points at an image that does not exist yet. A failed build, test or image skips this job: no chart. Chart tests run
+  # in chart.yml.
   publish-chart:
     name: Publish Helm chart to ghcr.io/zannagh/charts
     needs: [determine-jobs, build, image]
