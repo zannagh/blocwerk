@@ -72,6 +72,8 @@ public partial class AccountDeletionService
         await db.GradeVotes.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderStyleVotes.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderFavorites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.GymFavourites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.GymMapFilterMemories.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderProjects.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
 
         // Activity clusters are a private view over the attempts, not content: the attempts survive

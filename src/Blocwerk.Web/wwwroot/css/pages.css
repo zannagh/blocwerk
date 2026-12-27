@@ -4518,3 +4518,7 @@ a.wall-update-link, a.wall-inventory-link {
 .guest-intro { margin-bottom: 16px; }
 .guest-demo { align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 0.8rem; }
 .guest-pages { display: flex; gap: 24px; margin-top: 16px; }
+
+/* A gym in the browser with its star beside the card. */
+.gym-card-row { display: flex; align-items: center; gap: 4px; }
+.gym-card-row > .gym-card { flex: 1 1 auto; min-width: 0; }

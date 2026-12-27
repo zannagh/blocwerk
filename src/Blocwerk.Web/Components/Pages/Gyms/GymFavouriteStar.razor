@@ -1,0 +1,21 @@
+@* The star that marks a gym as a favourite: a button that says what it does, and what it is now. *@
+<button type="button" class="gym-star" aria-pressed="@(On ? "true" : "false")" aria-label="@($"Favourite: {Name}")" @onclick="() => OnToggle.InvokeAsync(!On)">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="@(On ? "currentColor" : "none")" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+    </svg>
+</button>
+
+@code {
+    /// <summary>Gets or sets the gym's name, for the button's name.</summary>
+    [Parameter]
+    [EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the gym is a favourite.</summary>
+    [Parameter]
+    public bool On { get; set; }
+
+    /// <summary>Gets or sets what is called with what the gym should be now.</summary>
+    [Parameter]
+    public EventCallback<bool> OnToggle { get; set; }
+}

@@ -85,6 +85,7 @@ public partial class AccountMergeService : IAccountMergeService
         await DedupBoulderRatingsAsync(db, sourceUserId, targetUserId);
         await MoveGradeVotesAsync(db, sourceUserId, targetUserId);
         await MoveStyleVotesAsync(db, sourceUserId, targetUserId);
+        await MoveGymPreferencesAsync(db, sourceUserId, targetUserId);
         await DedupBoulderFavoritesAsync(db, sourceUserId, targetUserId);
         await DedupBoulderProjectsAsync(db, sourceUserId, targetUserId);
         await MergeBlocksAsync(db, sourceUserId, targetUserId);

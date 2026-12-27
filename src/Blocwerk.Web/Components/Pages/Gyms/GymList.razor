@@ -1,6 +1,7 @@
 @page "/gyms"
 @rendermode InteractiveServer
 @attribute [Authorize]
+@using Blocwerk.Core.Gyms
 
 <PageTitle>Gyms - Blocwerk</PageTitle>
 
@@ -29,25 +30,33 @@
         <p class="form-hint">Type the gym's name too: the town narrows the search.</p>
     }
 
-    @if (own.Count > 0 && !Searching)
+    @if (Top.Count > 0 && !Searching)
+    {
+        @* Favourites by name, the home gym first. *@
+        <h2>Favourites</h2>
+        <div class="wall-cards">
+            @foreach (var gym in Top)
+            {
+                @Card(gym)
+            }
+        </div>
+    }
+
+    @if (Own.Count > 0 && !Searching)
     {
         @* The reader's own gyms, hidden ones too: a hidden gym is in no list and no search, and this is the way back to it. *@
         <h2>Your gyms</h2>
         <div class="wall-cards">
-            @foreach (var gym in own)
+            @foreach (var gym in Own)
             {
-                <a href="/gyms/@gym.Id" class="wall-card gym-card">
-                    <div class="wall-card-info">
-                        <h3>@gym.Name</h3>
-                        <span class="member-count">@gym.Address@(gym.IsHidden ? " · hidden" : string.Empty)</span>
-                    </div>
-                </a>
+                @Card(gym)
             }
         </div>
-        @if (Listed.Count > 0 || nextPage is not null)
-        {
-            <h2>Other gyms</h2>
-        }
+    }
+
+    @if ((Top.Count > 0 || Own.Count > 0) && !Searching && (Listed.Count > 0 || nextPage is not null))
+    {
+        <h2>Other gyms</h2>
     }
 
     @if (error is not null)
@@ -58,7 +67,7 @@
     {
         <p class="loading">Loading...</p>
     }
-    else if (gyms.Count == 0 && (Searching || own.Count == 0))
+    else if (gyms.Count == 0 && (Searching || Own.Count == 0))
     {
         <div class="empty-state">
             <p>@(Searching ? "No gym matches. You can suggest it." : "No gyms yet. Suggest the first one!")</p>
@@ -69,12 +78,7 @@
         <div class="wall-cards">
             @foreach (var gym in Listed)
             {
-                <a href="/gyms/@gym.Id" class="wall-card gym-card">
-                    <div class="wall-card-info">
-                        <h3>@gym.Name</h3>
-                        <span class="member-count">@gym.Address</span>
-                    </div>
-                </a>
+                @Card(gym)
             }
         </div>
         @if (nextPage is not null && !Searching)
@@ -85,3 +89,16 @@
         }
     }
 </div>
+
+@code {
+    private RenderFragment Card(GymView gym) =>
+        @<div class="gym-card-row">
+            <a href="/gyms/@gym.Id" class="wall-card gym-card">
+                <div class="wall-card-info">
+                    <h3>@gym.Name</h3>
+                    <span class="member-count">@gym.Address@(gym.IsHidden ? " · hidden" : string.Empty)</span>
+                </div>
+            </a>
+            <GymFavouriteStar Name="@gym.Name" On="favourites.Contains(gym.Id)" OnToggle="on => SetFavouriteAsync(gym, on)" />
+        </div>;
+}

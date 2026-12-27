@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Gyms;
 using Microsoft.AspNetCore.Components;
 
@@ -18,6 +19,8 @@ public partial class GymList
     private string name = string.Empty;
     private string town = string.Empty;
     private string? error;
+    private HashSet<Guid> favourites = [];
+    private List<GymView> top = [];
 
     // The newest search: an answer to an older one is dropped, whenever it arrives.
     private int newest;
@@ -27,8 +30,20 @@ public partial class GymList
     [Inject]
     private IGymService Gyms { get; set; } = null!;
 
-    // Every match while searching; else the gyms that are not listed as the reader's own above.
-    private IReadOnlyList<GymView> Listed => Searching ? gyms ?? [] : (gyms ?? []).Where(g => own.All(o => o.Id != g.Id)).ToList();
+    [Inject]
+    private IGymPreferenceService Preferences { get; set; } = null!;
+
+    [Inject]
+    private ICurrentUserService CurrentUser { get; set; } = null!;
+
+    // The favourites and the home gym, listed first and so not again below.
+    private IReadOnlyList<GymView> Top => top;
+
+    private IReadOnlyList<GymView> Own => own.Where(o => top.All(t => t.Id != o.Id)).ToList();
+
+    // Every match while searching; else the gyms that are not listed above.
+    private IReadOnlyList<GymView> Listed =>
+        Searching ? gyms ?? [] : (gyms ?? []).Where(g => Own.All(o => o.Id != g.Id) && top.All(t => t.Id != g.Id)).ToList();
 
     private bool Searching => name.Trim().Length >= 2;
 
@@ -73,6 +88,7 @@ public partial class GymList
         var request = newest;
         mayAdd = await Gyms.MayAddAsync();
         own = await Gyms.MineAsync();
+        await ReadFavouritesAsync();
         await LoadAsync(0, request);
     });
 
