@@ -31,6 +31,7 @@ internal static class SeedGymMap
                 ],
                 [("Entrance", 11, 17)]),
         ]),
+        ["dense"] = Publish(db, ownerId, "Blockhaus", "Merdinger Weg 6, 79100 Freiburg", Blockhaus),
         ["empty"] = Publish(db, ownerId, "New Hall", "Am Kanal 1, 79102 Freiburg", section =>
         {
             section("Main wall", 5, 4, null);
@@ -124,6 +125,20 @@ internal static class SeedGymMap
         return new SeededGym(gym.Id, gym.Name, ids, []);
     }
 
+    // 121 boulders on one small floor (12 x 16), as in a busy gym: its dots would chain and Dach's pill would lie over the number
+    // of Traversenwand.
+    private static GymMapFloor[] Blockhaus(Draw section) =>
+    [
+        Floor("Ground floor", 16, "0.5,0.5 11.5,0.5 11.5,15.5 0.5,15.5", [],
+            [
+                section("Traversenwand", 25, 3, "0.5,0.5 11.5,0.5 11.5,1.8 0.5,1.8"), section("Dach", 18, 6, "5,1.8 7.5,1.8 7.5,3.8 5,3.8"),
+                section("Wettkampfwand", 21, 9, "9,5 11.5,5 11.5,11 9,11"), section("Pilz - Links", 18, 14, "1,5 4.5,5 4.5,9.5 1,9.5"),
+                section("Pilz - Rechts", 19, 20, "1,10 5,10 5,14 1,14"), section("Hoehle", 14, 30, "1,14 5.5,14 5.5,15.5 1,15.5"),
+                section("Kleine Platte", 6, 40, "6,11 8,11 8,12.5 6,12.5"),
+            ],
+            [("Stairs", 7, 14)], 12),
+    ];
+
     private static GymMapFloor[] Sawmill(Draw section)
     {
         section("Training board", 5, 30, null);
@@ -156,7 +171,7 @@ internal static class SeedGymMap
         db.Walls.Add(wall);
         ids[name] = wall.Id;
         var shape = points is null ? null : Points(points);
-        var spots = gym.Name == "Old Sawmill" ? Spots(shape) : [];
+        var spots = gym.Name == "Old Sawmill" ? Spots(shape, 1.3, 0.8, 0.6) : gym.Name == "Blockhaus" ? Spots(shape, 0.55, 0.4, 0.25) : [];
         for (var i = 0; i < boulders; i++)
         {
             // Spread over the section; one in seven has no place.
@@ -180,14 +195,14 @@ internal static class SeedGymMap
     }
 
     // The points of a grid that lie well inside the shape, row by row.
-    private static List<GymMapPoint> Spots(GymMapPoint[]? shape)
+    private static List<GymMapPoint> Spots(GymMapPoint[]? shape, double step, double start, double reach)
     {
         var spots = new List<GymMapPoint>();
-        for (var y = 0.8; shape is not null && y < 34; y += 1.3)
+        for (var y = start; shape is not null && y < 34; y += step)
         {
-            for (var x = 0.8; x < 26; x += 1.3)
+            for (var x = start; x < 26; x += step)
             {
-                if (new[] { (-0.6, 0.0), (0.6, 0.0), (0.0, -0.6), (0.0, 0.6) }.All(d => GymMapShape.Contains(shape, x + d.Item1, y + d.Item2)))
+                if (new[] { (-reach, 0.0), (reach, 0.0), (0.0, -reach), (0.0, reach) }.All(d => GymMapShape.Contains(shape, x + d.Item1, y + d.Item2)))
                 {
                     spots.Add(new GymMapPoint(Math.Round(x, 3), Math.Round(y, 3)));
                 }
@@ -200,8 +215,8 @@ internal static class SeedGymMap
     private static GymMapPoint[] Points(string pairs) =>
         [.. pairs.Split(' ').Select(p => p.Split(',').Select(n => double.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray()).Select(p => new GymMapPoint(p[0], p[1]))];
 
-    private static GymMapFloor Floor(string name, double height, string? outline, string[] walls, GymMapSection[] sections, (string Text, double X, double Y)[] labels) =>
-        new(Guid.NewGuid(), name, 26, height, outline is null ? null : Points(outline),
+    private static GymMapFloor Floor(string name, double height, string? outline, string[] walls, GymMapSection[] sections, (string Text, double X, double Y)[] labels, double width = 26) =>
+        new(Guid.NewGuid(), name, width, height, outline is null ? null : Points(outline),
             [.. walls.Select(w => new GymMapLine(Guid.NewGuid(), Points(w)))], sections,
             [.. labels.Select(l => new GymMapLabel(Guid.NewGuid(), l.Text, l.X, l.Y))]);
 

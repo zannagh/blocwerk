@@ -1,7 +1,7 @@
 /* A section's name stands upright in a pill with a number under it; words never lie over each other or over a dot that can
    be tapped. The longest version that fits is used, in its section if it can be, else sticking out over its edge. Their places
    are searched only while the map rests; meanwhile they stay where they were. */
-import { box, heart } from './gym-map-shapes.js';
+import { box, heart, inside } from './gym-map-shapes.js';
 import { boxAt, clash, crossed, fontOf, within } from './gym-map-word-space.js';
 
 const FADE_FROM = 12; // pixels per unit of the floor: from here the names fade, and are gone at FADE_TO
@@ -82,6 +82,12 @@ export function nameVersions(name, count, colours) {
     const line = (px, weight, colour, group) => text => ({ text, px, weight, colour, group });
     const [big, small, number] = [line(14, 700, colours.head, 'name'), line(11, 700, colours.head, 'name'), line(12, 600, colours.text, 'count')];
     const versions = count ? names.map(n => [...n.map(big), number(count)]) : [];
+    // The number beside the name, for a section too thin to hold both stacked: then it stays inside its own band.
+    if (count) {
+        versions.push([big(`${name} \u00b7 ${count}`)]);
+        // These are the versions with the number (place() tries them before any without it).
+        versions.forEach(lines => { lines.counted = true; });
+    }
     versions.push(...names.map(n => n.map(big)), ...names.map(n => n.map(small)));
     if (count) {
         versions.push([number(count)]);
@@ -89,9 +95,17 @@ export function nameVersions(name, count, colours) {
     return versions;
 }
 
-/* The place of the first version that fits over nothing in taken, inside the shape if it can be, else sticking out of it;
-   null when none does. */
-export function place(g, view, points, versions, taken) {
+/* Whether a box enters the shape of another section (a ring of screen points). */
+function enters(rings, b) {
+    const [cx, cy] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+    const rim = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [cx, cy]];
+    return rings.some(ring => rim.some(c => inside(ring, c)) || ring.some(q => q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]));
+}
+
+/* The place of the first version that fits over nothing in taken (the order of the visitors' drawing, docs/gym-map-density.md):
+   with its number inside the shape; with its number sticking out, but only where it enters no other section (others: their
+   rings of screen points); the name alone inside, then sticking out; last the number alone. Null when none does. */
+export function place(g, view, points, versions, taken, others = []) {
     const [x, y, u, v] = box(points);
     const first = heart(points);
     const far = p => Math.hypot(p[0] - first[0], p[1] - first[1]);
@@ -103,14 +117,23 @@ export function place(g, view, points, versions, taken) {
     }
     spots.sort((a, b) => far(a) - far(b));
     const ring = points.map(p => view.toS(p));
-    for (const lines of versions) {
-        const sized = layout(g, lines);
-        const [w, h] = [sized.width / 2 + 1, sized.height / 2 + 1];
-        for (const loose of [false, true]) {
+    const bare = lines => lines.length === 1 && lines[0].group === 'count';
+    const passes = [
+        { of: l => l.counted, loose: false },
+        { of: l => l.counted, loose: true, clear: true },
+        { of: l => !l.counted && !bare(l), loose: false },
+        { of: l => !l.counted && !bare(l), loose: true },
+        { of: bare, loose: false },
+        { of: bare, loose: true },
+    ];
+    for (const { of, loose, clear } of passes) {
+        for (const lines of versions.filter(of)) {
+            const sized = layout(g, lines);
+            const [w, h] = [sized.width / 2 + 1, sized.height / 2 + 1];
             for (const spot of spots) {
                 const word = { lines, layout: sized, spot, w, h, points: loose ? null : points, loose, fade: true };
                 const b = boxAt(view, word);
-                if ((loose || within(ring, b)) && !taken.some(t => clash(t, b))) {
+                if ((loose || within(ring, b)) && !(clear && enters(others, b)) && !taken.some(t => clash(t, b))) {
                     taken.push(b);
                     return word;
                 }
@@ -120,9 +143,19 @@ export function place(g, view, points, versions, taken) {
     return null;
 }
 
+/* The size of a section's shape: its box. */
+function area(points) {
+    const [x, y, u, v] = box(points);
+    return (u - x) * (v - y);
+}
+
 /* A place for the sections' words, then for the floor's labels where they are still free. */
 function search(g, view, floor, colours, taken, named) {
-    const found = named ? floor.sections.filter(s => s.name || s.count).map(s => place(g, view, s.points, nameVersions(s.name, s.count, colours), taken)).filter(Boolean) : [];
+    // The larger section is placed first: a smaller one that finds no room beside it gives up its number first (versions).
+    const larger = (a, b) => area(b.points) - area(a.points);
+    const shapes = floor.sections.filter(s => s.points).map(s => ({ section: s, ring: s.points.map(p => view.toS(p)) }));
+    const others = s => shapes.filter(o => o.section !== s).map(o => o.ring);
+    const found = named ? floor.sections.filter(s => s.name || s.count).sort(larger).map(s => place(g, view, s.points, nameVersions(s.name, s.count, colours), taken, others(s))).filter(Boolean) : [];
     for (const label of floor.labels) {
         const lines = [{ text: label.text, px: 12.5, weight: 600, colour: colours.soft }];
         const sized = layout(g, lines);

@@ -103,7 +103,7 @@
                     {
                         var name = PublicSectionName.Fit(card.Name, drawn.Points!, overall, oneLine: true) ?? PublicSectionName.Loose(card.Name, drawn.Points!);
                         <PublicSectionPill Lines="name.Lines" X="name.X" Y="name.Y" Size="overall" Count="@(card.Boulders == 0 ? null : card.Boulders.ToString(System.Globalization.CultureInfo.InvariantCulture))"
-                                           AtWhole="crop is not null" />
+                                           AtWhole="crop is not null" Area="BoxArea(drawn.Points!)" Box="@BoxOf(drawn.Points!)" />
                     }
                 </g>
             </svg>

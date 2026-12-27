@@ -1,6 +1,8 @@
 /* A visitor's map (PublicGymMap.razor): the server's drawing moves by its viewBox, with the same View as the signed-in map. */
 import { View } from './gym-map-view.js';
 import { LARGE_FROM, radiusAt } from './gym-map-dots.js';
+import { capAt, largeAt, spacingOf } from './gym-map-density.js';
+import { spreadPills } from './gym-map-pill-space.js';
 import { nameAlpha } from './gym-map-pills.js';
 
 const NONE = [0, 0, 0, 0];
@@ -25,6 +27,8 @@ class Plan {
         // Dots, as the signed-in map sizes them: a few pixels zoomed out, growing into the large ones.
         this.dots = marked('[data-fluid]');
         this.pills = svg.querySelector('.gym-plan-pills');
+        // How closely the dots in the drawing stand (gym-map-density.js).
+        this.spacing = spacingOf(this.dots.map(dot => dot.at));
         this.abort = new AbortController();
         // The height stays where the page put it, whatever the viewBox becomes.
         svg.style.aspectRatio = `${u - x} / ${v - y}`;
@@ -89,7 +93,7 @@ class Plan {
         if (this.svg.querySelector('.gym-plan-beyond')) {
             this.svg.toggleAttribute('data-wide', s < Math.sqrt(home.s * whole));
         }
-        this.svg.toggleAttribute('data-large', s >= LARGE_FROM);
+        this.svg.toggleAttribute('data-large', largeAt(s, this.spacing, LARGE_FROM));
         // The names fade as the dots take over, as on the signed-in map.
         if (this.pills) {
             this.pills.style.opacity = nameAlpha(s, whole);
@@ -98,7 +102,11 @@ class Plan {
             this.scale(word, Math.min(1, (word.node.dataset.ref === 'whole' ? whole : home.s) / s));
         }
         for (const dot of this.dots) {
-            this.scale(dot, radiusAt(s) / (s * Number(dot.node.dataset.fluid)));
+            this.scale(dot, Math.min(radiusAt(s), capAt(s, this.spacing)) / (s * Number(dot.node.dataset.fluid)));
+        }
+        // The pills last: they have their size now, and the larger section's keeps its place (gym-map-pill-space.js).
+        if (this.pills && Number(this.pills.style.opacity) > 0) {
+            spreadPills(this.svg, [...this.pills.querySelectorAll('.gym-plan-pill')], s);
         }
     }
 

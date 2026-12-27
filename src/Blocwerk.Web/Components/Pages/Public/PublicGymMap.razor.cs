@@ -64,6 +64,12 @@ public partial class PublicGymMap
 
     private static string Number(double value) => SvgWords.Number(value);
 
+    private static string BoxOf(IReadOnlyList<GymMapPoint> points) =>
+        string.Join(' ', new[] { points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y) }.Select(Number));
+
+    private static double BoxArea(IReadOnlyList<GymMapPoint> points) =>
+        (points.Max(p => p.X) - points.Min(p => p.X)) * (points.Max(p => p.Y) - points.Min(p => p.Y));
+
     private static string WholeBox(GymMapFloor floor) => $"-0.5 -0.5 {Number(floor.Width + 1)} {Number(floor.Height + 1)}";
 
     private static bool Inside(GymMapSection section, PublicSectionBoulder boulder) =>

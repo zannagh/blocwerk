@@ -30,4 +30,12 @@ public partial class PublicSectionPill
     /// <summary>Gets or sets a value indicating whether the size on screen is the one of the whole floor.</summary>
     [Parameter]
     public bool AtWhole { get; set; }
+
+    /// <summary>Gets or sets the size of the section's box, in floor units squared: the script gives the larger section's pill its place first.</summary>
+    [Parameter]
+    public double Area { get; set; }
+
+    /// <summary>Gets or sets the section's box as "x y u v" in floor units: the script keeps the pill, and its number, in or beside it.</summary>
+    [Parameter]
+    public string? Box { get; set; }
 }

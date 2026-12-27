@@ -1,4 +1,5 @@
 /* The boulders' dots on a floor: which show, how large, how they look and which one a tap means. */
+import { capAt, largeAt, spacingOf } from './gym-map-density.js';
 
 export const LARGE_FROM = 21; // pixels per unit of the floor
 const DARK = '#14141f';
@@ -16,14 +17,26 @@ export function radiusAt(s) {
     return TINY + (13 - TINY) * t * t * (3 - 2 * t);
 }
 
+const spacings = new WeakMap();
+
+/* The room a dot has on this floor (gym-map-density.js), worked out once for a floor's data. */
+export function spacingOfFloor(floor) {
+    if (!spacings.has(floor)) {
+        spacings.set(floor, spacingOf((floor.dots ?? []).map(d => d.at)));
+    }
+    return spacings.get(floor);
+}
+
 /* Every dot of the floor. Those the open section, a filter or the zoom brings out are `tap`: they can be tapped and
-   keep words away. The others are only small marks on the floor. */
+   keep words away. The others are only small marks on the floor, as large as the floor's density lets them be. */
 export function shownDots(view, floor, chosen) {
-    const large = view.s >= LARGE_FROM;
+    const spacing = spacingOfFloor(floor);
+    const large = largeAt(view.s, spacing, LARGE_FROM);
+    const base = Math.min(radiusAt(view.s), capAt(view.s, spacing));
     return (floor.dots ?? []).map(d => {
         const [x, y] = view.toS(d.at);
         const tap = large || !!floor.filtered || d.section === chosen;
-        return { ...d, x, y, r: tap ? Math.max(READABLE, radiusAt(view.s)) : radiusAt(view.s), large, tap };
+        return { ...d, x, y, r: tap ? Math.max(READABLE, base) : base, large, tap };
     });
 }
 
