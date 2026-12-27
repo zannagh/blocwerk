@@ -44,6 +44,18 @@ public sealed class PublicGymPageTests
     }
 
     [Fact]
+    public async Task TheGymPage_DrawsEveryBouldersDot_AsALinkOnlyAScriptMakesTappable()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+
+        var gym = await GymPageAsync(h, w.GymId);
+
+        Assert.Contains($"class=\"gym-plan-dotlink\" href=\"/public/gyms/{w.GymId}/boulders/{w.Red}\" tabindex=\"-1\" aria-hidden=\"true\"", gym, StringComparison.Ordinal);
+        Assert.Contains("data-fluid=\"", gym, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ABoulderPage_ShowsTheGymsStylesAsChips_AndNoVotedOne()
     {
         using var h = new WallTestHarness();

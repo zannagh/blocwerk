@@ -66,6 +66,27 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
         return new PublicGymDetail(gym, cards, await MapAsync(db, gymId, sections.ToDictionary(s => s.Id, s => s.Name), ct));
     }
 
+    /// <summary>The most boulders of one gym that its map draws as dots.</summary>
+    public const int MaxOnMap = 2000;
+
+    /// <summary>The standing boulders of a gym's open sections, for the dots of its map, as dots; empty when a stranger may not see it.</summary>
+    public async Task<IReadOnlyList<PublicSectionBoulder>> MapBouldersAsync(Guid gymId, CancellationToken ct = default)
+    {
+        if (contexts.Closed)
+        {
+            return [];
+        }
+
+        await using var db = contexts.CreateDbContext();
+        if (await GymOfAsync(db, gymId, ct) is null)
+        {
+            return [];
+        }
+
+        var found = await ReadAsync(Standing(db, gymId).Where(b => b.PlanX != null && b.PlanY != null), ct, MaxOnMap);
+        return found.ConvertAll(b => b.Boulder);
+    }
+
     /// <summary>An open section of that gym and its standing boulders; null when a stranger may not see it.</summary>
     public async Task<PublicSection?> SectionAsync(Guid gymId, Guid sectionId, CancellationToken ct = default)
     {

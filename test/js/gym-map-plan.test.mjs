@@ -24,17 +24,18 @@ const node = (attributes = {}, dataset = {}) => {
 /* A drawing of a 60x40 floor on a stage of 610x410 pixels, so 10 px to a unit. */
 function drawn({ cropped = false } = {}) {
     const word = node({}, { at: '10 10' });
+    const dot = node({}, { at: '20 20', fluid: '0.4' });
     const button = Object.assign(node(), { hidden: true });
     const svg = Object.assign(node({ viewBox: '-0.5 -0.5 61 41' }, { view: cropped ? '5 5 20 20' : '-0.5 -0.5 61 41', whole: '-0.5 -0.5 61 41' }), {
         getBoundingClientRect: () => ({ left: 0, top: 0, width: cropped ? 200 : 610, height: cropped ? 200 : 410, right: 610, bottom: 410 }),
         setPointerCapture() {},
         closest: () => ({ querySelector: () => button }),
-        querySelectorAll: () => [word],
+        querySelectorAll: selector => (selector.includes('fluid') && !selector.includes('not') ? [dot] : selector.includes('not') ? [word] : []),
         querySelector: () => null,
     });
     const plan = mount(svg);
     plan.view.resize();
-    return { svg, word, button, view: plan.view, svgNode: svg };
+    return { svg, word, dot, button, view: plan.view, svgNode: svg };
 }
 
 const box = svg => svg.attrs.viewBox.split(' ').map(Number);
@@ -72,4 +73,18 @@ test('gym-map-plan: there is a limit to zooming in, and one out', () => {
     assert.ok(view.s <= view.most && view.most >= 90);
     view.zoomAt([300, 200], 1e-6);
     assert.ok(view.s >= view.least - 1e-9);
+});
+
+test('gym-map-plan: a dot is a few pixels zoomed out and grows into the large one, the grade showing from as far in', () => {
+    const { svg, dot, view } = drawn();
+    const pixels = () => Number(/scale\(([\d.]+)\)/.exec(dot.attrs.transform)[1]) * 0.4 * view.s;
+    assert.ok(Math.abs(pixels() - 2.75) < 0.01);
+    assert.equal(svg.attrs['data-large'], undefined);
+    view.zoomAt([300, 200], 1.3);
+    view.draw();
+    assert.ok(pixels() > 2.75);
+    view.zoomAt([300, 200], 10);
+    view.draw();
+    assert.ok(Math.abs(pixels() - 13) < 0.01);
+    assert.equal(svg.attrs['data-large'], '');
 });

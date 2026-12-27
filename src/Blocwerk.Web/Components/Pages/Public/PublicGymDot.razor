@@ -6,7 +6,7 @@
     var several = Boulder.HoldColor == SectionColors.Several;
     var (x, y) = (Boulder.Place!.X, Boulder.Place.Y);
 }
-<g data-at="@($"{SvgWords.Number(x)} {SvgWords.Number(y)}")">
+<g data-at="@($"{SvgWords.Number(x)} {SvgWords.Number(y)}")" data-fluid="@(Fluid ? SvgWords.Number(Radius) : null)">
 @if (several)
 {
     @for (var i = 0; i < GymMapPart.SeveralFill.Length; i++)

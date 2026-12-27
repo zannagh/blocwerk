@@ -1,5 +1,6 @@
 /* A visitor's map (PublicGymMap.razor): the server's drawing moves by its viewBox, with the same View as the signed-in map. */
 import { View } from './gym-map-view.js';
+import { LARGE_FROM, radiusAt } from './gym-map-dots.js';
 
 const NONE = [0, 0, 0, 0];
 const plans = new WeakMap();
@@ -18,7 +19,10 @@ class Plan {
         Object.assign(this, { svg, base: [x, y, u, v], whole: corners(svg.dataset.whole ?? svg.dataset.view), away: false });
         this.cropped = this.whole.some((n, i) => Math.abs(n - this.base[i]) > 1e-6);
         this.button = svg.closest('.gym-plan')?.querySelector('.gym-plan-whole');
-        this.words = [...svg.querySelectorAll('[data-at]')].map(node => ({ node, at: node.dataset.at.split(' ').map(Number), k: 1 }));
+        const marked = selector => [...svg.querySelectorAll(selector)].map(node => ({ node, at: node.dataset.at.split(' ').map(Number), k: 1 }));
+        this.words = marked('[data-at]:not([data-fluid])');
+        // Dots, as the signed-in map sizes them: a few pixels zoomed out, growing into the large ones.
+        this.dots = marked('[data-fluid]');
         this.abort = new AbortController();
         // The height stays where the page put it, whatever the viewBox becomes.
         svg.style.aspectRatio = `${u - x} / ${v - y}`;
@@ -81,17 +85,27 @@ class Plan {
         if (this.svg.querySelector('.gym-plan-beyond')) {
             this.svg.toggleAttribute('data-wide', s < Math.sqrt(home.s * whole));
         }
+        this.svg.toggleAttribute('data-large', s >= LARGE_FROM);
         for (const word of this.words) {
-            const k = round(Math.min(1, (word.node.dataset.ref === 'whole' ? whole : home.s) / s));
-            if (k !== word.k) {
-                word.k = k;
-                const [ax, ay] = word.at;
-                if (k < 1) {
-                    word.node.setAttribute('transform', `translate(${ax} ${ay}) scale(${k}) translate(${-ax} ${-ay})`);
-                } else {
-                    word.node.removeAttribute('transform');
-                }
-            }
+            this.scale(word, Math.min(1, (word.node.dataset.ref === 'whole' ? whole : home.s) / s));
+        }
+        for (const dot of this.dots) {
+            this.scale(dot, radiusAt(s) / (s * Number(dot.node.dataset.fluid)));
+        }
+    }
+
+    /* Draws a node k times its size around its own place. */
+    scale(item, factor) {
+        const k = round(factor);
+        if (k === item.k) {
+            return;
+        }
+        item.k = k;
+        const [ax, ay] = item.at;
+        if (k === 1) {
+            item.node.removeAttribute('transform');
+        } else {
+            item.node.setAttribute('transform', `translate(${ax} ${ay}) scale(${k}) translate(${-ax} ${-ay})`);
         }
     }
 

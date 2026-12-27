@@ -1,6 +1,6 @@
 /* The boulders' dots on a floor: which show, how large, how they look and which one a tap means. */
 
-const LARGE_FROM = 21; // pixels per unit of the floor
+export const LARGE_FROM = 21; // pixels per unit of the floor
 const DARK = '#14141f';
 
 const SMALL_UNTIL = 10; // pixels per unit: up to here the dots are as small as they get

@@ -86,7 +86,14 @@
                 @foreach (var boulder in DotsOn(floor))
                 {
                     var grade = boulder.Grade is { Length: > 0 } stored ? GradeScale.Display(stored, true) : null;
-                    if (crop is null)
+                    if (Everywhere)
+                    {
+                        @* Small and still without script; the script sizes them by the zoom and opens a large one's page on a tap. *@
+                        <a class="gym-plan-dotlink" href="@($"/public/gyms/{GymId}/boulders/{boulder.Id}")" tabindex="-1" aria-hidden="true">
+                            <PublicGymDot Boulder="boulder" Radius="floor.Width * 0.007" Grade="@grade" Fluid="true" />
+                        </a>
+                    }
+                    else if (crop is null)
                     {
                         <PublicGymDot Boulder="boulder" Radius="size * 0.45" />
                     }

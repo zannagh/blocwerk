@@ -177,6 +177,11 @@
 .gym-plan-dot-grade { fill: #14141f; font-weight: 750; text-anchor: middle; }
 .gym-plan-dot-grade.light { fill: #ffffff; }
 .gym-plan-dot-grade.several { fill: #ffffff; stroke: #14141f; stroke-width: 0.25em; paint-order: stroke; }
+/* Dots on the whole floor: a tap opens a boulder only once its dot is large; before, it is the section's. The grade shows from as far in. */
+.gym-plan-dotlink { pointer-events: none; }
+.gym-plan-stage > svg[data-large] .gym-plan-dotlink { pointer-events: auto; }
+.gym-plan-dotlink .gym-plan-dot-grade { display: none; }
+.gym-plan-stage > svg[data-large] .gym-plan-dotlink .gym-plan-dot-grade { display: inline; }
 /* What a script adds to the drawing (gym-map-plan.js): the button back to the whole floor, and words that are only there zoomed out. */
 .gym-plan-whole {
     position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-lg);

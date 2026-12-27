@@ -44,6 +44,10 @@ public partial class PublicGymMap
     [Parameter]
     public bool Crop { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the dots of every section show, not those of the marked one: the whole floor's map.</summary>
+    [Parameter]
+    public bool Everywhere { get; set; }
+
     internal static bool Draws(GymMapDocument map, Guid section) =>
         map.Floors.SelectMany(f => f.Sections).Any(s => s.Id == section && s.Points is not null);
 
@@ -83,7 +87,7 @@ public partial class PublicGymMap
     // Only on the floor of the marked section, and only a place inside it as it is drawn now.
     private IEnumerable<PublicSectionBoulder> DotsOn(GymMapFloor floor) =>
         from section in floor.Sections
-        where section.Id == Marked
+        where Everywhere || section.Id == Marked
         from boulder in Dots
         where Inside(section, boulder)
         select boulder;
