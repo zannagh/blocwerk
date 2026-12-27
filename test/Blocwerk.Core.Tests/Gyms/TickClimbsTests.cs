@@ -51,5 +51,7 @@ public sealed class TickClimbsTests
         Assert.True(Web.Components.Pages.Sessions.PastSessionPage.OffersTicks(Detail(105, 0)));
         Assert.False(Web.Components.Pages.Sessions.PastSessionPage.OffersTicks(Detail(0, 0)));
         Assert.False(Web.Components.Pages.Sessions.PastSessionPage.OffersTicks(Detail(105, 1)));
+        Assert.False(Web.Components.Pages.Sessions.PastSessionPage.OffersTicks(Detail(105, 0) with { Hangboard = [new HangboardSession()] }));
+        Assert.False(Web.Components.Pages.Sessions.PastSessionPage.OffersTicks(Detail(105, 0) with { Pullups = [new PullupSession()] }));
     }
 }

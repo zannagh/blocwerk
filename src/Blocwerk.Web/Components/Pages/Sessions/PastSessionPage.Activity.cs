@@ -31,8 +31,12 @@ public partial class PastSessionPage
     /// <summary>The way here from an activity.</summary>
     internal static string ActivityHref(Guid activityId) => $"/session/past?activity={activityId}";
 
-    /// <summary>Whether an activity offers "Tick climbs": it has a length and no climb ticked on a boulder.</summary>
-    internal static bool OffersTicks(ActivityDetail activity) => activity.DurationMinutes > 0 && activity.Boulders.Count == 0;
+    /// <summary>
+    /// Whether an activity offers "Tick climbs": it has nothing but a length, typed or from Apple Health. Not one with a
+    /// tick, nor a hangboard or pull-up workout, whose day the joined session would lock.
+    /// </summary>
+    internal static bool OffersTicks(ActivityDetail activity) =>
+        activity.DurationMinutes > 0 && activity.Boulders.Count == 0 && activity.Hangboard.Count == 0 && activity.Pullups.Count == 0;
 
     // An activity that is gone, not the reader's, or ticked meanwhile asks the usual questions.
     private async Task ReadActivityAsync()
@@ -45,6 +49,14 @@ public partial class PastSessionPage
         minutes = Math.Clamp(activity.DurationMinutes, ShortestFromActivity, SessionService.LongestPastMinutes);
         custom = minutes is not (60 or 90 or 120 or 180);
         startPicked = true;
+        if (activity.PickedStart is null && !activity.HasStartTime)
+        {
+            // Only its day is known: no start is made up, the climber says when; the length stays.
+            start = null;
+            step = PastStep.When;
+            return;
+        }
+
         step = PastStep.Where;
 
         // A picked clock time is the climber's own already; an instant is put into the browser's clock after the first render.

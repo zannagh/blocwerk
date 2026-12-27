@@ -110,6 +110,18 @@ public sealed class LogByGradeWebTests
         Assert.DoesNotContain("When did you start?", html);
     }
 
+    // Only a day known: no start made up, the length kept, and the climber says when.
+    [Fact]
+    public async Task ThePastSession_FromAnActivityWithOnlyADay_AsksWhen_KeepsTheLength()
+    {
+        var html = await RenderFromActivityAsync([], hasStart: false);
+
+        Assert.Contains("When did you start?", html);
+        Assert.DoesNotMatch("id=\"bw-past-start\"[^>]*value=\"[0-9]", html);
+        Assert.Matches("id=\"bw-past-minutes\"[^>]*value=\"105\"", html);
+        Assert.DoesNotContain("past-choice", html);
+    }
+
     // Ticked meanwhile: the usual questions, nothing taken from it.
     [Fact]
     public async Task ThePastSession_FromAnActivityAlreadyTicked_AsksTheUsualQuestions()
@@ -130,13 +142,13 @@ public sealed class LogByGradeWebTests
         Assert.DoesNotContain("grade-pad", html);
     }
 
-    private static Task<string> RenderFromActivityAsync(BoulderAttemptSummary[] boulders)
+    private static Task<string> RenderFromActivityAsync(BoulderAttemptSummary[] boulders, bool hasStart = true)
     {
         var id = Guid.NewGuid();
         var progression = Substitute.For<IProgressionService>();
         progression.GetActivityAsync(id).Returns(new ActivityDetail(
             id, new DateOnly(2026, 12, 20), new DateTimeOffset(2026, 12, 20, 13, 30, 0, TimeSpan.Zero), 105, false,
-            [.. boulders], [], [], null, null, PickedStart: new TimeOnly(14, 30)));
+            [.. boulders], [], [], null, null, HasStartTime: hasStart, PickedStart: hasStart ? new TimeOnly(14, 30) : null));
         return RenderAsync<PastSessionPage>(null, progression, PastSessionPage.ActivityHref(id).TrimStart('/'));
     }
 
