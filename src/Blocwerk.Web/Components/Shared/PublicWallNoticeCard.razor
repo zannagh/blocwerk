@@ -6,16 +6,16 @@
    theirs is made public (IPublicWallNoticeService). Above the page and not over it: nothing has to be decided. Loaded
    after the first interactive render only, so the prerendered page does not flash a card that was closed before. *@
 
-@if (notice is not null)
+@if (state.Shown is { } notice)
 {
-    <aside class="public-wall-notice" aria-labelledby="public-wall-notice-title">
+    <aside @key="state.Attempt" class="public-wall-notice" aria-labelledby="public-wall-notice-title">
         <h2 id="public-wall-notice-title">@Title(notice)</h2>
         <p>
             @Text(notice)
             <a href="/profile?tab=account#public-sharing-section">See what visitors see of you</a>
         </p>
-        <button type="button" class="btn btn-secondary" @onclick="CloseAsync" disabled="@busy">Got it</button>
-        @if (failed)
+        <button type="button" class="btn btn-secondary" data-notice-close @onclick="CloseAsync">Got it</button>
+        @if (state.Failed)
         {
             <p class="error-msg" role="alert">That didn't work. Please try again.</p>
         }
@@ -23,9 +23,8 @@
 }
 
 @code {
-    private PublicWallNotice? notice;
-    private bool busy;
-    private bool failed;
+    private readonly PublicWallNoticeClose state = new();
+    private readonly string instance = Guid.NewGuid().ToString("N")[..6];
 
     internal static string Title(PublicWallNotice notice) =>
         $"{BoulderSetterNames.Format(notice.Walls)} {(notice.Walls.Count == 1 ? "is" : "are")} open to visitors";
@@ -60,7 +59,7 @@
 
         try
         {
-            notice = await Notices.CurrentAsync();
+            state.Show(await Notices.CurrentAsync());
         }
         catch (Exception ex)
         {
@@ -68,7 +67,7 @@
             Logger.LogWarning(ex, "Reading the public wall notice failed");
         }
 
-        if (notice is not null)
+        if (state.Shown is not null)
         {
             StateHasChanged();
         }
@@ -76,21 +75,22 @@
 
     private async Task CloseAsync()
     {
-        busy = true;
-        failed = false;
+        if (state.Begin() is not { } closing)
+        {
+            // Not an error, but it says which instance was pressed: the card on the screen is not the one the press reached.
+            Logger.LogWarning("Got it pressed on public wall notice card {Instance} with nothing to close", instance);
+            return;
+        }
+
         try
         {
-            await Notices.CloseAsync(notice!.AsOf);
-            notice = null;
+            await Notices.CloseAsync(closing.AsOf);
+            state.Succeeded();
         }
         catch (Exception ex)
         {
-            Logger.LogWarning(ex, "Closing the public wall notice failed");
-            failed = true;
-        }
-        finally
-        {
-            busy = false;
+            Logger.LogWarning(ex, "Closing the public wall notice failed (card {Instance})", instance);
+            state.Fail();
         }
     }
 }
