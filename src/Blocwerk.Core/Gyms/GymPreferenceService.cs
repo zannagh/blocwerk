@@ -97,9 +97,23 @@ public sealed class GymPreferenceService(
             db.GymMapFilterMemories.Add(row);
         }
 
-        (row.Colors, row.From, row.To, row.Like, row.UpdatedAt) = (string.Join(',', kept.Colors), kept.From, kept.To, kept.Like, DateTimeOffset.UtcNow);
-        await db.SaveChangesAsync(ct);
+        Fill(row, kept);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (db.Entry(row).State == EntityState.Added)
+        {
+            // A second save of the same person's filter inserted the row first: this one then replaces what it wrote.
+            db.Entry(row).State = EntityState.Detached;
+            var first = await db.GymMapFilterMemories.FirstAsync(m => m.UserId == userId && m.GymId == gymId, ct);
+            Fill(first, kept);
+            await db.SaveChangesAsync(ct);
+        }
     }
+
+    private static void Fill(GymMapFilterMemory row, GymFilterMemory kept) =>
+        (row.Colors, row.From, row.To, row.Like, row.UpdatedAt) = (string.Join(',', kept.Colors), kept.From, kept.To, kept.Like, DateTimeOffset.UtcNow);
 
     // Only the known colours, each once, in the order given; the rest trimmed, empty ones none. Null when nothing is left.
     private static GymFilterMemory? Clean(GymFilterMemory? filter)

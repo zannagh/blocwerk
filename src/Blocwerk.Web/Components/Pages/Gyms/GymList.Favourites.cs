@@ -54,9 +54,17 @@ public partial class GymList
         return GymOrder.Sort(views, favourites, home).ToList();
     }
 
+    private Guid? starFailedFor;
+
     private async Task SetFavouriteAsync(GymView gym, bool on)
     {
-        await Preferences.SetFavouriteAsync(gym.Id, on);
+        if (!await GymStarToggle.TryAsync(Preferences, gym.Id, on))
+        {
+            starFailedFor = gym.Id;
+            return;
+        }
+
+        starFailedFor = null;
         if (on)
         {
             favourites.Add(gym.Id);

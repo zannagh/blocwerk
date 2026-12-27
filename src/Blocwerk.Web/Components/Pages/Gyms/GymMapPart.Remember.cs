@@ -31,18 +31,29 @@ public partial class GymMapPart
         _ => null,
     };
 
+    // One save at a time, each of the filter as it is when its turn comes: quick changes neither overtake each other nor lose the last one.
+    private readonly SemaphoreSlim saving = new(1, 1);
+    private GymMapFilter latest = GymMapFilter.None;
+
     // Clearing the filter deletes what was kept. A failure to keep it never gets in the way of the map.
     private async Task RememberAsync(GymMapFilter now)
     {
+        latest = now;
+        await saving.WaitAsync();
         try
         {
+            var current = latest;
             await Preferences.SaveFilterAsync(
                 GymId,
-                now.IsSet ? new GymFilterMemory([.. now.Colors], now.From, now.To, now.Like?.Slug) : null);
+                current.IsSet ? new GymFilterMemory([.. current.Colors], current.From, current.To, current.Like?.Slug) : null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.LogWarning(ex, "The filter of gym {GymId} could not be kept", GymId);
+        }
+        finally
+        {
+            saving.Release();
         }
     }
 }

@@ -99,6 +99,6 @@
                     <span class="member-count">@gym.Address@(gym.IsHidden ? " · hidden" : string.Empty)</span>
                 </div>
             </a>
-            <GymFavouriteStar Name="@gym.Name" On="favourites.Contains(gym.Id)" OnToggle="on => SetFavouriteAsync(gym, on)" />
+            <GymFavouriteStar Name="@gym.Name" On="favourites.Contains(gym.Id)" Failed="starFailedFor == gym.Id" OnToggle="on => SetFavouriteAsync(gym, on)" />
         </div>;
 }

@@ -8,16 +8,14 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// <summary>The star on a gym's page.</summary>
 public partial class GymPage
 {
+    private bool starFailed;
+
     private async Task SetFavouriteAsync(bool on)
     {
-        try
+        starFailed = !await GymStarToggle.TryAsync(Preferences, GymId, on);
+        if (!starFailed)
         {
-            await Preferences.SetFavouriteAsync(GymId, on);
             favourite = on;
-        }
-        catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
-        {
-            // Hidden from this reader since the page was read: the star stays as it was.
         }
     }
 }

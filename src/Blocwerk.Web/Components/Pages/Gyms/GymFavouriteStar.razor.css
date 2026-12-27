@@ -4,3 +4,4 @@
 }
 .gym-star[aria-pressed="true"] { color: var(--accent); }
 .gym-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gym-star-note { font-size: 0.85rem; color: var(--text-secondary); align-self: center; }
