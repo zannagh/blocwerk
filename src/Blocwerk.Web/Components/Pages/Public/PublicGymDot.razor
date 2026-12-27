@@ -6,6 +6,7 @@
     var several = Boulder.HoldColor == SectionColors.Several;
     var (x, y) = (Boulder.Place!.X, Boulder.Place.Y);
 }
+<g data-at="@($"{SvgWords.Number(x)} {SvgWords.Number(y)}")">
 @if (several)
 {
     @for (var i = 0; i < GymMapPart.SeveralFill.Length; i++)
@@ -20,3 +21,4 @@
     <SvgWords Class="@($"gym-plan-dot-grade {(several ? "several" : TextClass(HoldPalette.Hex(Boulder.HoldColor)))}")"
               Lines="new[] { Grade }" X="x" Y="y" Size="Radius * 0.85" />
 }
+</g>

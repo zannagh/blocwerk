@@ -21,7 +21,11 @@
         {
             var crop = CropOf(floor);
             var size = crop is null ? floor.Width / 30 : crop.Pixel * 12;
-            <svg viewBox="@(crop?.ViewBox ?? $"-0.5 -0.5 {Number(floor.Width + 1)} {Number(floor.Height + 1)}")" role="group" aria-label="@Label(floor)"
+            var whole = WholeBox(floor);
+            var overall = floor.Width / 30;
+            <div class="gym-plan-stage">
+            @* The script moves the drawing by its viewBox: it starts from data-view and has data-whole for the button. *@
+            <svg viewBox="@(crop?.ViewBox ?? whole)" data-view="@(crop?.ViewBox ?? whole)" data-whole="@whole" role="group" aria-label="@Label(floor)"
                  style="@(crop is null ? null : $"aspect-ratio: {crop.Ratio}")">
                 @if (floor.Outline is { } ground)
                 {
@@ -53,13 +57,31 @@
                     {
                         @if (PublicSectionName.Fit(card.Name, crop?.Cut(drawn.Points!) ?? drawn.Points!, size) is { } name)
                         {
-                            <SvgWords Class="gym-plan-name" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" />
+                            <SvgWords Class="@("gym-plan-name" + (crop is null ? null : " gym-plan-close"))" Lines="name.Lines" X="name.X" Y="name.Y" Size="size" Scales="true" />
+                        }
+                    }
+                    @* Zoomed out to the whole floor from a section's piece of it: the names as the whole floor has them. *@
+                    @if (crop is not null)
+                    {
+                        @foreach (var (drawn, card) in On(floor).Where(s => s.Drawn.Points is not null))
+                        {
+                            @if (PublicSectionName.Fit(card.Name, drawn.Points!, overall) is { } name)
+                            {
+                                <SvgWords Class="gym-plan-name gym-plan-beyond" Lines="name.Lines" X="name.X" Y="name.Y" Size="overall" Scales="true" AtWhole="true" />
+                            }
                         }
                     }
                 </g>
                 @foreach (var label in floor.Labels.Where(l => crop is null || crop.Holds(l, size * 0.85)))
                 {
-                    <SvgWords Class="gym-plan-label" Lines="new[] { label.Text }" X="label.X" Y="label.Y" Size="size * 0.85" />
+                    <SvgWords Class="@("gym-plan-label" + (crop is null ? null : " gym-plan-close"))" Lines="new[] { label.Text }" X="label.X" Y="label.Y" Size="size * 0.85" Scales="true" />
+                }
+                @if (crop is not null)
+                {
+                    @foreach (var label in floor.Labels)
+                    {
+                        <SvgWords Class="gym-plan-label gym-plan-beyond" Lines="new[] { label.Text }" X="label.X" Y="label.Y" Size="overall * 0.85" Scales="true" AtWhole="true" />
+                    }
                 }
                 @foreach (var boulder in DotsOn(floor))
                 {
@@ -76,6 +98,10 @@
                     }
                 }
             </svg>
+            <button type="button" class="gym-plan-whole" aria-label="Show the whole floor" hidden>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+            </button>
+            </div>
         }
         else
         {

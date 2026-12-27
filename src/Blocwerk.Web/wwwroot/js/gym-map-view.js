@@ -5,7 +5,7 @@ const MOST = 90;
 
 export class View {
     constructor(canvas, hooks) {
-        Object.assign(this, { canvas, hooks, g: canvas.getContext('2d'), s: 10, x: 0, y: 0, w: 0, h: 0, size: [1, 1], fingers: new Map() });
+        Object.assign(this, { canvas, hooks, g: canvas.getContext?.('2d'), s: 10, x: 0, y: 0, w: 0, h: 0, size: [1, 1], fingers: new Map() });
         this.abort = new AbortController();
         const on = (name, handler, passive = true) => canvas.addEventListener(name, handler, { signal: this.abort.signal, passive });
         // hooks.still: one pointer never moves the floor, one finger scrolls the page.
@@ -16,7 +16,8 @@ export class View {
             on('pointermove', e => this.move(e));
             on('pointerup', e => this.up(e));
             on('pointercancel', e => this.lost(e));
-            for (const name of ['contextmenu', 'dblclick']) {
+            // hooks.late: the floor is drawn by a page whose links must stay taps, so a tap is the browser's own click.
+            for (const name of hooks.late ? [] : ['contextmenu', 'dblclick']) {
                 on(name, e => e.preventDefault(), false);
             }
         }
@@ -45,8 +46,10 @@ export class View {
         }
         this.dpr = Math.min(3, devicePixelRatio || 1);
         [this.w, this.h] = [r.width, r.height];
-        this.canvas.width = Math.round(r.width * this.dpr);
-        this.canvas.height = Math.round(r.height * this.dpr);
+        if (this.g) {
+            this.canvas.width = Math.round(r.width * this.dpr);
+            this.canvas.height = Math.round(r.height * this.dpr);
+        }
         this.hooks.resized();
         this.draw();
     }
@@ -105,7 +108,7 @@ export class View {
 
     zoomAt([px, py], factor) {
         const least = Math.min(4, this.home?.s ?? 4);
-        const s = Math.max(least, Math.min(MOST, this.s * factor));
+        const s = Math.max(this.least ?? least, Math.min(this.most ?? MOST, this.s * factor));
         const k = s / this.s;
         this.x = px - (px - this.x) * k;
         this.y = py - (py - this.y) * k;
@@ -132,8 +135,8 @@ export class View {
         if (!this.w) {
             return;
         }
-        this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-        this.g.clearRect(0, 0, this.w, this.h);
+        this.g?.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.g?.clearRect(0, 0, this.w, this.h);
         this.hooks.draw(this.g);
         const o = this.home;
         this.hooks.away(!!o && !this.flying && (o.part || this.shifted()));
@@ -159,7 +162,9 @@ export class View {
             return;
         }
         this.stop();
-        this.canvas.setPointerCapture(e.pointerId);
+        if (!this.hooks.late) {
+            this.canvas.setPointerCapture(e.pointerId);
+        }
         const p = this.at(e);
         this.fingers.set(e.pointerId, p);
         if (this.fingers.size === 1) {
@@ -170,6 +175,16 @@ export class View {
         } else {
             this.drop();
             Object.assign(this, { two: true, edge: false, pinch: null });
+            this.capture();
+        }
+    }
+
+    /* A late View takes its pointers only once they move the floor: before that they may still click what is under them. */
+    capture() {
+        if (this.hooks.late) {
+            for (const id of this.fingers.keys()) {
+                this.canvas.setPointerCapture(id);
+            }
         }
     }
 
@@ -191,7 +206,10 @@ export class View {
             this.pinch = now;
             return;
         }
-        this.moved ||= Math.hypot(p[0] - this.start[0], p[1] - this.start[1]) >= this.slop;
+        if (!this.moved && Math.hypot(p[0] - this.start[0], p[1] - this.start[1]) >= this.slop) {
+            this.moved = true;
+            this.capture();
+        }
         if (this.drag) {
             if (this.moved || this.drag.live) {
                 this.drag.move(p);

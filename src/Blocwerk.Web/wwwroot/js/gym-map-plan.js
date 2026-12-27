@@ -1,0 +1,126 @@
+/* A visitor's map (PublicGymMap.razor): the server's drawing moves by its viewBox, with the same View as the signed-in map. */
+import { View } from './gym-map-view.js';
+
+const NONE = [0, 0, 0, 0];
+const plans = new WeakMap();
+
+/* "x y width height" as the corners [x, y, u, v]. */
+function corners(text) {
+    const [x, y, w, h] = text.trim().split(/\s+/).map(Number);
+    return [x, y, x + w, y + h];
+}
+
+const round = n => Math.round(n * 1e4) / 1e4;
+
+class Plan {
+    constructor(svg) {
+        const [x, y, u, v] = corners(svg.dataset.view);
+        Object.assign(this, { svg, base: [x, y, u, v], whole: corners(svg.dataset.whole ?? svg.dataset.view), away: false });
+        this.cropped = this.whole.some((n, i) => Math.abs(n - this.base[i]) > 1e-6);
+        this.button = svg.closest('.gym-plan')?.querySelector('.gym-plan-whole');
+        this.words = [...svg.querySelectorAll('[data-at]')].map(node => ({ node, at: node.dataset.at.split(' ').map(Number), k: 1 }));
+        this.abort = new AbortController();
+        // The height stays where the page put it, whatever the viewBox becomes.
+        svg.style.aspectRatio = `${u - x} / ${v - y}`;
+        svg.style.touchAction = 'pan-y';
+        this.view = new View(svg, {
+            late: true,
+            scrolls: true,
+            draw: () => this.draw(),
+            resized: () => this.resized(),
+            away: on => this.leave(on),
+            tap: () => {},
+        });
+        this.view.size = [this.whole[2], this.whole[3]];
+        this.listen();
+    }
+
+    listen() {
+        const { signal } = this.abort;
+        // A link is dragged as a picture otherwise, and the floor with it.
+        this.svg.addEventListener('dragstart', e => e.preventDefault(), { signal });
+        this.svg.addEventListener('focusin', e => this.focused(e.target), { signal });
+        if (this.button) {
+            this.button.hidden = !this.cropped;
+            this.button.addEventListener('click', () => this.view.fly(this.fitted(this.whole), true), { signal });
+        }
+    }
+
+    /* Where the box lies, centred, as large as the stage holds it. */
+    fitted([x, y, u, v]) {
+        const { w, h } = this.view;
+        const s = Math.max(0.1, Math.min(w / (u - x), h / (v - y)));
+        return { s, x: (w - (u - x) * s) / 2 - x * s, y: (h - (v - y) * s) / 2 - y * s };
+    }
+
+    resized() {
+        const { view } = this;
+        if (!view.home || !this.away) {
+            view.fit(this.base, NONE, false, Infinity);
+            view.most = Math.max(90, view.home.s * 6);
+        }
+        view.least = Math.min(4, this.fitted(this.whole).s, view.home?.s ?? 4);
+    }
+
+    /* Touch scrolls the page while the whole drawing shows, and moves the drawing once it is zoomed. */
+    leave(on) {
+        if (on === this.away) {
+            return;
+        }
+        this.away = on;
+        this.svg.style.touchAction = on ? 'none' : 'pan-y';
+        if (this.button) {
+            this.button.hidden = !on && !this.cropped;
+        }
+    }
+
+    draw() {
+        const { s, x, y, w, h, home } = this.view;
+        this.svg.setAttribute('viewBox', [-x / s, -y / s, w / s, h / s].map(round).join(' '));
+        const whole = this.fitted(this.whole).s;
+        if (this.svg.querySelector('.gym-plan-beyond')) {
+            this.svg.toggleAttribute('data-wide', s < Math.sqrt(home.s * whole));
+        }
+        for (const word of this.words) {
+            const k = round(Math.min(1, (word.node.dataset.ref === 'whole' ? whole : home.s) / s));
+            if (k !== word.k) {
+                word.k = k;
+                const [ax, ay] = word.at;
+                if (k < 1) {
+                    word.node.setAttribute('transform', `translate(${ax} ${ay}) scale(${k}) translate(${-ax} ${-ay})`);
+                } else {
+                    word.node.removeAttribute('transform');
+                }
+            }
+        }
+    }
+
+    /* Tabbing to a link that is out of sight brings the whole drawing back, where it is. */
+    focused(target) {
+        const link = target.closest?.('a');
+        if (!link || !this.away) {
+            return;
+        }
+        const [a, b] = [link.getBoundingClientRect(), this.svg.getBoundingClientRect()];
+        if (a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom) {
+            this.view.fly(this.view.home, true);
+        }
+    }
+
+    dispose() {
+        this.abort.abort();
+        this.view.dispose();
+    }
+}
+
+export function mount(svg) {
+    plans.get(svg)?.dispose();
+    const plan = new Plan(svg);
+    plans.set(svg, plan);
+    return plan;
+}
+
+export function dispose(svg) {
+    plans.get(svg)?.dispose();
+    plans.delete(svg);
+}

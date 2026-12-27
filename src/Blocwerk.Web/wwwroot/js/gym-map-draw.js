@@ -143,7 +143,7 @@ function search(g, view, floor, colours, taken) {
 
 /* Writes the words. While the view moves those of the last search go with it, and one that no longer fits is left out. */
 export function drawWords(g, view, floor, colours, { dots = [], memory = {} } = {}) {
-    const taken = dots.map(d => [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]);
+    const taken = dots.filter(d => d.tap !== false).map(d => [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]);
     const again = !view.moving || memory.floor !== floor;
     if (again) {
         Object.assign(memory, { floor, words: search(g, view, floor, colours, [...taken]) });

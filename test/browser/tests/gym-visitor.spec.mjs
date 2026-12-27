@@ -12,7 +12,7 @@ for (const width of [320, 1280]) {
 
         await page.locator('.gym-card', { hasText: 'Old Sawmill' }).click();
         await expect(page).toHaveURL(new RegExp(`/public/gyms/${gym.id}$`));
-        await expect(page.locator('.gym-plan svg')).toBeVisible();
+        await expect(page.locator('.gym-plan-stage > svg')).toBeVisible();
         expect(await fits(page)).toBe(true);
 
         await page.locator('.gym-plan a[aria-label="Mushroom"]').click();

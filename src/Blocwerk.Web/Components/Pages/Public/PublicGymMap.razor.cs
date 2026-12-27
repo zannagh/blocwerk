@@ -60,6 +60,8 @@ public partial class PublicGymMap
 
     private static string Number(double value) => SvgWords.Number(value);
 
+    private static string WholeBox(GymMapFloor floor) => $"-0.5 -0.5 {Number(floor.Width + 1)} {Number(floor.Height + 1)}";
+
     private static bool Inside(GymMapSection section, PublicSectionBoulder boulder) =>
         boulder.Place is { } at && GymMapShape.Contains(section.Points, at.X, at.Y);
 
