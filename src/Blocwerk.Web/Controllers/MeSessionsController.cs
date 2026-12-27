@@ -74,6 +74,11 @@ public sealed class MeSessionsController : ControllerBase
             // A clientRequestId already used for another session.
             return BadRequest(new ApiErrorResponse(ex.Message));
         }
+        catch (UserFacingException ex)
+        {
+            // A past session is still open for logging: the answer says where to finish it.
+            return Conflict(new ApiErrorResponse(ex.Message));
+        }
         catch (InvalidOperationException ex)
         {
             // "Wall not found" — also raised for a wall the caller cannot see, by design.

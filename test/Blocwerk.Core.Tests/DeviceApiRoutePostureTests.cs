@@ -278,6 +278,9 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/me/grade-ascents"),
         ("DELETE", "api/v1/me/grade-ascents/{ascentId:guid}"),
         ("POST", "api/v1/me/sessions/past"),
+        ("POST", "api/v1/me/sessions/past/open"),
+        ("GET", "api/v1/me/sessions/logging"),
+        ("POST", "api/v1/me/sessions/{sessionId:guid}/finish-logging"),
     ];
 
     public static TheoryData<string, string, bool> Routes()
