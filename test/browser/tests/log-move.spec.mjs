@@ -65,6 +65,7 @@ for (const [width, bigText] of [[375, false], [1280, false], [320, true]]) {
         await clickUntil(change, () => expect(page.locator('.log-move-sheet')).toBeVisible({ timeout: 1000 }));
         await expect(page.locator('.log-move-title')).toHaveText(/^When was this \w+\?$/);
         const at = page.getByLabel('Day and time');
+        await expect(at).toBeFocused();
         await at.fill(yesterday());
         await at.blur();
         await page.locator('.log-move-sheet').scrollIntoViewIfNeeded();

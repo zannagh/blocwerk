@@ -6,6 +6,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services.Activities;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -32,6 +33,8 @@ public partial class LogMover
     private (Guid Id, bool IsAscent, LogTime From)? undo;
     private TimeZoneInfo zone = TimeZoneInfo.Utc;
     private bool busy;
+    private bool focusPending;
+    private ElementReference atInput;
     private string? error;
 
     /// <summary>Gets or sets what happens after a climb moved, also back by Undo: the list reads its climbs again.</summary>
@@ -73,7 +76,7 @@ public partial class LogMover
         zone = PersonDay.Zone((await Services.GetRequiredService<ICurrentUserService>().GetCurrentUserAsync()).TimeZoneId);
         var clock = climb.StoredIsWallClock ? climb.Stored.UtcDateTime : TimeZoneInfo.ConvertTime(climb.Stored, zone).DateTime;
         Pick(clock);
-        (target, error, answer, undo) = (climb, null, null, null);
+        (target, error, answer, undo, focusPending) = (climb, null, null, null, true);
         StateHasChanged();
     }
 
@@ -114,6 +117,24 @@ public partial class LogMover
         else
         {
             answer = error;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A keyboard or a screen reader lands on the picker, not back at the top of the list.
+        if (focusPending && target is not null)
+        {
+            focusPending = false;
+            try
+            {
+                await atInput.FocusAsync();
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+                // No browser behind the circuit (a prerender, a test): nothing to focus.
+            }
         }
     }
 

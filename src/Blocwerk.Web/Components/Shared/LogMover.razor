@@ -4,7 +4,7 @@
     <div class="log-move-sheet" role="group" aria-labelledby="@TitleId">
         <p id="@TitleId" class="log-move-title">When was this @climb.Label?</p>
         <label class="log-move-label" for="@InputId">Day and time</label>
-        <input id="@InputId" class="log-move-at" type="datetime-local" step="60" min="2000-01-01T00:00" max="@Latest"
+        <input @ref="atInput" id="@InputId" class="log-move-at" type="datetime-local" step="60" min="2000-01-01T00:00" max="@Latest"
                value="@pickedText" @onchange="OnPicked" disabled="@busy" />
         <div class="log-move-actions">
             <button type="button" class="btn-primary" disabled="@(busy || picked is null)" @onclick="MoveAsync">Move</button>
