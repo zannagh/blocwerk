@@ -17,9 +17,36 @@ RUN --mount=type=secret,id=github_token,required=true \
     NuGetPackageSourceCredentials_zannagh="Username=docker;Password=$(cat /run/secrets/github_token)" \
     dotnet restore src/Blocwerk.Web/Blocwerk.Web.csproj -a $TARGETARCH
 
+# The version GitVersion gave the build job (needs.build.outputs in main.yml): build/Versioning.targets is not in this
+# context, so nothing else stamps the assemblies. Declared after the restore, so its layer stays cached across versions.
+#   VERSION            InformationalVersion, what AppVersion.Current shows: 1.23.1 for a release, 1.23.1-5 on main
+#   ASSEMBLY_VERSION   AssemblyVersion and FileVersion, numeric: 1.23.1.0
+# Required: an image without them says v1.0.0 (1.23.0). For a local build pass e.g.
+#   --build-arg VERSION=0.0.0-local --build-arg ASSEMBLY_VERSION=0.0.0.0
+ARG VERSION
+ARG ASSEMBLY_VERSION
 COPY src/ src/
-RUN dotnet publish src/Blocwerk.Web/Blocwerk.Web.csproj -c Release -o /app -a $TARGETARCH --no-restore \
-    -p:GenerateStaticWebAssetsManifest=true
+RUN set -eu; \
+    if [ -z "${VERSION:-}" ] || [ -z "${ASSEMBLY_VERSION:-}" ]; then \
+      echo "guard: VERSION and ASSEMBLY_VERSION build arguments are required (got '${VERSION:-}', '${ASSEMBLY_VERSION:-}')"; \
+      exit 1; \
+    fi; \
+    dotnet publish src/Blocwerk.Web/Blocwerk.Web.csproj -c Release -o /app -a $TARGETARCH --no-restore \
+      -p:GenerateStaticWebAssetsManifest=true \
+      -p:Version="$VERSION" -p:InformationalVersion="$VERSION" \
+      -p:AssemblyVersion="$ASSEMBLY_VERSION" -p:FileVersion="$ASSEMBLY_VERSION"
+
+# Guard: Blocwerk.Core.dll must carry the version asked for. Its informational version is stored as length-prefixed UTF-8
+# in the assembly's attribute blob (prolog 01 00, length, text, then 00 00 for no named arguments): matched byte for
+# byte, so 1.23.1 is not found inside 1.23.1-5. Without it the image runs and shows another version (v1.0.0 in 1.23.0).
+RUN set -eu; \
+    dll=/app/Blocwerk.Core.dll; \
+    hex=$(printf '%02x' "${#VERSION}"; printf '%s' "$VERSION" | od -An -tx1 | tr -d ' \n'; printf '0000'); \
+    if ! od -An -tx1 -v "$dll" | tr -d ' \n' | grep -q "0100$hex"; then \
+      echo "guard: $dll does not carry the informational version '$VERSION'"; \
+      exit 1; \
+    fi; \
+    echo "guard: Blocwerk.Core.dll carries $VERSION"
 
 # Guard: the publish output must carry Blazor's framework script. It comes from a package the SDK only restores
 # for projects with .razor files, and the restore above sees csproj files only (RequiresAspNetWebAssets in
