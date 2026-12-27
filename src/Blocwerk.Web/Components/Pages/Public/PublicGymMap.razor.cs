@@ -64,6 +64,9 @@ public partial class PublicGymMap
 
     private static string Number(double value) => SvgWords.Number(value);
 
+    private static string BoxOf(IReadOnlyList<GymMapPoint> points) =>
+        string.Join(' ', new[] { points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y) }.Select(Number));
+
     private static double BoxArea(IReadOnlyList<GymMapPoint> points) =>
         (points.Max(p => p.X) - points.Min(p => p.X)) * (points.Max(p => p.Y) - points.Min(p => p.Y));
 

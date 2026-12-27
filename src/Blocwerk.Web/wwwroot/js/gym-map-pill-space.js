@@ -1,47 +1,80 @@
 /*
  * The pills of a visitor's drawing do not cover each other (docs/gym-map-density.md, the same rule as the signed-in map's
- * words): the pill of the larger section keeps its place; the pill of a smaller one moves up or down until it is clear of the
- * others, and when it cannot, its number goes first (the name stays), so that the number of a section is never hidden by the
- * name of another.
+ * words): the pill of the larger section keeps its place; the pill of a smaller one tries, in this order, the number under the
+ * name, the number beside the name, and then the same one step up or down (up to three), until it is clear of the others.
+ * A pill stays in or right next to its own section (its centre within the section's box, half a pill's height more), so
+ * its number is never read as another section's. When nothing is clear, its number goes first (the name alone is tried at the
+ * same places), and last the name stays where it is.
  */
-const STEPS = [0, 1, -1, 2, -2, 3, -3]; // in pill heights: where a pill may move to
+const STEPS = [0, 1, -1, 2, -2, 3, -3]; // in 0.8 pill heights: where a pill may move to
 const GAP = 3; // pixels kept free around a pill
+const BESIDE = 4; // pixels between a name and its number beside it
 
-const boxOf = node => {
+const rectOf = node => {
     const r = node.getBoundingClientRect();
-    return { left: r.left - GAP, right: r.right + GAP, top: r.top - GAP, bottom: r.bottom + GAP };
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
 };
-const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-const moved = (b, dy) => ({ ...b, top: b.top + dy, bottom: b.bottom + dy });
+const meets = (a, b) => a.left - GAP < b.right && a.right + GAP > b.left && a.top - GAP < b.bottom && a.bottom + GAP > b.top;
+const shifted = (b, dx, dy) => ({ left: b.left + dx, right: b.right + dx, top: b.top + dy, bottom: b.bottom + dy });
+
+/* The section's box on the screen, from its data-box in floor units. */
+function sectionOnScreen(svg, node) {
+    const [x, y, u, v] = (node.dataset.box ?? '').split(' ').map(Number);
+    if (![x, y, u, v].every(Number.isFinite)) {
+        return null;
+    }
+    const [r, box] = [svg.getBoundingClientRect(), svg.viewBox.baseVal];
+    const [kx, ky] = [r.width / box.width, r.height / box.height];
+    return { left: r.left + (x - box.x) * kx, right: r.left + (u - box.x) * kx, top: r.top + (y - box.y) * ky, bottom: r.top + (v - box.y) * ky };
+}
+
+/* The ways a pill may stand: each is the boxes it takes, and what it moves of its number (dx, dy in pixels, or null for none). */
+function layouts(name, count) {
+    const stacked = { boxes: count ? [name, count] : [name], count: count ? [0, 0] : null };
+    if (!count) {
+        return [stacked];
+    }
+    const [dx, dy] = [name.right + BESIDE - count.left, (name.top + name.bottom) / 2 - (count.top + count.bottom) / 2];
+    return [stacked, { boxes: [name, shifted(count, dx, dy)], count: [dx, dy] }, { boxes: [name], count: null }];
+}
 
 /* pills: the g.gym-plan-pill nodes, already sized for the zoom; s: pixels per floor unit (a shift is in floor units). */
-export function spreadPills(pills, s) {
+export function spreadPills(svg, pills, s) {
     const items = pills.map(node => ({ node, area: Number(node.dataset.area) || 0 })).sort((a, b) => b.area - a.area);
     for (const { node } of items) {
         node.style.translate = '';
         node.removeAttribute('data-no-count');
+        for (const part of node.querySelectorAll('.gym-plan-count, .gym-plan-count-bg')) {
+            part.style.translate = '';
+        }
     }
-    const shown = items.filter(({ node }) => node.getBoundingClientRect().width > 0);
     const placed = [];
-    for (const item of shown) {
-        const name = boxOf(item.node.querySelector('.gym-plan-pill-bg'));
-        const count = item.node.querySelector('.gym-plan-count-bg');
-        const countBox = count ? boxOf(count) : null;
+    for (const { node } of items.filter(({ node }) => node.getBoundingClientRect().width > 0)) {
+        const name = rectOf(node.querySelector('.gym-plan-pill-bg'));
+        const countNode = node.querySelector('.gym-plan-count-bg');
+        const section = sectionOnScreen(svg, node);
         const height = name.bottom - name.top;
-        for (const withCount of countBox ? [true, false] : [false]) {
-            const boxes = withCount ? [name, countBox] : [name];
-            const dy = STEPS.map(k => k * height * 0.8).find(d => boxes.every(b => !placed.some(p => meets(moved(b, d), p))));
-            if (dy !== undefined) {
-                item.node.style.translate = dy ? `0 ${dy / s}px` : '';
-                item.node.toggleAttribute('data-no-count', !withCount);
-                placed.push(...boxes.map(b => moved(b, dy)));
-                break;
-            }
-            if (!withCount || !countBox) {
-                // Nowhere clear: it stays where it is, without its number.
-                item.node.toggleAttribute('data-no-count', true);
-                placed.push(name);
+        const near = dy => !section || (name.top + name.bottom) / 2 + dy >= section.top - height / 2 && (name.top + name.bottom) / 2 + dy <= section.bottom + height / 2;
+        const nameOnly = ({ layout }) => (layout.count === null && countNode ? 1 : 0);
+        const count = countNode ? rectOf(countNode) : null;
+        const options = layouts(name, count);
+        // A section too thin for the name with its number under it (the pill's height, within a few pixels) gets the number beside the name first.
+        if (count && section && section.bottom - section.top < count.bottom - name.top + 2 * GAP) {
+            options.unshift(options.splice(1, 1)[0]);
+        }
+        const choice = options.flatMap(layout => STEPS.map(k => ({ layout, dy: k * height * 0.8 })))
+            .sort((a, b) => nameOnly(a) - nameOnly(b) || Math.abs(a.dy) - Math.abs(b.dy) || options.indexOf(a.layout) - options.indexOf(b.layout))
+            .find(({ layout, dy }) => near(dy) && layout.boxes.every(b => !placed.some(p => meets(shifted(b, 0, dy), p))));
+        const { layout, dy } = choice ?? { layout: options.at(-1), dy: 0 };
+        node.style.translate = dy ? `0 ${dy / s}px` : '';
+        node.toggleAttribute('data-no-count', !layout.count);
+        if (layout.count?.some(Boolean)) {
+            // The number moves in the pill's own units: its pixels per unit is the pill's (the zoom and its size).
+            const unit = node.getScreenCTM()?.a || s;
+            for (const part of node.querySelectorAll('.gym-plan-count, .gym-plan-count-bg')) {
+                part.style.translate = `${layout.count[0] / unit}px ${layout.count[1] / unit}px`;
             }
         }
+        placed.push(...layout.boxes.map(b => shifted(b, 0, dy)));
     }
 }

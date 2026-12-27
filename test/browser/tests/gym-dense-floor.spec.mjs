@@ -11,6 +11,9 @@ const shown = page => page.locator('.gym-plan-stage > svg').evaluate(svg => {
     const pills = [...svg.querySelectorAll('.gym-plan-pill')].map(pill => ({
         name: pill.querySelector('.gym-plan-name')?.textContent,
         boxes: rects([...pill.querySelectorAll('.gym-plan-pill-bg, .gym-plan-count-bg')]).map(r => [r.left, r.top, r.right, r.bottom]),
+        count: rects([...pill.querySelectorAll('.gym-plan-count-bg')]).map(r => [r.left, r.top, r.right, r.bottom])[0] ?? null,
+        section: (([x, y, u, v], r, b) => [r.left + (x - b.x) * r.width / b.width, r.top + (y - b.y) * r.height / b.height, r.left + (u - b.x) * r.width / b.width, r.top + (v - b.y) * r.height / b.height])(
+            pill.dataset.box.split(' ').map(Number), svg.getBoundingClientRect(), svg.viewBox.baseVal),
     }));
     const dots = [...svg.querySelectorAll('.gym-plan-dot')].map(c => {
         const r = c.getBoundingClientRect();
@@ -34,7 +37,10 @@ for (const width of [390, 1280]) {
         // Zoomed out the dots are marks without grades, as large as their room allows.
         expect(large).toBe(false);
         // 121 boulders; one in seven has no place on the floor, and a thin section has room for fewer than it has.
-        expect(dots.length).toBeGreaterThan(75);
+        expect(dots.length).toBeGreaterThan(90);
+        // The thin strip on top has its dots, none of them under the next section.
+        const strip = pills.find(p => p.name === 'Traversenwand').section;
+        expect(dots.filter(([x, y]) => y > strip[1] && y < strip[3] && x > strip[0] && x < strip[2]).length, 'dots on the Traversenwand strip').toBeGreaterThan(15);
         let touching = 0;
         dots.forEach(([x, y, r], i) => {
             // (The seed puts boulders of a section too small for them on the same spot: those are one dot.)
@@ -43,6 +49,13 @@ for (const width of [390, 1280]) {
         });
         expect(touching, 'dots lying on another dot').toBeLessThanOrEqual(Math.ceil(dots.length * 0.2));
         expect(Math.min(...dots.map(d => d[2]))).toBeGreaterThanOrEqual(1.4);
+
+        // A section's number stands in or right beside its own section: its middle is within the section's box, a pill's height more.
+        for (const { name, count, section } of pills.filter(p => p.count)) {
+            const middle = (count[1] + count[3]) / 2;
+            expect(middle, `the number of ${name}`).toBeGreaterThan(section[1] - 22);
+            expect(middle, `the number of ${name}`).toBeLessThan(section[3] + 22);
+        }
 
         // No part of a pill meets a part of another pill.
         const all = pills.flatMap(p => p.boxes.map(box => ({ name: p.name, box })));

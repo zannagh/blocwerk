@@ -106,7 +106,7 @@ class Plan {
         }
         // The pills last: they have their size now, and the larger section's keeps its place (gym-map-pill-space.js).
         if (this.pills && Number(this.pills.style.opacity) > 0) {
-            spreadPills([...this.pills.querySelectorAll('.gym-plan-pill')], s);
+            spreadPills(this.svg, [...this.pills.querySelectorAll('.gym-plan-pill')], s);
         }
     }
 

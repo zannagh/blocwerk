@@ -22,12 +22,17 @@ The numbers: `MIN_RADIUS` 1.5, `SHARE` 0.32, `LARGE_RADIUS` 9, percentile 0.1, `
 
 ## Pills
 
+A section's number always stands in its own section or right beside it, never in another section's box.
+
 1. The section with the larger box (width times height of its shape) is placed first. Pills never cover each other.
-2. A pill that meets one already placed moves up or down, by 0.8 of its height each step, up to three steps either way, in the
-   order 0, +1, -1, +2, -2, +3, -3, to the first place that is clear (3 px kept free).
-3. If no place is clear for name and number together, **the number of the smaller section goes first**: the name alone is tried
-   at the same places. If even that finds none, the name stays where it is, without its number.
-4. The signed-in map reaches the same by trying the longest version first (name and number, name, small name, number) at
-   places searched around the section's heart, larger sections first; a smaller one gives up its number first.
+2. A pill tries, in this order: the number under the name; the number **beside the name** (for a thin band: the name, then
+   the number to its right, in the band); then the same two one step up or down, by 0.8 of its height each step, up to three
+   steps either way (0, +1, -1, +2, -2, +3, -3), as long as the pill's middle stays within its section's box, half a pill's
+   height more. 3 px are kept free around a pill.
+3. If no place is clear for name and number together, **the number of the smaller section goes first**: the name alone is
+   tried at the same places. If even that finds none, the name stays where it is, without its number.
+4. The signed-in map reaches the same: versions from the longest (name with the number under it, name and number on one
+   line, name, small name, the number alone) are tried at places around the section's heart, all of them inside the section's
+   shape first and only then sticking out of it, larger sections first.
 
 Pills may lie over dots that are not tappable; over dots that are tappable they do not.

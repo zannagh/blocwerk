@@ -82,6 +82,10 @@ export function nameVersions(name, count, colours) {
     const line = (px, weight, colour, group) => text => ({ text, px, weight, colour, group });
     const [big, small, number] = [line(14, 700, colours.head, 'name'), line(11, 700, colours.head, 'name'), line(12, 600, colours.text, 'count')];
     const versions = count ? names.map(n => [...n.map(big), number(count)]) : [];
+    // The number beside the name, for a section too thin to hold both stacked: then it stays inside its own band.
+    if (count) {
+        versions.push([big(`${name} \u00b7 ${count}`)]);
+    }
     versions.push(...names.map(n => n.map(big)), ...names.map(n => n.map(small)));
     if (count) {
         versions.push([number(count)]);
@@ -103,10 +107,15 @@ export function place(g, view, points, versions, taken) {
     }
     spots.sort((a, b) => far(a) - far(b));
     const ring = points.map(p => view.toS(p));
-    for (const lines of versions) {
-        const sized = layout(g, lines);
-        const [w, h] = [sized.width / 2 + 1, sized.height / 2 + 1];
-        for (const loose of [false, true]) {
+    // Inside its shape first with any version, and only then sticking out of it: a number never lands in another section.
+    for (const loose of [false, true]) {
+        for (const lines of versions) {
+            // The number alone is the last resort: a name sticking out of its section is read better than a bare number inside.
+            if (!loose && lines.length === 1 && lines[0].group === 'count') {
+                continue;
+            }
+            const sized = layout(g, lines);
+            const [w, h] = [sized.width / 2 + 1, sized.height / 2 + 1];
             for (const spot of spots) {
                 const word = { lines, layout: sized, spot, w, h, points: loose ? null : points, loose, fade: true };
                 const b = boxAt(view, word);

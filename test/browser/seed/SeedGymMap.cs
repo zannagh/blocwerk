@@ -131,7 +131,7 @@ internal static class SeedGymMap
     [
         Floor("Ground floor", 16, "0.5,0.5 11.5,0.5 11.5,15.5 0.5,15.5", [],
             [
-                section("Traversenwand", 25, 3, "0.5,0.5 11.5,0.5 11.5,1.2 0.5,1.2"), section("Dach", 18, 6, "5,1.2 7.5,1.2 7.5,3.2 5,3.2"),
+                section("Traversenwand", 25, 3, "0.5,0.5 11.5,0.5 11.5,1.8 0.5,1.8"), section("Dach", 18, 6, "5,1.8 7.5,1.8 7.5,3.8 5,3.8"),
                 section("Wettkampfwand", 21, 9, "9,5 11.5,5 11.5,11 9,11"), section("Pilz - Links", 18, 14, "1,5 4.5,5 4.5,9.5 1,9.5"),
                 section("Pilz - Rechts", 19, 20, "1,10 5,10 5,14 1,14"), section("Hoehle", 14, 30, "1,14 5.5,14 5.5,15.5 1,15.5"),
                 section("Kleine Platte", 6, 40, "6,11 8,11 8,12.5 6,12.5"),
