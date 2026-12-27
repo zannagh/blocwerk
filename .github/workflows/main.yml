@@ -153,7 +153,8 @@ jobs:
         id: extract_tag
         run: echo "tag=${GITHUB_REF#refs/*/}" >> "$GITHUB_OUTPUT"
 
-      # The steps up to the image are skipped when a green PR run already built and tested this exact tree.
+      # The build and test steps are skipped when a green run already built and tested this exact tree. The Core tests
+      # run in the core-tests shards, in parallel with this job; the image job waits for all of them.
       - name: Build
         if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
         run: dotnet build -c Release
@@ -161,12 +162,6 @@ jobs:
       - name: Test (HoldDetection)
         if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
         run: dotnet test test/Blocwerk.HoldDetection.IntegrationTests -c Release --no-build
-
-      # On a PR the Core tests run in the core-tests shards, in parallel with this job. Elsewhere they stay here, so a
-      # failing test still keeps the image below from being pushed.
-      - name: Test (Core)
-        if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true' && github.event_name != 'pull_request'
-        run: dotnet test test/Blocwerk.Core.Tests -c Release --no-build
 
       # The offline client's bundle budget (Phase 3, PR 3.8): the Brotli bytes a cold /v/ boot loads, from a Release
       # publish of the client alone, must stay within the gate's 2560 KiB. Deterministic, so it blocks.
@@ -206,116 +201,13 @@ jobs:
             exit 1
           fi
 
-      - name: Set up QEMU
-        if: needs.determine-jobs.outputs.should_push_image == 'true'
-        uses: docker/setup-qemu-action@v3
-        with:
-          # binfmt from Google's Docker Hub mirror, for the same reason as BuildKit below.
-          image: mirror.gcr.io/tonistiigi/binfmt:latest
-
-      - name: Set up Docker Buildx
-        if: needs.determine-jobs.outputs.should_push_image == 'true'
-        uses: docker/setup-buildx-action@v3
-        with:
-          # BuildKit from Google's Docker Hub mirror: Docker Hub rate-limits anonymous pulls from shared runners.
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-          # The Dockerfiles' FROM images too: BuildKit tries the mirror first and falls back to docker.io on a miss.
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
-
-      - name: Login to GHCR
-        if: needs.determine-jobs.outputs.should_push_image == 'true'
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Docker metadata
-        if: needs.determine-jobs.outputs.should_push_image == 'true'
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          # On main and staging the moving tag (latest, staging) is set after the push, by the step below the build,
-          # unless the run has no version tag to point it from (see the last line): then it is pushed here, as before.
-          tags: |
-            type=raw,value=latest,enable=${{ github.event_name == 'release' || (github.ref == 'refs/heads/main' && !contains(steps.version.outputs.semVer, '-')) }}
-            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' && !contains(steps.version.outputs.semVer, '-') }}
-            # A plain X.Y.Z is the release's tag, which the release's Helm chart points at: only a release run pushes it.
-            # Elsewhere GitVersion gives X.Y.Z-N (main) or X.Y.Z-label.N, but a run on a commit that already carries
-            # the release tag would compute the plain X.Y.Z too and overwrite the release image.
-            type=raw,value=${{ steps.version.outputs.semVer }},enable=${{ github.event_name == 'release' || contains(steps.version.outputs.semVer, '-') }}
-
-      - name: Build and push Docker image
-        if: needs.determine-jobs.outputs.should_push_image == 'true'
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          # The restore in docker/Dockerfile reads the GitHub Packages feed with it (a BuildKit secret, not in any layer).
-          secrets: |
-            github_token=${{ secrets.GITHUB_TOKEN }}
-
-      # Builds of several pushes run in parallel and may finish out of order: only the newest image becomes latest
-      # (main) or staging. A run whose commit is no longer the tip still moves the tag when every newer commit on the
-      # branch builds no image (build/push-has-code.sh, the rule Determine Jobs applies); otherwise a newer run will,
-      # and this one keeps just its version tag.
-      - name: Move the branch tag to this image if it is the newest
-        if: >-
-          needs.determine-jobs.outputs.should_push_image == 'true' && github.event_name != 'release'
-          && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
-          && contains(steps.version.outputs.semVer, '-')
-        env:
-          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          VERSION: ${{ steps.version.outputs.semVer }}
-          MOVING_TAG: ${{ github.ref == 'refs/heads/main' && 'latest' || 'staging' }}
-        run: |
-          git fetch --quiet origin "$GITHUB_REF"
-          tip="$(git rev-parse FETCH_HEAD)"
-          if [[ "$tip" != "$GITHUB_SHA" ]]; then
-            if ! git merge-base --is-ancestor "$GITHUB_SHA" "$tip"; then
-              echo "::notice title=moving tag::$GITHUB_SHA is no longer on $GITHUB_REF ($tip): $MOVING_TAG stays where it is"
-              exit 0
-            fi
-            newer="$(git rev-list --first-parent "$GITHUB_SHA..$tip")"
-            while IFS= read -r commit; do
-              # Assigned first, so a failing script fails the step (bash -e) instead of moving the tag.
-              builds="$(build/push-has-code.sh "$commit")"
-              if [[ "$builds" == "true" ]]; then
-                echo "::notice title=moving tag::$commit, newer on $GITHUB_REF, builds an image: $MOVING_TAG stays where it is"
-                exit 0
-              fi
-            done <<< "$newer"
-          fi
-          docker buildx imagetools create --tag "$IMAGE:$MOVING_TAG" "$IMAGE:$VERSION"
-
-      - name: Save Docker tarball
-        if: needs.determine-jobs.outputs.is_release == 'true'
-        run: |
-          docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.version.outputs.semVer }}
-          docker save ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.version.outputs.semVer }} | gzip > blocwerk-${{ steps.version.outputs.semVer }}.tar.gz
-
-      - name: Upload tarball artifact
-        if: needs.determine-jobs.outputs.is_release == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: blocwerk-${{ steps.version.outputs.semVer }}
-          path: blocwerk-${{ steps.version.outputs.semVer }}.tar.gz
-          retention-days: 30
-
-  # Blocwerk.Core.Tests on a PR, split in three by the first letter after "Blocwerk.Core.Tests." (class or sub-namespace):
+  # Blocwerk.Core.Tests, split in three by the first letter after "Blocwerk.Core.Tests." (class or sub-namespace):
   # shard 1 and 2 take fixed letters, shard 3 everything the other two do not, so each test runs exactly once. Each
   # shard builds the test project itself, which is faster than waiting for the build job's output.
   core-tests:
     name: Core Tests (${{ matrix.shard }}/3)
     needs: [determine-jobs]
-    if: needs.determine-jobs.outputs.run_tests == 'true' && github.event_name == 'pull_request'
+    if: needs.determine-jobs.outputs.run_tests == 'true'
     # A hang must never stall the run: a shard takes well under 15 min.
     timeout-minutes: 30
     strategy:
@@ -362,6 +254,127 @@ jobs:
           done
           echo "filter: $filter"
           dotnet test test/Blocwerk.Core.Tests -c Release --filter "$filter"
+
+  # The image is built and pushed only after every blocking test passed: build (HoldDetection, JavaScript, bundle budget,
+  # csproj-only restore), the three Core shards and Postgres. A test job skipped because this tree's verdict was reused
+  # counts as passed; a failed or cancelled one keeps the image back. The version is this run's own GitVersion version
+  # from build (whose release-tag check runs before anything is pushed), never one from the reused run.
+  image:
+    name: Image
+    needs: [determine-jobs, build, core-tests, postgres-tests]
+    if: >-
+      !cancelled()
+      && needs.determine-jobs.outputs.should_push_image == 'true'
+      && needs.build.result == 'success'
+      && (needs.core-tests.result == 'success'
+          || (needs.core-tests.result == 'skipped' && needs.determine-jobs.outputs.tests_passed_in_pr == 'true'))
+      && (needs.postgres-tests.result == 'success'
+          || (needs.postgres-tests.result == 'skipped' && needs.determine-jobs.outputs.tests_passed_in_pr == 'true'))
+    # Needs Docker: the runner key image, else the one build pushed images from.
+    runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && (fromJSON(vars.RUNS_ON || '{}').image || fromJSON(vars.RUNS_ON || '{}').build) || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The moving tag below walks the branch's newer commits.
+          fetch-depth: 0
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          # binfmt from Google's Docker Hub mirror, for the same reason as BuildKit below.
+          image: mirror.gcr.io/tonistiigi/binfmt:latest
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          # BuildKit from Google's Docker Hub mirror: Docker Hub rate-limits anonymous pulls from shared runners.
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          # The Dockerfiles' FROM images too: BuildKit tries the mirror first and falls back to docker.io on a miss.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # On main and staging the moving tag (latest, staging) is set after the push, by the step below the build,
+          # unless the run has no version tag to point it from (see the last line): then it is pushed here, as before.
+          tags: |
+            type=raw,value=latest,enable=${{ github.event_name == 'release' || (github.ref == 'refs/heads/main' && !contains(needs.build.outputs.semVer, '-')) }}
+            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' && !contains(needs.build.outputs.semVer, '-') }}
+            # A plain X.Y.Z is the release's tag, which the release's Helm chart points at: only a release run pushes it.
+            # Elsewhere GitVersion gives X.Y.Z-N (main) or X.Y.Z-label.N, but a run on a commit that already carries
+            # the release tag would compute the plain X.Y.Z too and overwrite the release image.
+            type=raw,value=${{ needs.build.outputs.semVer }},enable=${{ github.event_name == 'release' || contains(needs.build.outputs.semVer, '-') }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # The restore in docker/Dockerfile reads the GitHub Packages feed with it (a BuildKit secret, not in any layer).
+          secrets: |
+            github_token=${{ secrets.GITHUB_TOKEN }}
+
+      # Builds of several pushes run in parallel and may finish out of order: only the newest image becomes latest
+      # (main) or staging. A run whose commit is no longer the tip still moves the tag when every newer commit on the
+      # branch builds no image (build/push-has-code.sh, the rule Determine Jobs applies); otherwise a newer run will,
+      # and this one keeps just its version tag.
+      - name: Move the branch tag to this image if it is the newest
+        if: >-
+          github.event_name != 'release'
+          && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
+          && contains(needs.build.outputs.semVer, '-')
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          VERSION: ${{ needs.build.outputs.semVer }}
+          MOVING_TAG: ${{ github.ref == 'refs/heads/main' && 'latest' || 'staging' }}
+        run: |
+          git fetch --quiet origin "$GITHUB_REF"
+          tip="$(git rev-parse FETCH_HEAD)"
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" "$tip"; then
+              echo "::notice title=moving tag::$GITHUB_SHA is no longer on $GITHUB_REF ($tip): $MOVING_TAG stays where it is"
+              exit 0
+            fi
+            newer="$(git rev-list --first-parent "$GITHUB_SHA..$tip")"
+            while IFS= read -r commit; do
+              # Assigned first, so a failing script fails the step (bash -e) instead of moving the tag.
+              builds="$(build/push-has-code.sh "$commit")"
+              if [[ "$builds" == "true" ]]; then
+                echo "::notice title=moving tag::$commit, newer on $GITHUB_REF, builds an image: $MOVING_TAG stays where it is"
+                exit 0
+              fi
+            done <<< "$newer"
+          fi
+          docker buildx imagetools create --tag "$IMAGE:$MOVING_TAG" "$IMAGE:$VERSION"
+
+      - name: Save Docker tarball
+        if: needs.determine-jobs.outputs.is_release == 'true'
+        run: |
+          docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.build.outputs.semVer }}
+          docker save ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.build.outputs.semVer }} | gzip > blocwerk-${{ needs.build.outputs.semVer }}.tar.gz
+
+      - name: Upload tarball artifact
+        if: needs.determine-jobs.outputs.is_release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: blocwerk-${{ needs.build.outputs.semVer }}
+          path: blocwerk-${{ needs.build.outputs.semVer }}.tar.gz
+          retention-days: 30
 
   # The tests marked [Trait("Db","Postgres")] run against a real PostgreSQL (migrations, row locks, conditional
   # writes, raw SQL), which the SQLite-backed suite in the build job cannot cover. Runs in parallel with it.
@@ -430,12 +443,12 @@ jobs:
             exit 1
           fi
 
-  # One check that sums up the blocking jobs, whatever ran: skipped jobs (a docs- or chart-only PR, a reused verdict)
-  # pass, a failed or cancelled one fails it. A stable name to require in branch protection. The publishing jobs are left
+  # One check that sums up the blocking jobs, the image included, whatever ran: skipped jobs (a docs- or chart-only PR,
+  # a reused verdict, no image to push) pass, a failed or cancelled one fails it. A stable name to require in branch protection. The publishing jobs are left
   # out on purpose: their concurrency groups may cancel one that is still waiting.
   checks-passed:
     name: Blocking Checks
-    needs: [determine-jobs, build, core-tests, postgres-tests]
+    needs: [determine-jobs, build, core-tests, postgres-tests, image]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
@@ -455,8 +468,7 @@ jobs:
   # unchanged, main's tree is the same and its push run skips them (see determine-jobs). A push to main that tested its
   # tree itself (no verdict reused) saves one too, so the release of that commit does not test it again. Verdict only:
   # no binaries and no version are saved, so whatever main publishes is built there with its own version.
-  # Saved only when every blocking job of this run passed and the tests really ran: on main Core runs inside build and
-  # core-tests is skipped, on a PR all three shards must pass. A reused verdict, a failure or a cancelled run (a newer
+  # Saved only when every blocking test job of this run passed and the tests really ran (all three Core shards too). A reused verdict, a failure or a cancelled run (a newer
   # push to main cancels the older run) saves nothing. A rerun of failed jobs saves once the rerun jobs pass.
   save-test-verdict:
     name: Save Test Verdict
@@ -467,7 +479,7 @@ jobs:
       && needs.determine-jobs.outputs.run_tests == 'true'
       && needs.build.result == 'success'
       && needs.postgres-tests.result == 'success'
-      && (needs.core-tests.result == 'success' || (github.event_name != 'pull_request' && needs.core-tests.result == 'skipped'))
+      && needs.core-tests.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -484,7 +496,7 @@ jobs:
 
   upload-to-release:
     name: Upload to GitHub Release
-    needs: [build, determine-jobs]
+    needs: [build, determine-jobs, image]
     # One release-upload at a time per ref; a running one is never cancelled. A waiting one is replaced by a newer run's,
     # which is harmless here, and Blocking Checks does not count this job.
     concurrency:
@@ -507,11 +519,11 @@ jobs:
           tag_name: ${{ needs.build.outputs.tag }}
           files: "**/*.tar.gz"
 
-  # The Helm chart of a release is published here, after the build job pushed the release image, so a chart never
-  # points at an image that does not exist yet. A failed build skips this job: no chart. Chart tests run in chart.yml.
+  # The Helm chart of a release is published here, after the image job pushed the release image, so a chart never
+  # points at an image that does not exist yet. A failed build, test or image skips this job: no chart. Chart tests run in chart.yml.
   publish-chart:
     name: Publish Helm chart to ghcr.io/zannagh/charts
-    needs: [determine-jobs, build]
+    needs: [determine-jobs, build, image]
     # One chart-publish at a time per ref; a running one is never cancelled. A waiting one is replaced by a newer run's,
     # which is harmless here, and Blocking Checks does not count this job.
     concurrency:
@@ -598,7 +610,7 @@ jobs:
 
   create-prerelease:
     name: Create GitHub Prerelease
-    needs: [determine-jobs, build]
+    needs: [determine-jobs, build, image]
     # One prerelease at a time per ref; a running one is never cancelled. A waiting one is replaced by a newer run's,
     # which is harmless here, and Blocking Checks does not count this job.
     concurrency:
