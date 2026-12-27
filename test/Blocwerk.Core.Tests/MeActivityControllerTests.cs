@@ -68,6 +68,38 @@ public sealed class MeActivityControllerTests
         Assert.Null((await db.Activities.SingleAsync(a => a.Id == theirs)).DurationMinutes);
     }
 
+    // The app offers "Change day or length" on a past session and "Tick climbs" by these two fields.
+    [Fact]
+    public async Task TheActivity_NamesItsSessions_AndWhetherItOffersTickClimbs()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var activity = await AddActivityAsync(h, h.Owner.Id);
+        var start = DateTimeOffset.UtcNow.AddHours(-2);
+        await using (var db = h.CreateContext())
+        {
+            db.ClimbingSessions.Add(new ClimbingSession { UserId = h.Owner.Id, ActivityId = activity, StartedAt = start.AddMinutes(30), EndedAt = start.AddMinutes(60), AddedAfterwards = true });
+            db.ClimbingSessions.Add(new ClimbingSession { UserId = h.Owner.Id, ActivityId = activity, StartedAt = start, EndedAt = start.AddMinutes(20) });
+            await db.SaveChangesAsync();
+        }
+
+        var ok = Assert.IsType<OkObjectResult>(await Controller(h, h.Owner).SetDuration(activity, new ActivityDurationRequest { DurationMinutes = 90 }));
+        var answer = Assert.IsType<ActivityDetailResponse>(ok.Value);
+
+        Assert.True(answer.OffersTickClimbs);
+        Assert.Equal(new[] { (false, start), (true, start.AddMinutes(30)) }, answer.Sessions!.Select(s => (s.AddedAfterwards, s.StartedAt)).ToArray());
+        Assert.Equal(start.AddMinutes(20), answer.Sessions![0].EndedAt);
+
+        await using (var db = h.CreateContext())
+        {
+            db.PullupSessions.Add(new PullupSession { UserId = h.Owner.Id, ActivityId = activity, Repetitions = 8, Sets = 2, Timestamp = start });
+            await db.SaveChangesAsync();
+        }
+
+        ok = Assert.IsType<OkObjectResult>(await Controller(h, h.Owner).SetDuration(activity, new ActivityDurationRequest { DurationMinutes = 90 }));
+        Assert.False(Assert.IsType<ActivityDetailResponse>(ok.Value).OffersTickClimbs);
+    }
+
     [Fact]
     public async Task ADayLongBeforeTheWindow_IsSummarised()
     {
