@@ -14,7 +14,9 @@ test('tick climbs: a Health workout gets its climbs, and stays the one activity'
     await expect(cookies).toBeVisible();
     await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
 
-    const rows = page.locator('a.activity-row');
+    // "All activities", not "Recent activities", which lists the same one again.
+    const all = page.locator('.section').filter({ has: page.getByRole('heading', { name: 'All activities' }) });
+    const rows = all.locator('a.activity-row');
     await expect(rows).toHaveCount(1);
     const href = await rows.getAttribute('href');
     await rows.click();

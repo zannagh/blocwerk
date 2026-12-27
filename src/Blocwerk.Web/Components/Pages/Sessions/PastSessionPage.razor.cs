@@ -100,6 +100,12 @@ public partial class PastSessionPage : IDisposable
         if (firstRender)
         {
             await FillStartAsync();
+            StateHasChanged();
+        }
+
+        // The activity is read after the first render has already happened: its start comes with a later one.
+        if (fromActivity is not null)
+        {
             await FillStartFromActivityAsync();
             StateHasChanged();
         }
