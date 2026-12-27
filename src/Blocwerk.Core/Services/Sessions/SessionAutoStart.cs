@@ -85,7 +85,7 @@ public sealed class SessionAutoStart(
         var recent = await db.ClimbingSessions
             .Where(s => s.UserId == userId && (s.StartedAt >= dayStart || s.EndedAt >= justEnded) && !s.AddedAfterwards)
             .ToListAsync();
-        var start = !await HoldsBackAsync(db, recent.Where(s => !s.AutoClosed && !forgotten.Contains(s.Id)), justEnded);
+        var start = !await HoldsBackAsync(db, recent.Where(s => !s.AutoClosed && !forgotten.Contains(s.Id)), justEnded, zone);
         if (start)
         {
             var gymId = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.Kind == WallKind.Section).Select(w => w.GymId).FirstOrDefaultAsync();
@@ -95,7 +95,7 @@ public sealed class SessionAutoStart(
                 WallId = gymId is null ? wallId : null,
                 GymId = gymId,
                 StartedAt = from < dayStart ? dayStart : from,
-                ClientRequestId = DayKey(userId, dayStart, recent.Count(s => s.StartedAt >= dayStart)),
+                ClientRequestId = FreeDayKey(userId, dayStart, recent.Where(s => s.StartedAt >= dayStart).ToList()),
             });
         }
 
@@ -107,13 +107,14 @@ public sealed class SessionAutoStart(
     }
 
     // An ended session holds the next start back for the gap after its end, unless it was a short one left empty.
-    private static async Task<bool> HoldsBackAsync(BlocwerkDbContext db, IEnumerable<ClimbingSession> endedOnPurpose, DateTimeOffset justEnded)
+    private static async Task<bool> HoldsBackAsync(
+        BlocwerkDbContext db, IEnumerable<ClimbingSession> endedOnPurpose, DateTimeOffset justEnded, TimeZoneInfo zone)
     {
         foreach (var session in endedOnPurpose.Where(s => s.EndedAt >= justEnded))
         {
             var (from, to) = (session.StartedAt, session.EndedAt!.Value);
             if (to - from >= SessionClosing.MinimumLength
-                || await db.Attempts.IgnoreQueryFilters().AnyAsync(a => a.UserId == session.UserId && a.Timestamp >= from && a.Timestamp <= to)
+                || await HasTickAsync(db, session.UserId, from, to, zone)
                 || await db.GymAscents.IgnoreQueryFilters().AnyAsync(a => a.UserId == session.UserId && a.LoggedAt >= from && a.LoggedAt <= to))
             {
                 return true;
@@ -121,6 +122,34 @@ public sealed class SessionAutoStart(
         }
 
         return false;
+    }
+
+    // A picked clock time is stored at offset zero: it is read as the instant it names in the climber's zone, so the stored
+    // value can lie up to a day off the window.
+    private static async Task<bool> HasTickAsync(BlocwerkDbContext db, Guid userId, DateTimeOffset from, DateTimeOffset to, TimeZoneInfo zone)
+    {
+        var (early, late) = (from.AddDays(-1), to.AddDays(1));
+        var near = await db.Attempts.IgnoreQueryFilters()
+            .Where(a => a.UserId == userId && a.Timestamp >= early && a.Timestamp <= late)
+            .Select(a => new { a.Timestamp, a.TimeIsWallClock })
+            .ToListAsync();
+        return near.Any(a => PersonDay.InstantOf(a.Timestamp, a.TimeIsWallClock, zone) is var at && at >= from && at <= to);
+    }
+
+    // The day's key for the next start: the number of sessions started that day, or the next one none of them holds when one
+    // was deleted. Only the sessions this start read count: a session another device saved meanwhile is unknown here, so
+    // both reach the same key and the unique index lets one of them in.
+    private static Guid FreeDayKey(Guid userId, DateTimeOffset dayStart, List<ClimbingSession> startedThatDay)
+    {
+        var taken = startedThatDay.Select(s => s.ClientRequestId).ToHashSet();
+        var startedBefore = startedThatDay.Count;
+        var key = DayKey(userId, dayStart, startedBefore);
+        while (taken.Contains(key))
+        {
+            key = DayKey(userId, dayStart, ++startedBefore);
+        }
+
+        return key;
     }
 
     // One replay key per user, day and number of sessions already started that day: the unique index then holds between
