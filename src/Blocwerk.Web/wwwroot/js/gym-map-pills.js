@@ -120,9 +120,17 @@ export function place(g, view, points, versions, taken) {
     return null;
 }
 
+/* The size of a section's shape: its box. */
+function area(points) {
+    const [x, y, u, v] = box(points);
+    return (u - x) * (v - y);
+}
+
 /* A place for the sections' words, then for the floor's labels where they are still free. */
 function search(g, view, floor, colours, taken, named) {
-    const found = named ? floor.sections.filter(s => s.name || s.count).map(s => place(g, view, s.points, nameVersions(s.name, s.count, colours), taken)).filter(Boolean) : [];
+    // The larger section is placed first: a smaller one that finds no room beside it gives up its number first (versions).
+    const larger = (a, b) => area(b.points) - area(a.points);
+    const found = named ? floor.sections.filter(s => s.name || s.count).sort(larger).map(s => place(g, view, s.points, nameVersions(s.name, s.count, colours), taken)).filter(Boolean) : [];
     for (const label of floor.labels) {
         const lines = [{ text: label.text, px: 12.5, weight: 600, colour: colours.soft }];
         const sized = layout(g, lines);
