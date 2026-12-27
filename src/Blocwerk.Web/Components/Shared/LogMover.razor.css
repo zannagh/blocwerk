@@ -5,6 +5,7 @@
     background: var(--surface, var(--card-bg));
     border: 1px solid var(--border);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 }
 
@@ -14,7 +15,9 @@
 .log-move-at {
     min-height: 44px;
     font: inherit;
-    max-width: 100%;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     padding: 6px 10px;
     border-radius: 8px;
     border: 1px solid var(--border);
@@ -28,18 +31,21 @@
 
 .log-move-toast {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: 12px;
+    gap: 4px 12px;
     width: max-content;
     max-width: calc(100vw - 24px);
     border-radius: 14px;
     white-space: normal;
 }
 
-.log-move-message { flex: 1 1 auto; }
+.log-move-message { flex: 1 1 12em; min-width: 0; }
 
 .log-move-undo,
 .log-move-dismiss {
+    flex: none;
     min-height: 44px;
     min-width: 44px;
     background: none;
