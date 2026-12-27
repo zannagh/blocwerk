@@ -60,6 +60,15 @@ public partial class SectionPage
     [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
+    [Inject]
+    private Blocwerk.Web.State.SessionState SessionState { get; set; } = null!;
+
+    [Inject]
+    private Blocwerk.Web.State.PastGymDay PastDay { get; set; } = null!;
+
+    // The past session open for logging in this gym, whose day the list shows; null for the section as it is now.
+    private Blocwerk.Core.Entities.ClimbingSession? past;
+
     /// <summary>The address of a section.</summary>
     internal static string Href(Guid gymId, Guid sectionId) => $"/gyms/{gymId}/sections/{sectionId}";
 
@@ -107,7 +116,7 @@ public partial class SectionPage
     {
         try
         {
-            var found = await Boulders.ListAsync(SectionId, Archive);
+            var found = await ReadListAsync();
             if (found?.GymId != GymId)
             {
                 section = null;
@@ -128,6 +137,20 @@ public partial class SectionPage
             // A suspended account, or a gym hidden between the reads: a missing section, as for anybody it is hidden from.
             section = null;
         }
+    }
+
+    // While a past session in this gym is open for logging: what hung here on its day, archived since or not.
+    private async Task<SectionBoulderList?> ReadListAsync()
+    {
+        await SessionState.EnsureLoadedAsync();
+        past = Archive ? null : SessionState.LoggingAt(null, GymId);
+        if (past is not null && await PastDay.ReadAsync(past) is { } day)
+        {
+            return await PastSectionList.ReadAsync(Boulders, SectionId, day.Sections.SelectMany(s => s.Boulders).Select(b => b.Id).ToHashSet());
+        }
+
+        past = null;
+        return await Boulders.ListAsync(SectionId, Archive);
     }
 
     // An extra on the rows: without it the section still stands.

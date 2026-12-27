@@ -1,0 +1,47 @@
+@* When the past session started and how long it lasted: the first step. *@
+<section class="session-card">
+    <label class="past-label" for="bw-past-start">When did you start?</label>
+    <input id="bw-past-start" type="datetime-local" class="past-input" value="@Start" @onchange="OnStart" />
+
+    <span class="past-label" id="bw-past-length">How long?</span>
+    <div class="past-lengths" role="group" aria-labelledby="bw-past-length">
+        @foreach (var (text, length) in Lengths)
+        {
+            var picked = !Custom && Minutes == length;
+            <button type="button" class="past-length @(picked ? "picked" : null)" aria-pressed="@(picked ? "true" : "false")"
+                    @onclick="() => OnLength.InvokeAsync(length)">@text</button>
+        }
+        <button type="button" class="past-length @(Custom ? "picked" : null)" aria-pressed="@(Custom ? "true" : "false")" @onclick="OnCustom">Other</button>
+    </div>
+    @if (Custom)
+    {
+        <label class="past-label" for="bw-past-minutes">Minutes</label>
+        <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input"
+               value="@Minutes" @onchange="e => OnMinutes.InvokeAsync(int.TryParse(e.Value?.ToString(), out var m) ? m : 0)" />
+    }
+</section>
+
+@code {
+    private static readonly (string Text, int Minutes)[] Lengths = [("1 h", 60), ("1.5 h", 90), ("2 h", 120), ("3 h", 180)];
+
+    /// <summary>The start as the field holds it.</summary>
+    [Parameter] public string? Start { get; set; }
+
+    /// <summary>The start was changed.</summary>
+    [Parameter] public EventCallback<ChangeEventArgs> OnStart { get; set; }
+
+    /// <summary>The length in minutes.</summary>
+    [Parameter] public int Minutes { get; set; }
+
+    /// <summary>Whether the minutes are typed.</summary>
+    [Parameter] public bool Custom { get; set; }
+
+    /// <summary>One of the lengths was tapped.</summary>
+    [Parameter] public EventCallback<int> OnLength { get; set; }
+
+    /// <summary>"Other" was tapped.</summary>
+    [Parameter] public EventCallback OnCustom { get; set; }
+
+    /// <summary>Minutes were typed.</summary>
+    [Parameter] public EventCallback<int> OnMinutes { get; set; }
+}

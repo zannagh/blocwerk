@@ -1,0 +1,45 @@
+@using Blocwerk.Core.Gyms
+@inject IGymService Gyms
+
+@* Which gym the past session was in: the ones the climber climbed in first, then all, and a search. *@
+<div class="past-pick">
+    <label class="past-label" for="bw-past-gym-search">Which gym?</label>
+    <input id="bw-past-gym-search" type="search" class="past-input" placeholder="Search gyms" value="@query" @oninput="SearchAsync" />
+    @if (found is { } hits)
+    {
+        <PastGymList Title="Found" Gyms="hits" OnPick="OnPick" Busy="Busy" Empty="No gym of that name." />
+    }
+    else
+    {
+        @if (climbedIn.Count > 0)
+        {
+            <PastGymList Title="You climbed here" Gyms="climbedIn" OnPick="OnPick" Busy="Busy" />
+        }
+        <PastGymList Title="All gyms" Gyms="all" OnPick="OnPick" Busy="Busy" Empty="Loading..." />
+    }
+</div>
+
+@code {
+    private IReadOnlyList<GymView> climbedIn = [];
+    private IReadOnlyList<GymView> all = [];
+    private IReadOnlyList<GymView>? found;
+    private string? query;
+
+    /// <summary>A gym was picked.</summary>
+    [Parameter] public EventCallback<GymView> OnPick { get; set; }
+
+    /// <summary>Whether a pick is on its way.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        climbedIn = await Gyms.ClimbedInAsync(5);
+        all = (await Gyms.ListAsync(0, 50)).Gyms.Where(g => climbedIn.All(c => c.Id != g.Id)).ToList();
+    }
+
+    private async Task SearchAsync(ChangeEventArgs e)
+    {
+        query = e.Value?.ToString();
+        found = string.IsNullOrWhiteSpace(query) ? null : (await Gyms.SearchAsync(query.Trim(), null)).Where(g => !g.IsHidden).ToList();
+    }
+}

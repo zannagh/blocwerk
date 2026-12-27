@@ -24,6 +24,9 @@ public sealed class SessionState
 
     public bool HasActiveSession => Current != null;
 
+    /// <summary>The past session open for logging (the red dot), or null.</summary>
+    public ClimbingSession? Logging { get; private set; }
+
     /// <summary>Raised whenever <see cref="Current"/> changes so subscribers can re-render.</summary>
     public event Action? Changed;
 
@@ -46,12 +49,14 @@ public sealed class SessionState
         try
         {
             Current = await sessionService.GetActiveSessionAsync();
+            Logging = await sessionService.GetLoggingSessionAsync();
         }
         catch (UnauthorizedAccessException)
         {
             // The layout loads this app-wide, including on anonymous pages where there is no
             // current user. No session is the right answer there, not a crash.
             Current = null;
+            Logging = null;
         }
 
         loaded = true;
@@ -130,6 +135,33 @@ public sealed class SessionState
         Current = null;
         loaded = true;
         Changed?.Invoke();
+    }
+
+    /// <summary>The past session open for logging when it is at this place: a wall, or a gym (for its sections).</summary>
+    public ClimbingSession? LoggingAt(Guid? wallId, Guid? gymId) =>
+        Logging is { } past && ((wallId is not null && past.WallId == wallId) || (gymId is not null && past.GymId == gymId)) ? past : null;
+
+    /// <summary>Opens a past session for logging; it is the red dot from now on. Refusals come as <see cref="UserFacingException"/>.</summary>
+    public async Task<ClimbingSession> OpenPastAsync(Guid? gymId, Guid? wallId, DateTimeOffset start, int minutes, Guid clientRequestId)
+    {
+        Logging = await sessionService.OpenPastSessionAsync(gymId, wallId, start, minutes, clientRequestId);
+        loaded = true;
+        Changed?.Invoke();
+        return Logging;
+    }
+
+    /// <summary>Finishes logging the open past session and answers its history entry, if any.</summary>
+    public async Task<Guid?> FinishLoggingAsync()
+    {
+        if (Logging is not { } past)
+        {
+            return null;
+        }
+
+        var finished = await sessionService.FinishLoggingAsync(past.Id);
+        Logging = null;
+        Changed?.Invoke();
+        return finished?.ActivityId;
     }
 
     // Refused or gone: another device ended it, or the boulder left the wall. What is true now is read again.

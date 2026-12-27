@@ -99,6 +99,9 @@ internal static class OverlaySnapshotRenderer
         services.AddSingleton(Substitute.For<IJSRuntime>());
         services.AddSingleton(new HybridZoomOptions { Enabled = false });
         services.AddSingleton(Substitute.For<IScanViewService>());
+        services.AddSingleton(Substitute.For<Blocwerk.Core.Services.ISessionService>());
+        services.AddSingleton<Blocwerk.Web.State.SessionState>();
+        services.AddSingleton(Substitute.For<Blocwerk.Core.Services.IAttemptService>());
         services.AddLogging();
         return services.BuildServiceProvider();
     }

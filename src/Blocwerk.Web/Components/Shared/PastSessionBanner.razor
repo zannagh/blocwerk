@@ -1,0 +1,16 @@
+@* The red line above a gym page or a map while a past session there is open for logging: its day and window, and that ticks go there. *@
+
+<p class="attempt-past past-banner" role="status">
+    <span class="attempt-past-dot" aria-hidden="true"></span>
+    <span>Logging <LocalTime Value="@Past.StartedAt" Format="LocalTimeFormat.ShortDay" />, <LocalTime Value="@Past.StartedAt" Format="LocalTimeFormat.Time" /> to <LocalTime Value="@Past.EndedAt" Format="LocalTimeFormat.Time" />. @Tail</span>
+</p>
+
+@code {
+    /// <summary>The past session open for logging.</summary>
+    [Parameter, EditorRequired]
+    public Blocwerk.Core.Entities.ClimbingSession Past { get; set; } = null!;
+
+    /// <summary>What follows the window; by default that ticks go to that day.</summary>
+    [Parameter]
+    public string Tail { get; set; } = "Ticks go to that day.";
+}

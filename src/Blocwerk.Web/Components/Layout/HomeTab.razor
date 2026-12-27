@@ -17,6 +17,18 @@
         <span>Session</span>
     </a>
 }
+else if (SessionState.Logging is not null)
+{
+    @* A past session being logged: the same dot, red, so it is never taken for climbing now. *@
+    <a href="/session/logging" class="nav-item session past-logging" aria-label="Logging a past session">
+        <span class="session-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
+                <circle cx="12" cy="12" r="7" />
+            </svg>
+        </span>
+        <span>Logging</span>
+    </a>
+}
 else
 {
     @* Tapped on the home wall itself there is nothing to navigate to: bwNav moves the wall's pages instead. The href stays,

@@ -30,6 +30,8 @@ public partial class GymPage : IDisposable
 
     private bool IsSessionHere => SessionState.Current is { } open && open.GymId == GymId;
 
+    private Blocwerk.Core.Entities.ClimbingSession? LoggingHere => SessionState.LoggingAt(null, GymId);
+
     // During a session here Browse leads to this page, so its link to the other gyms stays also where a swipe goes back.
     private string GymsLinkClass => IsSessionHere ? "back-link back-link-keep" : "back-link";
 
@@ -80,8 +82,9 @@ public partial class GymPage : IDisposable
         return SessionState.EnsureLoadedAsync();
     }
 
-    private void OnSessionChanged() => _ = InvokeAsync(() =>
+    private void OnSessionChanged() => _ = InvokeAsync(async () =>
     {
+        await ReadPastAsync();
         if (IsSessionHere)
         {
             // Started by the question, or found: the grade stays picked and can be logged now.

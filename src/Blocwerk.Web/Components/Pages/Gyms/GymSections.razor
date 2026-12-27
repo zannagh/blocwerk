@@ -5,9 +5,9 @@
     <div class="gym-sections">
         @foreach (var section in Sections)
         {
-            <a href="@(Href?.Invoke(section.Id) ?? SectionPage.Href(GymId, section.Id))" class="gym-section" @key="section.Id">
+            <a href="@(Href?.Invoke(section.Id) ?? SectionPage.Href(GymId, section.Id))" class="gym-section @(Why?.ContainsKey(section.Id) == true ? "past-banner-gone" : null)" @key="section.Id">
                 <span class="gym-section-name">@section.Name</span>
-                <span class="gym-section-meta">@SectionPage.Count(section.Boulders)</span>
+                <span class="gym-section-meta">@(Why?.GetValueOrDefault(section.Id) ?? SectionPage.Count(section.Boulders))</span>
                 @if (section.LastSet is { } day)
                 {
                     <span class="gym-section-meta">Last set @SectionPage.Day(day)</span>
@@ -37,6 +37,10 @@
     [Parameter]
     [EditorRequired]
     public IReadOnlyList<GymSectionCard> Sections { get; set; } = [];
+
+    /// <summary>Gets or sets why a section is greyed on a past session's day; null for the gym as it is now.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<Guid, string>? Why { get; set; }
 
     /// <summary>Gets or sets where a card leads, when not to the signed-in page.</summary>
     [Parameter]

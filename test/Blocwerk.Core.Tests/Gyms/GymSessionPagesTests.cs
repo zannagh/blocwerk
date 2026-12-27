@@ -42,7 +42,7 @@ public sealed class GymSessionPagesTests
 
         Assert.Contains(">Kegelhof</p>", html);
         Assert.Contains($"href=\"/gyms/{gymId}\"", html);
-        Assert.Contains(">Next: add climbs</button>", html);
+        Assert.Contains(">Next</button>", html);
     }
 
     [Theory]

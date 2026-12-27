@@ -372,7 +372,7 @@ else
                permanent); don't offer the ascent buttons until it's published. *@
             @if (!_boulder.IsDraft)
             {
-                <BoulderAttemptBar BoulderId="_boulder.Id" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" />
+                <BoulderAttemptBar BoulderId="_boulder.Id" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" WallId="_boulder.WallId" />
             }
         }
         else

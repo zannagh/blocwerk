@@ -45,6 +45,9 @@ public sealed class LogAttemptRequest : OfflineActionRequest
 
     /// <summary>The finished laps of a send or flash on a circuit; omitted counts as one lap.</summary>
     public int? Laps { get; set; }
+
+    /// <summary>A past session of the caller open for logging: the tick takes its day, and <see cref="Timestamp"/> is not used.</summary>
+    public Guid? PastSessionId { get; set; }
 }
 
 public sealed class SetRatingRequest : OfflineActionRequest
