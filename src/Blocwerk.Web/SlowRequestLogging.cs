@@ -36,7 +36,7 @@ public static class SlowRequestLogging
                         (long)elapsed.TotalMilliseconds,
                         context.Request.Headers["Blazor-Enhanced-Nav"].ToString(),
                         context.Request.Headers["Sec-Fetch-Mode"].ToString(),
-                        context.Request.Headers["Service-Worker-Navigation-Preload"].ToString());
+                        context.Request.Headers.ContainsKey("Service-Worker-Navigation-Preload"));
                 }
             }
         });

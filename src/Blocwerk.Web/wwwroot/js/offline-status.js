@@ -220,13 +220,17 @@
         const c = window.blocwerkConnection;
         const down = c && (c.status() === 'reconnecting' || c.status() === 'failed');
         const pill = down ? document.querySelector('.bw-conn-pill') : null;
-        if (!pill || (event.target.closest && event.target.closest('.bw-conn-pill, .bw-conn-panel'))) {
+        // Not on the wall editor or the wall view, where every touch on the canvas is a gesture, not a tap on a control.
+        const skip = '.bw-conn-pill, .bw-conn-panel, .editor-shell, canvas, [class^="wall-"], [class*=" wall-"]';
+        if (!pill || (event.target.closest && event.target.closest(skip))) {
             return;
         }
         pill.classList.remove('bw-conn-nudge');
         void pill.offsetWidth;
         pill.classList.add('bw-conn-nudge');
-        c.reconnect();
+        if (c.status() === 'failed') {
+            c.wake();
+        }
     }, true);
 
     window.addEventListener('bw:offline-error', render);

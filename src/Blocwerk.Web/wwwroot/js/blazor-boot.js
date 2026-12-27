@@ -52,13 +52,10 @@
     const PROBE_MAX_MS = 5000;
     const PROBE_TIMEOUT_MS = 4000;
 
-    // The server answers but the circuit will not open this many times in a row: it is gone (a reload gets a new one).
-    const STUCK_TRIES = 4;
-
     // A page that was out of sight this long may have been frozen: its socket can be dead with no event to say so.
     const AWAY_CHECK_MS = 5000;
+    const AWAY_RETRY_MS = 1500;
 
-    let stuckTries = 0;
     let hiddenSince = 0;
     let status = 'connected';
     let probeTimer = null;
@@ -82,7 +79,6 @@
 
         // Starts the probe on 'failed' and stops it on anything else.
         probeDelay = PROBE_MS;
-        stuckTries = 0;
         scheduleProbe(PROBE_MS);
         subscribers.forEach(cb => {
             try {
@@ -151,16 +147,6 @@
         return /Circuit host not initialized/i.test(String(err && err.message ? err.message : err));
     }
 
-    // The server answered and the circuit still did not come back: after a few of those it is not coming back, and the
-    // 'rejected' state is what has the page reload itself once (maintenance.js, with its cooldown), not loop.
-    function countStuck(done) {
-        stuckTries = done ? 0 : stuckTries + 1;
-        if (stuckTries >= STUCK_TRIES && isOurs()) {
-            publish('rejected');
-        }
-        return done;
-    }
-
     function scheduleProbe(delay) {
         clearTimeout(probeTimer);
         probeTimer = isOurs() ? setTimeout(probe, delay) : null;
@@ -173,7 +159,7 @@
         }
 
         serverReachable()
-            .then(reachable => (reachable ? attempt().then(countStuck) : false))
+            .then(reachable => (reachable ? attempt() : false))
             .then(done => {
                 probeDelay = done ? PROBE_MS : Math.min(Math.round(probeDelay * 1.5), PROBE_MAX_MS);
                 scheduleProbe(probeDelay);
@@ -187,14 +173,18 @@
     function checkAfterAway() {
         const away = hiddenSince ? Date.now() - hiddenSince : 0;
         hiddenSince = 0;
-        if (away < AWAY_CHECK_MS || status !== 'connected') {
+        // A circuit that never opened is circuit-watchdog.js's to judge; a first failed fetch on resume is common
+        // (the radio is still waking), so the server is asked twice before the page says it is down.
+        if (away < AWAY_CHECK_MS || status !== 'connected' || !circuitOpened) {
             return;
         }
-        serverReachable().then(reachable => {
-            if (!reachable && status === 'connected') {
-                window.blocwerkConnection.markDown();
-            }
-        });
+        serverReachable()
+            .then(reachable => reachable || new Promise(resolve => setTimeout(resolve, AWAY_RETRY_MS)).then(serverReachable))
+            .then(reachable => {
+                if (!reachable && status === 'connected') {
+                    window.blocwerkConnection.markDown();
+                }
+            });
     }
 
     /** The device says it is back (network, foreground): check now instead of on the next tick. */
@@ -250,6 +240,12 @@
         reconnect: function () {
             if (window.Blazor && window.Blazor.reconnect) {
                 window.Blazor.reconnect();
+            }
+        },
+        // Look for the server now (a tap on a page whose circuit gave up); the framework's own retries are left alone.
+        wake: function () {
+            if (isOurs()) {
+                wake();
             }
         },
         reload: function () {

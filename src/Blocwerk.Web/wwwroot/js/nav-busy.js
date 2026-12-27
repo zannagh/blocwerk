@@ -14,7 +14,7 @@
 
     const doc = win.document;
     const CLASS = 'bw-navigating';
-    const NAV_GRACE_MS = 150;
+    const NAV_GRACE_MS = 400;
     const NAV_MAX_MS = 8000;
     let graceTimer = null;
     let maxTimer = null;
