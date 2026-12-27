@@ -4,6 +4,7 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
@@ -17,6 +18,7 @@ public partial class GymClimbs
     private const int FirstShown = 5;
 
     private IReadOnlyList<GymAscent>? climbs;
+    private LogMover? mover;
     private int? shown;
     private bool all;
     private bool busy;
@@ -63,6 +65,13 @@ public partial class GymClimbs
             await ReadAsync();
         }
     }
+
+    /// <summary>Opens the sheet that moves one of the reader's climbs to another day or time.</summary>
+    /// <param name="climb">The climb.</param>
+    /// <param name="grade">Its grade as shown.</param>
+    /// <returns>A task that completes when the sheet is shown.</returns>
+    internal Task ChangeAsync(GymAscent climb, string grade) =>
+        mover?.OpenAsync(new LogMoveTarget(climb.Id, true, $"{grade} climb", climb.LoggedAt, false)) ?? Task.CompletedTask;
 
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()

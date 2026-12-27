@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
@@ -15,6 +16,7 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 public partial class SectionBoulderLogs
 {
     private IReadOnlyList<Attempt> logged = [];
+    private LogMover? mover;
     private Guid shown;
     private bool busy;
     private string? error;
@@ -52,6 +54,12 @@ public partial class SectionBoulderLogs
 
         StateHasChanged();
     }
+
+    /// <summary>Opens the sheet that moves one of the reader's logs to another day or time.</summary>
+    /// <param name="log">The log.</param>
+    /// <returns>A task that completes when the sheet is shown.</returns>
+    internal Task ChangeAsync(Attempt log) => mover?.OpenAsync(new LogMoveTarget(
+        log.Id, false, log.Type.ToString().ToLowerInvariant(), log.Timestamp, !PersonDay.IsTap(log.Timestamp, log.TimeIsWallClock))) ?? Task.CompletedTask;
 
     /// <summary>Deletes one of the reader's logs; a second tap while it is deleted does nothing.</summary>
     /// <param name="attemptId">The log.</param>
