@@ -456,10 +456,17 @@ jobs:
       - name: Blocking jobs succeeded or were skipped
         env:
           NEEDS: ${{ toJSON(needs) }}
+          SHOULD_PUSH_IMAGE: ${{ needs.determine-jobs.outputs.should_push_image }}
+          IMAGE: ${{ needs.image.result }}
         run: |
           failed="$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<< "$NEEDS")"
           if [[ -n "$failed" ]]; then
             echo "::error::blocking jobs did not pass: $failed"
+            exit 1
+          fi
+          # A run that should push an image and skipped it (a wrong condition) must not look green.
+          if [[ "$SHOULD_PUSH_IMAGE" == "true" && "$IMAGE" != "success" ]]; then
+            echo "::error::this run should push an image, but the image job was $IMAGE"
             exit 1
           fi
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
@@ -502,7 +509,9 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-release-upload-${{ github.ref }}
       cancel-in-progress: false
-    if: needs.determine-jobs.outputs.is_release == 'true'
+    # A status function of its own: without one GitHub requires every ancestor, the test jobs too, to have succeeded,
+    # and they are skipped when a verdict was reused.
+    if: "!cancelled() && needs.image.result == 'success' && needs.determine-jobs.outputs.is_release == 'true'"
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -529,7 +538,10 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-chart-publish-${{ github.ref }}
       cancel-in-progress: false
-    if: needs.determine-jobs.outputs.is_release == 'true' && !github.event.release.prerelease
+    # A status function of its own, as in upload-to-release.
+    if: >-
+      !cancelled() && needs.image.result == 'success'
+      && needs.determine-jobs.outputs.is_release == 'true' && !github.event.release.prerelease
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -617,7 +629,10 @@ jobs:
       group: ${{ github.workflow }}-prerelease-${{ github.ref }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    if: needs.determine-jobs.outputs.should_create_prerelease == 'true'
+    # A status function of its own, as in upload-to-release.
+    if: >-
+      !cancelled() && needs.image.result == 'success'
+      && needs.determine-jobs.outputs.should_create_prerelease == 'true'
     permissions:
       contents: write
     steps:
