@@ -13,7 +13,8 @@ namespace Blocwerk.Core.Services.Sessions;
 
 /// <summary>
 /// One transaction per change. The session's entry is taken first (as moving a climb does), so a climb logged into it
-/// meanwhile waits or comes first; a lost save or an entry that changed between reading and locking is tried again.
+/// meanwhile waits or comes first; a lost save, a deadlock with such a climb, or an entry that changed between reading
+/// and locking is tried again.
 /// </summary>
 public sealed partial class PastSessionChangeService(
     IDbContextFactory<BlocwerkDbContext> contexts,
@@ -51,8 +52,9 @@ public sealed partial class PastSessionChangeService(
                         return changed;
                     }
                 }
-                catch (DbUpdateConcurrencyException ex)
+                catch (Exception ex) when (ex is DbUpdateConcurrencyException || Deadlocks.IsDeadlock(ex))
                 {
+                    // A lost save, or a tick into the session that took the entries in the other order: tried again.
                     lost = ex;
                 }
             }
