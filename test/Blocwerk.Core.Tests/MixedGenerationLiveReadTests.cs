@@ -71,6 +71,45 @@ public class MixedGenerationLiveReadTests
         Assert.Equal(2, wall.Holds.Count);
     }
 
+    // The boulder page's slim read (where the holds are, no outlines) reads the very same live set across generations.
+    [Fact]
+    public async Task AfterCentreOnlyPromote_TheHoldPlaces_AreTheWallReadsHolds_WithoutOutlines()
+    {
+        using var h = new WallTestHarness();
+        var w = await SeedTwoPanelWallAsync(h);
+        var (_, stagedHoldId) = await StageCentreUpdateAsync(h, w.WallId);
+        await NewBigUpdateService(h).PromoteAsync(
+            w.WallId, Confirm(new CarryoverDecision(w.CentreHoldId, CarryKind.Carried, stagedHoldId)));
+
+        var wall = await h.WallService.GetWallAsync(w.WallId);
+        var places = await h.WallService.GetLiveHoldPlacesAsync(w.WallId);
+
+        Assert.Equal(wall!.Holds.Select(x => x.Id).Order(), places.Select(x => x.Id).Order());
+        var wallHolds = wall.Holds.ToDictionary(x => x.Id);
+        Assert.All(places, p => Assert.Equal(
+            (wallHolds[p.Id].X, wallHolds[p.Id].Y, wallHolds[p.Id].Radius, wallHolds[p.Id].Color),
+            (p.X, p.Y, p.Radius, p.Color)));
+        Assert.All(places, p => Assert.Null(p.ShapePoints));
+    }
+
+    // Holds have no query filter of their own: somebody who cannot see the wall reads none of them.
+    [Fact]
+    public async Task TheHoldPlaces_OfAWallSomebodyCannotSee_AreRefused()
+    {
+        using var h = new WallTestHarness();
+        var w = await SeedTwoPanelWallAsync(h);
+        var stranger = new User { Identifier = "stranger", DisplayName = "Stranger" };
+        await using (var db = h.CreateContext())
+        {
+            db.Users.Add(stranger);
+            await db.SaveChangesAsync();
+        }
+
+        h.CurrentUser.GetCurrentUserAsync().Returns(_ => Task.FromResult(stranger));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => h.WallService.GetLiveHoldPlacesAsync(w.WallId));
+    }
+
     private static WallBigUpdateService NewBigUpdateService(WallTestHarness h) =>
         new(
             h.DbContextFactory,

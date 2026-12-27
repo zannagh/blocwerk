@@ -1341,7 +1341,8 @@ else
             // The wall owner counts as an admin even without an explicit Admin member row, and so does an admin
             // of the wall's gym, matching WallAdminGuard on the server — otherwise they would be offered no revise
             // entry point yet the server would accept the revise.
-            var caller = await Cache.GetWallAsync(WallId) is { } wall ? await Standings.OfAsync(wall, _currentUserId) : null;
+            // Not the cached wall: it carries every hold's outline, and this page needs none of them.
+            var caller = await Standings.ReadAsync(WallId, CurrentUserService);
             _isAdmin = caller?.IsAdmin == true;
             _isGuest = caller?.IsGuest == true;
             _canWriteAttempts = caller?.IsMember == true;
@@ -1652,11 +1653,14 @@ else
             return _renderHolds.Select(bh => bh.Hold).ToList();
         }
 
-        var wall = !string.IsNullOrEmpty(ShareToken)
-            ? await WallService.GetWallByShareTokenAsync(ShareToken)
-            : await Cache.GetWallAsync(WallId);
+        if (!string.IsNullOrEmpty(ShareToken))
+        {
+            return (await WallService.GetWallByShareTokenAsync(ShareToken))?.Holds.ToList() ?? [];
+        }
 
-        return wall?.Holds.ToList() ?? [];
+        // Where the holds are, not their outlines: the frame and the colour rule need nothing more, and reading 1000
+        // outlines was most of this page's time on a big wall.
+        return await WallService.GetLiveHoldPlacesAsync(WallId);
     }
 
     /// <summary>
