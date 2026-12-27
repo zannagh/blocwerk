@@ -3,6 +3,8 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
+using Microsoft.EntityFrameworkCore;
 using static Blocwerk.Core.Tests.LogMoveKit;
 using static Blocwerk.Core.Tests.PastChangeKit;
 
@@ -35,5 +37,29 @@ public sealed class PostgresPastSessionChangeTests
 
         Assert.Equal(0, (await change)!.Held);
         Assert.Equal([To.AddMinutes(10), To.AddMinutes(40)], await TickTimesAsync(h, session.ActivityId!.Value));
+    }
+
+    [PostgresFact]
+    public async Task ATickWithPastSessionId_WhileTheSessionMoves_WaitsAndLandsInTheNewWindow()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var boulder = await BoulderAsync(h);
+        var (session, _) = await PastAsync(h, boulder, 10);
+
+        // The change, held open: the entry locked, the session already at its new day.
+        await using var changing = h.CreateContext();
+        await using var change = await changing.Database.BeginTransactionAsync();
+        await ActivityLock.OwnAsync(changing, session.ActivityId!.Value, h.Owner.Id);
+        var moved = await changing.ClimbingSessions.SingleAsync(s => s.Id == session.Id);
+        (moved.StartedAt, moved.EndedAt) = (To, To.AddMinutes(90));
+        await changing.SaveChangesAsync();
+
+        var tick = Task.Run(() => h.AttemptService.LogPastAttemptAsync(boulder, AttemptType.Send, session.Id));
+        Assert.NotSame(tick, await Task.WhenAny(tick, Task.Delay(LongEnoughToFinishIfNotBlocked)));
+        await change.CommitAsync();
+
+        var logged = await tick;
+        Assert.InRange(logged.Timestamp, To, To.AddMinutes(91));
+        Assert.Equal(session.ActivityId, logged.ActivityId);
     }
 }
