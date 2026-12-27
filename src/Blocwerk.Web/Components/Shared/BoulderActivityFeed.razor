@@ -46,6 +46,11 @@
                 @if (DeleteButtons.OwnAttempt(item, CurrentUserId, ReadOnly, ShareToken) is Guid id)
                 {
                     <UntilLive>
+                        @if (item.Attempt is { } own)
+                        {
+                            <button type="button" class="change-btn" @onclick="() => ChangeAsync(own)"
+                                    aria-label="@($"Change the day of this {own.Type.ToString().ToLowerInvariant()}")">Change</button>
+                        }
                         <button type="button" class="delete-btn" @onclick="() => OnDeleteAttempt.InvokeAsync(id)"
                                 title="Delete this log" aria-label="Delete this log">&times;</button>
                     </UntilLive>
@@ -72,12 +77,28 @@
             </UntilLive>
         }
     }
+    <LogMover @ref="_mover" OnMoved="OnMovedAsync" />
 </div>
 
 @code {
     [Parameter] public Guid CurrentUserId { get; set; }
     [Parameter] public bool ReadOnly { get; set; } = true;
     [Parameter] public EventCallback<Guid> OnDeleteAttempt { get; set; }
+
+    /// <summary>After one of the reader's climbs moved to another day (or back by Undo); the feed reads itself again.</summary>
+    [Parameter] public EventCallback OnMovedAttempt { get; set; }
+
+    private LogMover? _mover;
+
+    private Task ChangeAsync(Blocwerk.Core.Entities.Attempt own) => _mover?.OpenAsync(new LogMoveTarget(
+        own.Id, false, own.Type.ToString().ToLowerInvariant(), own.Timestamp,
+        !Blocwerk.Core.Helpers.PersonDay.IsTap(own.Timestamp, own.TimeIsWallClock))) ?? Task.CompletedTask;
+
+    private async Task OnMovedAsync()
+    {
+        await RefreshAsync();
+        await OnMovedAttempt.InvokeAsync();
+    }
     [Parameter] public Guid BoulderId { get; set; }
 
     /// <summary>

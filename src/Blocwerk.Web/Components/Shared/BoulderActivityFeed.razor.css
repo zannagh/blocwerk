@@ -1,0 +1,4 @@
+.change-btn {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font: inherit; font-size: 0.8rem; min-height: 40px; padding: 2px 6px;
+}

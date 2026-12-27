@@ -17,6 +17,7 @@
             <span class="summary-meta">
                 <span class="result-badge @climb.Type.ToString().ToLowerInvariant()">@climb.Type</span>
                 <LocalTime Value="@climb.LoggedAt" Format="LocalTimeFormat.DateTime" />
+                <button type="button" class="gym-climb-change" disabled="@busy" aria-label="@($"Change the day of the {grade} climb")" @onclick="() => ChangeAsync(climb, grade)">Change</button>
                 <button type="button" class="gym-climb-remove" disabled="@busy" aria-label="@($"Delete the {grade} climb")" @onclick="() => DeleteAsync(climb.Id)">×</button>
             </span>
         </div>
@@ -25,4 +26,5 @@
     {
         <button type="button" class="btn-secondary gym-climbs-more" @onclick="ShowAll">Show more</button>
     }
+    <LogMover @ref="mover" OnMoved="ReadAsync" />
 </section>
