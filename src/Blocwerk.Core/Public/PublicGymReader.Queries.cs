@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Public;
@@ -33,7 +34,7 @@ public sealed partial class PublicGymReader
         var rows = await standing
             .OrderBy(b => b.SetOn == null).ThenByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt)
             .Take(SectionBoulderService.MaxStanding)
-            .Select(b => new { b.Id, b.WallId, Section = b.Wall.Name, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.PlanX, b.PlanY })
+            .Select(b => new { b.Id, b.WallId, Section = b.Wall.Name, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.PlanX, b.PlanY, b.Styles, b.HoldTypes })
             .ToListAsync(ct);
         return rows.ConvertAll(b => (b.WallId, b.Section, new PublicSectionBoulder(
             b.Id,
@@ -42,7 +43,9 @@ public sealed partial class PublicGymReader
             b.HoldColor,
             b.SetOn,
             b.CustomRule,
-            b.PlanX is { } x && b.PlanY is { } y ? new SectionBoulderPlace(x, y) : null)));
+            b.PlanX is { } x && b.PlanY is { } y ? new SectionBoulderPlace(x, y) : null,
+            [.. BoulderStyles.Split(b.Styles).Select(BoulderStyles.Label)],
+            [.. BoulderHoldTypes.Split(b.HoldTypes).Select(BoulderHoldTypes.Label)])));
     }
 
     // The published map as GymMapGymSections.AsRead has it, from the open sections alone: no closed section's name is even read.

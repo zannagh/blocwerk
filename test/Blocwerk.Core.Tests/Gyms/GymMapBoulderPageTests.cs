@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Web.Components.Pages.Gyms;
@@ -86,6 +87,45 @@ public sealed class GymMapBoulderPageTests
             Assert.Equal("6C", Assert.Single(part.Dots(ground)).Grade);
             return Task.CompletedTask;
         });
+    }
+
+    [Fact]
+    public async Task AStyleOfTheAddress_Counts_GroupsTheOpenSection_AndPalesWhatOnlyClimbersSay()
+    {
+        using var h = new WallTestHarness();
+        var m = await WorldAsync(h);
+        await DynamicAsync(h, m);
+
+        var html = (await RenderAsync(h, m, "?like=dynamic")).Html;
+        var open = (await RenderAsync(h, m, $"?like=dynamic&section={m.Slab}", whileOpen: kit =>
+        {
+            Assert.Equal([false, true], kit.The<GymMapPart>().Dots(m.Map.Floors[0]).OrderBy(d => d.Grade).Select(d => d.Pale));
+            return Task.CompletedTask;
+        })).Html;
+        var plain = (await RenderAsync(h, m)).Html;
+        var unknown = (await RenderAsync(h, m, "?like=funky")).Html;
+
+        Assert.Matches("<h2[^>]*>2 boulders here match</h2>", html);
+        Assert.Contains("2 of 3 boulders", html, StringComparison.Ordinal);
+        Assert.Contains("The gym says dynamic", open, StringComparison.Ordinal);
+        Assert.Contains("Climbers say dynamic", open, StringComparison.Ordinal);
+        Assert.Contains("Dynamic. Pale dots are what climbers say.", html, StringComparison.Ordinal);
+        Assert.Contains("1 climber<", open, StringComparison.Ordinal);
+        Assert.Equal(plain, unknown);
+    }
+
+    // The gym calls "Easy red" dynamic, one climber says so of "Easy blue".
+    private static async Task DynamicAsync(WallTestHarness h, (SectionWorld World, Guid Slab, GymMapDocument Map) m)
+    {
+        Guid blue;
+        await using (var db = h.CreateContext())
+        {
+            var boulders = db.Boulders.IgnoreQueryFilters().Where(b => b.WallId == m.Slab);
+            await boulders.Where(b => b.Name == "Easy red").ExecuteUpdateAsync(s => s.SetProperty(b => b.Styles, BoulderStyle.Dynamic));
+            blue = (await boulders.SingleAsync(b => b.Name == "Easy blue")).Id;
+        }
+
+        await StyleKit.VoterAsync(h, m.World with { BoulderId = blue }, "voter", BoulderStyle.Dynamic);
     }
 
     // Slab, from 8 to 12 across: a red 6A and a blue 6C inside it, a red 7A placed beside it. The Cave keeps its one without a colour.

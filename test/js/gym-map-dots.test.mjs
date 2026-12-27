@@ -81,6 +81,26 @@ test('gym-map-dots: a done one is dimmed towards the floor, and its words stay r
     }
 });
 
+test('gym-map-dots: a pale one is fainter than a done one, has a dashed rim, and its words stay readable', () => {
+    const dashes = dot => {
+        const g = context();
+        const set = [];
+        g.setLineDash = d => set.push(d.length);
+        drawDot(g, { x: 0, y: 0, r: 13, large: true, grade: '6C+', fill: ['#cc3333'], ...dot }, colours);
+        return set;
+    };
+    assert.deepEqual(dashes({}), []);
+    assert.deepEqual(dashes({ checks: 1 }), []);
+    assert.deepEqual(dashes({ pale: true }), [2, 0]);
+    assert.deepEqual(dashes({ pale: true, checks: 2 }), [2, 0]);
+    for (const floorColour of ['#fbfaf7', '#1c1c2b']) {
+        for (const fill of ['#cc3333', '#e6c800', '#33aa44', '#3366dd', '#f08a70', '#222222', '#f5f5f5', '#8844aa', '#808080']) {
+            const pale = dimmed(fill, floorColour, 0.4);
+            assert.ok(contrast(textOn(pale), pale) >= 4.2, `${fill} on ${floorColour}`);
+        }
+    }
+});
+
 test('gym-map-dots: the nearest within reach wins', () => {
     const dots = [{ id: 'far', x: 12, y: 0 }, { id: 'near', x: 4, y: 0 }];
     assert.equal(nearest(dots, [0, 0], 22).id, 'near');

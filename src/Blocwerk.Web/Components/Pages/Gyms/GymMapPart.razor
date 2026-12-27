@@ -75,7 +75,7 @@
                     else if (filter.IsSet)
                     {
                         <h2>@(MatchingOn(floor) == 1 ? "1 boulder here matches" : $"{MatchingOn(floor)} boulders here match")</h2>
-                        <p>@filter.Words()</p>
+                        <p>@filter.Words()@(!Listed && Dots(floor).Any(d => d.Pale) ? ". Pale dots are what climbers say." : null)</p>
                     }
                     else
                     {
@@ -98,7 +98,7 @@
             </div>
             @if (filtering)
             {
-                <GymMapFilterPart Filter="filter" Colors="colors" Grades="grades" Count="Matching" OnChange="Narrow" OnDone="ToggleFiltering" />
+                <GymMapFilterPart Filter="filter" Colors="colors" Grades="grades" Tags="tags" Count="Matching" OnChange="Narrow" OnDone="ToggleFiltering" />
             }
             @* Kept while a section is open: a picked grade and a half-typed text stay. *@
             <div class="gym-map-body" hidden="@(open is not null || filtering)">
@@ -122,7 +122,7 @@
             </div>
             @if (open is not null && !filtering)
             {
-                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" PreferFont="PreferFont" Match="Match(filter.IsSet)" OnClear="() => Narrow(GymMapFilter.None)">
+                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" PreferFont="PreferFont" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
                     @if (list && !broken && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
                     {
                         <button type="button" class="gym-map-link" @onclick="() => ShowAs(false)">Show on the map</button>

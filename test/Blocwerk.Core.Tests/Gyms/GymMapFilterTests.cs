@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Components.Pages.Gyms;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -20,7 +22,7 @@ public sealed class GymMapFilterTests
     [InlineData(null, null, "6C", "red", null, false)]
     [InlineData(null, null, null, null, null, true)]
     public void Matches_ByAnyOfTheColours_AndTheRange(string? colors, string? from, string? to, string? color, string? grade, bool stays) =>
-        Assert.Equal(stays, GymMapFilter.Read(colors, from, to, ["red", "blue", "green"], Font).Matches(color, grade, Font));
+        Assert.Equal(stays, GymMapFilter.Read(colors, from, to, ["red", "blue", "green"], Font).Matches(color, grade, null, Font));
 
     [Fact]
     public void TheRange_IsComparedByWhatTheReaderSees()
@@ -50,6 +52,21 @@ public sealed class GymMapFilterTests
         Assert.Equal(["red"], read.Colors);
         Assert.Null(read.From);
         Assert.Null(read.To);
+    }
+
+    [Fact]
+    public void AStyle_IsReadWhenOffered_Said_AndMatched()
+    {
+        var dynamic = new SectionTag(BoulderStyle.Dynamic, BoulderHoldType.None);
+        var tags = new SectionBoulderTags(BoulderStyle.Dynamic, BoulderHoldType.None, [], []);
+
+        var read = GymMapFilter.Read("red", "6A", null, ["red"], Font, "dynamic", [dynamic]);
+
+        Assert.True(read.IsSet);
+        Assert.Equal("Red · 6A and up · Dynamic", read.Words());
+        Assert.True(read.Matches("red", "7A", tags, Font));
+        Assert.False(read.Matches("red", "7A", null, Font));
+        Assert.Null(GymMapFilter.Read(null, null, null, ["red"], Font, "funky", [dynamic]).Like);
     }
 
     [Theory]

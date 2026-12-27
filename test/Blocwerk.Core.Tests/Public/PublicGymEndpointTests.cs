@@ -17,7 +17,7 @@ namespace Blocwerk.Core.Tests.Public;
 /// <summary>The four routes of the gyms for an app without an account, through authentication and the app's authorization.</summary>
 public sealed class PublicGymEndpointTests
 {
-    private const string BoulderNames = "grade,holdColor,id,name,place,rule,setOn";
+    private const string BoulderNames = "grade,holdColor,holdTypes,id,name,place,rule,setOn,styles";
 
     [Fact]
     public async Task EveryAnswer_HasExactlyTheAgreedNames_AndNothingOfAnybody()
@@ -56,6 +56,23 @@ public sealed class PublicGymEndpointTests
         {
             w.AssertNothingUnseen(answer.GetRawText());
         }
+    }
+
+    [Fact]
+    public async Task OnlyTheGymsStylesAndHoldTypes_AreSent_AsNames_NeverAVote()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+        await w.NameAndVoteAsync(h);
+        await using var server = await ServerAsync(h);
+
+        var answer = await ReadAsync(server, Boulder(w.GymId, w.Red));
+        var boulder = answer.GetProperty("boulder");
+
+        Assert.Equal(["Dynamic"], boulder.GetProperty("styles").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal(["Heel hook"], boulder.GetProperty("holdTypes").EnumerateArray().Select(s => s.GetString()));
+        Assert.DoesNotContain("Power", answer.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Crimp", answer.GetRawText(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

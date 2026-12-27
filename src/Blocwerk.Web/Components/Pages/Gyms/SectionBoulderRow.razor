@@ -8,6 +8,10 @@
         {
             <span class="boulder-meta">@meta</span>
         }
+        @if (Climbers > 0)
+        {
+            <span class="boulder-meta">@(Climbers == 1 ? "1 climber" : $"{Climbers} climbers")</span>
+        }
     </span>
     @if (Mine is { } best)
     {
@@ -42,6 +46,10 @@
     /// <summary>Gets or sets the reader's best result on it, null when they have not logged it.</summary>
     [Parameter]
     public AttemptType? Mine { get; set; }
+
+    /// <summary>Gets or sets how many climbers said what the list is filtered to; 0 says nothing.</summary>
+    [Parameter]
+    public int Climbers { get; set; }
 
     /// <summary>The colour in words, unless the boulder is called by it, and what else has to be known before climbing.</summary>
     internal static string Meta(SectionBoulderView boulder)

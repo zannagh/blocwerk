@@ -31,6 +31,10 @@ public partial class SectionMap
     [EditorRequired]
     public IReadOnlyList<SectionBoulderView> Shown { get; set; } = [];
 
+    /// <summary>Gets or sets the style or hold type the filter has, or null.</summary>
+    [Parameter]
+    public SectionTag? Like { get; set; }
+
     /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale.</summary>
     [Parameter]
     public bool PreferFont { get; set; } = true;

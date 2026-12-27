@@ -16,5 +16,8 @@ namespace Blocwerk.Core.Public;
 /// <param name="SetOn">The day it was set, or null.</param>
 /// <param name="Rule">Its own rule, or null.</param>
 /// <param name="Place">Its place as it was tapped, or null. The section may have been drawn anew since.</param>
+/// <param name="Styles">The names of the styles the gym said it has. Never what climbers voted, and no numbers.</param>
+/// <param name="HoldTypes">The names of the hold types the gym said it has, likewise.</param>
 public sealed record PublicSectionBoulder(
-    Guid Id, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, string? Rule, SectionBoulderPlace? Place);
+    Guid Id, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, string? Rule, SectionBoulderPlace? Place,
+    IReadOnlyList<string> Styles, IReadOnlyList<string> HoldTypes);

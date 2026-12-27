@@ -114,7 +114,8 @@ public sealed class AppleSignInServiceTests
             new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()));
 
         Assert.False(await stranger.TryUseAsync(nonce));
-        Assert.False(await nonces.TryUseAsync(nonce[..^2] + "AA"));
+        var middle = nonce.Length / 2;
+        Assert.False(await nonces.TryUseAsync($"{nonce[..middle]}{(nonce[middle] == 'A' ? 'B' : 'A')}{nonce[(middle + 1)..]}"));
 
         clock.Advance(AppleNonceStore.Lifetime + TimeSpan.FromSeconds(1));
         Assert.False(await nonces.TryUseAsync(nonce));

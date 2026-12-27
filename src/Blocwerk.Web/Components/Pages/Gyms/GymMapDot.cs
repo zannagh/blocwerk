@@ -10,4 +10,5 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// <param name="Fill">The colour of its holds, four of them for several.</param>
 /// <param name="Grade">Its grade in the reader's scale, or null.</param>
 /// <param name="Checks">What the reader did on it, as <see cref="SectionDot.ChecksOf"/> counts it.</param>
-public sealed record GymMapDot(Guid Id, Guid Section, double[] At, string[] Fill, string? Grade, int Checks = 0);
+/// <param name="Pale">Whether the map is filtered to a style or hold type that only climbers named on it.</param>
+public sealed record GymMapDot(Guid Id, Guid Section, double[] At, string[] Fill, string? Grade, int Checks = 0, bool Pale = false);
