@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services.Activities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -33,6 +34,17 @@ public sealed class MeGymAscentsController(IGymAscentService ascents) : Controll
         });
 
     /// <summary>Deletes one of the caller's climbs, whichever gym it was logged in.</summary>
+    /// <summary>Moves one of the caller's climbs to another day or time; Undo is the same call with the answer's old time.</summary>
+    [HttpPut("{ascentId:guid}/time")]
+    [ProducesResponseType<MovedLogResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    [DeviceKeyWriteRateLimit]
+    public Task<IActionResult> Move(Guid ascentId, [FromBody] MoveLogRequest request, [FromServices] ILogMoveService moves, CancellationToken ct) =>
+        LogMoveAnswers.RunAsync(request, to => moves.MoveAscentAsync(ascentId, to, ct));
+
     [HttpDelete("{ascentId:guid}")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Delete(Guid ascentId, CancellationToken ct) =>
