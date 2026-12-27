@@ -68,7 +68,7 @@ internal static class OverlaySnapshotRenderer
     }
 
     /// <summary>
-    /// Asserts <paramref name="html"/> equals the snapshot <paramref name="name"/>, with the wall id masked and without the
+    /// Asserts <paramref name="html"/> equals the snapshot <paramref name="name"/>, with the wall id and shine ids masked and without the
     /// UntilLive group around some buttons: it is younger than the snapshots and draws nothing. What is in it is compared.
     /// The heat map's button for the colour on each hold is younger too and left out; WallUsageColoursTests has it.
     /// </summary>
@@ -76,6 +76,8 @@ internal static class OverlaySnapshotRenderer
     {
         var masked = Regex.Replace(html, "<fieldset class=\"until-live\"[^>]*>|</fieldset>", string.Empty)
             .Replace(wallId.ToString(), "{wall}", StringComparison.Ordinal);
+        // A shine's written outline has an id that is new on every render (HoldShine.razor).
+        masked = Regex.Replace(masked, "hold-shine-[0-9a-f]{12}", "hold-shine-{id}");
         masked = Regex.Replace(
             masked,
             "<button type=\"button\" class=\"heat-tool \"[^>]*title=\"Colour each hold instead\"[^>]*>.*?</button>",

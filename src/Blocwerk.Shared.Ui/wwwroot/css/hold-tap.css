@@ -21,6 +21,11 @@
     stroke-dasharray: none;
     pointer-events: none;
 }
+/* The one written copy of the outline (HoldShine.razor): the layers draw it with <use>, and a <use>'s copy takes the
+   original's own styles plus what it inherits from the layer. vector-effect is not inherited, so it is set here. */
+.hold-shine-shape > * {
+    vector-effect: non-scaling-stroke;
+}
 /* The soft glow outside, a dark casing so the colour reads on a light panel, the colour itself, and a
    thin light line along it: the "slightly shiny" look. */
 .hold-shine-glow > * { stroke: var(--hold-c, var(--accent)); stroke-width: 11px; stroke-opacity: 0.38; filter: blur(2px); }
