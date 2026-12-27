@@ -80,7 +80,12 @@ public record ActivityDetailResponse(
     int? Effort = null,
     string? EffortSource = null,
     string TimeSource = "Events",
-    int? SessionRating = null);
+    int? SessionRating = null,
+    IReadOnlyList<ActivitySessionResponse>? Sessions = null,
+    bool OffersTickClimbs = false);
+
+/// <summary>One session of an activity, oldest first; <c>endedAt</c> is null while it is open.</summary>
+public record ActivitySessionResponse(Guid Id, bool AddedAfterwards, DateTimeOffset StartedAt, DateTimeOffset? EndedAt);
 
 public record ProgressionBucketResponse(
     DateOnly Start,
