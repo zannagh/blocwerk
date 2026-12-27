@@ -58,7 +58,7 @@ public partial class GymList
 
     private async Task SetFavouriteAsync(GymView gym, bool on)
     {
-        if (!await GymStarToggle.TryAsync(Preferences, gym.Id, on))
+        if (!await GymStarToggle.TryAsync(Preferences, gym.Id, on, Log))
         {
             starFailedFor = gym.Id;
             return;

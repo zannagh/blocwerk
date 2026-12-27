@@ -22,8 +22,17 @@ export class View {
             }
         }
         wheelAndGestures(this, on);
-        this.observer = new ResizeObserver(() => this.resize());
+        this.observer = new ResizeObserver(() => this.sized());
         this.observer.observe(canvas);
+    }
+
+    /* Sizing changes what the observer watches (the canvas, the drawing), which it must not do inside its own callback: the
+       browser would report a loop that it could not deliver. So the next frame does it, before that frame is painted. */
+    sized() {
+        this.resizing ||= requestAnimationFrame(() => {
+            this.resizing = 0;
+            this.resize();
+        });
     }
 
     at(e) {
@@ -278,6 +287,7 @@ export class View {
     dispose() {
         this.abort.abort();
         this.observer.disconnect();
+        cancelAnimationFrame(this.resizing);
         this.stop();
         cancelAnimationFrame(this.due);
         clearTimeout(this.rest);
