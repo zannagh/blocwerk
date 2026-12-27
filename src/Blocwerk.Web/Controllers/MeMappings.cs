@@ -19,7 +19,8 @@ internal static class MeMappings
                 : null,
             session.ClosesAt,
             session.GymId,
-            session.GymName);
+            session.GymName,
+            session.LoggingOpenedAt);
     }
 
     /// <summary>The session with its kind of place, for the routes that answer a session anywhere.</summary>

@@ -44,6 +44,15 @@ internal static class SessionActivityLink
         }
     }
 
+    // Two sessions of one activity cover it from the first start to the last end. Items logged after that end can still
+    // join the activity (grouping), but do not move the timed end: an ended session's times win over logged items.
+    public static void Extend(Activity activity, DateTimeOffset start, DateTimeOffset end)
+    {
+        activity.TimedStart = activity.TimedStart is { } earlier && earlier < start ? earlier : start;
+        activity.TimedEnd = activity.TimedEnd is { } later && later > end ? later : end;
+        activity.TimeSource = ActivityTimeSource.LiveSession;
+    }
+
     private static Activity Create(ClimbingSession session, DateTimeOffset end) => new()
     {
         UserId = session.UserId,
@@ -54,13 +63,4 @@ internal static class SessionActivityLink
         TimedEnd = end,
         TimeSource = ActivityTimeSource.LiveSession,
     };
-
-    // Two sessions of one activity cover it from the first start to the last end. Items logged after that end can still
-    // join the activity (grouping), but do not move the timed end: an ended session's times win over logged items.
-    private static void Extend(Activity activity, DateTimeOffset start, DateTimeOffset end)
-    {
-        activity.TimedStart = activity.TimedStart is { } earlier && earlier < start ? earlier : start;
-        activity.TimedEnd = activity.TimedEnd is { } later && later > end ? later : end;
-        activity.TimeSource = ActivityTimeSource.LiveSession;
-    }
 }

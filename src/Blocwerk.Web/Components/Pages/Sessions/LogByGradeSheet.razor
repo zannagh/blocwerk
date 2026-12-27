@@ -51,6 +51,12 @@
             await SessionState.StartByGradeAsync();
             Navigation.NavigateTo("/session");
         }
+        catch (UserFacingException ex)
+        {
+            // A past session is still being logged: the refusal says what to do.
+            error = ex.Message;
+            starting = false;
+        }
         catch (Exception)
         {
             error = "The session was not started. Please try again.";

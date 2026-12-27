@@ -16,11 +16,20 @@ public sealed partial class PastSessionRequest
     /// <summary>The refusal of a body without its length.</summary>
     public const string MinutesMessage = "minutes is required.";
 
+    /// <summary>The refusal of a wall on <c>past</c>: a past session on a wall is opened for logging.</summary>
+    public const string WallOnlyOpenMessage = "A past session on a wall is opened for logging: use past/open.";
+
+    /// <summary>The refusal of boulders on <c>past/open</c>: they are ticked one by one once it is open.</summary>
+    public const string NoBouldersOnOpenMessage = "Tick the boulders once the past session is open, each on its own.";
+
     /// <summary>The refusal of a boulder without its id.</summary>
     public const string BoulderIdMessage = "boulderId is required.";
 
     /// <summary>The gym it was in; left out for a session in no gym.</summary>
     public Guid? GymId { get; set; }
+
+    /// <summary>The home wall of a past session opened for logging; not with <see cref="GymId"/>, not on <c>past</c> itself.</summary>
+    public Guid? WallId { get; set; }
 
     /// <summary>
     /// When it started, as ISO 8601 with <c>Z</c> or an offset (<c>2026-12-14T18:00:00+01:00</c>). A time without one is

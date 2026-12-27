@@ -52,6 +52,13 @@ public class ClimbingSession
     /// <summary>Added once it was over, never live: it says nothing about whether its climber is climbing now.</summary>
     public bool AddedAfterwards { get; set; }
 
+    /// <summary>
+    /// When the climber opened this session added afterwards for logging, or null once they finished logging it (and for
+    /// every other session). At most one per person: while it is set, climbs that name it take its day, and no live session
+    /// starts. It never counts as climbing now.
+    /// </summary>
+    public DateTimeOffset? LoggingOpenedAt { get; set; }
+
     /// <summary>The history entry this session belongs to; null while live, when too short and when auto-closed.</summary>
     public Guid? ActivityId { get; set; }
 

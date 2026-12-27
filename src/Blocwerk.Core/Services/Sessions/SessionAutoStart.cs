@@ -69,6 +69,12 @@ public sealed class SessionAutoStart(
             }
         }
 
+        // A past session open for logging is finished first, by its climber: the climb stays a climb of today.
+        if (await db.ClimbingSessions.AnyAsync(s => s.UserId == userId && s.LoggingOpenedAt != null))
+        {
+            return;
+        }
+
         // Two devices have to agree on the day, and with it on the key below.
         var zone = await PersonDay.ZoneOfAsync(db, userId);
         var dayStart = PersonDay.Start(PersonDay.Of(now, zone), zone);

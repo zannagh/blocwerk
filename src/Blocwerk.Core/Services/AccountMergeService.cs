@@ -212,6 +212,13 @@ public partial class AccountMergeService : IAccountMergeService
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
         await db.PullupSessions.Where(x => x.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
+        // One past session open for logging per person: the kept account's stays open, the other's is finished.
+        if (await db.ClimbingSessions.AnyAsync(x => x.UserId == targetUserId && x.LoggingOpenedAt != null))
+        {
+            await db.ClimbingSessions.Where(x => x.UserId == sourceUserId && x.LoggingOpenedAt != null)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.LoggingOpenedAt, (DateTimeOffset?)null));
+        }
+
         await db.ClimbingSessions.Where(x => x.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
         await db.GymAscents.Where(x => x.UserId == sourceUserId)

@@ -70,24 +70,7 @@ public partial class SessionService
         {
             var user = await ActiveCallerAsync();
             var now = _clock.GetUtcNow();
-            if (minutes < SessionClosing.MinimumLength.TotalMinutes || minutes > LongestPastMinutes)
-            {
-                throw new UserFacingException(PastLengthMessage);
-            }
-
-            // The instant itself, whatever offset it was sent with.
-            var from = start.ToUniversalTime();
-            if (from < EarliestPast)
-            {
-                throw new UserFacingException(PastStartMessage);
-            }
-
-            // The start first: near the end of the calendar the minutes cannot be added.
-            if (from > now || from.AddMinutes(minutes) > now + PastEndSlack)
-            {
-                throw new UserFacingException(PastEndMessage);
-            }
-
+            var from = PastFrom(start, minutes, now);
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
             var session = await ReplayedPastAsync(db, user.Id, gymId, clientRequestId)
@@ -105,6 +88,25 @@ public partial class SessionService
             op.Fail(ex);
             throw;
         }
+    }
+
+    // The start of a session added afterwards as an instant, whatever offset it was sent with; refused when it or its
+    // length is out of bounds.
+    private static DateTimeOffset PastFrom(DateTimeOffset start, int minutes, DateTimeOffset now)
+    {
+        if (minutes < SessionClosing.MinimumLength.TotalMinutes || minutes > LongestPastMinutes)
+        {
+            throw new UserFacingException(PastLengthMessage);
+        }
+
+        var from = start.ToUniversalTime();
+        if (from < EarliestPast)
+        {
+            throw new UserFacingException(PastStartMessage);
+        }
+
+        // The start first: near the end of the calendar the minutes cannot be added.
+        return from > now || from.AddMinutes(minutes) > now + PastEndSlack ? throw new UserFacingException(PastEndMessage) : from;
     }
 
     // Ended from the start, and in the history as a session the climber ended: its activity gets its times.

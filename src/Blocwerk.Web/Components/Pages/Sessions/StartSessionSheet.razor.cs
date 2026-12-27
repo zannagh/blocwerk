@@ -124,6 +124,11 @@ public partial class StartSessionSheet
 
             (shown, error) = (SessionState.Current?.Id, Changed);
         }
+        catch (UserFacingException ex)
+        {
+            // A past session is still being logged: the refusal says what to do.
+            error = ex.Message;
+        }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Could not start a session for {Page}", page);

@@ -23,6 +23,9 @@ public sealed class MeAttemptsController : ControllerBase
     /// <summary>Verbatim message the Core service uses for its membership guard.</summary>
     private const string NotAWallMember = "Only wall members can do this";
 
+    /// <summary>The refusal of a climb sent with a past session and a time of its own.</summary>
+    public const string PastWithTimeMessage = "A climb in a past session takes its time from the session; send no timestamp.";
+
     private readonly IAttemptService attemptService;
 
     public MeAttemptsController(IAttemptService attemptService)
@@ -56,17 +59,24 @@ public sealed class MeAttemptsController : ControllerBase
             return BadRequest(new ApiErrorResponse("A timestamp is required for a picked climb date."));
         }
 
+        if (request.PastSessionId is not null && request.Timestamp is not null)
+        {
+            return BadRequest(new ApiErrorResponse(PastWithTimeMessage));
+        }
+
         try
         {
-            var attempt = await attemptService.LogAttemptAsync(
-                request.BoulderId,
-                request.Type,
-                request.Notes,
-                request.ClientRequestId,
-                request.Timestamp,
-                startsSession: !pickedTime,
-                timeIsWallClock: pickedTime,
-                laps: request.Laps);
+            var attempt = request.PastSessionId is { } pastSessionId
+                ? await attemptService.LogPastAttemptAsync(request.BoulderId, request.Type, pastSessionId, request.ClientRequestId, request.Laps)
+                : await attemptService.LogAttemptAsync(
+                    request.BoulderId,
+                    request.Type,
+                    request.Notes,
+                    request.ClientRequestId,
+                    request.Timestamp,
+                    startsSession: !pickedTime,
+                    timeIsWallClock: pickedTime,
+                    laps: request.Laps);
 
             return Ok(attempt.ToResponse());
         }
@@ -92,9 +102,14 @@ public sealed class MeAttemptsController : ControllerBase
             // A draft is not climbable until it is published.
             return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(ex.Message));
         }
+        catch (UserFacingException ex)
+        {
+            // A boulder that was not where the past session was.
+            return BadRequest(new ApiErrorResponse(ex.Message));
+        }
         catch (InvalidOperationException ex)
         {
-            // "Boulder not found".
+            // "Boulder not found", "Past session not found.".
             return NotFound(new ApiErrorResponse(ex.Message));
         }
     }

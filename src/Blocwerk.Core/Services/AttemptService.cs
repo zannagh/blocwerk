@@ -34,6 +34,15 @@ public interface IAttemptService
         bool timeIsWallClock = false,
         int? laps = null);
 
+    /// <summary>
+    /// Logs a climb into one of the caller's ended sessions, usually one added afterwards (<paramref name="pastSessionId"/>): on a boulder of
+    /// its wall, or of its gym that hung on its day, archived since or not. It takes the session's day: its start plus the
+    /// time since it was opened for logging, held inside its window, and always after the climb logged into it before, so
+    /// two Attempts are two and keep their order. No live session starts and nobody is notified. The same
+    /// <paramref name="clientRequestId"/> again returns the row already stored.
+    /// </summary>
+    Task<Attempt> LogPastAttemptAsync(Guid boulderId, AttemptType type, Guid pastSessionId, Guid? clientRequestId = null, int? laps = null);
+
     Task<List<Attempt>> GetAttemptsForBoulderAsync(Guid boulderId);
 
     Task<List<Attempt>> GetMyAttemptsAsync(Guid? wallId = null);
@@ -52,7 +61,7 @@ public interface IAttemptService
 
 public record AttemptSummary(int TotalAttempts, bool HasSent, bool HasFlashed);
 
-public class AttemptService : IAttemptService
+public partial class AttemptService : IAttemptService
 {
     /// <summary>
     /// Thrown by <see cref="LogAttemptAsync"/> when the boulder is still a draft: nobody can log an
