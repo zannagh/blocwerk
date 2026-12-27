@@ -67,6 +67,12 @@ export class View {
         this.fly(this.home, move);
     }
 
+    /* The scale at which fit() would show the box, without fitting it. */
+    fitScale([x, y, u, v], insets = [10, 10, 10, 10], most = 60) {
+        const [top, right, bottom, left] = insets;
+        return Math.max(0.1, Math.min((this.w - left - right) / (u - x), (this.h - top - bottom) / (v - y), most));
+    }
+
     fly(to, move) {
         this.stop();
         const from = { s: this.s, x: this.x, y: this.y };

@@ -1,7 +1,7 @@
 /* A visitor's map (PublicGymMap.razor): the server's drawing moves by its viewBox, with the same View as the signed-in map. */
 import { View } from './gym-map-view.js';
 import { LARGE_FROM, radiusAt } from './gym-map-dots.js';
-import { nameAlpha } from './gym-map-draw.js';
+import { nameAlpha } from './gym-map-pills.js';
 
 const NONE = [0, 0, 0, 0];
 const plans = new WeakMap();
@@ -90,7 +90,7 @@ class Plan {
         this.svg.toggleAttribute('data-large', s >= LARGE_FROM);
         // The names fade as the dots take over, as on the signed-in map.
         if (this.pills) {
-            this.pills.style.opacity = nameAlpha(s);
+            this.pills.style.opacity = nameAlpha(s, whole);
         }
         for (const word of this.words) {
             this.scale(word, Math.min(1, (word.node.dataset.ref === 'whole' ? whole : home.s) / s));

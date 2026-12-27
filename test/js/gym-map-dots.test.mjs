@@ -138,7 +138,7 @@ test('gym-map-dots: the nearest within reach wins', () => {
     assert.equal(nearest(dots, [0, 0], 3), null);
 });
 
-const hall = () => ({ sections: [{ id: 'a', name: 'Slab', points: [[0, 0], [20, 0], [20, 10], [0, 10]], count: '3/9' }], labels: [], walls: [] });
+const hall = () => ({ sections: [{ id: 'a', name: 'Slab', points: [[0, 0], [20, 0], [20, 10], [0, 10]], lines: [['9 boulders']] }], labels: [], walls: [] });
 
 test('gym-map-dots: words keep clear of a dot', () => {
     const boxes = dots => {
