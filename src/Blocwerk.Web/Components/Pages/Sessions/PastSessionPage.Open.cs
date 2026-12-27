@@ -116,7 +116,7 @@ public partial class PastSessionPage
 
     private static string Refusal(Exception ex, string otherwise) => ex switch
     {
-        UserFacingException refused => Words(refused.Message),
+        UserFacingException refused => PastRefusal.Words(refused.Message),
         TermsNotAcceptedException terms => terms.Message,
         InvalidOperationException { Message: GymClimberAccess.NotNow or GymService.NotFoundMessage or SessionService.PastWallMessage } known => known.Message,
         _ => otherwise,

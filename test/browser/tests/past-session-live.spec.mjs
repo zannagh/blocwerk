@@ -31,6 +31,8 @@ async function shoot(page, step) {
         for (const colorScheme of ['light', 'dark']) {
             await page.setViewportSize({ width, height: 844 });
             await page.emulateMedia({ colorScheme });
+            // From the top: a full-page picture of a scrolled page shows the sticky bar in its middle.
+            await page.evaluate(() => window.scrollTo(0, 0));
             await page.waitForTimeout(500);
             await page.screenshot({ path: path.join(process.env.BW_PICTURES, `${test.info().project.name}-${step}-${width}-${colorScheme}.png`), fullPage: true });
         }
@@ -141,6 +143,26 @@ test('a past session in a gym: from Activity to its entry, with the red dot on t
     await expect(page.getByRole('button', { name: 'Add by grade' })).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('button', { name: 'Finish logging' })).toBeInViewport({ ratio: 1 });
     await shoot(page, '7-dot-card');
+
+    // Change day or length, under Finish logging: three hours instead of one and a half, then taken back.
+    await page.getByRole('button', { name: 'Change day or length' }).click();
+    await expect(page.locator('#bw-past-start')).not.toHaveValue('');
+    await page.getByRole('button', { name: '3 h', exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await shoot(page, '7b-change');
+    await page.getByRole('button', { name: 'Move', exact: true }).click();
+    const answer = page.locator('.past-change-message');
+    await expect(answer).toContainText(/^Moved to /);
+    await expect(page.locator('.past-sub')).toContainText('3 h');
+    // The card's times follow the move, also those the browser wrote in its own clock.
+    const end = (await answer.innerText()).match(/– (\d{2}:\d{2})/)[1];
+    await expect(page.locator('.past-head b')).toContainText(`– ${end}`);
+    await expect(ticked).toHaveCount(3);
+    await shoot(page, '7c-changed');
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(answer).toHaveText('Moved back.');
+    await expect(page.locator('.past-sub')).toContainText('1 h 30 min');
+    await expect(page.locator('.past-head b')).not.toContainText(`– ${end}`);
 
     await page.getByRole('button', { name: 'Finish logging' }).click();
     await expect(page).toHaveURL(/\/activity\/[0-9a-f-]{36}$/);

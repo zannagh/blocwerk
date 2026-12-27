@@ -176,6 +176,14 @@ window.bwTime = (function () {
             if (document.body) {
                 var observer = new MutationObserver(function (mutations) {
                     for (var m = 0; m < mutations.length; m++) {
+                        // A re-render that changes the instant of a <time> already shown (a session moved):
+                        // Blazor rewrites the attribute, and the text follows it here.
+                        if (mutations[m].type === 'attributes') {
+                            if (mutations[m].target.matches('time[data-bw-fmt]')) {
+                                localizeOne(mutations[m].target);
+                            }
+                            continue;
+                        }
                         var added = mutations[m].addedNodes;
                         for (var n = 0; n < added.length; n++) {
                             var node = added[n];
@@ -191,7 +199,7 @@ window.bwTime = (function () {
                         }
                     }
                 });
-                observer.observe(document.body, { childList: true, subtree: true });
+                observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['datetime', 'data-bw-fmt'] });
             }
         } catch (e) {
             /* never block page startup on localization. */

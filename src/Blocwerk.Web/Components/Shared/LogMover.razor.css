@@ -33,11 +33,13 @@
     gap: 8px;
 }
 
+/* One size for both: Move would otherwise be a little larger than Cancel (btn-primary's own size). */
 .log-move-actions button {
     width: 100%;
     min-height: 44px;
     margin: 0;
     box-sizing: border-box;
+    font-size: 1rem;
 }
 .log-move-error { margin: 0; color: var(--accent); }
 

@@ -80,6 +80,8 @@ internal sealed class GymPageKit : IComponentActivator
             .AddSingleton(styles ?? (who is null ? Substitute.For<ISectionStyleService>() : StyleKit.StylesAs(h, who)))
             .AddSingleton(who is null ? Substitute.For<IGymSectionService>() : SectionKit.SectionsAs(h, who))
             .AddSingleton<IAttemptService>(new AttemptService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<AttemptService>.Instance))
+            .AddSingleton<Blocwerk.Core.Services.Sessions.IPastSessionChangeService>(new Blocwerk.Core.Services.Sessions.PastSessionChangeService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<Blocwerk.Core.Services.Sessions.PastSessionChangeService>.Instance))
+            .AddSingleton<IProgressionService>(new ProgressionService(h.DbContextFactory, current, walls ?? Substitute.For<IWallService>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProgressionService>.Instance))
             .AddSingleton<Blocwerk.Core.Services.Activities.ILogMoveService>(new Blocwerk.Core.Services.Activities.LogMoveService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<Blocwerk.Core.Services.Activities.LogMoveService>.Instance))
             .AddSingleton<IBoulderFeedbackService>(new BoulderFeedbackService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<BoulderFeedbackService>.Instance))
             .AddSingleton<IGradeVoteService>(new GradeVoteService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GradeVoteService>.Instance))
