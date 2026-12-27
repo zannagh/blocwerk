@@ -102,6 +102,10 @@ public sealed class MePastLoggingController(ISessionService sessions) : Controll
                     ? Ok(PastSessionTimeResponse.Of(changed))
                     : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, "Session not found.");
             }
+            catch (PastSessionSectionClosedException ex)
+            {
+                return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message);
+            }
             catch (PastSessionConflictException ex)
             {
                 return DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message);

@@ -1,10 +1,13 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Access;
+using System.Text.Json;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Sessions;
+using Blocwerk.Web.Controllers;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -54,22 +57,35 @@ public sealed class PastSessionChangeGymTests
     }
 
     [Fact]
-    public async Task ASectionClosedSince_RefusesTheChange_AndNothingMoves()
+    public async Task ATickInASectionClosedSince_Answers403WithTheReason_AndNothingIsHalfMoved()
     {
         using var kit = await PastBoulderKit.CreateAsync();
-        var session = await kit.AddAsync(null, (kit.World.BoulderId, AttemptType.Send));
-        var tick = Assert.Single(await kit.LogsAsync()).Timestamp;
-        await using (var db = kit.Harness.CreateContext())
+        var h = kit.Harness;
+        var slab = await SectionKit.SectionsAs(h, kit.World.Moderator).AddAsync(kit.World.GymId, "Slab");
+        var other = new Boulder { WallId = slab.Id, Name = "Green one", CreatedByUserId = kit.World.Moderator.Id };
+        await PastChangeKit.AddAsync(h, other);
+        var session = await kit.AddAsync(null, (kit.World.BoulderId, AttemptType.Send), (other.Id, AttemptType.Flash));
+        var ticks = (await kit.LogsAsync()).ToDictionary(a => a.Id, a => a.Timestamp);
+        var entry = await LogMoveKit.ActivityAsync(h, session.ActivityId!.Value);
+        await using (var db = h.CreateContext())
         {
-            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == kit.World.SectionId).ExecuteUpdateAsync(s => s.SetProperty(w => w.IsActive, false));
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == slab.Id).ExecuteUpdateAsync(s => s.SetProperty(w => w.IsActive, false));
         }
 
-        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => PastChangeKit.Changes(kit.Harness, kit.Climber).ChangeAsync(session.Id, Eighth, 90));
+        var answer = await new MePastLoggingController(GymKit.SessionsAs(h, kit.Climber)).ChangeTime(
+            session.Id,
+            new PastSessionTimeRequest { StartedAt = Eighth.ToString("O"), Minutes = 90 },
+            PastChangeKit.Changes(h, kit.Climber),
+            default);
 
-        Assert.Equal(GymClimberAccess.NotNow, refusal.Message);
-        Assert.Equal(tick, Assert.Single(await kit.LogsAsync()).Timestamp);
-        await using var read = kit.Harness.CreateContext();
-        Assert.Equal(session.StartedAt, (await read.ClimbingSessions.SingleAsync(s => s.Id == session.Id)).StartedAt);
+        var refused = Assert.IsType<ObjectResult>(answer);
+        Assert.Equal(403, refused.StatusCode);
+        Assert.Contains(PastSessionSectionClosedException.For("Slab"), JsonSerializer.Serialize(refused.Value), StringComparison.Ordinal);
+        Assert.Equal(ticks, (await kit.LogsAsync()).ToDictionary(a => a.Id, a => a.Timestamp));
+        var after = await LogMoveKit.ActivityAsync(h, session.ActivityId.Value);
+        Assert.Equal((entry!.StartedAt, entry.LastEventAt), (after!.StartedAt, after.LastEventAt));
+        await using var read = h.CreateContext();
+        var stored = await read.ClimbingSessions.IgnoreQueryFilters().SingleAsync(x => x.Id == session.Id);
+        Assert.Equal((session.StartedAt, session.EndedAt), (stored.StartedAt, stored.EndedAt));
     }
 }
