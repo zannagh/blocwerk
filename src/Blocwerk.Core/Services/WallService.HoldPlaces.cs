@@ -27,12 +27,8 @@ public partial class WallService
 
             // The same live set as GetWallAsync, without the outlines: they are what makes reading a wall slow.
             var livePanelIds = await LoadLivePanelIdsAsync(db, wallId);
-            return await db.Holds
+            return await LiveWallHolds.WithStaged(db, wallId, generation, livePanelIds)
                 .AsNoTracking()
-                .Where(h => h.WallId == wallId
-                    && ((h.WallPanelId != null && livePanelIds.Contains(h.WallPanelId.Value))
-                        || (h.WallPanelId == null && h.Generation == generation)
-                        || h.Generation == generation + 1))
                 .Select(h => new Hold { Id = h.Id, WallId = h.WallId, X = h.X, Y = h.Y, Radius = h.Radius, Color = h.Color, Generation = h.Generation })
                 .ToListAsync();
         }

@@ -175,12 +175,7 @@ public partial class WallService : IWallService
             var livePanelIds = await LoadLivePanelIdsAsync(db, wallId);
 
             await db.WithoutHidden(db.WallMembers.Where(m => m.WallId == wallId)).ToListAsync();
-            await db.Holds
-                .Where(h => h.WallId == wallId
-                    && ((h.WallPanelId != null && livePanelIds.Contains(h.WallPanelId.Value))
-                        || (h.WallPanelId == null && h.Generation == currentGeneration)
-                        || h.Generation == currentGeneration + 1))
-                .ToListAsync();
+            await LiveWallHolds.WithStaged(db, wallId, currentGeneration, livePanelIds).ToListAsync();
 
             // Guid.Empty is the anonymous kiosk: it reads like a share viewer, so it gets no drafts.
             await LoadActiveBouldersAsync(db, wallId, includeDrafts: viewerId != Guid.Empty);
