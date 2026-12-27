@@ -165,13 +165,6 @@ public partial class PastSessionPage : IDisposable
         step = step is PastStep.PickGym or PastStep.PickWall ? PastStep.Where : PastStep.When;
     }
 
-    private static string Words(string refusal) => refusal switch
-    {
-        SessionService.PastLengthMessage => "A session lasts between 10 minutes and 12 hours.",
-        SessionService.PastEndMessage => "This session would end in the future. Please check the start and the length.",
-        _ => refusal,
-    };
-
     private void Add(GymAscent climb) => climbs.Add(climb);
 
     private void Remove(GymAscent climb) => climbs.RemoveAll(c => c.Id == climb.Id);

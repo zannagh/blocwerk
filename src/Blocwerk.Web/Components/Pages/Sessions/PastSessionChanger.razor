@@ -1,0 +1,35 @@
+@* "Change day or length" of the past session being logged: pick a new start and length, see where it moved, take it back. *@
+@if (!open)
+{
+    <button type="button" class="past-change-open" @onclick="OpenAsync">Change day or length</button>
+}
+else
+{
+    <div @ref="sheet" id="bw-past-change" class="past-change" role="group" aria-labelledby="bw-past-change-title" tabindex="-1">
+        <h2 id="bw-past-change-title" class="past-change-title">Change day or length</h2>
+        <p class="past-change-hint">Your climbs move with the session.</p>
+        <PastWhenCard Start="@start" OnStart="PickStart" Minutes="minutes" Custom="custom"
+                      OnLength="PickLength" OnCustom="() => custom = true" OnMinutes="m => minutes = m" />
+        <div class="past-change-actions">
+            <button type="button" class="btn-primary" disabled="@(busy || string.IsNullOrEmpty(start))" @onclick="ChangeAsync">Change</button>
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="Close">Cancel</button>
+        </div>
+        @if (error is not null)
+        {
+            <p class="past-change-error" role="alert">@error</p>
+        }
+    </div>
+}
+<div class="past-change-answer" role="status" aria-live="polite">
+    @if (answer is not null)
+    {
+        <div class="toast-msg past-change-toast">
+            <span class="past-change-message">@answer</span>
+            @if (undo is not null)
+            {
+                <button type="button" class="past-change-undo" disabled="@busy" @onclick="UndoAsync">Undo</button>
+            }
+            <button type="button" class="past-change-dismiss" aria-label="Dismiss" @onclick="Dismiss">&times;</button>
+        </div>
+    }
+</div>

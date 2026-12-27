@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.State;
@@ -15,6 +16,7 @@ public partial class PastLoggingPage
 {
     private List<BoulderAttemptSummary> ticked = [];
     private bool finishing;
+    private bool changeable;
     private bool font = true;
     private string? error;
 
@@ -61,9 +63,17 @@ public partial class PastLoggingPage
 
     private async Task ReadAsync()
     {
-        ticked = SessionState.Logging?.ActivityId is { } activityId && await Progression.GetActivityAsync(activityId) is { } activity
-            ? activity.Boulders
-            : [];
+        var activity = SessionState.Logging?.ActivityId is { } activityId ? await Progression.GetActivityAsync(activityId) : null;
+        ticked = activity?.Boulders ?? [];
+
+        // The server refuses a session whose entry has its times from Apple Health: the page does not offer it there.
+        changeable = SessionState.Logging is { AddedAfterwards: true } && activity is { TimeSource: not ActivityTimeSource.Health };
+    }
+
+    private async Task ChangedAsync()
+    {
+        await SessionState.RefreshAsync();
+        await ReadAsync();
     }
 
     private async Task FinishAsync()

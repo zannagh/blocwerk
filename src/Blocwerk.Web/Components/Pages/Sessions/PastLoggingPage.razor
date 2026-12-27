@@ -58,6 +58,10 @@
         }
 
         <button type="button" class="session-end" disabled="@finishing" @onclick="FinishAsync">Finish logging</button>
+        @if (changeable)
+        {
+            <PastSessionChanger Session="past" OnChanged="ChangedAsync" />
+        }
     }
     @if (error is not null)
     {

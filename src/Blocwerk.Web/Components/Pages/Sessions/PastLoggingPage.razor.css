@@ -25,3 +25,16 @@
 .session-end:disabled { opacity: 0.6; cursor: default; }
 .session-all-walls { display: block; padding: 12px; text-align: center; font-weight: 600; color: var(--accent); }
 .session-hint { margin: 10px 0 0; font-size: 0.9rem; color: var(--danger-text); }
+
+/* The picker of "Change day or length" is a child: its markup is styled from here, as on the page that adds a past session. */
+.session-page ::deep .past-label { display: block; margin: 0 0 8px; font-weight: 600; color: var(--text-heading); }
+.session-page ::deep .past-input {
+    display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin-bottom: 18px; padding: 0 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--bg-surface); color: var(--text); font: inherit;
+}
+.session-page ::deep .past-lengths { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.session-page ::deep .past-length {
+    flex: 1 1 72px; min-height: 48px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); color: var(--text);
+    font: inherit; font-weight: 600; cursor: pointer;
+}
+.session-page ::deep .past-length.picked { border-color: var(--accent); background: var(--accent-soft); color: var(--text-heading); }
