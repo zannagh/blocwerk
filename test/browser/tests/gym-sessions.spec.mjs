@@ -98,13 +98,15 @@ for (const px of [390, 1280]) {
         await expect(page.locator('#bw-past-start')).not.toHaveValue('');
         await picture('past-form', { screen: true });
         await page.locator('#bw-past-start').fill('2026-01-14T18:00');
-        await button(page, 'Next: add climbs').click();
+        await button(page, 'Next').click();
 
+        // From the gym with a grade: straight to logging, the grades open at the tapped one.
+        await expect(page).toHaveURL(/\/session\/logging\?grade=/);
         await expect(button(page, '6A+')).toHaveAttribute('aria-pressed', 'true');
         await picture('past-climbs', { screen: true });
         await button(page, 'Send').click();
-        await expect(page.locator('.summary-row')).toHaveCount(1);
-        await button(page, 'Done').click();
+        await expect(button(page, 'Undo')).toBeVisible();
+        await button(page, 'Finish logging').click();
         await expect(page).toHaveURL(/\/activity\/[0-9a-f-]+$/);
         await expect(page.getByText('Back to activities')).toBeVisible();
         await expect(page.locator('body')).toContainText('6A+');
