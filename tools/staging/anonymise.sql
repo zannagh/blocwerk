@@ -120,6 +120,8 @@ DELETE FROM "GymInvitations";
 DELETE FROM "GymBars";
 DELETE FROM "GymLog" WHERE "Type" IN (7, 8, 13);
 DELETE FROM "GymRequests";
+DELETE FROM "GymFavourites";
+DELETE FROM "GymMapFilterMemories";
 DELETE FROM "GymPlanPictures";
 DELETE FROM "GymPlanVersions";
 DELETE FROM "GymPlans";

@@ -58,6 +58,7 @@
         @<text>
             <div class="gym-title">
                 <h1 class="page-title">@gym.Name</h1>
+                <GymFavouriteStar Name="@gym.Name" On="favourite" Failed="starFailed" OnToggle="SetFavouriteAsync" />
                 @if (!gym.IsOwner && !gym.IsHidden)
                 {
                     <ContentMenu Kind="ReportTargetKind.Gym" TargetId="gym.Id" />

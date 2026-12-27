@@ -19,6 +19,8 @@ internal static class GuestRoutesWithoutAWall
     private const string GradeLog = "The caller's own climbs and sessions logged by grade in no gym, and a session added afterwards: on no wall, so no wall's guest rule applies.";
     private const string Gym = "A gym and its maintainers; no wall data. On the gym's walls a guest's own member row still meets the data guard.";
 
+    private const string GymSetting = "The caller's own star on a gym and the filter they left on its map: no wall data, no wall's guest rule.";
+
     private const string Suggestion = "The caller's own suggestion of a gym; no wall data.";
 
     private const string Section = "A gym's section, which has no members and so no guest: the gym's own roles and climber rule decide.";
@@ -91,6 +93,9 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/gyms/requests"] = Suggestion,
         ["DELETE api/v1/gyms/requests/{requestId:guid}"] = Suggestion,
         ["PUT api/v1/gyms/{gymId:guid}"] = Gym,
+        ["PUT api/v1/gyms/{gymId:guid}/favourite"] = GymSetting,
+        ["PUT api/v1/gyms/{gymId:guid}/map-filter"] = GymSetting,
+        ["DELETE api/v1/gyms/{gymId:guid}/map-filter"] = GymSetting,
         ["PUT api/v1/gyms/{gymId:guid}/members/{userId:guid}"] = Gym,
         ["DELETE api/v1/gyms/{gymId:guid}/members/{userId:guid}"] = Gym,
         ["POST api/v1/gyms/{gymId:guid}/sections"] = Section,

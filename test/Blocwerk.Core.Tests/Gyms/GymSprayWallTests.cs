@@ -174,6 +174,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Gyms/Map/GymMapBoulderWrites.cs", // a log entry about a removed section's boulders
             "src/Blocwerk.Core/Gyms/Map/GymMapService.Publish.cs", // a map version and a log entry
             "src/Blocwerk.Core/Gyms/Map/GymMapService.cs", // where a gym's map stands
+            "src/Blocwerk.Core/Gyms/GymPreferenceService.cs", // a star and a remembered filter, no wall
             "src/Blocwerk.Core/Gyms/GymRequestService.Admin.cs", // a maintainer and the request's gym
             "src/Blocwerk.Core/Gyms/GymSectionService.cs", // a log entry
             "src/Blocwerk.Core/Gyms/GymService.Invitations.cs", // an invitation and a maintainer

@@ -69,6 +69,9 @@ public partial class GymMapPart : IAsyncDisposable
     [Inject]
     private ILogger<GymMapPart> Log { get; set; } = null!;
 
+    [Inject]
+    private IGymPreferenceService Preferences { get; set; } = null!;
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     private bool Listed => list || broken || !IsDrawn(floor);
@@ -136,14 +139,19 @@ public partial class GymMapPart : IAsyncDisposable
     internal void Close() => (open, stale) = (null, true);
 
     // Read once: the address is changed behind the router's back afterwards.
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         var query = QueryHelpers.ParseQuery(Navigation.ToAbsoluteUri(Navigation.Uri).Query);
         string? Asked(string name) => query.TryGetValue(name, out var value) ? value.ToString() : null;
         Guid? Named(string name) => Guid.TryParse(Asked(name), out var id) ? id : null;
-        ReadFilter(Asked);
+        // The floor and the view first: the page may render while the remembered filter is read.
         floor = Map.Floors.FirstOrDefault(f => f.Id == Named("floor")) ?? Map.Floors.First(IsDrawn);
         list = query.TryGetValue("view", out var view) && view == "list";
+
+        // An address that names a filter wins; else what this person last used in this gym.
+        var asked = new[] { "color", "from", "to", "like" }.Any(name => Asked(name) is not null);
+        var kept = asked ? null : await RememberedAsync();
+        ReadFilter(kept is null ? Asked : Remembered(kept));
         if (Sections.FirstOrDefault(c => c.Id == Named("section")) is { } card)
         {
             Open(card);

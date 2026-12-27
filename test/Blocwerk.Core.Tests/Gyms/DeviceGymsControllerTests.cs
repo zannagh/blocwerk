@@ -133,7 +133,7 @@ public sealed class DeviceGymsControllerTests
         Assert.True(gym.GetProperty("isHidden").GetBoolean() && gym.GetProperty("isOwner").GetBoolean());
         Assert.Equal("Admin", gym.GetProperty("myRole").GetString());
         Assert.Empty(await MineAsync(h, suspended));
-        var closed = new DeviceGymsController(GymKit.ServiceAs(h, suspended, PublicWallsSwitch.Off));
+        var closed = new DeviceGymsController(GymKit.ServiceAs(h, suspended, PublicWallsSwitch.Off), GymPreferenceTests.As(h, suspended));
         Refused(await closed.Mine(default), 403, GymAnswers.AccountRefused);
     }
 
@@ -150,9 +150,9 @@ public sealed class DeviceGymsControllerTests
         return json.GetProperty("gyms").EnumerateArray().ToList();
     }
 
-    private static GymReadsController Reads(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who));
+    private static GymReadsController Reads(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who), GymPreferenceTests.As(h, who));
 
-    private static DeviceGymsController As(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who));
+    private static DeviceGymsController As(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who), GymPreferenceTests.As(h, who));
 
     private static T Ok<T>(IActionResult result) => Assert.IsAssignableFrom<T>(Assert.IsType<OkObjectResult>(result).Value);
 

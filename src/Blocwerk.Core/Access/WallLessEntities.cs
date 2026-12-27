@@ -20,6 +20,9 @@ internal static class WallLessEntities
         // Who the person blocked: hidden from them on every wall alike.
         typeof(UserBlock),
 
+        // A person's own stars on gyms and the filter they left on a gym's map: no wall's.
+        typeof(GymFavourite), typeof(GymMapFilterMemory),
+
         // Their own training log and what they imported into it.
         typeof(Activity), typeof(HangboardSession), typeof(PullupSession), typeof(ExternalAscent), typeof(ExternalGym),
         typeof(GymGradePoint), typeof(UserGradeMapping), typeof(TopLoggerConnection), typeof(DeletedExternalAscent),
