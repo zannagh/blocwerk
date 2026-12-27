@@ -126,9 +126,15 @@ export class View {
        (hooks.free: what is not under the legend or the sheet) stays in the middle of it. */
     hold() {
         const [w, h] = this.size;
-        const [top, right, bottom, left] = this.hooks.free?.() ?? [0, 0, 0, 0];
-        this.x = this.kept(this.x, w * this.s, left, this.w - right);
-        this.y = this.kept(this.y, h * this.s, top, this.h - bottom);
+        if (this.hooks.free) {
+            const [top, right, bottom, left] = this.hooks.free();
+            this.x = this.kept(this.x, w * this.s, left, this.w - right);
+            this.y = this.kept(this.y, h * this.s, top, this.h - bottom);
+        } else {
+            this.x = Math.min(this.w / 2, Math.max(this.w / 2 - w * this.s, this.x));
+            this.y = Math.min(this.h / 2, Math.max(this.h / 2 - h * this.s, this.y));
+        }
+
         this.stir();
         this.paint();
     }
