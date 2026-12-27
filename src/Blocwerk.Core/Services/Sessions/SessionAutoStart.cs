@@ -95,7 +95,7 @@ public sealed class SessionAutoStart(
                 WallId = gymId is null ? wallId : null,
                 GymId = gymId,
                 StartedAt = from < dayStart ? dayStart : from,
-                ClientRequestId = await FreeDayKeyAsync(db, userId, dayStart, recent.Count(s => s.StartedAt >= dayStart)),
+                ClientRequestId = FreeDayKey(userId, dayStart, recent.Where(s => s.StartedAt >= dayStart).ToList()),
             });
         }
 
@@ -136,12 +136,15 @@ public sealed class SessionAutoStart(
         return near.Any(a => PersonDay.InstantOf(a.Timestamp, a.TimeIsWallClock, zone) is var at && at >= from && at <= to);
     }
 
-    // The day's key for the next start: the number of sessions started that day, or the next one not taken when one of
-    // them was deleted. Two devices read the same sessions and reach the same key, so the unique index still holds them.
-    private static async Task<Guid> FreeDayKeyAsync(BlocwerkDbContext db, Guid userId, DateTimeOffset dayStart, int startedBefore)
+    // The day's key for the next start: the number of sessions started that day, or the next one none of them holds when one
+    // was deleted. Only the sessions this start read count: a session another device saved meanwhile is unknown here, so
+    // both reach the same key and the unique index lets one of them in.
+    private static Guid FreeDayKey(Guid userId, DateTimeOffset dayStart, List<ClimbingSession> startedThatDay)
     {
+        var taken = startedThatDay.Select(s => s.ClientRequestId).ToHashSet();
+        var startedBefore = startedThatDay.Count;
         var key = DayKey(userId, dayStart, startedBefore);
-        while (await db.ClimbingSessions.IgnoreQueryFilters().AnyAsync(s => s.UserId == userId && s.ClientRequestId == key))
+        while (taken.Contains(key))
         {
             key = DayKey(userId, dayStart, ++startedBefore);
         }

@@ -75,6 +75,25 @@ public sealed class SessionAutoStartDayKeyTests
         Assert.Single(await AllAsync(w));
     }
 
+    [Fact]
+    public Task AnotherDeviceSavingBetweenReadAndInsert_StillMakesOne() => OtherDeviceBetweenAsync(null);
+
+    [PostgresFact]
+    public Task AnotherDeviceSavingBetweenReadAndInsert_StillMakesOne_OnPostgres() => OtherDeviceBetweenAsync(PostgresTestDatabase.Create());
+
+    // Device B reads the day's sessions; before it picks or saves its key, device A starts and commits.
+    private static async Task OtherDeviceBetweenAsync(PostgresTestDatabase? postgres)
+    {
+        using var w = await SessionHistoryWorld.CreateAsync(postgres);
+        var (user, wall, now) = (w.Harness.Owner.Id, w.Harness.WallId, w.Clock.GetUtcNow());
+        var deviceB = new InterceptedDbContextFactory(
+            w.Harness.DbContextFactory.ConnectionString, [new OtherDeviceStartsFirst(() => Start(w).OnLoggedAsync(user, wall, now))]);
+
+        await new SessionAutoStart(deviceB, NullLogger<SessionAutoStart>.Instance, clock: w.Clock).OnLoggedAsync(user, wall, now);
+
+        Assert.Single(await AllAsync(w));
+    }
+
     // A session started by a tick at <paramref name="at"/> and ended on purpose half an hour later, its tick kept.
     private static async Task<ClimbingSession> SessionFromAsync(SessionHistoryWorld w, DateTimeOffset at)
     {
