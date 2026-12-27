@@ -52,7 +52,8 @@ test('a tap on a section of the zoomed drawing still opens it', async ({ page, w
     await page.keyboard.up('Control');
     await expect(page.locator('.gym-plan-whole')).toBeVisible();
     expect(at).toBeTruthy();
-    await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
-    await link.click();
+    // Not on a dot: this floor is small, so the dots are large here already and a tap on one opens its boulder.
+    const now = await link.boundingBox();
+    await page.mouse.click(now.x + 6, now.y + now.height / 2);
     await expect(page).toHaveURL(new RegExp(`/sections/${gym.sections.Mushroom}$`));
 });
