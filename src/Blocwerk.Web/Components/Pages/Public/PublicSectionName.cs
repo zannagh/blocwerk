@@ -15,7 +15,7 @@ internal sealed record PublicSectionName(IReadOnlyList<string> Lines, double X, 
     private static readonly double[] Tried = [0.5, 0.35, 0.65, 0.2, 0.8];
 
     /// <summary>Null when neither one line nor two lie inside the shape, or nothing of it is left.</summary>
-    public static PublicSectionName? Fit(string name, IReadOnlyList<GymMapPoint> shape, double size)
+    public static PublicSectionName? Fit(string name, IReadOnlyList<GymMapPoint> shape, double size, bool oneLine = false)
     {
         if (shape.Count == 0)
         {
@@ -26,7 +26,7 @@ internal sealed record PublicSectionName(IReadOnlyList<string> Lines, double X, 
         var (wide, high) = (shape.Max(p => p.X) - left, shape.Max(p => p.Y) - top);
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var half = (words.Length + 1) / 2;
-        IReadOnlyList<string>[] tries = words.Length > 1
+        IReadOnlyList<string>[] tries = words.Length > 1 && !oneLine
             ? [[name], [string.Join(' ', words[..half]), string.Join(' ', words[half..])]]
             : [[name]];
         var fitting =
@@ -39,11 +39,11 @@ internal sealed record PublicSectionName(IReadOnlyList<string> Lines, double X, 
         return fitting.FirstOrDefault();
     }
 
-    /// <summary>Half of what the longest line takes, roughly.</summary>
     /// <summary>The name in the middle of the shape's box, for a section too narrow for <see cref="Fit"/>: its pill sticks out over the edge.</summary>
     public static PublicSectionName Loose(string name, IReadOnlyList<GymMapPoint> shape) =>
         new([name], (shape.Min(p => p.X) + shape.Max(p => p.X)) / 2, (shape.Min(p => p.Y) + shape.Max(p => p.Y)) / 2);
 
+    /// <summary>Half of what the longest line takes, roughly.</summary>
     public static double HalfWidth(IReadOnlyList<string> lines, double size) => lines.Max(l => l.Length) * size * CharWidth / 2;
 
     private static bool Inside(IReadOnlyList<GymMapPoint> shape, double x, double y, double wide, double high) =>
