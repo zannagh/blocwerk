@@ -1,15 +1,20 @@
 @* The "tapped hold" outline, for a `svg.hold-tap-layer` (viewBox 0 0 100 100): the hold's own outline in
    its colour, slightly shiny — a soft glow, a dark casing, the colour and a thin light line (hold-tap.css).
    The server-rendered twin of what hold-tap.js draws on the wall view, so both look the same. Display only:
-   it never takes a pointer event. *@
+   it never takes a pointer event. The outline is written once and each layer draws it again with <use>: a smoothed
+   outline has some 160 points, and four copies of every hold made a boulder page's HTML mostly outlines. The layers'
+   strokes reach the copies by inheritance (hold-tap.css). *@
 
 <g class="hold-shine @Look" style="--hold-c: @Color" pointer-events="none">
-    @foreach (var layer in string.IsNullOrEmpty(Look) ? Layers : PlainLayers)
-    {
-        <g @key="layer" class="hold-shine-@layer">
+    <defs>
+        <g id="@shapeId" class="hold-shine-shape">
             <HoldShape X="X" Y="Y" Radius="Radius" ShapePoints="drawnPoints" ShapeHoles="drawnHoles"
                        Foot="Foot" FootScale="FootScale" Fill="none" PointerEvents="none" />
         </g>
+    </defs>
+    @foreach (var layer in string.IsNullOrEmpty(Look) ? Layers : PlainLayers)
+    {
+        <g @key="layer" class="hold-shine-@layer"><use href="#@shapeId" /></g>
     }
 </g>
 
@@ -53,6 +58,9 @@
     /// </summary>
     [Parameter] public bool Smooth { get; set; }
 
+    // From the geometry (HoldShineId), so the prerendered and the live page write the same id.
+    private string shapeId = string.Empty;
+
     private IReadOnlyList<DocumentPoint>? drawnPoints;
     private IReadOnlyList<IReadOnlyList<DocumentPoint>>? drawnHoles;
 
@@ -60,5 +68,6 @@
     {
         drawnPoints = Smooth ? HoldOutlineSmoothing.Smooth(ShapePoints) : ShapePoints;
         drawnHoles = Smooth ? HoldOutlineSmoothing.SmoothRings(ShapeHoles) : ShapeHoles;
+        shapeId = HoldShineId.For(X, Y, Radius, Foot, FootScale, drawnPoints, drawnHoles);
     }
 }
