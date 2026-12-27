@@ -54,7 +54,9 @@ test('the filter left on a gym\'s map is there on the next visit, and clearing i
     await page.goto(`/gyms/${gym.id}`);
     await expect(page.locator('.gym-map-filter')).toHaveAttribute('aria-pressed', 'true');
 
-    await page.locator('.gym-map-clear').first().click();
+    // Pressed until it has taken: a click on the page before its circuit is live reaches no one (WebKit opens and closes one at the start).
+    await page.waitForSelector('.gym-map-sheet[data-at]');
+    await forgetFilter(page);
     await page.goto('/gyms');
     await page.goto(`/gyms/${gym.id}`);
     await expect(page.locator('.gym-map-filter')).toHaveAttribute('aria-pressed', 'false');
