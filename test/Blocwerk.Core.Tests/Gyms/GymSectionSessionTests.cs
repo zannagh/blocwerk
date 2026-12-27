@@ -26,7 +26,7 @@ public sealed class GymSectionSessionTests
     }
 
     [Fact]
-    public async Task OnceEnded_AClimbInAnotherSection_StartsNoneThatDay()
+    public async Task OnceEnded_AClimbInAnotherSection_StartsNoneWithin4Hours()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -34,7 +34,10 @@ public sealed class GymSectionSessionTests
         await LoggedAsync(h, w, w.SectionId);
         await using (var db = h.CreateContext())
         {
-            await db.ClimbingSessions.ExecuteUpdateAsync(s => s.SetProperty(x => x.EndedAt, DateTimeOffset.UtcNow));
+            // Half an hour, ended on purpose: a short one left empty would hold nothing back.
+            await db.ClimbingSessions.ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.StartedAt, DateTimeOffset.UtcNow.AddMinutes(-30))
+                .SetProperty(x => x.EndedAt, DateTimeOffset.UtcNow));
         }
 
         await LoggedAsync(h, w, other.Id);
