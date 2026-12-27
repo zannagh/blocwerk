@@ -154,7 +154,7 @@ internal static class FeedBulkSites
         Excluded(MergeRest, typeof(WallCapture), 1, "whose capture it is (unpublished capture workflow)"),
         Excluded(Merge, typeof(User), 2, "a no-op row lock on User.HealthSyncSince, taken in Health writes' order, and User.SessionsEndedAt: the owner's own sessions, not among UserProfileFeedMapper's columns"),
         Excluded(Merge, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
-        Excluded(Merge, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
+        Excluded(Merge, typeof(ClimbingSession), 2, "user-private check-ins, and a second past session open for logging closed (FeedCoverage: excluded)"),
         Excluded(Merge, typeof(ApiKey), 1, "credentials; no wall view shows them"),
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
