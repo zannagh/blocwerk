@@ -102,6 +102,10 @@ jobs:
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').build || 'ubuntu-latest' }}
     outputs:
       semVer: ${{ steps.version.outputs.semVer }}
+      # What the image job stamps into the assemblies (docker/Dockerfile), as -updateprojectfiles does here: the
+      # informational version ({FullSemVer}, what the app shows) and the numeric assembly version.
+      informationalVersion: ${{ steps.version.outputs.informationalVersion }}
+      assemblySemVer: ${{ steps.version.outputs.assemblySemVer }}
       tag: ${{ steps.extract_tag.outputs.tag }}
     # Blocwerk.Recognition.Abstractions and Blocwerk.HoldDetection come from GitHub Packages (nuget.config), which needs a
     # token even to read: NuGet takes the source's credentials from this variable.
@@ -328,6 +332,11 @@ jobs:
           # The restore in docker/Dockerfile reads the GitHub Packages feed with it (a BuildKit secret, not in any layer).
           secrets: |
             github_token=${{ secrets.GITHUB_TOKEN }}
+          # This checkout is not stamped (the build job's -updateprojectfiles stays there): the publish is told the version,
+          # and docker/Dockerfile fails when Blocwerk.Core.dll does not carry it.
+          build-args: |
+            VERSION=${{ needs.build.outputs.informationalVersion }}
+            ASSEMBLY_VERSION=${{ needs.build.outputs.assemblySemVer }}
 
       # Builds of several pushes run in parallel and may finish out of order: only the newest image becomes latest
       # (main) or staging. A run whose commit is no longer the tip still moves the tag when every newer commit on the
