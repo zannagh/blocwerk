@@ -5,7 +5,10 @@ using System.Diagnostics;
 
 namespace Blocwerk.Web;
 
-/// <summary>Logs an HTTP request that took longer than a second at Warning (method, path without the query, status, time).</summary>
+/// <summary>
+/// Logs an HTTP request that took longer than a second at Warning (method, path without the query, status, time, and the
+/// three headers that tell a page's enhanced navigation, a worker's navigation preload and a plain navigation apart).
+/// </summary>
 public static class SlowRequestLogging
 {
     public static readonly TimeSpan Threshold = TimeSpan.FromSeconds(1);
@@ -26,11 +29,14 @@ public static class SlowRequestLogging
                 if (elapsed >= Threshold && IsMeasurable(context))
                 {
                     logger.LogWarning(
-                        "Slow request: {Method} {Path} -> {Status} in {ElapsedMs} ms",
+                        "Slow request: {Method} {Path} -> {Status} in {ElapsedMs} ms (enhanced-nav {EnhancedNav}, fetch-mode {FetchMode}, preload {NavigationPreload})",
                         context.Request.Method,
                         context.Request.Path.Value,
                         context.Response.StatusCode,
-                        (long)elapsed.TotalMilliseconds);
+                        (long)elapsed.TotalMilliseconds,
+                        context.Request.Headers["Blazor-Enhanced-Nav"].ToString(),
+                        context.Request.Headers["Sec-Fetch-Mode"].ToString(),
+                        context.Request.Headers.ContainsKey("Service-Worker-Navigation-Preload"));
                 }
             }
         });

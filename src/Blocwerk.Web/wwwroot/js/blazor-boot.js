@@ -52,6 +52,11 @@
     const PROBE_MAX_MS = 5000;
     const PROBE_TIMEOUT_MS = 4000;
 
+    // A page that was out of sight this long may have been frozen: its socket can be dead with no event to say so.
+    const AWAY_CHECK_MS = 5000;
+    const AWAY_RETRY_MS = 1500;
+
+    let hiddenSince = 0;
     let status = 'connected';
     let probeTimer = null;
     let probeDelay = PROBE_MS;
@@ -161,6 +166,27 @@
             });
     }
 
+    /**
+     * Back in sight after a while with the circuit reading 'connected': an Android app frozen in the background (or a
+     * phone asleep) gets no close event for its socket when it thaws, so ask the server. No answer means down.
+     */
+    function checkAfterAway() {
+        const away = hiddenSince ? Date.now() - hiddenSince : 0;
+        hiddenSince = 0;
+        // A circuit that never opened is circuit-watchdog.js's to judge; a first failed fetch on resume is common
+        // (the radio is still waking), so the server is asked twice before the page says it is down.
+        if (away < AWAY_CHECK_MS || status !== 'connected' || !circuitOpened) {
+            return;
+        }
+        serverReachable()
+            .then(reachable => reachable || new Promise(resolve => setTimeout(resolve, AWAY_RETRY_MS)).then(serverReachable))
+            .then(reachable => {
+                if (!reachable && status === 'connected') {
+                    window.blocwerkConnection.markDown();
+                }
+            });
+    }
+
     /** The device says it is back (network, foreground): check now instead of on the next tick. */
     function wake() {
         if (hiddenAway) {
@@ -214,6 +240,12 @@
         reconnect: function () {
             if (window.Blazor && window.Blazor.reconnect) {
                 window.Blazor.reconnect();
+            }
+        },
+        // Look for the server now (a tap on a page whose circuit gave up); the framework's own retries are left alone.
+        wake: function () {
+            if (isOurs()) {
+                wake();
             }
         },
         reload: function () {
@@ -292,8 +324,16 @@
     window.addEventListener('pageshow', wake);
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
+            checkAfterAway();
             wake();
+        } else if (!hiddenSince) {
+            hiddenSince = Date.now();
         }
+    });
+    // A page the browser froze (and did not hide first) says so when it thaws.
+    document.addEventListener('resume', function () {
+        hiddenSince = hiddenSince || Date.now() - AWAY_CHECK_MS;
+        checkAfterAway();
     });
 
     attach();

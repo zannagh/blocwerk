@@ -65,7 +65,7 @@ window.bwStatusPill = (function (doc) {
                 pill.focus();
             }
         }
-        pill.className = 'bw-conn-pill bw-conn-' + view.tone + (view.bubble ? ' bw-status-bubble' : '') + (view.flash ? ' bw-conn-flash' : '');
+        pill.className = 'bw-conn-pill bw-conn-' + view.tone + (view.bubble ? ' bw-status-bubble' : '') + (view.flash ? ' bw-conn-flash' : '') + (view.strong ? ' bw-conn-strong' : '');
         if (view.bubble) {
             pill.setAttribute('data-bw-status', view.bubble);
         } else {
