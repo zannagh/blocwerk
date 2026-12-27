@@ -25,7 +25,8 @@ function view(hooks = {}, { parent = null, page = still } = {}) {
     });
     const taps = [];
     const made = new View(canvas, { tap: p => taps.push(p), draw() {}, away() {}, resized() {}, ...hooks });
-    made.size = [100, 100];
+    // The floor reaches further than what is fitted, so it is not held in the middle.
+    made.size = [200, 200];
     made.resize();
     made.fit([0, 0, 100, 100]);
     const send = (type, props) => {
