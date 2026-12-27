@@ -16,6 +16,7 @@ internal static class GuestRoutesWithoutAWall
     private const string Operator = "Installation key or app administrator.";
     private const string GymLog = "The caller's own climbs and session in a gym, logged by grade: on no wall, so no wall's guest rule applies.";
     private const string PastLogging = "The caller's own session added afterwards: it opens on a home wall only for a member, and its ticks go through the attempt route's own rules.";
+    private const string PastChange = "The caller's own session added afterwards and its climbs: only their own rows move, and each ticked boulder must have hung on the new day.";
     private const string GradeLog = "The caller's own climbs and sessions logged by grade in no gym, and a session added afterwards: on no wall, so no wall's guest rule applies.";
     private const string Gym = "A gym and its maintainers; no wall data. On the gym's walls a guest's own member row still meets the data guard.";
 
@@ -122,6 +123,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/me/sessions/past"] = GradeLog,
         ["POST api/v1/me/sessions/past/open"] = PastLogging,
         ["POST api/v1/me/sessions/{sessionId:guid}/finish-logging"] = PastLogging,
+        ["PUT api/v1/me/sessions/{sessionId:guid}/time"] = PastChange,
         ["POST api/v1/join/{token}"] = "Joining never changes an existing membership, and a former guest rejoins as a guest.",
         ["POST visit/{token}/start"] = "A visitor link, used without an account.",
         ["POST device-link/confirm"] = Account,

@@ -7762,6 +7762,91 @@
         },
         "type": "object"
       },
+      "PastSessionTimeFrom": {
+        "description": "The day and length of a past session before it changed: Undo sends them back.",
+        "properties": {
+          "minutes": {
+            "description": "Its length before.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "description": "Its start before.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "startedAt",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "PastSessionTimeRequest": {
+        "description": "Body of `PUT /api/v1/me/sessions/{id}/time`. Undo sends the answer's `from` back the same way.",
+        "properties": {
+          "minutes": {
+            "description": "Gets or sets the new length, 10 to 720 minutes.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "description": "Gets or sets the new start, as ISO 8601 with `Z` or an offset (`2026-12-14T18:00:00+01:00`). A time without\none is refused: it would be read in the server's zone.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PastSessionTimeResponse": {
+        "description": "The answer to changing the day, start or length of a past session.",
+        "properties": {
+          "canUndo": {
+            "description": "Whether sending From back puts everything back exactly: only when none was held.",
+            "type": "boolean"
+          },
+          "from": {
+            "$ref": "#/components/schemas/PastSessionTimeFrom",
+            "description": "Its start and length before."
+          },
+          "held": {
+            "description": "How many climbs fell after the new end and now sit at it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "message": {
+            "description": "One or two sentences to show.",
+            "type": "string"
+          },
+          "session": {
+            "$ref": "#/components/schemas/PlacedSessionResponse",
+            "description": "The session as it is now, with its place."
+          }
+        },
+        "required": [
+          "session",
+          "from",
+          "held",
+          "canUndo",
+          "message"
+        ],
+        "type": "object"
+      },
       "PlacedSessionResponse": {
         "description": "A session wherever it is: the session as every route answers it, and which kind of place it has.",
         "properties": {
@@ -15414,6 +15499,117 @@
         "summary": "Sets, replaces or clears (`boulderId: null`) the session's project.",
         "tags": [
           "MeSessionEdit"
+        ]
+      }
+    },
+    "/api/v1/me/sessions/{sessionId}/time": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionTimeRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionTimeRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionTimeRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastSessionTimeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Changes the day, start or length of one of the caller's sessions added afterwards; its climbs move with it. Undo is\nthe same call with the answer's `from`, offered only when `canUndo`.",
+        "tags": [
+          "MeGradeSessions"
         ]
       }
     },

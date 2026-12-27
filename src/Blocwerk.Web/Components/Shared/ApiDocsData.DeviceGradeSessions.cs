@@ -65,6 +65,16 @@ internal static partial class ApiDocsData
             [new("sessionId", "path", "The past session.")], null, "{\n  \"session\": { … }\n}",
             GradeLoggingNotes + " Safe to repeat. Climbs that name it are still taken afterwards, at its end. 404 for a session that is not "
             + "yours or is still live."),
+        new("PUT", "/api/v1/me/sessions/{sessionId}/time", "Change the day, start or length of a session you added afterwards.",
+            [new("sessionId", "path", "The past session.")],
+            "{\n  \"startedAt\": \"2026-12-18T10:00:00+01:00\",\n  \"minutes\": 90\n}",
+            "{\n  \"session\": { … },\n  \"from\": { \"startedAt\": \"2026-12-19T10:00:00+01:00\", \"minutes\": 120 },\n"
+            + "  \"held\": 0, \"canUndo\": true, \"message\": \"Moved to Fri 18 Dec, 10:00 – 11:30.\"\n}",
+            GradeLoggingNotes + " Its climbs move with it, each keeping its distance from the start; one after a shorter end is held "
+            + "at the end (held). Undo is the same call with from, only when canUndo. 400 for a session recorded live, with Apple Health "
+            + "times, one whose entry holds more than it, a time in the future or before 2000, an own session at the same place in "
+            + "the new time, or a ticked boulder that did not hang on the new day. 403 for a tick in a gym section closed since. 409 when "
+            + "it kept losing to another change."),
         new("GET", "/api/v1/sessions/active", "Your live session wherever it is: on a wall, in a gym or in no place.", [], null, PlacedSessionJson,
             GradeNotes + " place is wall, gym or none. 404 when no session is open."),
     ];

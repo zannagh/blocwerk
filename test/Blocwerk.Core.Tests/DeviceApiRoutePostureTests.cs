@@ -286,6 +286,7 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/me/sessions/past/open"),
         ("GET", "api/v1/me/sessions/logging"),
         ("POST", "api/v1/me/sessions/{sessionId:guid}/finish-logging"),
+        ("PUT", "api/v1/me/sessions/{sessionId:guid}/time"),
     ];
 
     public static TheoryData<string, string, bool> Routes()

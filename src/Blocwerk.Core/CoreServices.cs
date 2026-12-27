@@ -297,6 +297,7 @@ public static class CoreServices
         builder.Services.AddScoped<ITrainingService, TrainingService>();
         builder.Services.AddScoped<Services.Activities.IActivityDeletionService, Services.Activities.ActivityDeletionService>();
         builder.Services.AddScoped<Services.Activities.ILogMoveService, Services.Activities.LogMoveService>();
+        builder.Services.AddScoped<Services.Sessions.IPastSessionChangeService, Services.Sessions.PastSessionChangeService>();
         builder.Services.AddScoped<ISessionService, SessionService>();
         builder.Services.AddScoped<Blocwerk.Core.Services.Sessions.SessionAutoStart>();
         builder.Services.AddScoped<Services.Health.IHealthTimeService, Services.Health.HealthTimeService>();
