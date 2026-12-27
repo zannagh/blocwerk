@@ -177,7 +177,7 @@ internal static class SeedGymMap
         for (var i = 0; i < boulders; i++)
         {
             // Spread over the section; one in seven has no place.
-            var at = spots.Count == 0 || (i + ids.Count) % 7 == 3 ? null : spots[tight ? i : i * spots.Count / boulders];
+            var at = spots.Count == 0 || (i + ids.Count) % 7 == 3 ? null : spots[tight ? i % spots.Count : i * spots.Count / boulders];
             var color = Colors[(i + (ids.Count * 3)) % Colors.Length];
             var day = DateTimeOffset.UtcNow.AddDays(-daysAgo - (i >= boulders * 0.6 && daysAgo == 9 ? 21 : 0));
             // For the browser test a colour of its own at a known place; for the map a place outside its section, which must not show.

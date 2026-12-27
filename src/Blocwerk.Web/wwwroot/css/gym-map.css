@@ -24,7 +24,6 @@
 .gym-map .content-menu > .content-menu-button { min-width: 44px; min-height: 44px; margin-block: -8px; color: var(--text-heading); font-size: 1.4rem; font-weight: 700; }
 .gym-map .content-menu .content-menu-items { right: auto; left: 0; min-width: 0; width: max-content; }
 .gym-map .gym-map-head .page-title { font-size: 1.2rem; }
-.gym-map .gym-map-head .gym-address { font-size: 0.82rem; margin: 0; }
 .gym-map .gym-action { display: inline-flex; align-items: center; min-height: 44px; }
 .gym-map-seg { display: flex; flex: none; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
 .gym-map-seg button, .gym-map-floors button { min-height: 44px; border: 0; background: var(--bg-surface); font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
@@ -144,7 +143,6 @@
     .gym-map { --map-column: 300px; }
     .gym-map:not(.listed) .gym-map-head { padding-block: 2px; }
     .gym-map:not(.listed) .gym-map-name .page-title { overflow: hidden; max-width: 110px; text-overflow: ellipsis; white-space: nowrap; }
-    .gym-map:not(.listed) .gym-address { display: none; }
     .gym-map:not(.listed) .gym-map-row { grid-area: 1 / 1; justify-self: end; align-self: center; max-width: calc(100% - 200px); margin: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .gym-map-sheet { transition: none; } }
