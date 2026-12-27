@@ -84,6 +84,7 @@ public partial class PastSessionPage : IDisposable
         SessionState.Changed += OnChanged;
         await SessionState.EnsureLoadedAsync();
         font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+        await ReadActivityAsync();
         if (string.IsNullOrEmpty(Gym))
         {
             return;
@@ -99,6 +100,7 @@ public partial class PastSessionPage : IDisposable
         if (firstRender)
         {
             await FillStartAsync();
+            await FillStartFromActivityAsync();
             StateHasChanged();
         }
     }

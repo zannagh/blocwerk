@@ -96,6 +96,17 @@ window.bwTime = (function () {
             + 'T' + two(date.getHours()) + ':' + two(date.getMinutes());
     }
 
+    // What a datetime-local field needs for an instant (UTC ISO): the viewer's own clock then; null when it is no time.
+    function localInputOf(iso) {
+        var date = new Date(iso || NaN);
+        if (isNaN(date.getTime())) {
+            return null;
+        }
+        var two = function (n) { return String(n).padStart(2, '0'); };
+        return date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate())
+            + 'T' + two(date.getHours()) + ':' + two(date.getMinutes());
+    }
+
     // The instant a datetime-local value names in the viewer's zone on that day, as UTC ISO; null when it is no time.
     function toInstant(local) {
         var date = new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(local || '') ? local : NaN);
@@ -198,6 +209,7 @@ window.bwTime = (function () {
         localizeOne: localizeOne,
         formatUtc: formatUtc,
         localInput: localInput,
+        localInputOf: localInputOf,
         toInstant: toInstant,
         zone: zone
     };
