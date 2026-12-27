@@ -34,9 +34,9 @@ jobs:
       should_push_image: ${{ github.event_name != 'pull_request' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') || steps.check_changes.outputs.has_code_changes == 'true') }}
       should_create_prerelease: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check_changes.outputs.has_code_changes == 'true' }}
       is_release: ${{ github.event_name == 'release' }}
-      # True only on a push to main or a release whose exact tree a green PR run of this workflow already built and
-      # tested (see the save-test-verdict job): the build job then skips its build and test steps, and the test jobs are
-      # skipped.
+      # True only on a push to main or a release whose exact tree a green PR run, or a full run on main, of this workflow
+      # already built and tested (see the save-test-verdict job): the build job then skips its build and test steps, and
+      # the test jobs are skipped.
       tests_passed_in_pr: ${{ steps.reuse.outputs.hit == 'true' }}
       # A PR that changes only docs or only the chart builds and tests nothing (chart.yml checks the chart); its
       # skipped jobs count as passed. Every other run builds, and tests unless the verdict above was reused.
@@ -79,18 +79,21 @@ jobs:
 
       # Verdict only: matches on the tree alone, records no version. The image and prerelease below still get this
       # run's own GitVersion semVer. A miss (or any lookup error) leaves hit false and the full run happens. The verdict is
-      # kept after use: the release of a commit reuses the one its push to main already did. It expires by itself.
-      - name: Reuse the PR run's test verdict
+      # kept after use: the release of a commit reuses the one its push to main already did, or the one that push saved
+      # after testing the tree itself. It expires by itself.
+      - name: Reuse a test verdict for this tree
         id: reuse
         if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: zannagh/versionizer/build-reuse/restore@v3
         with:
           workflow: .github/workflows/main.yml
+          # A PR run's verdict, or the one a push to main saved (restore takes push runs from the default branch only).
+          accept-events: pull_request,push
           delete-after-restore: 'false'
 
       - name: Report reuse
         if: steps.reuse.outputs.hit == 'true'
-        run: echo "::notice title=build-reuse::Build and tests skipped, passed in PR run ${{ steps.reuse.outputs.run-id }} on the same tree (${{ steps.reuse.outputs.key }})"
+        run: echo "::notice title=build-reuse::Build and tests skipped, passed in run ${{ steps.reuse.outputs.run-id }} on the same tree (${{ steps.reuse.outputs.key }})"
 
   build:
     name: Build & Package
@@ -449,12 +452,22 @@ jobs:
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
 
   # A green PR run records that this merge tree built and passed the blocking tests. After a squash merge with main
-  # unchanged, main's tree is the same and its push run skips them (see determine-jobs). Verdict only: no binaries and
-  # no version are saved, so whatever main publishes is built there with its own version.
+  # unchanged, main's tree is the same and its push run skips them (see determine-jobs). A push to main that tested its
+  # tree itself (no verdict reused) saves one too, so the release of that commit does not test it again. Verdict only:
+  # no binaries and no version are saved, so whatever main publishes is built there with its own version.
+  # Saved only when every blocking job of this run passed and the tests really ran: on main Core runs inside build and
+  # core-tests is skipped, on a PR all three shards must pass. A reused verdict, a failure or a cancelled run (a newer
+  # push to main cancels the older run) saves nothing. A rerun of failed jobs saves once the rerun jobs pass.
   save-test-verdict:
     name: Save Test Verdict
-    needs: [build, core-tests, postgres-tests]
-    if: github.event_name == 'pull_request'
+    needs: [determine-jobs, build, core-tests, postgres-tests]
+    if: >-
+      !cancelled()
+      && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+      && needs.determine-jobs.outputs.run_tests == 'true'
+      && needs.build.result == 'success'
+      && needs.postgres-tests.result == 'success'
+      && (needs.core-tests.result == 'success' || (github.event_name != 'pull_request' && needs.core-tests.result == 'skipped'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -466,6 +479,8 @@ jobs:
       - uses: zannagh/versionizer/build-reuse/save@v3
         with:
           needs: ${{ toJSON(needs) }}
+          # Long enough for a release cut days after the merge; a verdict is a few hundred bytes.
+          retention-days: '14'
 
   upload-to-release:
     name: Upload to GitHub Release
