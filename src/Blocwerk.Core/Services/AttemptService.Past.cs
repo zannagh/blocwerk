@@ -44,7 +44,8 @@ public partial class AttemptService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
             var session = await db.ClimbingSessions
-                .FirstOrDefaultAsync(s => s.Id == pastSessionId && s.UserId == user.Id && s.AddedAfterwards && s.EndedAt != null)
+                .FirstOrDefaultAsync(s => s.Id == pastSessionId && s.UserId == user.Id && s.EndedAt != null
+                    && (s.AddedAfterwards || s.LoggingOpenedAt != null))
                 ?? throw new InvalidOperationException(PastSessionNotFoundMessage);
             if (clientRequestId is { } key && await db.Attempts.FirstOrDefaultAsync(a => a.UserId == user.Id && a.ClientRequestId == key) is { } replayed)
             {

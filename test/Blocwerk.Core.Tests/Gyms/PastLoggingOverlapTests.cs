@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
+
 namespace Blocwerk.Core.Tests.Gyms;
 
 /// <summary>A past session that overlaps one of the same place joins it instead of making a second.</summary>
@@ -51,5 +53,25 @@ public sealed class PastLoggingOverlapTests
         Assert.Equal((recorded.StartedAt, recorded.EndedAt), (stored.StartedAt, stored.EndedAt));
         Assert.False(stored.AddedAfterwards);
         Assert.NotNull(stored.LoggingOpenedAt);
+    }
+
+    [Fact]
+    public async Task AJoinedRecordedSession_TakesTicks_AndCanBeFinished()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var live = await w.StartAsync();
+        w.Clock.Advance(TimeSpan.FromHours(1));
+        await w.Sessions.EndSessionAsync();
+        var recorded = await w.SessionAsync(live.Id);
+        var boulder = await PastLoggingKit.BoulderAsync(w, recorded.StartedAt.AddMinutes(-30));
+        await w.Sessions.OpenPastSessionAsync(null, w.Harness.WallId, recorded.StartedAt.AddMinutes(10), 30);
+
+        await PastLoggingKit.AttemptsAs(w.Harness).LogPastAttemptAsync(boulder, AttemptType.Send, live.Id);
+        var finished = await w.Sessions.FinishLoggingAsync(live.Id);
+
+        Assert.NotNull(finished);
+        Assert.Null(finished.LoggingOpenedAt);
+        Assert.Null(await w.Sessions.GetLoggingSessionAsync());
+        Assert.NotNull(await w.StartAsync());
     }
 }

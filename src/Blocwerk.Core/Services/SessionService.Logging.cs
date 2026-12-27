@@ -92,7 +92,8 @@ public partial class SessionService
         var user = await _currentUserService.GetCurrentUserAsync();
         await using var db = await _dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
-        var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && s.AddedAfterwards);
+        var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && s.EndedAt != null
+            && (s.AddedAfterwards || s.LoggingOpenedAt != null));
         if (session is null)
         {
             return null;
