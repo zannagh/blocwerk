@@ -34,6 +34,111 @@
         },
         "type": "object"
       },
+      "ActivityDetailResponse": {
+        "properties": {
+          "boulders": {
+            "items": {
+              "$ref": "#/components/schemas/BoulderAttemptSummaryResponse"
+            },
+            "type": "array"
+          },
+          "durationIsManual": {
+            "type": "boolean"
+          },
+          "durationMinutes": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "effort": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "effortSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gymName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hangboard": {
+            "items": {
+              "$ref": "#/components/schemas/HangboardSessionResponse"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "offersTickClimbs": {
+            "default": false,
+            "type": "boolean"
+          },
+          "pullups": {
+            "items": {
+              "$ref": "#/components/schemas/PullupSessionResponse"
+            },
+            "type": "array"
+          },
+          "sessionRating": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/ActivitySessionResponse"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "timeSource": {
+            "default": "Events",
+            "type": "string"
+          },
+          "wallName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "startedAt",
+          "durationMinutes",
+          "durationIsManual",
+          "boulders",
+          "hangboard",
+          "pullups",
+          "wallName"
+        ],
+        "type": "object"
+      },
       "ActivityDurationRequest": {
         "description": "Body of `PATCH /api/v1/me/activities/{id}`.",
         "properties": {
@@ -84,6 +189,36 @@
         },
         "required": [
           "rating"
+        ],
+        "type": "object"
+      },
+      "ActivitySessionResponse": {
+        "description": "One session of an activity, oldest first; `endedAt` is null while it is open.",
+        "properties": {
+          "addedAfterwards": {
+            "type": "boolean"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "addedAfterwards",
+          "startedAt",
+          "endedAt"
         ],
         "type": "object"
       },
@@ -274,6 +409,46 @@
           "Send",
           "Flash"
         ]
+      },
+      "BoulderAttemptSummaryResponse": {
+        "properties": {
+          "attemptCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "bestResult": {
+            "type": "string"
+          },
+          "boulderName": {
+            "type": "string"
+          },
+          "grade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "laps": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "boulderName",
+          "grade",
+          "bestResult",
+          "attemptCount"
+        ],
+        "type": "object"
       },
       "BoulderHoldDto": {
         "description": "One hold mark in an offline boulder snapshot. Enum members are accepted by name\n(\"Normal\"/\"Start\"/\"HandAndFoot\"/...) as well as by numeric value, so the client can serialize\nthe same BoulderHoldInput shape it already binds in the form.",
@@ -6001,6 +6176,67 @@
           null
         ]
       },
+      "HangboardSessionResponse": {
+        "description": "One hangboard session; `durationSeconds` is the time hung in all sets together.",
+        "properties": {
+          "additionalWeightKg": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "durationSeconds": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "edgeSizeMm": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sets": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edgeSizeMm",
+          "additionalWeightKg",
+          "durationSeconds",
+          "sets",
+          "timestamp",
+          "notes"
+        ],
+        "type": "object"
+      },
       "HangboardTotalsRequest": {
         "description": "Body of `PUT /api/v1/me/training/hangboard/by-key/{key}`: the session with all sets so far.",
         "properties": {
@@ -8012,6 +8248,58 @@
         },
         "required": [
           "asOf"
+        ],
+        "type": "object"
+      },
+      "PullupSessionResponse": {
+        "description": "One pull-up session; `repetitions` counts all sets together.",
+        "properties": {
+          "additionalWeightKg": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "repetitions": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sets": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "repetitions",
+          "additionalWeightKg",
+          "sets",
+          "timestamp",
+          "notes"
         ],
         "type": "object"
       },
@@ -13681,9 +13969,23 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetailResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "tags": [

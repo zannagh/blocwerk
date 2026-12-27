@@ -143,7 +143,15 @@ public record ActivityDetail(
     ActivityTimeSource TimeSource = ActivityTimeSource.Events,
     int? SessionRating = null,
     bool HasStartTime = true,
-    TimeOnly? PickedStart = null);
+    TimeOnly? PickedStart = null,
+    IReadOnlyList<ActivitySession>? Sessions = null)
+{
+    /// <summary>
+    /// Whether "Tick climbs" fits this activity: it has nothing but a length, typed or from Apple Health. Not one with a
+    /// climb (on a boulder, by grade or imported), nor a hangboard or pull-up workout, whose day a joined session would lock.
+    /// </summary>
+    public bool OffersTickClimbs => DurationMinutes > 0 && Boulders.Count == 0 && Hangboard.Count == 0 && Pullups.Count == 0;
+}
 
 /// <summary>A climber's progress, their activities and the boards, read from what they logged.</summary>
 public partial class ProgressionService : IProgressionService
@@ -670,6 +678,12 @@ public partial class ProgressionService : IProgressionService
             var hangboard = await db.HangboardSessions.Where(h => h.ActivityId == activityId).ToListAsync();
             var pullups = await db.PullupSessions.Where(p => p.ActivityId == activityId).ToListAsync();
 
+            var sessions = await db.ClimbingSessions
+                .Where(s => s.ActivityId == activityId && s.UserId == user.Id)
+                .OrderBy(s => s.StartedAt)
+                .Select(s => new ActivitySession(s.Id, s.AddedAfterwards, s.StartedAt, s.EndedAt))
+                .ToListAsync();
+
             var days = await ActivityDays.LoadAsync(db, [activityId], PersonDay.Zone(user.TimeZoneId));
             var sections = await SectionPlaces.NamesAsync(db, [activity], user.Id);
             return new ActivityDetail(
@@ -688,7 +702,8 @@ public partial class ProgressionService : IProgressionService
                 ActivityTimes.Of(activity).Source,
                 activity.SessionRating,
                 days.HasStartTime(activity),
-                days.PickedStart(activity));
+                days.PickedStart(activity),
+                sessions);
         }
         catch (Exception ex)
         {

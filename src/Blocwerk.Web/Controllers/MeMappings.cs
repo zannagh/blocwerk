@@ -104,7 +104,9 @@ internal static class MeMappings
             detail.Effort,
             detail.EffortSource?.ToString(),
             detail.TimeSource.ToString(),
-            detail.SessionRating);
+            detail.SessionRating,
+            (detail.Sessions ?? []).Select(s => new ActivitySessionResponse(s.Id, s.AddedAfterwards, s.StartedAt, s.EndedAt)).ToList(),
+            detail.OffersTickClimbs);
     }
 
     public static ProgressionResponse ToResponse(this UserProgression progression)
