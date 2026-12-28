@@ -68,6 +68,11 @@ public static class KioskRestrictions
         "/account/link",
         "/account/external",
 
+        // The official instance's landing pages (/about itself, the legal page, stays open to a tablet).
+        "/about/features",
+        "/about/docs",
+        "/gym-owners",
+
         // Setting a password from the tablet, by either route: the guarded one and the reset one.
         "/account/password",
         "/forgot-password",
@@ -196,6 +201,7 @@ public static class KioskRestrictions
         "/js",
         "/fonts",
         "/icons",
+        "/img",
 
         // Vendored libraries under wwwroot/lib: three.js and spark for the 3D view (an allowed kiosk
         // page), hls.js for beta clips. Without this every module import there is a 302.
@@ -304,6 +310,11 @@ public static class KioskRestrictions
     /// </summary>
     public static readonly IReadOnlyList<string> RefusedPageTypes =
     [
+        // The official instance's landing pages are for visitors; a tablet's Home is its wall.
+        "Blocwerk.Web.Components.Pages.Landing.LandingFeatures",
+        "Blocwerk.Web.Components.Pages.Landing.LandingDocs",
+        "Blocwerk.Web.Components.Pages.Landing.LandingGymOwners",
+
         // Credentials that outlive the session.
         "Blocwerk.Web.Components.Pages.Settings.ApiKeys",
 
