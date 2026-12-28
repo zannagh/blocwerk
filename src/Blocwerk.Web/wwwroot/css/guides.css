@@ -1,6 +1,8 @@
 /* ========== Guides Landing ========== */
 
 .guides-page { padding: 20px 16px 24px; max-width: 600px; margin: 0 auto; }
+/* Desktop tier: the same readable column as Browse and Activity (loaded after pages.css, so it is written here). */
+@container style(--tier: desktop) { .guides-page { max-width: var(--readable-max, 1040px); } }
 .guides-page .page-title { margin-bottom: 16px; }
 
 .guide-sections { display: flex; flex-direction: column; gap: 12px; }

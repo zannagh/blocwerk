@@ -4536,3 +4536,17 @@ a.wall-update-link, a.wall-inventory-link {
 /* A gym in the browser with its star beside the card. */
 .gym-card-row { display: flex; align-items: center; gap: 4px; }
 .gym-card-row > .gym-card { flex: 1 1 auto; min-width: 0; }
+
+/* The footer stays at the bottom of a short page: the shell is as tall as the window and the page takes the rest. */
+.public-shell { display: flex; flex-direction: column; min-height: var(--bw-app-h, 100dvh); }
+.public-shell > .public-main { flex: 1 0 auto; min-height: 0; width: 100%; box-sizing: border-box; }
+.public-shell > .public-footer { margin-top: auto; }
+
+/* Desktop tier: the top-level pages (Browse, Activity, Tools) keep a readable centred column instead of
+ * running the full window; the navigation is the same as on a phone. Wall and boulder pages, which
+ * use the width, are not listed. Profile has its own cap (--profile-max). */
+@container style(--tier: desktop) {
+    .wall-list, .activity-page { max-width: var(--readable-max, 1040px); margin-inline: auto; }
+}
+/* The guest footer sits in the shell, the tab bar after it: the footer clears the bar. */
+.public-shell:has(+ .bw-tabbar) > .public-footer { padding-bottom: calc(32px + var(--bw-tabbar-h)); }
