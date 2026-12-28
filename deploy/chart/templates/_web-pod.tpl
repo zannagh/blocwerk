@@ -99,6 +99,7 @@ containers:
     startupProbe:
       httpGet: {path: /health, port: http}   # includes the database
       periodSeconds: 5
+      timeoutSeconds: 5   # not the kubelet's 1 s: /health reads the database, which is slow while a new version starts under load
       failureThreshold: {{ $web.startupFailureThreshold }}
     # /alive, not /health: like the compose stack, a database blip must not take the app out of the Service, or
     # offline clients and the deploy gate lose the instance id they poll.
