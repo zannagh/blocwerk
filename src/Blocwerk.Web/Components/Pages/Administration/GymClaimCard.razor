@@ -33,9 +33,16 @@
         <input id="claim-reason-@Entry.Claim.Id" class="form-input" maxlength="500" @bind="Entry.Reason" @bind:event="oninput" />
     </div>
     <div class="report-actions">
-        <button type="button" class="btn-primary" disabled="@(Busy || !Entry.Claim.CanApprove)" @onclick="Approve">
-            @(Entry.How == GymClaimApproval.AddAdmin ? "Approve: add as admin" : "Approve: hand over")
-        </button>
+        @if (Entry.How == GymClaimApproval.AddAdmin)
+        {
+            <button type="button" class="btn-primary" disabled="@(Busy || !Entry.Claim.CanApprove)" @onclick="Approve">Approve: add as admin</button>
+        }
+        else
+        {
+            <ConfirmAction Label="Approve: hand over" ConfirmLabel="Hand over" TriggerClass="btn-primary" Disabled="@(Busy || !Entry.Claim.CanApprove)"
+                           OnConfirm="Approve"
+                           Question="@($"Hand {Entry.Claim.GymName} over to {Entry.Claim.AskedBy}? They run it from then on. Whoever runs it now stays in the gym as a moderator and gets a notification if they have them on. Each wall stays with its owner.")" />
+        }
         <button type="button" class="btn-secondary" disabled="@(Busy || string.IsNullOrWhiteSpace(Entry.Reason))" @onclick="Decline">Decline</button>
     </div>
     @if (string.IsNullOrWhiteSpace(Entry.Reason))

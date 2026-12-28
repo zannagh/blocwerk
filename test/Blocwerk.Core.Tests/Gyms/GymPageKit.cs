@@ -50,7 +50,7 @@ internal sealed class GymPageKit : IComponentActivator
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
         IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null,
-        IKioskContext? kiosk = null, IGymMapService? maps = null, IJSRuntime? js = null, HttpContext? http = null, ISectionStyleService? styles = null)
+        IKioskContext? kiosk = null, IGymClaimService? claims = null, IGymMapService? maps = null, IJSRuntime? js = null, HttpContext? http = null, ISectionStyleService? styles = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -75,6 +75,8 @@ internal sealed class GymPageKit : IComponentActivator
             .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
             .AddSingleton(requests ?? (who is null ? Substitute.For<IGymRequestService>() : GymKit.RequestsAs(h, who)))
             .AddSingleton<IGymHandOverService>(_ => GymKit.HandOversAs(h, who!))
+            .AddSingleton(claims ?? (who is null ? Substitute.For<IGymClaimService>() : new GymClaimService(
+                h.DbContextFactory, current, GymKit.HandOversAs(h, who), Microsoft.Extensions.Logging.Abstractions.NullLogger<GymClaimService>.Instance, null, kiosk)))
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
             .AddSingleton(boulders ?? new SectionBoulderService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionBoulderService>.Instance))
             .AddSingleton(styles ?? (who is null ? Substitute.For<ISectionStyleService>() : StyleKit.StylesAs(h, who)))

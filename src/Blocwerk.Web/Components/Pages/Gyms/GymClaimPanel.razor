@@ -13,7 +13,7 @@
     {
         <div class="gym-claim-text">
             <strong>Do you run this gym?</strong>
-            <span class="hint">Ask to take over its maintenance: map, sections and roles.</span>
+            <span class="hint">Ask to help maintain it: map, sections and roles.</span>
             @if (Answered is { } answered)
             {
                 <span class="hint">Your last claim: @GymRequestText.Claim(answered.Status)@(answered.Answer is null ? null : ". " + answered.Answer)</span>

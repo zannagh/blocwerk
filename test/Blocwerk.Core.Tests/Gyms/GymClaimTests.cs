@@ -175,28 +175,21 @@ public sealed class GymClaimTests
     }
 
     [Fact]
-    public async Task AHandOver_MakesTheClaimantOwner_AndTheOtherAdminsModerators_OrRemovesThem()
+    public async Task AHandOver_MakesTheClaimantOwner_AndTheOtherAdminsModerators()
     {
         using var h = new WallTestHarness();
         var admin = await GymKit.AccountAsync(h, "admin", appAdmin: true);
         var (sam, kim) = (await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "kim"));
         var (gymId, owner) = await GymKit.GymAsync(h, "Blockhaus", (kim, GymRole.Admin));
-        var (aloneId, aloneOwner) = await GymKit.GymAsync(h, "Alone", (kim, GymRole.Admin), (await GymKit.AccountAsync(h, "mod"), GymRole.Moderator));
         var first = (await ClaimsAs(h, sam).ClaimAsync(new GymClaimDraft(gymId, GymRelation.Operator, Why))).Id;
-        var second = (await ClaimsAs(h, sam).ClaimAsync(new GymClaimDraft(aloneId, GymRelation.Operator, Why))).Id;
 
         await ClaimsAs(h, admin).ApproveAsync(first, GymClaimApproval.HandOver);
-        await ClaimsAs(h, admin).ApproveAsync(second, GymClaimApproval.HandOverAlone);
 
         await using var db = h.CreateContext();
         Assert.Equal(sam.Id, (await db.Gyms.SingleAsync(g => g.Id == gymId)).OwnerId);
         Assert.Equal([GymRole.Admin], await RolesAsync(h, gymId, sam.Id));
         Assert.Equal([GymRole.Moderator], await RolesAsync(h, gymId, owner.Id));
         Assert.Equal([GymRole.Moderator], await RolesAsync(h, gymId, kim.Id));
-        Assert.Equal([GymRole.Admin], await RolesAsync(h, aloneId, sam.Id));
-        Assert.Empty(await RolesAsync(h, aloneId, aloneOwner.Id));
-        Assert.Empty(await RolesAsync(h, aloneId, kim.Id));
-        Assert.Equal(sam.Id, (await db.Gyms.SingleAsync(g => g.Id == aloneId)).OwnerId);
     }
 
     [Fact]
