@@ -75,7 +75,7 @@ export class Keeper {
        address) is not the view to keep, nor to be written into an entry that comes back to the map as a new page. */
     stop() {
         clearTimeout(this.timer);
-        this.until = Infinity;
+        this.until = Infinity; // until the navigation settles: resume() on a failed or cancelled one
     }
 
     resume() {

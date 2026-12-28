@@ -92,7 +92,7 @@ async function openMap(page, world, width, height = 844) {
 // legend above, the sheet's low 74 px below where it lies over the map.
 async function onPage(page, width, [px, py]) {
     const canvas = await page.locator('.gym-map canvas').boundingBox();
-    const [top, right, bottom, left] = [38, 10, (width < 900 ? 74 : 0) + 10, 10];
+    const [top, right, bottom, left] = (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
     const w = canvas.width - left - right;
     const h = canvas.height - top - bottom;
     const s = Math.min(w / 24, h / 32, 60);
@@ -130,7 +130,7 @@ for (const width of [390, 1280]) {
 }
 
 for (const width of [390, 1280]) {
-    test(`a filter by colour counts its match, and Back from its dot keeps filter and section at ${width}`, async ({ page, world }) => {
+    test(`a filter by colour counts its match, and Back from its dot keeps the filter at ${width}`, async ({ page, world }) => {
         await openMap(page, world, width);
         const button = name => page.getByRole('button', { name, exact: true });
         const title = page.locator('.gym-map-title h2');
@@ -144,14 +144,15 @@ for (const width of [390, 1280]) {
         // The sheet settles and the floor is fitted again before the dot lies where it is computed.
         await page.waitForTimeout(700);
         await page.mouse.click(...await onPage(page, width, [12, 18]));
+        // The dot opens the boulder in the sheet, with its log buttons; its page is a link (or the sheet dragged up).
+        await expect(page.locator('.gym-map-boulder .attempt-btn.send')).toBeVisible();
+        await page.getByRole('link', { name: "Open the boulder's page" }).click();
         await expect(page).toHaveURL(/\/boulders\//);
         await expect(title).toHaveCount(0);
         await page.goBack();
-        await expect(title).toHaveText('Mushroom');
+        await expect(title).toHaveText('1 boulder here matches');
         await expect(page).toHaveURL(/color=salmon/);
-        await expect(page.locator('.section-boulder')).toHaveCount(1);
         // Leave nothing remembered for the next test.
-        await page.locator('.gym-map-icon[aria-label="Close Mushroom"], .gym-map-icon[aria-label="Back"]').first().click();
         await forgetFilter(page);
     });
 }

@@ -33,6 +33,7 @@ class GymMap {
                 if (this.floor) {
                     drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory, drawPills);
                     this.stage.dataset.scale = this.view.s.toFixed(2);
+                    this.stage.dataset.free = this.insets().map(Math.round).join(' ');
                     this.keeper.note();
                 }
             },
@@ -47,8 +48,10 @@ class GymMap {
         });
         this.sheet = new Sheet(root.querySelector('.gym-map-sheet'), () => {
             this.button.style.bottom = `${this.sheet.cover() + 10}px`;
+            this.opened();
         }, this.abort.signal);
         this.button.addEventListener('click', () => this.whole(true), { signal: this.abort.signal });
+        root.addEventListener('click', e => e.target.closest('.gym-map-boulder a') && this.leave(), { signal: this.abort.signal });
         this.watch();
     }
 
@@ -67,10 +70,6 @@ class GymMap {
     tap(p, touch) {
         const dot = this.floor && nearest(shownDots(this.view, this.floor, this.chosen), p, touch ? 22 : 14);
         if (dot) {
-            // Written before the router pushes the boulder's entry: the way back finds the view in this one.
-            this.keeper.flush();
-            this.keeper.stop();
-            this.left = snapshot(this.view);
             this.dotnet.invokeMethodAsync('BoulderTapped', dot.id);
             return;
         }
@@ -80,8 +79,23 @@ class GymMap {
         }
     }
 
-    /* What lies over the canvas: the legend above, the sheet below. */
-    insets() { return [38, 10, this.sheet.cover() + 10, 10]; }
+    /* What lies over the canvas: the legend above, the sheet below, and at the sides the floating buttons (the floors at the
+       left, the map/list switch and the filter at the right), so that nothing of the floor fitted lies under them. */
+    insets() {
+        const box = this.view.canvas.getBoundingClientRect();
+        let [top, right, bottom, left] = [38, 10, this.sheet.cover() + 10, 10];
+        for (const el of this.root.querySelectorAll('.gym-map-float .gym-map-floors, .gym-map-float .gym-map-seg, .gym-map-float .gym-map-filter')) {
+            const r = el.getBoundingClientRect();
+            if (r.width && box.width) {
+                if (r.left + r.width / 2 < box.left + box.width / 2) {
+                    left = Math.max(left, r.right - box.left + 8);
+                } else {
+                    right = Math.max(right, box.right - r.left + 8);
+                }
+            }
+        }
+        return [top, right, bottom, left];
+    }
 
     whole(move) {
         const { outline, width, height } = this.floor;
@@ -105,6 +119,25 @@ class GymMap {
         } else if (this.floor) {
             this.whole(move);
         }
+    }
+
+    /* Before the router leaves for a boulder's page: the view is written into this entry, the way back finds it there, and
+       what this page still draws is not the view to keep. */
+    leave() {
+        this.keeper.flush();
+        this.keeper.stop();
+        this.left = snapshot(this.view);
+    }
+
+    /* Dragged to the top over a boulder (data-boulder, set by the page): its page opens. */
+    opened() {
+        const { at, element } = this.sheet;
+        // Only a drag opens the page: a tap or Enter on the grip steps the sheet, it never leaves.
+        if (at === 'full' && this.sheetWas !== 'full' && element.dataset.boulder && this.sheet.dragging) {
+            this.leave();
+            this.dotnet.invokeMethodAsync('OpenTapped');
+        }
+        this.sheetWas = at;
     }
 
     /* The zoom and pan the reader left (history entry), put back; until the reader moves it again it stays so through resizes. */
@@ -135,12 +168,14 @@ class GymMap {
 
     show(next, selected) {
         const moved = this.floor?.id !== next.id;
-        const changed = moved || selected !== this.chosen || next.filtering !== this.floor.filtering;
-        Object.assign(this, { floor: next, chosen: selected });
+        const boulder = this.sheet.element.dataset.boulder || null;
+        const reframe = moved || selected !== this.chosen || next.filtering !== this.floor.filtering;
+        const changed = reframe || boulder !== this.boulder;
+        Object.assign(this, { floor: next, chosen: selected, boulder });
         this.view.size = [next.width, next.height];
-        this.sheet.to(changed ? (selected || next.filtering ? 'half' : 'low') : this.sheet.at);
+        this.sheet.to(changed ? (selected || next.filtering || boulder ? 'half' : 'low') : this.sheet.at);
         this.view.resize();
-        if (changed) {
+        if (reframe) {
             this.frame(!moved);
             if (moved) {
                 this.restore(true);
@@ -152,6 +187,12 @@ class GymMap {
                 this.keeper.resume();
             }
         }
+    }
+
+    /* The navigation did not happen: the view is kept again. */
+    stayed() {
+        this.left = null;
+        this.keeper.resume();
     }
 
     dispose() {

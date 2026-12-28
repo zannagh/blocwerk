@@ -1,12 +1,17 @@
 // What the canvas of a gym's page shows of a floor of 26 x 20 with its outline from 1,1 to 25,19.
 
-// The gym's page shows the outline (1,1 to 25,19) below the legend and above the sheet, as gym-map.js fits it.
+// What the map leaves free over the canvas (top, right, bottom, left), as gym-map.js says it on the stage.
+export async function freeOf(page) {
+    return (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
+}
+
+// The gym's page shows the outline (1,1 to 25,19) in what the legend, the floating buttons and the sheet leave free, as gym-map.js fits it.
 export async function onPage(page, x, y) {
     const box = await page.locator('.gym-map canvas').boundingBox();
-    const bottom = (page.viewportSize().width < 900 ? 74 : 0) + 10;
-    const [w, h] = [box.width - 20, box.height - 38 - bottom];
+    const [top, right, bottom, left] = await freeOf(page);
+    const [w, h] = [box.width - left - right, box.height - top - bottom];
     const s = Math.min(w / 24, h / 18, 60);
-    return [box.x + 10 + (w - 24 * s) / 2 + (x - 1) * s, box.y + 38 + (h - 18 * s) / 2 + (y - 1) * s];
+    return [box.x + left + (w - 24 * s) / 2 + (x - 1) * s, box.y + top + (h - 18 * s) / 2 + (y - 1) * s];
 }
 
 // How far the canvas's pixel at a spot of the floor is from these variables painted over each other.

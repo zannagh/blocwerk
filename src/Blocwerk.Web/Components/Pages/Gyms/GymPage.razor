@@ -21,7 +21,7 @@
     else if (map is not null)
     {
         <GymMapPart @key="@($"{gym.Id}-{past?.Day}")" GymId="gym.Id" Map="map" Sections="@(past?.Sections ?? sections)" OnMap="@(past?.OnMap ?? onMap)" Past="past"
-                    Notice="@PastNotice()" PreferFont="preferFont" Loggable="!gym.IsHidden">
+                    Notice="@PastNotice()" PreferFont="preferFont" Loggable="!gym.IsHidden" OnLogged="ReadDotsAsync">
             <Header>
                 <a href="@WallBrowse.GymsHref" class="@GymsLinkClass" aria-label="Gyms">&larr;</a>
                 <div class="gym-map-name">@Title(gym)</div>

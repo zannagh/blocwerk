@@ -23,6 +23,7 @@ public partial class GymMapPart
     private ILookup<Guid, GymMapBoulder> matching = Array.Empty<GymMapBoulder>().ToLookup(b => b.SectionId);
     private IReadOnlyList<SectionTag> tags = [];
     private bool? scale;
+    private IReadOnlyList<GymMapBoulder>? drawnFrom;
 
     // The sheet shows the filter's pickers.
     private bool filtering;
@@ -31,28 +32,15 @@ public partial class GymMapPart
     [Parameter]
     public IReadOnlyList<GymMapBoulder>? OnMap { get; set; }
 
-    /// <summary>Called by gym-map.js: a dot was tapped. Its section goes into the address first, for the way back.</summary>
-    [JSInvokable]
-    public Task BoulderTapped(Guid id) => InvokeAsync(async () =>
-    {
-        if (OnMap?.FirstOrDefault(b => b.Id == id) is not { } boulder)
-        {
-            return;
-        }
-
-        if (Sections.FirstOrDefault(c => c.Id == boulder.SectionId) is { } card)
-        {
-            Open(card);
-            await WriteAddressAsync();
-        }
-
-        Navigation.NavigateTo(SectionBoulderPage.Href(GymId, id));
-    });
-
     internal void Narrow(GymMapFilter to)
     {
         (filter, stale) = (to, true);
         Match();
+        if (tapped is { } open && !matching[open.SectionId].Contains(open))
+        {
+            tapped = null;
+        }
+
         _ = InvokeAsync(() => RememberAsync(to));
     }
 
@@ -82,6 +70,8 @@ public partial class GymMapPart
     protected override void OnParametersSet()
     {
         var all = OnMap ?? [];
+        stale |= !ReferenceEquals(drawnFrom, OnMap);
+        drawnFrom = OnMap;
         grades = new ShownGrades(all.Select(b => b.Grade), PreferFont);
         colors = [.. SectionColors.Keys.Where(key => all.Any(b => b.HoldColor == key))];
         tags = SectionTag.Offered(all.Select(b => b.Tags));

@@ -58,8 +58,8 @@ public sealed class GymMapPageTests
 
         var html = (await RenderAsync(h, m.World.Owner, m.World.GymId, m.Maps)).Html;
 
-        Assert.Contains(">Ground floor</button>", html, StringComparison.Ordinal);
-        Assert.Contains(">Attic</button>", html, StringComparison.Ordinal);
+        Assert.Contains("title=\"Ground floor\"", html, StringComparison.Ordinal);
+        Assert.Contains("title=\"Attic\"", html, StringComparison.Ordinal);
         Assert.Matches("<h2[^>]*>1 boulder</h2>", html);
         Assert.Contains("2 sections on this floor", html, StringComparison.Ordinal);
         Assert.InRange(html.IndexOf("Not on the map", StringComparison.Ordinal), html.IndexOf(">Cave<", StringComparison.Ordinal), html.IndexOf(">Barn<", StringComparison.Ordinal));

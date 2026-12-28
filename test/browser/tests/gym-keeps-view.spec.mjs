@@ -61,9 +61,10 @@ for (const width of [390, 1280]) {
         const before = await scale(page);
         expect(before).toBeGreaterThan(whole * 1.7);
 
-        // The tap goes at once, before the view has rested: what is kept is what was on screen.
+        // The link is followed at once, before the view has rested: what is kept is what was on screen.
         await expect.poll(() => salmon(page)).not.toBeNull();
         await page.mouse.click(...await salmon(page));
+        await page.getByRole('link', { name: "Open the boulder's page" }).click();
         await expect(page).toHaveURL(/\/boulders\//);
         await page.goBack();
         await expect(stage(page)).toBeVisible();

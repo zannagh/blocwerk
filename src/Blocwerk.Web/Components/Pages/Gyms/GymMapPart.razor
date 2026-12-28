@@ -1,45 +1,32 @@
 @* A gym's published map with its sheet of sections. Its script (gym-map.js) draws the canvas. *@
 @using Blocwerk.Core.Gyms
+@using Blocwerk.Core.Gyms.Map
 
 <div class="gym-map @(Listed ? "listed" : null)" @ref="root">
     <div class="gym-map-head">
         @Header
-        @if (!broken)
+        @if (Listed)
         {
-            <div class="gym-map-seg" role="group" aria-label="Show as">
-                <button type="button" aria-pressed="@Pressed(!list)" @onclick="() => ShowAs(false)">Map</button>
-                <button type="button" aria-pressed="@Pressed(list)" @onclick="() => ShowAs(true)">List</button>
-            </div>
+            @Seg()
         }
     </div>
     @if (Notice is not null)
     {
         <div class="gym-map-notice">@Notice</div>
     }
-    @if (Map.Floors.Count > 1 || Filterable)
+    @if (Listed)
     {
-        <div class="gym-map-row">
-            @if (Map.Floors.Count > 1)
-            {
-                <div class="gym-map-floors" role="group" aria-label="Floor">
-                    @foreach (var each in Map.Floors)
-                    {
-                        <button type="button" @key="each.Id" aria-pressed="@Pressed(each.Id == floor.Id)" @onclick="() => ShowFloor(each)">@each.Name@if (filter.IsSet)
-                        {<b aria-hidden="true">@MatchingOn(each)</b><span class="visually-hidden">, @MatchingOn(each) match</span>}</button>
-                    }
-                </div>
-            }
-            @if (Filterable)
-            {
-                <button type="button" class="gym-map-filter" aria-pressed="@Pressed(filter.IsSet)" aria-expanded="@Pressed(filtering)" @onclick="ToggleFiltering">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
-                    Filter
-                </button>
-            }
-        </div>
+        @Row()
     }
     <div class="gym-map-stage">
         <div class="gym-map-box">
+            @if (!Listed)
+            {
+                <div class="gym-map-float">
+                    @Row()
+                    @Seg()
+                </div>
+            }
             <canvas role="img" aria-label="@($"Map of {floor.Name}. The same sections are in the list.")"></canvas>
             @if (!filter.IsSet && floor.Sections.Any(s => s.Points is not null))
             {
@@ -54,7 +41,7 @@
             </button>
         </div>
         @* The script sets this element's height and data-at, so neither is rendered here. *@
-        <div class="gym-map-sheet">
+        <div class="gym-map-sheet" data-boulder="@tapped?.Id">
             @if (!list && !IsDrawn(floor))
             {
                 <p class="gym-map-note">@floor.Name has no map yet. Its sections are here as a list.</p>
@@ -70,6 +57,11 @@
                     {
                         <h2>Filter</h2>
                         <p>@(filter.IsSet ? $"{SectionPage.Count(Matching)} in the gym, {MatchingOn(floor)} on this floor" : "Shows on the map where they hang")</p>
+                    }
+                    else if (tapped is not null)
+                    {
+                        <h2>@BoulderTitle(tapped)</h2>
+                        <p>@BoulderMeta(tapped)</p>
                     }
                     else if (open is not null)
                     {
@@ -91,6 +83,10 @@
                 {
                     <button type="button" class="gym-map-icon" aria-label="Close the filter" @onclick="ToggleFiltering">&times;</button>
                 }
+                else if (tapped is not null)
+                {
+                    <button type="button" class="gym-map-icon" aria-label="@($"Close {BoulderTitle(tapped)}")" @onclick="CloseBoulder">&times;</button>
+                }
                 else if (open is not null && !Listed)
                 {
                     <button type="button" class="gym-map-icon" aria-label="@($"Close {open.Name}")" @onclick="Close">&times;</button>
@@ -105,7 +101,7 @@
                 <GymMapFilterPart Filter="filter" Colors="colors" Grades="grades" Tags="tags" Count="Matching" OnChange="Narrow" OnDone="ToggleFiltering" />
             }
             @* Kept while a section is open: a picked grade and a half-typed text stay. *@
-            <div class="gym-map-body" hidden="@(open is not null || filtering)">
+            <div class="gym-map-body" hidden="@(open is not null || filtering || tapped is not null)">
                 @if (OnFloor.Count == 0 && Loggable)
                 {
                     <p class="gym-map-hint">There is no section to tap here yet. You can still log what you climbed by its grade, below.</p>
@@ -124,7 +120,18 @@
                 }
                 @ChildContent
             </div>
-            @if (open is not null && !filtering)
+            @if (tapped is not null && !filtering)
+            {
+                <div class="gym-map-boulder" @key="tapped.Id">
+                    @if (Loggable)
+                    {
+                        <BoulderAttemptBar BoulderId="tapped.Id" Grade="@tapped.Grade" GymId="GymId" />
+                    }
+                    <a href="@SectionBoulderPage.Href(GymId, tapped.Id)" class="gym-map-link">Open the boulder's page</a>
+                    <p class="gym-map-hint">Drag the sheet up to open it too.</p>
+                </div>
+            }
+            else if (open is not null && !filtering)
             {
                 <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" Hung="Past?.Hung" PreferFont="PreferFont" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
                     @if (list && !broken && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
@@ -136,3 +143,49 @@
         </div>
     </div>
 </div>
+
+@code {
+    // The map and list buttons, and the floors and the filter: in the head and above the list, over the corner of the map on the map.
+    private RenderFragment Seg() =>
+        @<text>
+            @if (!broken)
+            {
+                <div class="gym-map-seg" role="group" aria-label="Show as">
+                    <button type="button" aria-pressed="@Pressed(!list)" @onclick="() => ShowAs(false)">Map</button>
+                    <button type="button" aria-pressed="@Pressed(list)" @onclick="() => ShowAs(true)">List</button>
+                </div>
+            }
+        </text>;
+
+    // Over the map the floors are numbers (the name is the button's title and what a screen reader says); above the list, names.
+    private RenderFragment FloorLabel(GymMapFloor each) =>
+        Listed
+            ? @<text>@each.Name</text>
+            : @<text><span aria-hidden="true">@(Map.Floors.ToList().IndexOf(each) + 1)</span><span class="visually-hidden">@each.Name</span></text>;
+
+    private RenderFragment Row() =>
+        @<text>
+        @if (Map.Floors.Count > 1 || Filterable)
+        {
+            <div class="gym-map-row">
+                @if (Map.Floors.Count > 1)
+                {
+                    <div class="gym-map-floors" role="group" aria-label="Floor">
+                        @foreach (var each in Map.Floors)
+                        {
+                            <button type="button" @key="each.Id" title="@each.Name" aria-pressed="@Pressed(each.Id == floor.Id)" @onclick="() => ShowFloor(each)">@FloorLabel(each)@if (filter.IsSet)
+                            {<b aria-hidden="true">@MatchingOn(each)</b><span class="visually-hidden">, @MatchingOn(each) match</span>}</button>
+                        }
+                    </div>
+                }
+                @if (Filterable)
+                {
+                    <button type="button" class="gym-map-filter" aria-pressed="@Pressed(filter.IsSet)" aria-expanded="@Pressed(filtering)" @onclick="ToggleFiltering">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+                        Filter
+                    </button>
+                }
+            </div>
+        }
+        </text>;
+}
