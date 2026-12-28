@@ -1,6 +1,6 @@
 // The landing page of the official instance (Blocwerk__OfficialInstance, a second app on the same data; see
-// harness/environment.mjs): a signed-out visitor at "/" sees it, its tabs are pages of their own, "Open the app" leads where
-// "Get Started" does on any instance (the walls list, through sign-in), and a signed-in person is still sent on.
+// harness/environment.mjs): a signed-out visitor at "/" sees it, its tabs are pages of their own, "Open the app" leads a guest
+// to what they can browse (public walls and gyms) and a signed-in person to the walls list, who is also sent on from "/".
 import fs from 'node:fs';
 import { test, expect } from '../harness/fixtures.mjs';
 import { stateFile } from '../harness/environment.mjs';
@@ -8,7 +8,7 @@ import { pictures } from '../harness/pictures.mjs';
 
 const official = () => JSON.parse(fs.readFileSync(stateFile, 'utf8')).officialURL;
 
-test('a signed-out visitor sees the landing page, and Open the app leads to the walls list', async ({ page }) => {
+test('a signed-out visitor sees the landing page, and Open the app leads to what a guest can browse', async ({ page }) => {
     await page.goto(official() + '/');
     await expect(page.locator('.lp h1')).toHaveText('Blocwerk.');
     await expect(page.locator('.lp-tag')).toHaveText('Your wall, hold by hold.');
@@ -16,7 +16,7 @@ test('a signed-out visitor sees the landing page, and Open the app leads to the 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
     await page.locator('.lp-hero').getByRole('link', { name: 'Open the app' }).click();
-    await expect(page).toHaveURL(/\/oauth-select\?returnUrl=%2Fwalls/);
+    await expect(page).toHaveURL(/\/public\/walls/);
 });
 
 test('Open the app leads a signed-in person to the walls list', async ({ page, world }) => {
