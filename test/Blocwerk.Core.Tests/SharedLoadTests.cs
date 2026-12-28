@@ -19,7 +19,7 @@ public class SharedLoadTests
             return answer.Task;
         }
 
-        await Assert.ThrowsAsync<TimeoutException>(() => load.RunAsync(Start, TimeSpan.FromMilliseconds(20)));
+        await Assert.ThrowsAsync<SharedLoadTimeoutException>(() => load.RunAsync(Start, TimeSpan.FromMilliseconds(20)));
         var retry = load.RunAsync(Start, TimeSpan.FromSeconds(5));
         answer.SetResult("review");
 
@@ -32,7 +32,7 @@ public class SharedLoadTests
     {
         var load = new SharedLoad<string>();
         var answer = new TaskCompletionSource<string>();
-        await Assert.ThrowsAsync<TimeoutException>(() => load.RunAsync(() => answer.Task, TimeSpan.FromMilliseconds(20)));
+        await Assert.ThrowsAsync<SharedLoadTimeoutException>(() => load.RunAsync(() => answer.Task, TimeSpan.FromMilliseconds(20)));
 
         answer.SetResult("late");
 

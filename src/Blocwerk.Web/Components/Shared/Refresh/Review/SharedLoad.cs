@@ -13,7 +13,7 @@ internal sealed class SharedLoad<T>
     private Task<T>? inFlight;
 
     /// <summary>
-    /// Waits for the load, starting it when none is running. Throws <see cref="TimeoutException"/> when it is not
+    /// Waits for the load, starting it when none is running. Throws <see cref="SharedLoadTimeoutException"/> when it is not
     /// done within <paramref name="timeout"/> (never when that is null); the load itself goes on.
     /// </summary>
     /// <param name="start">Starts the load.</param>
@@ -25,6 +25,11 @@ internal sealed class SharedLoad<T>
         try
         {
             return timeout is { } limit ? await task.WaitAsync(limit) : await task;
+        }
+        catch (TimeoutException) when (!task.IsCompleted)
+        {
+            // Our own wait ran out; a TimeoutException the load itself failed with is left as it is.
+            throw new SharedLoadTimeoutException();
         }
         finally
         {

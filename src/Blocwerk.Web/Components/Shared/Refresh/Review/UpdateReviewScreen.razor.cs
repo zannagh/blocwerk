@@ -19,7 +19,7 @@ public partial class UpdateReviewScreen : IAsyncDisposable
     private readonly Dictionary<string, ReviewAnswer?> overlay = new(StringComparer.Ordinal);
     private Core.Refresh.Review.UpdateReview? review;
     private readonly SharedLoad<Core.Refresh.Review.UpdateReview?> load = new();
-    private string? loadError;
+    private bool loadFailed;
     private IReadOnlyList<ReviewItem>? items;
     private ReviewItemCard? card;
     private ReviewGroup? group;
@@ -106,17 +106,21 @@ public partial class UpdateReviewScreen : IAsyncDisposable
         try
         {
             review = await load.RunAsync(() => Reviews.GetAsync(View.Id), review is null ? LoadTimeout : null);
-            loadError = null;
+            if (loadFailed)
+            {
+                (error, loadFailed) = (null, false);
+            }
+
             items = null;
             group ??= FirstOpenGroup();
         }
-        catch (TimeoutException)
+        catch (SharedLoadTimeoutException)
         {
-            loadError = "The review is taking too long to load.";
+            (error, loadFailed) = ("The review is taking too long to load.", true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            loadError = ActionErrorText.Sentence(ex, Logger, "The update could not be loaded. Reload the page and try again.");
+            (error, loadFailed) = (ActionErrorText.Sentence(ex, Logger, "The update could not be loaded. Reload the page and try again."), true);
         }
     }
 
