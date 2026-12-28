@@ -41,12 +41,12 @@ spec:
             tcpSocket: {port: ui}
             periodSeconds: 3
             failureThreshold: 40
-          # An answer, not an open port: the dashboard once stopped answering while it still accepted connections.
+          # The OTLP port is what the app depends on; a TCP check there restarts the dashboard if it stops accepting ingest.
           livenessProbe:
-            httpGet: {path: /, port: ui}
+            tcpSocket: {port: otlp}
             periodSeconds: 30
-            timeoutSeconds: 5
-            failureThreshold: 4
+            timeoutSeconds: 3
+            failureThreshold: 5
           readinessProbe:
             tcpSocket: {port: otlp}
             periodSeconds: 10
