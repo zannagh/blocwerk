@@ -4537,7 +4537,6 @@ a.wall-update-link, a.wall-inventory-link {
 .gym-card-row { display: flex; align-items: center; gap: 4px; }
 .gym-card-row > .gym-card { flex: 1 1 auto; min-width: 0; }
 
-<<<<<<< HEAD
 /* ========== Grade discussion: the talk about a disputed grade, apart from the comments ========== */
 .grade-talk, .grade-talk-closed {
     background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-lg);
@@ -4565,7 +4564,7 @@ a.wall-update-link, a.wall-inventory-link {
     background: var(--success-bg); color: var(--success-text); font-weight: 700;
 }
 .grade-talk-closed .link-btn { background: none; border: 0; color: var(--secondary); padding: 0 4px; cursor: pointer; font: inherit; text-decoration: underline; }
-=======
+
 /* The footer stays at the bottom of a short page: the shell is as tall as the window and the page takes the rest. */
 .public-shell { display: flex; flex-direction: column; min-height: var(--bw-app-h, 100dvh); }
 .public-shell > .public-main { flex: 1 0 auto; min-height: 0; width: 100%; box-sizing: border-box; }
@@ -4579,4 +4578,3 @@ a.wall-update-link, a.wall-inventory-link {
 }
 /* The guest footer sits in the shell, the tab bar after it: the footer clears the bar. */
 .public-shell:has(+ .bw-tabbar) > .public-footer { padding-bottom: calc(32px + var(--bw-tabbar-h)); }
->>>>>>> origin/main
