@@ -7,7 +7,7 @@
     var countTop = Y + nameHalf + (Size * 0.4);
     var countWide = PublicSectionName.HalfWidth([Count], small) + (small * 0.5);
 }
-<g class="gym-plan-pill" data-at="@($"{SvgWords.Number(X)} {SvgWords.Number(Y)}")" data-ref="@(AtWhole ? "whole" : null)" data-area="@SvgWords.Number(Area)" data-box="@Box">
+<g class="gym-plan-pill" data-at="@($"{SvgWords.Number(X)} {SvgWords.Number(Y)}")" data-ref="@(AtWhole ? "whole" : null)" data-area="@SvgWords.Number(Area)" data-box="@Box" data-shape="@Shape">
     <rect class="gym-plan-pill-bg" x="@SvgWords.Number(X - wide)" y="@SvgWords.Number(Y - nameHalf - (Size * 0.25))" width="@SvgWords.Number(wide * 2)"
           height="@SvgWords.Number((nameHalf * 2) + (Size * 0.5))" rx="@SvgWords.Number(Size * 0.6)" />
     <SvgWords Class="gym-plan-name" Lines="Lines" X="X" Y="Y" Size="Size" />
