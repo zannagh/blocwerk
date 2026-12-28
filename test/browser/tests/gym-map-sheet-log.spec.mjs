@@ -15,7 +15,7 @@ async function open(page, world, width) {
 // Where a point of the ground floor lies on the page, fitted as gym-map.js does (see gym-map.spec.mjs).
 async function onPage(page, width, [px, py]) {
     const canvas = await page.locator('.gym-map canvas').boundingBox();
-    const [top, right, bottom, left] = [38, 10, (width < 900 ? 74 : 0) + 10, 10];
+    const [top, right, bottom, left] = (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
     const w = canvas.width - left - right;
     const h = canvas.height - top - bottom;
     const s = Math.min(w / 24, h / 32, 60);
@@ -38,6 +38,16 @@ for (const width of [390, 1280]) {
 
         // The map and list buttons and the floors float over the map, and the page has no address line.
         await expect(page.locator('.gym-map-box .gym-map-seg')).toBeVisible();
+        // The floors are a slim column, and the floor is fitted beside the buttons, not under them.
+        const floors = await page.locator('.gym-map-float .gym-map-floors').boundingBox();
+        expect(floors.width).toBeLessThan(60);
+        const canvas = await page.locator('.gym-map canvas').boundingBox();
+        const [, right, , left] = (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
+        expect(left).toBeGreaterThanOrEqual(floors.x + floors.width - canvas.x);
+        for (const name of ['.gym-map-seg', '.gym-map-filter']) {
+            const box = await page.locator(`.gym-map-float ${name}`).boundingBox();
+            expect(right, name).toBeGreaterThanOrEqual(canvas.x + canvas.width - box.x);
+        }
         await expect(page.locator('.gym-address')).toHaveCount(0);
 
         // An attempt, not a send: a sent dot is dimmed, and the other specs find it by its colour.

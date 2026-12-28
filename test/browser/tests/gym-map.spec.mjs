@@ -92,7 +92,7 @@ async function openMap(page, world, width, height = 844) {
 // legend above, the sheet's low 74 px below where it lies over the map.
 async function onPage(page, width, [px, py]) {
     const canvas = await page.locator('.gym-map canvas').boundingBox();
-    const [top, right, bottom, left] = [38, 10, (width < 900 ? 74 : 0) + 10, 10];
+    const [top, right, bottom, left] = (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
     const w = canvas.width - left - right;
     const h = canvas.height - top - bottom;
     const s = Math.min(w / 24, h / 32, 60);

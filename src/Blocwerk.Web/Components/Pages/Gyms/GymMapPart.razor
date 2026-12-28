@@ -1,5 +1,6 @@
 @* A gym's published map with its sheet of sections. Its script (gym-map.js) draws the canvas. *@
 @using Blocwerk.Core.Gyms
+@using Blocwerk.Core.Gyms.Map
 
 <div class="gym-map @(Listed ? "listed" : null)" @ref="root">
     <div class="gym-map-head">
@@ -156,6 +157,12 @@
             }
         </text>;
 
+    // Over the map the floors are numbers (the name is the button's title and what a screen reader says); above the list, names.
+    private RenderFragment FloorLabel(GymMapFloor each) =>
+        Listed
+            ? @<text>@each.Name</text>
+            : @<text><span aria-hidden="true">@(Map.Floors.ToList().IndexOf(each) + 1)</span><span class="visually-hidden">@each.Name</span></text>;
+
     private RenderFragment Row() =>
         @<text>
         @if (Map.Floors.Count > 1 || Filterable)
@@ -166,7 +173,7 @@
                     <div class="gym-map-floors" role="group" aria-label="Floor">
                         @foreach (var each in Map.Floors)
                         {
-                            <button type="button" @key="each.Id" aria-pressed="@Pressed(each.Id == floor.Id)" @onclick="() => ShowFloor(each)">@each.Name@if (filter.IsSet)
+                            <button type="button" @key="each.Id" title="@each.Name" aria-pressed="@Pressed(each.Id == floor.Id)" @onclick="() => ShowFloor(each)">@FloorLabel(each)@if (filter.IsSet)
                             {<b aria-hidden="true">@MatchingOn(each)</b><span class="visually-hidden">, @MatchingOn(each) match</span>}</button>
                         }
                     </div>

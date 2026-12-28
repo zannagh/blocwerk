@@ -33,6 +33,7 @@ class GymMap {
                 if (this.floor) {
                     drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory, drawPills);
                     this.stage.dataset.scale = this.view.s.toFixed(2);
+                    this.stage.dataset.free = this.insets().map(Math.round).join(' ');
                     this.keeper.note();
                 }
             },
@@ -78,8 +79,23 @@ class GymMap {
         }
     }
 
-    /* What lies over the canvas: the legend above, the sheet below. */
-    insets() { return [38, 10, this.sheet.cover() + 10, 10]; }
+    /* What lies over the canvas: the legend above, the sheet below, and at the sides the floating buttons (the floors at the
+       left, the map/list switch and the filter at the right), so that nothing of the floor fitted lies under them. */
+    insets() {
+        const box = this.view.canvas.getBoundingClientRect();
+        let [top, right, bottom, left] = [38, 10, this.sheet.cover() + 10, 10];
+        for (const el of this.root.querySelectorAll('.gym-map-float .gym-map-floors, .gym-map-float .gym-map-seg, .gym-map-float .gym-map-filter')) {
+            const r = el.getBoundingClientRect();
+            if (r.width && box.width) {
+                if (r.left + r.width / 2 < box.left + box.width / 2) {
+                    left = Math.max(left, r.right - box.left + 8);
+                } else {
+                    right = Math.max(right, box.right - r.left + 8);
+                }
+            }
+        }
+        return [top, right, bottom, left];
+    }
 
     whole(move) {
         const { outline, width, height } = this.floor;
