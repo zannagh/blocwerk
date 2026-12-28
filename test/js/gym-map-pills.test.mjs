@@ -43,5 +43,5 @@ test('a box crossing a thin band off its middle enters it, though no corner, no 
     const band = ring(square(0, 22, 100, 1)); // a band below the box's middle, wider than the box
     const box = [400, 150, 600, 250];
     assert.equal(enters([band], box), true);
-    assert.equal(enters([ring(square(0, 30, 100, 1))], box), false);
+    assert.equal(enters([ring(square(0, 25.1, 100, 1))], box), false);
 });
