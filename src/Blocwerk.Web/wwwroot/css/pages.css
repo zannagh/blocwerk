@@ -2280,7 +2280,7 @@ h1 .public-boulder-grade { vertical-align: middle; margin-left: 6px; font-size: 
 .public-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; padding: 20px 16px 32px; font-size: 0.85rem; border-top: 1px solid var(--border-light); }
 .public-footer a { color: var(--text-secondary); }
 
-/* ========== Layout tier (desktop breakpoint + manual override) ==========
+/* ========== Layout tier (desktop breakpoint + manual override) ===
  *
  * ONE breakpoint defines the desktop tier: at >= 900px the app drops the ~600px phone column and
  * uses the window. 900px is chosen off the evidence rather than a device list — the de-facto
@@ -4566,3 +4566,9 @@ a.wall-update-link, a.wall-inventory-link {
 .create-missing { margin: 0 0 8px; }
 .pick-virtual-hint { flex-basis: 100%; font-size: 0.78rem; color: var(--text-secondary); }
 .score-rating { color: var(--text-secondary); font-weight: 400; }
+=======
+/* Claiming a gym: the card on a gym's page, and the choice on an app admin's claim. */
+.gym-claim { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gym-claim-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; }
+.gym-claim .btn-secondary, .gym-claim .btn-primary { width: auto; margin: 0; }
+.claim-choice { display: block; padding: 6px 0; }

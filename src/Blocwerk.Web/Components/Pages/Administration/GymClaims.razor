@@ -1,0 +1,27 @@
+@* The waiting claims on gyms, under the requests for new ones (GymRequests.razor). *@
+<div class="settings-panel">
+    <h2>Claims on gyms@(Waiting is { Count: > 0 } ? $" ({Waiting.Count})" : null)</h2>
+    <p class="apikey-blurb">
+        People who ask to maintain a gym that exists. Join adds them as an admin next to the current ones; take over makes them
+        the maintainer and the current admins moderators. Declining sends them your reason.
+    </p>
+    @if (Error is not null)
+    {
+        <p class="form-error" role="alert">@Error</p>
+    }
+    @if (Waiting is null)
+    {
+        <p class="loading-small">Loading...</p>
+    }
+    else if (Waiting.Count == 0)
+    {
+        <p class="empty-msg">No claims are waiting.</p>
+    }
+    else
+    {
+        @foreach (var entry in Waiting)
+        {
+            <GymClaimCard @key="entry.Claim.Id" Entry="entry" Busy="busy" Approve="() => ApproveAsync(entry)" Decline="() => DeclineAsync(entry)" />
+        }
+    }
+</div>
