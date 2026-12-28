@@ -125,7 +125,7 @@ public sealed class GymClaimTests
         var id = (await ClaimsAs(h, sam).ClaimAsync(new GymClaimDraft(gymId, GymRelation.Operator, Why))).Id;
         var service = ClaimsAs(h, admin, push);
         var waiting = Assert.Single(await service.WaitingAsync());
-        Assert.Equal(("sam", true, 1, new[] { owner.Name }), (waiting.AskedBy, waiting.CanApprove, await service.CountWaitingAsync(), waiting.Maintainers!.ToArray()));
+        Assert.Equal(("sam", true, 1, owner.Name), (waiting.AskedBy, waiting.CanApprove, await service.CountWaitingAsync(), Assert.Single(waiting.Maintainers!)));
 
         await service.ApproveAsync(id);
 
