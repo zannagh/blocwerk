@@ -53,8 +53,9 @@ export function decide({ name, count, section }, placed) {
     const middle = (name.top + name.bottom) / 2;
     const across = (name.left + name.right) / 2;
     // In the section's box, half a pill's height more; where its shape is known, in the shape or half a pill's height from it
-    // (a winding section's box covers much that is not the section).
-    const near = dy => !section || (section.ring
+    // (a winding section's box covers much that is not the section). Where the server put the pill (dy 0) is always allowed: for a
+    // narrow or winding section that is the middle of its box, which may lie off the shape.
+    const near = dy => !section || dy === 0 || (section.ring
         ? away(section.ring, [across, middle + dy]) <= height * STEP_FAR
         : middle + dy >= section.top - height / 2 && middle + dy <= section.bottom + height / 2);
     const options = layouts(name, count);

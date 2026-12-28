@@ -25,3 +25,20 @@ test('a place beside its shape is taken when it is clear', () => {
     const where = decide({ name, count: null, section: shapeAndBox(band) }, [rect(80, -50, 140, 8)]);
     assert.ok(Math.abs(where.dy - 9.6) < 1e-9, `moved ${where.dy}`);
 });
+
+test('where the server put the pill is kept with its number, though that spot lies off a winding shape', () => {
+    const name = rect(90, 105, 130, 117);
+    const count = rect(95, 119, 125, 131);
+    // An L: the pill stands at the middle of its box, in the notch of the L, 80 px from the shape.
+    const ell = [[0, 0], [200, 0], [200, 20], [20, 20], [20, 200], [0, 200]];
+    const where = decide({ name, count, section: shapeAndBox(ell) }, []);
+    assert.equal(where.dy, 0);
+    assert.notEqual(where.layout.count, null, 'the number stays');
+});
+
+test('a pill with a number moves up or down only within its shape', () => {
+    const name = rect(90, 5, 130, 17);
+    const count = rect(95, 19, 125, 31);
+    const where = decide({ name, count, section: shapeAndBox(band) }, [rect(80, -50, 140, 40)]);
+    assert.equal(where.dy, 0);
+});
