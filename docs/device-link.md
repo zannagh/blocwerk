@@ -16,6 +16,8 @@ a personal API key it keeps in the Keychain. It uses OAuth's authorization-code 
      redirects such a request anywhere.
    * `device` is shown on the page and names the key. It is cleaned (control characters dropped) and cut to 64.
    * Signed out, the normal sign-in runs first (any provider, the second factor included) and comes back to the page.
+   * `signup=1` (the app's "Create an account") sends a signed-out visitor to `/signup` instead, with the device link as its
+     `returnUrl`, so the account is made first and the page opens after it. An older app sends no hint and gets the sign-in.
 2. The page asks *Link an iPhone to your Blocwerk account?* and shows a **match code**: the top 30 bits of SHA-256 over
    the challenge text as six Crockford base32 characters (`XXX-XXX`). The app shows the same code before it opens the
    browser, and the page says to continue only if the app shows it and the user just started this there. The device's

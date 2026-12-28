@@ -14,6 +14,7 @@ using Blocwerk.Core.Telemetry;
 using Blocwerk.HoldDetection;
 using Blocwerk.Web.Components;
 using Blocwerk.Web.Controllers;
+using Blocwerk.Web.DeviceLinks;
 using Blocwerk.Web.Endpoints;
 using Blocwerk.Web.Endpoints.Feed;
 using Blocwerk.Web.HealthChecks;
@@ -666,6 +667,13 @@ public static class Program
                         // With the reason (SignOutReasons): a u- device locks its data on `expired` and wipes it otherwise.
                         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                         SignOutReason.Stamp(context.HttpContext);
+                        return Task.CompletedTask;
+                    }
+
+                    // "Create an account" in the app: the sign-up first, back to the device link after it.
+                    if (DeviceLinkSignupRedirect.SignupLocation(context.Request) is { } signup)
+                    {
+                        context.Response.Redirect(signup);
                         return Task.CompletedTask;
                     }
 
