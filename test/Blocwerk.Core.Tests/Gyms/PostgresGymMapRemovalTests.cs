@@ -24,7 +24,7 @@ public sealed class PostgresGymMapRemovalTests
         await adding.SaveChangesAsync();
 
         var publish = GymMapKit.MapsAs(h, w.Moderator).PublishAsync(w.GymId, revision);
-        await StillWaitingAsync(publish);
+        await WaitUntilBlockedAsync(h, publish);
         await held.CommitAsync();
         await publish;
 
@@ -40,7 +40,7 @@ public sealed class PostgresGymMapRemovalTests
         await using var blocker = h.CreateContext();
         await using var held = await HoldPublisherAsync(blocker, w);
         var publish = GymMapKit.MapsAs(h, w.Moderator).PublishAsync(w.GymId, revision);
-        await StillWaitingAsync(publish);
+        await WaitUntilBlockedAsync(h, publish);
 
         var add = SectionBoulderServiceTests.BouldersAs(h, w.Owner).AddAsync(w.SectionId, new SectionBoulderInput("6A", SectionColors.Keys[0], "Late"));
         await StillWaitingAsync(add);
