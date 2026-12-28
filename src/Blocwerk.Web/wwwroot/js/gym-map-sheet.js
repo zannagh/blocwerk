@@ -73,7 +73,9 @@ export class Sheet {
         this.element.style.transition = '';
         if (Math.abs(from.went) >= 5) {
             this.dragged = performance.now();
+            this.dragging = true;
             this.to(snap(this.at, this.element.offsetHeight, from.went, this.stage));
+            this.dragging = false;
         }
     }
 }

@@ -36,6 +36,11 @@ public partial class GymMapPart
     {
         (filter, stale) = (to, true);
         Match();
+        if (tapped is { } open && !matching[open.SectionId].Contains(open))
+        {
+            tapped = null;
+        }
+
         _ = InvokeAsync(() => RememberAsync(to));
     }
 

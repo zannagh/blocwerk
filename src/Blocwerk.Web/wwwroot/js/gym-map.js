@@ -132,7 +132,8 @@ class GymMap {
     /* Dragged to the top over a boulder (data-boulder, set by the page): its page opens. */
     opened() {
         const { at, element } = this.sheet;
-        if (at === 'full' && this.sheetWas !== 'full' && element.dataset.boulder) {
+        // Only a drag opens the page: a tap or Enter on the grip steps the sheet, it never leaves.
+        if (at === 'full' && this.sheetWas !== 'full' && element.dataset.boulder && this.sheet.dragging) {
             this.leave();
             this.dotnet.invokeMethodAsync('OpenTapped');
         }
@@ -186,6 +187,12 @@ class GymMap {
                 this.keeper.resume();
             }
         }
+    }
+
+    /* The navigation did not happen: the view is kept again. */
+    stayed() {
+        this.left = null;
+        this.keeper.resume();
     }
 
     dispose() {

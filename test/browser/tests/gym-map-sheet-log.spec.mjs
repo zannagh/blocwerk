@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { forgetFilter } from '../harness/gym-filter.mjs';
+import { salmon } from '../harness/gym-map-canvas.mjs';
 
 async function open(page, world, width) {
     await page.setViewportSize({ width, height: 844 });
@@ -10,6 +11,29 @@ async function open(page, world, width) {
     await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
     await page.waitForSelector('.gym-map-sheet[data-at]');
     await forgetFilter(page);
+}
+
+// The map has settled once its scale and what it leaves free stop changing (they are written on every draw).
+async function settled(page) {
+    const stage = page.locator('.gym-map-stage');
+    let last;
+    await expect.poll(async () => {
+        const now = `${await stage.getAttribute('data-scale')} ${await stage.getAttribute('data-free')}`;
+        const same = now === last;
+        last = now;
+        return same;
+    }).toBe(true);
+}
+
+// Salmon only, its dot tapped: the sheet shows the boulder.
+async function tapSalmon(page, width) {
+    const button = name => page.getByRole('button', { name, exact: true });
+    await clickUntil(button('Filter'), () => expect(page.locator('.gym-map-title h2')).toHaveText('Filter', { timeout: 1000 }));
+    await button('Salmon').click();
+    await button('Show 1 boulder').click();
+    await settled(page);
+    await page.mouse.click(...await onPage(page, width, [12, 18]));
+    await expect(page.locator('.gym-map-boulder .attempt-btn.try')).toBeVisible();
 }
 
 // Where a point of the ground floor lies on the page, fitted as gym-map.js does (see gym-map.spec.mjs).
@@ -25,12 +49,7 @@ async function onPage(page, width, [px, py]) {
 for (const width of [390, 1280]) {
     test(`a dot opens its boulder in the sheet with the log buttons, and dragging up opens the page at ${width}`, async ({ page, world }) => {
         await open(page, world, width);
-        const button = name => page.getByRole('button', { name, exact: true });
-        await clickUntil(button('Filter'), () => expect(page.locator('.gym-map-title h2')).toHaveText('Filter', { timeout: 1000 }));
-        await button('Salmon').click();
-        await button('Show 1 boulder').click();
-        await page.waitForTimeout(700);
-        await page.mouse.click(...await onPage(page, width, [12, 18]));
+        await tapSalmon(page, width);
         for (const name of ['Attempt', 'Send', 'Flash']) {
             await expect(page.locator('.gym-map-boulder .attempt-btn', { hasText: name })).toBeVisible();
         }
@@ -51,7 +70,16 @@ for (const width of [390, 1280]) {
         await expect(page.locator('.gym-address')).toHaveCount(0);
 
         // An attempt, not a send: a sent dot is dimmed, and the other specs find it by its colour.
+        const boulderId = await page.locator('.gym-map-sheet').getAttribute('data-boulder');
+        const sent = [];
+        page.on('request', r => r.url().includes('/api/offline/attempts') && sent.push(r.postDataJSON()));
         await page.locator('.gym-map-boulder .attempt-btn.try').click();
+        await expect.poll(() => sent.length).toBe(1);
+        expect(sent[0]).toMatchObject({ boulderId, type: 'Attempt' });
+        await settled(page);
+        expect(sent).toHaveLength(1);
+        // The dot is still drawn (an attempt does not dim it).
+        expect(await salmon(page)).not.toBeNull();
         const grip = await page.locator('.gym-map-grip').boundingBox();
         if (width < 900) {
             await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
@@ -71,6 +99,41 @@ for (const width of [390, 1280]) {
     });
 }
 
+test('a tap or Enter on the grip steps the sheet and never opens the boulder page', async ({ page, world }) => {
+    await open(page, world, 390);
+    await tapSalmon(page, 390);
+    const sheet = page.locator('.gym-map-sheet');
+    const grip = page.locator('.gym-map-grip');
+    await expect(sheet).toHaveAttribute('data-at', 'half');
+    await grip.click();
+    await expect(sheet).toHaveAttribute('data-at', 'full');
+    await grip.focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet).toHaveAttribute('data-at', 'low');
+    await page.keyboard.press('Enter');
+    await expect(sheet).toHaveAttribute('data-at', 'half');
+    await settled(page);
+    await expect(page).not.toHaveURL(/\/boulders\//);
+    await page.getByRole('button', { name: 'Close Salmon' }).click();
+    await forgetFilter(page);
+});
+
+test('an attempt without a connection waits in the queue and reaches the server once, for this boulder', async ({ page, context, world }) => {
+    await open(page, world, 390);
+    await tapSalmon(page, 390);
+    const boulderId = await page.locator('.gym-map-sheet').getAttribute('data-boulder');
+    const sent = [];
+    page.on('request', r => r.url().includes('/api/offline/attempts') && sent.push(r.postDataJSON()));
+    await context.setOffline(true);
+    await page.locator('.gym-map-boulder .attempt-btn.try').click();
+    await expect(page.locator('.gym-map-boulder .bw-queued-pip')).toBeVisible();
+    await context.setOffline(false);
+    await expect.poll(() => sent.filter(a => a.boulderId === boulderId).length, { timeout: 20000 }).toBe(1);
+    await expect(page.locator('.gym-map-boulder .bw-queued-pip')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close Salmon' }).click();
+    await forgetFilter(page);
+});
+
 // BW_PICTURES names a folder that gets pictures of the map with its floating buttons and of a tapped boulder's sheet.
 for (const width of [390, 1280]) {
     for (const colorScheme of ['light', 'dark']) {
@@ -87,7 +150,7 @@ for (const width of [390, 1280]) {
             await clickUntil(button('Filter'), () => expect(page.locator('.gym-map-title h2')).toHaveText('Filter', { timeout: 1000 }));
             await button('Salmon').click();
             await button('Show 1 boulder').click();
-            await page.waitForTimeout(700);
+            await settled(page);
             await page.mouse.click(...await onPage(page, width, [12, 18]));
             await expect(page.locator('.gym-map-boulder .attempt-btn.send')).toBeVisible();
             await shoot('boulder');

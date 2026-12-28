@@ -33,7 +33,7 @@ public partial class GymMapPart
         }
 
         // The map stays where it is: no section opens (and fits), the sheet shows the boulder.
-        (tapped, stale) = (boulder, true);
+        (tapped, filtering, stale) = (boulder, false, true);
         StateHasChanged();
     });
 
@@ -42,10 +42,20 @@ public partial class GymMapPart
     [JSInvokable]
     public Task OpenTapped() => InvokeAsync(async () =>
     {
-        if (tapped is { } boulder)
+        if (tapped is not { } boulder)
+        {
+            await StayedAsync();
+            return;
+        }
+
+        try
         {
             await WriteAddressAsync();
             Navigation.NavigateTo(SectionBoulderPage.Href(GymId, boulder.Id));
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            await StayedAsync();
         }
     });
 
@@ -64,6 +74,15 @@ public partial class GymMapPart
     private string BoulderMeta(GymMapBoulder boulder) => string.Join(
         " \u00b7 ",
         new[] { boulder.Grade is { } g ? GradeScale.Display(g, PreferFont) : null, Sections.FirstOrDefault(c => c.Id == boulder.SectionId)?.Name, boulder.SetOn is { } day ? $"Set {SectionPage.Day(day)}" : null }.Where(part => !string.IsNullOrEmpty(part)));
+
+    // The leave did not happen: the script keeps the view again.
+    private async Task StayedAsync()
+    {
+        if (handle is not null)
+        {
+            await handle.InvokeVoidAsync("stayed");
+        }
+    }
 
     internal void CloseBoulder() => (tapped, stale) = (null, true);
 
