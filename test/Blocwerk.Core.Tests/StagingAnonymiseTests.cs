@@ -71,7 +71,9 @@ public class StagingAnonymiseTests
                 PublishedNumber = 2,
             });
             seed.GymPlans.Add(new GymPlan { GymId = draftOnly.Id, Draft = "{}", DraftById = userId });
-            seed.GymPlanVersions.AddRange(Version(published.Id, 1, userId), Version(published.Id, 2, userId));
+            seed.GymPlanVersions.AddRange(Version(published.Id, 1, userId), Version(published.Id, 2, userId), Version(published.Id, 3, userId),
+                Version(draftOnly.Id, 1, userId));
+            seed.GymLog.Add(new GymLogEntry { GymId = published.Id, ActorId = userId, Type = GymLogType.MapPublished });
             seed.GymPlanPictures.Add(new GymPlanPicture
             {
                 GymId = published.Id,
@@ -93,6 +95,8 @@ public class StagingAnonymiseTests
         Assert.Equal((2, "{\"map\":2}"), (version.Number, version.Content));
         Assert.Equal(("Published", null), (version.Summary, version.PublishedById));
         Assert.Empty(await db.GymPlanPictures.ToListAsync());
+        var ghostId = (await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Identifier == "system:ghost")).Id;
+        Assert.Equal(ghostId, Assert.Single(await db.GymLog.Where(e => e.Type == GymLogType.MapPublished).ToListAsync()).ActorId);
     }
 
     private static GymPlanVersion Version(Guid gymId, int number, Guid userId) => new()
