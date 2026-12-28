@@ -50,13 +50,13 @@ public class ReleaseMarkdownTests
     {
         var html = ReleaseMarkdown.ToSafeHtml(
             "* fix: things by @zannagh in [#219](https://github.com/zannagh/blocwerk/pull/219)\n\n"
-            + "**Full Changelog**: https://github.com/zannagh/blocwerk/compare/a...b");
+            + "**Compare**: https://github.com/zannagh/blocwerk/compare/a...b");
 
         Assert.Contains("<a href=\"https://github.com/zannagh/blocwerk/pull/219\"", html, StringComparison.Ordinal);
         Assert.Contains("<a href=\"https://github.com/zannagh/blocwerk/compare/a...b\"", html, StringComparison.Ordinal);
         Assert.Equal(2, CountOf(html, "rel=\"noopener noreferrer\""));
         Assert.Equal(2, CountOf(html, "target=\"_blank\""));
-        Assert.Contains("<strong>Full Changelog</strong>", html, StringComparison.Ordinal);
+        Assert.Contains("<strong>Compare</strong>", html, StringComparison.Ordinal);
         Assert.Contains("<li>", html, StringComparison.Ordinal);
     }
 
