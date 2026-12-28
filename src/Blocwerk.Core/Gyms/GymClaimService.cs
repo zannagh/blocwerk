@@ -19,7 +19,7 @@ namespace Blocwerk.Core.Gyms;
 public sealed partial class GymClaimService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
-    IGymService gyms,
+    IGymHandOverService handOvers,
     ILogger<GymClaimService> logger,
     IPushNotificationService? push = null,
     IKioskContext? kiosk = null) : IGymClaimService

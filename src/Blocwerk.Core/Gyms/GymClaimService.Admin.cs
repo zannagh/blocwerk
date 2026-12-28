@@ -115,13 +115,8 @@ public sealed partial class GymClaimService
     {
         if (how != GymClaimApproval.AddAdmin)
         {
-            // The same act as the hand-over page; the other admins then follow, or go with it.
-            await gyms.HandOverAsync(claim.GymId, claim.UserId, how == GymClaimApproval.HandOverAlone, ct);
-            if (how == GymClaimApproval.HandOver)
-            {
-                await DemoteOthersAsync(db, claim, admin, ct);
-            }
-
+            // The same act as the hand-over page, with its notices; one transaction.
+            await handOvers.HandOverAsync(claim.GymId, claim.UserId, how == GymClaimApproval.HandOverAlone, ct, demoteOthers: how == GymClaimApproval.HandOver);
             return;
         }
 
@@ -141,19 +136,6 @@ public sealed partial class GymClaimService
         db.GymLog.Add(new GymLogEntry { GymId = claim.GymId, ActorId = admin, SubjectUserId = claim.UserId, Type = GymLogType.MemberSet, Details = "Admin by claim" });
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-    }
-
-    private static async Task DemoteOthersAsync(BlocwerkDbContext db, GymClaim claim, Guid admin, CancellationToken ct)
-    {
-        db.ChangeTracker.Clear();
-        var others = await db.GymMembers.IgnoreQueryFilters().Where(m => m.GymId == claim.GymId && m.UserId != claim.UserId && m.Role == GymRole.Admin).ToListAsync(ct);
-        foreach (var member in others)
-        {
-            member.Role = GymRole.Moderator;
-            db.GymLog.Add(new GymLogEntry { GymId = claim.GymId, ActorId = admin, SubjectUserId = member.UserId, Type = GymLogType.MemberSet, Details = "Moderator, the gym was handed over by claim" });
-        }
-
-        await db.SaveChangesAsync(ct);
     }
 
     private Task TellAskerAsync(Guid userId, Guid? gymId) => push?.NotifyGymClaimAnsweredAsync(userId, gymId) ?? Task.CompletedTask;

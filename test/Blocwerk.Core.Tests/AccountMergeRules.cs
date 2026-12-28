@@ -54,6 +54,8 @@ internal static class AccountMergeRules
         ["GymMapFilterMemory.UserId"] = "moved only for a gym where the target has none; the target's own stays, the rest goes",
         ["GymPlan.DraftById"] = Moved,
         ["GymPlanVersion.PublishedById"] = Moved,
+        ["GymClaim.DecidedByUserId"] = Moved,
+        ["GymClaim.UserId"] = Moved,
         ["GymRequest.DecidedByUserId"] = Moved,
         ["GymRequest.UserId"] = Moved,
         ["HangboardSession.UserId"] = Moved,

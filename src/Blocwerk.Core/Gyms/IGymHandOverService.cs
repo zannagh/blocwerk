@@ -29,7 +29,7 @@ public interface IGymHandOverService
     /// <paramref name="alone"/> also everybody who loses their role by it.
     /// </summary>
     /// <returns>How many lost their role.</returns>
-    Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default);
+    Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default, bool demoteOthers = false);
 
     /// <summary>Hides or shows the gym (<see cref="IGymService.SetHiddenAsync"/>).</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);

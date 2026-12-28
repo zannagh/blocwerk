@@ -35,6 +35,7 @@
 --   GymInvitations     deleted: open invitations to help run a gym; token hashes and who invited.
 --   GymBars            deleted: who is barred from which gym, and by whom; so are the entries about it in GymLog (types 7, 8, 13).
 --   GymRequests        deleted: who asked for which gym, with their reasons and the answers.
+--   GymClaims          deleted: who asked to maintain which gym, with their reasons (about themselves) and the answers.
 --   GymPlans, GymPlanVersions   the map climbers see stays; drafts, older versions, the words typed about a version and who
 --                      changed or published it go, and so does the plan of a gym that never published one. GymLog entries of
 --                      type 20 (map published) get the ghost user as ActorId (the column is NOT NULL).
@@ -134,6 +135,7 @@ DELETE FROM "GymInvitations";
 DELETE FROM "GymBars";
 DELETE FROM "GymLog" WHERE "Type" IN (7, 8, 13);
 DELETE FROM "GymRequests";
+DELETE FROM "GymClaims";
 DELETE FROM "GymFavourites";
 DELETE FROM "GymMapFilterMemories";
 DELETE FROM "GymPlanPictures";
@@ -178,6 +180,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GymBars', count(*) FROM "GymBars"
     UNION ALL SELECT 'GymLog entries about bars', count(*) FROM "GymLog" WHERE "Type" IN (7, 8, 13)
     UNION ALL SELECT 'GymRequests', count(*) FROM "GymRequests"
+    UNION ALL SELECT 'GymClaims', count(*) FROM "GymClaims"
     UNION ALL SELECT 'GymPlans with a draft or never published', count(*) FROM "GymPlans" WHERE "Draft" IS NOT NULL OR "DraftById" IS NOT NULL OR "DraftAt" IS NOT NULL OR "PublishedNumber" IS NULL
     UNION ALL SELECT 'GymPlanVersions with a person or typed words', count(*) FROM "GymPlanVersions" WHERE "PublishedById" IS NOT NULL OR "Summary" <> 'Published'
     UNION ALL SELECT 'GymLog map-published entries with a person', count(*) FROM "GymLog" WHERE "Type" = 20 AND "ActorId" <> (SELECT "Id" FROM "Users" WHERE "Identifier" = 'system:ghost')

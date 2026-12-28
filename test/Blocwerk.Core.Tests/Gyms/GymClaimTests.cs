@@ -164,7 +164,7 @@ public sealed class GymClaimTests
         var admin = await GymKit.AccountAsync(h, "admin", appAdmin: true);
         var (sam, kim) = (await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "kim"));
         var (gymId, owner) = await GymKit.GymAsync(h, "Blockhaus", (kim, GymRole.Admin));
-        var (aloneId, aloneOwner) = await GymKit.GymAsync(h, "Alone");
+        var (aloneId, aloneOwner) = await GymKit.GymAsync(h, "Alone", (kim, GymRole.Admin), (await GymKit.AccountAsync(h, "mod"), GymRole.Moderator));
         var first = (await ClaimsAs(h, sam).ClaimAsync(new GymClaimDraft(gymId, GymRelation.Operator, Why))).Id;
         var second = (await ClaimsAs(h, sam).ClaimAsync(new GymClaimDraft(aloneId, GymRelation.Operator, Why))).Id;
 
@@ -178,6 +178,8 @@ public sealed class GymClaimTests
         Assert.Equal([GymRole.Moderator], await RolesAsync(h, gymId, kim.Id));
         Assert.Equal([GymRole.Admin], await RolesAsync(h, aloneId, sam.Id));
         Assert.Empty(await RolesAsync(h, aloneId, aloneOwner.Id));
+        Assert.Empty(await RolesAsync(h, aloneId, kim.Id));
+        Assert.Equal(sam.Id, (await db.Gyms.SingleAsync(g => g.Id == aloneId)).OwnerId);
     }
 
     [Fact]
@@ -216,7 +218,7 @@ public sealed class GymClaimTests
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
-        return new GymClaimService(h.DbContextFactory, current, GymKit.ServiceAs(h, who), NullLogger<GymClaimService>.Instance, push, kiosk);
+        return new GymClaimService(h.DbContextFactory, current, GymKit.HandOversAs(h, who, push), NullLogger<GymClaimService>.Instance, push, kiosk);
     }
 
     private static async Task<GymRole[]> RolesAsync(WallTestHarness h, Guid gymId, Guid userId)

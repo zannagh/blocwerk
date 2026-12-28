@@ -80,9 +80,9 @@ public sealed class GymHandOverService(
     }
 
     /// <inheritdoc />
-    public async Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default)
+    public async Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default, bool demoteOthers = false)
     {
-        var outcome = await gyms.HandOverAsync(gymId, userId, alone, ct);
+        var outcome = await gyms.HandOverAsync(gymId, userId, alone, ct, demoteOthers);
         if (push is not null && outcome.NewMaintainer)
         {
             await push.NotifyGymHandedOverAsync(userId, gymId);

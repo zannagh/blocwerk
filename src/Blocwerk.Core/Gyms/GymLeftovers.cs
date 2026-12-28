@@ -20,6 +20,8 @@ internal static class GymLeftovers
         var invitations = await db.GymInvitations.IgnoreQueryFilters().Where(i => i.ExpiresAt <= now).ExecuteDeleteAsync(ct);
         var suggestions = await db.GymRequests.IgnoreQueryFilters()
             .Where(r => r.Status == GymRequestStatus.Withdrawn && r.CreatedAt <= counted).ExecuteDeleteAsync(ct);
-        return invitations + suggestions;
+        var claims = await db.GymClaims.IgnoreQueryFilters()
+            .Where(c => c.Status == GymRequestStatus.Withdrawn && c.CreatedAt <= counted).ExecuteDeleteAsync(ct);
+        return invitations + suggestions + claims;
     }
 }
