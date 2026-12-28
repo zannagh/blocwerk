@@ -33,7 +33,8 @@ A section's number always stands in its own section or right beside it, never in
 2. A pill tries, in this order: the number under the name; the number **beside the name** (for a thin band: the name, then
    the number to its right, in the band); then the same two one step up or down, by 0.8 of its height each step, up to three
    steps either way (0, +1, -1, +2, -2, +3, -3), as long as the pill's middle stays within its section's box, half a pill's
-   height more. 3 px are kept free around a pill.
+   height more. Where the section's shape is known (the visitors' drawing sends it) the middle must be in the shape or at most half a pill's
+   height from it: a winding section's box covers much that is not the section. 3 px are kept free around a pill.
 3. If no place is clear for name and number together, **the number of the smaller section goes first**: the name alone is
    tried at the same places. If even that finds none, the name stays where it is, without its number.
 4. The signed-in map reaches the same, in this order, at places searched around the section's heart (larger sections first):

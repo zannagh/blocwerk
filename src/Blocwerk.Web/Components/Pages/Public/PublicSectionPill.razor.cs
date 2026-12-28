@@ -38,4 +38,8 @@ public partial class PublicSectionPill
     /// <summary>Gets or sets the section's box as "x y u v" in floor units: the script keeps the pill, and its number, in or beside it.</summary>
     [Parameter]
     public string? Box { get; set; }
+
+    /// <summary>Gets or sets the section's shape as "x,y x,y ..." in floor units: the script keeps the pill within half its height of it.</summary>
+    [Parameter]
+    public string? Shape { get; set; }
 }
