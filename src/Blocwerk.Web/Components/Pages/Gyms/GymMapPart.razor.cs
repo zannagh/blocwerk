@@ -108,6 +108,7 @@ public partial class GymMapPart : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await UnregisterRefreshAsync();
         try
         {
             if (handle is not null)
@@ -137,15 +138,15 @@ public partial class GymMapPart : IAsyncDisposable
     {
         if (shown.Id != floor.Id)
         {
-            (floor, open, stale) = (shown, null, true);
+            (floor, open, tapped, stale) = (shown, null, null, true);
         }
     }
 
     internal void ShowAs(bool asList) => (list, stale) = (asList, true);
 
-    internal void Open(GymSectionCard card) => (floor, open, filtering, stale) = (FloorOf(card.Id) ?? floor, card, false, true);
+    internal void Open(GymSectionCard card) => (floor, open, tapped, filtering, stale) = (FloorOf(card.Id) ?? floor, card, null, false, true);
 
-    internal void Close() => (open, stale) = (null, true);
+    internal void Close() => (open, tapped, stale) = (null, null, true);
 
     // Read once: the address is changed behind the router's back afterwards.
     protected override async Task OnInitializedAsync()
@@ -177,6 +178,7 @@ public partial class GymMapPart : IAsyncDisposable
                 module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/gym-map.js");
                 handle = await module.InvokeAsync<IJSObjectReference>("mount", root, self);
                 stale = true;
+                await RegisterRefreshAsync();
             }
 
             if (stale)

@@ -119,6 +119,16 @@ public partial class GymPage
         }
     }
 
+    // A climb was logged from the map's sheet: the dots show what the person has done.
+    private async Task ReadDotsAsync()
+    {
+        if (map is not null)
+        {
+            onMap = await ReadOnMapAsync();
+            await ReadPastAsync();
+        }
+    }
+
     // As the map: without them there are no dots and no filter, and the page stands.
     private async Task<IReadOnlyList<GymMapBoulder>?> ReadOnMapAsync()
     {
