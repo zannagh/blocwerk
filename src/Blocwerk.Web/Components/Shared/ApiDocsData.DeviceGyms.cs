@@ -190,6 +190,24 @@ internal static partial class ApiDocsData
             GymNotes + " Answers as POST /api/v1/me/sessions/{id}/finish does for a wall session; a repeat answers the same again."),
     ];
 
+    private static ApiEndpointDoc[] DeviceGymClaimEndpoints =>
+    [
+        new("GET", "/api/v1/gyms/claims", "Your own claims on a gym (requests to maintain it), newest first.", [], null,
+            "{\n  \"claims\": [ " + "{ … }" + " ]\n}",
+            GymNotes + " status is Pending, Approved, Declined or Withdrawn; answer says why one was declined."),
+        new("POST", "/api/v1/gyms/{gymId}/claims", "Claim a gym: ask to maintain it. An app admin decides.",
+            [new("gymId", "path", "The gym.")],
+            "{\n  \"relation\": \"Staff\",\n  \"reason\": \"I have set the routes there since March.\"\n}",
+            "{\n  \"id\": \"<guid>\", \"gymId\": \"<guid>\", \"gymName\": \"Blockhaus\", \"relation\": \"Staff\",\n"
+            + "  \"reason\": \"I have set the routes there since March.\", \"status\": \"Pending\",\n"
+            + "  \"createdAt\": \"2026-12-28T18:05:00+00:00\", \"answer\": null\n}",
+            GymNotes + " 201. relation is Climber, Staff or Operator. The word filter applies. 400 for a gym you maintain already, a claim on it that waits, "
+            + "and past 3 claims a day; 403 with code terms_not_accepted before you agreed to the community rules."),
+        new("DELETE", "/api/v1/gyms/claims/{claimId}", "Take a waiting claim back.",
+            [new("claimId", "path", "Your claim.")], null, null,
+            GymNotes + " 204. 400 for one that is not yours or no longer waits."),
+    ];
+
     private static ApiEndpointDoc[] DeviceGymRequestEndpoints =>
     [
         new("GET", "/api/v1/gyms/requests", "Your own suggestions of a gym, newest first.", [], null,
