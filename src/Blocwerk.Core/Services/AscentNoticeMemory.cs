@@ -10,7 +10,8 @@ namespace Blocwerk.Core.Services;
 /// the stored attempts (<see cref="AttemptService"/>), restart or not.
 /// </summary>
 /// <param name="clock">The clock.</param>
-internal sealed class AscentNoticeMemory(TimeProvider clock)
+/// <param name="window">How long a notice is remembered; <see cref="Window"/> when left out.</param>
+internal sealed class AscentNoticeMemory(TimeProvider clock, TimeSpan? window = null)
 {
     /// <summary>How long an announced ascent is remembered.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromDays(1);
@@ -26,7 +27,7 @@ internal sealed class AscentNoticeMemory(TimeProvider clock)
         lock (told)
         {
             var now = clock.GetUtcNow();
-            foreach (var old in told.Where(t => now - t.Value >= Window).Select(t => t.Key).ToList())
+            foreach (var old in told.Where(t => now - t.Value >= (window ?? Window)).Select(t => t.Key).ToList())
             {
                 told.Remove(old);
             }

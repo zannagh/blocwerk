@@ -123,6 +123,10 @@ WHERE "Type" = 20 AND "ActorId" <> (SELECT "Id" FROM "Users" WHERE "Identifier" 
 
 -- The app admin's demo look-over keys on the source's real names and photo hashes.
 DELETE FROM "DemoLookOverChoices";
+
+-- What people wrote about a grade is free text that names people; the discussions go with it.
+DELETE FROM "GradeDiscussionMessages";
+DELETE FROM "GradeDiscussions";
 DELETE FROM "TrainingBundles";
 DELETE FROM "TrainingProjects";
 DELETE FROM "TrainingExports";

@@ -1,6 +1,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -111,11 +112,13 @@ public partial class AccountMergeService
     {
         var votes = await db.GradeVotes.IgnoreQueryFilters().Where(v => v.UserId == sourceUserId || v.UserId == targetUserId).ToListAsync();
         var kept = votes.Where(v => v.UserId == targetUserId).Select(v => (v.BoulderId, v.Lap)).ToHashSet();
+        var dropped = new List<Guid>();
         foreach (var vote in votes.Where(v => v.UserId == sourceUserId))
         {
             if (kept.Contains((vote.BoulderId, vote.Lap)))
             {
                 db.GradeVotes.Remove(vote);
+                dropped.Add(vote.BoulderId);
             }
             else
             {
@@ -123,6 +126,10 @@ public partial class AccountMergeService
             }
         }
 
+        await db.SaveChangesAsync();
+
+        // A vote that was a second one of the same person no longer disputes the grade, and the discussion about it ends.
+        await GradeDisputeThreads.LapseAsync(db, [.. dropped.Distinct()]);
         await db.SaveChangesAsync();
     }
 

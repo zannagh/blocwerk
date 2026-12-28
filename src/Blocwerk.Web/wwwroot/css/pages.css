@@ -4548,13 +4548,15 @@ a.wall-update-link, a.wall-inventory-link {
     background: var(--warning-bg); color: var(--warning-text);
 }
 .grade-talk-note { color: var(--text-secondary); font-size: 0.82rem; margin: 4px 0 10px; }
-.grade-talk .comment-row { box-shadow: none; padding: 8px 0; margin: 0; border-radius: 0; border-top: 1px solid var(--border-light); background: none; }
+.grade-talk .comment-row, .grade-talk-closed .comment-row { box-shadow: none; padding: 8px 0; margin: 0; border-radius: 0; border-top: 1px solid var(--border-light); background: none; }
 .grade-talk-role {
     background: var(--accent-soft); color: var(--accent); border-radius: var(--r-pill);
     font-size: 0.65rem; font-weight: 700; padding: 1px 7px;
 }
 .grade-talk-closed { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; font-size: 0.9rem; }
+.grade-talk-closed > div { flex: 1; min-width: 0; }
 .grade-talk-closed .grade-talk-note { margin: 0; }
+.grade-talk-closed .comment-row:first-of-type { margin-top: 8px; }
 .grade-talk-tick {
     width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center;
     background: var(--success-bg); color: var(--success-text); font-weight: 700;

@@ -1,7 +1,9 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +12,11 @@ namespace Blocwerk.Core.Services;
 /// <summary>The notice of a new message in a grade discussion.</summary>
 public sealed partial class PushNotificationService
 {
+    /// <summary>At most one notice per author and boulder in this time: a conversation does not ring the phone with every line.</summary>
+    internal static readonly TimeSpan DiscussionNoticeWindow = TimeSpan.FromMinutes(10);
+
+    private readonly AscentNoticeMemory discussions = new(TimeProvider.System, DiscussionNoticeWindow);
+
     /// <inheritdoc/>
     public Task NotifyGradeDiscussionAsync(Guid boulderId, Guid actorId, int lap = 1) =>
         GuardAsync(nameof(NotifyGradeDiscussionAsync), async db =>
@@ -20,15 +27,8 @@ public sealed partial class PushNotificationService
                 return;
             }
 
-            // Those who decide, and everybody who said what they think of the grade or wrote in this round, but not the author.
-            var recipients = await GradeProposalRecipientsAsync(db, boulder.WallId, boulderId, actorId, pastBlocks: await IsSectionAsync(db, boulder.WallId));
-            var voters = await db.GradeVotes.IgnoreQueryFilters()
-                .Where(v => v.BoulderId == boulderId && v.Lap == lap && v.UserId != actorId && v.User.DeletedAt == null)
-                .Select(v => v.UserId)
-                .ToListAsync();
-            var blockers = await db.UserBlocks.Where(b => b.BlockedId == actorId).Select(b => b.BlockerId).ToListAsync();
-            recipients = [.. recipients.Union(voters.Where(id => !blockers.Contains(id)))];
-            if (recipients.Count == 0)
+            var recipients = await GradeDiscussionRecipientsAsync(db, boulder.WallId, boulderId, lap, actorId);
+            if (recipients.Count == 0 || !discussions.TryClaim(boulderId, actorId))
             {
                 return;
             }
@@ -41,4 +41,42 @@ public sealed partial class PushNotificationService
 
             await SendToUsersAsync(recipients, payload, NotificationType.GradeDiscussion);
         });
+
+    /// <summary>
+    /// Those who take part in the round that is open now: the people who decide, the people whose vote counts in it, and
+    /// those who wrote in it, without the author and without anybody who may not read the boulder any more (taken off the
+    /// wall, barred from the gym, a gym that is hidden) or who blocked the author.
+    /// </summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="wallId">The boulder's wall or section.</param>
+    /// <param name="boulderId">The boulder.</param>
+    /// <param name="lap">The graded number of laps.</param>
+    /// <param name="actorId">The author of the message.</param>
+    /// <returns>Their ids.</returns>
+    internal static async Task<List<Guid>> GradeDiscussionRecipientsAsync(Data.BlocwerkDbContext db, Guid wallId, Guid boulderId, int lap, Guid actorId)
+    {
+        var section = await IsSectionAsync(db, wallId);
+        var deciders = await GradeProposalRecipientsAsync(db, wallId, boulderId, actorId, pastBlocks: section);
+        var voters = (await GradeVoteQuery.CountedAsync(db, [boulderId])).Where(v => v.Lap == lap && v.IsOpen).Select(v => v.UserId);
+        var writers = await db.GradeDiscussionMessages.IgnoreQueryFilters()
+            .Where(m => m.BoulderId == boulderId && m.Discussion.Lap == lap && m.Discussion.ResolvedAt == null)
+            .Select(m => m.UserId).Distinct().ToListAsync();
+        var blockers = section ? [] : await db.UserBlocks.Where(b => b.BlockedId == actorId).Select(b => b.BlockerId).ToListAsync();
+        var gymId = section ? await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.GymId).FirstOrDefaultAsync() : null;
+
+        var candidates = deciders.Union(voters).Union(writers).Where(id => id != actorId && !GhostUser.Is(id) && !blockers.Contains(id));
+        var recipients = new List<Guid>();
+        foreach (var id in candidates)
+        {
+            var mayRead = gymId is { } gym
+                ? await GymClimberAccess.MayReadAsync(db, gym, id)
+                : await GradeDeciders.BelongsAsync(db, wallId, id);
+            if (mayRead)
+            {
+                recipients.Add(id);
+            }
+        }
+
+        return recipients;
+    }
 }

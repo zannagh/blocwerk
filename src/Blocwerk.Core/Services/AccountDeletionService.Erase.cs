@@ -1,6 +1,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -69,7 +70,10 @@ public partial class AccountDeletionService
         await db.PullupSessions.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.ClimbingSessions.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.GymAscents.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        var voted = await db.GradeVotes.Where(x => x.UserId == userId).Select(x => x.BoulderId).Distinct().ToListAsync(ct);
         await db.GradeVotes.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await GradeDisputeThreads.LapseAsync(db, voted, ct);
+        await db.SaveChangesAsync(ct);
         await db.BoulderStyleVotes.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderFavorites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.GymFavourites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);

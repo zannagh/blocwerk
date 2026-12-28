@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Recognition;
 using Blocwerk.Core.Runners;
@@ -47,6 +48,10 @@ public sealed class UserSuspensionService(
             if (target.SuspendedAt is null)
             {
                 target.SuspendedAt = DateTimeOffset.UtcNow;
+                await db.SaveChangesAsync(ct);
+
+                // Their votes stop counting; a grade nobody disputes any more has no discussion.
+                await GradeDisputeThreads.LapseAsync(db, await db.GradeVotes.IgnoreQueryFilters().Where(v => v.UserId == userId).Select(v => v.BoulderId).Distinct().ToListAsync(ct), ct);
                 await db.SaveChangesAsync(ct);
                 sessions?.Forget(target.Id);
                 logger.LogWarning("User {UserId} suspended by {AdminId}", target.Id, actor);

@@ -92,10 +92,11 @@ public sealed partial class GradeDisputeThreadService(
         return new GradeVoteTally(setGrade, votes).IsDisputed;
     }
 
-    // Those who decide on the grade, and those who said what they think of it, whether they agree or not.
+    // Those who decide on the grade, and those whose vote counts in this round, whether they agree or not: a vote of an
+    // earlier round (settled) or of somebody whose log is gone says nothing about this one.
     private static async Task<bool> MayTakePartAsync(BlocwerkDbContext db, Boulder boulder, int lap, Guid userId, CancellationToken ct) =>
         await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, userId, othersDisagree: true)
-        || await db.GradeVotes.IgnoreQueryFilters().AnyAsync(v => v.BoulderId == boulder.Id && v.UserId == userId && v.Lap == lap, ct);
+        || (await GradeVoteQuery.CountedAsync(db, [boulder.Id], ct: ct)).Any(v => v.Lap == lap && v.UserId == userId && v.IsOpen);
 
     private async Task<BlocwerkDbContext> OpenAsync(User user, CancellationToken ct)
     {

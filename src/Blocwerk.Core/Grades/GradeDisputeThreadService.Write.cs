@@ -51,6 +51,10 @@ public sealed partial class GradeDisputeThreadService
         var setGrade = LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap);
         if (!await IsDisputedAsync(db, boulder, lap, setGrade, ct))
         {
+            // Whatever ended the dispute, its discussion ends with it.
+            await GradeDisputeThreads.LapseAsync(db, [boulderId], ct);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
             throw new UserFacingException(NotOpenMessage);
         }
 
@@ -66,7 +70,7 @@ public sealed partial class GradeDisputeThreadService
         }
 
         var round = await GradeDisputeThreads.OpenAsync(db, boulderId, lap, setGrade, ct);
-        var message = new GradeDiscussionMessage { Discussion = round, UserId = user.Id, Text = text, ClientRequestId = clientRequestId };
+        var message = new GradeDiscussionMessage { Discussion = round, BoulderId = boulderId, UserId = user.Id, Text = text, ClientRequestId = clientRequestId };
         db.GradeDiscussionMessages.Add(message);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

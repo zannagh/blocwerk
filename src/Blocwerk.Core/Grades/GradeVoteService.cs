@@ -78,6 +78,8 @@ public sealed partial class GradeVoteService(
             return vote;
         }
 
+        // A dispute that ended without anybody saying so must not hand its talk to the next one.
+        await GradeDisputeThreads.LapseAsync(db, [boulderId], ct);
         if (vote is null)
         {
             vote = new GradeVote { BoulderId = boulderId, UserId = user.Id, Lap = lap, Grade = felt };
@@ -112,14 +114,15 @@ public sealed partial class GradeVoteService(
         {
             db.GradeVotes.Remove(own);
             await db.SaveChangesAsync(ct);
-            if (await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct) is { } boulder)
-            {
-                await GradeDisputeThreads.SyncAsync(db, boulder, lap, ct);
-                await db.SaveChangesAsync(ct);
-            }
         }
 
         await transaction.CommitAsync(ct);
+
+        // Housekeeping, in a context of its own: somebody barred from the section may take their vote back, but writes no discussion.
+        if (own is not null)
+        {
+            await GradeDisputeThreads.LapseAsync(contexts, [boulderId], ct);
+        }
     }
 
     // Somebody taken off the wall while the page was open reads why. The guard itself keeps its plain type: the offline

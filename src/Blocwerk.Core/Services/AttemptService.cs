@@ -3,6 +3,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services.Sessions;
 using Blocwerk.Core.Telemetry;
@@ -313,6 +314,10 @@ public partial class AttemptService : IAttemptService
 
             await AttemptActivityEntries.RemoveForAsync(db, attempt.Id); // its "sent this" goes in the same save
             db.Attempts.Remove(attempt);
+            await db.SaveChangesAsync();
+
+            // Without a log the person's vote on the grade stops counting, and so may the dispute.
+            await GradeDisputeThreads.LapseAsync(db, [attempt.BoulderId]);
             await db.SaveChangesAsync();
 
             _logger.LogInformation("Attempt {AttemptId} deleted by {UserId}", attemptId, user.Id);

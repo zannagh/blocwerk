@@ -65,4 +65,49 @@ internal static class GradeDisputeThreads
             (dispute.ResolvedAt, dispute.ResolvedGrade) = (now, grade);
         }
     }
+
+    /// <summary>
+    /// Closes the open discussions on these boulders whose grade is not disputed any more. A dispute ends by more than the
+    /// setters' decision: a vote stops counting when its voter is erased, suspended or barred, or takes back the log it
+    /// needed. Tracked changes: the caller saves them.
+    /// </summary>
+    /// <param name="db">The context.</param>
+    /// <param name="boulderIds">The boulders where a vote may have stopped counting.</param>
+    /// <param name="ct">Cancels the read.</param>
+    public static async Task LapseAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> boulderIds, CancellationToken ct = default)
+    {
+        var open = boulderIds.Count == 0
+            ? []
+            : await db.GradeDiscussions.Where(d => boulderIds.Contains(d.BoulderId) && d.ResolvedAt == null).ToListAsync(ct);
+        if (open.Count == 0)
+        {
+            return;
+        }
+
+        var ids = open.Select(d => d.BoulderId).Distinct().ToList();
+        var counted = await GradeVoteQuery.CountedAsync(db, ids, ct: ct);
+        var boulders = await db.Boulders.AsNoTracking().Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id, ct);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var discussion in open)
+        {
+            var boulder = boulders[discussion.BoulderId];
+            var setGrade = LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, discussion.Lap);
+            var votes = counted.Where(v => v.BoulderId == discussion.BoulderId && v.Lap == discussion.Lap).ToList();
+            if (!new GradeVoteTally(setGrade, votes).IsDisputed)
+            {
+                (discussion.ResolvedAt, discussion.ResolvedGrade) = (now, setGrade);
+            }
+        }
+    }
+
+    /// <summary>As <see cref="LapseAsync(BlocwerkDbContext, IReadOnlyCollection{Guid}, CancellationToken)"/>, saved at once in a context of its own that has no person: it is housekeeping, no write of somebody who may be barred from the section.</summary>
+    /// <param name="contexts">The database.</param>
+    /// <param name="boulderIds">The boulders.</param>
+    /// <param name="ct">Cancels the work.</param>
+    public static async Task LapseAsync(IDbContextFactory<BlocwerkDbContext> contexts, IReadOnlyCollection<Guid> boulderIds, CancellationToken ct = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        await LapseAsync(db, boulderIds, ct);
+        await db.SaveChangesAsync(ct);
+    }
 }

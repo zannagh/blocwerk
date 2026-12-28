@@ -20,6 +20,9 @@ public class GradeDiscussionMessage
     [ForeignKey(nameof(DiscussionId))]
     public GradeDiscussion Discussion { get; set; } = null!;
 
+    /// <summary>The discussion's boulder, kept here too: a gym section's write guard finds the section by it.</summary>
+    public Guid BoulderId { get; set; }
+
     public Guid UserId { get; set; }
 
     [ForeignKey(nameof(UserId))]
