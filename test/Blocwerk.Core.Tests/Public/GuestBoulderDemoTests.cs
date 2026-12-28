@@ -260,7 +260,7 @@ public sealed partial class GuestBoulderDemoTests
     [GeneratedRegex(" b-[a-z0-9]+(=\"\")?")]
     private static partial Regex ScopeAttribute();
 
-    [GeneratedRegex("<button type=\"button\" class=\"attempt-btn (try|send|flash)\" (disabled title=\"[^\"]+\"|aria-disabled=\"true\" data-visitor=\"log\")>")]
+    [GeneratedRegex("<button type=\"button\" class=\"attempt-btn (try|send|flash)\" (disabled title=\"[^\"]+\"|data-visitor=\"log\")>")]
     private static partial Regex AttemptButton();
 
     [GeneratedRegex("<(button|input|select|textarea)\\b[^>]*>")]
