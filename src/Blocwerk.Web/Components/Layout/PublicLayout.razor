@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 
+<div class="public-shell">
 <header class="bw-topbar public-header">
     <a class="app-title" href="@(SignedIn ? "/" : "/public/walls")">Blocwerk</a>
     <div class="header-actions">
@@ -23,6 +24,7 @@
     <a href="/privacy">Privacy</a>
     <a href="/support">Contact and support</a>
 </footer>
+</div>
 
 @if (!SignedIn)
 {
