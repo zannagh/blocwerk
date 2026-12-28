@@ -14,6 +14,7 @@ public partial class AccentContrastTests
     [Theory]
     [InlineData("light")]
     [InlineData("dark")]
+    [InlineData("system-dark")]
     public void Filled_accent_surfaces_carry_their_text_at_AA(string theme)
     {
         var tokens = Tokens(theme);
@@ -25,6 +26,7 @@ public partial class AccentContrastTests
     [Theory]
     [InlineData("light")]
     [InlineData("dark")]
+    [InlineData("system-dark")]
     public void Accent_text_and_links_read_on_the_page_and_its_cards(string theme)
     {
         var tokens = Tokens(theme);
@@ -45,18 +47,35 @@ public partial class AccentContrastTests
     }
 
     [Fact]
-    public void Dark_fill_is_the_deeper_coral()
+    public void Both_dark_blocks_and_the_offline_page_use_the_same_dark_fill()
     {
-        Assert.Equal("#d43250", Tokens("dark")["--accent-fill"]);
+        var dark = Tokens("dark")["--accent-fill"];
+
+        Assert.Equal(dark, Tokens("system-dark")["--accent-fill"]);
+        var offline = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Blocwerk.Web", "wwwroot", "offline.html"));
+        Assert.Contains($"--accent-fill: {dark};", offline, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("background: var(--accent-fill); color: #fff;", offline, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void No_filled_surface_with_light_text_uses_the_bright_accent()
+    {
+        var css = string.Join('\n', Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src"), "*.css", SearchOption.AllDirectories)
+            .Where(f => !f.Contains("/bin/") && !f.Contains("/obj/")).Select(File.ReadAllText));
+
+        Assert.DoesNotMatch(@"background(-color)?:\s*var\(--accent\);[^}]*color:\s*(var\(--on-accent\)|#fff)", css);
     }
 
     // The first :root block is the light theme; the explicit data-theme dark block is the dark one.
     private static Dictionary<string, string> Tokens(string theme)
     {
         var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Blocwerk.Web", "wwwroot", "css", "app.css"));
-        var start = theme == "dark"
-            ? css.IndexOf("[data-theme=\"dark\"] {", StringComparison.Ordinal)
-            : css.IndexOf(":root {", StringComparison.Ordinal);
+        var start = theme switch
+        {
+            "dark" => css.IndexOf("[data-theme=\"dark\"] {", StringComparison.Ordinal),
+            "system-dark" => css.IndexOf(":root:not([data-theme=\"light\"]) {", StringComparison.Ordinal),
+            _ => css.IndexOf(":root {", StringComparison.Ordinal),
+        };
         var block = css[start..css.IndexOf('}', start)];
         return TokenPattern().Matches(block).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.ToLowerInvariant());
     }
