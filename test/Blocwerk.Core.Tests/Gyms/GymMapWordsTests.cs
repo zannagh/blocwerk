@@ -69,7 +69,7 @@ public sealed class GymMapWordsTests
     {
         Assert.Equal(["G", "U"], GymMapWords.FloorLabels(["Ground floor", "Upper Floor"]));
         Assert.Equal(["L1", "L2"], GymMapWords.FloorLabels(["Level 1", "Level 2"]));
-        Assert.Equal(["1", "2"], GymMapWords.FloorLabels(["Upper hall", "Upper cave"]));
+        Assert.Equal(["1", "2"], GymMapWords.FloorLabels(["Upper hall", "Upper house"]));
     }
 
     private static GymSectionCard Card(int boulders, DateOnly? set) => new(Guid.NewGuid(), "Cave", boulders, set, []);
