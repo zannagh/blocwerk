@@ -171,7 +171,7 @@ public sealed class GymTakeOverTests
     }
 
     [Fact]
-    public async Task TheGymsPage_TellsWhoeverDoesNotRunIt_HowToTakeItOver()
+    public async Task TheGymsPage_OffersWhoeverDoesNotRunIt_TheClaim()
     {
         using var h = new WallTestHarness();
         var climber = await GymKit.AccountAsync(h, "climber");
@@ -181,8 +181,8 @@ public sealed class GymTakeOverTests
         var seen = (await GymPageKit.RenderAsync<GymPage>(h, climber, $"gyms/{gymId}", at)).Html;
         var own = (await GymPageKit.RenderAsync<GymPage>(h, owner, $"gyms/{gymId}", at)).Html;
 
-        Assert.Contains("mailto:info@blocwerk.app?subject=This%20is%20my%20gym%3A%20Block%20%26%20Co", seen, StringComparison.Ordinal);
-        Assert.DoesNotContain("Is this your gym?", own, StringComparison.Ordinal);
+        Assert.Contains("Do you run this gym?", seen, StringComparison.Ordinal);
+        Assert.DoesNotContain("Do you run this gym?", own, StringComparison.Ordinal);
     }
 
     [PostgresTheory]
