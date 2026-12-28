@@ -6,7 +6,7 @@ import { drawPills } from './gym-map-pills.js';
 import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
-import { Keeper, applyView, keepView, keptView } from './gym-map-keep.js';
+import { Keeper, applyView, keepView, keptView, snapshot } from './gym-map-keep.js';
 
 const COLOURS = {
     floor: '--map-floor', fresh: '--map-fresh', month: '--map-month', older: '--map-older', line: '--map-line',
@@ -23,6 +23,7 @@ class GymMap {
     constructor(root, dotnet) {
         Object.assign(this, { root, dotnet, floor: null, chosen: null, colours: readColours(root), memory: {}, abort: new AbortController() });
         this.stage = root.querySelector('.gym-map-stage');
+        this.path = location.pathname;
         this.keeper = new Keeper(() => this.keep());
         this.button = root.querySelector('.gym-map-whole');
         this.view = new View(root.querySelector('canvas'), {
@@ -66,6 +67,10 @@ class GymMap {
     tap(p, touch) {
         const dot = this.floor && nearest(shownDots(this.view, this.floor, this.chosen), p, touch ? 22 : 14);
         if (dot) {
+            // Written before the router pushes the boulder's entry: the way back finds the view in this one.
+            this.keeper.flush();
+            this.keeper.stop();
+            this.left = snapshot(this.view);
             this.dotnet.invokeMethodAsync('BoulderTapped', dot.id);
             return;
         }
@@ -105,7 +110,7 @@ class GymMap {
     /* The zoom and pan the reader left (history entry), put back; until the reader moves it again it stays so through resizes. */
     restore(first) {
         if (first) {
-            const kept = this.floor && keptView(this.floor.id, this.chosen);
+            const kept = this.floor && keptView(this.floor.id);
             this.kept = kept ? { kept, rest: null } : null;
         }
         if (!this.kept || !this.view.w) {
@@ -117,13 +122,14 @@ class GymMap {
             this.kept = null; // moved by the reader since
             return false;
         }
-        this.kept.rest = applyView(this.view, this.kept.kept, this.insets());
+        this.kept.rest = applyView(this.view, this.kept.kept);
         return true;
     }
 
     keep() {
-        if (this.floor && this.view.w) {
-            keepView(this.floor.id, this.chosen, this.view, this.insets());
+        // Not once the page has been left: the entry then is the destination's.
+        if (this.floor && this.view.w && location.pathname === this.path) {
+            keepView(this.floor.id, this.chosen, this.view);
         }
     }
 
@@ -138,12 +144,18 @@ class GymMap {
             this.frame(!moved);
             if (moved) {
                 this.restore(true);
+            } else if (this.left) {
+                // After a tap that left for a boulder, this page may be the one that comes back (the section it opens
+                // is then fitted): it shows the map as it was left.
+                applyView(this.view, this.left);
+                this.left = null;
+                this.keeper.resume();
             }
         }
     }
 
     dispose() {
-        this.keeper.flush();
+        this.keeper.cancel();
         this.abort.abort();
         this.theme.disconnect();
         this.view.dispose();

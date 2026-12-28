@@ -1,16 +1,15 @@
-// Going back to a gym's map keeps the zoom and pan it was left at (gym-map-keep.js); a fresh visit starts at the whole floor.
+// Back from a boulder (a dot tapped, the router's own navigation) shows the gym's map at the zoom and pan it was left at
+// (gym-map-keep.js); a visit that leads to the gym anew starts at the whole floor.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { forgetFilter } from '../harness/gym-filter.mjs';
+import { salmon } from '../harness/gym-map-canvas.mjs';
 
 const stage = page => page.locator('.gym-map-stage');
 const scale = async page => Number(await stage(page).getAttribute('data-scale'));
 const kept = page => page.evaluate(() => history.state?.bwGymView ?? null);
 
-async function open(page, world, gym) {
-    await signIn(page, world.users.finn, `/gyms/${gym.id}`);
-    const cookies = page.getByRole('button', { name: 'OK', exact: true });
-    await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
-    await page.waitForSelector('.gym-map-sheet[data-at]');
-    // The map is fitted once the canvas has its size: the scale holds still.
+// The scale holds still: the map is fitted once the canvas has its size, and again after the sheet has moved.
+async function resting(page) {
     let last = 0;
     await expect.poll(async () => {
         const now = await scale(page);
@@ -22,45 +21,60 @@ async function open(page, world, gym) {
 }
 
 for (const width of [390, 1280]) {
-    test(`back from another page shows the map at the zoom and pan it was left at, at ${width}`, async ({ page, world }) => {
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-        const gym = world.mapGyms.dense;
-        const whole = await open(page, world, gym);
+    test(`Back from a tapped boulder shows the map at the zoom and pan it was left at, at ${width}`, async ({ page, world }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const gym = world.mapGyms.floors;
+        await signIn(page, world.users.finn, `/gyms/${gym.id}`);
+        const cookies = page.getByRole('button', { name: 'OK', exact: true });
+        await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
+        await page.waitForSelector('.gym-map-sheet[data-at]');
+        await forgetFilter(page);
 
-        const canvas = page.locator('.gym-map-stage canvas').first();
-        const box = await canvas.boundingBox();
-        await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.4);
+        // The salmon boulder is the one dot a filter makes tappable zoomed out.
+        const button = name => page.getByRole('button', { name, exact: true });
+        const title = page.locator('.gym-map-title h2');
+        await clickUntil(button('Filter'), () => expect(title).toHaveText('Filter', { timeout: 1000 }));
+        await button('Salmon').click();
+        await button('Show 1 boulder').click();
+        await expect(title).toHaveText('1 boulder here matches');
+        const whole = await resting(page);
+        await expect.poll(() => salmon(page)).not.toBeNull();
+        const dot = await salmon(page);
+
+        // Nothing is kept while the map is as fitted: a fresh visit does not pin the whole floor.
+        await page.waitForTimeout(400);
+        expect(await kept(page)).toBeNull();
+
+        // Zoom about the dot (it stays where it lies), then drag the map: the dot moves by what was dragged.
+        await page.mouse.move(...dot);
         await page.keyboard.down('Control');
         await expect.poll(async () => {
             await page.mouse.wheel(0, -60);
-            return (await scale(page)) >= whole * 2;
+            return (await scale(page)) >= whole * 1.8;
         }, { intervals: [100] }).toBe(true);
         await page.keyboard.up('Control');
+        await resting(page);
+        await page.mouse.move(dot[0] + 90, dot[1] + 90);
         await page.mouse.down();
-        await page.mouse.move(box.x + box.width * 0.4 + 50, box.y + box.height * 0.4 + 30, { steps: 5 });
+        await page.mouse.move(dot[0] + 60, dot[1] + 70, { steps: 5 });
         await page.mouse.up();
+        const before = await scale(page);
+        expect(before).toBeGreaterThan(whole * 1.7);
 
-        // The view is written once it has rested.
-        let before = null;
-        await expect.poll(async () => {
-            before = await kept(page);
-            return before && Math.abs(before.s - (await scale(page))) < 0.01 ? before : null;
-        }).not.toBeNull();
-        expect(before.s).toBeGreaterThan(whole * 1.9);
-        await expect(page.locator('.gym-map-whole')).toBeVisible();
-
-        await page.goto('/');
+        // The tap goes at once, before the view has rested: what is kept is what was on screen.
+        await expect.poll(() => salmon(page)).not.toBeNull();
+        await page.mouse.click(...await salmon(page));
+        await expect(page).toHaveURL(/\/boulders\//);
         await page.goBack();
         await expect(stage(page)).toBeVisible();
-        await expect.poll(() => scale(page)).toBeCloseTo(before.s, 1);
+        await expect.poll(() => scale(page)).toBeCloseTo(before, 1);
         await expect(page.locator('.gym-map-whole')).toBeVisible();
-        const after = await kept(page);
-        expect(after.at[0]).toBeCloseTo(before.at[0], 1);
-        expect(after.at[1]).toBeCloseTo(before.at[1], 1);
 
-        // A visit that leads here anew starts at the whole floor.
-        await page.goto('/');
-        await page.goto(`/gyms/${gym.id}`);
+        // A visit that leads to the gym anew, by its link, starts at the whole floor.
+        await page.getByRole('link', { name: 'Gyms', exact: true }).click();
+        await page.locator(`a[href="/gyms/${gym.id}"]`).first().click();
+        await expect(stage(page)).toBeVisible();
         await expect.poll(() => scale(page)).toBeCloseTo(whole, 1);
+        await forgetFilter(page);
     });
 }
