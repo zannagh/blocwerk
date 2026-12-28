@@ -48,21 +48,14 @@ public sealed partial class GradeVoteService(
             return [];
         }
 
-        var inSection = await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read, ct);
-        if (!inSection && !await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct))
+        if (await GradeVoteAccess.OpenAsync(db, boulder, user.Id, ct) is not { } standing)
         {
             return [];
         }
 
-        // Who can log can vote: a member, one of the people who run the wall's gym, who need no member row, and in a gym's
-        // section whoever may take part there.
-        var mayVote = boulder.TakenDown is null && (await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
-            || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null
-            || await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct));
-
         // A read-only guest reads the votes, but is shown no mark and no average.
-        var marked = inSection || await GradeDeciders.SeesMarksAsync(db, boulder.WallId, user.Id, ct);
-        return await BlocksAsync(db, boulder, user, mayVote, marked, ct);
+        var marked = standing.InSection || await GradeDeciders.SeesMarksAsync(db, boulder.WallId, user.Id, ct);
+        return await BlocksAsync(db, boulder, user, standing.MayWrite, marked, ct);
     }
 
     /// <inheritdoc/>
@@ -93,6 +86,8 @@ public sealed partial class GradeVoteService(
 
         (vote.Grade, vote.Against, vote.Settled, vote.FromProposal, vote.UpdatedAt) = (felt, setGrade, false, false, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
+        await GradeDisputeThreads.SyncAsync(db, boulder, lap, ct);
+        await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         logger.LogInformation("Grade vote on boulder {BoulderId}, lap {Lap}, by {UserId}", boulderId, lap, user.Id);
         if (push is not null && !CountedGradeVote.SameGrade(felt, setGrade))
@@ -117,6 +112,11 @@ public sealed partial class GradeVoteService(
         {
             db.GradeVotes.Remove(own);
             await db.SaveChangesAsync(ct);
+            if (await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct) is { } boulder)
+            {
+                await GradeDisputeThreads.SyncAsync(db, boulder, lap, ct);
+                await db.SaveChangesAsync(ct);
+            }
         }
 
         await transaction.CommitAsync(ct);

@@ -43,6 +43,7 @@ public partial class BlocwerkDbContext
         });
 
         modelBuilder.Entity<BoulderComment>().HasQueryFilter(BlockedFilter, NotBlocked<BoulderComment>(c => c.UserId));
+        modelBuilder.Entity<GradeDiscussionMessage>().HasQueryFilter(BlockedFilter, NotBlocked<GradeDiscussionMessage>(m => m.UserId));
         modelBuilder.Entity<BetaVideo>().HasQueryFilter(BlockedFilter, NotBlocked<BetaVideo>(v => v.UploadedByUserId));
         modelBuilder.Entity<ActivityLogEntry>().HasQueryFilter(BlockedFilter, NotBlocked<ActivityLogEntry>(a => a.UserId));
     }

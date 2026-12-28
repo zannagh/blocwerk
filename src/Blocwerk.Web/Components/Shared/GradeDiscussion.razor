@@ -1,0 +1,192 @@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.Grades
+@inject IGradeDisputeThreadService Threads
+@inject ILogger<GradeDiscussion> Logger
+
+@* The talk about a disputed grade, apart from the comments. While the grade is disputed it is a card of its own; after the
+   setters decided only one line is left, with the history a tap away. A new dispute starts an empty card. *@
+@foreach (var thread in _threads)
+{
+    @if (thread.IsOpen)
+    {
+        <section class="grade-talk" aria-label="Grade discussion">
+            <div class="grade-talk-head">
+                <h2>@(thread.Lap == 1 ? "Grade discussion" : $"Grade discussion, {thread.Lap} laps")</h2>
+                <span class="grade-talk-pill">Open@(thread.SetGrade is null ? "" : $" · {thread.SetGrade}")</span>
+            </div>
+            <p class="grade-talk-note">Only about this grade. It closes when the setters decide.</p>
+            @if (thread.Messages.Count == 0)
+            {
+                <p class="grade-talk-note">Nobody has written yet.</p>
+            }
+            @foreach (var message in thread.Messages)
+            {
+                @Row(message)
+            }
+            @if (thread.CanPost)
+            {
+                <div class="comment-form">
+                    <input class="comment-input" maxlength="1024" placeholder="Say why you think so…" @bind="_draft" @bind:event="oninput"
+                           @onkeydown="e => OnKeyAsync(e, thread)" disabled="@Off" />
+                    <button type="button" class="comment-submit" disabled="@(Off || string.IsNullOrWhiteSpace(_draft))" @onclick="() => PostAsync(thread)">Post</button>
+                </div>
+            }
+            else
+            {
+                <p class="grade-talk-note">Vote on the grade to join in.</p>
+            }
+        </section>
+    }
+    else if (thread.ResolvedAt is { } closed)
+    {
+        <section class="grade-talk-closed">
+            <span class="grade-talk-tick" aria-hidden="true">&#10003;</span>
+            <div>
+                <b>Grade settled@(thread.ResolvedGrade is null ? "" : $": {thread.ResolvedGrade}")</b>
+                <div class="grade-talk-note">
+                    Discussion closed <LocalTime Value="@closed" Format="LocalTimeFormat.Relative" />
+                    @if (thread.MessageCount > 0)
+                    {
+                        <span> · @thread.MessageCount message@(thread.MessageCount == 1 ? "" : "s")</span>
+                        <button type="button" class="link-btn" @onclick="() => ToggleHistoryAsync(thread)">@(_history.Contains(thread.Lap) ? "Hide" : "Show")</button>
+                    }
+                </div>
+                @if (_history.Contains(thread.Lap))
+                {
+                    @foreach (var message in thread.Messages)
+                    {
+                        @Row(message)
+                    }
+                }
+            </div>
+        </section>
+    }
+}
+@if (_error is not null)
+{
+    <p class="vote-refusal" role="status">@_error</p>
+}
+
+@code {
+    /// <summary>The boulder.</summary>
+    [Parameter, EditorRequired] public Guid BoulderId { get; set; }
+
+    /// <summary>The votes as the page read them: a new read means the dispute may have opened or closed.</summary>
+    [Parameter] public IReadOnlyList<GradeVoteBlock>? Blocks { get; set; }
+
+    /// <summary>The boulder's wall (or the section), for a report.</summary>
+    [Parameter] public Guid WallId { get; set; }
+
+    /// <summary>In a gym's section, where another person comes without their account.</summary>
+    [Parameter] public bool InSection { get; set; }
+
+    /// <summary>The gym, for its admin: they can bar whoever wrote a message.</summary>
+    [Parameter] public Guid? BarGymId { get; set; }
+
+    private readonly HashSet<int> _history = [];
+    private IReadOnlyList<GradeDisputeThread> _threads = [];
+    private IReadOnlyList<GradeVoteBlock>? _read;
+    private string _draft = string.Empty;
+    private string? _error;
+    private bool _busy;
+
+    private bool Off => _busy || !RendererInfo.IsInteractive;
+
+    private RenderFragment Row(GradeDisputeThreadMessage message) => @<div class="comment-row" @key="message.Id">
+        <div class="comment-header">
+            <UserAvatar UserId="message.AuthorId" Name="@message.AuthorName" HasAvatar="message.HasAvatar" CssClass="avatar-sm" />
+            <span class="comment-author">@message.AuthorName</span>
+            @if (message.IsDecider)
+            {
+                <span class="grade-talk-role">Setter</span>
+            }
+            <span class="comment-time"><LocalTime Value="@message.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
+            @if (message.CanDelete)
+            {
+                <button class="delete-btn" disabled="@Off" @onclick="() => DeleteAsync(message.Id)" title="Delete message" aria-label="Delete message">&times;</button>
+            }
+            else
+            {
+                <ContentMenu Kind="ReportTargetKind.DisputeMessage" TargetId="message.Id" WallId="WallId"
+                             AuthorId="@(InSection ? null : message.AuthorId)" AuthorName="@message.AuthorName" BarGymId="BarGymId" InSection="InSection"
+                             OnReported="LoadAsync" OnBlocked="LoadAsync" />
+            }
+        </div>
+        <p class="comment-text">@message.Text</p>
+    </div>;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(_read, Blocks))
+        {
+            _read = Blocks;
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var found = new List<GradeDisputeThread>();
+        try
+        {
+            foreach (var block in Blocks ?? [])
+            {
+                if (await Threads.GetAsync(BoulderId, block.Lap, _history.Contains(block.Lap)) is { } thread)
+                {
+                    found.Add(thread);
+                }
+            }
+
+            _threads = found;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The grade discussion of boulder {BoulderId} could not be read", BoulderId);
+        }
+    }
+
+    private Task OnKeyAsync(KeyboardEventArgs e, GradeDisputeThread thread) =>
+        e.Key == "Enter" && !string.IsNullOrWhiteSpace(_draft) ? PostAsync(thread) : Task.CompletedTask;
+
+    private Task PostAsync(GradeDisputeThread thread) => SaveAsync(async () =>
+    {
+        await Threads.PostAsync(BoulderId, thread.Lap, _draft, Guid.NewGuid());
+        _draft = string.Empty;
+    });
+
+    private Task DeleteAsync(Guid id) => SaveAsync(() => Threads.DeleteAsync(id));
+
+    private async Task ToggleHistoryAsync(GradeDisputeThread thread)
+    {
+        if (!_history.Remove(thread.Lap))
+        {
+            _history.Add(thread.Lap);
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task SaveAsync(Func<Task> save)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        (_busy, _error) = (true, null);
+        try
+        {
+            await save();
+        }
+        catch (Exception ex)
+        {
+            _error = ActionErrorText.Describe(ex, Logger, "That could not be saved", wallId: null, ActionErrorText.TryAgain);
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await LoadAsync();
+    }
+}

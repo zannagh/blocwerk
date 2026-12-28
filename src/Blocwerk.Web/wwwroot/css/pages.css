@@ -4534,3 +4534,29 @@ a.wall-update-link, a.wall-inventory-link {
 /* A gym in the browser with its star beside the card. */
 .gym-card-row { display: flex; align-items: center; gap: 4px; }
 .gym-card-row > .gym-card { flex: 1 1 auto; min-width: 0; }
+
+/* ========== Grade discussion: the talk about a disputed grade, apart from the comments ========== */
+.grade-talk, .grade-talk-closed {
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 14px; margin-bottom: 16px; box-shadow: 0 1px 2px var(--shadow-sm);
+}
+.grade-talk { border-left: 4px solid var(--accent); }
+.grade-talk-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grade-talk-head h2 { margin: 0; font-size: 1.05rem; color: var(--text-heading); }
+.grade-talk-pill {
+    border-radius: var(--r-pill); font-size: 0.72rem; font-weight: 700; padding: 3px 10px;
+    background: var(--warning-bg); color: var(--warning-text);
+}
+.grade-talk-note { color: var(--text-secondary); font-size: 0.82rem; margin: 4px 0 10px; }
+.grade-talk .comment-row { box-shadow: none; padding: 8px 0; margin: 0; border-radius: 0; border-top: 1px solid var(--border-light); background: none; }
+.grade-talk-role {
+    background: var(--accent-soft); color: var(--accent); border-radius: var(--r-pill);
+    font-size: 0.65rem; font-weight: 700; padding: 1px 7px;
+}
+.grade-talk-closed { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; font-size: 0.9rem; }
+.grade-talk-closed .grade-talk-note { margin: 0; }
+.grade-talk-tick {
+    width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: var(--success-bg); color: var(--success-text); font-weight: 700;
+}
+.grade-talk-closed .link-btn { background: none; border: 0; color: var(--secondary); padding: 0 4px; cursor: pointer; font: inherit; text-decoration: underline; }

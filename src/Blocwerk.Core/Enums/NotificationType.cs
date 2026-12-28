@@ -50,4 +50,7 @@ public enum NotificationType
 
     /// <summary>Your request for a gym was answered; for an app admin also: somebody asked for a gym.</summary>
     GymRequests = 8192,
+
+    /// <summary>Somebody wrote in the discussion of a grade you voted on or decide on.</summary>
+    GradeDiscussion = 16384,
 }

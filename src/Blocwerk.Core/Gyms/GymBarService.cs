@@ -115,6 +115,8 @@ public sealed partial class GymBarService(
         {
             ReportTargetKind.Comment => db.BoulderComments.IgnoreQueryFilters()
                 .Where(c => c.Id == targetId && boulders.Any(b => b.Id == c.BoulderId)).Select(c => (Guid?)c.UserId),
+            ReportTargetKind.DisputeMessage => db.GradeDiscussionMessages.IgnoreQueryFilters()
+                .Where(m => m.Id == targetId && boulders.Any(b => b.Id == m.Discussion.BoulderId)).Select(m => (Guid?)m.UserId),
             ReportTargetKind.BetaVideo => db.BetaVideos.IgnoreQueryFilters()
                 .Where(v => v.Id == targetId && boulders.Any(b => b.Id == v.BoulderId)).Select(v => (Guid?)v.UploadedByUserId),
             ReportTargetKind.Boulder => boulders.Where(b => b.Id == targetId).Select(b => (Guid?)b.CreatedByUserId),

@@ -22,20 +22,20 @@ internal static class DeviceBoulderActionRefusal
     {
         GuestReadOnlyException => DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         UnauthorizedAccessException => DeviceWallRefusal.Refused(StatusCodes.Status401Unauthorized, "Your session has expired. Sign in again."),
-        InvalidOperationException { Message: "Boulder not found" or "Proposal not found" or "Only wall members can do this" } =>
+        InvalidOperationException { Message: "Boulder not found" or "Proposal not found" or "Message not found" or "Only wall members can do this" } =>
             DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, ex.Message),
         InvalidOperationException { Message: GymClimberAccess.NotNow } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException { Message: BoulderService.VariantPermissionMessage or BoulderService.GradeDecisionMessage or BoulderService.VariantTargetPermissionMessage } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
-        InvalidOperationException { Message: GradeVoteService.NeedsLogMessage or GradeVoteService.SetterMessage } =>
+        InvalidOperationException { Message: GradeVoteService.NeedsLogMessage or GradeVoteService.SetterMessage or GradeDisputeThreadService.NotParticipantMessage } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException { Message: "Cannot propose a grade for your own boulder" } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException guard when guard.Message.StartsWith(ManagePrefix, StringComparison.Ordinal) =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException { Message: BoulderArchiving.RefusedMessage or "Select at least one hold before publishing" or BoulderService.ProposalChangedMessage or GradeVoteService.ChangedMessage
-            or BoulderService.ConfirmNotLiveMessage } =>
+            or BoulderService.ConfirmNotLiveMessage or GradeDisputeThreadService.NotOpenMessage } =>
             DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message),
         UserFacingException user => DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, user.Message),
         _ => null,
