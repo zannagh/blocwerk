@@ -51,6 +51,9 @@
 }
 .gym-map-legend span { display: flex; align-items: center; gap: 5px; }
 .gym-map-age { flex: none; width: 14px; height: 14px; border: 1.4px solid var(--map-line); border-radius: 4px; background: var(--map-older); }
+/* In the legend the swatches are round dots with no box, so they do not read as checkboxes. */
+.gym-map-legend .gym-map-age { border: 0; border-radius: 50%; width: 12px; height: 12px; }
+.gym-map-legend .gym-map-legend-note { margin-left: auto; color: var(--text-secondary); font-weight: 500; }
 .gym-map-age.fresh { background: var(--map-fresh); }
 .gym-map-age.month { background: var(--map-month); }
 .gym-map .gym-map-whole {

@@ -34,6 +34,28 @@ internal static class GymMapWords
     /// <summary>What stands in a section's pill on a past day's map instead of its number: set after that day, or nothing there then.</summary>
     public static string Greyed(string why) => why.StartsWith("Set ", StringComparison.Ordinal) ? "Set later" : "None";
 
+    /// <summary>
+    /// What stands on each floor's button over the map: a short name ("Ground floor" is G, "Level 2" is L2), or the
+    /// floors' numbers when the short names would clash or a name gives nothing to shorten.
+    /// </summary>
+    public static IReadOnlyList<string> FloorLabels(IReadOnlyList<string> names)
+    {
+        var shortened = names.Select(Abbreviate).ToList();
+        var clash = shortened.Any(string.IsNullOrEmpty) || shortened.Distinct(StringComparer.OrdinalIgnoreCase).Count() != shortened.Count;
+        return clash ? names.Select((_, i) => (i + 1).ToString()).ToList() : shortened;
+    }
+
+    private static string Abbreviate(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        if (words.Count > 1 && words[^1].Equals("floor", StringComparison.OrdinalIgnoreCase))
+        {
+            words.RemoveAt(words.Count - 1);
+        }
+
+        return string.Concat(words.Select(w => char.IsDigit(w[0]) ? w : char.ToUpperInvariant(w[0]).ToString()));
+    }
+
     private static string Ago(int days)
     {
         var (number, unit) = days switch
