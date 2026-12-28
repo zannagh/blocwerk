@@ -109,9 +109,10 @@ public sealed partial class GymService
         }
 
         var lost = alone ? await RemoveOthersAsync(db, gym, admin, ct) : [];
+        IReadOnlyList<Guid> demoted = [];
         if (demoteOthers && !alone)
         {
-            await DemoteOtherAdminsAsync(db, gym, admin, ct);
+            demoted = await DemoteOtherAdminsAsync(db, gym, admin, ct);
         }
 
         await transaction.CommitAsync(ct);
@@ -122,7 +123,7 @@ public sealed partial class GymService
             newOwnerId,
             admin,
             lost.Count);
-        return new GymHandOverOutcome(former != newOwnerId, lost);
+        return new GymHandOverOutcome(former != newOwnerId, lost, demoted);
     }
 
     private static async Task MakeOwnerAsync(BlocwerkDbContext db, Gym gym, Guid newOwnerId, Guid admin, CancellationToken ct)
@@ -137,7 +138,7 @@ public sealed partial class GymService
     }
 
     // The other admins stay in the gym, as moderators; each change has its entry.
-    private static async Task DemoteOtherAdminsAsync(BlocwerkDbContext db, Gym gym, Guid admin, CancellationToken ct)
+    private static async Task<IReadOnlyList<Guid>> DemoteOtherAdminsAsync(BlocwerkDbContext db, Gym gym, Guid admin, CancellationToken ct)
     {
         var others = await db.GymMembers.IgnoreQueryFilters().Where(m => m.GymId == gym.Id && m.UserId != gym.OwnerId && m.Role == GymRole.Admin).ToListAsync(ct);
         foreach (var member in others)
@@ -147,6 +148,7 @@ public sealed partial class GymService
         }
 
         await db.SaveChangesAsync(ct);
+        return others.ConvertAll(m => m.UserId);
     }
 
     // Everybody but the owner loses their role, and the links that would give one stop working. Each entry keeps the role,

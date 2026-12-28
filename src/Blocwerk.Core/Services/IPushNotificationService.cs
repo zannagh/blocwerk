@@ -76,6 +76,9 @@ public interface IPushNotificationService
     /// </summary>
     Task NotifyGymRoleEndedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) => Task.CompletedTask;
 
+    /// <summary>Tells admins of a gym that a hand-over made them moderators; they stay in the gym. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyGymDemotedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) => Task.CompletedTask;
+
     /// <summary>Notifies the wall's members (except the actor) that someone joined.</summary>
     Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId);
 

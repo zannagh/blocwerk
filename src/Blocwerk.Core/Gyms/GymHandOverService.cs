@@ -80,10 +80,10 @@ public sealed class GymHandOverService(
     }
 
     /// <inheritdoc />
-    public async Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default, bool demoteOthers = false)
+    public async Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default, bool demoteOthers = false, bool tellNewMaintainer = true)
     {
         var outcome = await gyms.HandOverAsync(gymId, userId, alone, ct, demoteOthers);
-        if (push is not null && outcome.NewMaintainer)
+        if (push is not null && outcome.NewMaintainer && tellNewMaintainer)
         {
             await push.NotifyGymHandedOverAsync(userId, gymId);
         }
@@ -91,6 +91,11 @@ public sealed class GymHandOverService(
         if (push is not null && outcome.LostRole.Count > 0)
         {
             await push.NotifyGymRoleEndedAsync(gymId, outcome.LostRole);
+        }
+
+        if (push is not null && outcome.Demoted is { Count: > 0 } demoted)
+        {
+            await push.NotifyGymDemotedAsync(gymId, demoted);
         }
 
         return outcome.LostRole.Count;

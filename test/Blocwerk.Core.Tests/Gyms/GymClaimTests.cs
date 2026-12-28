@@ -158,6 +158,23 @@ public sealed class GymClaimTests
     }
 
     [Fact]
+    public async Task AHandOver_TellsTheClaimantOnce_AndTheDemotedAdmins()
+    {
+        using var h = new WallTestHarness();
+        var admin = await GymKit.AccountAsync(h, "admin", appAdmin: true);
+        var (sam, kim) = (await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "kim"));
+        var (gymId, owner) = await GymKit.GymAsync(h, "Blockhaus", (kim, GymRole.Admin));
+        var push = Substitute.For<IPushNotificationService>();
+        var claim = (await ClaimsAs(h, sam).ClaimAsync(new GymClaimDraft(gymId, GymRelation.Operator, Why))).Id;
+
+        await ClaimsAs(h, admin, push).ApproveAsync(claim, GymClaimApproval.HandOver);
+
+        await push.Received(1).NotifyGymClaimAnsweredAsync(sam.Id, gymId);
+        await push.DidNotReceiveWithAnyArgs().NotifyGymHandedOverAsync(default, default);
+        await push.Received(1).NotifyGymDemotedAsync(gymId, Arg.Is<IReadOnlyCollection<Guid>>(p => p.Order().SequenceEqual(new[] { owner.Id, kim.Id }.Order())));
+    }
+
+    [Fact]
     public async Task AHandOver_MakesTheClaimantOwner_AndTheOtherAdminsModerators_OrRemovesThem()
     {
         using var h = new WallTestHarness();

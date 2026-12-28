@@ -116,7 +116,7 @@ public sealed partial class GymClaimService
         if (how != GymClaimApproval.AddAdmin)
         {
             // The same act as the hand-over page, with its notices; one transaction.
-            await handOvers.HandOverAsync(claim.GymId, claim.UserId, how == GymClaimApproval.HandOverAlone, ct, demoteOthers: how == GymClaimApproval.HandOver);
+            await handOvers.HandOverAsync(claim.GymId, claim.UserId, how == GymClaimApproval.HandOverAlone, ct, demoteOthers: how == GymClaimApproval.HandOver, tellNewMaintainer: false);
             return;
         }
 

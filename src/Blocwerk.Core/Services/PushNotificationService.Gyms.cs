@@ -50,6 +50,20 @@ public sealed partial class PushNotificationService
                 NotificationType.GymRequests);
         });
 
+    public Task NotifyGymDemotedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) =>
+        GuardAsync(nameof(NotifyGymDemotedAsync), async db =>
+        {
+            var gym = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "a gym";
+            await SendToUsersAsync(
+                userIds,
+                new PushPayload(
+                    Title: "Your role in a gym changed",
+                    Body: $"You are a moderator of {gym} now: it was handed over. Questions: {BlocwerkContact.Email}",
+                    Url: $"/gyms/{gymId}",
+                    Tag: $"gym-role-{gymId}"),
+                NotificationType.GymRequests);
+        });
+
     public Task NotifyManyArchivedAsync(Guid gymId, Guid boulderId, int boulders, IReadOnlyCollection<Guid> teamIds) =>
         GuardAsync(nameof(NotifyManyArchivedAsync), async db =>
         {
