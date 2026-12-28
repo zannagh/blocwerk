@@ -25,6 +25,8 @@ public partial class SessionPage
     private Guid? endedActivityId;
     private bool loading = true;
     private bool ending;
+    private bool showStart;
+    private bool showByGrade;
     private bool font = true;
     private string? error;
 
@@ -185,6 +187,12 @@ public partial class SessionPage
         {
             ending = false;
         }
+    }
+
+    private void OpenLogByGrade()
+    {
+        showStart = false;
+        showByGrade = true;
     }
 
     private void Leave()

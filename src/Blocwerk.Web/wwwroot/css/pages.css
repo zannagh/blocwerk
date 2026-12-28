@@ -4358,6 +4358,8 @@ a.wall-update-link, a.wall-inventory-link {
 .whatsnew-notes h1, .whatsnew-notes h2, .whatsnew-notes h3 { font-size: 1rem; margin: 12px 0 6px; color: var(--text-heading); }
 .whatsnew-notes p, .whatsnew-notes ul, .whatsnew-notes ol { margin: 0 0 8px; }
 .whatsnew-notes ul, .whatsnew-notes ol { padding-left: 20px; }
+.whatsnew-operators { margin: 8px 0; }
+.whatsnew-operators summary { cursor: pointer; font-weight: 600; color: var(--text-heading); }
 .whatsnew-notes a { color: var(--accent); }
 .whatsnew-notes code { font-size: 0.85em; padding: 1px 4px; border-radius: 4px; background: var(--bg-surface-alt); }
 .whatsnew-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; border-radius: var(--r-sm); background: var(--bg-surface-alt); }

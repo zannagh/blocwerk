@@ -82,6 +82,28 @@ public class ReleaseListingBuilderTests
         Assert.Equal(expected, Math.Sign(ReleaseVersion.Compare(a, b)!.Value));
     }
 
+    [Fact]
+    public void A_prerelease_and_the_release_of_one_version_are_listed_once_as_the_release()
+    {
+        var feed = Feed with { Releases = [Note("1.25.1-1", true), Note("v1.25.0", false), Note("1.25.0", true)] };
+
+        var listing = ReleaseListingBuilder.Build(feed, "1.25.0", includePrereleases: false);
+
+        Assert.Equal(["v1.25.0"], listing.Shown.Select(r => r.Tag));
+        Assert.Equal("v1.25.0", listing.Current?.Tag);
+        Assert.Equal(1, listing.HiddenPrereleases);
+    }
+
+    [Fact]
+    public void The_toggle_lists_each_version_once()
+    {
+        var feed = Feed with { Releases = [Note("1.25.1-1", true), Note("1.25.0", true), Note("v1.25.0", false)] };
+
+        var listing = ReleaseListingBuilder.Build(feed, "1.25.0", includePrereleases: true);
+
+        Assert.Equal(["1.25.1-1", "v1.25.0"], listing.Shown.Select(r => r.Tag));
+    }
+
     private static ReleaseNote Note(string tag, bool prerelease)
     {
         return new ReleaseNote(tag, tag, null, prerelease, $"https://github.com/zannagh/blocwerk/releases/tag/{tag}", string.Empty);

@@ -54,3 +54,11 @@ test('the page lists stable releases, the toggle adds prereleases, and notes nev
     await expect(preview.locator('.whatsnew-notes script')).toHaveCount(0);
     expect(await page.evaluate(() => window.__bwReleaseNotesPwned)).toBeUndefined();
 });
+
+test('the about page names the licence and one contact address', async ({ page }) => {
+    await page.goto('/about');
+    await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: /GNU Affero General Public License v3/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'info@blocwerk.app' })).toHaveAttribute('href', 'mailto:info@blocwerk.app');
+    await expect(page.locator('.legal-page')).not.toContainText(/Apache|zannagh\.me/);
+});

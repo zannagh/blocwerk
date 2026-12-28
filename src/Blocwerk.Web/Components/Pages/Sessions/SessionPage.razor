@@ -14,7 +14,9 @@
     {
         <h1 class="page-title">Session</h1>
         <p class="empty-day">No session is running.</p>
-        <a href="/activity" class="btn-secondary">Activity</a>
+        <button type="button" class="btn-primary session-start" @onclick="() => showStart = true">Start a session</button>
+        <p class="session-hint">A climb you log starts one on its own, except within 4 hours after you ended a session. A session ends by itself after 4 hours without a log.</p>
+        <a href="/activity" class="btn-secondary session-go">Activity</a>
     }
     else if (session is not null)
     {
@@ -95,6 +97,16 @@
         <UntilLive>
             <button type="button" class="session-end" disabled="@ending" @onclick="EndAsync">End session</button>
         </UntilLive>
+    }
+
+    @if (showStart)
+    {
+        <StartSessionSheet OnClose="() => showStart = false" OnByGrade="OpenLogByGrade" />
+    }
+
+    @if (showByGrade)
+    {
+        <LogByGradeSheet OnClose="() => showByGrade = false" />
     }
 
     @if (endedActivityId is { } activityId)
