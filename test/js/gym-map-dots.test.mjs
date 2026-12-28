@@ -163,3 +163,13 @@ test('gym-map-dots: no search while the view moves, and a word that no longer fi
     drawWords(small, view(2, true), shown, {}, { memory });
     assert.equal(count(small, 'fillText'), 0);
 });
+
+test('gym-map-dots: a crowded floor zoomed in carries its grades and 13 px dots as a sparse floor does', () => {
+    const crowded = { dots: Array.from({ length: 20 }, (_, i) => dot(String(i), 'a', i * 0.05, 0)) };
+    const at = (s, whole) => shownDots({ ...view(s), wholeS: whole }, crowded, null);
+    assert.ok(at(26, 26).every(d => !d.large && d.r < 3));
+    assert.ok(at(40, 26).every(d => !d.large && d.r < 13));
+    assert.ok(at(52, 26).every(d => d.large && d.tap && d.r === 13));
+    assert.ok(at(90, 26).every(d => d.large && d.r === 13));
+    assert.ok(at(21, undefined).every(d => d.large && d.r === 13));
+});

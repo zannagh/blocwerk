@@ -1,7 +1,7 @@
 /* The boulders' dots on a floor: which show, how large, how they look and which one a tap means. */
-import { capAt, largeAt, spacingOf } from './gym-map-density.js';
+import { LARGE_FROM, capAt, largeAt, spacingOf } from './gym-map-density.js';
 
-export const LARGE_FROM = 21; // pixels per unit of the floor
+export { LARGE_FROM };
 const DARK = '#14141f';
 
 const SMALL_UNTIL = 10; // pixels per unit: up to here the dots are as small as they get
@@ -31,8 +31,8 @@ export function spacingOfFloor(floor) {
    keep words away. The others are only small marks on the floor, as large as the floor's density lets them be. */
 export function shownDots(view, floor, chosen) {
     const spacing = spacingOfFloor(floor);
-    const large = largeAt(view.s, spacing, LARGE_FROM);
-    const base = Math.min(radiusAt(view.s), capAt(view.s, spacing));
+    const large = largeAt(view.s, spacing, view.wholeS);
+    const base = Math.min(radiusAt(view.s), capAt(view.s, spacing, view.wholeS));
     return (floor.dots ?? []).map(d => {
         const [x, y] = view.toS(d.at);
         const tap = large || !!floor.filtered || d.section === chosen;

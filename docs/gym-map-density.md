@@ -10,15 +10,20 @@ zoomed out. The web has it in `gym-map-density.js` (dots), `gym-map-pill-space.j
    same spot are left out). The spacing is the 10th percentile of these distances: the value that 10 % of the dots stand closer
    than. (The mean room per dot is not used: boulders stand in rows and clumps, and a mean lets the clumps chain.) A floor with
    fewer than two dots has no spacing and no cap.
-2. **Cap.** `cap = max(1.5, 0.32 * spacing * s)` pixels, the radius a dot may have at most. Two dots of the cap radius that stand
-   `spacing` apart have a gap of 36 % of the spacing between them. 1.5 px is the least: a dot stays a visible mark.
-3. **Radius.** `radius = min(radiusAt(s), cap)`, where `radiusAt` is the radius the zoom gives (2.75 px up to 10 px per unit,
+2. **Release.** `whole` is the scale at which the whole floor fits the screen. The cap is lifted at
+   `release = clamp(2 * whole, 21, 70)` pixels per unit: zoomed in to twice the whole floor, every dot is large, as it was
+   before the cap, on any floor. (A crowded floor often fits at more than 21 px per unit, so `s >= 21` alone would not be zoomed in.)
+3. **Cap.** Below the release `cap = max(1.5, 0.32 * spacing * s)` pixels, the radius a dot may have at most. Two dots of the cap
+   radius that stand `spacing` apart have a gap of 36 % of the spacing between them. 1.5 px is the least: a dot stays a visible
+   mark. Over the last 40 % before the release the cap gives way to the large dot's 13 px, smoothly, so no dot jumps; from the
+   release on there is no cap.
+4. **Radius.** `radius = min(radiusAt(s), cap)`, where `radiusAt` is the radius the zoom gives (2.75 px up to 10 px per unit,
    growing smoothly to 13 px at 21 px per unit and beyond). A sparse floor is not changed: its cap lies above `radiusAt`.
-4. **No words in zoomed-out dots.** A dot carries its grade and can be tapped only when `s >= 21` **and** `cap >= 9`. Below
-   that it is a small mark without text; the dots of an open section or of a filter are tappable with at least 7 px. Zooming in
-   makes the room grow with the scale, so a dense floor's dots grow and get their grades as soon as there is room.
+5. **Words.** A dot carries its grade and can be tapped when `s >= 21` and either `s >=` the release or `cap >= 9` (room for the
+   grade). Below that it is a small mark without text; the dots of an open section or of a filter are tappable with at least 7 px.
+   Zooming in always brings the grades, however closely the gym set its boulders (very close large dots touch, and a tap takes the nearest).
 
-The numbers: `MIN_RADIUS` 1.5, `SHARE` 0.32, `LARGE_RADIUS` 9, percentile 0.1, `LARGE_FROM` 21, `READABLE` 7.
+The numbers: `MIN_RADIUS` 1.5, `SHARE` 0.32, `LARGE_RADIUS` 13, percentile 0.1, `LARGE_FROM` 21, `ZOOMED_IN` 2, `RELEASE_MOST` 70, `ROOM` 9, `READABLE` 7.
 
 ## Pills
 

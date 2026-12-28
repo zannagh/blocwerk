@@ -64,6 +64,39 @@ for (const width of [390, 1280]) {
     });
 }
 
+// Zoomed in on the dense floor the dots grow and carry their grades, whatever the floor's density.
+for (const width of [390, 1280]) {
+    test(`zoomed in on a floor of 121 boulders the visitor's dots carry their grades at ${width}`, async ({ page, world }) => {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        await page.goto(`/public/gyms/${world.mapGyms.dense.id}`);
+        await live(page);
+        const svg = page.locator('.gym-plan-stage > svg');
+        await expect(svg).not.toHaveAttribute('data-large', '');
+        await expect(page.locator('.gym-plan-dot-grade:visible')).toHaveCount(0);
+
+        // Ctrl and the wheel, as a pinch on a touchpad, until the drawing is at 2.3 times the whole floor's scale (at most 80 px per
+        // unit; the map's most is 90). The Blockhaus has boulders 0.2 apart: the room for a grade comes only at 140 px per unit.
+        const scale = () => svg.evaluate(el => el.getBoundingClientRect().width / el.viewBox.baseVal.width);
+        await page.waitForTimeout(400);
+        const goal = Math.min(80, 2.3 * await scale());
+        const at = await svg.boundingBox();
+        await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+        await page.keyboard.down('Control');
+        for (let i = 0; i < 60 && (await scale()) < goal; i++) {
+            await page.mouse.wheel(0, -60);
+            await page.waitForTimeout(150);
+        }
+        await page.keyboard.up('Control');
+        await expect(svg).toHaveAttribute('data-large', '', { timeout: 10000 });
+        await page.waitForTimeout(500);
+        const grades = await page.locator('.gym-plan-dot-grade:visible').count();
+        expect(grades, 'grades showing on the zoomed-in floor').toBeGreaterThan(0);
+        // The dots there are the large ones.
+        const radii = await page.locator('.gym-plan-dot').evaluateAll(cs => cs.map(c => c.getBoundingClientRect().width / 2));
+        expect(Math.max(...radii)).toBeGreaterThan(11);
+    });
+}
+
 for (const width of [390, 1280]) {
     for (const colorScheme of ['light', 'dark']) {
         test(`pictures of the dense floor, visitor and member, at ${width}, ${colorScheme}`, async ({ page, world }) => {
@@ -82,6 +115,19 @@ for (const width of [390, 1280]) {
             await page.waitForSelector('.gym-map-sheet[data-at]');
             await page.waitForTimeout(800);
             await page.screenshot({ path: path.join(process.env.BW_PICTURES, `member-${width}-${colorScheme}.png`) });
+
+            // Zoomed in on the floor's middle with ctrl and the wheel: the dots grow and carry their grades.
+            const canvas = page.locator('.gym-map-stage canvas').first();
+            const box = await canvas.boundingBox();
+            await page.mouse.move(box.x + box.width * (width === 390 ? 0.3 : 0.5), box.y + box.height * (width === 390 ? 0.55 : 0.4));
+            await page.keyboard.down('Control');
+            for (let i = 0; i < 24; i++) {
+                await page.mouse.wheel(0, -60);
+                await page.waitForTimeout(60);
+            }
+            await page.keyboard.up('Control');
+            await page.waitForTimeout(900);
+            await page.screenshot({ path: path.join(process.env.BW_PICTURES, `member-zoomed-${width}-${colorScheme}.png`) });
         });
     }
 }
