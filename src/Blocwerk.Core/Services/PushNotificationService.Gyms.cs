@@ -16,6 +16,20 @@ public sealed partial class PushNotificationService
             new PushPayload(Title: "New gym request", Body: "Somebody asked for a gym. Please have a look.", Url: "/administration/gym-requests", Tag: "gym-requests"),
             NotificationType.GymRequests));
 
+    public Task NotifyGymClaimedAsync(IReadOnlyCollection<Guid> appAdminIds) =>
+        GuardAsync(nameof(NotifyGymClaimedAsync), async _ => await SendToUsersAsync(
+            appAdminIds,
+            new PushPayload(Title: "New gym claim", Body: "Somebody asked to maintain a gym. Please have a look.", Url: "/administration/gym-requests", Tag: "gym-claims"),
+            NotificationType.GymRequests));
+
+    public Task NotifyGymClaimAnsweredAsync(Guid userId, Guid? gymId) =>
+        GuardAsync(nameof(NotifyGymClaimAnsweredAsync), async _ => await SendToUsersAsync(
+            [userId],
+            gymId is { } id
+                ? new PushPayload(Title: "You maintain a gym now", Body: "Your claim was approved.", Url: $"/gyms/{id}", Tag: $"gym-claim-{id}")
+                : new PushPayload(Title: "Your gym claim", Body: "Your claim was declined. The reason is in the app.", Url: "/gyms", Tag: "gym-claim"),
+            NotificationType.GymRequests));
+
     public Task NotifyGymHandedOverAsync(Guid userId, Guid gymId) =>
         GuardAsync(nameof(NotifyGymHandedOverAsync), async _ => await SendToUsersAsync(
             [userId],
@@ -31,6 +45,20 @@ public sealed partial class PushNotificationService
                 new PushPayload(
                     Title: "Your role in a gym ended",
                     Body: $"You no longer help run {gym}. Questions: {BlocwerkContact.Email}",
+                    Url: $"/gyms/{gymId}",
+                    Tag: $"gym-role-{gymId}"),
+                NotificationType.GymRequests);
+        });
+
+    public Task NotifyGymDemotedAsync(Guid gymId, IReadOnlyCollection<Guid> userIds) =>
+        GuardAsync(nameof(NotifyGymDemotedAsync), async db =>
+        {
+            var gym = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() ?? "a gym";
+            await SendToUsersAsync(
+                userIds,
+                new PushPayload(
+                    Title: "Your role in a gym changed",
+                    Body: $"You are a moderator of {gym} now: it was handed over. Questions: {BlocwerkContact.Email}",
                     Url: $"/gyms/{gymId}",
                     Tag: $"gym-role-{gymId}"),
                 NotificationType.GymRequests);

@@ -1567,6 +1567,26 @@
         },
         "type": "object"
       },
+      "DeviceGymClaimBody": {
+        "description": "The body of `POST /api/v1/gyms/{gymId}/claims`.",
+        "properties": {
+          "reason": {
+            "description": "Why they should maintain the gym, at most 1000 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "relation": {
+            "description": "Climber, Staff or Operator: what the person has to do with the gym.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "DeviceGymFavourite": {
         "description": "Whether the caller has starred a gym, after a change.",
         "properties": {
@@ -11051,6 +11071,49 @@
         ]
       }
     },
+    "/api/v1/gyms/claims": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The caller's own claims, newest first.",
+        "tags": [
+          "DeviceGymClaims"
+        ]
+      }
+    },
+    "/api/v1/gyms/claims/{claimId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claimId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Takes one of the caller's waiting claims back.",
+        "tags": [
+          "DeviceGymClaims"
+        ]
+      }
+    },
     "/api/v1/gyms/climbed-in": {
       "get": {
         "parameters": [
@@ -12180,6 +12243,73 @@
         "summary": "Sets the caller's whole vote; empty lists take it back. That works also where the caller no longer reads the boulder,\nand is then answered alike whether there was a vote, a boulder or nothing.",
         "tags": [
           "DeviceGymStyles"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/claims": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymClaimBody"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymClaimBody"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymClaimBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Claims a gym; an app admin decides.",
+        "tags": [
+          "DeviceGymClaims"
         ]
       }
     },
@@ -29523,6 +29653,9 @@
     },
     {
       "name": "DeviceGymBoulderWrites"
+    },
+    {
+      "name": "DeviceGymClaims"
     },
     {
       "name": "DeviceGymDay"

@@ -28,8 +28,9 @@ public interface IGymHandOverService
     /// Makes the person the gym's maintainer (<see cref="IGymService.HandOverAsync"/>) and tells them, and with
     /// <paramref name="alone"/> also everybody who loses their role by it.
     /// </summary>
+    /// <remarks>Admins who are demoted by <paramref name="demoteOthers"/> are told too. <paramref name="tellNewMaintainer"/> false leaves the new maintainer's notice to the caller.</remarks>
     /// <returns>How many lost their role.</returns>
-    Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default);
+    Task<int> HandOverAsync(Guid gymId, Guid userId, bool alone = false, CancellationToken ct = default, bool demoteOthers = false, bool tellNewMaintainer = true);
 
     /// <summary>Hides or shows the gym (<see cref="IGymService.SetHiddenAsync"/>).</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);

@@ -60,6 +60,16 @@ internal static class GymAccountChanges
             }
         }
 
+        // Their claims on gyms go with them (the reason is about themselves), and their name from what they decided.
+        foreach (var claim in await db.GymClaims.IgnoreQueryFilters().Where(c => c.UserId == userId || c.DecidedByUserId == userId).ToListAsync(ct))
+        {
+            claim.DecidedByUserId = claim.DecidedByUserId == userId ? null : claim.DecidedByUserId;
+            if (claim.UserId == userId)
+            {
+                db.GymClaims.Remove(claim);
+            }
+        }
+
         await GymBarAccounts.EraseAsync(db, userId, ct);
         await GymMapAccounts.EraseAsync(db, userId, ct);
         db.GymMembers.RemoveRange(await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == userId).ToListAsync(ct));
@@ -115,6 +125,20 @@ internal static class GymAccountChanges
         {
             request.UserId = request.UserId == sourceUserId ? targetUserId : request.UserId;
             request.DecidedByUserId = request.DecidedByUserId == sourceUserId ? targetUserId : request.DecidedByUserId;
+        }
+
+        // Two waiting claims on one gym (one each) become one: the target's stays.
+        var waitingOn = await db.GymClaims.IgnoreQueryFilters().Where(c => c.UserId == targetUserId && c.Status == GymRequestStatus.Pending).Select(c => c.GymId).ToListAsync();
+        foreach (var claim in await db.GymClaims.IgnoreQueryFilters().Where(c => c.UserId == sourceUserId || c.DecidedByUserId == sourceUserId).ToListAsync())
+        {
+            if (claim.UserId == sourceUserId && claim.Status == GymRequestStatus.Pending && waitingOn.Contains(claim.GymId))
+            {
+                db.GymClaims.Remove(claim);
+                continue;
+            }
+
+            claim.UserId = claim.UserId == sourceUserId ? targetUserId : claim.UserId;
+            claim.DecidedByUserId = claim.DecidedByUserId == sourceUserId ? targetUserId : claim.DecidedByUserId;
         }
 
         foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == sourceUserId).ToListAsync())

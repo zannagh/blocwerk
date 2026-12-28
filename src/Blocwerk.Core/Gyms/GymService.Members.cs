@@ -93,7 +93,7 @@ public sealed partial class GymService
     }
 
     /// <inheritdoc />
-    public async Task<GymHandOverOutcome> HandOverAsync(Guid gymId, Guid newOwnerId, bool alone = false, CancellationToken ct = default)
+    public async Task<GymHandOverOutcome> HandOverAsync(Guid gymId, Guid newOwnerId, bool alone = false, CancellationToken ct = default, bool demoteOthers = false)
     {
         var (db, _, admin) = await AsAppAdminAsync(gymId, "Handing a gym over", ct);
         await using var held = db;
@@ -109,6 +109,12 @@ public sealed partial class GymService
         }
 
         var lost = alone ? await RemoveOthersAsync(db, gym, admin, ct) : [];
+        IReadOnlyList<Guid> demoted = [];
+        if (demoteOthers && !alone)
+        {
+            demoted = await DemoteOtherAdminsAsync(db, gym, admin, ct);
+        }
+
         await transaction.CommitAsync(ct);
         logger.LogWarning(
             "Gym {GymId} handed over from {FormerOwnerId} to {OwnerId} by {AdminId}; {Lost} others lost their role",
@@ -117,7 +123,7 @@ public sealed partial class GymService
             newOwnerId,
             admin,
             lost.Count);
-        return new GymHandOverOutcome(former != newOwnerId, lost);
+        return new GymHandOverOutcome(former != newOwnerId, lost, demoted);
     }
 
     private static async Task MakeOwnerAsync(BlocwerkDbContext db, Gym gym, Guid newOwnerId, Guid admin, CancellationToken ct)
@@ -129,6 +135,20 @@ public sealed partial class GymService
         Log(db, gym, admin, GymLogType.HandedOver, newOwnerId, $"from {former}");
         await db.SaveChangesAsync(ct);
         await GymSectionOwner.FollowAsync(db, gym.Id, newOwnerId, ct);
+    }
+
+    // The other admins stay in the gym, as moderators; each change has its entry.
+    private static async Task<IReadOnlyList<Guid>> DemoteOtherAdminsAsync(BlocwerkDbContext db, Gym gym, Guid admin, CancellationToken ct)
+    {
+        var others = await db.GymMembers.IgnoreQueryFilters().Where(m => m.GymId == gym.Id && m.UserId != gym.OwnerId && m.Role == GymRole.Admin).ToListAsync(ct);
+        foreach (var member in others)
+        {
+            member.Role = GymRole.Moderator;
+            Log(db, gym, admin, GymLogType.MemberSet, member.UserId, "Moderator, the gym was handed over");
+        }
+
+        await db.SaveChangesAsync(ct);
+        return others.ConvertAll(m => m.UserId);
     }
 
     // Everybody but the owner loses their role, and the links that would give one stop working. Each entry keeps the role,
