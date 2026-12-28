@@ -162,7 +162,7 @@
             </section>
         }
 
-        @if (gym.MyRole is null && !gym.IsHidden)
+        @if (gym.MyRole != GymRole.Admin && canClaim && !gym.IsHidden)
         {
             <GymClaimPanel @key="@($"claim-{gym.Id}")" GymId="gym.Id" GymName="@gym.Name" />
         }
