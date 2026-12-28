@@ -79,3 +79,38 @@ for (const width of [390, 1280]) {
         await forgetFilter(page);
     });
 }
+
+// A click on the sheet's link that only opens the page elsewhere (a new tab) does not leave the map: it goes on keeping its view.
+test('a link opened in a new tab leaves the map keeping its view', async ({ page, world }) => {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await signIn(page, world.users.finn, `/gyms/${world.mapGyms.floors.id}`);
+    const cookies = page.getByRole('button', { name: 'OK', exact: true });
+    await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
+    await page.waitForSelector('.gym-map-sheet[data-at]');
+    await forgetFilter(page);
+    const button = name => page.getByRole('button', { name, exact: true });
+    const title = page.locator('.gym-map-title h2');
+    await clickUntil(button('Filter'), () => expect(title).toHaveText('Filter', { timeout: 1000 }));
+    await button('Salmon').click();
+    await button('Show 1 boulder').click();
+    await expect(title).toHaveText('1 boulder here matches');
+    const whole = await resting(page);
+    await expect.poll(() => salmon(page)).not.toBeNull();
+    await page.mouse.click(...await salmon(page));
+
+    const opened = page.context().waitForEvent('page');
+    await page.getByRole('link', { name: "Open the boulder's page" }).click({ modifiers: ['Control'] });
+    await (await opened).close();
+    await expect(page).not.toHaveURL(/\/boulders\//);
+
+    // Zoomed afterwards, the view is written again.
+    await page.mouse.move(...await salmon(page));
+    await page.keyboard.down('Control');
+    await expect.poll(async () => {
+        await page.mouse.wheel(0, -60);
+        return (await scale(page)) >= whole * 1.8;
+    }, { intervals: [100] }).toBe(true);
+    await page.keyboard.up('Control');
+    await expect.poll(() => kept(page)).not.toBeNull();
+    await forgetFilter(page);
+});

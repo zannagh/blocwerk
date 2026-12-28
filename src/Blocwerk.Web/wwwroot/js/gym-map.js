@@ -6,7 +6,10 @@ import { drawPills } from './gym-map-pills.js';
 import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
-import { Keeper, applyView, keepView, keptView, snapshot } from './gym-map-keep.js';
+import { Keeper, applyView, fitted, keepView, keptView, snapshot } from './gym-map-keep.js';
+
+const LEAVE_WAIT = 4000; // ms a tap on the boulder's link may take to leave before the view is kept again
+const TURN_WAIT = 300; // ms after a turn of the device before the buttons' places are read again
 
 const COLOURS = {
     floor: '--map-floor', fresh: '--map-fresh', month: '--map-month', older: '--map-older', line: '--map-line',
@@ -51,7 +54,9 @@ class GymMap {
             this.opened();
         }, this.abort.signal);
         this.button.addEventListener('click', () => this.whole(true), { signal: this.abort.signal });
-        root.addEventListener('click', e => e.target.closest('.gym-map-boulder a') && this.leave(), { signal: this.abort.signal });
+        root.addEventListener('click', e => this.linkClicked(e), { signal: this.abort.signal });
+        // After a turn of the device the floating buttons may stand elsewhere than when the map was fitted.
+        addEventListener('orientationchange', () => this.refitSoon(), { signal: this.abort.signal });
         this.watch();
     }
 
@@ -98,6 +103,7 @@ class GymMap {
     }
 
     whole(move) {
+        this.fittedWith = this.insets().map(Math.round).join(' ');
         const { outline, width, height } = this.floor;
         this.view.wholeS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height], this.insets());
         this.view.floorS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height]);
@@ -107,6 +113,7 @@ class GymMap {
     /* The chosen section where one is drawn here, else the whole floor. */
     frame(move) {
         const picked = this.floor?.sections.find(s => s.id === this.chosen);
+        this.fittedWith = this.insets().map(Math.round).join(' ');
         if (this.floor) {
             const { outline, width, height } = this.floor;
             this.view.wholeS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height], this.insets());
@@ -121,12 +128,37 @@ class GymMap {
         }
     }
 
+    /* A click on the sheet's link to the boulder's page: the page is left, unless the click only opens it elsewhere (a new tab or
+       window, a download) or something else has taken it. */
+    linkClicked(e) {
+        if (!e.target.closest('.gym-map-boulder a') || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+            return;
+        }
+        this.leave();
+        // A navigation that is cancelled or fails says nothing to this page: when it has not come, the view is kept again.
+        clearTimeout(this.settle);
+        this.settle = setTimeout(() => this.stayed(), LEAVE_WAIT);
+    }
+
     /* Before the router leaves for a boulder's page: the view is written into this entry, the way back finds it there, and
        what this page still draws is not the view to keep. */
     leave() {
         this.keeper.flush();
         this.keeper.stop();
         this.left = snapshot(this.view);
+    }
+
+    /* The insets changed since the floor was fitted (the device was turned and the buttons moved after the first look): it is
+       fitted again, unless the reader has moved the view meanwhile. */
+    refitSoon() {
+        clearTimeout(this.turned);
+        this.turned = setTimeout(() => {
+            const insets = this.insets().map(Math.round).join(' ');
+            if (this.floor && this.view.w && insets !== this.fittedWith && fitted(this.view)) {
+                this.sheet.to(this.sheet.at);
+                this.frame(false);
+            }
+        }, TURN_WAIT);
     }
 
     /* Dragged to the top over a boulder (data-boulder, set by the page): its page opens. */
@@ -191,11 +223,14 @@ class GymMap {
 
     /* The navigation did not happen: the view is kept again. */
     stayed() {
+        clearTimeout(this.settle);
         this.left = null;
         this.keeper.resume();
     }
 
     dispose() {
+        clearTimeout(this.settle);
+        clearTimeout(this.turned);
         this.keeper.cancel();
         this.abort.abort();
         this.theme.disconnect();
