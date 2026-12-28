@@ -18,6 +18,17 @@ export function inside(points, [x, y]) {
     return within;
 }
 
+/* Whether the shape's outline has a point in the box, or an edge of it passes through (it crosses or runs inside). */
+export function meetsBox(points, [l, t, r, d]) {
+    if (points.some(([x, y]) => x > l && x < r && y > t && y < d)) {
+        return true;
+    }
+    const sides = edges([[l, t], [r, t], [r, d], [l, d]], true);
+    const turn = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    const cross = (a, b, c, e) => turn(a, b, c) * turn(a, b, e) < 0 && turn(c, e, a) * turn(c, e, b) < 0;
+    return edges(points, true).some(([a, b]) => sides.some(([c, e]) => cross(a, b, c, e)));
+}
+
 /* How far p is from the line a to b. */
 export function segment(a, b, p) {
     const dx = b[0] - a[0];

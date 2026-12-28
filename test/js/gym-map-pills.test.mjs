@@ -2,7 +2,7 @@
 // Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nameVersions, place } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-pills.js';
+import { enters, nameVersions, place } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-pills.js';
 
 const colours = { head: '#000', text: '#111', soft: '#222', floor: '#fff', line: '#ccc' };
 const g = { font: '', measureText: text => ({ width: text.length * 7 }) };
@@ -37,4 +37,11 @@ test('a thin band takes the number beside the name, inside the band', () => {
     const word = place(g, view, band, nameVersions('Traversenwand', '0/25', colours), [], [ring(square(10, 3.2, 10, 10))]);
     assert.equal(texts(word), 'Traversenwand \u00b7 0/25');
     assert.equal(word.loose, false);
+});
+
+test('a box crossing a thin band off its middle enters it, though no corner, no middle and no vertex of the band lies in the box', () => {
+    const band = ring(square(0, 22, 100, 1)); // a band below the box's middle, wider than the box
+    const box = [400, 150, 600, 250];
+    assert.equal(enters([band], box), true);
+    assert.equal(enters([ring(square(0, 30, 100, 1))], box), false);
 });
