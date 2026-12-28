@@ -6,9 +6,9 @@
    and the deck turns on; the write goes out in the background, in order, and only Apply waits for it. *@
 
 <div class="review @(ListView ? "is-list" : null)">
-    @if (review is null && error is not null)
+    @if (review is null && loadError is not null)
     {
-        <p class="field-error" role="alert">@error</p>
+        <p class="field-error" role="alert">@loadError</p>
         <button type="button" class="btn-secondary" @onclick="ReloadAsync">Retry</button>
     }
     else if (review is null)
@@ -40,9 +40,9 @@
             </div>
         </div>
 
-        @if (error is not null)
+        @if (error is not null || loadError is not null)
         {
-            <p class="field-error" role="alert">@error</p>
+            <p class="field-error" role="alert">@(error ?? loadError)</p>
         }
         @if (pending.Unsaved > 0 && !sending)
         {

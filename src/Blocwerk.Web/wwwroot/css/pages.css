@@ -4561,8 +4561,8 @@ a.wall-update-link, a.wall-inventory-link {
     margin-right: 12px; padding: 8px 14px; border: none; border-radius: 8px;
     background: var(--accent-fill, var(--accent)); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer;
 }
-.hint-more { display: inline; }
-.hint-more > summary { display: inline; cursor: pointer; color: var(--accent); }
+.hint-more { margin: 2px 0 8px; }
+.hint-more > summary { cursor: pointer; color: var(--accent); }
 .create-missing { margin: 0 0 8px; }
 .pick-virtual-hint { flex-basis: 100%; font-size: 0.78rem; color: var(--text-secondary); }
 .score-rating { color: var(--text-secondary); font-weight: 400; }

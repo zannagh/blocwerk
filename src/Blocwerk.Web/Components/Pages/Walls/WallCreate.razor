@@ -56,14 +56,14 @@ else if (GymId is not null && gym is null)
                     <span>45&deg; Overhang</span>
                     <span>90&deg; Roof</span>
                 </div>
-                <p class="hint">
-                    The angle of the whole wall.
-                    <details class="hint-more">
-                        <summary>More</summary>
+                <p class="hint">The angle of the whole wall.</p>
+                <details class="hint-more">
+                    <summary>More</summary>
+                    <p class="hint">
                         If your wall has parts at different angles, add each part as a segment later, in the wall's settings.
                         This value then applies only where no segment covers the wall.
-                    </details>
-                </p>
+                    </p>
+                </details>
             </div>
 
             <div class="form-group">
@@ -123,10 +123,10 @@ else if (GymId is not null && gym is null)
 
             @if (MissingReason is { } missing)
             {
-                <p class="hint create-missing" role="status">@missing</p>
+                <p id="create-missing" class="hint create-missing" role="status">@missing</p>
             }
 
-            <button type="submit" class="btn-submit" disabled="@(!CanSubmit)">
+            <button type="submit" class="btn-submit" disabled="@(!CanSubmit)" aria-describedby="@(MissingReason is null ? null : "create-missing")">
                 @if (readingPhoto)
                 {
                     <span>Reading photo...</span>
@@ -178,7 +178,7 @@ else if (GymId is not null && gym is null)
         : !GymReady ? "Confirm each point above to create the wall."
         : null;
 
-    private bool CanSubmit => !readingPhoto && !invalidPhoto && !_isSubmitting && createdId is null && GymReady && !string.IsNullOrWhiteSpace(_model.Name);
+    private bool CanSubmit => MissingReason is null && !_isSubmitting && createdId is null;
 
     // The whole page is an unsaved new-wall draft (_model, plus a possibly large staged photo): hold a
     // busy lease for its mounted lifetime so a deploy can't discard it. Released in Dispose, with the

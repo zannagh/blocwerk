@@ -18,9 +18,8 @@ public partial class UpdateReviewScreen : IAsyncDisposable
 {
     private readonly Dictionary<string, ReviewAnswer?> overlay = new(StringComparer.Ordinal);
     private Core.Refresh.Review.UpdateReview? review;
-
-    // Longer than a normal read, short enough that nobody stares at "Loading" without being told.
-    internal static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(10);
+    private readonly SharedLoad<Core.Refresh.Review.UpdateReview?> load = new();
+    private string? loadError;
     private IReadOnlyList<ReviewItem>? items;
     private ReviewItemCard? card;
     private ReviewGroup? group;
@@ -98,26 +97,26 @@ public partial class UpdateReviewScreen : IAsyncDisposable
         await ReloadAsync();
     }
 
+    /// <summary>How long the first load may take before the page says so; longer than a normal read.</summary>
+    internal TimeSpan LoadTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    // The timeout is for the first load only: with a review on screen a slow refresh just keeps what is shown.
     private async Task ReloadAsync()
     {
         try
         {
-            if (review is null)
-            {
-                error = null;
-            }
-
-            review = await Reviews.GetAsync(View.Id).WaitAsync(LoadTimeout);
+            review = await load.RunAsync(() => Reviews.GetAsync(View.Id), review is null ? LoadTimeout : null);
+            loadError = null;
             items = null;
             group ??= FirstOpenGroup();
         }
         catch (TimeoutException)
         {
-            error = "The review is taking too long to load.";
+            loadError = "The review is taking too long to load.";
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            error = ActionErrorText.Sentence(ex, Logger, "The update could not be loaded. Reload the page and try again.");
+            loadError = ActionErrorText.Sentence(ex, Logger, "The update could not be loaded. Reload the page and try again.");
         }
     }
 
