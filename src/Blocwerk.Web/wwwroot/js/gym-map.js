@@ -8,7 +8,6 @@ import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
 import { Keeper, applyView, fitted, keepView, keptView, snapshot } from './gym-map-keep.js';
 
-const LEAVE_WAIT = 4000; // ms a tap on the boulder's link may take to leave before the view is kept again
 const TURN_WAIT = 300; // ms after a turn of the device before the buttons' places are read again
 
 const COLOURS = {
@@ -131,13 +130,21 @@ class GymMap {
     /* A click on the sheet's link to the boulder's page: the page is left, unless the click only opens it elsewhere (a new tab or
        window, a download) or something else has taken it. */
     linkClicked(e) {
-        if (!e.target.closest('.gym-map-boulder a') || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        const link = e.target.closest('.gym-map-boulder a');
+        if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
+            || (link.target && link.target !== '_self') || link.hasAttribute('download')) {
             return;
         }
         this.leave();
-        // A navigation that is cancelled or fails says nothing to this page: when it has not come, the view is kept again.
-        clearTimeout(this.settle);
-        this.settle = setTimeout(() => this.stayed(), LEAVE_WAIT);
+        // A navigation that is cancelled or fails says nothing to this page, and how long a slow one takes is not known. The map
+        // is in use again when the reader touches it: that ends the wait, and the view is kept again.
+        const touched = () => this.stayed();
+        this.untouched?.();
+        this.canvas = this.view.canvas;
+        for (const name of ['pointerdown', 'wheel', 'keydown']) {
+            this.canvas.addEventListener(name, touched, { once: true, signal: this.abort.signal });
+        }
+        this.untouched = () => ['pointerdown', 'wheel', 'keydown'].forEach(name => this.canvas.removeEventListener(name, touched));
     }
 
     /* Before the router leaves for a boulder's page: the view is written into this entry, the way back finds it there, and
@@ -223,13 +230,13 @@ class GymMap {
 
     /* The navigation did not happen: the view is kept again. */
     stayed() {
-        clearTimeout(this.settle);
+        this.untouched?.();
+        this.untouched = null;
         this.left = null;
         this.keeper.resume();
     }
 
     dispose() {
-        clearTimeout(this.settle);
         clearTimeout(this.turned);
         this.keeper.cancel();
         this.abort.abort();
