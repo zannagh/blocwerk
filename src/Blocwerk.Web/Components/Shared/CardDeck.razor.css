@@ -56,7 +56,7 @@
         font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer;
     }
     .card-deck ::deep .deck-queue button:hover { background: var(--bg-surface-alt); }
-    .card-deck ::deep .deck-queue button.is-current { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+    .card-deck ::deep .deck-queue button.is-current { background: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
     .card-deck ::deep .deck-queue small { font-size: 0.78rem; opacity: 0.8; }
     .card-deck ::deep .deck-queue-more { margin: 4px 10px; font-size: 0.78rem; color: var(--text-secondary); }
     .card-deck ::deep .deck-main { max-width: 900px; }

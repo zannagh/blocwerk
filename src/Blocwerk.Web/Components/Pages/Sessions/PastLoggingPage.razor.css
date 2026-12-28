@@ -19,7 +19,7 @@
 .session-card ::deep .grade-logger { margin: 0; }
 .session-end {
     display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 8px 0 16px; border: none; border-radius: 12px;
-    background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+    background: var(--accent-fill); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
 }
 .session-end.past-go { background: var(--bg-surface-alt); color: var(--text-heading); border: 1px solid var(--border); }
 .session-end:disabled { opacity: 0.6; cursor: default; }

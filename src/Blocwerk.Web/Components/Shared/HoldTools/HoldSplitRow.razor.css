@@ -85,7 +85,7 @@
     padding: 0.3rem 1rem;
     border: 0;
     border-radius: var(--r-sm, 6px);
-    background: var(--accent);
+    background: var(--accent-fill);
     color: var(--on-accent, #fff);
     font: inherit;
     cursor: pointer;

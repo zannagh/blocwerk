@@ -11,7 +11,7 @@
 }
 .review-chip small { margin-left: 4px; font-weight: 500; color: var(--text-secondary); }
 .review-chip.is-attention small { color: var(--attention-text); font-weight: 700; }
-.review-chip.is-on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.review-chip.is-on { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 .review-chip.is-on small { color: inherit; }
 .review-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .review.is-list .review-main { flex: none; }

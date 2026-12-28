@@ -22,7 +22,7 @@
 .session-all-walls { display: block; padding: 12px; text-align: center; font-weight: 600; color: var(--accent); }
 .session-end {
     display: block; width: 100%; min-height: 48px; margin-top: 8px; border: none; border-radius: 12px;
-    background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer;
+    background: var(--accent-fill); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer;
 }
 .session-end:disabled { animation: off-dims 0.5s step-end forwards; cursor: default; }
 

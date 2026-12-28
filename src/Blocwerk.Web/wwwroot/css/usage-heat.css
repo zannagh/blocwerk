@@ -35,7 +35,7 @@
     cursor: pointer;
 }
 .heat-tool:hover { color: var(--text-heading); }
-.heat-tool.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.heat-tool.active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .btn-icon.wall-edit-fab:not(.editing) { width: 44px; height: 44px; }
 
 .heat-legend {

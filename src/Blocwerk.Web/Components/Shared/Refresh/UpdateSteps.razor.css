@@ -11,7 +11,7 @@ li + li::before { content: "›"; opacity: 0.6; }
 li > a, li > span { padding: 4px 6px; border-radius: 999px; color: inherit; text-decoration: none; }
 li > a:hover { text-decoration: underline; }
 li.is-done > a::before, li.is-done > span::before { content: "✓ "; color: var(--step-done, var(--accent)); }
-li.is-current > span { background: var(--accent); color: var(--on-accent); font-weight: 600; padding: 4px 10px; }
+li.is-current > span { background: var(--accent-fill); color: var(--on-accent); font-weight: 600; padding: 4px 10px; }
 
 /* A phone has no room for the ticks: a step that is done is in the text colour, one to come is dimmed. */
 @media (max-width: 480px) {
