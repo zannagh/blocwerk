@@ -73,4 +73,23 @@ public class ReleaseMarkdownTests
     {
         return (text.Length - text.Replace(part, string.Empty, StringComparison.Ordinal).Length) / part.Length;
     }
+
+    [Fact]
+    public void Generated_whats_changed_lines_and_the_full_changelog_link_are_dropped()
+    {
+        const string generated = "## What's Changed\n* feat: x by @someone in https://github.com/o/r/pull/1\n\n\n**Full Changelog**: https://github.com/o/r/compare/1...2";
+
+        Assert.Equal(string.Empty, ReleaseMarkdown.ToSafeHtml(generated));
+    }
+
+    [Fact]
+    public void Curated_notes_keep_their_text_and_fold_the_operator_section()
+    {
+        var html = ReleaseMarkdown.ToSafeHtml("## Blocwerk 1.25.0\n\nLog from the map.\n\n### For people who run Blocwerk\n\n- No migrations.\n");
+
+        Assert.Contains("Log from the map.", html);
+        Assert.Contains("<details class=\"whatsnew-operators\"><summary>For people who run Blocwerk</summary>", html);
+        Assert.Contains("No migrations.", html);
+        Assert.DoesNotContain("<details open", html);
+    }
 }

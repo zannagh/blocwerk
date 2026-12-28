@@ -79,3 +79,17 @@ test('a session ended on another device disappears without an error', async ({ p
     await expect(homeTab(page)).toHaveText('Home');
     await expect(page.locator('#blazor-error-ui')).toBeHidden();
 });
+
+test('with no session running, the page offers to start one', async ({ page, world }) => {
+    await signIn(page, world.users.pia, '/session');
+    const start = page.getByRole('button', { name: 'Start a session' });
+    if (!(await start.isVisible())) {
+        // A session left open by an earlier test: end it first.
+        await page.getByRole('button', { name: 'End session' }).click();
+        await page.waitForURL('**/activity');
+        await page.goto('/session');
+    }
+
+    await clickUntil(start, () => expect(page.locator('.wall-pick-item').first()).toBeVisible({ timeout: 1000 }));
+    await expect(page.getByText('Logging a climb starts one too.')).toBeVisible();
+});

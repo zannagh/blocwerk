@@ -36,6 +36,12 @@ public static class ReleaseMarkdown
             return string.Empty;
         }
 
+        markdown = StripGenerated(markdown);
+        if (string.IsNullOrWhiteSpace(markdown))
+        {
+            return string.Empty;
+        }
+
         var document = Markdown.Parse(markdown, Pipeline);
         foreach (var link in document.Descendants<LinkInline>())
         {
@@ -52,7 +58,64 @@ public static class ReleaseMarkdown
             MarkExternal(autolink);
         }
 
-        return document.ToHtml(Pipeline);
+        return FoldOperatorNotes(document.ToHtml(Pipeline));
+    }
+
+    /// <summary>
+    /// Drops what GitHub generates when a release has no written notes: the "What's Changed" list of
+    /// pull-request lines and the "Full Changelog" link. Curated notes pass through unchanged.
+    /// </summary>
+    internal static string StripGenerated(string markdown)
+    {
+        var kept = new List<string>();
+        var inGeneratedList = false;
+        foreach (var line in markdown.Replace("\r\n", "\n").Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith('#') && trimmed.TrimStart('#').Trim().Equals("What's Changed", StringComparison.OrdinalIgnoreCase))
+            {
+                inGeneratedList = true;
+                continue;
+            }
+
+            if (trimmed.Replace("*", string.Empty).StartsWith("Full Changelog", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (inGeneratedList && (trimmed.Length == 0 || trimmed.StartsWith('*') || trimmed.StartsWith('-')))
+            {
+                continue;
+            }
+
+            inGeneratedList = false;
+            kept.Add(line);
+        }
+
+        return string.Join('\n', kept).Trim();
+    }
+
+    /// <summary>
+    /// The section for people who run their own copy is long and rarely the reason to open the page:
+    /// it becomes a closed disclosure. Our own markup around Markdig's output, never from the notes.
+    /// </summary>
+    private static string FoldOperatorNotes(string html)
+    {
+        const string heading = "<h3>For people who run Blocwerk</h3>";
+        var start = html.IndexOf(heading, StringComparison.Ordinal);
+        if (start < 0)
+        {
+            return html;
+        }
+
+        var bodyStart = start + heading.Length;
+        var next = html.IndexOf("<h", bodyStart, StringComparison.Ordinal);
+        var end = next < 0 ? html.Length : next;
+        return html[..start]
+            + "<details class=\"whatsnew-operators\"><summary>For people who run Blocwerk</summary>"
+            + html[bodyStart..end]
+            + "</details>"
+            + html[end..];
     }
 
     /// <summary>The URL when it is absolute http(s) or mailto; otherwise null, which drops it.</summary>
