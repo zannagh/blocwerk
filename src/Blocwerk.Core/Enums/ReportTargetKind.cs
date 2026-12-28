@@ -26,4 +26,7 @@ public enum ReportTargetKind
 
     /// <summary>A gym (<see cref="Entities.Gym"/>): its name or address, or that it is no such gym. For app admins only.</summary>
     Gym = 6,
+
+    /// <summary>A message in a grade dispute's discussion (<see cref="Entities.GradeDiscussionMessage"/>).</summary>
+    DisputeMessage = 7,
 }

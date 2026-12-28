@@ -39,6 +39,9 @@ public interface IPushNotificationService
     /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
     Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1);
 
+    /// <summary>Notifies those in a grade discussion (the ones who decide, and the ones who voted) except the author of a new message.</summary>
+    Task NotifyGradeDiscussionAsync(Guid boulderId, Guid actorId, int lap = 1) => Task.CompletedTask;
+
     /// <summary>
     /// Notifies the boulder's setters + creator (except the actor) of a new beta video. Called at the upload and again when the
     /// clip is converted for the first time: a wall sends at the first, a gym's section, which shows no clip before, at the second.

@@ -32,13 +32,16 @@ public static partial class GuestPeopleQueries
             // Past every filter: whoever the reader blocked must be known here, to be left out or kept under a made-up name.
             var comments = db.BoulderComments.IgnoreQueryFilters();
             var clips = db.BetaVideos.IgnoreQueryFilters();
+            var talk = db.GradeDiscussionMessages.IgnoreQueryFilters();
             var here = comments.Where(c => c.BoulderId == boulderId).Select(c => c.UserId)
-                .Union(clips.Where(v => v.BoulderId == boulderId).Select(v => v.UploadedByUserId));
+                .Union(clips.Where(v => v.BoulderId == boulderId).Select(v => v.UploadedByUserId))
+                .Union(talk.Where(m => m.BoulderId == boulderId).Select(m => m.UserId));
             var around = db.GymMembers.IgnoreQueryFilters().Where(m => gym.Contains(m.GymId)).Select(m => m.UserId)
                 .Union(boulders.Select(b => b.CreatedByUserId))
                 .Union(db.BoulderSetters.IgnoreQueryFilters().Where(s => ids.Contains(s.BoulderId)).Select(s => s.UserId))
                 .Union(comments.Where(c => ids.Contains(c.BoulderId)).Select(c => c.UserId))
-                .Union(clips.Where(v => ids.Contains(v.BoulderId)).Select(v => v.UploadedByUserId));
+                .Union(clips.Where(v => ids.Contains(v.BoulderId)).Select(v => v.UploadedByUserId))
+                .Union(talk.Where(m => ids.Contains(m.BoulderId)).Select(m => m.UserId));
             return PeopleAsync(db, around, here, viewerId, inSection: true, ct);
         });
 

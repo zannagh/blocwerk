@@ -64,6 +64,7 @@ public partial class BlocwerkDbContext
         Hide<BoulderComment>(modelBuilder, Shown<BoulderComment>(c => c.UserId));
         Hide<BetaVideo>(modelBuilder, Shown<BetaVideo>(v => v.UploadedByUserId));
         Hide<GradeProposal>(modelBuilder, Shown<GradeProposal>(p => p.ProposedByUserId));
+        Hide<GradeDiscussionMessage>(modelBuilder, Shown<GradeDiscussionMessage>(m => m.UserId));
         Hide<GradeVote>(modelBuilder, Shown<GradeVote>(v => v.UserId));
         Hide<BoulderStyleVote>(modelBuilder, Shown<BoulderStyleVote>(v => v.UserId));
         Hide<BoulderRating>(modelBuilder, Shown<BoulderRating>(r => r.UserId));

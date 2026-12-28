@@ -46,6 +46,12 @@ internal sealed record GradeVoteScenario(WallTestHarness Harness, Guid BoulderId
         return new GradeVoteService(Harness.DbContextFactory, Harness.CurrentUser, NullLogger.Instance, push);
     }
 
+    public GradeDisputeThreadService Discussions(User user)
+    {
+        Harness.ActingUser = user;
+        return new GradeDisputeThreadService(Harness.DbContextFactory, Harness.CurrentUser, NullLogger<GradeDisputeThreadService>.Instance);
+    }
+
     public Task<GradeVote> VoteAsync(User user, string grade, int lap = 1) => As(user).CastAsync(BoulderId, lap, grade, seen: null);
 
     public async Task<GradeVoteBlock> BlockAsync(User user, int lap = 1) => (await As(user).GetAsync(BoulderId)).Single(b => b.Lap == lap);

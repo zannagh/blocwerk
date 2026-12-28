@@ -17,6 +17,7 @@ internal static class ReportText
         ReportTargetKind.Boulder => "Boulder",
         ReportTargetKind.Person => "Person",
         ReportTargetKind.Gym => "Gym",
+        ReportTargetKind.DisputeMessage => "Grade discussion message",
         _ => kind.ToString(),
     };
 
@@ -49,7 +50,7 @@ internal static class ReportText
     internal static string RemoveLabel(ReportTargetKind kind, bool inSection = false) => kind switch
     {
         ReportTargetKind.Boulder when inSection => "Archive boulder",
-        ReportTargetKind.Comment or ReportTargetKind.BetaVideo or ReportTargetKind.GalleryImage => "Remove content",
+        ReportTargetKind.Comment or ReportTargetKind.BetaVideo or ReportTargetKind.GalleryImage or ReportTargetKind.DisputeMessage => "Remove content",
         ReportTargetKind.Gym => "Hide the gym",
         _ => "Mark handled",
     };

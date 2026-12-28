@@ -124,6 +124,10 @@ WHERE "Type" = 20 AND "ActorId" <> (SELECT "Id" FROM "Users" WHERE "Identifier" 
 
 -- The app admin's demo look-over keys on the source's real names and photo hashes.
 DELETE FROM "DemoLookOverChoices";
+
+-- What people wrote about a grade is free text that names people; the discussions go with it.
+DELETE FROM "GradeDiscussionMessages";
+DELETE FROM "GradeDiscussions";
 DELETE FROM "TrainingBundles";
 DELETE FROM "TrainingProjects";
 DELETE FROM "TrainingExports";
@@ -178,6 +182,8 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'WallVisitLinks', count(*) FROM "WallVisitLinks"
     UNION ALL SELECT 'GymInvitations', count(*) FROM "GymInvitations"
     UNION ALL SELECT 'GymBars', count(*) FROM "GymBars"
+    UNION ALL SELECT 'GradeDiscussions', count(*) FROM "GradeDiscussions"
+    UNION ALL SELECT 'GradeDiscussionMessages', count(*) FROM "GradeDiscussionMessages"
     UNION ALL SELECT 'GymLog entries about bars', count(*) FROM "GymLog" WHERE "Type" IN (7, 8, 13)
     UNION ALL SELECT 'GymRequests', count(*) FROM "GymRequests"
     UNION ALL SELECT 'GymClaims', count(*) FROM "GymClaims"

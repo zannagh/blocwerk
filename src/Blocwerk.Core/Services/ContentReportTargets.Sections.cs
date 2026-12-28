@@ -24,6 +24,8 @@ internal static partial class ContentReportTargets
         {
             ReportTargetKind.Comment => await db.BoulderComments.IgnoreQueryFilters().Where(c => c.Id == id)
                 .Select(c => new SectionContent(c.BoulderId, c.Boulder.WallId, c.UserId, c.Text)).FirstOrDefaultAsync(ct),
+            ReportTargetKind.DisputeMessage => await db.GradeDiscussionMessages.IgnoreQueryFilters().Where(m => m.Id == id)
+                .Select(m => new SectionContent(m.Discussion.BoulderId, m.Discussion.Boulder.WallId, m.UserId, m.Text)).FirstOrDefaultAsync(ct),
             ReportTargetKind.BetaVideo => await db.BetaVideos.IgnoreQueryFilters().Where(v => v.Id == id).InSectionFor(db.CurrentUserId)
                 .Select(v => new SectionContent(v.BoulderId, v.Boulder.WallId, v.UploadedByUserId, v.FileName)).FirstOrDefaultAsync(ct),
             ReportTargetKind.Boulder => await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == id)
@@ -37,7 +39,7 @@ internal static partial class ContentReportTargets
 
         var shown = request.Kind switch
         {
-            ReportTargetKind.Comment => await SectionNames.ShowsCommentsOfAsync(db, found.AuthorId, db.CurrentUserId, ct),
+            ReportTargetKind.Comment or ReportTargetKind.DisputeMessage => await SectionNames.ShowsCommentsOfAsync(db, found.AuthorId, db.CurrentUserId, ct),
             ReportTargetKind.BetaVideo => await SectionNames.ShowsClipsOfAsync(db, found.AuthorId, db.CurrentUserId, ct),
             _ => true,
         };

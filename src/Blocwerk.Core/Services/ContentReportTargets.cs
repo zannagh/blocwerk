@@ -29,6 +29,10 @@ internal static partial class ContentReportTargets
                 .Where(c => c.Id == id && db.Walls.Any(w => w.Id == c.Boulder.WallId))
                 .Select(c => new ContentReportTarget(c.Boulder.WallId, c.UserId, c.Text))
                 .FirstOrDefaultAsync(ct),
+            ReportTargetKind.DisputeMessage => db.GradeDiscussionMessages
+                .Where(m => m.Id == id && db.Walls.Any(w => w.Id == m.Discussion.Boulder.WallId))
+                .Select(m => new ContentReportTarget(m.Discussion.Boulder.WallId, m.UserId, m.Text))
+                .FirstOrDefaultAsync(ct),
             ReportTargetKind.BetaVideo => db.BetaVideos
                 .Where(v => v.Id == id && db.Walls.Any(w => w.Id == v.Boulder.WallId))
                 .Select(v => new ContentReportTarget(v.Boulder.WallId, v.UploadedByUserId, v.FileName))

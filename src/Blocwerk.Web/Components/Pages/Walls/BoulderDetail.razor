@@ -429,6 +429,7 @@ else
         @if (!_isAnonymous && !_boulder.IsDraft)
         {
             <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" First="_firstVotes" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" OnRead="read => _readVotes = read" />
+            <GradeDiscussion BoulderId="_boulder.Id" Blocks="_readVotes?.Blocks" WallId="WallId" />
         }
 
         @if (!ReadOnlyViewer)

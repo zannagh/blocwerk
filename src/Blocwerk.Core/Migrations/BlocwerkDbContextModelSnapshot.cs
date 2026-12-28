@@ -1726,6 +1726,84 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("GpuRunnerWalls");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeDiscussion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Lap")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResolvedGrade")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("SetGrade")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoulderId");
+
+                    b.HasIndex("BoulderId", "Lap")
+                        .IsUnique()
+                        .HasFilter("\"ResolvedAt\" IS NULL");
+
+                    b.ToTable("GradeDiscussions");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeDiscussionMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DiscussionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoulderId");
+
+                    b.HasIndex("DiscussionId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "ClientRequestId")
+                        .IsUnique()
+                        .HasFilter("\"ClientRequestId\" IS NOT NULL");
+
+                    b.ToTable("GradeDiscussionMessages");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.GradeProposal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6693,6 +6771,42 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Wall");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeDiscussion", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany()
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeDiscussionMessage", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", null)
+                        .WithMany()
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.GradeDiscussion", "Discussion")
+                        .WithMany("Messages")
+                        .HasForeignKey("DiscussionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Discussion");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.GradeProposal", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
@@ -7847,6 +7961,11 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Ratings");
 
                     b.Navigation("Setters");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeDiscussion", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Gym", b =>

@@ -44,6 +44,7 @@ public sealed partial class GradeVoteService
         }
 
         await GradeVoteQuery.SettleAsync(db, boulderId, decision.Lap, ct);
+        await GradeDisputeThreads.ResolveAsync(db, boulderId, decision.Lap, LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, decision.Lap), ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         logger.LogInformation("Grade of boulder {BoulderId}, lap {Lap}, decided by {UserId}", boulderId, decision.Lap, user.Id);

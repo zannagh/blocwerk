@@ -5,6 +5,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -81,6 +82,9 @@ public sealed partial class GymBarService
         {
             db.GymLog.Add(Entry($"{gone} in section {sectionId}"));
             await db.SaveChangesAsync(ct);
+
+            // Their votes are gone: a grade that nobody disputes any more has no discussion.
+            await GradeDisputeThreads.LapseAsync(db, [.. votes.Select(v => v.BoulderId).Distinct()], ct);
         }
 
         var videos = await DeleteVideosAsync(db, clips, count => Entry($"{count} videos in section {sectionId}"), ct);

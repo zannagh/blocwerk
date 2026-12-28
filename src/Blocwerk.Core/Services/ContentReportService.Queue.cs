@@ -133,6 +133,9 @@ public sealed partial class ContentReportService
                 case ReportTargetKind.Comment:
                     await comments.DeleteCommentAsync(report.TargetId);
                     break;
+                case ReportTargetKind.DisputeMessage:
+                    await db.GradeDiscussionMessages.IgnoreQueryFilters().Where(m => m.Id == report.TargetId).ExecuteDeleteAsync(ct);
+                    break;
                 case ReportTargetKind.BetaVideo:
                     await betaVideos.DeleteVideoAsync(report.TargetId);
                     break;

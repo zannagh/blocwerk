@@ -47,6 +47,8 @@ public sealed class GymReportService(
         var sections = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && w.Kind == WallKind.Section).ToDictionaryAsync(w => w.Id, w => w.Name, ct);
         var ids = rows.Where(r => r.TargetKind == ReportTargetKind.Comment).Select(r => r.TargetId).ToArray();
         var there = await db.BoulderComments.IgnoreQueryFilters().Where(c => ids.Contains(c.Id)).Select(c => c.Id).ToListAsync(ct);
+        var messageIds = rows.Where(r => r.TargetKind == ReportTargetKind.DisputeMessage).Select(r => r.TargetId).ToArray();
+        there.AddRange(await db.GradeDiscussionMessages.IgnoreQueryFilters().Where(m => messageIds.Contains(m.Id)).Select(m => m.Id).ToListAsync(ct));
 
         // Everybody around in any of the gym's sections, and nobody of them shown: every name goes out of the texts.
         var people = await GuestPeopleQueries.LoadSectionAsync(db, rows[0].WallId!.Value, Guid.Empty, userId, ct);
@@ -105,6 +107,7 @@ public sealed class GymReportService(
             await (report.TargetKind switch
             {
                 ReportTargetKind.Comment => comments.DeleteCommentAsync(report.TargetId),
+                ReportTargetKind.DisputeMessage => RemoveDisputeMessageAsync(report.TargetId, ct),
                 ReportTargetKind.BetaVideo => betaVideos.DeleteVideoAsync(report.TargetId),
                 _ => TakeDownAsync(report.TargetId, report.WallId!.Value, userId, ct),
             });
@@ -113,6 +116,12 @@ public sealed class GymReportService(
         {
             logger.LogInformation("Reported {Kind} {TargetId} was already gone", report.TargetKind, report.TargetId);
         }
+    }
+
+    private async Task RemoveDisputeMessageAsync(Guid messageId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        await db.GradeDiscussionMessages.IgnoreQueryFilters().Where(m => m.Id == messageId).ExecuteDeleteAsync(ct);
     }
 
     private async Task TakeDownAsync(Guid boulderId, Guid sectionId, Guid userId, CancellationToken ct)

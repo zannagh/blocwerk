@@ -209,6 +209,8 @@ public partial class AccountMergeService : IAccountMergeService
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.SubjectUserId, targetUserId));
         await db.BoulderComments.Where(x => x.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
+        await db.GradeDiscussionMessages.Where(x => x.UserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
         await db.HangboardSessions.Where(x => x.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
         await db.PullupSessions.Where(x => x.UserId == sourceUserId)

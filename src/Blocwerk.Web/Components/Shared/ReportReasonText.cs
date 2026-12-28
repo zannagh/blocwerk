@@ -28,6 +28,7 @@ public static class ReportReasonText
         ReportTargetKind.Boulder => "boulder",
         ReportTargetKind.AccessRequest => "request",
         ReportTargetKind.Gym => "gym",
+        ReportTargetKind.DisputeMessage => "message",
         _ => "person",
     };
 }

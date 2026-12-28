@@ -1418,6 +1418,40 @@
         ],
         "type": "object"
       },
+      "DeviceGradeDiscussionRequest": {
+        "description": "The body of `POST …/grade-discussion`.",
+        "properties": {
+          "clientRequestId": {
+            "description": "A key of the caller's: the same one again answers with the message already stored.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lap": {
+            "default": 1,
+            "description": "The graded number of laps; 1 when left out.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "text": {
+            "description": "The message, up to 1024 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "DeviceGradeDispute": {
         "description": "One disputed grade, for the mark in the app's lists.",
         "properties": {
@@ -11973,6 +12007,175 @@
         ]
       }
     },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-discussion": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap",
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeClosed",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The discussion of one grade. includeClosed also reads the messages of a closed round.",
+        "tags": [
+          "DeviceGymGradeDiscussion"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDiscussionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDiscussionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDiscussionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Writes a message in the open discussion.",
+        "tags": [
+          "DeviceGymGradeDiscussion"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-discussion/messages/{messageId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap",
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Removes a message: one's own, or any as one who runs the gym.",
+        "tags": [
+          "DeviceGymGradeDiscussion"
+        ]
+      }
+    },
     "/api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote": {
       "delete": {
         "parameters": [
@@ -19077,6 +19280,175 @@
         "summary": "Signs off a boulder marked for review (\"Confirm, it still works\"): the mark is cleared and the holds stay. A boulder\nthat is not marked answers the same; a historic or archived one is a 409 (it is revised onto the current holds).",
         "tags": [
           "DeviceBoulderActions"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-discussion": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap",
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeClosed",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The discussion of one grade. includeClosed also reads the messages of a closed round.",
+        "tags": [
+          "DeviceGradeDiscussion"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDiscussionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDiscussionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceGradeDiscussionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Writes a message in the open discussion.",
+        "tags": [
+          "DeviceGradeDiscussion"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-discussion/messages/{messageId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lap",
+            "schema": {
+              "default": 1,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Removes a message: one's own, or any as an admin of the wall.",
+        "tags": [
+          "DeviceGradeDiscussion"
         ]
       }
     },
@@ -29631,6 +30003,9 @@
       "name": "DeviceGenerationReads"
     },
     {
+      "name": "DeviceGradeDiscussion"
+    },
+    {
       "name": "DeviceGradeDisputes"
     },
     {
@@ -29659,6 +30034,9 @@
     },
     {
       "name": "DeviceGymDay"
+    },
+    {
+      "name": "DeviceGymGradeDiscussion"
     },
     {
       "name": "DeviceGymGradeVotes"

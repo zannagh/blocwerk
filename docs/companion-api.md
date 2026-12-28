@@ -636,6 +636,20 @@ A read-only guest gets `{ "disputes": [] }` and is to be shown no mark. An older
 
 This route is for walls: a gym's section answers 404 here to anybody who is no member of the gym. For a section use `GET /api/v1/gyms/{g}/sections/{s}/grade-disputes` (see *Gyms*).
 
+## Grade discussion
+
+While a grade is disputed it has a discussion of its own, apart from the boulder's comments. It opens with the first vote against the set grade and closes when the setters decide, the grade is changed in the form, or the last vote against is taken back. A later dispute starts an empty one, so the old messages never come back into view. **Device key only**, `no-store`, members of the wall only (404 otherwise), refusals are `{ message }`.
+
+| Route | Body | Who |
+| --- | --- | --- |
+| `GET /api/v1/walls/{w}/boulders/{b}/grade-discussion?lap=1&includeClosed=false` | none | members |
+| `POST …/grade-discussion` | `{ text, lap?, clientRequestId? }` | who voted on that grade (a vote for the set grade too) and the people who decide on it (403 otherwise); 409 when the grade is not disputed any more |
+| `DELETE …/grade-discussion/messages/{messageId}?lap=1` | none | the author; any message for an admin of the wall |
+
+All answer `{ discussion }`. It is null where the grade was never disputed, else `{ lap, isOpen, setGrade, openedAt, resolvedAt, resolvedGrade, messageCount, canPost, messages: [{ id, authorId, authorName, hasAvatar, isDecider, text, createdAt, canDelete }] }`, messages oldest first. While `isOpen` is false it is the last closed round: its `messages` are empty unless `includeClosed=true` (the history) and `canPost` is false. `isDecider` marks the people who decide on the grade. A message has up to 1024 characters; a person writes at most 30 a day. `clientRequestId` makes a replay from an offline queue answer with the message already stored. A push (`GradeDiscussion`, switchable in the profile's notice settings) goes to the people who decide and to those who voted, not to the author. A message is reported with `kind` `DisputeMessage` on the usual report route. Blocked people are left out, as in comments.
+
+The same routes under `/api/v1/gyms/{g}/boulders/{b}/grade-discussion` serve a gym's sections, with the names the comments have there: who does not share their info stands under a made-up name and `authorId` is the empty id.
+
 ## Boulder people and flags
 
 `GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit, movedHolds, canArchive }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
@@ -661,7 +675,7 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
 | `POST /api/v1/admin/users/{userId}/suspend`, `/unsuspend` | app admins | 204 |
 
 - **Filing.**
-  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder`, `Person`, `AccessRequest` or `Gym`; `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
+  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder`, `Person`, `AccessRequest`, `Gym` or `DisputeMessage` (a message of a grade discussion, removed like a comment); `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
   - `AccessRequest` is a request to join a public wall that still waits, reported by the wall's admins; `targetId` is the request's id. Removing it (`…/remove`) declines the request.
   - `wallId` is required for a `Person` (a wall you share with them) and ignored otherwise. `note` is at most 500 characters.
   - The server keeps a snapshot of the text (comment, clip file name, photo caption, boulder name and rule, display name), so the report reads the same after an edit or a removal.
