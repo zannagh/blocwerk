@@ -85,7 +85,6 @@ public sealed partial class GymBarService
 
             // Their votes are gone: a grade that nobody disputes any more has no discussion.
             await GradeDisputeThreads.LapseAsync(db, [.. votes.Select(v => v.BoulderId).Distinct()], ct);
-            await db.SaveChangesAsync(ct);
         }
 
         var videos = await DeleteVideosAsync(db, clips, count => Entry($"{count} videos in section {sectionId}"), ct);

@@ -318,7 +318,6 @@ public partial class AttemptService : IAttemptService
 
             // Without a log the person's vote on the grade stops counting, and so may the dispute.
             await GradeDisputeThreads.LapseAsync(db, [attempt.BoulderId]);
-            await db.SaveChangesAsync();
 
             _logger.LogInformation("Attempt {AttemptId} deleted by {UserId}", attemptId, user.Id);
         }

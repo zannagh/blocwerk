@@ -73,7 +73,6 @@ public partial class AccountDeletionService
         var voted = await db.GradeVotes.Where(x => x.UserId == userId).Select(x => x.BoulderId).Distinct().ToListAsync(ct);
         await db.GradeVotes.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await GradeDisputeThreads.LapseAsync(db, voted, ct);
-        await db.SaveChangesAsync(ct);
         await db.BoulderStyleVotes.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderFavorites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.GymFavourites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);

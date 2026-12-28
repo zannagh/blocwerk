@@ -69,7 +69,7 @@ internal static class GradeDisputeThreads
     /// <summary>
     /// Closes the open discussions on these boulders whose grade is not disputed any more. A dispute ends by more than the
     /// setters' decision: a vote stops counting when its voter is erased, suspended or barred, or takes back the log it
-    /// needed. Tracked changes: the caller saves them.
+    /// needed. The close is a bulk update at once, a system write: it neither needs the caller to save nor passes the guard of a section, and it leaves what the caller has pending alone. The votes that stopped counting must be stored when this is called.
     /// </summary>
     /// <param name="db">The context.</param>
     /// <param name="boulderIds">The boulders where a vote may have stopped counting.</param>
@@ -103,7 +103,7 @@ internal static class GradeDisputeThreads
         }
     }
 
-    /// <summary>As <see cref="LapseAsync(BlocwerkDbContext, IReadOnlyCollection{Guid}, CancellationToken)"/>, saved at once in a context of its own that has no person: it is housekeeping, no write of somebody who may be barred from the section.</summary>
+    /// <summary>As <see cref="LapseAsync(BlocwerkDbContext, IReadOnlyCollection{Guid}, CancellationToken)"/>, in a context of its own that has no person, for a caller whose own context is not at hand or whose person may be barred from the section.</summary>
     /// <param name="contexts">The database.</param>
     /// <param name="boulderIds">The boulders.</param>
     /// <param name="ct">Cancels the work.</param>
@@ -111,6 +111,5 @@ internal static class GradeDisputeThreads
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         await LapseAsync(db, boulderIds, ct);
-        await db.SaveChangesAsync(ct);
     }
 }

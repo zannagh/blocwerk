@@ -130,7 +130,6 @@ public partial class AccountMergeService
 
         // A vote that was a second one of the same person no longer disputes the grade, and the discussion about it ends.
         await GradeDisputeThreads.LapseAsync(db, [.. dropped.Distinct()]);
-        await db.SaveChangesAsync();
     }
 
     private static async Task DedupBoulderFavoritesAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)

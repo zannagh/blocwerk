@@ -53,7 +53,6 @@ public sealed partial class GradeDisputeThreadService
         {
             // Whatever ended the dispute, its discussion ends with it.
             await GradeDisputeThreads.LapseAsync(db, [boulderId], ct);
-            await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
             throw new UserFacingException(NotOpenMessage);
         }
