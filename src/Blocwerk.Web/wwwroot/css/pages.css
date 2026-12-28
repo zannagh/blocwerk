@@ -4566,3 +4566,9 @@ a.wall-update-link, a.wall-inventory-link {
 .create-missing { margin: 0 0 8px; }
 .pick-virtual-hint { flex-basis: 100%; font-size: 0.78rem; color: var(--text-secondary); }
 .score-rating { color: var(--text-secondary); font-weight: 400; }
+
+/* Claiming a gym: the card on a gym's page, and the choice on an app admin's claim. */
+.gym-claim { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gym-claim-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; }
+.gym-claim .btn-secondary, .gym-claim .btn-primary { width: auto; margin: 0; }
+.claim-choice { display: block; padding: 6px 0; }

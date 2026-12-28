@@ -11,7 +11,4 @@ public enum GymClaimApproval
 
     /// <summary>The gym is handed over: the person becomes its owner and admin, the other admins become moderators.</summary>
     HandOver = 1,
-
-    /// <summary>The gym is handed over and everybody else loses their role.</summary>
-    HandOverAlone = 2,
 }

@@ -5,6 +5,7 @@
 @inject IAdminDashboardService AdminDashboard
 @inject IContentReportService ContentReports
 @inject Blocwerk.Core.Gyms.IGymRequestService GymRequests
+@inject Blocwerk.Core.Gyms.IGymClaimService GymClaims
 
 <PageTitle>Administration - Blocwerk</PageTitle>
 
@@ -161,7 +162,7 @@
     {
         _overview = await AdminDashboard.GetOverviewAsync();
         _openReports = await ContentReports.CountOpenAsync(null);
-        _gymRequests = await GymRequests.CountWaitingAsync();
+        _gymRequests = await GymRequests.CountWaitingAsync() + await GymClaims.CountWaitingAsync();
     }
 
     private static string FormatLastActivity(DateTimeOffset? at)

@@ -27,12 +27,12 @@ for (const width of [390, 1280]) {
         await page.waitForURL(/\/gyms\/[0-9a-f-]{36}$/);
         const gym = new URL(page.url()).pathname;
         await expect(page.getByText('You are its maintainer')).toBeVisible();
-        await expect(page.getByText('Is this your gym?')).toHaveCount(0);
+        await expect(page.getByText('Do you run this gym?')).toHaveCount(0);
 
-        // Whoever does not run it reads where to write.
+        // Whoever does not run it can ask to.
         await signIn(page, world.users.hugo, gym);
-        await expect(page.getByText('Is this your gym?')).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Write to us' })).toHaveAttribute('href', /^mailto:info@blocwerk\.app\?subject=/);
+        await expect(page.getByText('Do you run this gym?')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Claim this gym' })).toBeVisible();
         await shot('t1-is-this-your-gym');
 
         await signIn(page, world.users.tara, '/administration/gym-requests');

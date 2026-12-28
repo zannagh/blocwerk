@@ -1,0 +1,51 @@
+@* "Do you run this gym?": the button, the form, and the person's own claim on the gym with its answer. *@
+@using Blocwerk.Core.Enums
+<div class="card gym-claim">
+    @if (Waiting is { } waiting)
+    {
+        <div class="gym-claim-text">
+            <strong>@GymRequestText.Claim(waiting.Status)</strong>
+            <span class="hint">Your claim of <LocalTime Value="@waiting.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
+        </div>
+        <button type="button" class="btn-secondary" disabled="@busy" @onclick="WithdrawAsync">Take it back</button>
+    }
+    else if (!open)
+    {
+        <div class="gym-claim-text">
+            <strong>Do you run this gym?</strong>
+            <span class="hint">Ask to help maintain it: map, sections and roles.</span>
+            @if (Answered is { } answered)
+            {
+                <span class="hint">Your last claim: @GymRequestText.Claim(answered.Status)@(answered.Answer is null ? null : ". " + answered.Answer)</span>
+            }
+        </div>
+        <button type="button" class="btn-secondary" @onclick="() => open = true">Claim this gym</button>
+    }
+    else
+    {
+        <h3>Claim @GymName</h3>
+        <p class="hint">An app admin reads this and decides. You will get a message with the answer.</p>
+        <div class="form-group">
+            <label for="claim-relation">How are you connected to the gym?</label>
+            <select id="claim-relation" @bind="Relation" class="form-input">
+                <option value="@GymRelation.Climber">@GymRequestText.Mine(GymRelation.Climber)</option>
+                <option value="@GymRelation.Staff">@GymRequestText.Mine(GymRelation.Staff)</option>
+                <option value="@GymRelation.Operator">@GymRequestText.Mine(GymRelation.Operator)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="claim-reason">Why should you maintain it?</label>
+            <textarea id="claim-reason" @bind="Reason" @bind:event="oninput" class="form-input" rows="4" maxlength="1000"></textarea>
+        </div>
+        @if (Error is not null)
+        {
+            <p class="form-error" role="alert">@Error</p>
+        }
+        <button type="button" class="btn-primary" disabled="@(busy || string.IsNullOrWhiteSpace(Reason))" @onclick="SendAsync">Send request</button>
+        <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => open = false">Cancel</button>
+    }
+    @if (!open && Error is not null)
+    {
+        <p class="form-error" role="alert">@Error</p>
+    }
+</div>
