@@ -12,16 +12,13 @@ namespace Blocwerk.Web.DeviceLinks;
 /// </summary>
 public static class DeviceLinkSignupRedirect
 {
-    /// <summary>The query name of the hint.</summary>
-    public const string Hint = "signup";
-
     /// <summary>
     /// The sign-up address for a challenge on <paramref name="request"/>, or null when the request is not the device
     /// link's page with the hint.
     /// </summary>
     public static string? SignupLocation(HttpRequest request)
     {
-        if (!request.Path.Equals("/device-link", StringComparison.OrdinalIgnoreCase) || request.Query[Hint] != "1")
+        if (!request.Path.Equals("/device-link", StringComparison.OrdinalIgnoreCase) || request.Query["signup"] != "1")
         {
             return null;
         }
