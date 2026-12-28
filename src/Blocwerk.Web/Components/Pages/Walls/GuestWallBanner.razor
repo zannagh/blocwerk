@@ -2,7 +2,7 @@
    A plain link either way, no handler. Where a signed-in person stands with their request is the request page's to
    say: this page does not ask. *@
 <div class="guest-wall-banner" role="note">
-    <span>@Text</span>
+    <span>@(SignedIn ? SignedInText : Text)</span>
     @if (SignedIn)
     {
         <a class="btn-primary" href="/walls/@WallId/request-access">Request access</a>
@@ -15,7 +15,10 @@
 
 @code {
     /// <summary>The banner's line.</summary>
-    public const string Text = "Sign in to log your climbs here. The wall's admins let you in.";
+    public const string Text = "Sign in to log your climbs here. Wall admins let you in.";
+
+    /// <summary>The line for somebody signed in who is no member yet.</summary>
+    public const string SignedInText = "Request access to log your climbs here. Wall admins let you in.";
 
     /// <summary>The public wall.</summary>
     [Parameter, EditorRequired] public Guid WallId { get; set; }

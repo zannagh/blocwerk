@@ -51,7 +51,7 @@
             <span class="member-role blocked-badge">Blocked</span>
         }
     }
-    @if (Target.Role.ToString() is "Admin" or "Moderator")
+    @if (Target.Role == Blocwerk.Core.Enums.IdentityRole.Admin)
     {
         <span class="role-badge">@Target.Role</span>
     }

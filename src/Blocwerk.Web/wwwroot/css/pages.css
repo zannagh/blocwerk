@@ -4611,3 +4611,5 @@ a.wall-update-link, a.wall-inventory-link {
 .legal-page a { color: var(--accent); }
 .password-remember { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .password-remember input[type="checkbox"] { width: 24px; height: 24px; flex: none; }
+.guest-attempt-hint { margin: 8px 0 0; }
+.guest-attempt-hint a { color: var(--secondary); font-weight: 600; text-decoration: underline; }

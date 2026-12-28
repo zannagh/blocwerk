@@ -48,7 +48,7 @@ public sealed partial class GuestWallDemoTests
         var (html, called) = await GuestPageRenderTests.RenderAsync<WallDetail>(w, user, GuestPageRenderTests.Route(w));
 
         // The banner and its way in, for both kinds of guest.
-        Assert.Contains(GuestWallBanner.Text, html, StringComparison.Ordinal);
+        Assert.Contains(signedIn ? GuestWallBanner.SignedInText : GuestWallBanner.Text, html, StringComparison.Ordinal);
         Assert.Contains(
             signedIn ? $"href=\"/walls/{h.WallId}/request-access\">Request access</a>" : $"href=\"/account/login?returnUrl=%2Fwalls%2F{h.WallId}\">Sign in</a>",
             Regex.Replace(html, " b-[a-z0-9]+(=\"\")?", string.Empty),

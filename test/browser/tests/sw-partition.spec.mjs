@@ -66,7 +66,7 @@ test('with the page modules: A fills, logs out by the link, B signs in and is ne
     await settled(page);
     expect((await pageFetch(page, browsed)).status).toBe(200);
 
-    await page.getByRole('button', { name: 'Logout' }).click();
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
     await signIn(page, world.users.bob);
     const bob = await partitionOf(page);

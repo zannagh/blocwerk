@@ -4,21 +4,21 @@
 {
     case VisitorButtonGroup.Ascent:
         <div class="attempt-buttons">
-            <button type="button" class="attempt-btn try" data-visitor="log">
+            <button type="button" class="attempt-btn try" aria-disabled="true" data-visitor="log">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
                 <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
                 <path d="M8 12h8" />
                 </svg>
                 <span>Attempt</span>
             </button>
-            <button type="button" class="attempt-btn send" data-visitor="log">
+            <button type="button" class="attempt-btn send" aria-disabled="true" data-visitor="log">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
                 </svg>
                 <span>Send</span>
             </button>
-            <button type="button" class="attempt-btn flash" data-visitor="log">
+            <button type="button" class="attempt-btn flash" aria-disabled="true" data-visitor="log">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                 </svg>
@@ -28,20 +28,20 @@
         break;
     case VisitorButtonGroup.Vote:
         <div class="visitor-vote">
-            <button type="button" class="btn-secondary" data-visitor="vote">Felt like…</button>
+            <button type="button" class="btn-secondary" aria-disabled="true" data-visitor="vote">Felt like…</button>
         </div>
         break;
     case VisitorButtonGroup.Saves:
         <div class="boulder-marks" role="group" aria-label="Your marks">
             <span class="mark-wrap mark-project">
-                <button type="button" class="mark-toggle" data-visitor="save">
+                <button type="button" class="mark-toggle" aria-disabled="true" data-visitor="save">
                     <span class="mark-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>
                     </span><span>Project</span>
                 </button>
             </span>
             <span class="mark-wrap mark-favorite">
-                <button type="button" class="mark-toggle" data-visitor="save">
+                <button type="button" class="mark-toggle" aria-disabled="true" data-visitor="save">
                     <span class="mark-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
                     </span><span>Favourite</span>
@@ -56,7 +56,7 @@
                 <span class="star-rating interactive">
                     @for (var i = 1; i <= 5; i++)
                     {
-                        <button type="button" class="star-btn" aria-label="@($"Rate {i} star{(i == 1 ? "" : "s")}")" data-visitor="rate">★</button>
+                        <button type="button" class="star-btn" aria-label="@($"Rate {i} star{(i == 1 ? "" : "s")}")" aria-disabled="true" data-visitor="rate">★</button>
                     }
                 </span>
             </div>
@@ -64,12 +64,12 @@
         break;
     case VisitorButtonGroup.Comment:
         <div class="comment-form">
-            <button type="button" class="comment-submit" data-visitor="comment">Write a comment</button>
+            <button type="button" class="comment-submit" aria-disabled="true" data-visitor="comment">Write a comment</button>
         </div>
         break;
     case VisitorButtonGroup.Video:
         <div class="beta-strip">
-            <button type="button" class="beta-tile beta-add" data-visitor="video">
+            <button type="button" class="beta-tile beta-add" aria-disabled="true" data-visitor="video">
                 <span class="beta-add-mark" aria-hidden="true">+</span>
                 <span class="beta-uploader">Add a beta video</span>
             </button>
