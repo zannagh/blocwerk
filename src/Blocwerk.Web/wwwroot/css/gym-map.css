@@ -37,7 +37,7 @@
 .gym-map .gym-map-filter[aria-pressed="true"] { background: var(--text-heading); color: var(--bg-surface); }
 /* The spoken count is positioned: without this it widens the page from inside the scrolling row. */
 .gym-map-floors button { position: relative; }
-.gym-map-floors b { margin-left: 5px; padding: 1px 7px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 0.78rem; }
+.gym-map-floors b { margin-left: 5px; padding: 1px 7px; border-radius: 9px; background: var(--accent-fill); color: var(--on-accent); font-size: 0.78rem; }
 .gym-map-floors { display: flex; flex: 1; min-width: 0; gap: 4px; padding: 2px; overflow-x: auto; scrollbar-width: none; border-radius: var(--r-lg); background: var(--border-light); }
 .gym-map .gym-map-floors button { flex: 1 0 auto; padding: 0 14px; border-radius: var(--r-md); background: transparent; color: var(--text-secondary); }
 .gym-map .gym-map-floors button[aria-pressed="true"] { background: var(--bg-surface); color: var(--text-heading); box-shadow: 0 1px 4px var(--shadow-md); }

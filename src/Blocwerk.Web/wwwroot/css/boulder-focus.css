@@ -22,4 +22,4 @@ img.boulder-photo { transition: filter 120ms linear; }
     transform: none;
 }
 .bw-stage-chrome > .boulder-focus-tool { position: static; }
-:root.bw-boulder-focus .boulder-focus-tool { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+:root.bw-boulder-focus .boulder-focus-tool { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }

@@ -13,6 +13,7 @@
             --text: #2b2b33;
             --muted: #8a8a95;
             --accent: #cf2c49;
+            --accent-fill: #cf2c49;
             --border: #e3e0d9;
         }
         @media (prefers-color-scheme: dark) {
@@ -22,6 +23,7 @@
                 --text: #ecebf4;
                 --muted: #9a9ab0;
                 --accent: #ff5a75;
+                --accent-fill: #d43250;
                 --border: #2c2c48;
             }
         }
@@ -55,7 +57,7 @@
         p { color: var(--muted); line-height: 1.5; margin: 0 0 20px; }
         button {
             appearance: none; border: 0; cursor: pointer;
-            background: var(--accent); color: #fff;
+            background: var(--accent-fill); color: #fff;
             font-size: 1rem; font-weight: 600;
             padding: 12px 20px; border-radius: 999px;
         }

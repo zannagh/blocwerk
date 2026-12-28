@@ -35,7 +35,7 @@
     border: 2px solid var(--accent); border-radius: 12px; font-size: 0.95rem;
     font-weight: 600; cursor: pointer; margin-top: 8px;
 }
-.btn-discard:hover { background: var(--accent); color: var(--on-accent); }
+.btn-discard:hover { background: var(--accent-fill); color: var(--on-accent); }
 
 .finish-card {
     text-align: center; padding: 32px 20px; background: var(--bg-surface);
@@ -118,8 +118,8 @@
 }
 .btn-start:hover { background: #43A047; }
 .btn-stop {
-    width: 100%; padding: 20px; background: var(--accent); color: var(--on-accent);
+    width: 100%; padding: 20px; background: var(--accent-fill); color: var(--on-accent);
     border: none; border-radius: 12px; font-size: 1.3rem; font-weight: 700;
     cursor: pointer;
 }
-.btn-stop:hover { background: var(--accent-hover); }
+.btn-stop:hover { background: var(--accent-fill-hover); }
