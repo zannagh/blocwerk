@@ -41,9 +41,12 @@ spec:
             tcpSocket: {port: ui}
             periodSeconds: 3
             failureThreshold: 40
+          # An answer, not an open port: the dashboard once stopped answering while it still accepted connections.
           livenessProbe:
-            tcpSocket: {port: ui}
+            httpGet: {path: /, port: ui}
             periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
           readinessProbe:
             tcpSocket: {port: otlp}
             periodSeconds: 10
