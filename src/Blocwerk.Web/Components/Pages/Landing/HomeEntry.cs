@@ -15,14 +15,14 @@ public enum HomeAnswer
     /// <summary>A device that signed in before goes to the sign-in page.</summary>
     Login,
 
-    /// <summary>The landing page of the official instance.</summary>
+    /// <summary>The landing page of the official instance, for a first visit.</summary>
     Landing,
 
     /// <summary>The "Get Started" page every instance has.</summary>
     GetStarted,
 }
 
-/// <summary>Chooses what "/" shows. The official instance only changes what a signed-out visitor sees.</summary>
+/// <summary>Chooses what "/" shows. The official instance only changes what a first-time visitor sees; a device that signed in before still goes to sign-in.</summary>
 public static class HomeEntry
 {
     /// <summary>The answer for one request.</summary>
@@ -42,11 +42,11 @@ public static class HomeEntry
             return HomeAnswer.SignedIn;
         }
 
-        if (officialInstance)
+        if (returningDevice)
         {
-            return HomeAnswer.Landing;
+            return HomeAnswer.Login;
         }
 
-        return returningDevice ? HomeAnswer.Login : HomeAnswer.GetStarted;
+        return officialInstance ? HomeAnswer.Landing : HomeAnswer.GetStarted;
     }
 }

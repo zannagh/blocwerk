@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// <c>Blocwerk:OfficialInstance</c>: off by default; on, a signed-out visitor at "/" gets the landing page. Kiosks and
+/// <c>Blocwerk:OfficialInstance</c>: off by default; on, a first-time signed-out visitor at "/" gets the landing page; a device that signed in before still goes to sign-in. Kiosks and
 /// signed-in people are sent on as before, and an instance without the setting keeps its "Get Started" page.
 /// </summary>
 public sealed class OfficialInstanceTests
@@ -45,7 +45,7 @@ public sealed class OfficialInstanceTests
     [InlineData(false, false, true, false, HomeAnswer.SignedIn)]
     [InlineData(false, true, false, false, HomeAnswer.Kiosk)]
     [InlineData(true, false, false, false, HomeAnswer.Landing)]
-    [InlineData(true, false, false, true, HomeAnswer.Landing)]
+    [InlineData(true, false, false, true, HomeAnswer.Login)]
     [InlineData(true, false, true, false, HomeAnswer.SignedIn)]
     [InlineData(true, true, false, false, HomeAnswer.Kiosk)]
     [InlineData(true, true, true, true, HomeAnswer.Kiosk)]

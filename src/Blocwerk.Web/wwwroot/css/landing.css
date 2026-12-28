@@ -1,7 +1,7 @@
 /* The landing page of the official instance (Components/Pages/Landing). Everything sits under .lp and uses the
    site's tokens from app.css, so light, dark and the theme switch all follow. */
 .lp {
-    --lp-fill: var(--accent-fill, var(--accent));
+    --lp-fill: var(--accent-fill);
     --lp-photo: 0.22;
     --lp-wrap: 1160px;
     min-height: 100vh;

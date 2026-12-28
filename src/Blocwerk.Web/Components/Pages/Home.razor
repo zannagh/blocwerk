@@ -64,7 +64,7 @@ else if (!_redirecting)
     protected override async Task OnInitializedAsync()
     {
         // What "/" does is decided in HomeEntry. The official instance (BLOCWERK__OFFICIALINSTANCE) shows its landing page to
-        // a signed-out visitor, a returning device included; kiosks and signed-in people are sent on as on every instance.
+        // a signed-out first-time visitor; a returning device still goes to sign-in, and kiosks and signed-in people are sent on as on every instance.
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var returning = HttpContextAccessor.HttpContext?.Request.Cookies["blocwerk-returning"];
         var answer = HomeEntry.Decide(
