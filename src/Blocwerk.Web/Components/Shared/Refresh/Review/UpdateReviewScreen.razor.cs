@@ -18,6 +18,9 @@ public partial class UpdateReviewScreen : IAsyncDisposable
 {
     private readonly Dictionary<string, ReviewAnswer?> overlay = new(StringComparer.Ordinal);
     private Core.Refresh.Review.UpdateReview? review;
+
+    // Longer than a normal read, short enough that nobody stares at "Loading" without being told.
+    internal static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(10);
     private IReadOnlyList<ReviewItem>? items;
     private ReviewItemCard? card;
     private ReviewGroup? group;
@@ -99,9 +102,18 @@ public partial class UpdateReviewScreen : IAsyncDisposable
     {
         try
         {
-            review = await Reviews.GetAsync(View.Id);
+            if (review is null)
+            {
+                error = null;
+            }
+
+            review = await Reviews.GetAsync(View.Id).WaitAsync(LoadTimeout);
             items = null;
             group ??= FirstOpenGroup();
+        }
+        catch (TimeoutException)
+        {
+            error = "The review is taking too long to load.";
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -57,17 +57,20 @@ else if (GymId is not null && gym is null)
                     <span>90&deg; Roof</span>
                 </div>
                 <p class="hint">
-                    The angle of the wall as a whole. If your wall is built from planes at
-                    different angles &mdash; a slab beside an overhang, a vertical side panel
-                    &mdash; draw a <strong>segment</strong> per plane later, in the wall's
-                    settings. This value then only applies where no segment covers the wall.
+                    The angle of the whole wall.
+                    <details class="hint-more">
+                        <summary>More</summary>
+                        If your wall has parts at different angles, add each part as a segment later, in the wall's settings.
+                        This value then applies only where no segment covers the wall.
+                    </details>
                 </p>
             </div>
 
             <div class="form-group">
                 <label>Wall Photo</label>
-                <SafeInputFile OnChange="OnFileSelected" disabled="@(readingPhoto || _isSubmitting || createdId != null)" class="form-input" accept="image/*" />
+                <SafeInputFile OnChange="OnFileSelected" disabled="@(readingPhoto || _isSubmitting || createdId != null)" class="form-input photo-drop" accept="image/*" />
                 <p class="hint">Take a frontal photo of your climbing wall with all holds visible. JPEG, PNG, WebP or HEIC, up to 10 MB.</p>
+                <p class="hint">Have an iPhone with LiDAR? Scan the wall in the Blocwerk app for a 3D model.</p>
             </div>
 
             @if (_photoPreview != null)
@@ -118,6 +121,11 @@ else if (GymId is not null && gym is null)
 
             @* Printed markers are no longer offered: a new wall has none (HasMarkers stays false). *@
 
+            @if (MissingReason is { } missing)
+            {
+                <p class="hint create-missing" role="status">@missing</p>
+            }
+
             <button type="submit" class="btn-submit" disabled="@(!CanSubmit)">
                 @if (readingPhoto)
                 {
@@ -161,6 +169,14 @@ else if (GymId is not null && gym is null)
     private Guid? createdId;
 
     internal TimeSpan SubmitTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
+    // What stops the button, in words: the first thing missing.
+    private string? MissingReason =>
+        string.IsNullOrWhiteSpace(_model.Name) ? "Add a name to create the wall."
+        : readingPhoto ? "Reading the photo…"
+        : invalidPhoto ? "Choose the photo again."
+        : !GymReady ? "Confirm each point above to create the wall."
+        : null;
 
     private bool CanSubmit => !readingPhoto && !invalidPhoto && !_isSubmitting && createdId is null && GymReady && !string.IsNullOrWhiteSpace(_model.Name);
 

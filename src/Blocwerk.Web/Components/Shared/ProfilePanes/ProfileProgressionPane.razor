@@ -30,10 +30,15 @@
         <div class="score-cards">
             <div class="score-card">
                 <span class="score-label">Boulder</span>
-                <span class="score-value">@progression.BoulderScore.ToString("F0")</span>
                 @if (progression.BoulderGrade != null)
                 {
-                    <span class="score-grade">~@progression.BoulderGrade</span>
+                    <span class="score-value">~@progression.BoulderGrade</span>
+                    <span class="score-grade score-rating">rating @progression.BoulderScore.ToString("F0")</span>
+                }
+                else
+                {
+                    <span class="score-value">@progression.BoulderScore.ToString("F0")</span>
+                    <span class="score-grade score-rating">rating</span>
                 }
             </div>
             <div class="score-card">

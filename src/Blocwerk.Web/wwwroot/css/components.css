@@ -440,7 +440,7 @@
 
 /* The "+ Virtual" tool row below the image (radial mode). Unlike the dark picker toolbar,
    this sits on the page surface, so the button uses theme tokens, not white-on-dark. */
-.radial-controls { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.radial-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; }
 .radial-controls .pick-count { color: var(--text-secondary); font-size: 0.85rem; }
 .radial-controls .mode-btn { color: var(--text); border-color: var(--border); min-height: 40px; }
 .radial-controls .mode-btn.active { color: #fff; }

@@ -144,12 +144,13 @@
     /// rotated stage while that is up, so "+ Virtual" stays reachable in full screen.
     /// </summary>
     private RenderFragment PickerTools => @<div class="radial-controls">
-        <span class="pick-count">@SelectedHolds.Count selected</span>
+        <span class="pick-count">@SelectedHolds.Count selected · tap a hold to choose its role</span>
         <button class="mode-btn @(_placingVirtual ? "active" : string.Empty)"
                 @onclick="() => _placingVirtual = !_placingVirtual"
                 title="Add a virtual hold at a spot that isn't in the wall photo yet. Tap it afterwards to classify it.">
             + Virtual
         </button>
+        <span class="pick-virtual-hint">+ Virtual adds a hold that isn't in the photo.</span>
     </div>;
 
     [Parameter] public Guid WallId { get; set; }
