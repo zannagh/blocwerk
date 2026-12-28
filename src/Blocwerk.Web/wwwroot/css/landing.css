@@ -1,0 +1,56 @@
+/* The landing page of the official instance (Components/Pages/Landing). Everything sits under .lp and uses the
+   site's tokens from app.css, so light, dark and the theme switch all follow. */
+.lp {
+    --lp-fill: var(--accent-fill);
+    --lp-photo: 0.22;
+    --lp-wrap: 1160px;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.55 var(--font-body);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lp { --lp-photo: 0.3; } }
+[data-theme="dark"] .lp { --lp-photo: 0.3; }
+
+.lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
+.lp h1, .lp h2, .lp h3 { font-family: var(--font-display); color: var(--text-heading); line-height: 1.12; letter-spacing: -0.02em; margin: 0; }
+.lp h2 { font-size: clamp(28px, 4vw, 44px); margin-bottom: 14px; }
+.lp h3 { font-size: 21px; margin-bottom: 6px; }
+.lp p { margin: 0 0 14px; }
+.lp a { color: var(--accent); }
+.lp .sub { color: var(--text-secondary); }
+.lp em { font-style: normal; color: var(--accent); }
+.lp-wrap { max-width: var(--lp-wrap); margin: 0 auto; padding: 0 28px; }
+
+/* top bar */
+.lp-bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.lp-bar .lp-wrap { display: flex; align-items: center; gap: 24px; height: 68px; }
+.lp .lp-mark { font: 700 26px/1 var(--font-display); letter-spacing: -0.03em; color: var(--text-heading); text-decoration: none; }
+.lp .lp-mark span { color: var(--accent); }
+.lp-tabs { display: flex; gap: 4px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.lp-tabs::-webkit-scrollbar { display: none; }
+.lp .lp-tabs a { color: var(--text-secondary); text-decoration: none; padding: 9px 14px; border-radius: var(--r-pill); white-space: nowrap; font-weight: 600; font-size: 16px; }
+.lp .lp-tabs a[aria-current="page"] { color: var(--text-heading); background: var(--bg-surface); box-shadow: 0 0 0 1px var(--border); }
+.lp .lp-tabs a.lp-open { margin-left: auto; background: var(--lp-fill); color: var(--on-accent); box-shadow: none; }
+.lp .lp-tabs a.lp-open:hover { filter: brightness(1.08); }
+@media (max-width: 700px) {
+    .lp-bar .lp-wrap { flex-direction: column; align-items: stretch; gap: 2px; height: auto; padding-top: 10px; padding-bottom: 10px; }
+    .lp-wrap { padding: 0 18px; }
+    .lp .lp-tabs a { padding: 7px 9px; font-size: 14px; }
+    .lp-tabs { gap: 0; }
+}
+@media (max-width: 480px) { .lp .lp-tabs a { padding: 7px 6px; font-size: 13px; } }
+
+/* buttons, badge */
+.lp-cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.lp .lp-btn { display: inline-block; padding: 13px 24px; border-radius: var(--r-pill); font-weight: 700; text-decoration: none; background: var(--lp-fill); color: var(--on-accent); }
+.lp .lp-btn:hover { filter: brightness(1.08); }
+.lp .lp-btn.ghost { background: transparent; color: var(--text-heading); box-shadow: 0 0 0 1.5px var(--border); }
+.lp .lp-badge { display: inline-flex; align-items: center; padding: 8px 18px; border-radius: 12px; background: #000; color: #fff; text-decoration: none; font-size: 12px; line-height: 1.1; border: 1px solid #444; }
+.lp .lp-badge b { display: block; font-size: 20px; letter-spacing: -0.01em; }
+
+/* footer */
+.lp-foot { padding: 44px 0 60px; color: var(--text-secondary); font-size: 15px; }
+.lp-foot .lp-wrap { display: flex; gap: 18px 34px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.lp .lp-foot a { color: var(--text-secondary); }
+.lp-links { display: flex; gap: 22px; flex-wrap: wrap; }

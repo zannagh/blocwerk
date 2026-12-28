@@ -1,0 +1,57 @@
+@page "/gym-owners"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
+@* The gym-owners tab: what a gym is in Blocwerk and how somebody asks to help maintain a gym that climbers added. *@
+
+<PageTitle>For gym owners - Blocwerk</PageTitle>
+
+<LandingShell Active="gyms">
+    <div class="lp-wrap">
+        <div class="lp-pagehead">
+            <h1>For gym <em>owners</em></h1>
+            <p>Give your climbers a map of your gym, its sections and its boulders, in the app they already use to log their sessions.</p>
+        </div>
+
+        <section class="lp-blk lp-bare" style="padding-top:30px">
+            <div class="lp-two" style="align-items:start">
+                <div>
+                    <h2>What Blocwerk is for a gym</h2>
+                    <p class="sub">A gym in Blocwerk is made of sections, and its boulders belong to its sections. Climbers open your gym, tap a section on the map and see what hangs there. They filter by hold colour, grade, style or hold type, log their attempts, sends and flashes, rate boulders and vote on grades.</p>
+                    <p class="sub">Their sessions count towards their own progression. What they share of it is their choice.</p>
+                </div>
+                <div class="lp-card"><img src="@Assets["img/landing/app-4.jpg"]" width="600" height="1304" loading="lazy" alt="A gym map with sections in the app" style="width:100%;height:auto;border-radius:22px;aspect-ratio:1320/1500;object-fit:cover;object-position:top" /></div>
+            </div>
+        </section>
+
+        <section class="lp-blk lp-bare" style="padding-top:20px">
+            <h2>Is your gym already listed but you do not maintain it?</h2>
+            <p class="sub">Climbers may have added your gym already. You can ask to help maintain it. <a href="/gyms">Find it in the list of gyms</a> (you need an account to see it), then:</p>
+            <ol class="lp-steps">
+                <li><b>Sign up</b><span>Create a Blocwerk account on blocwerk.app or in the app.</span></li>
+                <li><b>Open your gym</b><span>Find it in the app or on the website.</span></li>
+                <li><b>Ask to help maintain it</b><span>On the gym's page, under &ldquo;Do you run this gym?&rdquo;.</span></li>
+                <li><b>Tell us how you are connected</b><span>Climber, staff or operator of the gym, with a short reason.</span></li>
+                <li><b>An admin of the app checks your request</b><span>By default you join the gym's current admins. The admin can instead hand the gym over to you.</span></li>
+                <li><b>Maintain it</b><span>You then look after the gym's sections, its map and its boulders.</span></li>
+            </ol>
+        </section>
+
+        <section class="lp-blk lp-bare" style="padding-top:20px">
+            <div class="lp-two" style="align-items:start">
+                <div>
+                    <h2>What maintaining involves</h2>
+                    <ul class="lp-list sub">
+                        <li>Sections: keep the list of the gym's sections up to date.</li>
+                        <li>The map: drawn on the website, shown in the app.</li>
+                        <li>Boulders: add new ones to their sections and take down the ones you strip.</li>
+                    </ul>
+                </div>
+                <div class="lp-card">
+                    <h3>Questions, or the button is missing?</h3>
+                    <p class="sub">Write to us and tell us your gym and how you are connected to it.</p>
+                    <a class="lp-btn" href="mailto:@BlocwerkContact.Email?subject=Claiming%20my%20gym">@BlocwerkContact.Email</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</LandingShell>

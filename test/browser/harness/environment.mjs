@@ -155,7 +155,7 @@ function seed(pg, storage) {
 }
 
 // Only what the runtime needs: no Blocwerk/SMTP/VAPID/OTEL/BLOCWERK_DEV_USER variable of the developer's shell leaks in.
-function appEnvironment(pg, port, runDir, storage, githubUrl, world) {
+function appEnvironment(pg, port, runDir, storage, githubUrl, world, extra = {}) {
     const keep = ['PATH', 'DOTNET_ROOT', 'TMPDIR', 'LANG'];
     const env = Object.fromEntries(keep.filter(k => process.env[k]).map(k => [k, process.env[k]]));
     return {
@@ -184,7 +184,8 @@ function appEnvironment(pg, port, runDir, storage, githubUrl, world) {
         Blocwerk__AdminIdentifiers__0: 'Tara__tara@browser.test',
         // BW_OLD_EDITOR=true brings the old wall editor back, for gate/wall-editor.spec.mjs to measure it.
         Blocwerk__OldWallEditor: process.env.BW_OLD_EDITOR ?? '',
-        ...appleSignIn()
+        ...appleSignIn(),
+        ...extra
     };
 }
 
@@ -202,12 +203,12 @@ function appleSignIn() {
 
 // Registers its stop in `stops` before it waits, so an app that never answers is still killed; `kills` is the same for
 // a process that is exiting (cut-short.mjs), where nothing can be awaited.
-async function startApp(webOut, pg, runDir, storage, githubUrl, world, stops, kills) {
+async function startApp(webOut, pg, runDir, storage, githubUrl, world, stops, kills, { extra = {}, logName = 'app.log' } = {}) {
     const port = await freePort();
     fs.mkdirSync(path.join(runDir, 'home'), { recursive: true });
-    const log = fs.openSync(path.join(outDir, 'app.log'), 'w');
+    const log = fs.openSync(path.join(outDir, logName), 'w');
     const child = spawn('dotnet', [path.join(webOut, 'Blocwerk.Web.dll')], {
-        cwd: webOut, env: appEnvironment(pg, port, runDir, storage, githubUrl, world), stdio: ['ignore', log, log]
+        cwd: webOut, env: appEnvironment(pg, port, runDir, storage, githubUrl, world, extra), stdio: ['ignore', log, log]
     });
     let exited = null;
     const gone = new Promise(resolve => child.on('exit', code => {
@@ -228,7 +229,7 @@ async function startApp(webOut, pg, runDir, storage, githubUrl, world, stops, ki
     kills.push(() => exited === null && child.kill('SIGKILL'));
     await until('the app on /alive', async () => {
         if (exited !== null) {
-            throw new Error(`app exited with ${exited}; see ${path.join(outDir, 'app.log')}`);
+            throw new Error(`app exited with ${exited}; see ${path.join(outDir, logName)}`);
         }
         const response = await fetch(`http://127.0.0.1:${port}/alive`);
         return response.ok;
@@ -267,8 +268,11 @@ export async function startEnvironment() {
         const app = await startApp(webOut, pg, runDir, storage, github.url, world, stops, kills);
         const proxy = await startProxy(app.port);
         stops.push(proxy.close);
+        // The project's own server: the landing page at "/" (landing.spec.mjs). The same data, a port of its own, no proxy.
+        const official = await startApp(webOut, pg, runDir, storage, github.url, world, stops, kills,
+            { extra: { Blocwerk__OfficialInstance: 'true' }, logName: 'official.log' });
         const state = {
-            baseURL: `http://127.0.0.1:${proxy.port}`, controlURL: `http://127.0.0.1:${proxy.controlPort}`, appPort: app.port, world
+            baseURL: `http://127.0.0.1:${proxy.port}`, controlURL: `http://127.0.0.1:${proxy.controlPort}`, appPort: app.port, officialURL: `http://127.0.0.1:${official.port}`, world
         };
         fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
         guard.ready();

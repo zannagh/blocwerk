@@ -1,0 +1,56 @@
+@inject BlocwerkSettings Settings
+@inject NavigationManager Navigation
+@* The frame of every landing page: top bar with the tabs, the page, the footer. Only the official instance has these
+   pages; on any other the address goes back to "/". Static markup, no handler. *@
+
+@if (Settings.OfficialInstance)
+{
+    <div class="lp">
+        <header class="lp-bar">
+            <div class="lp-wrap">
+                <a class="lp-mark" href="/">Blocwerk<span>.</span></a>
+                <nav class="lp-tabs" aria-label="Main">
+                    <a href="/" aria-current="@Current("home")">Home</a>
+                    <a href="/about/features" aria-current="@Current("features")">Features</a>
+                    <a href="/about/docs" aria-current="@Current("docs")">Docs</a>
+                    <a href="/gym-owners" aria-current="@Current("gyms")">For gym owners</a>
+                    <a class="lp-open" href="/walls" data-enhance-nav="false">Open the app</a>
+                </nav>
+            </div>
+        </header>
+        <main>
+            @ChildContent
+        </main>
+        <footer class="lp-foot">
+            <div class="lp-wrap">
+                <div>Blocwerk. &middot; Your wall, hold by hold.</div>
+                <div class="lp-links">
+                    <a href="/privacy">Privacy</a>
+                    <a href="/terms">Community rules</a>
+                    <a href="/about">Legal</a>
+                    <a href="https://github.com/zannagh/blocwerk">GitHub</a>
+                    <a href="mailto:@BlocwerkContact.Email">@BlocwerkContact.Email</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+}
+
+@code {
+    /// <summary>Which tab is open: home, features, docs or gyms.</summary>
+    [Parameter, EditorRequired]
+    public string Active { get; set; } = "home";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string? Current(string tab) => tab == Active ? "page" : null;
+
+    protected override void OnInitialized()
+    {
+        if (!Settings.OfficialInstance)
+        {
+            Navigation.NavigateTo("/", replace: true);
+        }
+    }
+}

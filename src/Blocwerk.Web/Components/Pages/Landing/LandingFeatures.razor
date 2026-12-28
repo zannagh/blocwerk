@@ -1,0 +1,85 @@
+@page "/about/features"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
+@* The features tab of the official instance's landing page. Every sentence says what the web and the app do today. *@
+
+<PageTitle>Features - Blocwerk</PageTitle>
+
+<LandingShell Active="features">
+    <div class="lp-wrap">
+        <div class="lp-pagehead"><h1>Features</h1><p>Built on a home wall. Made for one wall or a few, a gym, and the people who climb on them.</p></div>
+
+        <div class="lp-feat">
+            <div class="pic"><img src="@Assets["img/landing/app-1.jpg"]" width="600" height="1304" loading="lazy" alt="A heat map of a wall in the app" /></div>
+            <div>
+                <h2>See which holds get <em>used</em></h2>
+                <p class="sub">A heat map shows how many boulders use each hold on your wall.</p>
+                <ul>
+                    <li>Photograph your wall; Blocwerk looks for the holds and draws their outlines. It does not always get them right, so you can correct what it found, or place holds by hand.</li>
+                    <li>A LiDAR iPhone can also scan the wall. Turning a scan into a 3D model of the wall happens on the server and needs a computer set up for it.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="lp-feat">
+            <div class="pic"><img src="@Assets["img/landing/app-2.jpg"]" width="600" height="1304" loading="lazy" alt="A boulder with outlined holds in the app" /></div>
+            <div>
+                <h2>Every boulder, <em>outlined</em></h2>
+                <p class="sub">Tap holds to set a boulder, mark its start, middle and top holds and its foot-only holds, and give it a grade in Font or V.</p>
+                <ul>
+                    <li>Log attempts, sends and flashes. Rate boulders, comment and add beta videos.</li>
+                    <li>Join a wall with an invite link from one of its members.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="lp-feat">
+            <div class="pic"><img src="@Assets["img/landing/app-3.jpg"]" width="600" height="1304" loading="lazy" alt="Boulders by hold type and style in the app" /></div>
+            <div>
+                <h2>Find your <em>style</em></h2>
+                <p class="sub">Browse boulders by hold type (jug, crimp, pinch, sloper, pocket, heel hook, toe hook) and by style, such as power, technical or endurance.</p>
+            </div>
+        </div>
+
+        <div class="lp-feat">
+            <div class="pic"><img src="@Assets["img/landing/app-4.jpg"]" width="600" height="1304" loading="lazy" alt="A gym map with sections in the app" /></div>
+            <div>
+                <h2>The gym, section by <em>section</em></h2>
+                <p class="sub">A gym is made of sections, and its boulders belong to its sections. Open a gym to see its sections, its boulders and, where the gym has one, its map.</p>
+                <ul>
+                    <li>Filter by hold colour, grade, style or hold type.</li>
+                    <li>Log a gym boulder, rate it and vote on its grade. Or log a climb by its grade alone, or add a past session and tick the boulders you did that day.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="lp-feat">
+            <div class="pic"><img src="@Assets["img/landing/app-5.jpg"]" width="600" height="1304" loading="lazy" alt="Activity and progression in the app" /></div>
+            <div>
+                <h2>Watch yourself <em>progress</em></h2>
+                <p class="sub">Start a session on a wall or anywhere else, and end it when you are done. The Activity tab shows your sessions, a progression chart by grade, a grid of the year and how hard your sessions felt.</p>
+                <ul>
+                    <li>Hangboard and pull-up logs count towards the same progression.</li>
+                    <li>Apple Health is off until you switch it on.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="lp-feat">
+            <div class="pic"><img src="@Assets["img/landing/app-6.jpg"]" width="600" height="1304" loading="lazy" alt="Choosing what others see in the app" /></div>
+            <div>
+                <h2>You choose what <em>others</em> see</h2>
+                <p class="sub">Separately for public walls and for gyms: nothing, your activity under a made-up name, or your name. If you ever show your name, you cannot go back to a made-up one, only to nothing.</p>
+                <ul>
+                    <li>Ticks, comments and other marks wait on your phone while you are offline, and are sent when the connection is back.</li>
+                    <li>Lock the app with Face ID or your passcode. Report and block people.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="lp-feat lp-feat-last">
+            <div></div>
+            <div><p class="sub">The app needs iOS 26 and an iPhone. Scanning a wall needs a LiDAR iPhone (Pro models).</p></div>
+        </div>
+    </div>
+</LandingShell>

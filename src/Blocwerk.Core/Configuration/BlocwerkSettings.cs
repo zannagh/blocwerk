@@ -14,6 +14,19 @@ public class BlocwerkSettings
     /// </summary>
     public bool Staging { get; private set; }
 
+    /// <summary>
+    /// True on the project's own server (<c>Blocwerk:OfficialInstance</c>, env <c>BLOCWERK__OFFICIALINSTANCE=true</c>):
+    /// a signed-out visitor at "/" sees the landing page, and its Features, Docs and gym-owner pages exist. Off by
+    /// default, so a self-hosted server looks as it always did.
+    /// </summary>
+    public bool OfficialInstance { get; private set; }
+
+    /// <summary>
+    /// The App Store page of the app (<c>Blocwerk:AppStoreUrl</c>, env <c>BLOCWERK__APPSTOREURL</c>); null while unset
+    /// or not an absolute https address. The landing page shows its App Store badge only when this is set.
+    /// </summary>
+    public string? AppStoreUrl { get; private set; }
+
     public TimeSpan JwtTokenLifetime { get; private set; } = TimeSpan.FromHours(1);
 
     public OAuthProviderSettings GitHubOAuth { get; private set; } = new();
@@ -137,6 +150,15 @@ public class BlocwerkSettings
         Staging = bool.TryParse(
             section["Staging"] ?? Environment.GetEnvironmentVariable("BLOCWERK__STAGING"),
             out var staging) && staging;
+
+        OfficialInstance = bool.TryParse(
+            section["OfficialInstance"] ?? Environment.GetEnvironmentVariable("BLOCWERK__OFFICIALINSTANCE"),
+            out var official) && official;
+
+        var appStoreUrl = section["AppStoreUrl"] ?? Environment.GetEnvironmentVariable("BLOCWERK__APPSTOREURL");
+        AppStoreUrl = Uri.TryCreate(appStoreUrl?.Trim(), UriKind.Absolute, out var store) && store.Scheme == Uri.UriSchemeHttps
+            ? store.AbsoluteUri
+            : null;
 
         if (TimeSpan.TryParse(
                 section["JwtTokenLifetime"] ?? Environment.GetEnvironmentVariable("SECURITY__TOKENLIFETIME"),
