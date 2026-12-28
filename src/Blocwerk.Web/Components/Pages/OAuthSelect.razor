@@ -9,7 +9,7 @@
    the circuit, which could race/short-circuit. The provider buttons are a plain form POST to a controller
    that 302s straight to the provider, so a click always leaves this page immediately and cleanly. *@
 
-<PageTitle>Sign In - Blocwerk</PageTitle>
+<PageTitle>Sign in - Blocwerk</PageTitle>
 
 <div class="oauth-container">
     <div class="header">
@@ -148,7 +148,7 @@
        key goes in a FORM FIELD — a bwk_ bearer header is only honoured under /api and would fail
        open silently here. *@
     <details class="kiosk-register" open="@(KioskError is not null)">
-        <summary>Register this device as a wall kiosk</summary>
+        <summary>Setting up a tablet?</summary>
         @if (KioskError is not null)
         {
             <div class="oauth-error" role="alert">That kiosk key isn't valid. Check the key and try again.</div>
@@ -179,7 +179,6 @@
     </details>
 
     <div class="footer">
-        <p>Secure authentication via OAuth 2.0</p>
         <p class="legal-links"><a href="/terms">Community rules</a> · <a href="/privacy">Privacy</a> · <a href="/support">Contact and support</a></p>
     </div>
 </div>

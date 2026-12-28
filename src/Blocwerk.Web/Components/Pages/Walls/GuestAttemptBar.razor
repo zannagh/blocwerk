@@ -38,14 +38,14 @@
         }
         else
         {
-            <a href="/account/login?returnUrl=@(Uri.EscapeDataString($"/walls/{WallId}/boulders/{BoulderId}"))">Sign in</a> <span>and request access to log your climbs</span>
+            <a href="/account/login?returnUrl=@(Uri.EscapeDataString($"/walls/{WallId}/boulders/{BoulderId}"))">Sign in</a> <span>to log your climbs</span>
         }
     </p>
 </div>
 
 @code {
     /// <summary>Why the buttons are greyed out, for somebody signed out.</summary>
-    public const string Hint = "Sign in and request access to log your climbs";
+    public const string Hint = "Sign in to log your climbs";
 
     /// <summary>The same for somebody signed in, who only lacks membership.</summary>
     public const string MemberHint = "Request access to log your climbs";

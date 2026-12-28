@@ -48,7 +48,7 @@ public sealed partial class GuestWallDemoTests
         var (html, called) = await GuestPageRenderTests.RenderAsync<WallDetail>(w, user, GuestPageRenderTests.Route(w));
 
         // The banner and its way in, for both kinds of guest.
-        Assert.Contains(GuestWallBanner.Text, html, StringComparison.Ordinal);
+        Assert.Contains(signedIn ? GuestWallBanner.SignedInText : GuestWallBanner.Text, html, StringComparison.Ordinal);
         Assert.Contains(
             signedIn ? $"href=\"/walls/{h.WallId}/request-access\">Request access</a>" : $"href=\"/account/login?returnUrl=%2Fwalls%2F{h.WallId}\">Sign in</a>",
             Regex.Replace(html, " b-[a-z0-9]+(=\"\")?", string.Empty),
@@ -86,8 +86,8 @@ public sealed partial class GuestWallDemoTests
         Assert.Matches("<h1[^>]*class=\"guest-wall-name\"[^>]*>" + Regex.Escape(await NameAsync(h)) + "</h1>", pages[3]);
         Assert.Contains("Latest activity", pages[3], StringComparison.Ordinal);
         Assert.Contains(">All boulders</button>", pages[3], StringComparison.Ordinal);
-        Assert.Contains(GuestWallBanner.Text, pages[3], StringComparison.Ordinal);
-        Assert.Contains(GuestWallBanner.Text, pages[1], StringComparison.Ordinal);
+        Assert.Contains(signedIn ? GuestWallBanner.SignedInText : GuestWallBanner.Text, pages[3], StringComparison.Ordinal);
+        Assert.Contains(signedIn ? GuestWallBanner.SignedInText : GuestWallBanner.Text, pages[1], StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"activity-row\"", pages[1], StringComparison.Ordinal);
 
         // Nothing a guest can never use stands in the first row; "+ New" is a plain disabled button, and no enabled control writes.

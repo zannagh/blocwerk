@@ -19,16 +19,16 @@ test('from the front page to a boulder of a gym without typing an address', asyn
     await expect(page).toHaveURL(new RegExp(`/public/gyms/${gym.id}/boulders/`));
 
     const bar = page.locator('.bw-tabbar');
-    await bar.getByRole('link', { name: 'Activity' }).click();
+    await bar.getByRole('link', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/returnUrl=%2Factivity/);
     await guest.click();
     await expect(page.locator('h1')).toHaveText('Browse');
 
-    // Four tabs on the narrowest phone.
+    // Three tabs on the narrowest phone: Browse, Tools and Sign in.
     await page.setViewportSize({ width: 320, height: 700 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     const rights = await bar.locator('.nav-item').evaluateAll(items => items.map(i => i.getBoundingClientRect().right));
-    expect(rights).toHaveLength(4);
+    expect(rights).toHaveLength(3);
     expect(Math.max(...rights)).toBeLessThanOrEqual(320);
 });
 

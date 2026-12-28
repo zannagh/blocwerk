@@ -45,6 +45,7 @@
             <VisitorBoulderButtons Group="VisitorButtonGroup.Vote" />
             <VisitorBoulderButtons Group="VisitorButtonGroup.Saves" />
             <VisitorBoulderButtons Group="VisitorButtonGroup.Rating" />
+            <p class="hint guest-attempt-hint"><a href="/account/login?returnUrl=@(Uri.EscapeDataString($"/walls/{WallId}/boulders/{BoulderId}"))">Sign in</a> <span>to log your climbs</span></p>
             <VisitorPill Back="@($"/walls/{WallId}/boulders/{BoulderId}")" Wall="true" />
         }
 

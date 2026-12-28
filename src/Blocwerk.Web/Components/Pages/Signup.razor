@@ -11,7 +11,7 @@
    account is then signed in through the EXISTING password-login endpoint (/account/password) — the one
    place that can issue the auth cookie — so no second auth mechanism is introduced. *@
 
-<PageTitle>Create account - Blocwerk</PageTitle>
+<PageTitle>Create an account - Blocwerk</PageTitle>
 
 <div class="oauth-container">
     <div class="header">
@@ -36,7 +36,7 @@
             <label class="field-label" for="su-username">Username</label>
             <input id="su-username" class="text-input" type="text" @bind="_username" maxlength="64"
                    autocomplete="username" disabled="@_busy" />
-            <label class="field-label" for="su-email">Email</label>
+            <label class="field-label" for="su-email">E-mail</label>
             <input id="su-email" class="text-input" type="email" @bind="_email" maxlength="256"
                    autocomplete="email" disabled="@_busy" />
             <label class="field-label" for="su-password">Password</label>
@@ -60,7 +60,7 @@
             <input id="su-code" class="text-input" type="text" @bind="_code" inputmode="numeric"
                    autocomplete="one-time-code" maxlength="6" disabled="@_busy" />
             <button type="button" class="provider-button password-submit" @onclick="CreateAsync"
-                    disabled="@_busy">@(_busy ? "Creating…" : "Create account")</button>
+                    disabled="@_busy">@(_busy ? "Creating…" : "Create an account")</button>
             <button type="button" class="text-input" style="margin-top:10px;background:transparent;cursor:pointer;"
                     @onclick="ResendAsync" disabled="@_busy">Resend code</button>
         }
@@ -87,7 +87,7 @@
     </div>
 
     <div class="footer">
-        <p>We'll email you a code to confirm your address.</p>
+        <p>We'll e-mail you a code to confirm your address.</p>
         <p class="legal-links"><a href="/terms">Community rules</a> · <a href="/privacy">Privacy</a> · <a href="/support">Contact and support</a></p>
     </div>
 </div>

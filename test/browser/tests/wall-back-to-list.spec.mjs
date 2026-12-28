@@ -179,7 +179,7 @@ test('a signed-out visitor to a wall page is redirected to sign in by the server
 
     // A paired tablet with nobody picked yet views its own wall.
     await page.goto('/oauth-select');
-    await page.getByText('Register this device as a wall kiosk').click();
+    await page.getByText('Setting up a tablet?').click();
     await page.getByLabel('Kiosk key').fill(world.kioskToken);
     await page.getByRole('button', { name: 'Register kiosk' }).click();
     await page.waitForURL(/\/walls\/[0-9a-f-]{36}/);

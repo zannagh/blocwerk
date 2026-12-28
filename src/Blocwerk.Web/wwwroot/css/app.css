@@ -917,12 +917,12 @@ body:has(.bw-kept-notices) .app-shell:not(:has(.bw-tabbar)) .content { padding-b
     position: fixed; left: 12px; right: 12px;
     max-width: 560px; margin: 0 auto;
     background: var(--topbar-bg); color: white;
-    padding: 10px 12px 10px 16px; z-index: 200;
+    padding: 4px 6px 4px 14px; z-index: 200;
     border-radius: var(--r-md);
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     box-shadow: 0 6px 20px -8px var(--shadow-lg);
 }
-.bw-consent p { font-size: 0.82rem; line-height: 1.35; flex: 1; margin: 0; }
+.bw-consent p { font-size: 0.78rem; line-height: 1.3; flex: 1; margin: 0; }
 .bw-consent a { color: rgba(255,255,255,0.8); text-decoration: underline; }
 .bw-consent-accept {
     min-height: 44px; min-width: 64px;

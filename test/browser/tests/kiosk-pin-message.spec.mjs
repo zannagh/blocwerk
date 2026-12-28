@@ -6,7 +6,7 @@ for (const [width, height] of [[390, 844], [1024, 768]]) {
     test(`the message about a wrong PIN keeps clear of the screen's edges, at ${width}`, async ({ page, world }) => {
         await page.setViewportSize({ width, height });
         await page.goto('/oauth-select');
-        await page.getByText('Register this device as a wall kiosk').click();
+        await page.getByText('Setting up a tablet?').click();
         await page.getByLabel('Kiosk key').fill(world.kioskToken);
         await page.getByRole('button', { name: 'Register kiosk' }).click();
         await page.waitForURL(/\/walls\/[0-9a-f-]{36}/);

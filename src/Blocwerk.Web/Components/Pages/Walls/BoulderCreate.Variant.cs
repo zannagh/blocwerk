@@ -22,7 +22,7 @@ public partial class BoulderCreate
     [SupplyParameterFromQuery(Name = "variantOf")]
     public Guid? VariantOf { get; set; }
 
-    private string PageHeading => _variantOriginId is null ? "Create Boulder" : "Add Variant";
+    private string PageHeading => _variantOriginId is null ? "Create boulder" : "Add Variant";
 
     private string BackUrl => _variantOriginId is { } id ? $"/walls/{WallId}/boulders/{id}" : $"/walls/{WallId}";
 

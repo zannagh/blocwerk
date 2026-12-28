@@ -42,6 +42,7 @@
             <VisitorBoulderButtons Group="VisitorButtonGroup.Ascent" />
             <VisitorBoulderButtons Group="VisitorButtonGroup.Vote" />
             <VisitorBoulderButtons Group="VisitorButtonGroup.Rating" />
+            <p class="hint guest-attempt-hint"><a href="/account/login?returnUrl=@(Uri.EscapeDataString(Twin))">Sign in</a> <span>to log your climbs</span></p>
             <VisitorPill Back="@Twin" />
         }
         @if (gym?.Map is { } map && map.Floors.Any(f => f.Sections.Any(s => s.Id == view.SectionId)))

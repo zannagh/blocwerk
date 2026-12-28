@@ -24,7 +24,7 @@
 
     @* data-bw-carry: what is entered before the page is live is kept (early-fields.js). *@
     <div class="join-section" data-bw-carry="invite" data-bw-carry-ready="@RendererInfo.IsInteractive">
-        <input @bind="_shareToken" placeholder="Paste invite link or token..." class="join-input" />
+        <input @bind="_shareToken" placeholder="Paste an invite link" class="join-input" />
         <button @onclick="JoinWall" class="btn-join" disabled="@string.IsNullOrWhiteSpace(_shareToken)">Join</button>
     </div>
 
