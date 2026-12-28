@@ -1769,6 +1769,9 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ClientRequestId")
                         .HasColumnType("uuid");
 
@@ -1787,6 +1790,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BoulderId");
 
                     b.HasIndex("DiscussionId");
 
@@ -6728,6 +6733,12 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GradeDiscussionMessage", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", null)
+                        .WithMany()
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Blocwerk.Core.Entities.GradeDiscussion", "Discussion")
                         .WithMany("Messages")
                         .HasForeignKey("DiscussionId")

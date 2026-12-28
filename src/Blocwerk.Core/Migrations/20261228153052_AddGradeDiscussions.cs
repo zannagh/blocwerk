@@ -40,6 +40,7 @@ namespace Blocwerk.Core.Migrations
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     DiscussionId = table.Column<Guid>(type: "uuid", nullable: false),
+                    BoulderId = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
                     Text = table.Column<string>(type: "character varying(1024)", maxLength: 1024, nullable: false),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
@@ -48,6 +49,12 @@ namespace Blocwerk.Core.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_GradeDiscussionMessages", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_GradeDiscussionMessages_Boulders_BoulderId",
+                        column: x => x.BoulderId,
+                        principalTable: "Boulders",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_GradeDiscussionMessages_GradeDiscussions_DiscussionId",
                         column: x => x.DiscussionId,
@@ -61,6 +68,11 @@ namespace Blocwerk.Core.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_GradeDiscussionMessages_BoulderId",
+                table: "GradeDiscussionMessages",
+                column: "BoulderId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_GradeDiscussionMessages_DiscussionId",

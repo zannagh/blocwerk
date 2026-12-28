@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Blocwerk.Core.Migrations
 {
     [DbContext(typeof(BlocwerkDbContext))]
-    [Migration("20261228134507_AddGradeDiscussions")]
+    [Migration("20261228153052_AddGradeDiscussions")]
     partial class AddGradeDiscussions
     {
         /// <inheritdoc />
@@ -1772,6 +1772,9 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ClientRequestId")
                         .HasColumnType("uuid");
 
@@ -1790,6 +1793,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BoulderId");
 
                     b.HasIndex("DiscussionId");
 
@@ -6731,6 +6736,12 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GradeDiscussionMessage", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", null)
+                        .WithMany()
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Blocwerk.Core.Entities.GradeDiscussion", "Discussion")
                         .WithMany("Messages")
                         .HasForeignKey("DiscussionId")
