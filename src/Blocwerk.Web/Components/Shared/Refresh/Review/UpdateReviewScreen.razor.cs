@@ -18,6 +18,8 @@ public partial class UpdateReviewScreen : IAsyncDisposable
 {
     private readonly Dictionary<string, ReviewAnswer?> overlay = new(StringComparer.Ordinal);
     private Core.Refresh.Review.UpdateReview? review;
+    private readonly SharedLoad<Core.Refresh.Review.UpdateReview?> load = new();
+    private bool loadFailed;
     private IReadOnlyList<ReviewItem>? items;
     private ReviewItemCard? card;
     private ReviewGroup? group;
@@ -95,17 +97,30 @@ public partial class UpdateReviewScreen : IAsyncDisposable
         await ReloadAsync();
     }
 
+    /// <summary>How long the first load may take before the page says so; longer than a normal read.</summary>
+    internal TimeSpan LoadTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    // The timeout is for the first load only: with a review on screen a slow refresh just keeps what is shown.
     private async Task ReloadAsync()
     {
         try
         {
-            review = await Reviews.GetAsync(View.Id);
+            review = await load.RunAsync(() => Reviews.GetAsync(View.Id), review is null ? LoadTimeout : null);
+            if (loadFailed)
+            {
+                (error, loadFailed) = (null, false);
+            }
+
             items = null;
             group ??= FirstOpenGroup();
         }
+        catch (SharedLoadTimeoutException)
+        {
+            (error, loadFailed) = ("The review is taking too long to load.", true);
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            error = ActionErrorText.Sentence(ex, Logger, "The update could not be loaded. Reload the page and try again.");
+            (error, loadFailed) = (ActionErrorText.Sentence(ex, Logger, "The update could not be loaded. Reload the page and try again."), true);
         }
     }
 

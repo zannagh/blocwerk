@@ -6,7 +6,12 @@
    and the deck turns on; the write goes out in the background, in order, and only Apply waits for it. *@
 
 <div class="review @(ListView ? "is-list" : null)">
-    @if (review is null)
+    @if (review is null && error is not null)
+    {
+        <p class="field-error" role="alert">@error</p>
+        <button type="button" class="btn-secondary" @onclick="ReloadAsync">Retry</button>
+    }
+    else if (review is null)
     {
         <p class="loading">Loading the review…</p>
     }

@@ -34,6 +34,7 @@
                     <span><i class="gym-map-age fresh"></i>new this week</span>
                     <span><i class="gym-map-age month"></i>this month</span>
                     <span><i class="gym-map-age older"></i>older</span>
+                    <span class="gym-map-legend-note">numbers = sent / boulders</span>
                 </div>
             }
             <button type="button" class="gym-map-whole" aria-label="Show the whole floor">
@@ -158,10 +159,13 @@
         </text>;
 
     // Over the map the floors are numbers (the name is the button's title and what a screen reader says); above the list, names.
+    private string FloorShort(GymMapFloor each) =>
+        GymMapWords.FloorLabels(Map.Floors.Select(f => f.Name).ToList())[Map.Floors.ToList().IndexOf(each)];
+
     private RenderFragment FloorLabel(GymMapFloor each) =>
         Listed
             ? @<text>@each.Name</text>
-            : @<text><span aria-hidden="true">@(Map.Floors.ToList().IndexOf(each) + 1)</span><span class="visually-hidden">@each.Name</span></text>;
+            : @<text><span aria-hidden="true">@FloorShort(each)</span><span class="visually-hidden">@each.Name</span></text>;
 
     private RenderFragment Row() =>
         @<text>

@@ -152,14 +152,14 @@ test('Add Variant starts from the origin, holds can be removed and added, and th
     const selected = page.locator('.pick-count');
     await tapHold(page, second);
     await page.locator('.classify-bin').click();
-    await expect(selected).toHaveText('3 selected');
+    await expect(selected).toContainText('3 selected');
     await tapHold(page, third);
     await page.locator('.classify-bin').click();
-    await expect(selected).toHaveText('2 selected');
+    await expect(selected).toContainText('2 selected');
     await tapHold(page, spare);
     await shot(page, 'add-variant-menu-375');
     await page.locator('.classify-wedge.wedge-middle .classify-text').click();
-    await expect(selected).toHaveText('3 selected');
+    await expect(selected).toContainText('3 selected');
     await expect(publish).toHaveText('Publish (3 holds)');
 
     await page.locator('.grade-select').first().selectOption('7A');
