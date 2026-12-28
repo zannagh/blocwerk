@@ -77,20 +77,25 @@ for (const width of [390, 1280]) {
         // Ctrl and the wheel, as a pinch on a touchpad, until the drawing is at 2.3 times the whole floor's scale (at most 80 px per
         // unit; the map's most is 90). The Blockhaus has boulders 0.2 apart: the room for a grade comes only at 140 px per unit.
         const scale = () => svg.evaluate(el => el.getBoundingClientRect().width / el.viewBox.baseVal.width);
-        await page.waitForTimeout(400);
-        const goal = Math.min(80, 2.3 * await scale());
+        // The drawing is sized in the frame after the observer sees the stage: the whole floor's scale is read once it holds still.
+        let last = 0;
+        await expect.poll(async () => {
+            const now = await scale();
+            const still = Math.abs(now - last) < 0.01;
+            last = now;
+            return still;
+        }).toBe(true);
+        const goal = Math.max(25, Math.min(80, 2.3 * last));
         const at = await svg.boundingBox();
         await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
         await page.keyboard.down('Control');
-        for (let i = 0; i < 60 && (await scale()) < goal; i++) {
+        await expect.poll(async () => {
             await page.mouse.wheel(0, -60);
-            await page.waitForTimeout(150);
-        }
+            return (await scale()) >= goal;
+        }, { intervals: [100] }).toBe(true);
         await page.keyboard.up('Control');
         await expect(svg).toHaveAttribute('data-large', '', { timeout: 10000 });
-        await page.waitForTimeout(500);
-        const grades = await page.locator('.gym-plan-dot-grade:visible').count();
-        expect(grades, 'grades showing on the zoomed-in floor').toBeGreaterThan(0);
+        await expect.poll(() => page.locator('.gym-plan-dot-grade:visible').count(), 'grades showing on the zoomed-in floor').toBeGreaterThan(0);
         // The dots there are the large ones.
         const radii = await page.locator('.gym-plan-dot').evaluateAll(cs => cs.map(c => c.getBoundingClientRect().width / 2));
         expect(Math.max(...radii)).toBeGreaterThan(11);

@@ -31,8 +31,8 @@ export function spacingOfFloor(floor) {
    keep words away. The others are only small marks on the floor, as large as the floor's density lets them be. */
 export function shownDots(view, floor, chosen) {
     const spacing = spacingOfFloor(floor);
-    const large = largeAt(view.s, spacing, view.wholeS);
-    const base = Math.min(radiusAt(view.s), capAt(view.s, spacing, view.wholeS));
+    const large = largeAt(view.s, spacing, view.floorS);
+    const base = Math.min(radiusAt(view.s), capAt(view.s, spacing, view.floorS));
     return (floor.dots ?? []).map(d => {
         const [x, y] = view.toS(d.at);
         const tap = large || !!floor.filtered || d.section === chosen;

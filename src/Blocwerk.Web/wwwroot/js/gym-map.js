@@ -6,6 +6,7 @@ import { drawPills } from './gym-map-pills.js';
 import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
+import { Keeper, applyView, keepView, keptView, snapshot } from './gym-map-keep.js';
 
 const COLOURS = {
     floor: '--map-floor', fresh: '--map-fresh', month: '--map-month', older: '--map-older', line: '--map-line',
@@ -22,14 +23,24 @@ class GymMap {
     constructor(root, dotnet) {
         Object.assign(this, { root, dotnet, floor: null, chosen: null, colours: readColours(root), memory: {}, abort: new AbortController() });
         this.stage = root.querySelector('.gym-map-stage');
+        this.path = location.pathname;
+        this.keeper = new Keeper(() => this.keep());
         this.button = root.querySelector('.gym-map-whole');
         this.view = new View(root.querySelector('canvas'), {
             scrolls: true,
             free: () => this.insets(),
-            draw: g => this.floor && drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory, drawPills),
+            draw: g => {
+                if (this.floor) {
+                    drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory, drawPills);
+                    this.stage.dataset.scale = this.view.s.toFixed(2);
+                    this.keeper.note();
+                }
+            },
             resized: () => {
                 this.sheet.to(this.sheet.at);
-                this.frame(false);
+                if (!this.restore(false)) {
+                    this.frame(false);
+                }
             },
             away: on => this.stage.toggleAttribute('data-away', on),
             tap: (p, touch) => this.tap(p, touch),
@@ -56,6 +67,10 @@ class GymMap {
     tap(p, touch) {
         const dot = this.floor && nearest(shownDots(this.view, this.floor, this.chosen), p, touch ? 22 : 14);
         if (dot) {
+            // Written before the router pushes the boulder's entry: the way back finds the view in this one.
+            this.keeper.flush();
+            this.keeper.stop();
+            this.left = snapshot(this.view);
             this.dotnet.invokeMethodAsync('BoulderTapped', dot.id);
             return;
         }
@@ -71,6 +86,7 @@ class GymMap {
     whole(move) {
         const { outline, width, height } = this.floor;
         this.view.wholeS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height], this.insets());
+        this.view.floorS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height]);
         this.view.fit(outline ? box(outline) : [0, 0, width, height], this.insets(), move);
     }
 
@@ -80,6 +96,7 @@ class GymMap {
         if (this.floor) {
             const { outline, width, height } = this.floor;
             this.view.wholeS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height], this.insets());
+            this.view.floorS = this.view.fitScale(outline ? box(outline) : [0, 0, width, height]);
         }
 
         if (picked) {
@@ -87,6 +104,32 @@ class GymMap {
             this.view.fit([x - 1.6, y - 1.6, u + 1.6, v + 1.6], this.insets(), move, 26, true);
         } else if (this.floor) {
             this.whole(move);
+        }
+    }
+
+    /* The zoom and pan the reader left (history entry), put back; until the reader moves it again it stays so through resizes. */
+    restore(first) {
+        if (first) {
+            const kept = this.floor && keptView(this.floor.id);
+            this.kept = kept ? { kept, rest: null } : null;
+        }
+        if (!this.kept || !this.view.w) {
+            return false;
+        }
+        const { rest } = this.kept;
+        const { s, x, y } = this.view;
+        if (rest && (Math.abs(rest.s - s) > 1e-6 || Math.abs(rest.x - x) > 0.5 || Math.abs(rest.y - y) > 0.5)) {
+            this.kept = null; // moved by the reader since
+            return false;
+        }
+        this.kept.rest = applyView(this.view, this.kept.kept);
+        return true;
+    }
+
+    keep() {
+        // Not once the page has been left: the entry then is the destination's.
+        if (this.floor && this.view.w && location.pathname === this.path) {
+            keepView(this.floor.id, this.chosen, this.view);
         }
     }
 
@@ -99,10 +142,20 @@ class GymMap {
         this.view.resize();
         if (changed) {
             this.frame(!moved);
+            if (moved) {
+                this.restore(true);
+            } else if (this.left) {
+                // After a tap that left for a boulder, this page may be the one that comes back (the section it opens
+                // is then fitted): it shows the map as it was left.
+                applyView(this.view, this.left);
+                this.left = null;
+                this.keeper.resume();
+            }
         }
     }
 
     dispose() {
+        this.keeper.cancel();
         this.abort.abort();
         this.theme.disconnect();
         this.view.dispose();

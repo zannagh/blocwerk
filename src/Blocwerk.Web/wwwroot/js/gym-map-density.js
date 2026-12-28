@@ -9,7 +9,8 @@
  *   release  = the zoom at which the cap is lifted, whatever the spacing: twice the scale that shows the whole floor
  *              (at least LARGE_FROM, at most RELEASE_MOST). From there every dot is large, with its grade, as it was before
  *              the cap: zoomed in is what the reader asked for, and the dots then touch only where the gym set them touching.
- *   large    = a dot carries its grade and can be tapped from the release, and before it where its cap leaves room for it.
+ *   large    = a dot carries its grade and can be tapped from LARGE_FROM on while its cap (as eased) leaves room for it (ROOM),
+ *              which it does from the release on: the grade shows with the dot it belongs to, so it does not pop in.
  *
  * The cap gives way to the large dot over the last 40 % before the release, smoothly, so no dot jumps. A sparse floor is
  * not changed by it: its cap lies above the dot the zoom would give.
@@ -60,5 +61,5 @@ export function capAt(s, spacing, whole = 0) {
 
 /* Whether dots are large (with their grade, tappable) at s. */
 export function largeAt(s, spacing, whole = 0) {
-    return s >= LARGE_FROM && (s >= releaseAt(whole) || SHARE * spacing * s >= ROOM);
+    return s >= LARGE_FROM && capAt(s, spacing, whole) >= ROOM;
 }
