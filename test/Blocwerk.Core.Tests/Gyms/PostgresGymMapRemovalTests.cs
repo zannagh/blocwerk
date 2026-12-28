@@ -24,7 +24,7 @@ public sealed class PostgresGymMapRemovalTests
         await adding.SaveChangesAsync();
 
         var publish = GymMapKit.MapsAs(h, w.Moderator).PublishAsync(w.GymId, revision);
-        await StillWaitingAsync(publish);
+        await WaitUntilBlockedAsync(h, publish);
         await held.CommitAsync();
         await publish;
 
@@ -40,7 +40,7 @@ public sealed class PostgresGymMapRemovalTests
         await using var blocker = h.CreateContext();
         await using var held = await HoldPublisherAsync(blocker, w);
         var publish = GymMapKit.MapsAs(h, w.Moderator).PublishAsync(w.GymId, revision);
-        await StillWaitingAsync(publish);
+        await WaitUntilBlockedAsync(h, publish);
 
         var add = SectionBoulderServiceTests.BouldersAs(h, w.Owner).AddAsync(w.SectionId, new SectionBoulderInput("6A", SectionColors.Keys[0], "Late"));
         await StillWaitingAsync(add);
@@ -61,7 +61,9 @@ public sealed class PostgresGymMapRemovalTests
         await using var blocker = h.CreateContext();
         await using var held = await HoldPublisherAsync(blocker, w);
         var publish = GymMapKit.MapsAs(h, w.Moderator).PublishAsync(w.GymId, revision);
-        await StillWaitingAsync(publish);
+
+        // Not a pause: the publish holds the gym only once the database says it waits for the publisher's row.
+        await WaitUntilBlockedAsync(h, publish);
 
         var reset = SectionBoulderServiceTests.BouldersAs(h, w.Owner).ResetAsync(w.SectionId);
         var archive = SectionBoulderServiceTests.BouldersAs(h, w.Owner).ArchiveAsync(w.BoulderId);
@@ -111,6 +113,31 @@ public sealed class PostgresGymMapRemovalTests
         var held = await blocker.Database.BeginTransactionAsync();
         await blocker.Database.ExecuteSqlRawAsync("SELECT 1 FROM \"Users\" WHERE \"Id\" = {0} FOR UPDATE", w.Moderator.Id);
         return held;
+    }
+
+    private static async Task WaitUntilBlockedAsync(WallTestHarness h, Task task)
+    {
+        var until = DateTime.UtcNow.AddSeconds(30);
+        while (DateTime.UtcNow < until)
+        {
+            if (task.IsCompleted)
+            {
+                await task;
+                Assert.Fail("It did not wait.");
+            }
+
+            await using var db = h.CreateContext();
+            var blocked = await db.Database.SqlQueryRaw<int>(
+                "SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync();
+            if (blocked > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(25);
+        }
+
+        Assert.Fail("It never waited for the publisher's row.");
     }
 
     private static async Task StillWaitingAsync(Task task)
