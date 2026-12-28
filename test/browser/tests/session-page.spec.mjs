@@ -91,5 +91,5 @@ test('with no session running, the page offers to start one', async ({ page, wor
     }
 
     await clickUntil(start, () => expect(page.locator('.wall-pick-item').first()).toBeVisible({ timeout: 1000 }));
-    await expect(page.getByText('Logging a climb starts one too.')).toBeVisible();
+    await expect(page.getByText('A climb you log starts one on its own')).toBeVisible();
 });

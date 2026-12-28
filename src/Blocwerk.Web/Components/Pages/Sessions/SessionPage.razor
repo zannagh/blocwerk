@@ -15,7 +15,7 @@
         <h1 class="page-title">Session</h1>
         <p class="empty-day">No session is running.</p>
         <button type="button" class="btn-primary session-start" @onclick="() => showStart = true">Start a session</button>
-        <p class="session-hint">Logging a climb starts one too. A session ends by itself after 4 hours without a log.</p>
+        <p class="session-hint">A climb you log starts one on its own, except within 4 hours after you ended a session. A session ends by itself after 4 hours without a log.</p>
         <a href="/activity" class="btn-secondary session-go">Activity</a>
     }
     else if (session is not null)
