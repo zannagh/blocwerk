@@ -22,6 +22,9 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 public partial class GymPage
 {
     private GymView? gym;
+
+    // Whether the claim card is offered: not on a kiosk, not to a suspended account.
+    private bool canClaim;
     private IReadOnlyList<GymWallView> walls = [];
     private IReadOnlyList<GymSectionCard> sections = [];
 
@@ -64,6 +67,9 @@ public partial class GymPage
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
     [Inject]
+    private IKioskContext Kiosk { get; set; } = null!;
+
+    [Inject]
     private Blocwerk.Core.Access.PublicWallsSwitch PublicWalls { get; set; } = null!;
 
     [Inject]
@@ -90,7 +96,8 @@ public partial class GymPage
                 openReports = gym.MyRole is null ? 0 : (await Reports.ListAsync(GymId, openOnly: true)).Count;
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
-                preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+                var reader = await CurrentUser.GetCurrentUserAsync();
+                (preferFont, canClaim) = (reader.PreferFontGrades, reader.SuspendedAt is null && !Kiosk.IsKiosk);
                 favourite = (await Preferences.FavouriteIdsAsync()).Contains(GymId);
                 await ReadPastAsync();
             }

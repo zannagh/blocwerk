@@ -61,6 +61,44 @@ public sealed class GymClaimPagesTests
         Assert.Equal(2, Enum.GetValues<GymClaimApproval>().Length);
     }
 
+    [Fact]
+    public async Task TheClaimCard_IsOfferedToAModerator_NotToAnAdmin_AndNotOnAKiosk()
+    {
+        using var h = new WallTestHarness();
+        var (mod, admin) = (await GymKit.AccountAsync(h, "mod"), await GymKit.AccountAsync(h, "gymadmin"));
+        var (gymId, _) = await GymKit.GymAsync(h, "Blockhaus", (mod, GymRole.Moderator), (admin, GymRole.Admin));
+        var at = new Dictionary<string, object?> { ["GymId"] = gymId };
+        var kiosk = Substitute.For<Blocwerk.Core.Abstractions.IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+
+        Assert.Contains("Do you run this gym?", (await GymPageKit.RenderAsync<Blocwerk.Web.Components.Pages.Gyms.GymPage>(h, mod, $"gyms/{gymId}", at)).Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Do you run this gym?", (await GymPageKit.RenderAsync<Blocwerk.Web.Components.Pages.Gyms.GymPage>(h, admin, $"gyms/{gymId}", at)).Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Do you run this gym?", (await GymPageKit.RenderAsync<Blocwerk.Web.Components.Pages.Gyms.GymPage>(h, mod, $"gyms/{gymId}", at, kiosk: kiosk)).Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AModerator_MayClaim_AndBecomesAnAdmin()
+    {
+        using var h = new WallTestHarness();
+        var admin = await GymKit.AccountAsync(h, "admin", appAdmin: true);
+        var mod = await GymKit.AccountAsync(h, "mod");
+        var (gymId, _) = await GymKit.GymAsync(h, "Blockhaus", (mod, GymRole.Moderator));
+        var current = Substitute.For<Blocwerk.Core.Abstractions.ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(mod);
+        var claim = await new GymClaimService(
+            h.DbContextFactory, current, GymKit.HandOversAs(h, mod), Microsoft.Extensions.Logging.Abstractions.NullLogger<GymClaimService>.Instance, null, null)
+            .ClaimAsync(new GymClaimDraft(gymId, GymRelation.Staff, Why));
+        current = Substitute.For<Blocwerk.Core.Abstractions.ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(admin);
+
+        await new GymClaimService(
+            h.DbContextFactory, current, GymKit.HandOversAs(h, admin), Microsoft.Extensions.Logging.Abstractions.NullLogger<GymClaimService>.Instance, null, null)
+            .ApproveAsync(claim.Id);
+
+        await using var db = h.CreateContext();
+        Assert.Equal(GymRole.Admin, (await db.GymMembers.SingleAsync(m => m.GymId == gymId && m.UserId == mod.Id)).Role);
+    }
+
     private static async Task<Opened> OpenAsync(WallTestHarness h)
     {
         var admin = await GymKit.AccountAsync(h, "admin", appAdmin: true);
