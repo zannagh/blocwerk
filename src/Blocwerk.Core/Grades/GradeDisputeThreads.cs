@@ -78,7 +78,7 @@ internal static class GradeDisputeThreads
     {
         var open = boulderIds.Count == 0
             ? []
-            : await db.GradeDiscussions.Where(d => boulderIds.Contains(d.BoulderId) && d.ResolvedAt == null).ToListAsync(ct);
+            : await db.GradeDiscussions.AsNoTracking().Where(d => boulderIds.Contains(d.BoulderId) && d.ResolvedAt == null).ToListAsync(ct);
         if (open.Count == 0)
         {
             return;
@@ -95,7 +95,10 @@ internal static class GradeDisputeThreads
             var votes = counted.Where(v => v.BoulderId == discussion.BoulderId && v.Lap == discussion.Lap).ToList();
             if (!new GradeVoteTally(setGrade, votes).IsDisputed)
             {
-                (discussion.ResolvedAt, discussion.ResolvedGrade) = (now, setGrade);
+                // A system write, past the guard of a section: it is housekeeping, no change of the person acting, and it neither
+                // flushes what that person has pending nor needs a save of its own.
+                await db.GradeDiscussions.Where(d => d.Id == discussion.Id && d.ResolvedAt == null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(d => d.ResolvedAt, now).SetProperty(d => d.ResolvedGrade, setGrade), ct);
             }
         }
     }

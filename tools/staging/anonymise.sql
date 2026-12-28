@@ -180,6 +180,8 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'WallVisitLinks', count(*) FROM "WallVisitLinks"
     UNION ALL SELECT 'GymInvitations', count(*) FROM "GymInvitations"
     UNION ALL SELECT 'GymBars', count(*) FROM "GymBars"
+    UNION ALL SELECT 'GradeDiscussions', count(*) FROM "GradeDiscussions"
+    UNION ALL SELECT 'GradeDiscussionMessages', count(*) FROM "GradeDiscussionMessages"
     UNION ALL SELECT 'GymLog entries about bars', count(*) FROM "GymLog" WHERE "Type" IN (7, 8, 13)
     UNION ALL SELECT 'GymRequests', count(*) FROM "GymRequests"
     UNION ALL SELECT 'GymPlans with a draft or never published', count(*) FROM "GymPlans" WHERE "Draft" IS NOT NULL OR "DraftById" IS NOT NULL OR "DraftAt" IS NOT NULL OR "PublishedNumber" IS NULL

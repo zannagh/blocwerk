@@ -31,6 +31,14 @@ public sealed class GymSectionDiscussionTests
             await using var db = h.CreateContext();
             var people = await GuestPeopleQueries.LoadSectionAsync(db, w.SectionId, w.BoulderId, viewer.Id, default);
             Assert.Contains(people, p => p.Id == talker.Id && p.Name.Length > 0);
+
+            // What the reader gets of the message itself: no id, and a name that is not the account's.
+            var thread = await Discussions(h, viewer).GetAsync(w.BoulderId, 1);
+            var message = Assert.Single(thread!.Messages);
+            Assert.Equal(Guid.Empty, message.AuthorId);
+            Assert.NotEqual(talker.DisplayName, message.AuthorName);
+            Assert.DoesNotContain(talker.DisplayName, message.AuthorName, StringComparison.OrdinalIgnoreCase);
+            Assert.NotEmpty(message.AuthorName);
         }
     }
 
