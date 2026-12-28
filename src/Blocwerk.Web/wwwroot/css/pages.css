@@ -182,6 +182,7 @@ body:has(.oauth-container) { display: flow-root; background: linear-gradient(135
     padding: 10px 20px; background: var(--secondary); color: white;
     border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
 }
+.btn-join:not(:disabled) { background: var(--accent-fill, var(--accent)); color: var(--on-accent); }
 .btn-join:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .wall-cards { display: flex; flex-direction: column; gap: 12px; }
@@ -4600,3 +4601,13 @@ a.wall-update-link, a.wall-inventory-link {
 .gym-claim-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; }
 .gym-claim .btn-secondary, .gym-claim .btn-primary { width: auto; margin: 0; }
 .claim-choice { display: block; padding: 6px 0; }
+
+/* A signed-out visitor's logging controls look switched off: a tap still says what an account is for (visitor-pill.js),
+ * but nothing about them looks live. */
+:is(.attempt-btn, .mark-toggle, .star-btn, .comment-submit, .beta-add, .visitor-vote .btn-secondary)[data-visitor] {
+    opacity: 0.5; filter: grayscale(1); cursor: pointer;
+}
+
+.legal-page a { color: var(--accent); }
+.password-remember { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.password-remember input[type="checkbox"] { width: 24px; height: 24px; flex: none; }

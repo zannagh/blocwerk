@@ -12,7 +12,7 @@ public enum VisitorButtonGroup
     /// <summary>The way into the grade vote.</summary>
     Vote,
 
-    /// <summary>Project and Favorite, on a wall only.</summary>
+    /// <summary>Project and Favourite, on a wall only.</summary>
     Saves,
 
     /// <summary>One's own stars.</summary>

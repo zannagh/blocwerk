@@ -7,7 +7,7 @@ test.afterEach(({ page }) => leaveEditors(page));
 
 const nameOf = page => page.getByPlaceholder('e.g. Garage Wall');
 const notices = page => page.locator('.bw-deploy-notice');
-const create = page => page.getByRole('button', { name: 'Create Wall' });
+const create = page => page.getByRole('button', { name: 'Create wall' });
 const keptKeys = page => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('bw-kept:')));
 const hide = page => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
 

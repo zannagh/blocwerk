@@ -112,17 +112,18 @@ public sealed class GuestDoorTests
     }
 
     [Fact]
-    public async Task TheGuestBarHasTheFourTabs_ActivityAndProfileThroughTheSignIn()
+    public async Task TheGuestBarHasBrowseToolsAndSignIn()
     {
         var bar = await PublicPageLookTests.RenderAsync<GuestTabBar>(null, new());
 
         var places = new[]
         {
-            "href=\"/public/walls\" class=\"nav-item\" data-nav-also=\"/public/gyms\"", "href=\"/account/login?returnUrl=%2Factivity\"",
-            "href=\"/tools\"", "href=\"/account/login?returnUrl=%2Fprofile\"",
+            "href=\"/public/walls\" class=\"nav-item\" data-nav-also=\"/public/gyms\"", "href=\"/tools\"",
+            "href=\"/account/login?returnUrl=%2Factivity\"",
         }.Select(link => bar.IndexOf(link, StringComparison.Ordinal)).ToList();
         Assert.DoesNotContain(-1, places);
         Assert.Equal(places.Order(), places);
+        Assert.DoesNotContain("Profile", bar, StringComparison.Ordinal);
     }
 
     private static Task<string> EntryAsync(IServiceCollection services) =>

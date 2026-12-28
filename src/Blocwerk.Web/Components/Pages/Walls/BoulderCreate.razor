@@ -21,7 +21,7 @@
 @using Blocwerk.Web.Components.Shared
 @using Blocwerk.Web.State
 
-<PageTitle>Create Boulder - Blocwerk</PageTitle>
+<PageTitle>Create boulder - Blocwerk</PageTitle>
 
 <div class="boulder-create">
     <div class="page-header">
@@ -67,7 +67,7 @@
             </div>
 
             <div class="form-group">
-                <label>Proposed Grade</label>
+                <label>Proposed grade</label>
                 <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" UseFontChanged="@(font => _gradeInFont = font)" InBetween="_wall.AllowInBetweenGrades" />
                 <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" UseFont="_gradeInFont" InBetween="_wall.AllowInBetweenGrades" />
             </div>

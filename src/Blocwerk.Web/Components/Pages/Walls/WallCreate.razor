@@ -13,7 +13,7 @@
 @using Blocwerk.Web.Components.Shared
 @using Blocwerk.Web.State
 
-<PageTitle>Create Wall - Blocwerk</PageTitle>
+<PageTitle>Create wall - Blocwerk</PageTitle>
 
 @if (gymMissing)
 {
@@ -31,7 +31,7 @@ else if (GymId is not null && gym is null)
 }
 
 <div class="create-wall">
-    <h1>@(gym is null ? "Create Wall" : $"Add a wall to {gym.Name}")</h1>
+    <h1>@(gym is null ? "Create wall" : $"Add a wall to {gym.Name}")</h1>
 
     @* The form, kept in the browser when the page is hidden (deploy-drafts.js). *@
     <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
@@ -39,7 +39,7 @@ else if (GymId is not null && gym is null)
     <EditForm Model="_model" OnValidSubmit="Submit" FormName="create-wall">
         <UntilLive>
             <div class="form-group">
-                <label>Wall Name</label>
+                <label>Wall name</label>
                 <InputText @bind-Value="_model.Name" class="form-input" placeholder="e.g. Garage Wall" />
             </div>
 
@@ -67,7 +67,7 @@ else if (GymId is not null && gym is null)
             </div>
 
             <div class="form-group">
-                <label>Wall Photo</label>
+                <label>Wall photo</label>
                 <SafeInputFile OnChange="OnFileSelected" disabled="@(readingPhoto || _isSubmitting || createdId != null)" class="form-input photo-drop" accept="image/*" />
                 <p class="hint">Take a frontal photo of your climbing wall with all holds visible. JPEG, PNG, WebP or HEIC, up to 10 MB.</p>
                 <p class="hint">Have an iPhone with LiDAR? Scan the wall in the Blocwerk app for a 3D model.</p>
@@ -137,7 +137,7 @@ else if (GymId is not null && gym is null)
                 }
                 else
                 {
-                    <span>Create Wall</span>
+                    <span>Create wall</span>
                 }
             </button>
         </UntilLive>

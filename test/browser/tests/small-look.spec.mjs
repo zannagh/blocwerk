@@ -28,7 +28,7 @@ test('a wall without a photo says its name, and the pencil covers no number', as
     const name = `Bare wall ${Date.now()}`;
     // Tara has no wall of her own in the seed, so no other spec counts hers.
     await signIn(page, world.users.tara, '/walls/create');
-    const create = page.getByRole('button', { name: 'Create Wall' });
+    const create = page.getByRole('button', { name: 'Create wall' });
     await expect(async () => {
         await page.getByPlaceholder('e.g. Garage Wall').fill(name);
         await page.getByPlaceholder('e.g. Garage Wall').blur();

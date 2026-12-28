@@ -160,7 +160,7 @@ test('signed in on a share link: still no own-list cards, and ?mine= is ignored'
 test('kiosk acting as a member with favourites: no own-list cards, and ?mine= is ignored', async ({ page, world }) => {
     await page.setViewportSize(PHONE);
     await page.goto('/oauth-select');
-    await page.getByText('Register this device as a wall kiosk').click();
+    await page.getByText('Setting up a tablet?').click();
     await page.getByLabel('Kiosk key').fill(world.kioskToken);
     await page.getByRole('button', { name: 'Register kiosk' }).click();
     await page.waitForURL(/\/walls\/[0-9a-f-]{36}/);

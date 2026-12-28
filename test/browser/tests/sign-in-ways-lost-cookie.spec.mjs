@@ -7,7 +7,7 @@ import { test, expect } from '../harness/fixtures.mjs';
 test('a form without its cookie is explained, and works from there', async ({ page, context, world }) => {
     await page.goto('/oauth-select?returnUrl=%2Fprofile%3Ftab%3Daccount');
     const send = async () => {
-        await page.getByText('Register this device as a wall kiosk').click();
+        await page.getByText('Setting up a tablet?').click();
         await page.getByLabel('Kiosk key').fill(world.kioskToken);
         await page.getByRole('button', { name: 'Register kiosk' }).click();
     };

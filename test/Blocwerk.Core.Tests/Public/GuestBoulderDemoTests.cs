@@ -50,7 +50,7 @@ public sealed partial class GuestBoulderDemoTests
         Assert.Contains(
             signedIn
                 ? $"<a href=\"/walls/{h.WallId}/request-access\">Request access</a> <span>to log your climbs</span>"
-                : $"<a href=\"/account/login?returnUrl={Uri.EscapeDataString($"/walls/{h.WallId}/boulders/{w.BoulderId}")}\">Sign in</a> <span>and request access to log your climbs</span>",
+                : $"<a href=\"/account/login?returnUrl={Uri.EscapeDataString($"/walls/{h.WallId}/boulders/{w.BoulderId}")}\">Sign in</a> <span>to log your climbs</span>",
             plain,
             StringComparison.Ordinal);
 
