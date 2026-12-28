@@ -52,6 +52,59 @@ public class StagingAnonymiseTests
         Assert.Contains(await db.Users.IgnoreQueryFilters().ToListAsync(), u => u.Identifier == "system:ghost");
     }
 
+    [PostgresFact]
+    public async Task Script_KeepsOnlyThePublishedMapOfAGym()
+    {
+        using var database = PostgresTestDatabase.Create();
+        var (userId, _) = await SeedAsync(database);
+        var published = new Gym { Name = "Published", Address = "Street 1", OwnerId = userId };
+        var draftOnly = new Gym { Name = "Draft only", Address = "Street 2", OwnerId = userId };
+        await using (var seed = database.CreateContext())
+        {
+            seed.Gyms.AddRange(published, draftOnly);
+            seed.GymPlans.Add(new GymPlan
+            {
+                GymId = published.Id,
+                Draft = "{\"draft\":1}",
+                DraftById = userId,
+                DraftAt = DateTimeOffset.UtcNow,
+                PublishedNumber = 2,
+            });
+            seed.GymPlans.Add(new GymPlan { GymId = draftOnly.Id, Draft = "{}", DraftById = userId });
+            seed.GymPlanVersions.AddRange(Version(published.Id, 1, userId), Version(published.Id, 2, userId));
+            seed.GymPlanPictures.Add(new GymPlanPicture
+            {
+                GymId = published.Id,
+                FloorId = Guid.NewGuid(),
+                Content = [1],
+                ContentType = "image/png",
+            });
+            await seed.SaveChangesAsync();
+        }
+
+        await RunScriptAsync(database);
+        await RunScriptAsync(database);
+
+        await using var db = database.CreateContext();
+        var plan = Assert.Single(await db.GymPlans.ToListAsync());
+        Assert.Equal((published.Id, 2), (plan.GymId, plan.PublishedNumber));
+        Assert.Equal((null, null, null), (plan.Draft, plan.DraftById, plan.DraftAt));
+        var version = Assert.Single(await db.GymPlanVersions.ToListAsync());
+        Assert.Equal((2, "{\"map\":2}"), (version.Number, version.Content));
+        Assert.Equal(("Published", null), (version.Summary, version.PublishedById));
+        Assert.Empty(await db.GymPlanPictures.ToListAsync());
+    }
+
+    private static GymPlanVersion Version(Guid gymId, int number, Guid userId) => new()
+    {
+        GymId = gymId,
+        Number = number,
+        Content = $"{{\"map\":{number}}}",
+        Summary = "Typed by a person",
+        PublishedById = userId,
+        PublishedAt = DateTimeOffset.UtcNow,
+    };
+
     private static async Task AssertNewCredentialsClearedAsync(BlocwerkDbContext db)
     {
         Assert.Equal(0, await db.Users.IgnoreQueryFilters().CountAsync(u => u.PasswordHash != null));

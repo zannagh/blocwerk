@@ -33,6 +33,8 @@ GymGradePoints: Grade
 GymAscents: Grade
 GymLog: Details
 GymMembers:
+GymPlanVersions: Content
+GymPlans:
 Gyms: Address Name
 HangboardSessions: Notes
 HoldDuplicateDismissals:
