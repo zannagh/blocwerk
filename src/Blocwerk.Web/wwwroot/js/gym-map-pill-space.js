@@ -1,8 +1,10 @@
+import { edges, inside, segment } from './gym-map-shapes.js';
+
 /*
  * The pills of a visitor's drawing do not cover each other (docs/gym-map-density.md, the same rule as the signed-in map's
  * words): the pill of the larger section keeps its place; the pill of a smaller one tries, in this order, the number under the
  * name, the number beside the name, and then the same one step up or down (up to three), until it is clear of the others.
- * A pill stays in or right next to its own section (its centre within the section's box, half a pill's height more), so
+ * A pill stays in or right next to its own section (its centre within the section's shape, half a pill's height more; the box where the shape is not known), so
  * its number is never read as another section's. When nothing is clear, its number goes first (the name alone is tried at the
  * same places), and last the name stays where it is.
  */
@@ -10,6 +12,7 @@ const STEPS = [0, 1, -1, 2, -2, 3, -3]; // in 0.8 pill heights: where a pill may
 const GAP = 3; // pixels kept free around a pill
 const BESIDE = 4; // pixels between a name and its number beside it
 const PARTS = '.gym-plan-count, .gym-plan-count-bg';
+const STEP_FAR = 0.5; // how far from its shape a pill's middle may stand, in pill heights
 
 const rectOf = node => {
     const r = node.getBoundingClientRect();
@@ -17,6 +20,9 @@ const rectOf = node => {
 };
 const meets = (a, b) => a.left - GAP < b.right && a.right + GAP > b.left && a.top - GAP < b.bottom && a.bottom + GAP > b.top;
 const shifted = (b, dx, dy) => ({ left: b.left + dx, right: b.right + dx, top: b.top + dy, bottom: b.bottom + dy });
+
+/* How far a point is from a shape: 0 in it. */
+const away = (ring, p) => (inside(ring, p) ? 0 : Math.min(...edges(ring, true).map(([a, b]) => segment(a, b, p))));
 
 /* The section's box on the screen, from its data-box in floor units. */
 function sectionOnScreen(svg, node) {
@@ -26,7 +32,9 @@ function sectionOnScreen(svg, node) {
     }
     const [r, box] = [svg.getBoundingClientRect(), svg.viewBox.baseVal];
     const [kx, ky] = [r.width / box.width, r.height / box.height];
-    return { left: r.left + (x - box.x) * kx, right: r.left + (u - box.x) * kx, top: r.top + (y - box.y) * ky, bottom: r.top + (v - box.y) * ky };
+    const ring = (node.dataset.shape ?? '').split(' ').map(q => q.split(',').map(Number)).filter(q => q.length === 2 && q.every(Number.isFinite))
+        .map(([a, b]) => [r.left + (a - box.x) * kx, r.top + (b - box.y) * ky]);
+    return { left: r.left + (x - box.x) * kx, right: r.left + (u - box.x) * kx, top: r.top + (y - box.y) * ky, bottom: r.top + (v - box.y) * ky, ring: ring.length > 2 ? ring : null };
 }
 
 /* The ways a pill may stand: each is the boxes it takes, and what it moves of its number (dx, dy in pixels, or null for none). */
@@ -40,10 +48,16 @@ function layouts(name, count) {
 }
 
 /* What to write for one pill, from what was read of it: where it goes (dy), and how its number stands. */
-function decide({ name, count, section }, placed) {
+export function decide({ name, count, section }, placed) {
     const height = name.bottom - name.top;
     const middle = (name.top + name.bottom) / 2;
-    const near = dy => !section || (middle + dy >= section.top - height / 2 && middle + dy <= section.bottom + height / 2);
+    const across = (name.left + name.right) / 2;
+    // In the section's box, half a pill's height more; where its shape is known, in the shape or half a pill's height from it
+    // (a winding section's box covers much that is not the section). Where the server put the pill (dy 0) is always allowed: for a
+    // narrow or winding section that is the middle of its box, which may lie off the shape.
+    const near = dy => !section || dy === 0 || (section.ring
+        ? away(section.ring, [across, middle + dy]) <= height * STEP_FAR
+        : middle + dy >= section.top - height / 2 && middle + dy <= section.bottom + height / 2);
     const options = layouts(name, count);
     // A section too thin for the name with its number under it (the pill's height, within a few pixels) gets the number beside the name first.
     if (count && section && section.bottom - section.top < count.bottom - name.top + 2 * GAP) {

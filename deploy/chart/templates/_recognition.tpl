@@ -39,6 +39,7 @@ containers:
     startupProbe:
       httpGet: {path: /health, port: http}
       periodSeconds: 5
+      timeoutSeconds: 5
       failureThreshold: 24
     livenessProbe:
       httpGet: {path: /health, port: http}   # 503 when the job loop is stuck

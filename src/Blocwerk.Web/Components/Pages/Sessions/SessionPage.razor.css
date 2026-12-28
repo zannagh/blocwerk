@@ -15,10 +15,11 @@
     font-weight: 600; color: var(--accent); text-decoration: none;
 }
 .session-card ::deep .attempt-section { margin-bottom: 0; }
+.session-start { display: block; box-sizing: border-box; width: 100%; min-height: 48px; margin: 12px 0 8px; font-weight: 600; }
 .session-hint { margin: 0 0 10px; font-size: 0.9rem; color: var(--text-secondary); }
 .session-go { display: block; box-sizing: border-box; text-align: center; font-weight: 600; text-decoration: none; }
 .session-end {
     display: block; width: 100%; min-height: 48px; margin-top: 8px; border: none; border-radius: 12px;
-    background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+    background: var(--accent-fill); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
 }
 .session-end:disabled { animation: off-dims 0.5s step-end forwards; cursor: default; }

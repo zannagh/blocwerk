@@ -1,7 +1,7 @@
 /* A section's name stands upright in a pill with a number under it; words never lie over each other or over a dot that can
    be tapped. The longest version that fits is used, in its section if it can be, else sticking out over its edge. Their places
    are searched only while the map rests; meanwhile they stay where they were. */
-import { box, heart, inside } from './gym-map-shapes.js';
+import { box, heart, inside, meetsBox } from './gym-map-shapes.js';
 import { boxAt, clash, crossed, fontOf, within } from './gym-map-word-space.js';
 
 const FADE_FROM = 12; // pixels per unit of the floor: from here the names fade, and are gone at FADE_TO
@@ -95,11 +95,12 @@ export function nameVersions(name, count, colours) {
     return versions;
 }
 
-/* Whether a box enters the shape of another section (a ring of screen points). */
-function enters(rings, b) {
+/* Whether a box enters the shape of another section (a ring of screen points): a corner or the middle of the box is in the
+   shape, or a point of the shape is in the box, or an edge of the shape crosses the box (a thin band wider than the box). */
+export function enters(rings, b) {
     const [cx, cy] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
     const rim = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]], [cx, cy]];
-    return rings.some(ring => rim.some(c => inside(ring, c)) || ring.some(q => q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]));
+    return rings.some(ring => rim.some(c => inside(ring, c)) || meetsBox(ring, b));
 }
 
 /* The place of the first version that fits over nothing in taken (the order of the visitors' drawing, docs/gym-map-density.md):

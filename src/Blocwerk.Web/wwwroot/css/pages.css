@@ -132,9 +132,9 @@ a.provider-button.password-submit { justify-content: center; text-decoration: no
 }
 .password-submit {
     justify-content: center; width: 100%; margin-top: 4px;
-    background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+    background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent);
 }
-.password-submit:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.password-submit:hover { background: var(--accent-fill-hover); border-color: var(--accent-fill-hover); color: var(--on-accent); }
 .password-remember {
     display: flex; align-items: center; gap: 8px; margin: 12px 0 4px;
     font-size: 0.85rem; color: var(--text-secondary); cursor: pointer;
@@ -166,7 +166,7 @@ body:has(.oauth-container) { display: flow-root; background: linear-gradient(135
 }
 
 .btn-create {
-    padding: 10px 20px; background: var(--accent); color: var(--on-accent);
+    padding: 10px 20px; background: var(--accent-fill); color: var(--on-accent);
     text-decoration: none; border-radius: 8px; font-weight: 600;
     font-size: 0.9rem;
 }
@@ -326,7 +326,7 @@ body:has(.oauth-container) { display: flow-root; background: linear-gradient(135
     width: 10px;
     height: 10px;
     opacity: 1;
-    background: var(--accent);
+    background: var(--accent-fill);
 }
 
 /* Collapsible wall-settings cards: the <summary> reads as the card header. */
@@ -586,7 +586,7 @@ a.wall3d-link {
 .filter-card .filter-count {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-    background: var(--accent); color: var(--on-accent); font-size: 0.68rem; font-weight: 700;
+    background: var(--accent-fill); color: var(--on-accent); font-size: 0.68rem; font-weight: 700;
     letter-spacing: 0;
 }
 .filter-card > .settings-card-body { margin-top: 12px; }
@@ -920,7 +920,7 @@ a.wall3d-link {
 }
 .btn-add-boulder {
     padding: 7px 14px;
-    background: var(--accent); color: var(--on-accent);
+    background: var(--accent-fill); color: var(--on-accent);
     text-decoration: none;
     border-radius: var(--r-pill);
     font-weight: 600; font-size: 0.85rem;
@@ -928,7 +928,7 @@ a.wall3d-link {
     box-shadow: 0 2px 8px -3px var(--accent-soft);
     transition: background 0.15s ease, transform 0.08s ease;
 }
-.btn-add-boulder:hover { background: var(--accent-hover); }
+.btn-add-boulder:hover { background: var(--accent-fill-hover); }
 .btn-add-boulder:active { transform: translateY(1px); }
 
 .boulder-card {
@@ -960,7 +960,7 @@ a.wall3d-link {
 .boulder-meta { font-size: 0.78rem; color: var(--text-secondary); letter-spacing: 0.005em; }
 .boulder-grade {
     padding: 4px 12px;
-    background: var(--accent); color: var(--on-accent);
+    background: var(--accent-fill); color: var(--on-accent);
     border-radius: var(--r-pill);
     font-family: var(--font-display);
     font-weight: 700; font-size: 0.85rem;
@@ -1197,7 +1197,7 @@ a.wall3d-link {
    pushes to the right edge, wrapping as a unit on narrow screens. */
 .title-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
 .grade-badge {
-    padding: 4px 12px; background: var(--accent); color: var(--on-accent);
+    padding: 4px 12px; background: var(--accent-fill); color: var(--on-accent);
     border-radius: 6px; font-weight: 700; font-size: 0.95rem;
     white-space: nowrap; flex: none; /* a range ("5–6B") stays on one line; the name beside it is cut instead */
 }
@@ -1481,7 +1481,7 @@ a.wall3d-link {
 }
 .comment-input:focus { border-color: var(--secondary); }
 .comment-submit {
-    padding: 8px 16px; background: var(--secondary); color: white; border: none;
+    padding: 8px 16px; background: var(--accent-fill); color: var(--on-accent); border: none;
     border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer;
 }
 .comment-submit:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -1639,9 +1639,9 @@ a.wall3d-link {
 .lap-grades dd { margin: 0; }
 .bw-draft-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--warning-bg); color: var(--warning-text); padding: 12px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 0.88rem; }
 .bw-draft-notice .draft-actions { display: flex; gap: 8px; }
-.btn-publish { background: var(--accent); color: var(--on-accent); border: none; border-radius: 7px; padding: 7px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.btn-publish { background: var(--accent-fill); color: var(--on-accent); border: none; border-radius: 7px; padding: 7px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 .btn-publish[disabled] { opacity: 0.5; cursor: not-allowed; }
-.card-publish { background: var(--accent); color: var(--on-accent); border: none; border-radius: 6px; padding: 4px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+.card-publish { background: var(--accent-fill); color: var(--on-accent); border: none; border-radius: 6px; padding: 4px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
 
 /* ========== Join ========== */
 
@@ -1661,10 +1661,10 @@ a.wall3d-link {
 
 .training-menu { position: relative; }
 .btn-add-training {
-    width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+    width: 36px; height: 36px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent);
     border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
 }
-.btn-add-training:hover { background: var(--accent-hover); }
+.btn-add-training:hover { background: var(--accent-fill-hover); }
 .training-dropdown {
     position: absolute; right: 0; top: 42px; background: var(--bg-surface); border-radius: 8px;
     box-shadow: 0 4px 16px var(--shadow-lg); overflow: hidden; z-index: 10; min-width: 140px;
@@ -1763,7 +1763,7 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
     font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: center;
 }
 .year-btn:hover { border-color: var(--accent); }
-.year-btn.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.year-btn.active { background: var(--accent-fill); color: var(--on-accent); border-color: var(--accent-fill); }
 /* As wide as its columns at their full size (11px and a 3px gap), so the months below stay under their squares. */
 .contribution-scroll { flex: 1; min-width: 0; max-width: calc(var(--weeks) * 14px - 3px); }
 .contribution-grid { display: flex; gap: 3px; }
@@ -1809,7 +1809,7 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
 a.summary-row { text-decoration: none; }
 .summary-name { font-size: 0.85rem; color: var(--text); font-weight: 500; }
 .summary-meta { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; }
-.mini-grade { padding: 1px 6px; background: var(--accent); color: var(--on-accent); border-radius: 3px; font-weight: 700; }
+.mini-grade { padding: 1px 6px; background: var(--accent-fill); color: var(--on-accent); border-radius: 3px; font-weight: 700; }
 .result-badge { padding: 1px 6px; border-radius: 3px; font-weight: 600; text-transform: uppercase; font-size: 0.65rem; }
 /* Theme tokens: 4.8:1 in light, 4.7:1 in dark (the fixed light colours were 3.8:1, and stayed light in dark mode). */
 .result-badge.flash { background: var(--flash-bg); color: var(--label-flash); }
@@ -2258,7 +2258,7 @@ img.avatar { object-fit: cover; }
 .public-boulder-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .public-boulder-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--r-lg); box-shadow: 0 1px 2px var(--shadow-sm); text-decoration: none; color: var(--text); }
 .public-boulder-row:hover { border-color: var(--accent); }
-.public-boulder-grade { flex: none; white-space: nowrap; padding: 4px 10px; background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: 700; font-size: 0.9rem; }
+.public-boulder-grade { flex: none; white-space: nowrap; padding: 4px 10px; background: var(--accent-fill); color: var(--on-accent); border-radius: 6px; font-weight: 700; font-size: 0.9rem; }
 .public-boulder-row .public-boulder-grade { min-width: 3.2em; text-align: center; box-sizing: border-box; }
 .public-boulder-page > .public-boulder-setter { margin: 0 0 12px; }
 h1 .public-boulder-grade { vertical-align: middle; margin-left: 6px; font-size: 1rem; }
@@ -2544,7 +2544,7 @@ html.bw-compact {
 }
 .kiosk-consent-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .kiosk-consent-btn:disabled { opacity: 0.55; cursor: default; }
-.kiosk-consent-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.kiosk-consent-btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .kiosk-consent-btn.danger { color: var(--danger-text); border-color: var(--danger-text); }
 
 .kiosk-modal-text { font-size: 0.85rem; line-height: 1.6; color: var(--text-secondary); }
@@ -2581,7 +2581,7 @@ html.bw-compact {
 }
 
 .apikey-btn[disabled] { opacity: 0.5; cursor: default; }
-.apikey-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.apikey-btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .apikey-btn.danger { background: var(--danger, #c62828); border-color: var(--danger, #c62828); color: #fff; }
 .apikey-empty { font-size: 0.85rem; color: var(--text-secondary); }
 
@@ -2688,7 +2688,7 @@ html.bw-compact {
     color: var(--text-secondary); background: var(--bg-surface);
     border: 1px solid var(--border); border-radius: 999px;
 }
-.wall-range-btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.wall-range-btn.active { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .wall-range-btn:disabled { opacity: 0.5; cursor: default; }
 
 .wall-temp-latest { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
@@ -2718,7 +2718,7 @@ html.bw-compact {
     color: #fff; background: rgba(0, 0, 0, 0.55);
 }
 .wall-gallery-badge.uploaded { background: #1d6f4a; }
-.wall-gallery-badge.current { background: var(--accent); color: var(--on-accent); }
+.wall-gallery-badge.current { background: var(--accent-fill); color: var(--on-accent); }
 .wall-gallery-badge.historic { background: #0f3460; }
 .wall-gallery-when {
     position: absolute; bottom: 0; left: 0; right: 0; padding: 3px 5px;
@@ -2832,7 +2832,7 @@ html.bw-compact {
     text-transform: uppercase;
     letter-spacing: 0.03em;
     color: var(--on-accent);
-    background: var(--accent);
+    background: var(--accent-fill);
 }
 .panel-staged-actions {
     position: absolute;
@@ -2930,7 +2930,7 @@ html.bw-compact {
     cursor: pointer;
     transition: background 0.15s, transform 0.1s;
 }
-.panel-arrow:hover { background: var(--accent); }
+.panel-arrow:hover { background: var(--accent-fill); }
 .panel-arrow:active { transform: scale(0.92); }
 .panel-arrow.left { left: 8px; top: 50%; transform: translateY(-50%); }
 .panel-arrow.right { right: 8px; top: 50%; transform: translateY(-50%); }
@@ -3719,8 +3719,8 @@ a.wall-update-link, a.wall-inventory-link {
     color: var(--text-secondary); border: 1px solid var(--border);
     border-radius: 999px; padding: 3px 10px;
 }
-.kiosk-row-primary { justify-content: center; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.kiosk-row-primary:hover { background: var(--accent); border-color: var(--accent); filter: brightness(1.08); }
+.kiosk-row-primary { justify-content: center; background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.kiosk-row-primary:hover { background: var(--accent-fill); border-color: var(--accent-fill); filter: brightness(1.08); }
 .kiosk-row-secondary { justify-content: center; margin-top: 12px; color: var(--text-secondary); font-weight: 500; }
 .kiosk-row-danger { justify-content: center; color: var(--danger-text); }
 
@@ -3754,7 +3754,7 @@ a.wall-update-link, a.wall-inventory-link {
     border: 2px solid var(--border); background: transparent;
     transition: background-color 0.1s ease, border-color 0.1s ease;
 }
-.kiosk-pin-dot.is-filled { background: var(--accent); border-color: var(--accent); }
+.kiosk-pin-dot.is-filled { background: var(--accent-fill); border-color: var(--accent-fill); }
 .kiosk-pin-count {
     text-align: center; color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 14px;
 }
@@ -4161,7 +4161,7 @@ a.wall-update-link, a.wall-inventory-link {
     font-weight: 600;
     cursor: pointer;
 }
-.shape-act.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.shape-act.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .shape-act:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .shape-adjust-overlay {
@@ -4358,6 +4358,8 @@ a.wall-update-link, a.wall-inventory-link {
 .whatsnew-notes h1, .whatsnew-notes h2, .whatsnew-notes h3 { font-size: 1rem; margin: 12px 0 6px; color: var(--text-heading); }
 .whatsnew-notes p, .whatsnew-notes ul, .whatsnew-notes ol { margin: 0 0 8px; }
 .whatsnew-notes ul, .whatsnew-notes ol { padding-left: 20px; }
+.whatsnew-operators { margin: 8px 0; }
+.whatsnew-operators summary { cursor: pointer; font-weight: 600; color: var(--text-heading); }
 .whatsnew-notes a { color: var(--accent); }
 .whatsnew-notes code { font-size: 0.85em; padding: 1px 4px; border-radius: 4px; background: var(--bg-surface-alt); }
 .whatsnew-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; border-radius: var(--r-sm); background: var(--bg-surface-alt); }
@@ -4411,7 +4413,7 @@ a.wall-update-link, a.wall-inventory-link {
     background: var(--bg-surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-pill);
     font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
 }
-.style-pick.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.style-pick.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .style-pick[disabled] { opacity: 0.6; cursor: progress; }
 .boulder-styles { margin: 8px 0; }
 .boulder-styles.editable { display: flex; flex-direction: column; gap: 6px; }
@@ -4452,7 +4454,7 @@ a.wall-update-link, a.wall-inventory-link {
     border: none; color: var(--on-accent);
     background:
         radial-gradient(120% 90% at 85% 0%, rgba(255, 255, 255, 0.22) 0%, transparent 55%),
-        linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, var(--topbar-bg)) 100%);
+        linear-gradient(135deg, var(--accent-fill) 0%, color-mix(in srgb, var(--accent-fill) 55%, var(--topbar-bg)) 100%);
     box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 .browse-landing .browse-hero.is-link:hover { box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--accent) 90%, transparent); }
@@ -4535,6 +4537,7 @@ a.wall-update-link, a.wall-inventory-link {
 .gym-card-row { display: flex; align-items: center; gap: 4px; }
 .gym-card-row > .gym-card { flex: 1 1 auto; min-width: 0; }
 
+<<<<<<< HEAD
 /* ========== Grade discussion: the talk about a disputed grade, apart from the comments ========== */
 .grade-talk, .grade-talk-closed {
     background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-lg);
@@ -4562,3 +4565,18 @@ a.wall-update-link, a.wall-inventory-link {
     background: var(--success-bg); color: var(--success-text); font-weight: 700;
 }
 .grade-talk-closed .link-btn { background: none; border: 0; color: var(--secondary); padding: 0 4px; cursor: pointer; font: inherit; text-decoration: underline; }
+=======
+/* The footer stays at the bottom of a short page: the shell is as tall as the window and the page takes the rest. */
+.public-shell { display: flex; flex-direction: column; min-height: var(--bw-app-h, 100dvh); }
+.public-shell > .public-main { flex: 1 0 auto; min-height: 0; width: 100%; box-sizing: border-box; }
+.public-shell > .public-footer { margin-top: auto; }
+
+/* Desktop tier: the top-level pages (Browse, Activity, Tools) keep a readable centred column instead of
+ * running the full window; the navigation is the same as on a phone. Wall and boulder pages, which
+ * use the width, are not listed. Profile has its own cap (--profile-max). */
+@container style(--tier: desktop) {
+    .wall-list, .activity-page { max-width: var(--readable-max, 1040px); margin-inline: auto; }
+}
+/* The guest footer sits in the shell, the tab bar after it: the footer clears the bar. */
+.public-shell:has(+ .bw-tabbar) > .public-footer { padding-bottom: calc(32px + var(--bw-tabbar-h)); }
+>>>>>>> origin/main
