@@ -97,6 +97,11 @@ web:
     # only through its proxy).
     BLOCWERK__PUBLICWALLS__ENABLED: "false"
     BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY: "false"
+    # The project's own server only: "true" shows the landing page (with Features, Docs and a page for gym owners) to
+    # signed-out visitors at "/". "" or "false" = the page every self-hosted server has always shown.
+    BLOCWERK__OFFICIALINSTANCE: ""
+    # Landing page only: the app's App Store address (https). "" = no App Store badge.
+    BLOCWERK__APPSTOREURL: ""
     # API-key browser login for automation: enable only temporarily.
     BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: "false"
     BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ""

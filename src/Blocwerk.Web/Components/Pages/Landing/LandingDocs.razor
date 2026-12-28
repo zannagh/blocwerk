@@ -1,0 +1,60 @@
+@page "/about/docs"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
+@* The docs tab of the official instance's landing page. Short on purpose; each statement is one the web or the app keeps. *@
+
+<PageTitle>Documentation - Blocwerk</PageTitle>
+
+<LandingShell Active="docs">
+    <div class="lp-wrap">
+        <div class="lp-pagehead"><h1>Documentation</h1><p>Short and plain.</p></div>
+        <div class="lp-docs">
+            <nav aria-label="Documentation">
+                <a href="#d-start">Getting started</a>
+                <a href="#d-wall">Your home wall</a>
+                <a href="#d-update">Updating a wall</a>
+                <a href="#d-gyms">Gyms</a>
+                <a href="#d-sessions">Sessions and progress</a>
+                <a href="#d-privacy">Privacy</a>
+                <a href="#d-hosting">Hosting your own</a>
+            </nav>
+            <article>
+                <section id="d-start">
+                    <h2>Getting started</h2>
+                    <p>Install the app and sign in with Apple, with a username or e-mail and a password, or through the website's sign-in, which also offers GitHub, Google or Microsoft where the server has them set up. Blocwerk needs iOS 26 and an iPhone.</p>
+                    <p>Where the server has a demo wall, you can look at it without an account. You join a wall with an invite link from one of its members, or, on a public wall, by asking and being approved.</p>
+                </section>
+                <section id="d-wall">
+                    <h2>Your home wall</h2>
+                    <p>Photograph your wall and Blocwerk looks for the holds and draws their outlines. It does not always get them right, so you can correct what it found, or place holds by hand.</p>
+                    <p>Then tap holds to set a boulder, mark its start, middle and top holds and its foot-only holds, and give it a grade in Font or V.</p>
+                </section>
+                <section id="d-update">
+                    <h2>Updating a wall</h2>
+                    <p>Walls change. When you move holds, update the wall with new photos. Boulders are carried over to the new version of the wall, and only the ones whose holds changed wait for a look.</p>
+                    <p>A boulder that lost a hold is archived as it was set, and can be reviewed, restored or deleted. A boulder that needs a look can be compared between today's wall and the wall it was set on.</p>
+                </section>
+                <section id="d-gyms">
+                    <h2>Gyms</h2>
+                    <p>A gym is made of sections, and its boulders belong to its sections. Open a gym to see its sections, its boulders and, where the gym has one, its map.</p>
+                    <p>Log attempts, sends and flashes, rate a boulder and vote on its grade. Gym owners: see <a href="/gym-owners">For gym owners</a>.</p>
+                </section>
+                <section id="d-sessions">
+                    <h2>Sessions and progress</h2>
+                    <p>Start a session on a wall or anywhere else, and end it when you are done. The Activity tab shows your sessions, a progression chart by grade, a grid of the year and how hard your sessions felt.</p>
+                    <p>Hangboard and pull-up logs count towards the same progression.</p>
+                </section>
+                <section id="d-privacy">
+                    <h2>Privacy</h2>
+                    <p>You decide, separately for public walls and for gyms, whether others see nothing of your activity, your activity under a made-up name, or your name. The app explains what each answer changes before you pick it. If you ever show your name, you cannot go back to a made-up one, only to nothing.</p>
+                    <p>Apple Health is off until you switch it on, and your workouts and effort are never used for advertising. More in the <a href="/privacy">privacy policy</a>.</p>
+                </section>
+                <section id="d-hosting">
+                    <h2>Hosting your own</h2>
+                    <p>The server and the app are open source under the AGPL v3. Use the official server at blocwerk.app, or add your own server in the app (it must be reachable over HTTPS).</p>
+                    <p>Setting up a server (Docker Compose or Helm) is described in the <a href="https://github.com/zannagh/blocwerk#self-hosting">README</a> and in the <a href="https://github.com/zannagh/blocwerk/tree/main/docs">docs folder</a> of the repository. Turning a LiDAR scan into a 3D model needs a separate 3D runner; the README says how.</p>
+                </section>
+            </article>
+        </div>
+    </div>
+</LandingShell>
