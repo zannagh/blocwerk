@@ -50,6 +50,7 @@ spec:
           readinessProbe:
             tcpSocket: {port: otlp}
             periodSeconds: 10
+            timeoutSeconds: 5
           resources:
             {{- toYaml $a.resources | nindent 12 }}
           securityContext:
