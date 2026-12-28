@@ -15,7 +15,7 @@ export function keptView(floor) {
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 
 /* Whether the view is where fit() put it: the whole floor (or the open section) as it comes, nothing to keep. */
-function fitted(view) {
+export function fitted(view) {
     const h = view.home;
     return !!h && near(view.s, h.s) && Math.abs(view.x - h.x) < 0.5 && Math.abs(view.y - h.y) < 0.5;
 }
