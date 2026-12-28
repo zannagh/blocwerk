@@ -35,8 +35,10 @@
 --   GymInvitations     deleted: open invitations to help run a gym; token hashes and who invited.
 --   GymBars            deleted: who is barred from which gym, and by whom; so are the entries about it in GymLog (types 7, 8, 13).
 --   GymRequests        deleted: who asked for which gym, with their reasons and the answers.
---   GymPlans, GymPlanVersions, GymPlanPictures
---                      deleted: gym maps with drafts nobody published, words people typed, who changed them and their pictures.
+--   GymPlans, GymPlanVersions   the map climbers see stays; drafts, older versions, the words typed about a version and who
+--                      changed or published it go, and so does the plan of a gym that never published one. GymLog entries of
+--                      type 20 (map published) get the ghost user as ActorId (the column is NOT NULL).
+--   GymPlanPictures    deleted: the pictures a gym's people trace their map from, never shown to climbers.
 --   AppleSignInNonces  deleted: spent Sign in with Apple nonce hashes.
 --   AppleGrants        deleted: encrypted Apple refresh tokens. They are production's: staging must never withdraw them.
 --   AppleLinks         KEPT like UserIdentities (the subject is what Sign in with Apple resolves the account by; no Apple
@@ -107,6 +109,18 @@ UPDATE "AppleLinks" SET "LinkedFrom" = NULL WHERE "LinkedFrom" IS NOT NULL;
 UPDATE "GpuJobs" SET "ClaimToken" = NULL WHERE "ClaimToken" IS NOT NULL;
 UPDATE "RecognitionJobs" SET "ClaimToken" = NULL WHERE "ClaimToken" IS NOT NULL;
 
+-- Only the published map of a gym stays, as every visitor of its page sees it.
+DELETE FROM "GymPlans" WHERE "PublishedNumber" IS NULL;
+DELETE FROM "GymPlanVersions" v
+WHERE NOT EXISTS (SELECT 1 FROM "GymPlans" p WHERE p."GymId" = v."GymId" AND p."PublishedNumber" = v."Number");
+UPDATE "GymPlans" SET "Draft" = NULL, "DraftById" = NULL, "DraftAt" = NULL
+WHERE "Draft" IS NOT NULL OR "DraftById" IS NOT NULL OR "DraftAt" IS NOT NULL;
+UPDATE "GymPlanVersions" SET "Summary" = 'Published', "PublishedById" = NULL
+WHERE "Summary" <> 'Published' OR "PublishedById" IS NOT NULL;
+-- GymLogType.MapPublished = 20; ActorId is NOT NULL, so the ghost user stands in.
+UPDATE "GymLog" SET "ActorId" = (SELECT "Id" FROM "Users" WHERE "Identifier" = 'system:ghost')
+WHERE "Type" = 20 AND "ActorId" <> (SELECT "Id" FROM "Users" WHERE "Identifier" = 'system:ghost');
+
 -- The app admin's demo look-over keys on the source's real names and photo hashes.
 DELETE FROM "DemoLookOverChoices";
 DELETE FROM "TrainingBundles";
@@ -123,8 +137,6 @@ DELETE FROM "GymRequests";
 DELETE FROM "GymFavourites";
 DELETE FROM "GymMapFilterMemories";
 DELETE FROM "GymPlanPictures";
-DELETE FROM "GymPlanVersions";
-DELETE FROM "GymPlans";
 DELETE FROM "AppleSignInNonces";
 DELETE FROM "AppleGrants";
 DELETE FROM "ApnsDevices";
@@ -166,8 +178,9 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GymBars', count(*) FROM "GymBars"
     UNION ALL SELECT 'GymLog entries about bars', count(*) FROM "GymLog" WHERE "Type" IN (7, 8, 13)
     UNION ALL SELECT 'GymRequests', count(*) FROM "GymRequests"
-    UNION ALL SELECT 'GymPlans', count(*) FROM "GymPlans"
-    UNION ALL SELECT 'GymPlanVersions', count(*) FROM "GymPlanVersions"
+    UNION ALL SELECT 'GymPlans with a draft or never published', count(*) FROM "GymPlans" WHERE "Draft" IS NOT NULL OR "DraftById" IS NOT NULL OR "DraftAt" IS NOT NULL OR "PublishedNumber" IS NULL
+    UNION ALL SELECT 'GymPlanVersions with a person or typed words', count(*) FROM "GymPlanVersions" WHERE "PublishedById" IS NOT NULL OR "Summary" <> 'Published'
+    UNION ALL SELECT 'GymLog map-published entries with a person', count(*) FROM "GymLog" WHERE "Type" = 20 AND "ActorId" <> (SELECT "Id" FROM "Users" WHERE "Identifier" = 'system:ghost')
     UNION ALL SELECT 'GymPlanPictures', count(*) FROM "GymPlanPictures"
     UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"
     UNION ALL SELECT 'AppleGrants', count(*) FROM "AppleGrants"
