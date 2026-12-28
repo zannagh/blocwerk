@@ -22,6 +22,14 @@ internal static class GymRequestText
         _ => "climbs there",
     };
 
+    public static string Claim(GymRequestStatus status) => status switch
+    {
+        GymRequestStatus.Approved => "Approved",
+        GymRequestStatus.Declined => "Declined",
+        GymRequestStatus.Withdrawn => "Taken back",
+        _ => "Waiting for an answer",
+    };
+
     public static string Status(GymRequestStatus status) => status switch
     {
         GymRequestStatus.Approved => "Added",

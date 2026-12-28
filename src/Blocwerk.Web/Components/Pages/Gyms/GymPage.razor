@@ -54,8 +54,6 @@
 </div>
 
 @code {
-    private static string OwnGymMail(string gym) => $"mailto:{BlocwerkContact.Email}?subject={Uri.EscapeDataString($"This is my gym: {gym}")}";
-
     private RenderFragment Title(GymView gym) =>
         @<text>
             <div class="gym-title">
@@ -166,7 +164,7 @@
 
         @if (gym.MyRole is null && !gym.IsHidden)
         {
-            <p class="hint gym-yours">Is this your gym? <a href="@OwnGymMail(gym.Name)">Write to us</a>. Once we have checked it, you can run its page.</p>
+            <GymClaimPanel @key="@($"claim-{gym.Id}")" GymId="gym.Id" GymName="@gym.Name" />
         }
         </text>;
 

@@ -4534,3 +4534,9 @@ a.wall-update-link, a.wall-inventory-link {
 /* A gym in the browser with its star beside the card. */
 .gym-card-row { display: flex; align-items: center; gap: 4px; }
 .gym-card-row > .gym-card { flex: 1 1 auto; min-width: 0; }
+
+/* Claiming a gym: the card on a gym's page, and the choice on an app admin's claim. */
+.gym-claim { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gym-claim-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; }
+.gym-claim .btn-secondary, .gym-claim .btn-primary { width: auto; margin: 0; }
+.claim-choice { display: block; padding: 6px 0; }

@@ -1,0 +1,63 @@
+@* One waiting claim on a gym: who asked, why, who runs the gym now, and how to approve it or why not. *@
+@using Blocwerk.Core.Enums
+<div class="report-row">
+    <div class="report-head">
+        <strong>@Entry.Claim.GymName</strong>
+        <span>@Entry.Claim.GymAddress</span>
+        <span class="hint"><LocalTime Value="@Entry.Claim.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
+    </div>
+    <div class="hint">Asked by @Entry.Claim.AskedBy, who @GymRequestText.Theirs(Entry.Claim.Relation)</div>
+    <p class="report-note">@Entry.Claim.Reason</p>
+    <div class="hint">
+        Run by @(Entry.Claim.Maintainers is { Count: > 0 } people ? string.Join(", ", people) : "nobody")
+        · <a href="/gyms/@Entry.Claim.GymId">Open the gym</a>
+    </div>
+    @if (!Entry.Claim.CanApprove)
+    {
+        <p class="form-error">The account that asked is suspended, so this can only be declined.</p>
+    }
+
+    <fieldset class="form-group" disabled="@(!Entry.Claim.CanApprove)">
+        <legend>If you approve</legend>
+        <label class="claim-choice">
+            <input type="radio" name="how-@Entry.Claim.Id" checked="@(Entry.How == GymClaimApproval.AddAdmin)" @onchange="() => Entry.How = GymClaimApproval.AddAdmin" />
+            Join: @Entry.Claim.AskedBy becomes an admin next to the current ones
+        </label>
+        <label class="claim-choice">
+            <input type="radio" name="how-@Entry.Claim.Id" checked="@(Entry.How == GymClaimApproval.HandOver)" @onchange="() => Entry.How = GymClaimApproval.HandOver" />
+            Take over: @Entry.Claim.AskedBy maintains the gym, the current admins become moderators
+        </label>
+    </fieldset>
+    <div class="form-group">
+        <label for="claim-reason-@Entry.Claim.Id">Reason, if you decline</label>
+        <input id="claim-reason-@Entry.Claim.Id" class="form-input" maxlength="500" @bind="Entry.Reason" @bind:event="oninput" />
+    </div>
+    <div class="report-actions">
+        <button type="button" class="btn-primary" disabled="@(Busy || !Entry.Claim.CanApprove)" @onclick="Approve">
+            @(Entry.How == GymClaimApproval.AddAdmin ? "Approve: add as admin" : "Approve: hand over")
+        </button>
+        <button type="button" class="btn-secondary" disabled="@(Busy || string.IsNullOrWhiteSpace(Entry.Reason))" @onclick="Decline">Decline</button>
+    </div>
+    @if (string.IsNullOrWhiteSpace(Entry.Reason))
+    {
+        <p class="hint">Write a reason to decline.</p>
+    }
+</div>
+
+@code {
+    /// <summary>The claim and what is chosen and typed for it.</summary>
+    [Parameter, EditorRequired]
+    public GymClaimEntry Entry { get; set; } = null!;
+
+    /// <summary>Whether a decision is being saved.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Approve was tapped.</summary>
+    [Parameter]
+    public EventCallback Approve { get; set; }
+
+    /// <summary>Decline was tapped.</summary>
+    [Parameter]
+    public EventCallback Decline { get; set; }
+}
