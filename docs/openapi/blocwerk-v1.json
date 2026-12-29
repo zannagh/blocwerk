@@ -5100,6 +5100,43 @@
         ],
         "type": "object"
       },
+      "DeviceTrainingPairRequest": {
+        "description": "Body of a training merge and its preview: the wall tools' two holds, and the draft's stamp for the merge.",
+        "properties": {
+          "firstId": {
+            "description": "The first hold; for the merge, the one that stays.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "secondId": {
+            "description": "The second hold; for the merge, the one merged into the first.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stamp": {
+            "description": "The draft's stamp when the app read it; not needed for a preview.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "firstId",
+          "secondId",
+          "stamp"
+        ],
+        "type": "object"
+      },
       "DeviceTrainingProject": {
         "description": "Answer of `GET /api/v1/me/wall-training/projects/{id}`: the project page's facts.",
         "properties": {
@@ -5281,6 +5318,36 @@
         ],
         "type": "object"
       },
+      "DeviceTrainingSplitRequest": {
+        "description": "Body of a training split and its preview: the wall tools' stroke, and the draft's stamp for the split.",
+        "properties": {
+          "stamp": {
+            "description": "The draft's stamp when the app read it; not needed for a preview.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "stroke": {
+            "description": "The cut, as points on the photo (0..1).",
+            "items": {
+              "$ref": "#/components/schemas/NormalizedPoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "stroke",
+          "stamp"
+        ],
+        "type": "object"
+      },
       "DeviceTrainingTitle": {
         "description": "Body of `PATCH /api/v1/me/wall-training/projects/{id}`: the new name.",
         "properties": {
@@ -5294,6 +5361,94 @@
         },
         "required": [
           "title"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingToolResult": {
+        "description": "A training merge or split that was saved: the wall tools' answer, and the draft's new stamp.",
+        "properties": {
+          "batchId": {
+            "description": "Undoes it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "flaggedForReview": {
+            "description": "Always 0, likewise.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "keptHoldId": {
+            "description": "The hold that stayed.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "movedBoulders": {
+            "description": "Always 0: a training photo has no boulders.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "otherHoldId": {
+            "description": "The merged-away hold, or the new part.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "stamp": {
+            "description": "The draft's stamp now.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "batchId",
+          "keptHoldId",
+          "otherHoldId",
+          "movedBoulders",
+          "flaggedForReview",
+          "stamp"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingUndone": {
+        "description": "Undoing a training merge or split.",
+        "properties": {
+          "error": {
+            "description": "Why not.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reverted": {
+            "description": "Whether it was undone.",
+            "type": "boolean"
+          },
+          "stamp": {
+            "description": "The draft's stamp now, when undone.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "reverted",
+          "error",
+          "stamp"
         ],
         "type": "object"
       },
@@ -11033,7 +11188,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -20029,6 +20184,548 @@
         "summary": "\"Edit again\": a new draft on a confirmed project; the confirmed versions stay. Answers the project.",
         "tags": [
           "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/holds/merge": {
+      "post": {
+        "operationId": "postApiV1MeWallTrainingProjectsByProjectIdHoldsMerge",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingPairRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingPairRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingPairRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingToolResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Merges `secondId` into `firstId` and saves the draft.",
+        "tags": [
+          "MeWallTrainingHoldTools"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/holds/merge/preview": {
+      "post": {
+        "operationId": "postApiV1MeWallTrainingProjectsByProjectIdHoldsMergePreview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingPairRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingPairRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingPairRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldMergePreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "What merging the two holds would look like, and which one should stay. Changes nothing.",
+        "tags": [
+          "MeWallTrainingHoldTools"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/holds/tools/{batchId}/undo": {
+      "post": {
+        "operationId": "postApiV1MeWallTrainingProjectsByProjectIdHoldsToolsByBatchIdUndo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingUndone"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Undoes a merge or split by the `batchId` it answered, while nothing was saved since.",
+        "tags": [
+          "MeWallTrainingHoldTools"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/holds/{holdId}/split": {
+      "post": {
+        "operationId": "postApiV1MeWallTrainingProjectsByProjectIdHoldsByHoldIdSplit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holdId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingSplitRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingSplitRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingSplitRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingToolResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Cuts the hold in two along the stroke and saves the draft.",
+        "tags": [
+          "MeWallTrainingHoldTools"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/holds/{holdId}/split/preview": {
+      "post": {
+        "operationId": "postApiV1MeWallTrainingProjectsByProjectIdHoldsByHoldIdSplitPreview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holdId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingSplitRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingSplitRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingSplitRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldSplitPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "What cutting the hold along the stroke would do; a cut that does not work says why in `refusal`.",
+        "tags": [
+          "MeWallTrainingHoldTools"
         ]
       }
     },
@@ -34942,6 +35639,9 @@
     },
     {
       "name": "MeWallTraining"
+    },
+    {
+      "name": "MeWallTrainingHoldTools"
     },
     {
       "name": "MeWallTrainingLabels"
