@@ -79,6 +79,7 @@ internal sealed class GymPageKit : IComponentActivator
                 h.DbContextFactory, current, GymKit.HandOversAs(h, who), Microsoft.Extensions.Logging.Abstractions.NullLogger<GymClaimService>.Instance, null, kiosk)))
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
             .AddSingleton(boulders ?? new SectionBoulderService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionBoulderService>.Instance))
+            .AddSingleton<Blocwerk.Core.Gyms.Levels.IGymGradeLevelService>(_ => GradeLevelKit.LevelsAs(h, who!))
             .AddSingleton(styles ?? (who is null ? Substitute.For<ISectionStyleService>() : StyleKit.StylesAs(h, who)))
             .AddSingleton(who is null ? Substitute.For<IGymSectionService>() : SectionKit.SectionsAs(h, who))
             .AddSingleton<IAttemptService>(new AttemptService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<AttemptService>.Instance))

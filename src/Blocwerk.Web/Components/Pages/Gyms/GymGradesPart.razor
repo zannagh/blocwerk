@@ -1,0 +1,74 @@
+@* A gym's own grades, for the people who run it: the table of levels, and switching them on and off. *@
+@using Blocwerk.Web.Components.Shared
+<section class="section" aria-labelledby="gym-grades">
+    <h2 id="gym-grades">Grades of this gym</h2>
+    @if (Table is not null)
+    {
+        <p class="session-hint" role="status">
+            @(Table.IsOn ? "On. Boulders carry your levels." : "Off. Boulders show plain Font or V.")
+        </p>
+        @if (Table.IsOn)
+        {
+            <ConfirmAction Label="Switch off" ConfirmLabel="Switch off" ConfirmClass="btn-primary" Neutral="true" Disabled="busy" OnConfirm="SwitchOffAsync"
+                           Question="Show plain Font or V again? Grades and points stay as they are, and your levels are kept." />
+        }
+        else if (Rows.Count > 0 && !switching)
+        {
+            <button type="button" class="btn-primary" disabled="@busy" @onclick="AskToSwitchOn">Switch on</button>
+        }
+
+        @if (switching)
+        {
+            <GymGradesSwitchOn GymId="GymId" Table="Table" Font="font" OnDone="SwitchedAsync" />
+        }
+
+        @if (Error is not null)
+        {
+            <p class="form-error" role="alert">@Error</p>
+        }
+
+        @if (Asked.Count > 0)
+        {
+            <div class="grade-ask" role="alert">
+                @foreach (var change in Asked)
+                {
+                    <p>@GradeWords.Change(change, font)</p>
+                }
+                <div class="grade-ask-buttons">
+                    <button type="button" class="btn-primary" disabled="@busy" @onclick="ConfirmAsync">Change them</button>
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="Cancel">Cancel</button>
+                </div>
+            </div>
+        }
+
+        if (Rows.Count == 0)
+        {
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="UseEightAsync">Use 8 levels</button>
+            <p class="session-hint">A start you can change: eight levels from 3 to 7B and harder.</p>
+        }
+        else
+        {
+            <div class="grade-levels">
+                @for (var i = 0; i < Rows.Count; i++)
+                {
+                    var at = i;
+                    var row = Rows[at];
+                    @* A new element after each try: a refused change would otherwise leave the browser on what was picked. *@
+                    <GymGradeRow @key="(at, row, tries)" Row="row" Number="at + 1" Top="at == Rows.Count - 1" Used="Has(row)" Font="font" Busy="busy"
+                                 OnChange="changed => ChangeAsync(at, changed)" OnRemove="() => RemoveAsync(at)" />
+                }
+            </div>
+            <button type="button" class="btn-secondary" disabled="@(busy || !GradeLevelDraft.CanAdd(Rows))" @onclick="AddAsync">Add level</button>
+            <p class="session-hint">A new name or range counts at once. We only ask first when points change.</p>
+        }
+
+        @if (Retired.Count > 0)
+        {
+            <p class="session-hint">Retired, and kept by the boulders that have them: @string.Join(", ", Retired)</p>
+        }
+    }
+    else if (Error is not null)
+    {
+        <p class="form-error" role="alert">@Error</p>
+    }
+</section>
