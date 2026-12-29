@@ -37,8 +37,12 @@ public sealed partial class SectionBoulderService
         BlocwerkDbContext db, Boulder boulder, Guid gymId, SectionBoulderInput input, bool runs, CancellationToken ct)
     {
         var before = (boulder.Grade, boulder.GradeLevelId, boulder.GradeIsExact);
-        var grade = input.Grade is null ? null : Font(input.Grade, boulder.Grade);
-        if (input.LevelId is { } level && await SectionGrading.LoadAsync(db, gymId, ct) is { } levels)
+        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
+
+        // "V2" is both 5+ and 6A: beside a newly picked level it reads as what that one counts as, where that is one of them.
+        var near = input.LevelId != boulder.GradeLevelId ? levels?.FirstOrDefault(l => l.Id == input.LevelId)?.CountsAs : null;
+        var grade = input.Grade is null ? null : Font(input.Grade, near ?? boulder.Grade);
+        if (input.LevelId is { } level && levels is not null)
         {
             SectionGrading.Pick(boulder, levels, level, grade);
         }
@@ -51,6 +55,12 @@ public sealed partial class SectionBoulderService
         if (!runs && before != (boulder.Grade, boulder.GradeLevelId, boulder.GradeIsExact))
         {
             throw new UserFacingException(GradeIsTheGymsMessage);
+        }
+
+        // One from before the levels, as an older server adds it, gets its own now; that is no change of the climber's.
+        if (levels is not null && boulder.GradeLevelId is null)
+        {
+            SectionGrading.Fit(boulder, levels);
         }
 
         if (!CountedGradeVote.SameGrade(before.Grade, boulder.Grade))

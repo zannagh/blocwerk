@@ -52,7 +52,7 @@ internal static class SectionGrading
     /// Boulders that stand again are graded as those that stood all along: a rough one follows what its level counts as now,
     /// and one without a level gets the one that fits its grade. The caller holds their rows.
     /// </summary>
-    /// <returns>The boulders whose grade moved, whose disputes may have to close.</returns>
+    /// <returns>The boulders with only a level, whose grade may have moved and their disputes with it.</returns>
     public static async Task<IReadOnlyList<Guid>> FollowAsync(
         BlocwerkDbContext db, Guid gymId, IReadOnlyList<Boulder> boulders, CancellationToken ct)
     {

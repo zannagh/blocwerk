@@ -19,9 +19,13 @@ public sealed class SectionLevelBoulderChangeTests
         using var h = new WallTestHarness();
         var (w, _) = await OnAsync(h);
         var service = SectionBoulderServiceTests.BouldersAs(h, w.Moderator);
+        var (otherId, other) = await GymKit.GymAsync(h, "Kletterbox");
+        var theirs = GradeLevelKit.LevelsAs(h, other);
+        await theirs.SaveNowAsync(otherId, Blocwerk.Core.Gyms.Levels.GradeLevelRules.Eight);
+        var foreign = (await theirs.GetAsync(otherId)).Levels[0].Id;
 
-        await Assert.ThrowsAsync<UserFacingException>(() => service.AddAsync(w.SectionId, Red with { LevelId = Guid.NewGuid() }));
-        await Assert.ThrowsAsync<UserFacingException>(() => service.EditAsync(w.BoulderId, Red with { LevelId = Guid.NewGuid() }));
+        await Assert.ThrowsAsync<UserFacingException>(() => service.AddAsync(w.SectionId, Red with { LevelId = foreign }));
+        await Assert.ThrowsAsync<UserFacingException>(() => service.EditAsync(w.BoulderId, Red with { LevelId = foreign }));
     }
 
     [Theory]
@@ -56,7 +60,7 @@ public sealed class SectionLevelBoulderChangeTests
 
         var stored = await GradeLevelKit.BoulderAsync(h, added.Id);
         Assert.Equal(("6A/6A+", true), (stored.Grade, stored.GradeIsExact));
-        Assert.Contains(stored.GradeLevelId!.Value, new[] { levels["3"], levels["4"] });
+        Assert.Equal(levels["4"], stored.GradeLevelId!.Value);
     }
 
     [Fact]
@@ -71,6 +75,36 @@ public sealed class SectionLevelBoulderChangeTests
 
         var stored = await GradeLevelKit.BoulderAsync(h, added.Id);
         Assert.Equal((levels["5"], "6B", false), (stored.GradeLevelId!.Value, stored.Grade, stored.GradeIsExact));
+    }
+
+    [Fact]
+    public async Task ABoulderWithoutALevel_GetsOne_WhenItIsChanged()
+    {
+        using var h = new WallTestHarness();
+        var (w, levels) = await OnAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == w.BoulderId)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.GradeLevelId, (Guid?)null).SetProperty(b => b.GradeIsExact, false));
+        }
+
+        await SectionBoulderServiceTests.BouldersAs(h, w.Moderator).EditAsync(w.BoulderId, Red with { Name = "Dach" });
+
+        var stored = await GradeLevelKit.BoulderAsync(h, w.BoulderId);
+        Assert.Equal((levels["4"], "6A", true), (stored.GradeLevelId!.Value, stored.Grade, stored.GradeIsExact));
+    }
+
+    [Fact]
+    public async Task AVGradeBesideANewlyPickedLevel_ReadsAsThatLevels()
+    {
+        using var h = new WallTestHarness();
+        var (w, levels) = await OnAsync(h);
+        var service = SectionBoulderServiceTests.BouldersAs(h, w.Moderator);
+        var added = await service.AddAsync(w.SectionId, Red with { LevelId = levels["5"] });
+
+        await service.EditAsync(added.Id, Red with { LevelId = levels["4"], Grade = "V2" });
+
+        Assert.Equal("6A", (await GradeLevelKit.BoulderAsync(h, added.Id)).Grade);
     }
 
     [Fact]
