@@ -40,11 +40,19 @@ public static class VisitorContentEndpoints
         app.MapGet(CommentsRoute, CommentsAsync)
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipals()
-            .RequireAnonymousReadRateLimit();
+            .RequireAnonymousReadRateLimit()
+            .WithMetadata(new OpenApiAppRouteAttribute())
+            .Produces<IReadOnlyList<PublicComment>>()
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
         app.MapGet(VideosRoute, VideosAsync)
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipals()
-            .RequireAnonymousReadRateLimit();
+            .RequireAnonymousReadRateLimit()
+            .WithMetadata(new OpenApiAppRouteAttribute())
+            .Produces<IReadOnlyList<PublicVideo>>()
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
     }
 
     internal static async Task<IResult> CommentsAsync(Guid wallId, string visit, Guid boulderId, HttpContext http, CancellationToken ct)

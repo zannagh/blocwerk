@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Regenerates docs/openapi/blocwerk-v1.json, the OpenAPI description of the API-key surface
-# (/api/v1 and the other routes an API key may call, see OpenApiDescription.cs), from the app itself: builds
+# Regenerates docs/openapi/blocwerk-v1.json, the OpenAPI description of the API clients call
+# (the routes an API key may call and the app's other routes, see OpenApiDescription.cs), from the app itself: builds
 # Blocwerk.Web, starts it, and saves what it serves at /openapi/v1.json (keys sorted, so the file diffs cleanly).
 #
 # The app migrates its database on startup, so it needs a PostgreSQL it may create a database in:

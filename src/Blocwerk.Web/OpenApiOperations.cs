@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Text;
+using System.Text.RegularExpressions;
 using Blocwerk.Authentication.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
@@ -10,7 +11,7 @@ using Microsoft.OpenApi;
 namespace Blocwerk.Web;
 
 /// <summary>What every described operation carries: an <c>operationId</c> and how a caller signs in.</summary>
-internal static class OpenApiOperations
+internal static partial class OpenApiOperations
 {
     /// <summary>The security scheme of an API key (a device, personal or wall key), sent as a bearer.</summary>
     public const string ApiKeyScheme = "apiKey";
@@ -37,7 +38,8 @@ internal static class OpenApiOperations
     internal static string OperationId(string method, string path)
     {
         var id = new StringBuilder(method.ToLowerInvariant());
-        foreach (var segment in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        // A route constraint, default or optional mark ({id:guid}) is not part of the name.
+        foreach (var segment in Parameter().Replace(path, "{$1}").Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
             if (segment.StartsWith('{'))
             {
@@ -53,7 +55,11 @@ internal static class OpenApiOperations
         return id.ToString();
     }
 
-    // None where no key is asked for (or one is refused); a public wall's reads take a key or nothing.
+    [GeneratedRegex(@"\{\**([^}:=?]+)[^}]*\}")]
+    private static partial Regex Parameter();
+
+    // None where no key is asked for (or one is refused); a public wall's reads and a wall's manifest (a share link) take a key
+    // or nothing.
     private static List<OpenApiSecurityRequirement> Security(IList<object> metadata, OpenApiDocument? document)
     {
         if (metadata.OfType<IAllowAnonymous>().Any() || metadata.OfType<OpenApiAppRouteAttribute>().Any())
@@ -62,7 +68,7 @@ internal static class OpenApiOperations
         }
 
         var key = new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(ApiKeyScheme, document)] = [] };
-        return metadata.OfType<IAuthorizeData>().Any(a => a.Policy == BlocwerkPolicies.PublicRead)
+        return metadata.OfType<IAuthorizeData>().Any(a => a.Policy is BlocwerkPolicies.PublicRead or BlocwerkPolicies.WallSync)
             ? [key, new OpenApiSecurityRequirement()]
             : [key];
     }

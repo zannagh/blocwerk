@@ -403,6 +403,18 @@
         ],
         "type": "object"
       },
+      "AppleNonceResponse": {
+        "description": "Answer of `POST /api/device-link/apple/nonce`: the nonce whose SHA-256 goes into the Apple request.",
+        "properties": {
+          "nonce": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nonce"
+        ],
+        "type": "object"
+      },
       "AppleSignInRequest": {
         "description": "Body of `POST /api/device-link/apple`.",
         "properties": {
@@ -2240,6 +2252,26 @@
         },
         "type": "object"
       },
+      "DeviceLinkTokenError": {
+        "description": "A refused `POST /api/device-link/token`, in the OAuth error shape (`{\"error\":\"invalid_grant\"}`).",
+        "properties": {
+          "error": {
+            "description": "The error code.",
+            "type": "string"
+          },
+          "message": {
+            "description": "A sentence for the person, where the code alone does not say what to do.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
       "DeviceLinkTokenRequest": {
         "description": "Body of `POST /api/device-link/token`.",
         "properties": {
@@ -2266,6 +2298,27 @@
           "code",
           "code_verifier",
           "device"
+        ],
+        "type": "object"
+      },
+      "DeviceLinkTokenResponse": {
+        "description": "Answer of `POST /api/device-link/token`: the full key, shown this once, its id and its name.",
+        "properties": {
+          "keyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "keyId",
+          "name"
         ],
         "type": "object"
       },
@@ -8465,6 +8518,56 @@
         },
         "type": "object"
       },
+      "PublicComment": {
+        "description": "A comment as one visit shows it. A comment by someone who shares their info is whole. Any other comment is a\nskeleton: who wrote it is a pseudonym, and of what they wrote only int? PublicComment.Skeleton is sent, one of three block\nwidths. Its text, its length, its time and its id are not in the answer at all (null fields are not written).",
+        "properties": {
+          "at": {
+            "description": "When it was written, for a whole comment only.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/VisitorIdentity",
+            "description": "The visit's identity of the author; never a user id."
+          },
+          "id": {
+            "description": "The comment's id, for a whole comment only.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "skeleton": {
+            "description": "1, 2 or 3 for a skeleton, otherwise null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "text": {
+            "description": "The text, for a whole comment only.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "author",
+          "id",
+          "text",
+          "at",
+          "skeleton"
+        ],
+        "type": "object"
+      },
       "PublicGym": {
         "description": "A gym as somebody without an account reads it.",
         "properties": {
@@ -8698,6 +8801,49 @@
           "place",
           "styles",
           "holdTypes"
+        ],
+        "type": "object"
+      },
+      "PublicVideo": {
+        "description": "A beta video a visit may watch: only clips whose uploader shares their info are listed, so the author is always a\nnamed person. A clip of anyone else is not mentioned at all, not even as a count.",
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/VisitorIdentity",
+            "description": "The uploader, by name."
+          },
+          "hasThumbnail": {
+            "description": "True when the clip has a poster frame.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The clip's id, as the playback routes take it.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "hasThumbnail"
+        ],
+        "type": "object"
+      },
+      "PublicVisitResponse": {
+        "description": "A new visit to a public wall, for an app reading it with no account.",
+        "properties": {
+          "expiresAt": {
+            "description": "When the token stops opening anything; ask for a new visit after that.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "visit": {
+            "description": "The visit's token: the `{visit}` of `/api/walls/{w}/visits/{visit}/…`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "visit",
+          "expiresAt"
         ],
         "type": "object"
       },
@@ -10330,6 +10476,109 @@
         },
         "type": "object"
       },
+      "VisitorActivityRow": {
+        "description": "One activity row of a public wall.",
+        "properties": {
+          "boulder": {
+            "description": "The boulder's name.",
+            "type": "string"
+          },
+          "grade": {
+            "description": "The boulder's grade.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "madeUp": {
+            "description": "True when the name is made up.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The person's name, or this answer's made-up one.",
+            "type": "string"
+          },
+          "on": {
+            "description": "The day (UTC); never the time.",
+            "format": "date",
+            "type": "string"
+          },
+          "tick": {
+            "description": "For a climb, how it went: `Attempt`, `Send` or `Flash`.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "description": "What happened: `AttemptLogged`, `BoulderCreated`, `BoulderRevised`, `CommentAdded` or `BetaVideoUploaded`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "on",
+          "name",
+          "madeUp",
+          "tick",
+          "boulder",
+          "grade"
+        ],
+        "type": "object"
+      },
+      "VisitorBoulderResponse": {
+        "description": "What people wrote and did on one boulder of a public wall, as one visit shows it. It carries no id of a person or a comment.",
+        "properties": {
+          "activity": {
+            "description": "The newest activity on the boulder, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/VisitorActivityRow"
+            },
+            "type": "array"
+          },
+          "comments": {
+            "description": "The comments a visitor may read, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/VisitorCommentRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "comments",
+          "activity"
+        ],
+        "type": "object"
+      },
+      "VisitorCommentRow": {
+        "description": "One comment as a visitor of a public wall reads it.",
+        "properties": {
+          "madeUp": {
+            "description": "True when the name is made up.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The author's name, or this answer's made-up one.",
+            "type": "string"
+          },
+          "on": {
+            "description": "The day (UTC); never the time.",
+            "format": "date",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text, without the names of people who do not share, mail addresses and phone numbers.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "madeUp",
+          "text",
+          "on"
+        ],
+        "type": "object"
+      },
       "VisitorGymResponse": {
         "description": "One gym for somebody without an account: the sections as the app's route lists them, the published map and the dots on it\n(every standing boulder of an open section with a place; empty without a map).",
         "properties": {
@@ -10373,6 +10622,108 @@
           "sections",
           "map",
           "mapBoulders"
+        ],
+        "type": "object"
+      },
+      "VisitorIdentity": {
+        "description": "A person as one visit shows them. It carries no user id. A person who does not share their info reads under a made-up\nname with bool VisitorIdentity.Hidden set (the page draws a \"hidden\" pill), and nothing tells whether they have a picture.",
+        "properties": {
+          "avatarHandle": {
+            "description": "This visit's opaque handle of the person's picture, or null when they have none or do not share their info.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hidden": {
+            "description": "True when the name is a pseudonym.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The person's name when they share it, otherwise this visit's pseudonym.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "hidden",
+          "avatarHandle"
+        ],
+        "type": "object"
+      },
+      "VisitorScoreRow": {
+        "description": "One row of a public wall's leaderboard.",
+        "properties": {
+          "hardestSend": {
+            "description": "The grade of their hardest send.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "madeUp": {
+            "description": "True when the name is made up.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The person's name, or this answer's made-up one.",
+            "type": "string"
+          },
+          "score": {
+            "description": "Their score.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "madeUp",
+          "hardestSend",
+          "score"
+        ],
+        "type": "object"
+      },
+      "VisitorWallResponse": {
+        "description": "What went on at a public wall and who climbs there, as one visit shows it. It carries no id of a person.",
+        "properties": {
+          "activity": {
+            "description": "The newest activity on the wall's published boulders, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/VisitorActivityRow"
+            },
+            "type": "array"
+          },
+          "leaderboard": {
+            "description": "The leaderboard, best first; missing where the owner has not switched it on for visitors.",
+            "items": {
+              "$ref": "#/components/schemas/VisitorScoreRow"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "members": {
+            "description": "The names of the members who share their info, in name order. Nothing says how many do not.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "view3D": {
+            "description": "Whether `/walls/{w}/3d` has something to show: `Ok`, `NoGeometry` or `InvalidGeometry`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity",
+          "members",
+          "leaderboard",
+          "view3D"
         ],
         "type": "object"
       },
@@ -10669,7 +11020,7 @@
   "paths": {
     "/api/beta-videos/{videoId}": {
       "get": {
-        "operationId": "getApiBetaVideosByVideoId:guid",
+        "operationId": "getApiBetaVideosByVideoId",
         "parameters": [
           {
             "in": "path",
@@ -10699,8 +11050,14 @@
             },
             "description": "OK"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "404": {
             "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
           }
         },
         "security": [],
@@ -10712,7 +11069,7 @@
     },
     "/api/beta-videos/{videoId}/thumbnail": {
       "get": {
-        "operationId": "getApiBetaVideosByVideoId:guidThumbnail",
+        "operationId": "getApiBetaVideosByVideoIdThumbnail",
         "parameters": [
           {
             "in": "path",
@@ -10742,8 +11099,14 @@
             },
             "description": "OK"
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "404": {
             "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
           }
         },
         "security": [],
@@ -10755,7 +11118,7 @@
     },
     "/api/captures/{captureId}/photos/{photoId}": {
       "get": {
-        "operationId": "getApiCapturesByCaptureId:guidPhotosByPhotoId:guid",
+        "operationId": "getApiCapturesByCaptureIdPhotosByPhotoId",
         "parameters": [
           {
             "in": "path",
@@ -10793,7 +11156,7 @@
     },
     "/api/captures/{captureId}/video": {
       "post": {
-        "operationId": "postApiCapturesByCaptureId:guidVideo",
+        "operationId": "postApiCapturesByCaptureIdVideo",
         "parameters": [
           {
             "in": "path",
@@ -10853,9 +11216,53 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkTokenResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkTokenError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [],
@@ -10871,9 +11278,23 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppleNonceResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [],
@@ -10909,9 +11330,53 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkTokenResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkTokenError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [],
@@ -10947,9 +11412,43 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkTokenResponse"
+                }
+              }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkTokenError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [],
@@ -10988,7 +11487,7 @@
     },
     "/api/gyms/{gymId}/boulders/{boulderId}/visitor": {
       "get": {
-        "operationId": "getApiGymsByGymId:guidBouldersByBoulderId:guidVisitor",
+        "operationId": "getApiGymsByGymIdBouldersByBoulderIdVisitor",
         "parameters": [
           {
             "in": "path",
@@ -11035,7 +11534,7 @@
     },
     "/api/gyms/{gymId}/sections/{sectionId}/visitor": {
       "get": {
-        "operationId": "getApiGymsByGymId:guidSectionsBySectionId:guidVisitor",
+        "operationId": "getApiGymsByGymIdSectionsBySectionIdVisitor",
         "parameters": [
           {
             "in": "path",
@@ -11082,7 +11581,7 @@
     },
     "/api/gyms/{gymId}/visitor": {
       "get": {
-        "operationId": "getApiGymsByGymId:guidVisitor",
+        "operationId": "getApiGymsByGymIdVisitor",
         "parameters": [
           {
             "in": "path",
@@ -11120,7 +11619,7 @@
     },
     "/api/hold-products/{productId}/image": {
       "get": {
-        "operationId": "getApiHoldProductsByProductId:guidImage",
+        "operationId": "getApiHoldProductsByProductIdImage",
         "parameters": [
           {
             "in": "path",
@@ -11160,7 +11659,7 @@
         ]
       },
       "head": {
-        "operationId": "headApiHoldProductsByProductId:guidImage",
+        "operationId": "headApiHoldProductsByProductIdImage",
         "parameters": [
           {
             "in": "path",
@@ -11223,7 +11722,7 @@
     },
     "/api/refreshes/{refreshId}/checks/{checkId}/{view}": {
       "get": {
-        "operationId": "getApiRefreshesByRefreshId:guidChecksByCheckId:guidByView",
+        "operationId": "getApiRefreshesByRefreshIdChecksByCheckIdByView",
         "parameters": [
           {
             "in": "path",
@@ -11269,7 +11768,7 @@
     },
     "/api/refreshes/{refreshId}/files": {
       "post": {
-        "operationId": "postApiRefreshesByRefreshId:guidFiles",
+        "operationId": "postApiRefreshesByRefreshIdFiles",
         "parameters": [
           {
             "in": "path",
@@ -11305,7 +11804,7 @@
     },
     "/api/refreshes/{refreshId}/review/{key}/{view}": {
       "get": {
-        "operationId": "getApiRefreshesByRefreshId:guidReviewByKeyByView",
+        "operationId": "getApiRefreshesByRefreshIdReviewByKeyByView",
         "parameters": [
           {
             "in": "path",
@@ -11350,7 +11849,7 @@
     },
     "/api/users/{userId}/avatar": {
       "get": {
-        "operationId": "getApiUsersByUserId:guidAvatar",
+        "operationId": "getApiUsersByUserIdAvatar",
         "parameters": [
           {
             "in": "path",
@@ -11383,7 +11882,7 @@
         ]
       },
       "head": {
-        "operationId": "headApiUsersByUserId:guidAvatar",
+        "operationId": "headApiUsersByUserIdAvatar",
         "parameters": [
           {
             "in": "path",
@@ -19786,7 +20285,7 @@
     },
     "/api/v1/me/walls/{wallId}/mine": {
       "get": {
-        "operationId": "getApiV1MeWallsByWallId:guidMine",
+        "operationId": "getApiV1MeWallsByWallIdMine",
         "parameters": [
           {
             "in": "path",
@@ -27795,7 +28294,7 @@
     },
     "/api/walls/{wallId}/a/{sha}": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidABySha",
+        "operationId": "getApiWallsByWallIdABySha",
         "parameters": [
           {
             "in": "path",
@@ -27838,7 +28337,7 @@
         ]
       },
       "head": {
-        "operationId": "headApiWallsByWallId:guidABySha",
+        "operationId": "headApiWallsByWallIdABySha",
         "parameters": [
           {
             "in": "path",
@@ -27883,7 +28382,7 @@
     },
     "/api/walls/{wallId}/a/{sha}/{width}": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidAByShaByWidth:int",
+        "operationId": "getApiWallsByWallIdAByShaByWidth",
         "parameters": [
           {
             "in": "path",
@@ -27936,7 +28435,7 @@
         ]
       },
       "head": {
-        "operationId": "headApiWallsByWallId:guidAByShaByWidth:int",
+        "operationId": "headApiWallsByWallIdAByShaByWidth",
         "parameters": [
           {
             "in": "path",
@@ -27986,6 +28485,100 @@
         ],
         "tags": [
           "AssetEndpoints"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/boulders/{boulderId}/visit": {
+      "get": {
+        "operationId": "getApiWallsByWallIdBouldersByBoulderIdVisit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicVisitResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [],
+        "tags": [
+          "PublicVisitEndpoint"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/boulders/{boulderId}/visitor": {
+      "get": {
+        "operationId": "getApiWallsByWallIdBouldersByBoulderIdVisitor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitorBoulderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [],
+        "tags": [
+          "VisitorWallEndpoint"
         ]
       }
     },
@@ -28438,7 +29031,7 @@
     },
     "/api/walls/{wallId}/changes": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidChanges",
+        "operationId": "getApiWallsByWallIdChanges",
         "parameters": [
           {
             "in": "path",
@@ -28495,7 +29088,7 @@
     },
     "/api/walls/{wallId}/d/{kind}/{sha}": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidDByKindBySha",
+        "operationId": "getApiWallsByWallIdDByKindBySha",
         "parameters": [
           {
             "in": "path",
@@ -28554,7 +29147,7 @@
         ]
       },
       "head": {
-        "operationId": "headApiWallsByWallId:guidDByKindBySha",
+        "operationId": "headApiWallsByWallIdDByKindBySha",
         "parameters": [
           {
             "in": "path",
@@ -28615,7 +29208,7 @@
     },
     "/api/walls/{wallId}/docs": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidDocs",
+        "operationId": "getApiWallsByWallIdDocs",
         "parameters": [
           {
             "in": "path",
@@ -28653,7 +29246,7 @@
     },
     "/api/walls/{wallId}/feed/stream": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidFeedStream",
+        "operationId": "getApiWallsByWallIdFeedStream",
         "parameters": [
           {
             "in": "path",
@@ -30550,7 +31143,7 @@
     },
     "/api/walls/{wallId}/leaderboard": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidLeaderboard",
+        "operationId": "getApiWallsByWallIdLeaderboard",
         "parameters": [
           {
             "in": "path",
@@ -30884,7 +31477,7 @@
     },
     "/api/walls/{wallId}/look-over/findings/{findingId}/{view}": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidLookOverFindingsByFindingId:guidByView",
+        "operationId": "getApiWallsByWallIdLookOverFindingsByFindingIdByView",
         "parameters": [
           {
             "in": "path",
@@ -31487,7 +32080,7 @@
     },
     "/api/walls/{wallId}/manifest": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidManifest",
+        "operationId": "getApiWallsByWallIdManifest",
         "parameters": [
           {
             "in": "path",
@@ -31514,7 +32107,8 @@
         "security": [
           {
             "apiKey": []
-          }
+          },
+          {}
         ],
         "tags": [
           "ManifestEndpoints"
@@ -32673,7 +33267,7 @@
     },
     "/api/walls/{wallId}/scan-view": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidScanView",
+        "operationId": "getApiWallsByWallIdScanView",
         "parameters": [
           {
             "in": "path",
@@ -32701,7 +33295,7 @@
         ]
       },
       "head": {
-        "operationId": "headApiWallsByWallId:guidScanView",
+        "operationId": "headApiWallsByWallIdScanView",
         "parameters": [
           {
             "in": "path",
@@ -32731,7 +33325,7 @@
     },
     "/api/walls/{wallId}/scans": {
       "post": {
-        "operationId": "postApiWallsByWallId:guidScans",
+        "operationId": "postApiWallsByWallIdScans",
         "parameters": [
           {
             "in": "path",
@@ -32760,7 +33354,7 @@
     },
     "/api/walls/{wallId}/scans/{scanId}": {
       "delete": {
-        "operationId": "deleteApiWallsByWallId:guidScansByScanId:guid",
+        "operationId": "deleteApiWallsByWallIdScansByScanId",
         "parameters": [
           {
             "in": "path",
@@ -32796,7 +33390,7 @@
         ]
       },
       "get": {
-        "operationId": "getApiWallsByWallId:guidScansByScanId:guid",
+        "operationId": "getApiWallsByWallIdScansByScanId",
         "parameters": [
           {
             "in": "path",
@@ -32834,7 +33428,7 @@
     },
     "/api/walls/{wallId}/scans/{scanId}/commit": {
       "post": {
-        "operationId": "postApiWallsByWallId:guidScansByScanId:guidCommit",
+        "operationId": "postApiWallsByWallIdScansByScanIdCommit",
         "parameters": [
           {
             "in": "path",
@@ -32872,7 +33466,7 @@
     },
     "/api/walls/{wallId}/scans/{scanId}/files/{name}": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidScansByScanId:guidFilesByName",
+        "operationId": "getApiWallsByWallIdScansByScanIdFilesByName",
         "parameters": [
           {
             "in": "path",
@@ -32917,7 +33511,7 @@
         ]
       },
       "put": {
-        "operationId": "putApiWallsByWallId:guidScansByScanId:guidFilesByName",
+        "operationId": "putApiWallsByWallIdScansByScanIdFilesByName",
         "parameters": [
           {
             "in": "path",
@@ -32964,7 +33558,7 @@
     },
     "/api/walls/{wallId}/scans/{scanId}/job": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidScansByScanId:guidJob",
+        "operationId": "getApiWallsByWallIdScansByScanIdJob",
         "parameters": [
           {
             "in": "path",
@@ -33003,7 +33597,7 @@
     },
     "/api/walls/{wallId}/scans/{scanId}/packs": {
       "put": {
-        "operationId": "putApiWallsByWallId:guidScansByScanId:guidPacks",
+        "operationId": "putApiWallsByWallIdScansByScanIdPacks",
         "parameters": [
           {
             "in": "path",
@@ -33042,7 +33636,7 @@
     },
     "/api/walls/{wallId}/scans/{scanId}/process": {
       "post": {
-        "operationId": "postApiWallsByWallId:guidScansByScanId:guidProcess",
+        "operationId": "postApiWallsByWallIdScansByScanIdProcess",
         "parameters": [
           {
             "in": "path",
@@ -33080,7 +33674,7 @@
     },
     "/api/walls/{wallId}/scans/{scanId}/result": {
       "put": {
-        "operationId": "putApiWallsByWallId:guidScansByScanId:guidResult",
+        "operationId": "putApiWallsByWallIdScansByScanIdResult",
         "parameters": [
           {
             "in": "path",
@@ -33627,7 +34221,7 @@
     },
     "/api/walls/{wallId}/view3d": {
       "get": {
-        "operationId": "getApiWallsByWallId:guidView3d",
+        "operationId": "getApiWallsByWallIdView3d",
         "parameters": [
           {
             "in": "path",
@@ -33669,11 +34263,231 @@
           "ShareWallReadEndpoints"
         ]
       }
+    },
+    "/api/walls/{wallId}/visitor": {
+      "get": {
+        "operationId": "getApiWallsByWallIdVisitor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitorWallResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [],
+        "tags": [
+          "VisitorWallEndpoint"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/visits/{visit}/avatars/{handle}": {
+      "get": {
+        "operationId": "getApiWallsByWallIdVisitsByVisitAvatarsByHandle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "visit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [],
+        "tags": [
+          "VisitorAvatarEndpoints"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/visits/{visit}/boulders/{boulderId}/comments": {
+      "get": {
+        "operationId": "getApiWallsByWallIdVisitsByVisitBouldersByBoulderIdComments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "visit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicComment"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [],
+        "tags": [
+          "VisitorContentEndpoints"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/visits/{visit}/boulders/{boulderId}/videos": {
+      "get": {
+        "operationId": "getApiWallsByWallIdVisitsByVisitBouldersByBoulderIdVideos",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "visit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicVideo"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [],
+        "tags": [
+          "VisitorContentEndpoints"
+        ]
+      }
     }
   },
   "tags": [
     {
       "name": "AssetEndpoints"
+    },
+    {
+      "name": "VisitorAvatarEndpoints"
+    },
+    {
+      "name": "VisitorContentEndpoints"
+    },
+    {
+      "name": "PublicVisitEndpoint"
+    },
+    {
+      "name": "VisitorWallEndpoint"
     },
     {
       "name": "PublicGymEndpoints"

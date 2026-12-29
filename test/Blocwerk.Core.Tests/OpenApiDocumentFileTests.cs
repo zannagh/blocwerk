@@ -27,7 +27,7 @@ public class OpenApiDocumentFileTests
     {
         var operations = Operations().ToList();
 
-        Assert.All(operations, o => Assert.False(string.IsNullOrEmpty((string?)o["operationId"])));
+        Assert.All(operations, o => Assert.Matches("^[a-zA-Z][a-zA-Z0-9]*$", (string?)o["operationId"]));
         Assert.All(operations, o => Assert.NotNull(o["security"]));
         Assert.Equal(operations.Count, operations.Select(o => (string)o["operationId"]!).Distinct().Count());
     }
@@ -47,6 +47,12 @@ public class OpenApiDocumentFileTests
     [InlineData("/api/users/{userId}/avatar", "get")]
     [InlineData("/api/hold-products/{productId}/image", "get")]
     [InlineData("/api/me/cache-summary", "get")]
+    [InlineData("/api/walls/{wallId}/visitor", "get")]
+    [InlineData("/api/walls/{wallId}/boulders/{boulderId}/visitor", "get")]
+    [InlineData("/api/walls/{wallId}/boulders/{boulderId}/visit", "get")]
+    [InlineData("/api/walls/{wallId}/visits/{visit}/boulders/{boulderId}/comments", "get")]
+    [InlineData("/api/walls/{wallId}/visits/{visit}/boulders/{boulderId}/videos", "get")]
+    [InlineData("/api/walls/{wallId}/visits/{visit}/avatars/{handle}", "get")]
     public void TheAppsRoutesOutsideTheApiKeySurface_AreDescribed_AsNeedingNoKey(string path, string method)
     {
         var operation = Document.Value["paths"]![path]?[method];
@@ -56,8 +62,17 @@ public class OpenApiDocumentFileTests
     }
 
     [Theory]
+    [InlineData("/api/walls/{wallId}/manifest", """[{"apiKey":[]},{}]""")]
+    [InlineData("/api/walls/{wallId}/a/{sha}", """[{"apiKey":[]},{}]""")]
+    [InlineData("/api/v1/me/walls", """[{"apiKey":[]}]""")]
+    public void AKeyRoute_SaysWhetherItAlsoAnswersWithoutOne(string path, string security) =>
+        Assert.Equal(security, Document.Value["paths"]![path]!["get"]!["security"]!.ToJsonString());
+
+    [Theory]
     [InlineData("GET", "api/v1/walls/{wallId}/hold-products", "getApiV1WallsByWallIdHoldProducts")]
     [InlineData("POST", "/api/device-link/apple/nonce", "postApiDeviceLinkAppleNonce")]
+    [InlineData("GET", "/api/walls/{wallId:guid}/a/{sha:length(64)}", "getApiWallsByWallIdABySha")]
+    [InlineData("GET", "api/v1/things/{id:guid?}/{**path}", "getApiV1ThingsByIdByPath")]
     public void AnOperationId_ComesFromTheMethodAndThePath(string method, string path, string expected) =>
         Assert.Equal(expected, OpenApiOperations.OperationId(method, path));
 

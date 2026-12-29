@@ -8,6 +8,9 @@
 - the app's other routes, marked `[OpenApiAppRoute]` in the code: signing in (`/api/device-link`), a gym's pages
   without an account, media (beta videos, avatars, hold product pictures) and the cache summary.
 
+The list of public walls (`/api/v1/public-walls`) is mapped only while the instance switch for public walls is on. The
+file is generated with it on; an instance with it off serves the same contract version without that route.
+
 The rule lives in `src/Blocwerk.Web/OpenApiDescription.cs`. `info.version` is the contract version
 (`src/Blocwerk.Web/AppApiContract.cs`), apart from the server's release number: raise it when the described API changes,
 minor when it only adds, major otherwise.

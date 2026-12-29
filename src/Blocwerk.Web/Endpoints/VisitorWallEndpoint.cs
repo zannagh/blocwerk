@@ -61,6 +61,7 @@ public static class VisitorWallEndpoint
         app.MapGet(route, handler)
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipals()
+            .WithMetadata(new OpenApiAppRouteAttribute())
             .AddEndpointFilter(PublicVisitEndpoint.CountedAsync)
             .Produces<TResponse>()
             .Produces(StatusCodes.Status404NotFound)

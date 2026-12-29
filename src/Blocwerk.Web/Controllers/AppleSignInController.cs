@@ -46,6 +46,8 @@ public sealed class AppleSignInController : ControllerBase
 
     /// <summary>Issues a single-use nonce, alive for five minutes.</summary>
     [HttpPost("nonce")]
+    [ProducesResponseType<AppleNonceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [EnableRateLimiting(AppleSignInRateLimit.NoncePolicy)]
     public async Task<IActionResult> Nonce(CancellationToken ct)
     {
@@ -60,6 +62,11 @@ public sealed class AppleSignInController : ControllerBase
 
     /// <summary>Signs the device in to the account linked to the token's Apple ID.</summary>
     [HttpPost]
+    [ProducesResponseType<DeviceLinkTokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<DeviceLinkTokenError>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [EnableRateLimiting(AppleSignInRateLimit.SignInPolicy)]
     public async Task<IActionResult> SignIn([FromBody] AppleSignInRequest body, CancellationToken ct)
     {

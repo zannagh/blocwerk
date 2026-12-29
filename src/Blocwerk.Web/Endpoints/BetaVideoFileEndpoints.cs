@@ -22,11 +22,15 @@ public static class BetaVideoFileEndpoints
         app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync)
             .WithMetadata(new OpenApiAppRouteAttribute())
             .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream")
-            .Produces(StatusCodes.Status404NotFound);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
         app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync)
             .WithMetadata(new OpenApiAppRouteAttribute())
             .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream")
-            .Produces(StatusCodes.Status404NotFound);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
     }
 
     /// <summary>
