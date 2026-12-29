@@ -90,8 +90,8 @@ test('a flashed boulder is dimmed for whoever flashed it, on both maps, and only
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: 'light' });
     await open(page, world.users.tilda, sectionUrl(gym, 'Mushroom'));
-    // Three fifths of it, the rest the floor's #fbfaf7.
-    const pale = SALMON.map((c, i) => Math.round(c * 0.6 + [251, 250, 247][i] * 0.4));
+    // Seven tenths of it, the rest the floor's #fbfaf7.
+    const pale = SALMON.map((c, i) => Math.round(c * 0.7 + [251, 250, 247][i] * 0.3));
     await expect.poll(() => salmonAt(picture(page), pale)).not.toBeNull();
     expect(await salmonAt(picture(page))).toBeNull();
     await expect(page.locator('a.section-boulder', { hasText: 'Salmon' }).getByRole('img', { name: 'Flashed' })).toBeVisible();
