@@ -18,7 +18,7 @@
     </div>
 </div>
 <div class="grade-pad-grid" role="group" aria-label="@(RendererInfo.IsInteractive ? "Grades" : "Connecting…")">
-    @foreach (var grade in PreferFont ? GradeScale.FontGrades : GradeScale.VGrades)
+    @foreach (var grade in GradeScale.Offered(PreferFont, InBetween))
     {
         <button type="button" class="grade-pad-grade @(grade == Picked ? "picked" : null)" aria-pressed="@(grade == Picked ? "true" : "false")"
                 disabled="@Busy" @onclick="() => OnPick.InvokeAsync(grade)">@grade</button>
@@ -31,6 +31,9 @@
 
     /// <summary>Whether Fontainebleau grades are shown, else the V scale.</summary>
     [Parameter] public bool PreferFont { get; set; } = true;
+
+    /// <summary>Whether grades between two neighbours ("6B+/6C") are offered too.</summary>
+    [Parameter] public bool InBetween { get; set; }
 
     /// <summary>Something is being saved: nothing can be tapped.</summary>
     [Parameter] public bool Busy { get; set; }

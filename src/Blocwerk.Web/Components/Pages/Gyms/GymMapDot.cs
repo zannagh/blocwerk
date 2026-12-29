@@ -11,4 +11,10 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// <param name="Grade">Its grade in the reader's scale, or null.</param>
 /// <param name="Checks">What the reader did on it, as <see cref="SectionDot.ChecksOf"/> counts it.</param>
 /// <param name="Pale">Whether the map is filtered to a style or hold type that only climbers named on it.</param>
-public sealed record GymMapDot(Guid Id, Guid Section, double[] At, string[] Fill, string? Grade, int Checks = 0, bool Pale = false);
+public sealed record GymMapDot(Guid Id, Guid Section, double[] At, string[] Fill, string? Grade, int Checks = 0, bool Pale = false)
+{
+    /// <summary>A shown grade as a dot has room for it: "6A/" for "6A/6A+", the boulder's page says the whole.</summary>
+    /// <param name="grade">The grade as shown, or null.</param>
+    /// <returns>What the dot says.</returns>
+    public static string? Short(string? grade) => grade?.IndexOf('/') is { } cut and > 0 ? grade[..(cut + 1)] : grade;
+}

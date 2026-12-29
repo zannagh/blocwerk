@@ -34,6 +34,27 @@ public sealed class GymMapFilterTests
         Assert.False(shown.Within("7A", "V5", "V5"));
     }
 
+    [Theory]
+    [InlineData("6A", "6A", true)]
+    [InlineData("6A+", "6A+", true)]
+    [InlineData("6A+", null, true)]
+    [InlineData(null, "6A", true)]
+    [InlineData("6B", null, false)]
+    public void AGradeInBetween_IsFoundByBothNeighbours(string? from, string? to, bool stays)
+    {
+        var shown = new ShownGrades(["6A/6A+", "6B"], true);
+
+        Assert.Equal(["6A", "6A+", "6B"], shown.All);
+        Assert.Equal(stays, shown.Within("6A/6A+", from, to));
+    }
+
+    [Theory]
+    [InlineData("6A/6A+", "6A/")]
+    [InlineData("V2/3", "V2/")]
+    [InlineData("6A", "6A")]
+    [InlineData(null, null)]
+    public void ADot_HasRoomForTheEasierHalfOnly(string? grade, string? written) => Assert.Equal(written, GymMapDot.Short(grade));
+
     [Fact]
     public void OneEndPastTheOther_PullsItAlong()
     {

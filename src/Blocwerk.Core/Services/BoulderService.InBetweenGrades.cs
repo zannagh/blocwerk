@@ -57,7 +57,7 @@ public partial class BoulderService
     {
         sent = (Spelled(sent.Grade), sent.LapGrades?.Select(Spelled).ToList());
         var between = (sent.LapGrades ?? []).Append(sent.Grade).Where(InBetweenGrades.Is).ToList();
-        if (between.Count == 0 || await db.Walls.AnyAsync(w => w.Id == wallId && w.AllowInBetweenGrades))
+        if (between.Count == 0 || await db.Walls.Where(Wall.TakesInBetweenGrades).AnyAsync(w => w.Id == wallId))
         {
             return sent;
         }

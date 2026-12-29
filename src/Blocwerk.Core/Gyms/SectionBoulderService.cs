@@ -97,17 +97,17 @@ public sealed partial class SectionBoulderService(
     {
         var (db, user) = await OpenAsync(ct);
         await using var held = db;
-        var step = Step(grade);
+        var step = Span(grade).Easiest;
         if (step < 0 || !await GymClimberAccess.OpenAsync(db, sectionId, user.Id, SectionAccess.Read, ct))
         {
             return [];
         }
 
         // "V2" is two Font grades, and the range goes around both.
-        var hardest = Step(GradeScale.HardestFont(grade));
+        var hardest = InBetweenGrades.Is(grade) ? Span(grade).Hardest : Step(GradeScale.HardestFont(grade));
         var gymId = await db.Walls.Where(w => w.Id == sectionId).Select(w => w.GymId!.Value).SingleAsync(ct);
         return (await ReadAsync(db, sectionId, gymId, user.Id, archived: false, ct))
-            .Where(b => b.HoldColor == holdColor && Step(b.Grade) is >= 0 and var other && other >= step - 1 && other <= hardest + 1)
+            .Where(b => b.HoldColor == holdColor && Span(b.Grade) is { Easiest: >= 0 } other && other.Hardest >= step - 1 && other.Easiest <= hardest + 1)
             .ToList();
     }
 
@@ -135,6 +135,10 @@ public sealed partial class SectionBoulderService(
 
     private static SectionBoulderView View(Boulder b, SectionBoulderTags tags) =>
         new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null, Place(b.PlanX, b.PlanY), tags);
+
+    // The places on the Font scale a grade reaches, both ends the same for a whole one; -1 for a grade in no scale.
+    private static (int Easiest, int Hardest) Span(string? grade) =>
+        InBetweenGrades.Neighbours(grade) is { } between ? (Step(between.Lower), Step(between.Upper)) : (Step(grade), Step(grade));
 
     // The place on the Font scale, or -1 for a grade that is no whole one.
     private static int Step(string? grade) =>

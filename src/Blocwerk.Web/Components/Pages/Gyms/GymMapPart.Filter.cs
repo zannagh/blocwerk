@@ -56,7 +56,7 @@ public partial class GymMapPart
             section.Id,
             [boulder.Place!.X, boulder.Place!.Y],
             boulder.HoldColor == SectionColors.Several ? SeveralFill : [HoldPalette.Hex(boulder.HoldColor)],
-            boulder.Grade is { } grade ? GradeScale.Display(grade, PreferFont) : null,
+            GymMapDot.Short(boulder.Grade is { } grade ? GradeScale.Display(grade, PreferFont) : null),
             SectionDot.ChecksOf(boulder.Best),
             filter.Like is { } like && !like.NamedByGym(boulder.Tags));
 

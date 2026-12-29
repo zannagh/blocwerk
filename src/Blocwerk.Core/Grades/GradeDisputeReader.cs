@@ -33,13 +33,13 @@ public sealed class GradeDisputeReader(IDbContextFactory<BlocwerkDbContext> cont
         }
 
         // Read through the wall filter, which keeps a kiosk acting as a member on its own wall.
-        var wall = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new { w.AllowInBetweenGrades, w.GymId }).FirstOrDefaultAsync(ct);
+        var wall = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new { w.AllowInBetweenGrades, w.Kind, w.GymId }).FirstOrDefaultAsync(ct);
         if (wall is null)
         {
             return [];
         }
 
-        var found = (await GradeDisputes.LoadForWallAsync(db, wallId, ct)).CountedAs(wall.AllowInBetweenGrades);
+        var found = (await GradeDisputes.LoadForWallAsync(db, wallId, ct)).CountedAs(wall.AllowInBetweenGrades || wall.Kind == WallKind.Section);
         return inSection ? await ListedOnlyAsync(db, found, wallId, wall.GymId!.Value, user.Id, ct) : found;
     }
 
