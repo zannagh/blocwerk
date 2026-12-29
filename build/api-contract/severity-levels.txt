@@ -1,0 +1,4 @@
+response-optional-property-removed err
+response-media-type-name-changed err
+request-property-removed err
+request-parameter-removed err

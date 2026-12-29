@@ -1,0 +1,2 @@
+# Deliberate exceptions to the breaking-change check, one per line, in the form oasdiff prints them:
+# METHOD /path the message
