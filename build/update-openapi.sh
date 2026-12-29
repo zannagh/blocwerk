@@ -6,6 +6,7 @@
 # The app migrates its database on startup, so it needs a PostgreSQL it may create a database in:
 #   BLOCWERK_OPENAPI_PG_HOST, _PORT, _USER, _PASSWORD (defaults localhost, 5432, postgres, empty).
 # The database is blocwerk_openapi; nothing is written to it beyond the migrations.
+# Public walls are switched on so that their routes, mapped only then, are described.
 # CI runs this in the Postgres job and fails when the checked-in file differs (.github/workflows/main.yml).
 set -euo pipefail
 
@@ -30,6 +31,8 @@ env -i PATH="$PATH" HOME="$run_dir" DOTNET_ROOT="${DOTNET_ROOT:-}" DOTNET_NOLOGO
   Blocwerk__WallImage__StoragePath="$run_dir/images" \
   Blocwerk__BetaVideo__StoragePath="$run_dir/videos" \
   Blocwerk__GitHubOAuth__Enabled=false \
+  Blocwerk__PublicWalls__Enabled=true \
+  Blocwerk__PublicWalls__AllowUntrustedProxy=true \
   dotnet "$web_dir/Blocwerk.Web.dll" >"$run_dir/app.log" 2>&1 &
 app_pid=$!
 trap 'kill "$app_pid" 2>/dev/null || true' EXIT

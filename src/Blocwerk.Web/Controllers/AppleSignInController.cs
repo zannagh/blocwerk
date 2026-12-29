@@ -23,6 +23,7 @@ namespace Blocwerk.Web.Controllers;
 /// (<see cref="AppleNonceIssuanceCap"/>). JSON bodies only, so a cross-site form cannot post.
 /// </remarks>
 [ApiController]
+[OpenApiAppRoute]
 [Route("api/device-link/apple")]
 [AllowAnonymous]
 [Produces("application/json")]

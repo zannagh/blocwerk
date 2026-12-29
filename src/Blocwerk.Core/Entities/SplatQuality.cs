@@ -7,8 +7,8 @@ namespace Blocwerk.Core.Entities;
 /// How sharp a photo-real view (Gaussian splat) the splat worker trains: its quality profile
 /// (<c>docker/splat-worker/splatworker/profiles.py</c>). Higher profiles train on larger images for
 /// more steps and grow more splats; the worker steps down a profile when its memory cannot fit one.
-/// Stored as its integer value; never renumber.
 /// </summary>
+// Stored as its integer value; never renumber.
 public enum SplatQuality
 {
     /// <summary>The pre-profile splat: 5000 steps at 1800 px. Minutes on a laptop.</summary>

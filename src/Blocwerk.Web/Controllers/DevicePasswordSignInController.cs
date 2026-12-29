@@ -30,6 +30,7 @@ namespace Blocwerk.Web.Controllers;
 /// is false.
 /// </remarks>
 [ApiController]
+[OpenApiAppRoute]
 [Route("api/device-link/password")]
 [AllowAnonymous]
 [Produces("application/json")]
