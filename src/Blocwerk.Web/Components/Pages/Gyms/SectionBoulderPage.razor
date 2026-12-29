@@ -40,7 +40,7 @@
         </header>
         @if (reads.About(boulder.Level) is { } level)
         {
-            <p class="boulder-level">@level @if (reads.Mark(boulder.Grade, boulder.Level) is { } side) { <span class="grade-side">@side</span> }</p>
+            <p class="boulder-level">@level @if (reads.Mark(boulder.Grade, boulder.Level) is { } side) { @(" ")<span class="grade-side">@side</span> }</p>
         }
         <p class="boulder-facts">@Facts</p>
         @if (Note is { } note)
