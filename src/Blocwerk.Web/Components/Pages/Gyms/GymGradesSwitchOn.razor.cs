@@ -3,6 +3,8 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms.Levels;
+using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 
@@ -11,7 +13,11 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// <summary>The questions asked before a gym's levels are switched on. Nothing is stored until the last button.</summary>
 public partial class GymGradesSwitchOn
 {
+    /// <summary>Said when the list was made to a table that has changed since.</summary>
+    internal const string StaleMessage = "The levels were changed meanwhile, so the list was dropped. Choose again.";
+
     private readonly Dictionary<Guid, Guid> corrections = [];
+    private string? seen;
     private bool exact;
     private bool busy;
 
@@ -33,11 +39,23 @@ public partial class GymGradesSwitchOn
     [Parameter]
     public EventCallback OnDone { get; set; }
 
+    /// <summary>Gets or sets what is called when the table is not the one read any more, so it is read again.</summary>
+    [Parameter]
+    public EventCallback OnStale { get; set; }
+
     /// <summary>Gets the standing boulders with what they get; null until exact or rough is chosen.</summary>
     internal IReadOnlyList<SwitchOnBoulder>? Boulders { get; private set; }
 
+    /// <summary>Gets why the list was dropped.</summary>
+    internal string? Note { get; private set; }
+
     /// <summary>Gets what went wrong.</summary>
     internal string? Error { get; private set; }
+
+    // What changes comes first; what keeps its grade is folded away. Picking another level does not move a row.
+    private IReadOnlyList<SwitchOnRow> Changing => Shown(changes: true);
+
+    private IReadOnlyList<SwitchOnRow> Keeping => Shown(changes: false);
 
     [Inject]
     private IGymGradeLevelService Levels { get; set; } = null!;
@@ -48,8 +66,9 @@ public partial class GymGradesSwitchOn
     /// <summary>Shows what switching on would do.</summary>
     internal Task ChooseAsync(bool gradesAreExact) => RunAsync(async () =>
     {
-        exact = gradesAreExact;
+        (exact, Note) = (gradesAreExact, null);
         corrections.Clear();
+        seen = Table.Stamp;
         Boulders = await Levels.PreviewSwitchOnAsync(GymId, gradesAreExact);
     });
 
@@ -74,26 +93,58 @@ public partial class GymGradesSwitchOn
     /// <summary>Switches the levels on as shown.</summary>
     internal Task SwitchOnAsync() => RunAsync(async () =>
     {
-        await Levels.SwitchOnAsync(GymId, exact, Table.Stamp, corrections);
+        try
+        {
+            await Levels.SwitchOnAsync(GymId, exact, seen!, corrections);
+        }
+        catch (UserFacingException ex) when (ex.Message == GymGradeLevelService.ChangedMessage)
+        {
+            Drop();
+            await OnStale.InvokeAsync();
+            return;
+        }
+
         await OnDone.InvokeAsync();
     });
 
     /// <summary>The grade a boulder has after switching on, as shown.</summary>
     internal string After(SwitchOnBoulder boulder)
     {
-        var grade = !exact && corrections.TryGetValue(boulder.Id, out var level)
-            ? Table.Levels.First(l => l.Id == level).CountsAs
+        var grade = !boulder.GradeStays && corrections.TryGetValue(boulder.Id, out var level)
+            ? Table.Levels.FirstOrDefault(l => l.Id == level)?.CountsAs
             : boulder.NewGrade;
-        return grade is null ? "no grade" : GradeWords.Of(grade, Font);
+        return Written(grade);
     }
 
-    private string Before(SwitchOnBoulder boulder) => boulder.Grade is { } grade ? GradeWords.Of(grade, Font) : "no grade";
+    /// <inheritdoc/>
+    protected override void OnParametersSet()
+    {
+        if (Boulders is not null && Table.Stamp != seen)
+        {
+            Drop();
+        }
+    }
 
-    private Guid LevelOf(SwitchOnBoulder boulder) => corrections.GetValueOrDefault(boulder.Id, boulder.LevelId);
+    private void Drop()
+    {
+        (Boulders, Note) = (null, StaleMessage);
+        corrections.Clear();
+    }
+
+    private string Written(string? grade) => grade is null ? "no grade" : GradeWords.Of(grade, Font);
+
+    // By section, then the easier first.
+    private IReadOnlyList<SwitchOnRow> Shown(bool changes) => (Boulders ?? [])
+        .Where(b => Written(b.Grade) != Written(b.NewGrade) == changes)
+        .OrderBy(b => b.SectionName, StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(b => Array.IndexOf(GradeScale.FontGrades, b.Grade))
+        .ThenBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase)
+        .Select(b => new SwitchOnRow(b, Written(b.Grade), After(b), corrections.GetValueOrDefault(b.Id, b.LevelId), Offered(b)))
+        .ToList();
 
     // A retired level is only for the boulder that has it.
-    private IEnumerable<GymGradeLevel> Offered(SwitchOnBoulder boulder) =>
-        Table.Levels.Where(l => !l.IsRetired || l.Id == boulder.LevelId);
+    private IReadOnlyList<GymGradeLevel> Offered(SwitchOnBoulder boulder) =>
+        Table.Levels.Where(l => !l.IsRetired || l.Id == boulder.LevelId).ToList();
 
     private async Task RunAsync(Func<Task> step)
     {

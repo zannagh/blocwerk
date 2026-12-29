@@ -10,23 +10,28 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
 /// A gym's table of levels. A change counts at once; one that changes boulders' grades is asked about first, with how many
-/// change. A refused one changes nothing.
+/// change. A refused one changes nothing. While the levels are being switched on, the table is only read.
 /// </summary>
 public partial class GymGradesPart
 {
+    /// <summary>Shown when the table could not be read after a change, which may well be stored.</summary>
+    internal const string UnreadMessage = "The levels could not be read again, so what you see may be out of date.";
+
+    // How often a row was drawn anew, so a picker does not stay on what was refused.
+    private readonly Dictionary<int, int> drawn = [];
     private Guid shown;
     private bool font = true;
     private bool busy;
     private bool switching;
-    private int tries;
     private IReadOnlyList<GradeLevelRow>? proposed;
+    private int? askedRow;
 
     /// <summary>Gets or sets the gym.</summary>
     [Parameter]
     [EditorRequired]
     public Guid GymId { get; set; }
 
-    /// <summary>Gets the table as it was read.</summary>
+    /// <summary>Gets the table as it was read; null when it could not be.</summary>
     internal GymGradeTable? Table { get; private set; }
 
     /// <summary>Gets the offered levels as they are shown: the stored ones, or the proposed ones while asking.</summary>
@@ -37,6 +42,9 @@ public partial class GymGradesPart
 
     /// <summary>Gets what went wrong.</summary>
     internal string? Error { get; private set; }
+
+    /// <summary>Gets the row whose change went wrong; null for anything else.</summary>
+    internal int? ErrorRow { get; private set; }
 
     private IReadOnlyList<string> Retired => Table?.Levels.Where(l => l.IsRetired).Select(l => l.Name).ToList() ?? [];
 
@@ -50,49 +58,74 @@ public partial class GymGradesPart
     private ILogger<GymGradesPart> Logger { get; set; } = null!;
 
     /// <summary>Starts a gym that has no levels with the usual eight.</summary>
-    internal Task UseEightAsync() => ProposeAsync(GradeLevelRules.Eight);
+    internal Task UseEightAsync() => ProposeAsync(GradeLevelRules.Eight, null);
 
     /// <summary>Adds a level on top.</summary>
-    internal Task AddAsync() => ProposeAsync(GradeLevelDraft.Add(Rows));
+    internal Task AddAsync() => ProposeAsync(GradeLevelDraft.Add(Rows), null);
 
     /// <summary>Changes one row.</summary>
-    internal Task ChangeAsync(int at, GradeLevelRow changed) => ProposeAsync(GradeLevelDraft.Change(Rows, at, changed));
+    internal Task ChangeAsync(int at, GradeLevelRow changed)
+    {
+        var rows = GradeLevelDraft.Change(Rows, at, changed);
+
+        // Clamped, or not taken at all: the pickers show what was picked, so the row is drawn anew.
+        if (rows[at] != changed || busy || switching)
+        {
+            Redraw(at);
+        }
+
+        return ProposeAsync(rows, at);
+    }
 
     /// <summary>Leaves one level out: retired when boulders have it.</summary>
-    internal Task RemoveAsync(int at) => ProposeAsync(GradeLevelDraft.Remove(Rows, at));
+    internal Task RemoveAsync(int at) => ProposeAsync(GradeLevelDraft.Remove(Rows, at), at);
 
     /// <summary>Saves the change that was asked about.</summary>
-    internal Task ConfirmAsync() => RunAsync(async () =>
-    {
-        if (proposed is { } rows)
+    internal Task ConfirmAsync() => RunAsync(
+        async () =>
         {
-            await SaveAsync(rows);
-        }
-    });
+            if (proposed is { } rows)
+            {
+                await SaveAsync(rows);
+            }
+        },
+        askedRow);
 
     /// <summary>Drops the change that was asked about.</summary>
     internal void Cancel()
     {
-        (proposed, Asked, Error) = (null, [], null);
-        Rows = GradeLevelDraft.Rows(Table!);
-        tries++;
+        (proposed, Asked, Error, ErrorRow) = (null, [], null, null);
+        Rows = Table is null ? [] : GradeLevelDraft.Rows(Table);
     }
 
     /// <summary>Opens the questions asked before the levels are switched on.</summary>
-    internal void AskToSwitchOn() => switching = true;
+    internal void AskToSwitchOn()
+    {
+        Cancel();
+        switching = true;
+    }
 
     /// <summary>Switches the levels off.</summary>
-    internal Task SwitchOffAsync() => RunAsync(async () =>
-    {
-        await Levels.SwitchOffAsync(GymId);
-        await LoadAsync();
-    });
+    internal Task SwitchOffAsync() => RunAsync(
+        async () =>
+        {
+            await Levels.SwitchOffAsync(GymId);
+            await ReadAgainAsync();
+        },
+        null);
 
     /// <summary>Reads the table again after the switch-on panel closes.</summary>
     internal async Task SwitchedAsync()
     {
         switching = false;
-        await RunAsync(LoadAsync);
+        await ReadTableAsync();
+    }
+
+    /// <summary>Reads the table as it is stored now.</summary>
+    internal async Task ReadTableAsync()
+    {
+        (Error, ErrorRow) = (null, null);
+        await ReadAgainAsync();
     }
 
     /// <inheritdoc/>
@@ -103,75 +136,94 @@ public partial class GymGradesPart
             return;
         }
 
-        (shown, Table, Error, switching) = (GymId, null, null, false);
-        await RunAsync(async () =>
-        {
-            font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
-            await LoadAsync();
-        });
+        (shown, Table, Error, ErrorRow, switching) = (GymId, null, null, null, false);
+        await RunAsync(
+            async () =>
+            {
+                font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+                await ReadAgainAsync();
+            },
+            null);
     }
 
     private bool Has(GradeLevelRow row) => row.Id is { } id && Table?.Used.Contains(id) == true;
+
+    private (Guid? Id, int At, int Drawn) KeyOf(GradeLevelRow row, int at) => (row.Id, at, drawn.GetValueOrDefault(at));
+
+    private void Redraw(int? at)
+    {
+        if (at is { } row)
+        {
+            drawn[row] = drawn.GetValueOrDefault(row) + 1;
+        }
+    }
 
     private async Task LoadAsync()
     {
         Table = await Levels.GetAsync(GymId);
         (Rows, proposed, Asked) = (GradeLevelDraft.Rows(Table), null, []);
+        switching = switching && !Table.IsOn;
     }
 
-    private Task ProposeAsync(IReadOnlyList<GradeLevelRow> rows) => RunAsync(async () =>
+    // Never throws: a table that cannot be read is not shown, and can be asked for again.
+    private async Task ReadAgainAsync()
     {
-        (proposed, Asked) = (null, []);
-        var changes = rows.Count > 0 ? await Levels.PreviewAsync(GymId, rows) : [];
-        if (changes.Count == 0)
+        try
         {
-            await SaveAsync(rows);
-            return;
+            await LoadAsync();
         }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the levels of gym {GymId}", GymId);
+            (Table, Rows, proposed, Asked, switching) = (null, [], null, [], false);
+            (Error, ErrorRow) = (UnreadMessage, null);
+        }
+    }
 
-        (proposed, Asked, Rows) = (rows, changes, rows);
-    });
+    private Task ProposeAsync(IReadOnlyList<GradeLevelRow> rows, int? at) => RunAsync(
+        async () =>
+        {
+            (proposed, Asked, askedRow) = (null, [], at);
+            var changes = rows.Count > 0 ? await Levels.PreviewAsync(GymId, rows) : [];
+            if (changes.Count == 0)
+            {
+                await SaveAsync(rows);
+                return;
+            }
+
+            (proposed, Asked, Rows) = (rows, changes, rows);
+        },
+        at);
 
     private async Task SaveAsync(IReadOnlyList<GradeLevelRow> rows)
     {
         await Levels.SaveAsync(GymId, rows, Table!.Stamp);
-        await LoadAsync();
+        await ReadAgainAsync();
     }
 
-    // One change at a time. A refused one leaves the table as it is stored now.
-    private async Task RunAsync(Func<Task> change)
+    // One change at a time, and none while switching on. A refused one is said at its row and leaves the table as stored.
+    private async Task RunAsync(Func<Task> change, int? at)
     {
-        if (busy)
+        if (busy || (switching && at is not null))
         {
             return;
         }
 
-        (busy, Error) = (true, null);
+        (busy, Error, ErrorRow) = (true, null, null);
         try
         {
             await change();
         }
         catch (Exception ex)
         {
-            Error = ActionErrorText.Describe(ex, Logger, "Nothing was changed", wallId: null);
-            await ReloadQuietlyAsync();
+            var refused = ActionErrorText.Describe(ex, Logger, "Nothing was changed", wallId: null);
+            (Error, ErrorRow) = (refused, at);
+            Redraw(at);
+            await ReadAgainAsync();
         }
         finally
         {
-            tries++;
             busy = false;
-        }
-    }
-
-    private async Task ReloadQuietlyAsync()
-    {
-        try
-        {
-            await LoadAsync();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogWarning(ex, "Could not read the levels of gym {GymId} again", GymId);
         }
     }
 }

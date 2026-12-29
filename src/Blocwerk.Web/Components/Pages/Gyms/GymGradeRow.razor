@@ -5,22 +5,22 @@
 <div class="grade-level">
     <label class="grade-level-field">
         Name of level @Number
-        <input class="form-input" maxlength="@GymGradeLevel.NameMaxLength" autocomplete="off" disabled="@Busy" value="@Row.Name"
+        <input class="form-input" maxlength="@GymGradeLevel.NameMaxLength" autocomplete="off" disabled="@ReadOnly" value="@Row.Name"
                @onchange="e => ChangeAsync(Row with { Name = e.Value?.ToString()?.Trim() ?? string.Empty })" />
     </label>
     <div class="grade-level-grades @(Top ? "is-top" : null)">
         <label class="grade-level-field">
             From
-            <select class="role-select" disabled="@Busy" value="@Row.From" @onchange="e => ChangeAsync(Row with { From = Picked(e)! })">
+            <select class="role-select" aria-label="@($"From of level {Number}")" disabled="@ReadOnly" value="@Row.From" @onchange="e => ChangeAsync(Row with { From = Picked(e)! })">
                 @foreach (var grade in GradeScale.FontGrades)
                 {
                     <option value="@grade">@GradeWords.Of(grade, Font)</option>
                 }
             </select>
         </label>
-        <label class="grade-level-field">
+        <label class="grade-level-field to">
             To
-            <select class="role-select" disabled="@Busy" value="@(Row.To ?? Open)" @onchange="e => ChangeAsync(Row with { To = Picked(e) })">
+            <select class="role-select" aria-label="@($"To of level {Number}")" disabled="@ReadOnly" value="@(Row.To ?? Open)" @onchange="e => ChangeAsync(Row with { To = Picked(e) })">
                 @foreach (var grade in GradeScale.FontGrades)
                 {
                     <option value="@grade">@GradeWords.Of(grade, Font)</option>
@@ -33,7 +33,7 @@
         </label>
         <label class="grade-level-field">
             Counts as
-            <select class="role-select" disabled="@(Busy || Row.To is null)" value="@Row.CountsAs" @onchange="e => ChangeAsync(Row with { CountsAs = Picked(e)! })">
+            <select class="role-select" aria-label="@($"Counts as of level {Number}")" disabled="@(ReadOnly || Row.To is null)" value="@Row.CountsAs" @onchange="e => ChangeAsync(Row with { CountsAs = Picked(e)! })">
                 @foreach (var grade in InRange)
                 {
                     <option value="@grade">@GradeWords.Of(grade, Font)</option>
@@ -43,9 +43,13 @@
     </div>
     <div class="grade-level-foot">
         <span class="session-hint">@GradeWords.Range(Row.From, Row.To, Font)</span>
-        <ConfirmAction Label="@(Used ? "Retire" : "Remove")" ConfirmLabel="@(Used ? "Retire" : "Remove")" Disabled="Busy" OnConfirm="() => OnRemove.InvokeAsync()"
+        <ConfirmAction Label="@($"{Leave} level {Number}")" ConfirmLabel="@Leave" TriggerClass="btn-link" Disabled="ReadOnly" OnConfirm="() => OnRemove.InvokeAsync()"
                        Question="@(Used ? $"Retire level {Row.Name}? Boulders that have it keep it. It is no longer offered." : $"Remove level {Row.Name}? No boulder has it.")" />
     </div>
+    @if (Error is not null)
+    {
+        <p class="form-error" role="alert">@Error</p>
+    }
 </div>
 
 @code {
@@ -64,7 +68,11 @@
 
     [Parameter] public bool Font { get; set; } = true;
 
-    [Parameter] public bool Busy { get; set; }
+    /// <summary>Whether the row is only read, while the levels are being switched on.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Why the last change of this row was refused.</summary>
+    [Parameter] public string? Error { get; set; }
 
     [Parameter] public EventCallback<GradeLevelRow> OnChange { get; set; }
 
@@ -74,6 +82,8 @@
     private IEnumerable<string> InRange => Row.To is null
         ? [Row.From]
         : GradeScale.FontGrades.SkipWhile(g => g != Row.From).TakeWhile((g, i) => i == 0 || Array.IndexOf(GradeScale.FontGrades, g) <= Array.IndexOf(GradeScale.FontGrades, Row.To));
+
+    private string Leave => Used ? "Retire" : "Remove";
 
     private static string? Picked(ChangeEventArgs e) => e.Value?.ToString() is var value && value != Open ? value : null;
 

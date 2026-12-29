@@ -19,10 +19,11 @@
 
         @if (switching)
         {
-            <GymGradesSwitchOn GymId="GymId" Table="Table" Font="font" OnDone="SwitchedAsync" />
+            <GymGradesSwitchOn GymId="GymId" Table="Table" Font="font" OnDone="SwitchedAsync" OnStale="ReadTableAsync" />
+            <p class="session-hint">The levels cannot be changed while this list is open.</p>
         }
 
-        @if (Error is not null)
+        @if (Error is not null && ErrorRow is null)
         {
             <p class="form-error" role="alert">@Error</p>
         }
@@ -44,7 +45,7 @@
         if (Rows.Count == 0)
         {
             <button type="button" class="btn-secondary" disabled="@busy" @onclick="UseEightAsync">Use 8 levels</button>
-            <p class="session-hint">A start you can change: eight levels from 3 to 7B and harder.</p>
+            <p class="session-hint">A start you can change: eight levels from @GradeWords.Of("3", font) to @GradeWords.Of("7B", font) and harder.</p>
         }
         else
         {
@@ -53,12 +54,12 @@
                 {
                     var at = i;
                     var row = Rows[at];
-                    @* A new element after each try: a refused change would otherwise leave the browser on what was picked. *@
-                    <GymGradeRow @key="(at, row, tries)" Row="row" Number="at + 1" Top="at == Rows.Count - 1" Used="Has(row)" Font="font" Busy="busy"
+                    <GymGradeRow @key="KeyOf(row, at)" Row="row" Number="at + 1" Top="at == Rows.Count - 1" Used="Has(row)" Font="font"
+                                 ReadOnly="switching" Error="@(ErrorRow == at ? Error : null)"
                                  OnChange="changed => ChangeAsync(at, changed)" OnRemove="() => RemoveAsync(at)" />
                 }
             </div>
-            <button type="button" class="btn-secondary" disabled="@(busy || !GradeLevelDraft.CanAdd(Rows))" @onclick="AddAsync">Add level</button>
+            <button type="button" class="btn-secondary" disabled="@(busy || switching || !GradeLevelDraft.CanAdd(Rows))" @onclick="AddAsync">Add level</button>
             <p class="session-hint">A new name or range counts at once. We only ask first when points change.</p>
         }
 
@@ -70,5 +71,6 @@
     else if (Error is not null)
     {
         <p class="form-error" role="alert">@Error</p>
+        <button type="button" class="btn-secondary" disabled="@busy" @onclick="ReadTableAsync">Try again</button>
     }
 </section>
