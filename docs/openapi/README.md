@@ -31,6 +31,17 @@ migrates its database on startup, so it needs a PostgreSQL (`BLOCWERK_OPENAPI_PG
 CI runs the script in the Postgres job and fails when the result differs from the checked-in file. After changing a
 route, its request or response types or its doc comments, run the script and commit the file.
 
+## Versions on the wire
+
+- A client sends `X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0)`: platform, app version, and the contract version it was
+  built against.
+- Every answer carries `X-Blocwerk-Contract` (the version implemented) and `X-Blocwerk-Contract-Oldest` (the oldest
+  served); `GET /api/v1/info` says both too.
+- An `/api` request from a client older than the oldest served is answered `426` with the code
+  `client-update-required`, `minimumContract` and `permanent: false`. A newer client, one without the header and the
+  runners are answered as usual. "Older" counts major and minor, not patch.
+- The metric `blocwerk.api.client.requests` counts them by platform and contract version.
+
 ## Breaking changes
 
 `build/check-api-contract.sh` (run by CI) compares the file with every snapshot in

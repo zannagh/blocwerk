@@ -12,6 +12,7 @@ using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Telemetry;
 using Blocwerk.HoldDetection;
+using Blocwerk.Web.AppApi;
 using Blocwerk.Web.Components;
 using Blocwerk.Web.Controllers;
 using Blocwerk.Web.DeviceLinks;
@@ -411,6 +412,9 @@ public static class Program
             await next();
         });
 
+        // Before authentication: a client that is too old is told so, not that it is signed out.
+        app.UseAppApiContract();
+
         app.MapStaticAssets();
         app.ConfigureCoreApplication();
         // Before authentication, so it runs after the cookie handler on the way out (see the method).
@@ -437,6 +441,7 @@ public static class Program
         // signed-out page (SiteDataClearing.SignedOutPage) uses for its scripts, as BlocwerkApp does through @Assets.
         app.MapControllers().WithStaticAssets();
         app.MapBlocwerkOpenApi();
+        app.MapAppApiInfo();
 
         // Personal-API-key browser login for automation. OFF by default: unmapped (a plain 404)
         // unless Blocwerk:Auth:ApiKeyLogin:Enabled is set. See ApiKeyLoginEndpoints.
