@@ -41,9 +41,9 @@
                                 <span class="public-muted">@meta</span>
                             }
                         </span>
-                        @if (boulder.Grade is { Length: > 0 } grade)
+                        @if (new GradeReader(Font: true).Of(boulder.Grade, boulder.Level) is { Length: > 0 } grade)
                         {
-                            <span class="public-boulder-grade">@GradeScale.Display(grade, true)</span>
+                            <span class="public-boulder-grade">@grade</span>
                         }
                     </a>
                 </li>

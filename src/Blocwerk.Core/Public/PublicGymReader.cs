@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>
 /// The gyms, their open sections, what stands there and the published map, for somebody without an account. It knows no person
-/// and writes nothing. Sections, boulders and plans are closed to a public-only context by its query filters, so those queries
+/// and writes nothing. Sections, boulders, levels and plans are closed to a public-only context by its query filters, so those queries
 /// lift them and each states every condition itself; only projected values leave the database. With the instance switch off
 /// there is no answer and no query.
 /// </summary>
@@ -83,9 +83,9 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
             return [];
         }
 
-        var found = await ReadAsync(Standing(db, gymId).Where(b => b.PlanX != null && b.PlanY != null), ct, MaxOnMap);
+        var found = await ReadAsync(db, gymId, Standing(db, gymId).Where(b => b.PlanX != null && b.PlanY != null), ct, MaxOnMap);
         return [.. found.Where(b => b.Boulder.Place is not null).Select(b => new PublicMapBoulder(
-            b.Boulder.Id, b.SectionId, b.Boulder.Name, b.Boulder.Grade, b.Boulder.HoldColor, b.Boulder.SetOn, b.Boulder.Place!))];
+            b.Boulder.Id, b.SectionId, b.Boulder.Name, b.Boulder.Grade, b.Boulder.HoldColor, b.Boulder.SetOn, b.Boulder.Place!, b.Boulder.Level))];
     }
 
     /// <summary>An open section of that gym and its standing boulders; null when a stranger may not see it.</summary>
@@ -103,7 +103,7 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
             return null;
         }
 
-        var boulders = await ReadAsync(Standing(db, gymId).Where(b => b.WallId == sectionId), ct);
+        var boulders = await ReadAsync(db, gymId, Standing(db, gymId).Where(b => b.WallId == sectionId), ct);
         return new PublicSection(sectionId, gymId, name, boulders.ConvertAll(b => b.Boulder));
     }
 
@@ -121,7 +121,7 @@ public sealed partial class PublicGymReader(PublicOnlyDbContextFactory contexts)
             return null;
         }
 
-        var found = await ReadAsync(Standing(db, gymId).Where(b => b.Id == boulderId), ct);
+        var found = await ReadAsync(db, gymId, Standing(db, gymId).Where(b => b.Id == boulderId), ct);
         return found is [var one] ? new PublicGymBoulder(gymId, one.SectionId, one.SectionName, one.Boulder) : null;
     }
 

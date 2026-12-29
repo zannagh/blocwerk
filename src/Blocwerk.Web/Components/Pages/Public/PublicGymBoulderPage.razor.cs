@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Public;
+using Blocwerk.Web.Components.Pages.Gyms;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Public;
@@ -23,6 +24,9 @@ public partial class PublicGymBoulderPage
 
     [Inject]
     private PublicGymReader Reader { get; set; } = null!;
+
+    // A visitor has no scale of their own.
+    private static GradeReader Reads => new(Font: true);
 
     private bool SignedOut => SignedOutVisitor.Is(Http);
 

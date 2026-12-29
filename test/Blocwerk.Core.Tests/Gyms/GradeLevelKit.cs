@@ -29,6 +29,15 @@ internal static class GradeLevelKit
         this GymGradeLevelService service, Guid gymId, bool exact, IReadOnlyDictionary<Guid, Guid>? corrections = null) =>
         await service.SwitchOnAsync(gymId, exact, (await service.GetAsync(gymId)).Stamp, corrections);
 
+    /// <summary>Switches the eight levels on, every grade so far the boulders' own, and gives their ids by name.</summary>
+    public static async Task<Dictionary<string, Guid>> EightOnAsync(WallTestHarness h, Guid gymId, User who)
+    {
+        var table = LevelsAs(h, who);
+        await table.SaveNowAsync(gymId, GradeLevelRules.Eight);
+        await table.SwitchOnNowAsync(gymId, true);
+        return (await table.GetAsync(gymId)).Levels.ToDictionary(l => l.Name, l => l.Id);
+    }
+
     /// <summary>The stored table as rows, to save again with a change.</summary>
     public static async Task<List<GradeLevelRow>> RowsAsync(GymGradeLevelService service, Guid gymId) =>
         (await service.GetAsync(gymId)).Levels.Where(l => !l.IsRetired)

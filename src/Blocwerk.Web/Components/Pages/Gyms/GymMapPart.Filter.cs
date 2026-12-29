@@ -3,7 +3,6 @@
 
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
-using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Holds;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -56,7 +55,7 @@ public partial class GymMapPart
             section.Id,
             [boulder.Place!.X, boulder.Place!.Y],
             boulder.HoldColor == SectionColors.Several ? SeveralFill : [HoldPalette.Hex(boulder.HoldColor)],
-            GymMapDot.Short(boulder.Grade is { } grade ? GradeScale.Display(grade, PreferFont) : null),
+            new GradeReader(PreferFont).OnDot(boulder.Grade, boulder.Level, cutsPlain: true),
             SectionDot.ChecksOf(boulder.Best),
             filter.Like is { } like && !like.NamedByGym(boulder.Tags));
 

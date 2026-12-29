@@ -17,10 +17,9 @@
     {
         <BoulderStatusIcon Summary="new AttemptSummary(1, best >= AttemptType.Send, best == AttemptType.Flash)" />
     }
-    @if (Boulder.Grade is { Length: > 0 } grade)
+    @if (Reader.Of(Boulder.Grade, Boulder.Level) is { Length: > 0 } shown)
     {
-        var shown = GradeScale.Display(grade, PreferFont);
-        <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="Marks.On(shown, Boulder.Id)"><span class="boulder-grade">@shown</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
+        <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="Reader.Dispute(Marks, Boulder.Grade, Boulder.Level, Boulder.Id)"><span class="boulder-grade">@shown</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
     }
 </a>
 
@@ -50,6 +49,8 @@
     /// <summary>Gets or sets how many climbers said what the list is filtered to; 0 says nothing.</summary>
     [Parameter]
     public int Climbers { get; set; }
+
+    private GradeReader Reader => new(PreferFont);
 
     /// <summary>The colour in words, unless the boulder is called by it, and what else has to be known before climbing.</summary>
     internal static string Meta(SectionBoulderView boulder)
