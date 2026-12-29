@@ -20,9 +20,13 @@
             }
         }
     </p>
+    @if (Choice.Level is { } mine)
+    {
+        <p class="level-pick-says">Climbers who see @(Font ? "Font" : "V") read @(new GradeReader(Font, SeesLevels: false).Of(Choice.CountsAs, mine)).</p>
+    }
     @if (MayBeExact)
     {
-        <button type="button" class="btn-secondary level-pick-more" aria-expanded="@(open ? "true" : "false")" disabled="@Busy" @onclick="() => open = !open">More exact, if you know</button>
+        <button type="button" class="btn-secondary level-pick-more" aria-expanded="@(open ? "true" : "false")" disabled="@Busy" @onclick="() => open = !open">More exact, if you know@(!open && Choice.Shown(Font) is { } kept ? $": {kept}" : null)</button>
         @if (open)
         {
             <GradeGrid Title="Exact grade" InBetween="true" PreferFont="Font" Busy="Busy" Picked="@Choice.Shown(Font)" OnScale="OnScale" OnPick="PickGradeAsync" />

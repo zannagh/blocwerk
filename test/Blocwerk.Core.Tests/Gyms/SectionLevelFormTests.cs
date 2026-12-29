@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Web.Components.Pages.Gyms;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -144,15 +145,75 @@ public sealed class SectionLevelFormTests
     }
 
     [Fact]
+    public async Task AnExactGradePickedFirst_MarksItsLevel_WhichCanStillBeChanged()
+    {
+        using var h = new WallTestHarness();
+        var (w, levels) = await OnAsync(h);
+        await AddPageAsync(h, w, w.Moderator, async open =>
+        {
+            var form = open.The<SectionBoulderForm>();
+            await form.PickColorAsync("red");
+            await open.TapAsync<SectionLevelPick>(p => p.PickGradeAsync("7A"));
+            Assert.Equal((levels["7"], null, "7A"), (form.LevelId, form.Input().LevelId, form.Input().Grade));
+            Assert.Contains("Climbers who see Font read 7A.", open.HtmlNow(), StringComparison.Ordinal);
+            Assert.Contains("More exact, if you know: 7A", open.HtmlNow(), StringComparison.Ordinal);
+
+            await open.TapAsync<SectionLevelPick>(p => p.PickAsync(levels["5"]));
+            Assert.Equal((levels["5"], "7A"), (form.Input().LevelId, form.Input().Grade));
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GradesSwitchedOffWhileTheFormIsOpen_IsSaid_AndTheFormThenAsksForAGrade(bool adding)
+    {
+        using var h = new WallTestHarness();
+        var (w, levels) = await OnAsync(h);
+        var boulder = await SectionBoulderServiceTests.BouldersAs(h, w.Moderator)
+            .AddAsync(w.SectionId, new SectionBoulderInput(null, "blue", LevelId: levels["5"]));
+        Func<GymPageKit, Task> whileOpen = async open =>
+        {
+            var form = open.The<SectionBoulderForm>();
+            await form.PickColorAsync("red");
+            await open.TapAsync<SectionLevelPick>(p => p.PickAsync(levels["6"]));
+            await GradeLevelKit.LevelsAs(h, w.Moderator).SwitchOffAsync(w.GymId);
+
+            var error = adding ? await AddedAsync(open) : await SavedAsync(open);
+
+            Assert.Equal(GymGradeLevelService.ChangedMessage, error);
+            Assert.Contains("grade-pad-grid", open.HtmlNow(), StringComparison.Ordinal);
+            Assert.DoesNotContain("level-pick", open.HtmlNow(), StringComparison.Ordinal);
+            Assert.Equal(("red", null), (form.Color, form.Input().LevelId));
+        };
+
+        _ = adding ? await AddPageAsync(h, w, w.Moderator, whileOpen) : await EditPageAsync(h, w, w.Moderator, boulder.Id, whileOpen);
+    }
+
+    [Fact]
+    public void OnTheVScale_WhatIsShownBesideANewlyPickedLevel_IsWhatIsStored()
+    {
+        var five = new GymGradeLevel { GymId = Guid.NewGuid(), Name = "A", From = "5", To = "5+", CountsAs = "5+" };
+        var six = new GymGradeLevel { GymId = five.GymId, Position = 1, Name = "B", From = "6A", To = "6B", CountsAs = "6A" };
+        var choice = new LevelChoice([five, six]);
+
+        choice.PickGrade("V2");
+        Assert.Equal(("5+", "5+", five.Id), (choice.Meant, choice.GradeToSend, choice.LevelId));
+
+        choice.Pick(six.Id);
+        Assert.Equal(("6A", "6A"), (choice.Meant, choice.GradeToSend));
+    }
+
+    [Fact]
     public void OnTheVScale_ALabelThatReadsAsTheRoughGrade_MakesThatOneExact()
     {
         var four = new GymGradeLevel { GymId = Guid.NewGuid(), Name = "4", From = "5+", To = "6A+", CountsAs = "6A" };
         var choice = new LevelChoice([four], new(four.Id, "4", "5+", "6A+", false), "6A");
-        Assert.Equal((null, null, null), (choice.Shown(false), choice.LevelToSend, choice.GradeToSend(false)));
+        Assert.Equal((null, null, null), (choice.Shown(false), choice.LevelToSend, choice.GradeToSend));
 
         choice.PickGrade("V2");
 
-        Assert.Equal(("V2", four.Id, "6A"), (choice.Shown(false), choice.LevelToSend, choice.GradeToSend(false)));
+        Assert.Equal(("V2", four.Id, "6A"), (choice.Shown(false), choice.LevelToSend, choice.GradeToSend));
     }
 
     // The section's gym with the eight levels on, and their ids by name.
@@ -160,6 +221,18 @@ public sealed class SectionLevelFormTests
     {
         var w = await SectionKit.WorldAsync(h);
         return (w, await GradeLevelKit.EightOnAsync(h, w.GymId, w.Moderator));
+    }
+
+    private static async Task<string?> AddedAsync(GymPageKit open)
+    {
+        await open.The<SectionBoulderAdd>().AddAsync();
+        return open.The<SectionBoulderAdd>().Error;
+    }
+
+    private static async Task<string?> SavedAsync(GymPageKit open)
+    {
+        await open.The<SectionBoulderEdit>().SaveAsync();
+        return open.The<SectionBoulderEdit>().Error;
     }
 
     private static Task<GymPageKit> AddPageAsync(WallTestHarness h, SectionWorld w, User who, Func<GymPageKit, Task> whileOpen) =>

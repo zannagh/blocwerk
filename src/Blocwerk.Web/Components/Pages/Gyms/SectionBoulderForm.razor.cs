@@ -20,6 +20,7 @@ public partial class SectionBoulderForm
 
     // Null in a gym that grades in Font or V.
     private LevelChoice? choice;
+    private IReadOnlyList<GymGradeLevel>? choiceFrom;
     private bool font = true;
     private bool moreOpen;
     private SectionBoulderPlace? place;
@@ -111,7 +112,7 @@ public partial class SectionBoulderForm
     /// <summary>What was entered. Of a boulder that is changed, the grade and the level go along only when picked here, and the place and the gym's styles only when touched.</summary>
     /// <returns>The input for the service.</returns>
     internal SectionBoulderInput Input() => new(
-        choice is not null ? choice.GradeToSend(font) : Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule, placeTouched ? new SectionBoulderPlaceChange(place) : null,
+        choice is not null ? choice.GradeToSend : Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule, placeTouched ? new SectionBoulderPlaceChange(place) : null,
         NamesTags ? styles : null, NamesTags ? holdTypes : null, choice?.LevelToSend);
 
     /// <summary>Empties the form for the next boulder of the same set: the day and the scale stay.</summary>
@@ -146,7 +147,7 @@ public partial class SectionBoulderForm
     protected override void OnInitialized()
     {
         font = PreferFont;
-        choice = NewChoice();
+        (choice, choiceFrom) = (NewChoice(), Levels);
         if (Of is not { } boulder)
         {
             SetOn = DayIsKnown ? DateOnly.FromDateTime(DateTime.UtcNow) : null;
@@ -161,6 +162,16 @@ public partial class SectionBoulderForm
 
         // One outside the section as it is drawn now counts as none, and stays stored unless the place is touched.
         place = boulder.Place is { } at && Spot is not null && GymMapShape.Contains(Spot.Shape, at.X, at.Y) ? at : null;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnParametersSet()
+    {
+        // Read again after "the levels changed": what was picked of the old ones is gone, the rest of the form stays.
+        if (!ReferenceEquals(choiceFrom, Levels))
+        {
+            (choice, choiceFrom) = (NewChoice(), Levels);
+        }
     }
 
     private LevelChoice? NewChoice() => Levels is null ? null : new LevelChoice(Levels, Of?.Level, Of?.Grade);

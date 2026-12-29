@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
@@ -76,6 +77,10 @@ public partial class SectionBoulderEdit
         catch (Exception ex)
         {
             Error = ActionErrorText.Describe(ex, Logger, "The boulder was not saved", wallId: null, ActionErrorText.TryAgain);
+            if (ex.Message == GymGradeLevelService.ChangedMessage)
+            {
+                detail = await Boulders.GetAsync(BoulderId) ?? detail;
+            }
         }
         finally
         {

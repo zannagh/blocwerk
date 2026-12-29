@@ -91,7 +91,7 @@ public sealed partial class SectionBoulderService
         await EnsureStillTakesAsync(db, sectionId, ct);
         await transaction.CommitAsync(ct);
         logger.LogInformation("Boulder {BoulderId} added to section {SectionId} by {UserId}", boulder.Id, sectionId, user.Id);
-        return await TaggedAsync(db, boulder, gym, ct);
+        return await TaggedAsync(db, boulder, await SectionGrading.LoadAsync(db, gym, ct), ct);
     }
 
     /// <inheritdoc />
@@ -110,7 +110,7 @@ public sealed partial class SectionBoulderService
         await RegradeAsync(db, boulder, gymId, input, runs, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return await TaggedAsync(db, boulder, gymId, ct);
+        return await TaggedAsync(db, boulder, await SectionGrading.LoadAsync(db, gymId, ct), ct);
     }
 
     /// <inheritdoc />

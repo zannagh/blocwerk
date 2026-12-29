@@ -16,6 +16,7 @@ public sealed partial class SectionBoulderService
     // A new boulder needs a grade, or a level in a gym with its own; only the gym's people say how hard within it.
     private static void GradeNew(Boulder boulder, IReadOnlyList<GymGradeLevel>? levels, SectionBoulderInput input, bool runs)
     {
+        EnsureStillOn(levels, input);
         if (levels is not null && input.LevelId is { } level)
         {
             // "V2" is both 5+ and 6A: it reads as what the picked level counts as, where that is one of them.
@@ -38,6 +39,7 @@ public sealed partial class SectionBoulderService
     {
         var before = (boulder.Grade, boulder.GradeLevelId, boulder.GradeIsExact);
         var levels = await SectionGrading.LoadAsync(db, gymId, ct);
+        EnsureStillOn(levels, input);
 
         // "V2" is both 5+ and 6A: beside a newly picked level it reads as what that one counts as, where that is one of them.
         var near = input.LevelId != boulder.GradeLevelId ? levels?.FirstOrDefault(l => l.Id == input.LevelId)?.CountsAs : null;
@@ -66,6 +68,15 @@ public sealed partial class SectionBoulderService
         if (!CountedGradeVote.SameGrade(before.Grade, boulder.Grade))
         {
             await GradeVoteQuery.SettleChangedAsync(db, boulder, before.Grade, boulder.LapGrades);
+        }
+    }
+
+    // A level picked in a form that was open while the gym switched its own grades off: said, not dropped.
+    private static void EnsureStillOn(IReadOnlyList<GymGradeLevel>? levels, SectionBoulderInput input)
+    {
+        if (levels is null && input.LevelId is not null)
+        {
+            throw new UserFacingException(GymGradeLevelService.ChangedMessage);
         }
     }
 
