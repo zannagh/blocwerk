@@ -84,6 +84,26 @@ public sealed class GymGradesPartRefusalTests
     }
 
     [Fact]
+    public async Task ARefusalForARowThatIsGone_IsSaidAboveTheTable()
+    {
+        using var h = new WallTestHarness();
+        var w = await StartedAsync(h);
+
+        await RenderAsync(h, w, async open =>
+        {
+            var part = open.The<GymGradesPart>();
+            var other = GradeLevelKit.LevelsAs(h, w.Owner);
+            await other.SaveNowAsync(w.GymId, (await GradeLevelKit.RowsAsync(other, w.GymId)).SkipLast(1).ToList());
+
+            await open.TapAsync<GymGradesPart>(p => p.ChangeAsync(7, p.Rows[7] with { Name = "Black" }));
+
+            Assert.Null(part.ErrorRow);
+            Assert.Contains(GymGradeLevelService.ChangedMessage, part.Error, StringComparison.Ordinal);
+            Assert.Equal(7, part.Rows.Count);
+        });
+    }
+
+    [Fact]
     public async Task ATableThatCannotBeReadAgain_IsNotShown_AndNothingIsClaimedUnchanged()
     {
         using var h = new WallTestHarness();
