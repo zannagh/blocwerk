@@ -65,6 +65,7 @@ public sealed partial class SectionBoulderService
         // The climber's own row is held first: the daily limit holds for several boulders at once too.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var runs = await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct);
+        var levels = await SectionGrading.LoadForNewAsync(db, gym, ct);
         if (!runs)
         {
             await LimitLock.LockPersonAsync(db, user.Id, ct);
@@ -76,7 +77,7 @@ public sealed partial class SectionBoulderService
         Fill(boulder, input);
         Name(boulder, input, runs);
         await PutAsync(db, boulder, gym, input.Place, ct);
-        boulder.Grade = Font(input.Grade);
+        GradeNew(boulder, levels, input, runs);
         db.Boulders.Add(boulder);
 
         // The entry the daily limit counts, in the same save.
@@ -106,15 +107,7 @@ public sealed partial class SectionBoulderService
         Fill(boulder, input);
         Name(boulder, input, runs);
         await PutAsync(db, boulder, gymId, input.Place, ct);
-        var before = boulder.Grade;
-        var grade = input.Grade is null ? before : Font(input.Grade, before);
-        if (!CountedGradeVote.SameGrade(before, grade))
-        {
-            boulder.Grade = runs ? grade : throw new UserFacingException(GradeIsTheGymsMessage);
-            await SectionGrading.RegradeAsync(db, boulder, ct);
-            await GradeVoteQuery.SettleChangedAsync(db, boulder, before, boulder.LapGrades);
-        }
-
+        await RegradeAsync(db, boulder, gymId, input, runs, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return await TaggedAsync(db, boulder, ct);
@@ -230,6 +223,50 @@ public sealed partial class SectionBoulderService
         boulder.Name = unnamed ? SectionColors.Name(input.HoldColor) : name;
         boulder.HoldColor = input.HoldColor;
         boulder.SetOn = input.SetOn;
+    }
+
+    // A new boulder needs a grade, or a level in a gym with its own; only the gym's people say how hard within it.
+    private static void GradeNew(Boulder boulder, IReadOnlyList<GymGradeLevel>? levels, SectionBoulderInput input, bool runs)
+    {
+        if (levels is not null && input.LevelId is { } level)
+        {
+            var own = input.Grade is null ? null : runs ? Font(input.Grade) : throw new UserFacingException(GradeIsTheGymsMessage);
+            SectionGrading.Pick(boulder, levels, level, own);
+            return;
+        }
+
+        boulder.Grade = Font(input.Grade);
+        if (levels is not null)
+        {
+            SectionGrading.Fit(boulder, levels);
+        }
+    }
+
+    // The grade and the level of a changed boulder, which are the gym's to change. Its row is held.
+    private static async Task RegradeAsync(
+        BlocwerkDbContext db, Boulder boulder, Guid gymId, SectionBoulderInput input, bool runs, CancellationToken ct)
+    {
+        var before = (boulder.Grade, boulder.GradeLevelId, boulder.GradeIsExact);
+        var grade = input.Grade is null ? null : Font(input.Grade, boulder.Grade);
+        if (input.LevelId is { } level && await SectionGrading.LoadAsync(db, gymId, ct) is { } levels)
+        {
+            SectionGrading.Pick(boulder, levels, level, grade);
+        }
+        else if (grade is not null && !CountedGradeVote.SameGrade(boulder.Grade, grade))
+        {
+            boulder.Grade = grade;
+            await SectionGrading.RegradeAsync(db, boulder, ct);
+        }
+
+        if (!runs && before != (boulder.Grade, boulder.GradeLevelId, boulder.GradeIsExact))
+        {
+            throw new UserFacingException(GradeIsTheGymsMessage);
+        }
+
+        if (!CountedGradeVote.SameGrade(before.Grade, boulder.Grade))
+        {
+            await GradeVoteQuery.SettleChangedAsync(db, boulder, before.Grade, boulder.LapGrades);
+        }
     }
 
     // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A. Every section takes grades in between.

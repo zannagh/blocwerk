@@ -4,6 +4,7 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -41,6 +42,8 @@ public sealed partial class SectionBoulderService
 
         await EnsureNotFullAsync(db, boulder.WallId, ct);
         (boulder.IsArchived, boulder.ArchivedAt, boulder.TakenDown) = (false, null, null);
+        var gym = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == boulder.WallId).Select(w => w.GymId!.Value).SingleAsync(ct);
+        await SectionGrading.FollowAsync(db, gym, [boulder], ct);
 
         // An app admin needs no role in the gym, so nothing opened the section for them.
         db.GuestWritesAllowed = !runs;

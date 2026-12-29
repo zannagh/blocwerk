@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -112,10 +113,10 @@ public sealed partial class SectionBoulderService
             return new SectionBringBack(0, still.Count);
         }
 
-        foreach (var boulder in await db.Boulders.Where(b => fitting.Contains(b.Id)).ToListAsync(ct))
-        {
-            (boulder.IsArchived, boulder.ArchivedAt) = (false, null);
-        }
+        var returning = await db.Boulders.Where(b => fitting.Contains(b.Id)).ToListAsync(ct);
+        returning.ForEach(b => (b.IsArchived, b.ArchivedAt) = (false, null));
+        var gym = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == sectionId).Select(w => w.GymId!.Value).SingleAsync(ct);
+        await SectionGrading.FollowAsync(db, gym, returning, ct);
 
         db.GymLog.Add(entry(fitting.Count));
         await db.SaveChangesAsync(ct);
