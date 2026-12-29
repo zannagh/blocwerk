@@ -72,8 +72,9 @@ public sealed partial class GradeDisputeThreadService(
 
         // A dispute from before discussions existed has no round yet; the first message opens it.
         round ??= new GradeDiscussion { BoulderId = boulderId, Lap = lap, SetGrade = setGrade };
-        var earlier = disputed ? await EarlierRoundsAsync(db, boulderId, lap, setGrade, ct) : [];
-        var messages = disputed || includeClosed ? await MessagesAsync(db, boulder, [.. earlier, round.Id], earlier, user, ct) : null;
+        var earlier = await EarlierRoundsAsync(db, boulderId, lap, round, ct);
+        var ids = new List<Guid>([.. earlier, round.Id]);
+        var messages = disputed || includeClosed ? await MessagesAsync(db, boulder, ids, earlier, user, ct) : null;
         var canPost = disputed && standing.MayWrite && await MayTakePartAsync(db, boulder, lap, user.Id, ct);
         return new GradeDisputeThread(
             lap,
@@ -82,7 +83,7 @@ public sealed partial class GradeDisputeThreadService(
             round.OpenedAt,
             round.ResolvedAt,
             round.ResolvedGrade,
-            messages?.Count ?? await db.GradeDiscussionMessages.CountAsync(m => m.DiscussionId == round.Id, ct),
+            messages?.Count ?? await db.GradeDiscussionMessages.CountAsync(m => ids.Contains(m.DiscussionId), ct),
             canPost,
             messages ?? []);
     }

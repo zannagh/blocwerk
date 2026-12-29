@@ -73,16 +73,16 @@ public sealed class GradeDiscussionTests
     }
 
     [Fact]
-    public async Task ANewDispute_AfterAnotherGradeWasSet_StartsAnEmptyDiscussion_ThePastOneStaysAsHistory()
+    public async Task ANewDispute_StartsAnEmptyDiscussion_ThePastOneStaysAsHistory()
     {
         using var h = new WallTestHarness();
         var s = await GradeVoteScenario.SeedAsync(h, "6A");
         var anna = await s.ClimberAsync("anna");
         await s.VoteAsync(anna, "6B");
         await Post(s, anna, "First round.");
-        await s.As(s.Setter).DecideAsync(s.BoulderId, new GradeDecision("6B"));
+        await s.As(s.Setter).DecideAsync(s.BoulderId, new GradeDecision(null));
 
-        await s.VoteAsync(anna, "6C");
+        await s.VoteAsync(anna, "6B");
         var second = (await Thread(s, anna))!;
 
         Assert.Equal((true, 0), (second.IsOpen, second.MessageCount));

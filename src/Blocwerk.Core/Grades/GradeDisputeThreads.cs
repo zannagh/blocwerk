@@ -26,7 +26,7 @@ internal static class GradeDisputeThreads
         }
         else
         {
-            await ResolveAsync(db, boulder.Id, lap, setGrade, ct);
+            await ResolveAsync(db, boulder.Id, lap, setGrade, decided: false, ct);
         }
     }
 
@@ -55,14 +55,15 @@ internal static class GradeDisputeThreads
     /// <param name="boulderId">The boulder.</param>
     /// <param name="lap">The graded number of laps.</param>
     /// <param name="grade">The set grade after the decision.</param>
+    /// <param name="decided">Whether somebody decided (setters, or the grade changed in the form); false where the votes simply no longer disagree.</param>
     /// <param name="ct">Cancels the read.</param>
-    public static async Task ResolveAsync(BlocwerkDbContext db, Guid boulderId, int lap, string? grade, CancellationToken ct = default)
+    public static async Task ResolveAsync(BlocwerkDbContext db, Guid boulderId, int lap, string? grade, bool decided, CancellationToken ct = default)
     {
         var now = DateTimeOffset.UtcNow;
         var open = await db.GradeDiscussions.Where(d => d.BoulderId == boulderId && d.Lap == lap && d.ResolvedAt == null).ToListAsync(ct);
         foreach (var dispute in open)
         {
-            (dispute.ResolvedAt, dispute.ResolvedGrade) = (now, grade);
+            (dispute.ResolvedAt, dispute.ResolvedGrade, dispute.Decided) = (now, grade, decided);
         }
     }
 

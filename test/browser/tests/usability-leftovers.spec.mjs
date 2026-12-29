@@ -55,8 +55,10 @@ test('a tool that is not pressed keeps the accent ring', async ({ page, world })
 /** The worst contrast of white text over the hero's pixels, text itself left out of the picture. */
 async function worstContrast(page, hero) {
     await hero.evaluate(el => el.classList.add('probe'));
-    await page.addStyleTag({ content: '.probe .style-card-label, .probe .style-card-count { color: transparent !important; } .probe .style-card-icon > * { visibility: hidden; }' });
+    const style = await page.addStyleTag({ content: '.probe .style-card-label, .probe .style-card-count { color: transparent !important; } .probe .style-card-icon > * { visibility: hidden; }' });
     const png = await hero.screenshot();
+    await hero.evaluate(el => el.classList.remove('probe'));
+    await style.evaluate(el => el.remove());
     return page.evaluate(async b64 => {
         const img = new Image();
         img.src = `data:image/png;base64,${b64}`;

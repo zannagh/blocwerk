@@ -9,8 +9,9 @@ namespace Blocwerk.Core.Entities;
 /// <summary>
 /// One round of disagreement about a boulder's grade, with its own discussion (<see cref="GradeDiscussionMessage"/>). It opens
 /// with the first vote against the set grade and closes when the setters decide, the grade is changed in the form, or the
-/// last disagreeing vote is taken back. A new disagreement afterwards is a new row: the old discussion stays as history and
-/// never comes back into view.
+/// last disagreeing vote is taken back. A new disagreement afterwards is a new row: the old discussion stays as history. Only
+/// where a round ended without a decision (<see cref="Decided"/> false) and the same grade is disputed again does the new round
+/// show its messages above its own.
 /// </summary>
 public class GradeDiscussion
 {
@@ -37,6 +38,12 @@ public class GradeDiscussion
     /// <summary>The set grade after it closed: the kept or the new one.</summary>
     [MaxLength(16)]
     public string? ResolvedGrade { get; set; }
+
+    /// <summary>
+    /// Whether the round ended by a decision (the setters decided, or the grade was changed in the form). False for one that
+    /// lapsed: a vote taken back or a voter gone. Rounds from before this was kept count as decided.
+    /// </summary>
+    public bool Decided { get; set; }
 
     public List<GradeDiscussionMessage> Messages { get; set; } = [];
 }

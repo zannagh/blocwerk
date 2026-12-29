@@ -98,7 +98,7 @@ internal static class GradeVoteQuery
         foreach (var lap in changed)
         {
             await SettleAsync(db, boulder.Id, lap);
-            await GradeDisputeThreads.ResolveAsync(db, boulder.Id, lap, LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap));
+            await GradeDisputeThreads.ResolveAsync(db, boulder.Id, lap, LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap), decided: true);
         }
     }
 

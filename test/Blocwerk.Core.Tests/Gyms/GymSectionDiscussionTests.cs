@@ -43,6 +43,27 @@ public sealed class GymSectionDiscussionTests
     }
 
     [Fact]
+    public async Task TheEarlierRoundOfALapsedDispute_ReachesASectionReaderUnderTheMadeUpName()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var (talker, reader) = (await GymKit.AccountAsync(h, "talker"), await GymKit.AccountAsync(h, "reader"));
+        await PrepareAsync(h, w);
+        await new ClimberKit(h, talker).Attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
+        var votes = GymSectionGradeTests.As(h, talker);
+        await votes.CastAsync(w.BoulderId, 1, "6B", seen: null);
+        await Discussions(h, talker).PostAsync(w.BoulderId, 1, "Harder.");
+        await votes.WithdrawAsync(w.BoulderId, 1);
+        await votes.CastAsync(w.BoulderId, 1, "6B", seen: null);
+
+        var thread = await Discussions(h, reader).GetAsync(w.BoulderId, 1);
+        var message = Assert.Single(thread!.Messages);
+        Assert.True(message.IsEarlier);
+        Assert.Equal(Guid.Empty, message.AuthorId);
+        Assert.DoesNotContain(talker.DisplayName, message.AuthorName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task SomebodyBarred_CannotWrite_ButTakingTheirVoteBackClosesTheTalk()
     {
         using var h = new WallTestHarness();

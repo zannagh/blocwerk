@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Grades;
 /// <param name="OpenedAt">When the round opened.</param>
 /// <param name="ResolvedAt">When it closed; null while open.</param>
 /// <param name="ResolvedGrade">The set grade after it closed.</param>
-/// <param name="MessageCount">How many messages the round has.</param>
+/// <param name="MessageCount">How many messages the round has, with those of the earlier rounds of the same dispute (see <see cref="GradeDisputeThreadMessage.IsEarlier"/>).</param>
 /// <param name="CanPost">Whether the caller may write in it: only while open, and not for a read-only guest.</param>
 /// <param name="Messages">The messages, oldest first.</param>
 public sealed record GradeDisputeThread(

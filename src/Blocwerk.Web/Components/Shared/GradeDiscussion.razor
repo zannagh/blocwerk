@@ -15,10 +15,6 @@
                 <span class="grade-talk-pill">Open@(thread.SetGrade is null ? "" : $" · {thread.SetGrade}")</span>
             </div>
             <p class="grade-talk-note">Only about this grade. It closes when the setters decide.</p>
-            @if (thread.Messages.Count(m => !m.IsEarlier) == 0)
-            {
-                <p class="grade-talk-note">Nobody has written yet@(thread.Messages.Count > 0 ? " in this round" : "").</p>
-            }
             @if (thread.Messages.Any(m => m.IsEarlier))
             {
                 <p class="grade-talk-earlier">Earlier round, before the dispute lapsed. The grade is the same.</p>
@@ -27,6 +23,10 @@
                     @Row(message)
                 }
                 <p class="grade-talk-earlier">This round</p>
+            }
+            @if (thread.Messages.Count(m => !m.IsEarlier) == 0)
+            {
+                <p class="grade-talk-note">Nobody has written yet@(thread.Messages.Count > 0 ? " in this round" : "").</p>
             }
             @foreach (var message in thread.Messages.Where(m => !m.IsEarlier))
             {
