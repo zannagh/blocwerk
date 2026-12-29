@@ -5,6 +5,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
@@ -39,9 +40,11 @@ public sealed partial class SectionBoulderService
             .OrderBy(b => b.SetOn == null).ThenByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt)
             .ToListAsync(ct);
         var tags = await StyleVoteQuery.TagsAsync(db, rows, ct);
+        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
         var mine = await BestAsync(db.Attempts.IgnoreQueryFilters().Where(a => open.Contains(a.Boulder.WallId)), reader, ct);
         return rows.ConvertAll(b => new GymMapBoulder(
-            b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, Place(b.PlanX, b.PlanY), mine.TryGetValue(b.Id, out var best) ? best : null, tags[b.Id]));
+            b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, Place(b.PlanX, b.PlanY), mine.TryGetValue(b.Id, out var best) ? best : null, tags[b.Id],
+            BoulderLevel.Of(levels, b.GradeLevelId, b.GradeIsExact)));
     }
 
     private static SectionBoulderPlace? Place(double? x, double? y) => x is { } left && y is { } top ? new SectionBoulderPlace(left, top) : null;

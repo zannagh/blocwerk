@@ -109,6 +109,10 @@ public static class GradeLevelRules
         return (holding.Count > 0 ? holding : offered).OrderBy(l => Math.Abs(Place(l.CountsAs) - at)).ThenBy(l => l.Position).FirstOrDefault();
     }
 
+    /// <summary>Where a grade lies beside a closed range: 1 above it, -1 below, 0 inside or when it is in no scale.</summary>
+    public static int Side(string from, string to, string? grade) =>
+        Middle(grade) is not { } at ? 0 : at > Place(to) ? 1 : at < Place(from) ? -1 : 0;
+
     private static bool Holds(GymGradeLevel level, double at) => at >= Place(level.From) && (level.To is null || at <= Place(level.To));
 
     // The place on the Font scale, half a step above its easier neighbour for a grade in between.

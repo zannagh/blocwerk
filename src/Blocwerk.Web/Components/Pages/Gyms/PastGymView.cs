@@ -49,7 +49,7 @@ public sealed record PastGymView(
 
         var onMap = day.Sections
             .SelectMany(s => s.Boulders.Select(b => new GymMapBoulder(
-                b.Id, s.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.Place, b.Logged, tags.GetValueOrDefault(b.Id))))
+                b.Id, s.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.Place, b.Logged, tags.GetValueOrDefault(b.Id), b.Level)))
             .ToList();
         return new PastGymView(day.Day, cards, onMap, onMap.Select(b => b.Id).ToHashSet(), why);
     }

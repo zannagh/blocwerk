@@ -6,6 +6,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
@@ -71,7 +72,7 @@ public sealed partial class SectionBoulderService(
         var mayChange = (boulder.TakenDown is null || runs) && await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
         var maySay = mayChange && await HasSaySoAsync(db, boulder, user.Id, ct);
         return new SectionBoulderDetail(
-            await TaggedAsync(db, boulder, ct),
+            await TaggedAsync(db, boulder, gymId, ct),
             gymId,
             boulder.WallId,
             section.Name,
@@ -120,7 +121,8 @@ public sealed partial class SectionBoulderService(
             .Where(b => b.WallId == sectionId && b.IsArchived == archived)
             .ToListAsync(ct);
         var tags = await StyleVoteQuery.TagsAsync(db, rows, ct);
-        return rows.OrderByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt).Select(b => View(b, tags[b.Id])).ToList();
+        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
+        return rows.OrderByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt).Select(b => View(b, tags[b.Id], levels)).ToList();
     }
 
     // The types stand in the order of the results: an attempt, a send, a flash.
@@ -133,8 +135,9 @@ public sealed partial class SectionBoulderService(
             .Select(g => new { g.Key, Best = g.Max(a => a.Type) })
             .ToDictionaryAsync(g => g.Key, g => g.Best, ct);
 
-    private static SectionBoulderView View(Boulder b, SectionBoulderTags tags) =>
-        new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null, Place(b.PlanX, b.PlanY), tags);
+    private static SectionBoulderView View(Boulder b, SectionBoulderTags tags, IReadOnlyList<GymGradeLevel>? levels) =>
+        new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null, Place(b.PlanX, b.PlanY), tags,
+            BoulderLevel.Of(levels, b.GradeLevelId, b.GradeIsExact));
 
     // The places on the Font scale a grade reaches, both ends the same for a whole one; -1 for a grade in no scale.
     private static (int Easiest, int Hardest) Span(string? grade) =>

@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,8 +34,8 @@ public sealed partial class SectionBoulderService
         (boulder.Styles, boulder.HoldTypes) = (styles, holdTypes);
     }
 
-    private static async Task<SectionBoulderView> TaggedAsync(BlocwerkDbContext db, Boulder boulder, CancellationToken ct) =>
-        View(boulder, (await StyleVoteQuery.TagsAsync(db, [boulder], ct))[boulder.Id]);
+    private static async Task<SectionBoulderView> TaggedAsync(BlocwerkDbContext db, Boulder boulder, Guid gymId, CancellationToken ct) =>
+        View(boulder, (await StyleVoteQuery.TagsAsync(db, [boulder], ct))[boulder.Id], await SectionGrading.LoadAsync(db, gymId, ct));
 
     private static async Task<SectionStyleChoice?> OwnStylesAsync(BlocwerkDbContext db, Guid boulderId, Guid userId, CancellationToken ct) =>
         await db.BoulderStyleVotes.IgnoreQueryFilters()

@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Gyms;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -73,7 +72,7 @@ public partial class GymMapPart
 
     private string BoulderMeta(GymMapBoulder boulder) => string.Join(
         " \u00b7 ",
-        new[] { boulder.Grade is { } g ? GradeScale.Display(g, PreferFont) : null, Sections.FirstOrDefault(c => c.Id == boulder.SectionId)?.Name, boulder.SetOn is { } day ? $"Set {SectionPage.Day(day)}" : null }.Where(part => !string.IsNullOrEmpty(part)));
+        new[] { new GradeReader(PreferFont).Of(boulder.Grade, boulder.Level), Sections.FirstOrDefault(c => c.Id == boulder.SectionId)?.Name, boulder.SetOn is { } day ? $"Set {SectionPage.Day(day)}" : null }.Where(part => !string.IsNullOrEmpty(part)));
 
     // The leave did not happen: the script keeps the view again.
     private async Task StayedAsync()
