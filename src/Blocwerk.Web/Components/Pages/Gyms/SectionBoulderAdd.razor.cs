@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
@@ -124,6 +125,11 @@ public partial class SectionBoulderAdd
         catch (Exception ex)
         {
             Error = ActionErrorText.Describe(ex, Logger, "The boulder was not added", wallId: null, ActionErrorText.TryAgain);
+            if (ex.Message == GymGradeLevelService.ChangedMessage)
+            {
+                section = await Boulders.ListAsync(SectionId);
+                (asked, Similar) = (asked + 1, []);
+            }
         }
         finally
         {

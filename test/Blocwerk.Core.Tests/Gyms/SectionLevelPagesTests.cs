@@ -40,6 +40,7 @@ public sealed class SectionLevelPagesTests
         Assert.Equal(["5"], Grades(ofHard.Html));
         Assert.Contains("Level 5: 6A&#x2B; to 6B&#x2B;", ofHard.Html, StringComparison.Ordinal);
         Assert.Matches(Side + "[^>]*>hard<", ofHard.Html);
+        Assert.Contains("6B&#x2B; <span", ofHard.Html, StringComparison.Ordinal);
         Assert.Contains("Level 6: 6B&#x2B; to 6C&#x2B;", ofRough.Html, StringComparison.Ordinal);
         Assert.DoesNotContain(Side, ofRough.Html, StringComparison.Ordinal);
         Assert.Equal(["6A", "6C", "6C"], Grades(off.Html).Order());

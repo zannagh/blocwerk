@@ -36,7 +36,8 @@ public sealed partial class SectionBoulderService(
         var section = await db.Walls.AsNoTracking().Where(w => w.Id == sectionId).Select(w => new { w.GymId, w.Name, w.IsActive }).SingleAsync(ct);
         var gymId = section.GymId!.Value;
         var mayAdd = section.IsActive && await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
-        var boulders = await ReadAsync(db, sectionId, gymId, user.Id, archived, ct);
+        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
+        var boulders = await ReadAsync(db, sectionId, gymId, user.Id, archived, levels, ct);
         var runs = await GymClimberAccess.RunsGymAsync(db, gymId, user.Id, ct);
         return new SectionBoulderList(
             gymId,
@@ -49,7 +50,7 @@ public sealed partial class SectionBoulderService(
             await MineAsync(db, sectionId, user.Id, ct),
             await Listed(db.Boulders.AsNoTracking(), runs, user.Id).AnyAsync(b => b.WallId == sectionId && b.IsArchived, ct),
             runs && section.IsActive ? await LastResetAsync(db, gymId, sectionId, ct) : null,
-            SectionGrading.Offered(await SectionGrading.LoadAsync(db, gymId, ct)));
+            SectionGrading.Offered(levels));
     }
 
     /// <inheritdoc />
@@ -72,8 +73,9 @@ public sealed partial class SectionBoulderService(
         var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
         var mayChange = (boulder.TakenDown is null || runs) && await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
         var maySay = mayChange && await HasSaySoAsync(db, boulder, user.Id, ct);
+        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
         return new SectionBoulderDetail(
-            await TaggedAsync(db, boulder, gymId, ct),
+            await TaggedAsync(db, boulder, levels, ct),
             gymId,
             boulder.WallId,
             section.Name,
@@ -92,7 +94,7 @@ public sealed partial class SectionBoulderService(
             await OwnStylesAsync(db, boulderId, user.Id, ct),
             maySay,
             runs ? new SectionStyleChoice(boulder.HiddenStyles, boulder.HiddenHoldTypes) : null,
-            SectionGrading.Offered(await SectionGrading.LoadAsync(db, gymId, ct), boulder.GradeLevelId));
+            SectionGrading.Offered(levels, boulder.GradeLevelId));
     }
 
     /// <inheritdoc />
@@ -110,7 +112,8 @@ public sealed partial class SectionBoulderService(
         // "V2" is two Font grades, and the range goes around both.
         var hardest = InBetweenGrades.Is(grade) ? Span(grade).Hardest : Step(GradeScale.HardestFont(grade));
         var gymId = await db.Walls.Where(w => w.Id == sectionId).Select(w => w.GymId!.Value).SingleAsync(ct);
-        return (await ReadAsync(db, sectionId, gymId, user.Id, archived: false, ct))
+        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
+        return (await ReadAsync(db, sectionId, gymId, user.Id, archived: false, levels, ct))
             .Where(b => b.HoldColor == holdColor
                 && ((levelId is not null && b.Level?.Id == levelId)
                     || (Span(b.Grade) is { Easiest: >= 0 } other && other.Hardest >= step - 1 && other.Easiest <= hardest + 1)))
@@ -119,14 +122,14 @@ public sealed partial class SectionBoulderService(
 
     // The newest set first; what has no day comes last, the newest added first.
     private static async Task<IReadOnlyList<SectionBoulderView>> ReadAsync(
-        BlocwerkDbContext db, Guid sectionId, Guid gymId, Guid readerId, bool archived, CancellationToken ct)
+        BlocwerkDbContext db, Guid sectionId, Guid gymId, Guid readerId, bool archived,
+        IReadOnlyList<GymGradeLevel>? levels, CancellationToken ct)
     {
         var runs = await GymClimberAccess.RunsGymAsync(db, gymId, readerId, ct);
         var rows = await Listed(db.Boulders.AsNoTracking(), runs, readerId)
             .Where(b => b.WallId == sectionId && b.IsArchived == archived)
             .ToListAsync(ct);
         var tags = await StyleVoteQuery.TagsAsync(db, rows, ct);
-        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
         return rows.OrderByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt).Select(b => View(b, tags[b.Id], levels)).ToList();
     }
 
