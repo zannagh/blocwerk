@@ -5,6 +5,7 @@
 // hour ago shows the expired page. On a wall with a 3D model the three actions share one tidy row. Screenshots land
 // in test/browser/.out/visit-*.png.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { liveWall } from '../harness/box.mjs';
 
 const PHONE = { width: 402, height: 874 };
 const ready = page => expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
@@ -141,10 +142,12 @@ test('the wall overview shows Invite, Visit and 3D View in one even row, on a ph
         await page.setViewportSize(viewport);
         await signIn(page, world.users.alice, `/walls/${wall.id}`);
         await ready(page);
+        await liveWall(page);
         const buttons = page.locator('.wall-actions > .btn-secondary');
         await expect(buttons).toHaveText([/Invite/, /Visit/, /^\s*3D View\s*$/]);
 
         const boxes = await buttons.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+        expect(Math.min(...boxes.map(b => b.width))).toBeGreaterThan(0);
         expect(new Set(boxes.map(b => Math.round(b.top))).size).toBe(1);
         expect(Math.max(...boxes.map(b => b.width)) - Math.min(...boxes.map(b => b.width))).toBeLessThan(2);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -1,6 +1,7 @@
 // The leaner boulder page at 375 px: no hold-count tags, no "My stats" line, the pencil opens the full editor, a status
 // icon sits by the grade, and the setter's free-text custom rule shows as plain text and is editable in the editor.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { box } from '../harness/box.mjs';
 
 test.use({ phone: 'iPhone 13 Mini' });
 
@@ -70,9 +71,10 @@ test('the header row keeps edit, 3D and the status icon inside 375 px, and the f
     await expect(page.locator('.title-actions .mark-wrap')).toHaveCount(0);
     const parts = ['.title-row .boulder-status', '.title-actions .boulder-edit-btn', '.title-actions .btn-view3d', '.boulder-marks .mark-toggle:visible'];
     for (const sel of parts) {
-        const box = await page.locator(sel).first().boundingBox().catch(() => null);
-        if (box) {
-            expect(box.x + box.width, sel).toBeLessThanOrEqual(375);
+        const part = page.locator(sel).first();
+        if (await part.count()) {
+            const { x, width } = await box(part);
+            expect(x + width, sel).toBeLessThanOrEqual(375);
         }
     }
     await noHorizontalScroll(page);

@@ -4,6 +4,7 @@
 // (seed/SeedLanding.cs) is only listed here: 5 boulders, Fav one and Fav two Lena's favourites, the Plain ones her projects.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { precacheAs, expectClient } from '../harness/client.mjs';
+import { box, liveWall } from '../harness/box.mjs';
 
 const PHONE = { width: 402, height: 874 };
 const DESKTOP = { width: 1440, height: 900 };
@@ -11,7 +12,6 @@ const SHARE = 'browser-landing-share-token';
 const listPage = page => page.locator('.wall-carousel > .wall-page').nth(3);
 const card = (scope, key) => scope.locator(`.style-card[data-card="${key}"]`);
 const rows = scope => scope.locator('.boulder-card');
-const box = locator => locator.evaluate(el => el.getBoundingClientRect().toJSON());
 
 async function open(page, world, query, viewport) {
     await page.setViewportSize(viewport);
@@ -19,6 +19,7 @@ async function open(page, world, query, viewport) {
     await signIn(page, world.users.lena, `/walls/${wall.id}?${query}`);
     await page.goto(`/walls/${wall.id}?${query}`);
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
+    await liveWall(page);
     return wall;
 }
 
