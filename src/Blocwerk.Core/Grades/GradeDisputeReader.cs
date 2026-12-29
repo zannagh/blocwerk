@@ -4,6 +4,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
@@ -33,13 +34,14 @@ public sealed class GradeDisputeReader(IDbContextFactory<BlocwerkDbContext> cont
         }
 
         // Read through the wall filter, which keeps a kiosk acting as a member on its own wall.
-        var wall = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new { w.AllowInBetweenGrades, w.GymId }).FirstOrDefaultAsync(ct);
+        var wall = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new { w.GymId }).FirstOrDefaultAsync(ct);
         if (wall is null)
         {
             return [];
         }
 
-        var found = (await GradeDisputes.LoadForWallAsync(db, wallId, ct)).CountedAs(wall.AllowInBetweenGrades);
+        var inBetween = await db.Walls.Where(Wall.TakesInBetweenGrades).AnyAsync(w => w.Id == wallId, ct);
+        var found = (await GradeDisputes.LoadForWallAsync(db, wallId, ct)).CountedAs(inBetween);
         return inSection ? await ListedOnlyAsync(db, found, wallId, wall.GymId!.Value, user.Id, ct) : found;
     }
 

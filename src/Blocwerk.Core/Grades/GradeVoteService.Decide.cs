@@ -86,7 +86,7 @@ public sealed partial class GradeVoteService
         var decidesAlways = await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, user.Id, othersDisagree: false);
         var decidesOnOthers = decidesAlways || await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, user.Id, othersDisagree: true);
 
-        var inBetween = await db.Walls.AnyAsync(w => w.Id == boulder.WallId && w.AllowInBetweenGrades, ct);
+        var inBetween = await db.Walls.Where(Wall.TakesInBetweenGrades).AnyAsync(w => w.Id == boulder.WallId, ct);
         var font = user.PreferFontGrades;
         GradeLabel? Label(string? grade) => grade is null ? null : new GradeLabel(grade, GradeScale.Display(grade, font));
         return Enumerable.Range(1, LapGrades.GradedLaps(boulder.LapGrades)).Select(lap =>

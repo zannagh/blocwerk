@@ -51,7 +51,7 @@
             @* The buttons and the stars are written by offline-actions.js, which calls OnOfflineQueueFlushed afterwards. *@
             <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" GymId="GymId" />
         }
-        <GradeVotes @ref="votes" BoulderId="BoulderId" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
+        <GradeVotes @ref="votes" BoulderId="BoulderId" InBetween="true" OffersTakeBack="true" OnDecided="ReloadAsync" OnRead="read => readVotes = read" />
         <GradeDiscussion BoulderId="BoulderId" Blocks="readVotes?.Blocks" InSection="true" BarGymId="BarGymId" />
         <SectionBoulderStyles @key="@($"style-{BoulderId}")" Detail="detail" OnChanged="ReloadAsync" />
         <div class="rating-section">

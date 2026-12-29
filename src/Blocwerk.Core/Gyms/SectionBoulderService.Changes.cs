@@ -226,9 +226,9 @@ public sealed partial class SectionBoulderService
         boulder.SetOn = input.SetOn;
     }
 
-    // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A.
+    // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A. Every section takes grades in between.
     private static string Font(string? grade, string? stored = null) =>
-        GradeScale.FromLabel(grade, stored) is { } font && (font == stored || GradeScale.IsWhole(font)) ? font : throw new UserFacingException(GradeMessage);
+        GradeScale.FromLabel(grade, stored) ?? throw new UserFacingException(GradeMessage);
 
     private static Task<List<Guid>> TeamAsync(BlocwerkDbContext db, Guid gymId) =>
         db.GymMembers.IgnoreQueryFilters()

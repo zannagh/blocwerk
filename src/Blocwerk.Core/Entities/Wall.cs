@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq.Expressions;
 using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Entities;
@@ -119,6 +120,12 @@ public class Wall
     /// have, and nobody can pick a new one.
     /// </summary>
     public bool AllowInBetweenGrades { get; set; }
+
+    /// <summary>
+    /// The walls whose boulders can have a grade between two neighbours: those that switched them on
+    /// (<see cref="AllowInBetweenGrades"/>), and every section of a gym, which has no switch.
+    /// </summary>
+    public static readonly Expression<Func<Wall, bool>> TakesInBetweenGrades = w => w.AllowInBetweenGrades || w.Kind == WallKind.Section;
 
     /// <summary>
     /// When true, the deployment's own 3D runner (<see cref="RunnerScope.Deployment"/>) never works for THIS wall: no
