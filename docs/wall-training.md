@@ -59,6 +59,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 - An edit to a hold inside a checked area marks that area as changed since it was checked, and clears "whole image checked". The owner checks it again before it counts.
 - Areas are at most 200 per photo, 64 points each, kept inside the photo.
 - Merge and split work as on a wall, with the same outline maths, but on the draft: a merged hold remembers both proposed holds it came from, a cut-off part the one it was cut from. Undo works while nothing was saved since.
+- The app does the same over `…/me/wall-training/projects/{id}/holds` (merge, split, their previews and undo), with the draft's stamp: a merge or split on labels saved meanwhile is 409. Its undo steps are kept in the server's memory, the newest one per user, for an hour; after a restart there is nothing to undo.
 
 ## Confirm and versions
 

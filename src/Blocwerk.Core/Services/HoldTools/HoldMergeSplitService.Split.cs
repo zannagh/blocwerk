@@ -36,7 +36,7 @@ public sealed partial class HoldMergeSplitService
         await using (db)
         {
             var hold = await LoadLiveAsync(db, wallId, holdId, ct);
-            var cut = HoldOutlineBoolean.Split(OutlineRings.Of(hold), ToP2(stroke), await AspectAsync(db, hold, ct));
+            var cut = HoldOutlineBoolean.Split(OutlineRings.Of(hold), ToP2(stroke), await AspectAsync(db, hold, ct), ct);
             var boulders = await db.BoulderHolds.AsNoTracking()
                 .Where(bh => bh.HoldId == holdId)
                 .Select(bh => new HoldSplitBoulder(bh.BoulderId, bh.Boulder.Name, bh.Boulder.IsArchived || bh.Boulder.IsHistoric))
@@ -63,7 +63,7 @@ public sealed partial class HoldMergeSplitService
         {
             using var wallLock = WallHoldWriteLock.TryAcquire(wallId, BusyMessage);
             var hold = await LoadLiveAsync(db, wallId, holdId, ct);
-            var cut = HoldOutlineBoolean.Split(OutlineRings.Of(hold), ToP2(stroke), await AspectAsync(db, hold, ct));
+            var cut = HoldOutlineBoolean.Split(OutlineRings.Of(hold), ToP2(stroke), await AspectAsync(db, hold, ct), ct);
             if (cut.Refusal is { } refusal)
             {
                 throw new UserFacingException(refusal);

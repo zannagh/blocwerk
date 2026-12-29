@@ -14,11 +14,12 @@ namespace Blocwerk.Core.WallTraining;
 /// came from and a cut-off part the one it was cut from, so the bundle can say so. Undo works while nothing was saved
 /// since, from this page.
 /// </summary>
-public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer) : IHoldMergeSplitService
+public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer, ITrainingUndoSteps? undoSteps = null)
+    : IHoldMergeSplitService
 {
     public const string StaleMessage = "These labels were saved meanwhile from another page. Load the newest labels first.";
 
-    private readonly Dictionary<Guid, (Guid ProjectId, int Stamp, TrainingLabels Before)> undo = [];
+    private readonly ITrainingUndoSteps undo = undoSteps ?? new TrainingPageUndoSteps();
 
     /// <summary>
     /// The draft stamp the page shows. A merge or split is made from it and refused when the draft was saved since;
@@ -55,7 +56,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
     public async Task<HoldSplitPreview> PreviewSplitAsync(Guid wallId, Guid holdId, IReadOnlyList<NormalizedPoint> stroke, CancellationToken ct = default)
     {
         var (labels, aspect, _) = await ReadAsync(wallId, ct);
-        var cut = HoldOutlineBoolean.Split(OutlineRings.Of(Hold(Find(labels, holdId))), Stroke(stroke), aspect);
+        var cut = HoldOutlineBoolean.Split(OutlineRings.Of(Hold(Find(labels, holdId))), Stroke(stroke), aspect, ct);
         return cut.Refusal is { } refusal
             ? new HoldSplitPreview(refusal, null, null, [])
             : new HoldSplitPreview(null, Outline(cut.Larger!), Outline(cut.Smaller!), []);
@@ -74,7 +75,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
         return await ChangeAsync(wallId, holdId, partId, labels =>
         {
             var source = Find(labels, holdId);
-            var cut = HoldOutlineBoolean.Split(OutlineRings.Of(Hold(source)), Stroke(stroke), aspect);
+            var cut = HoldOutlineBoolean.Split(OutlineRings.Of(Hold(source)), Stroke(stroke), aspect, ct);
             if (cut.Refusal is { } refusal)
             {
                 throw new UserFacingException(refusal);
@@ -92,7 +93,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
 
     public async Task<ChangeJournalRevertResult> UndoAsync(Guid wallId, Guid batchId, CancellationToken ct = default)
     {
-        if (!undo.Remove(batchId, out var step) || step.ProjectId != wallId)
+        if (undo.Take(await writer.OwnerIdAsync(ct), wallId, batchId) is not { } step)
         {
             return new ChangeJournalRevertResult(false, batchId, null, [], "There is nothing to undo.");
         }
@@ -111,6 +112,8 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
     private async Task<HoldToolResult> ChangeAsync(Guid projectId, Guid keptId, Guid otherId, Func<TrainingLabels, TrainingLabels> change, CancellationToken ct)
     {
         TrainingLabels? before = null;
+        // Looked up before the save: a request given up after it must not leave a saved change without its undo.
+        var ownerId = await writer.OwnerIdAsync(ct);
         var result = await writer.ChangeAsync(projectId, PageStamp, labels => change(before = labels), ct);
         if (result.Outcome != TrainingSaveOutcome.Saved)
         {
@@ -119,7 +122,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
 
         PageStamp = result.Stamp;
         var batchId = Guid.NewGuid();
-        undo[batchId] = (projectId, result.Stamp, before!);
+        undo.Add(ownerId, projectId, batchId, result.Stamp, before!);
         return new HoldToolResult(batchId, keptId, otherId, 0, 0);
     }
 

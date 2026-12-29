@@ -56,6 +56,13 @@ public sealed class TrainingDraftWriter(IDbContextFactory<BlocwerkDbContext> dbC
             : new TrainingSaveResult(TrainingSaveOutcome.Stale, from);
     }
 
+    /// <summary>The caller's id, as the writes check it.</summary>
+    public async Task<Guid> OwnerIdAsync(CancellationToken ct)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        return (await gate.OwnerAsync(db)).Id;
+    }
+
     /// <summary>
     /// The saved labels, the photo's width over height and the ids of the proposed holds, for reading only; null when
     /// not the caller's.

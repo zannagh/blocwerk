@@ -24,7 +24,9 @@ public static class WallTrainingServices
         services.AddScoped<Bundles.ITrainingReviewService, Bundles.TrainingReviewService>();
         services.AddScoped<Export.ITrainingExportService, Export.TrainingExportService>();
         services.AddScoped<TrainingDraftWriter>();
-        services.AddTransient<TrainingMergeSplitService>();
+        // The web's page keeps its own undo steps; the app's requests share the bounded store.
+        services.AddTransient(sp => new TrainingMergeSplitService(sp.GetRequiredService<TrainingDraftWriter>()));
+        services.AddSingleton(sp => new TrainingMergeSplitUndo(sp.GetService<TimeProvider>()));
         services.AddSingleton<TrainingDetectionRunner>();
         services.AddSingleton<TrainingDetectionQueue>();
         services.AddSingleton<ITrainingDetectionQueue>(sp => sp.GetRequiredService<TrainingDetectionQueue>());

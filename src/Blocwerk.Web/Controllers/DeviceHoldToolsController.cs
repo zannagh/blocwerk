@@ -66,7 +66,7 @@ public sealed class DeviceHoldToolsController(
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<ActionResult<HoldSplitPreview>> PreviewSplit(Guid wallId, Guid holdId, [FromBody] DeviceHoldSplitRequest? body, CancellationToken ct) =>
-        body?.Stroke is { Count: >= 2 } stroke
+        body?.Stroke is { Count: >= 2 and <= DeviceHoldSplitRequest.MaxStrokePoints } stroke
             ? ForEditorAsync<HoldSplitPreview>(wallId, ct, () => tools.PreviewSplitAsync(wallId, holdId, stroke, ct))
             : Missing<HoldSplitPreview>(DeviceHoldSplitRequest.StrokeShape);
 
@@ -80,7 +80,7 @@ public sealed class DeviceHoldToolsController(
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<ActionResult<HoldToolResult>> Split(Guid wallId, Guid holdId, [FromBody] DeviceHoldSplitRequest? body, CancellationToken ct) =>
-        body?.Stroke is { Count: >= 2 } stroke
+        body?.Stroke is { Count: >= 2 and <= DeviceHoldSplitRequest.MaxStrokePoints } stroke
             ? ForEditorAsync<HoldToolResult>(wallId, ct, () =>
                 tools.SplitAsync(wallId, holdId, stroke, body!.BouldersOnSmallerPart ?? [], body.PanelLinksToSmaller, ct))
             : Missing<HoldToolResult>(DeviceHoldSplitRequest.StrokeShape);
