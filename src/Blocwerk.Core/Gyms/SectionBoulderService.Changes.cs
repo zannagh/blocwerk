@@ -62,9 +62,10 @@ public sealed partial class SectionBoulderService
             throw new UnauthorizedAccessException(NotAllowed);
         }
 
-        // The climber's own row is held first: the daily limit holds for several boulders at once too.
+        // The gym's row is held first, then the climber's own: the daily limit holds for several boulders at once too.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var runs = await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct);
+        var levels = await SectionGrading.LoadForNewAsync(db, gym, ct);
         if (!runs)
         {
             await LimitLock.LockPersonAsync(db, user.Id, ct);
@@ -76,7 +77,7 @@ public sealed partial class SectionBoulderService
         Fill(boulder, input);
         Name(boulder, input, runs);
         await PutAsync(db, boulder, gym, input.Place, ct);
-        boulder.Grade = Font(input.Grade);
+        GradeNew(boulder, levels, input, runs);
         db.Boulders.Add(boulder);
 
         // The entry the daily limit counts, in the same save.
@@ -106,15 +107,7 @@ public sealed partial class SectionBoulderService
         Fill(boulder, input);
         Name(boulder, input, runs);
         await PutAsync(db, boulder, gymId, input.Place, ct);
-        var before = boulder.Grade;
-        var grade = input.Grade is null ? before : Font(input.Grade, before);
-        if (!CountedGradeVote.SameGrade(before, grade))
-        {
-            boulder.Grade = runs ? grade : throw new UserFacingException(GradeIsTheGymsMessage);
-            await SectionGrading.RegradeAsync(db, boulder, ct);
-            await GradeVoteQuery.SettleChangedAsync(db, boulder, before, boulder.LapGrades);
-        }
-
+        await RegradeAsync(db, boulder, gymId, input, runs, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return await TaggedAsync(db, boulder, ct);
@@ -231,10 +224,6 @@ public sealed partial class SectionBoulderService
         boulder.HoldColor = input.HoldColor;
         boulder.SetOn = input.SetOn;
     }
-
-    // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A. Every section takes grades in between.
-    private static string Font(string? grade, string? stored = null) =>
-        GradeScale.FromLabel(grade, stored) ?? throw new UserFacingException(GradeMessage);
 
     private static Task<List<Guid>> TeamAsync(BlocwerkDbContext db, Guid gymId) =>
         db.GymMembers.IgnoreQueryFilters()
