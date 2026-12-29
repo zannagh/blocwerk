@@ -3,6 +3,8 @@ import { LARGE_FROM, capAt, largeAt, spacingOf } from './gym-map-density.js';
 
 export { LARGE_FROM };
 const DARK = '#14141f';
+export const DONE_SHARE = 0.7; // how much of its colour a boulder the reader did keeps: about 70 % opaque
+export const CHECK = '#22a559'; // the check mark of a done boulder, green on every fill
 
 const SMALL_UNTIL = 10; // pixels per unit: up to here the dots are as small as they get
 const TINY = 2.75;
@@ -60,7 +62,7 @@ export function dimmed(fill, floor, share = 0.6) {
     return `#${[1, 3, 5].map(i => Math.round(at(fill, i) * share + at(floor, i) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/* One check mark for a send, two for a flash, around x. */
+/* One check mark for a send, two for a flash, around x, in green. */
 function checks(g, { x, y, r, fill, checks: count }) {
     const [w, step] = [r * 0.5, r * 0.44];
     const left = x - (w + (count - 1) * step) / 2;
@@ -73,12 +75,11 @@ function checks(g, { x, y, r, fill, checks: count }) {
         }
     };
     path();
-    if (fill.length > 1) {
-        g.strokeStyle = DARK;
-        g.lineWidth = 4;
-        g.stroke();
-    }
-    g.strokeStyle = fill.length > 1 ? '#ffffff' : textOn(fill[0]);
+    // A dark edge keeps the green readable on any colour, and on the pale floor behind a dimmed dot.
+    g.strokeStyle = DARK;
+    g.lineWidth = 4;
+    g.stroke();
+    g.strokeStyle = CHECK;
     g.lineWidth = 1.8;
     g.stroke();
 }
@@ -102,7 +103,7 @@ function grade(g, { x, y, fill, grade: text }) {
 export function drawDot(g, dot, colours) {
     const { x, y, r } = dot;
     const readable = r >= READABLE;
-    const share = dot.pale ? 0.4 : dot.checks ? 0.6 : 1;
+    const share = dot.pale ? 0.4 : dot.checks ? DONE_SHARE : 1;
     const fill = share < 1 ? dot.fill.map(colour => dimmed(colour, colours.floor, share)) : dot.fill;
     fill.forEach((colour, i) => {
         const [from, to] = [i, i + 1].map(n => n * 2 * Math.PI / fill.length - Math.PI / 2);

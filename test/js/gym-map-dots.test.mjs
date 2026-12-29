@@ -1,7 +1,7 @@
 // gym-map-dots.js and the words around the dots. Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dimmed, drawDot, nearest, radiusAt, shownDots, textOn } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-dots.js';
+import { CHECK, DONE_SHARE, dimmed, drawDot, nearest, radiusAt, shownDots, textOn } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-dots.js';
 import { drawWords } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-draw.js';
 
 const view = (s, moving = false) => ({ s, moving, toS: p => [p[0] * s, p[1] * s] });
@@ -172,4 +172,24 @@ test('gym-map-dots: a crowded floor zoomed in carries its grades and 13 px dots 
     assert.ok(at(52, 26).every(d => d.large && d.tap && d.r === 13));
     assert.ok(at(90, 26).every(d => d.large && d.r === 13));
     assert.ok(at(21, undefined).every(d => d.large && d.r === 13));
+});
+
+test('gym-map-dots: a done one keeps 70 % of its colour and gets a green check, any other dot is as before', () => {
+    const fills = dot => {
+        const g = context();
+        const seen = [];
+        let style = '';
+        Object.defineProperty(g, 'fillStyle', { set: v => seen.push(v), get: () => style });
+        const strokes = [];
+        Object.defineProperty(g, 'strokeStyle', { set: v => strokes.push(v), get: () => '' });
+        drawDot(g, { x: 0, y: 0, r: 13, large: false, grade: '6C+', fill: ['#cc3333'], ...dot }, colours);
+        return { seen, strokes };
+    };
+    const plain = fills({});
+    const done = fills({ checks: 1 });
+    assert.equal(DONE_SHARE, 0.7);
+    assert.deepEqual(plain.seen, ['#cc3333']);
+    assert.deepEqual(plain.strokes, [colours.head]);
+    assert.deepEqual(done.seen, [dimmed('#cc3333', colours.floor, 0.7)]);
+    assert.equal(done.strokes.at(-1), CHECK);
 });

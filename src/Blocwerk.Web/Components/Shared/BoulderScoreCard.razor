@@ -1,0 +1,25 @@
+@* The "Boulder" card of the score row: the typical grade and the rolling score. Without a grade there is no score to show
+   either (nothing sent in the window), so the card says that instead of a bare "0 rating". *@
+<div class="score-card">
+    <span class="score-label">Boulder</span>
+    @if (Grade != null)
+    {
+        <span class="score-value">~@Grade</span>
+        <span class="score-grade score-rating">rating @Score.ToString("F0")</span>
+    }
+    else
+    {
+        <span class="score-value">&ndash;</span>
+        <span class="score-grade score-rating">No sends yet</span>
+    }
+</div>
+
+@code {
+    /// <summary>The typical grade of the sends in the window; null when there are none.</summary>
+    [Parameter]
+    public string? Grade { get; set; }
+
+    /// <summary>The rolling boulder score.</summary>
+    [Parameter]
+    public double Score { get; set; }
+}

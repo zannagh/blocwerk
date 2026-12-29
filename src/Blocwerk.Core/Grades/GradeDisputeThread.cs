@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Grades;
 /// <param name="OpenedAt">When the round opened.</param>
 /// <param name="ResolvedAt">When it closed; null while open.</param>
 /// <param name="ResolvedGrade">The set grade after it closed.</param>
-/// <param name="MessageCount">How many messages the round has.</param>
+/// <param name="MessageCount">How many messages the round has, with those of the earlier rounds of the same dispute (see <see cref="GradeDisputeThreadMessage.IsEarlier"/>).</param>
 /// <param name="CanPost">Whether the caller may write in it: only while open, and not for a read-only guest.</param>
 /// <param name="Messages">The messages, oldest first.</param>
 public sealed record GradeDisputeThread(
@@ -33,6 +33,7 @@ public sealed record GradeDisputeThread(
 /// <param name="Text">The text.</param>
 /// <param name="CreatedAt">When it was written.</param>
 /// <param name="CanDelete">Whether the caller may remove it.</param>
+/// <param name="IsEarlier">Whether it belongs to an earlier round of the same grade that lapsed without a decision, shown above the open one.</param>
 public sealed record GradeDisputeThreadMessage(
     Guid Id,
     Guid AuthorId,
@@ -41,4 +42,5 @@ public sealed record GradeDisputeThreadMessage(
     bool IsDecider,
     string Text,
     DateTimeOffset CreatedAt,
-    bool CanDelete);
+    bool CanDelete,
+    bool IsEarlier = false);
