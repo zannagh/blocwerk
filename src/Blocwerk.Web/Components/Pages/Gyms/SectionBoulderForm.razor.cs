@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
@@ -16,6 +17,9 @@ public partial class SectionBoulderForm
     private string? color;
     private GradeChoice grade = new(null);
     private bool gradePicked;
+
+    // Null in a gym that grades in Font or V.
+    private LevelChoice? choice;
     private bool font = true;
     private bool moreOpen;
     private SectionBoulderPlace? place;
@@ -36,6 +40,14 @@ public partial class SectionBoulderForm
     /// <summary>Gets or sets a value indicating whether the grade can be picked: always for a new boulder, later by the gym's team.</summary>
     [Parameter]
     public bool GradeIsOpen { get; set; } = true;
+
+    /// <summary>Gets or sets the gym's levels to pick from while its own grades are on; null for plain grades.</summary>
+    [Parameter]
+    public IReadOnlyList<GymGradeLevel>? Levels { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether an exact grade can be picked beside the level: by the people who run the gym.</summary>
+    [Parameter]
+    public bool MayBeExact { get; set; }
 
     /// <summary>Gets or sets a value indicating whether whoever fills this in set the boulder: a new one then opens on today.</summary>
     [Parameter]
@@ -61,18 +73,21 @@ public partial class SectionBoulderForm
     [Parameter]
     public IReadOnlyList<SectionBoulderView> Others { get; set; } = [];
 
-    /// <summary>Gets or sets what is called when the colour or the grade was picked.</summary>
+    /// <summary>Gets or sets what is called when the colour, the grade or the level was picked.</summary>
     [Parameter]
     public EventCallback OnPicked { get; set; }
 
-    /// <summary>Gets a value indicating whether colour and grade are there, which is all a new boulder needs.</summary>
+    /// <summary>Gets a value indicating whether colour and grade or level are there, which is all a new boulder needs.</summary>
     internal bool IsComplete => color is not null && (Of is not null || Grade is not null);
 
     /// <summary>Gets the colour's key, or null.</summary>
     internal string? Color => color;
 
-    /// <summary>Gets the grade as it would be saved, or null.</summary>
-    internal string? Grade => grade.ToSave(font);
+    /// <summary>Gets the grade as it would be saved, or null; with a level only, the one that counts as.</summary>
+    internal string? Grade => choice is null ? grade.ToSave(font) : choice.CountsAs;
+
+    /// <summary>Gets the level the boulder would have, or null.</summary>
+    internal Guid? LevelId => choice?.LevelId;
 
     /// <summary>Gets or sets the day it was set.</summary>
     internal DateOnly? SetOn { get; set; }
@@ -93,15 +108,15 @@ public partial class SectionBoulderForm
 
     private BoulderHoldType HoldTypes => holdTypes ?? Of?.Tags?.HoldTypes ?? BoulderHoldType.None;
 
-    /// <summary>What was entered. Of a boulder that is changed, the grade goes along only when picked here, and the place and the gym's styles only when touched.</summary>
+    /// <summary>What was entered. Of a boulder that is changed, the grade and the level go along only when picked here, and the place and the gym's styles only when touched.</summary>
     /// <returns>The input for the service.</returns>
     internal SectionBoulderInput Input() => new(
-        Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule, placeTouched ? new SectionBoulderPlaceChange(place) : null,
-        NamesTags ? styles : null, NamesTags ? holdTypes : null);
+        choice is not null ? choice.GradeToSend(font) : Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule, placeTouched ? new SectionBoulderPlaceChange(place) : null,
+        NamesTags ? styles : null, NamesTags ? holdTypes : null, choice?.LevelToSend);
 
     /// <summary>Empties the form for the next boulder of the same set: the day and the scale stay.</summary>
-    internal void Next() => (color, grade, gradePicked, Name, Rule, place, placeTouched, styles, holdTypes) =
-        (null, new GradeChoice(null), false, null, null, null, false, null, null);
+    internal void Next() => (color, grade, gradePicked, choice, Name, Rule, place, placeTouched, styles, holdTypes) =
+        (null, new GradeChoice(null), false, NewChoice(), null, null, null, false, null, null);
 
     /// <summary>Sets the place, or takes it off the map.</summary>
     internal void Put(SectionBoulderPlace? to) => (place, placeTouched) = (to, true);
@@ -131,6 +146,7 @@ public partial class SectionBoulderForm
     protected override void OnInitialized()
     {
         font = PreferFont;
+        choice = NewChoice();
         if (Of is not { } boulder)
         {
             SetOn = DayIsKnown ? DateOnly.FromDateTime(DateTime.UtcNow) : null;
@@ -146,4 +162,6 @@ public partial class SectionBoulderForm
         // One outside the section as it is drawn now counts as none, and stays stored unless the place is touched.
         place = boulder.Place is { } at && Spot is not null && GymMapShape.Contains(Spot.Shape, at.X, at.Y) ? at : null;
     }
+
+    private LevelChoice? NewChoice() => Levels is null ? null : new LevelChoice(Levels, Of?.Level, Of?.Grade);
 }
