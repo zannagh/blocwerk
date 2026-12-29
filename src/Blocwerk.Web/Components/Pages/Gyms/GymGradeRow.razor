@@ -5,7 +5,7 @@
 <div class="grade-level">
     <label class="grade-level-field">
         Name of level @Number
-        <input class="form-input" maxlength="@GymGradeLevel.NameMaxLength" autocomplete="off" disabled="@ReadOnly" value="@Row.Name"
+        <input class="form-input" maxlength="@GymGradeLevel.NameMaxLength" autocomplete="off" readonly="@ReadOnly" disabled="@ReadOnly" value="@Row.Name"
                @onchange="e => ChangeAsync(Row with { Name = e.Value?.ToString()?.Trim() ?? string.Empty })" />
     </label>
     <div class="grade-level-grades @(Top ? "is-top" : null)">
@@ -43,8 +43,11 @@
     </div>
     <div class="grade-level-foot">
         <span class="session-hint">@GradeWords.Range(Row.From, Row.To, Font)</span>
-        <ConfirmAction Label="@($"{Leave} level {Number}")" ConfirmLabel="@Leave" TriggerClass="btn-link" Disabled="ReadOnly" OnConfirm="() => OnRemove.InvokeAsync()"
-                       Question="@(Used ? $"Retire level {Row.Name}? Boulders that have it keep it. It is no longer offered." : $"Remove level {Row.Name}? No boulder has it.")" />
+        @if (!ReadOnly)
+        {
+            <ConfirmAction Label="@($"{Leave} level {Number}")" ConfirmLabel="@Leave" TriggerClass="btn-link" OnConfirm="() => OnRemove.InvokeAsync()"
+                           Question="@(Used ? $"Retire level {Row.Name}? Boulders that have it keep it. It is no longer offered." : $"Remove level {Row.Name}? No boulder has it.")" />
+        }
     </div>
     @if (Error is not null)
     {

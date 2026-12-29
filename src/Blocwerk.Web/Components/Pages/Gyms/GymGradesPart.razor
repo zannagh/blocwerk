@@ -59,8 +59,11 @@
                                  OnChange="changed => ChangeAsync(at, changed)" OnRemove="() => RemoveAsync(at)" />
                 }
             </div>
-            <button type="button" class="btn-secondary" disabled="@(busy || switching || !GradeLevelDraft.CanAdd(Rows))" @onclick="AddAsync">Add level</button>
-            <p class="session-hint">A new name or range counts at once. We only ask first when points change.</p>
+            if (!switching)
+            {
+                <button type="button" class="btn-secondary" disabled="@(busy || !GradeLevelDraft.CanAdd(Rows))" @onclick="AddAsync">Add level</button>
+                <p class="session-hint">A new name or range counts at once. We only ask first when points change.</p>
+            }
         }
 
         @if (Retired.Count > 0)
