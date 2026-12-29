@@ -77,6 +77,25 @@ public sealed class PostgresGradeLevelTests
         Assert.Single(await save);
     }
 
+    [PostgresFact]
+    public async Task ABoulderAddedDuringASwitchOn_GetsALevel()
+    {
+        var database = PostgresTestDatabase.Create();
+        using var h = new WallTestHarness(database);
+        var w = await SectionKit.WorldAsync(h);
+        await GradeLevelKit.LevelsAs(h, w.Moderator).SaveNowAsync(w.GymId, GradeLevelRules.Eight);
+        await using var switching = h.CreateContext();
+        await using var transaction = await switching.Database.BeginTransactionAsync();
+        await switching.Gyms.IgnoreQueryFilters().Where(g => g.Id == w.GymId)
+            .ExecuteUpdateAsync(s => s.SetProperty(g => g.UsesGradeLevels, true));
+
+        var add = SectionBoulderServiceTests.BouldersAs(h, w.Moderator).AddAsync(w.SectionId, new SectionBoulderInput("6B", "red"));
+        await PostgresLockWait.UntilAsync(database.ConnectionString, add);
+        await transaction.CommitAsync();
+
+        Assert.NotNull((await GradeLevelKit.BoulderAsync(h, (await add).Id)).GradeLevelId);
+    }
+
     // The world's boulder rough at 6B, and a table that would move it to 6B+.
     private static async Task<(SectionWorld World, GymGradeLevelService Table, List<GradeLevelRow> Rows, string Seen)> OnAsync(WallTestHarness h)
     {

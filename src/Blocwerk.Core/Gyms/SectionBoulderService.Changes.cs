@@ -62,7 +62,7 @@ public sealed partial class SectionBoulderService
             throw new UnauthorizedAccessException(NotAllowed);
         }
 
-        // The climber's own row is held first: the daily limit holds for several boulders at once too.
+        // The gym's row is held first, then the climber's own: the daily limit holds for several boulders at once too.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var runs = await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct);
         var levels = await SectionGrading.LoadForNewAsync(db, gym, ct);
@@ -224,54 +224,6 @@ public sealed partial class SectionBoulderService
         boulder.HoldColor = input.HoldColor;
         boulder.SetOn = input.SetOn;
     }
-
-    // A new boulder needs a grade, or a level in a gym with its own; only the gym's people say how hard within it.
-    private static void GradeNew(Boulder boulder, IReadOnlyList<GymGradeLevel>? levels, SectionBoulderInput input, bool runs)
-    {
-        if (levels is not null && input.LevelId is { } level)
-        {
-            var own = input.Grade is null ? null : runs ? Font(input.Grade) : throw new UserFacingException(GradeIsTheGymsMessage);
-            SectionGrading.Pick(boulder, levels, level, own);
-            return;
-        }
-
-        boulder.Grade = Font(input.Grade);
-        if (levels is not null)
-        {
-            SectionGrading.Fit(boulder, levels);
-        }
-    }
-
-    // The grade and the level of a changed boulder, which are the gym's to change. Its row is held.
-    private static async Task RegradeAsync(
-        BlocwerkDbContext db, Boulder boulder, Guid gymId, SectionBoulderInput input, bool runs, CancellationToken ct)
-    {
-        var before = (boulder.Grade, boulder.GradeLevelId, boulder.GradeIsExact);
-        var grade = input.Grade is null ? null : Font(input.Grade, boulder.Grade);
-        if (input.LevelId is { } level && await SectionGrading.LoadAsync(db, gymId, ct) is { } levels)
-        {
-            SectionGrading.Pick(boulder, levels, level, grade);
-        }
-        else if (grade is not null && !CountedGradeVote.SameGrade(boulder.Grade, grade))
-        {
-            boulder.Grade = grade;
-            await SectionGrading.RegradeAsync(db, boulder, ct);
-        }
-
-        if (!runs && before != (boulder.Grade, boulder.GradeLevelId, boulder.GradeIsExact))
-        {
-            throw new UserFacingException(GradeIsTheGymsMessage);
-        }
-
-        if (!CountedGradeVote.SameGrade(before.Grade, boulder.Grade))
-        {
-            await GradeVoteQuery.SettleChangedAsync(db, boulder, before.Grade, boulder.LapGrades);
-        }
-    }
-
-    // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A. Every section takes grades in between.
-    private static string Font(string? grade, string? stored = null) =>
-        GradeScale.FromLabel(grade, stored) ?? throw new UserFacingException(GradeMessage);
 
     private static Task<List<Guid>> TeamAsync(BlocwerkDbContext db, Guid gymId) =>
         db.GymMembers.IgnoreQueryFilters()

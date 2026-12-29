@@ -90,7 +90,7 @@ public sealed partial class SectionBoulderService
 
     // As many of the boulders as the section has room for, in the order stillGone gives them, with one entry in the gym's log.
     // The context is opened for the section.
-    private static async Task<SectionBringBack> BringBackTogetherAsync(
+    private async Task<SectionBringBack> BringBackTogetherAsync(
         BlocwerkDbContext db,
         Guid sectionId,
         IReadOnlyList<Guid> ids,
@@ -116,11 +116,12 @@ public sealed partial class SectionBoulderService
         var returning = await db.Boulders.Where(b => fitting.Contains(b.Id)).ToListAsync(ct);
         returning.ForEach(b => (b.IsArchived, b.ArchivedAt) = (false, null));
         var gym = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == sectionId).Select(w => w.GymId!.Value).SingleAsync(ct);
-        await SectionGrading.FollowAsync(db, gym, returning, ct);
+        var moved = await SectionGrading.FollowAsync(db, gym, returning, ct);
 
         db.GymLog.Add(entry(fitting.Count));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        await GradeDisputeThreads.LapseAsync(contexts, moved, CancellationToken.None);
         return new SectionBringBack(fitting.Count, still.Count - fitting.Count);
     }
 }

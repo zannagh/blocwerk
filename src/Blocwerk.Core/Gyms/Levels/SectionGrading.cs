@@ -25,11 +25,7 @@ internal static class SectionGrading
     /// </summary>
     public static async Task<IReadOnlyList<GymGradeLevel>?> LoadForNewAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
     {
-        if (!await IsOnAsync(db, gymId, ct))
-        {
-            return null;
-        }
-
+        // Held first: asked before, a switch-on at the same moment would be missed.
         await GymRoleLock.TakeAsync(db, [gymId], ct);
         return await LoadAsync(db, gymId, ct);
     }
@@ -52,16 +48,29 @@ internal static class SectionGrading
         boulder.GradeIsExact = boulder.GradeLevelId is not null;
     }
 
-    /// <summary>Boulders that stand again follow what their level counts as now, as those that stood all along did. The caller holds their rows.</summary>
-    public static async Task FollowAsync(BlocwerkDbContext db, Guid gymId, IReadOnlyList<Boulder> boulders, CancellationToken ct)
+    /// <summary>
+    /// Boulders that stand again are graded as those that stood all along: a rough one follows what its level counts as now,
+    /// and one without a level gets the one that fits its grade. The caller holds their rows.
+    /// </summary>
+    /// <returns>The boulders whose grade moved, whose disputes may have to close.</returns>
+    public static async Task<IReadOnlyList<Guid>> FollowAsync(
+        BlocwerkDbContext db, Guid gymId, IReadOnlyList<Boulder> boulders, CancellationToken ct)
     {
-        if (await LoadAsync(db, gymId, ct) is { } levels)
+        if (await LoadAsync(db, gymId, ct) is not { } levels)
         {
-            var moves = boulders.Where(b => !b.GradeIsExact && b.GradeLevelId is not null)
-                .Select(b => (b, levels.First(l => l.Id == b.GradeLevelId).CountsAs))
-                .ToList();
-            await GradeLevelMoves.ApplyAsync(db, moves, ct);
+            return [];
         }
+
+        foreach (var boulder in boulders.Where(b => b.GradeLevelId is null))
+        {
+            Fit(boulder, levels);
+        }
+
+        var moves = boulders.Where(b => !b.GradeIsExact && b.GradeLevelId is not null)
+            .Select(b => (b, levels.First(l => l.Id == b.GradeLevelId).CountsAs))
+            .ToList();
+        await GradeLevelMoves.ApplyAsync(db, moves, ct);
+        return moves.Select(m => m.b.Id).ToList();
     }
 
     /// <summary>

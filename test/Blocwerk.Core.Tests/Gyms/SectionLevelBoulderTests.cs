@@ -96,7 +96,7 @@ public sealed class SectionLevelBoulderTests
     }
 
     [Fact]
-    public async Task TheGymsDecisionOnADispute_IsTheBouldersOwnGrade()
+    public async Task TheGymsDecisionOnADispute_IsItsOwnGrade_AndLeavesTheLevel()
     {
         using var h = new WallTestHarness();
         var (w, levels) = await OnAsync(h);
@@ -108,7 +108,7 @@ public sealed class SectionLevelBoulderTests
             .DecideAsync(added.Id, new GradeDecision("6C"));
 
         var stored = await GradeLevelKit.BoulderAsync(h, added.Id);
-        Assert.Equal((levels["6"], "6C", true), (stored.GradeLevelId!.Value, stored.Grade, stored.GradeIsExact));
+        Assert.Equal((levels["5"], "6C", true), (stored.GradeLevelId!.Value, stored.Grade, stored.GradeIsExact));
     }
 
     [Fact]
