@@ -25,7 +25,7 @@
             @if (Keeping.Count > 0)
             {
                 <details>
-                    <summary>@Keeping.Count @(Keeping.Count == 1 ? "keeps its grade" : "keep their grade")</summary>
+                    <summary>@Folded</summary>
                     <GymGradesSwitchList Rows="Keeping" Busy="busy" OnPick="p => Correct(p.Item1, p.Item2)" />
                 </details>
             }

@@ -150,6 +150,12 @@ public partial class GymGradesPart
 
     private (Guid? Id, int At, int Drawn) KeyOf(GradeLevelRow row, int at) => (row.Id, at, drawn.GetValueOrDefault(at));
 
+    private int? PlaceOf(Guid? id)
+    {
+        var at = id is null ? -1 : Rows.ToList().FindIndex(r => r.Id == id);
+        return at < 0 ? null : at;
+    }
+
     private void Redraw(int? at)
     {
         if (at is { } row)
@@ -210,6 +216,7 @@ public partial class GymGradesPart
         }
 
         (busy, Error, ErrorRow) = (true, null, null);
+        var id = at is { } row && row < Rows.Count ? Rows[row].Id : null;
         try
         {
             await change();
@@ -217,9 +224,12 @@ public partial class GymGradesPart
         catch (Exception ex)
         {
             var refused = ActionErrorText.Describe(ex, Logger, "Nothing was changed", wallId: null);
-            (Error, ErrorRow) = (refused, at);
-            Redraw(at);
+            Error = refused;
             await ReadAgainAsync();
+
+            // At the row, wherever it is now; at the top where it is gone, or the whole table is another one.
+            ErrorRow = Error == refused && ex.Message != GymGradeLevelService.ChangedMessage ? PlaceOf(id) : null;
+            Redraw(ErrorRow ?? at);
         }
         finally
         {

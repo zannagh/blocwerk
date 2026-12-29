@@ -57,6 +57,18 @@ public partial class GymGradesSwitchOn
 
     private IReadOnlyList<SwitchOnRow> Keeping => Shown(changes: false);
 
+    // Said of the folded ones as they are now: another level picked can change one of them.
+    private string Folded
+    {
+        get
+        {
+            var changed = Keeping.Count(r => r.Before != r.After);
+            var kept = Keeping.Count - changed;
+            var said = $"{kept} {(kept == 1 ? "keeps its grade" : "keep their grade")}";
+            return changed == 0 ? said : $"{said}, {changed} changed by your choice";
+        }
+    }
+
     [Inject]
     private IGymGradeLevelService Levels { get; set; } = null!;
 
