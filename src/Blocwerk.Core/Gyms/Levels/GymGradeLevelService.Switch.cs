@@ -20,9 +20,14 @@ public sealed partial class GymGradeLevelService
         Guid gymId, bool gradesAreExact, CancellationToken ct = default)
     {
         await using var db = await OpenAsync(gymId, ct);
-        return (await PlanAsync(db, gymId, gradesAreExact, corrections: null, ct))
+        var plan = await PlanAsync(db, gymId, gradesAreExact, corrections: null, ct);
+        var sections = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && w.Kind == WallKind.Section)
+            .ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+        return plan
             .Where(p => !p.Boulder.IsArchived)
-            .Select(p => new SwitchOnBoulder(p.Boulder.Id, p.Boulder.Name, p.Boulder.Grade, p.Level, p.Grade))
+            .Select(p => new SwitchOnBoulder(
+                p.Boulder.Id, p.Boulder.Name, p.Boulder.Grade, p.Level, p.Grade, sections[p.Boulder.WallId], p.Boulder.HoldColor,
+                gradesAreExact || (p.Boulder.GradeLevelId is not null && p.Boulder.GradeIsExact)))
             .ToList();
     }
 

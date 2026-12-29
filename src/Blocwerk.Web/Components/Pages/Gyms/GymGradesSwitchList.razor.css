@@ -1,0 +1,6 @@
+.grade-switch-list, .grade-switch-section ul { margin: 0; padding: 0; list-style: none; }
+.grade-switch-section h3 { margin: 10px 0 2px; font-size: 0.95rem; }
+.grade-switch-section ul li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-light); }
+.grade-switch-name { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.session-hint { font-size: 0.9rem; color: var(--text-secondary); }
+select { min-height: 44px; }
