@@ -508,6 +508,12 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<bool>("GradeIsExact")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("GradeLevelId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("HandsFollowFeet")
                         .HasColumnType("boolean");
 
@@ -580,6 +586,8 @@ namespace Blocwerk.Core.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("GradeLevelId");
 
                     b.HasIndex("ParentBoulderId");
 
@@ -1945,6 +1953,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("UsesGradeLevels")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ExternalGymId");
@@ -2112,6 +2123,47 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique();
 
                     b.ToTable("GymFavourites");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymGradeLevel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CountsAs")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("From")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsRetired")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("To")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GymId", "Position");
+
+                    b.ToTable("GymGradeLevels");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
@@ -6375,6 +6427,11 @@ namespace Blocwerk.Core.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Blocwerk.Core.Entities.GymGradeLevel", null)
+                        .WithMany()
+                        .HasForeignKey("GradeLevelId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Blocwerk.Core.Entities.Boulder", null)
                         .WithMany()
                         .HasForeignKey("ParentBoulderId")
@@ -6953,6 +7010,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Gym");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymGradeLevel", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Gym");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>

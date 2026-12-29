@@ -59,6 +59,9 @@ public class Gym
     /// </summary>
     public bool ClimbersAddBoulders { get; set; }
 
+    /// <summary>Whether the gym grades in levels of its own (<see cref="GymGradeLevel"/>); off, the levels rest.</summary>
+    public bool UsesGradeLevels { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

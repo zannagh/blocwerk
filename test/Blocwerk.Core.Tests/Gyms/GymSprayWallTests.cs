@@ -179,6 +179,7 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Gyms/GymClaimService.cs", // the claim's gym
             "src/Blocwerk.Core/Gyms/GymRequestService.Admin.cs", // a maintainer and the request's gym
             "src/Blocwerk.Core/Gyms/GymSectionService.cs", // a log entry
+            "src/Blocwerk.Core/Gyms/Levels/GymGradeLevelService.cs", // a new level of the gym's table, no wall
             "src/Blocwerk.Core/Gyms/GymService.Invitations.cs", // an invitation and a maintainer
             "src/Blocwerk.Core/Gyms/GymService.Members.cs", // a maintainer and a log entry
             "src/Blocwerk.Core/Gyms/GymService.cs", // a new gym's first maintainer

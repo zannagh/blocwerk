@@ -133,7 +133,7 @@ internal static class GymMapBoulderWrites
 
     // A context opens one section, and a boulder that moves belongs to two. Who may was asked for the whole gym, after its
     // lock, so this one save passes the second lock as an erasure or a moderation does.
-    private static async Task SaveAcrossSectionsAsync(BlocwerkDbContext db, CancellationToken ct)
+    internal static async Task SaveAcrossSectionsAsync(BlocwerkDbContext db, CancellationToken ct)
     {
         db.GuestWritesAllowed = true;
         try

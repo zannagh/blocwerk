@@ -200,6 +200,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureGradeVote(modelBuilder);
         ConfigureGradeDiscussions(modelBuilder);
         ConfigureStyleVote(modelBuilder);
+        ConfigureGradeLevels(modelBuilder);
         ConfigureRecoveryCode(modelBuilder);
         ConfigureBoulderRating(modelBuilder);
         ConfigureBoulderFavorite(modelBuilder);
