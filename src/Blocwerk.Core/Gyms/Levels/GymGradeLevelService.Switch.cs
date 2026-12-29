@@ -62,8 +62,8 @@ public sealed partial class GymGradeLevelService
         await db.SaveChangesAsync(ct);
     }
 
-    // What each boulder of the gym gets. An archived one keeps its grade as its own. One that has a level from before keeps
-    // it: a rough one follows what the level counts as now.
+    // What each boulder of the gym gets. An archived one keeps its grade, without a level from before as its own. One that has
+    // a level keeps it: a rough one that stands follows what the level counts as now.
     private static async Task<List<(Boulder Boulder, Guid Level, bool IsExact, string? Grade)>> PlanAsync(
         BlocwerkDbContext db, Guid gymId, bool exact, IReadOnlyDictionary<Guid, Guid>? corrections, CancellationToken ct)
     {
@@ -76,7 +76,7 @@ public sealed partial class GymGradeLevelService
         var plan = new List<(Boulder, Guid, bool, string?)>();
         foreach (var boulder in await GradeLevelMoves.SectionBoulders(db, gymId).ToListAsync(ct))
         {
-            var isExact = boulder.IsArchived || (boulder.GradeLevelId is null ? exact : boulder.GradeIsExact);
+            var isExact = boulder.GradeLevelId is null ? boulder.IsArchived || exact : boulder.GradeIsExact;
             var level = corrections?.TryGetValue(boulder.Id, out var chosen) == true && !boulder.IsArchived
                 ? levels.FirstOrDefault(l => l.Id == chosen && !l.IsRetired) ?? throw new UserFacingException(ChangedMessage)
                 : !isExact && boulder.GradeLevelId is { } had
@@ -86,7 +86,7 @@ public sealed partial class GymGradeLevelService
             // A boulder whose grade is in no scale stays without a level.
             if (level is not null)
             {
-                plan.Add((boulder, level.Id, isExact, isExact ? boulder.Grade : level.CountsAs));
+                plan.Add((boulder, level.Id, isExact, isExact || boulder.IsArchived ? boulder.Grade : level.CountsAs));
             }
         }
 

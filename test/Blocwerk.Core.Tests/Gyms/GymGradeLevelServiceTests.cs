@@ -63,6 +63,30 @@ public sealed class GymGradeLevelServiceTests
         Assert.Equal((six.Id, "6C"), (boulder.GradeLevelId!.Value, boulder.Grade));
     }
 
+    [Fact]
+    public async Task SwitchingOnAgain_LeavesAnArchivedBouldersRoughGradeAsItWas()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await GradeLevelKit.GradeAsync(h, w.BoulderId, "6B");
+        var levels = GradeLevelKit.LevelsAs(h, w.Moderator);
+        await levels.SaveAsync(w.GymId, GradeLevelRules.Eight);
+        await levels.SwitchOnAsync(w.GymId, false);
+        await using (var db = h.CreateContext())
+        {
+            await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == w.BoulderId).ExecuteUpdateAsync(s => s.SetProperty(b => b.IsArchived, true));
+        }
+
+        await levels.SwitchOffAsync(w.GymId);
+        var rows = await GradeLevelKit.RowsAsync(levels, w.GymId);
+        rows[4] = rows[4] with { CountsAs = "6B+" };
+        await levels.SaveAsync(w.GymId, rows);
+        await levels.SwitchOnAsync(w.GymId, true);
+
+        var boulder = await GradeLevelKit.BoulderAsync(h, w.BoulderId);
+        Assert.Equal((false, "6B"), (boulder.GradeIsExact, boulder.Grade));
+    }
+
     [Theory]
     [InlineData(false, "6B+")]
     [InlineData(true, "6B")]
