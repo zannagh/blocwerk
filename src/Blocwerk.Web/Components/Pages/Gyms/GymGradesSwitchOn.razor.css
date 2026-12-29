@@ -1,0 +1,9 @@
+.grade-switch { margin: 12px 0; padding: 14px; border: 1px solid var(--border); border-radius: 14px; }
+.grade-switch-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.grade-switch-buttons .btn-link { min-height: 44px; }
+.grade-switch-scroll { max-height: 50vh; overflow-y: auto; margin: 0 0 12px; }
+.grade-switch-scroll summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 650; cursor: pointer; list-style: none; }
+.grade-switch-scroll summary::-webkit-details-marker { display: none; }
+.grade-switch-scroll summary::before { content: ""; width: 8px; height: 8px; margin-left: 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
+.grade-switch-scroll details[open] > summary::before { transform: rotate(45deg); }
+.form-error { margin: 8px 0; font-size: 0.9rem; color: var(--danger-text); }

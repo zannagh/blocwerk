@@ -50,7 +50,8 @@ internal sealed class GymPageKit : IComponentActivator
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
         IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null,
-        IKioskContext? kiosk = null, IGymClaimService? claims = null, IGymMapService? maps = null, IJSRuntime? js = null, HttpContext? http = null, ISectionStyleService? styles = null)
+        IKioskContext? kiosk = null, IGymClaimService? claims = null, IGymMapService? maps = null, IJSRuntime? js = null, HttpContext? http = null, ISectionStyleService? styles = null,
+        Blocwerk.Core.Gyms.Levels.IGymGradeLevelService? levels = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -79,6 +80,7 @@ internal sealed class GymPageKit : IComponentActivator
                 h.DbContextFactory, current, GymKit.HandOversAs(h, who), Microsoft.Extensions.Logging.Abstractions.NullLogger<GymClaimService>.Instance, null, kiosk)))
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
             .AddSingleton(boulders ?? new SectionBoulderService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionBoulderService>.Instance))
+            .AddSingleton<Blocwerk.Core.Gyms.Levels.IGymGradeLevelService>(_ => levels ?? GradeLevelKit.LevelsAs(h, who!))
             .AddSingleton(styles ?? (who is null ? Substitute.For<ISectionStyleService>() : StyleKit.StylesAs(h, who)))
             .AddSingleton(who is null ? Substitute.For<IGymSectionService>() : SectionKit.SectionsAs(h, who))
             .AddSingleton<IAttemptService>(new AttemptService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<AttemptService>.Instance))

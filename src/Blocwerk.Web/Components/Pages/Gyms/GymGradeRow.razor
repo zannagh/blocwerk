@@ -1,0 +1,94 @@
+@* One level of a gym's table. It changes nothing itself: what somebody picks goes to the table around it. *@
+@using Blocwerk.Core.Gyms.Levels
+@using Blocwerk.Core.Helpers
+@using Blocwerk.Web.Components.Shared
+<div class="grade-level">
+    <label class="grade-level-field">
+        Name of level @Number
+        <input class="form-input" maxlength="@GymGradeLevel.NameMaxLength" autocomplete="off" readonly="@ReadOnly" disabled="@ReadOnly" value="@Row.Name"
+               @onchange="e => ChangeAsync(Row with { Name = e.Value?.ToString()?.Trim() ?? string.Empty })" />
+    </label>
+    <div class="grade-level-grades @(Top ? "is-top" : null)">
+        <label class="grade-level-field">
+            From
+            <select class="role-select" aria-label="@($"From of level {Number}")" disabled="@ReadOnly" value="@Row.From" @onchange="e => ChangeAsync(Row with { From = Picked(e)! })">
+                @foreach (var grade in GradeScale.FontGrades)
+                {
+                    <option value="@grade">@GradeWords.Of(grade, Font)</option>
+                }
+            </select>
+        </label>
+        <label class="grade-level-field to">
+            To
+            <select class="role-select" aria-label="@($"To of level {Number}")" disabled="@ReadOnly" value="@(Row.To ?? Open)" @onchange="e => ChangeAsync(Row with { To = Picked(e) })">
+                @foreach (var grade in GradeScale.FontGrades)
+                {
+                    <option value="@grade">@GradeWords.Of(grade, Font)</option>
+                }
+                @if (Top)
+                {
+                    <option value="@Open">open to the top</option>
+                }
+            </select>
+        </label>
+        <label class="grade-level-field">
+            Counts as
+            <select class="role-select" aria-label="@($"Counts as of level {Number}")" disabled="@(ReadOnly || Row.To is null)" value="@Row.CountsAs" @onchange="e => ChangeAsync(Row with { CountsAs = Picked(e)! })">
+                @foreach (var grade in InRange)
+                {
+                    <option value="@grade">@GradeWords.Of(grade, Font)</option>
+                }
+            </select>
+        </label>
+    </div>
+    <div class="grade-level-foot">
+        <span class="session-hint">@GradeWords.Range(Row.From, Row.To, Font)</span>
+        @if (!ReadOnly)
+        {
+            <ConfirmAction Label="@($"{Leave} level {Number}")" ConfirmLabel="@Leave" TriggerClass="btn-link" OnConfirm="() => OnRemove.InvokeAsync()"
+                           Question="@(Used ? $"Retire level {Row.Name}? Boulders that have it keep it. It is no longer offered." : $"Remove level {Row.Name}? No boulder has it.")" />
+        }
+    </div>
+    @if (Error is not null)
+    {
+        <p class="form-error" role="alert">@Error</p>
+    }
+</div>
+
+@code {
+    private const string Open = "open";
+
+    [Parameter, EditorRequired] public GradeLevelRow Row { get; set; } = null!;
+
+    /// <summary>Its place in the table, from 1.</summary>
+    [Parameter] public int Number { get; set; }
+
+    /// <summary>Whether it is the hardest level, the one that can be open.</summary>
+    [Parameter] public bool Top { get; set; }
+
+    /// <summary>Whether boulders have it.</summary>
+    [Parameter] public bool Used { get; set; }
+
+    [Parameter] public bool Font { get; set; } = true;
+
+    /// <summary>Whether the row is only read, while the levels are being switched on.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Why the last change of this row was refused.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public EventCallback<GradeLevelRow> OnChange { get; set; }
+
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    // What a level counts as lies in its range.
+    private IEnumerable<string> InRange => Row.To is null
+        ? [Row.From]
+        : GradeScale.FontGrades.SkipWhile(g => g != Row.From).TakeWhile((g, i) => i == 0 || Array.IndexOf(GradeScale.FontGrades, g) <= Array.IndexOf(GradeScale.FontGrades, Row.To));
+
+    private string Leave => Used ? "Retire" : "Remove";
+
+    private static string? Picked(ChangeEventArgs e) => e.Value?.ToString() is var value && value != Open ? value : null;
+
+    private Task ChangeAsync(GradeLevelRow changed) => OnChange.InvokeAsync(changed);
+}

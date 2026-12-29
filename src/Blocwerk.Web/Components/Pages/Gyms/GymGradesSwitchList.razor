@@ -1,0 +1,37 @@
+@* Boulders under their sections, each with its colour, what it gets, and the level to pick instead. *@
+<ul class="grade-switch-list">
+    @foreach (var section in Rows.GroupBy(r => r.Boulder.SectionName))
+    {
+        <li class="grade-switch-section" @key="section.Key">
+            <h3>@section.Key</h3>
+            <ul>
+                @foreach (var row in section)
+                {
+                    <li @key="row.Boulder.Id">
+                        <HoldColorDot Color="@row.Boulder.HoldColor" />
+                        <span class="grade-switch-name">
+                            @row.Boulder.Name
+                            <span class="session-hint">@row.Before &rarr; @row.After</span>
+                        </span>
+                        <select class="role-select" aria-label="@($"Level of {row.Boulder.Name}, {row.Boulder.SectionName}")" disabled="@Busy" value="@row.LevelId"
+                                @onchange="e => OnPick.InvokeAsync((row.Boulder, e.Value?.ToString()))">
+                            @foreach (var level in row.Offered)
+                            {
+                                <option value="@level.Id">@level.Name</option>
+                            }
+                        </select>
+                    </li>
+                }
+            </ul>
+        </li>
+    }
+</ul>
+
+@code {
+    /// <summary>The boulders, in the order they are shown.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<SwitchOnRow> Rows { get; set; } = [];
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<(Blocwerk.Core.Gyms.Levels.SwitchOnBoulder, string?)> OnPick { get; set; }
+}

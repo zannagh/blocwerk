@@ -32,7 +32,8 @@ public sealed partial class GymGradeLevelService(
     {
         await using var db = await OpenAsync(gymId, ct);
         var on = await db.Gyms.Where(g => g.Id == gymId).Select(g => g.UsesGradeLevels).SingleAsync(ct);
-        return new GymGradeTable(on, await Levels(db, gymId).AsNoTracking().ToListAsync(ct));
+        var levels = await Levels(db, gymId).AsNoTracking().ToListAsync(ct);
+        return new GymGradeTable(on, levels) { Used = (await UsedAsync(db, gymId, ct)).ToHashSet() };
     }
 
     /// <inheritdoc />
@@ -136,8 +137,7 @@ public sealed partial class GymGradeLevelService(
         }
 
         // What is left out: retired when a boulder has it, else gone.
-        var used = await GradeLevelMoves.SectionBoulders(db, gymId)
-            .Where(b => b.GradeLevelId != null).Select(b => b.GradeLevelId!.Value).Distinct().ToListAsync(ct);
+        var used = await UsedAsync(db, gymId, ct);
         foreach (var level in stored.Values)
         {
             if (used.Contains(level.Id))
@@ -150,6 +150,9 @@ public sealed partial class GymGradeLevelService(
             }
         }
     }
+
+    private static Task<List<Guid>> UsedAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct) =>
+        GradeLevelMoves.SectionBoulders(db, gymId).Where(b => b.GradeLevelId != null).Select(b => b.GradeLevelId!.Value).Distinct().ToListAsync(ct);
 
     // A context for somebody who runs the gym.
     private async Task<BlocwerkDbContext> OpenAsync(Guid gymId, CancellationToken ct)

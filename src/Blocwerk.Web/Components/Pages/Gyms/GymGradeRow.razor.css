@@ -1,0 +1,11 @@
+.grade-level { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--border-light); border-radius: 14px; }
+/* They wrap rather than cut "open to the top". */
+.grade-level-grades { display: flex; flex-wrap: wrap; gap: 6px; }
+.grade-level-field { display: flex; flex-direction: column; flex: 1 1 74px; gap: 3px; min-width: 0; font-size: 0.82rem; color: var(--text-secondary); }
+.grade-level-grades.is-top .to { flex-basis: 170px; }
+.grade-level-field select, .grade-level-field input { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
+.grade-level-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.grade-level-foot ::deep > button { width: auto; min-height: 44px; margin: 0; }
+.session-hint { margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
+.form-error { margin: 8px 0; font-size: 0.9rem; color: var(--danger-text); }
+.grade-level-field input:disabled, .grade-level-field select:disabled { border-style: dashed; background: transparent; color: var(--text-secondary); opacity: 0.6; }

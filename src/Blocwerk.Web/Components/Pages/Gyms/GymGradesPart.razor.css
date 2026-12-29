@@ -1,0 +1,7 @@
+.grade-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; align-items: start; margin: 12px 0; }
+/* Stays in sight below the header: the row that was changed may be far down the table. */
+.grade-ask { position: sticky; top: 64px; z-index: 5; margin: 12px 0; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); font-weight: 650; }
+.grade-ask-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.grade-ask-buttons button { width: auto; margin: 0; }
+.session-hint { margin: 10px 0; font-size: 0.9rem; color: var(--text-secondary); }
+.form-error { margin: 8px 0; font-size: 0.9rem; color: var(--danger-text); }
