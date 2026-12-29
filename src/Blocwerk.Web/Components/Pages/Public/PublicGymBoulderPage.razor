@@ -19,7 +19,11 @@
     {
         var boulder = view.Boulder;
         <a href="/public/gyms/@GymId/sections/@view.SectionId" class="public-back">&larr; @view.SectionName</a>
-        <h1 tabindex="-1">@boulder.Name @if (boulder.Grade is { Length: > 0 } grade) { <span class="public-boulder-grade">@GradeScale.Display(grade, true)</span> }</h1>
+        <h1 tabindex="-1">@boulder.Name @if (Reads.Of(boulder.Grade, boulder.Level) is { Length: > 0 } grade) { <span class="public-boulder-grade">@grade</span> }</h1>
+        @if (Reads.About(boulder.Level) is { } level)
+        {
+            <p>@level @if (Reads.Mark(boulder.Grade, boulder.Level) is { } side) { @(" ")<span class="grade-side">@side</span> }</p>
+        }
         <p>
             <HoldColorDot Color="@boulder.HoldColor" />
             @PublicBoulderWords.Meta(boulder with { Rule = null })

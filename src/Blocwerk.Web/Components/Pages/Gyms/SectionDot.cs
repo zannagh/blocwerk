@@ -5,7 +5,6 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
-using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Holds;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
@@ -14,7 +13,7 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// <param name="Id">The boulder.</param>
 /// <param name="At">Its place on the floor.</param>
 /// <param name="Fill">The colour of its holds, four of them for several.</param>
-/// <param name="Grade">Its grade in the reader's scale, or null.</param>
+/// <param name="Grade">Its grade as <see cref="GradeReader"/> shows it, or null.</param>
 /// <param name="Checks">What the reader did on it, as <see cref="ChecksOf"/> counts it.</param>
 /// <param name="Pale">Whether the list is filtered to a style or hold type that only climbers named on it.</param>
 public sealed record SectionDot(Guid Id, double[] At, string[] Fill, string? Grade, int Checks = 0, bool Pale = false)
@@ -27,7 +26,7 @@ public sealed record SectionDot(Guid Id, double[] At, string[] Fill, string? Gra
             b.Id,
             [b.Place!.X, b.Place.Y],
             Fills(b.HoldColor),
-            b.Grade is { } grade ? GradeScale.Display(grade, preferFont) : null,
+            new GradeReader(preferFont).OnDot(b.Grade, b.Level),
             ChecksOf(mine is not null && mine.TryGetValue(b.Id, out var best) ? best : null),
             like is not null && !like.NamedByGym(b.Tags))),
     ];

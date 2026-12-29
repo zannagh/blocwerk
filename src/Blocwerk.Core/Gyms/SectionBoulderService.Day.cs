@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
@@ -62,11 +63,13 @@ public sealed partial class SectionBoulderService
         var zone = await PersonDay.ZoneOfAsync(db, reader);
         var rows = await GymDayRules.Hung(db.Boulders.IgnoreQueryFilters().AsNoTracking().Where(b => ids.Contains(b.WallId)), day, zone)
             .OrderBy(b => b.SetOn == null).ThenByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt)
-            .Select(b => new { b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, b.PlanX, b.PlanY, b.IsArchived })
+            .Select(b => new { b.Id, b.WallId, b.Name, b.Grade, b.HoldColor, b.SetOn, b.PlanX, b.PlanY, b.IsArchived, b.GradeLevelId, b.GradeIsExact })
             .ToListAsync(ct);
         var own = await GymDayRules.OwnBestAsync(db, reader, rows.ConvertAll(b => b.Id), day, zone, ct);
+        var levels = await SectionGrading.LoadAsync(db, gymId, ct);
         var boulders = rows.ToLookup(b => b.WallId, b => new GymDayBoulder(
-            b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, Place(b.PlanX, b.PlanY), b.IsArchived, own.TryGetValue(b.Id, out var best) ? best : null));
+            b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, Place(b.PlanX, b.PlanY), b.IsArchived, own.TryGetValue(b.Id, out var best) ? best : null,
+            BoulderLevel.Of(levels, b.GradeLevelId, b.GradeIsExact)));
         return new GymDay(day, sections.Where(s => boulders[s.Id].Any())
             .Select(s => new GymDaySection(s.Id, s.Name, boulders[s.Id].ToList()))
             .ToList());

@@ -23,14 +23,14 @@
     else
     {
         var boulder = detail.Boulder;
+        var reads = new GradeReader(preferFont);
         <a href="@SectionHref" class="back-link">&larr; @(boulder.IsArchived ? $"Archive of {detail.SectionName}" : detail.SectionName)</a>
         <header class="boulder-head">
             <HoldColorDot Color="@boulder.HoldColor" Class="hold-dot-large" />
             <h1 class="page-title">@boulder.Name</h1>
-            @if (boulder.Grade is { Length: > 0 } grade)
+            @if (reads.Of(boulder.Grade, boulder.Level) is { Length: > 0 } shown)
             {
-                var shown = GradeScale.Display(grade, preferFont);
-                var mark = readVotes?.BoulderId == BoulderId ? GradeMarks.Of(BoulderId, readVotes.Blocks).On(shown, BoulderId) : null;
+                var mark = readVotes?.BoulderId == BoulderId ? reads.Dispute(GradeMarks.Of(BoulderId, readVotes.Blocks), boulder.Grade, boulder.Level, BoulderId) : null;
                 <Blocwerk.Shared.Ui.Grades.DisputedGradeBubble Mark="mark"><span class="boulder-grade">@shown</span></Blocwerk.Shared.Ui.Grades.DisputedGradeBubble>
             }
             @if (!detail.AddedByReader && !boulder.IsTakenDown)
@@ -38,6 +38,10 @@
                 <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" OnReported="LeaveReported" BarGymId="BarGymId" InSection="true" />
             }
         </header>
+        @if (reads.About(boulder.Level) is { } level)
+        {
+            <p class="boulder-level">@level @if (reads.Mark(boulder.Grade, boulder.Level) is { } side) { @(" ")<span class="grade-side">@side</span> }</p>
+        }
         <p class="boulder-facts">@Facts</p>
         @if (Note is { } note)
         {

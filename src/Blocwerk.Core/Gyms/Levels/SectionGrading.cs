@@ -19,6 +19,10 @@ internal static class SectionGrading
             ? await db.GymGradeLevels.AsNoTracking().Where(l => l.GymId == gymId).ToListAsync(ct)
             : null;
 
+    /// <summary>The levels a form offers, the easiest first: not the retired ones, but the one the boulder has.</summary>
+    public static IReadOnlyList<GymGradeLevel>? Offered(IReadOnlyList<GymGradeLevel>? levels, Guid? had = null) =>
+        levels?.Where(l => !l.IsRetired || l.Id == had).OrderBy(l => l.Position).ToList();
+
     /// <summary>
     /// <see cref="LoadAsync"/> for a boulder that is being added, which has no row yet: the gym's row is held instead until the
     /// caller's transaction ends, so it is never graded by a table that is just being changed.

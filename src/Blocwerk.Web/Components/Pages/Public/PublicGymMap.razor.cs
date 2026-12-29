@@ -51,6 +51,9 @@ public partial class PublicGymMap
     internal static bool Draws(GymMapDocument map, Guid section) =>
         map.Floors.SelectMany(f => f.Sections).Any(s => s.Id == section && s.Points is not null);
 
+    // A visitor has no scale of their own.
+    private static GradeReader Reads => new(Font: true);
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     // The floor asked for, else the marked section's, else the first with something drawn.

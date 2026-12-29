@@ -47,13 +47,15 @@ public interface ISectionBoulderService
     /// <returns>The boulder, or null when the reader may not read it or it is in no section.</returns>
     Task<SectionBoulderDetail?> GetAsync(Guid boulderId, CancellationToken ct = default);
 
-    /// <summary>Boulders there now of the same colour and at most one grade away, to look at before adding the same one twice.</summary>
+    /// <summary>Boulders there now of the same colour and at most one grade away or of the same level, to look at before adding the same one twice.</summary>
     /// <param name="sectionId">The section.</param>
     /// <param name="grade">The grade entered.</param>
     /// <param name="holdColor">The colour entered.</param>
+    /// <param name="levelId">The level entered, in a gym with grades of its own.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The boulders, none for a grade or section that is not known.</returns>
-    Task<IReadOnlyList<SectionBoulderView>> SimilarAsync(Guid sectionId, string grade, string holdColor, CancellationToken ct = default);
+    Task<IReadOnlyList<SectionBoulderView>> SimilarAsync(
+        Guid sectionId, string grade, string holdColor, Guid? levelId = null, CancellationToken ct = default);
 
     /// <summary>Adds a boulder.</summary>
     /// <param name="sectionId">The section.</param>

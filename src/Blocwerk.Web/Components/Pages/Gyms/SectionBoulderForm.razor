@@ -12,7 +12,11 @@
             </button>
         }
     </div>
-    @if (GradeIsOpen)
+    @if (GradeIsOpen && choice is not null)
+    {
+        <SectionLevelPick @key="choice" Levels="Levels!" Choice="choice" MayBeExact="MayBeExact" Font="font" Busy="Busy" OnScale="SwitchScale" OnPicked="OnPicked" />
+    }
+    else if (GradeIsOpen)
     {
         <GradeGrid Title="Grade" InBetween="true" PreferFont="font" Busy="Busy" Picked="@grade.Shown(font)" OnScale="SwitchScale" OnPick="PickGradeAsync" />
     }

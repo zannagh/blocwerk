@@ -1,0 +1,99 @@
+@* The level of a boulder in a gym with grades of its own, and for the people who run it the exact grade, folded away. *@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Web.Components.Pages.Sessions
+<div class="level-pick">
+    <span class="level-pick-title" id="boulder-level">Level</span>
+    <div class="level-pick-grid" role="group" aria-labelledby="boulder-level">
+        @foreach (var level in Levels)
+        {
+            <button type="button" @key="level.Id" class="level-pick-level @(level.Id == Choice.LevelId ? "picked" : null)" aria-pressed="@(level.Id == Choice.LevelId ? "true" : "false")"
+                    disabled="@Busy" @onclick="() => PickAsync(level.Id)">@level.Name</button>
+        }
+    </div>
+    <p class="level-pick-says" role="status">
+        @if (Choice.Level is { } shown)
+        {
+            @Reads.About(shown)
+            @if (Reads.Mark(Choice.Meant, shown) is { } side)
+            {
+                <text>. With @Choice.Shown(Font) its page says "@side".</text>
+            }
+        }
+    </p>
+    @if (Choice.Level is { } mine)
+    {
+        <p class="level-pick-says">Climbers who see @(Font ? "Font" : "V") read @(new GradeReader(Font, SeesLevels: false).Of(Choice.CountsAs, mine)).</p>
+    }
+    @if (MayBeExact)
+    {
+        <button type="button" class="btn-secondary level-pick-more" aria-expanded="@(open ? "true" : "false")" disabled="@Busy" @onclick="() => open = !open">More exact, if you know@(!open && Choice.Shown(Font) is { } kept ? $": {kept}" : null)</button>
+        @if (open)
+        {
+            <GradeGrid Title="Exact grade" InBetween="true" PreferFont="Font" Busy="Busy" Picked="@Choice.Shown(Font)" OnScale="OnScale" OnPick="PickGradeAsync" />
+            @if (Choice.Meant is not null)
+            {
+                <button type="button" class="btn-secondary level-pick-more" disabled="@Busy" @onclick="TakeGradeBackAsync">Not sure, only the level</button>
+            }
+        }
+    }
+</div>
+
+@code {
+    private bool open;
+
+    /// <summary>Gets or sets the levels offered, the easiest first.</summary>
+    [Parameter]
+    [EditorRequired]
+    public IReadOnlyList<GymGradeLevel> Levels { get; set; } = [];
+
+    /// <summary>Gets or sets what is picked; this changes it.</summary>
+    [Parameter]
+    [EditorRequired]
+    public LevelChoice Choice { get; set; } = null!;
+
+    /// <summary>Gets or sets a value indicating whether the exact grade is offered: to the people who run the gym.</summary>
+    [Parameter]
+    public bool MayBeExact { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether grades are shown on the Font scale, else on the V scale.</summary>
+    [Parameter]
+    public bool Font { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether something is being saved.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Gets or sets what is called when the other scale is tapped.</summary>
+    [Parameter]
+    public EventCallback<bool> OnScale { get; set; }
+
+    /// <summary>Gets or sets what is called when the level or the grade was picked.</summary>
+    [Parameter]
+    public EventCallback OnPicked { get; set; }
+
+    private GradeReader Reads => new(Font);
+
+    /// <summary>Picks a level.</summary>
+    internal Task PickAsync(Guid level)
+    {
+        Choice.Pick(level);
+        return OnPicked.InvokeAsync();
+    }
+
+    /// <summary>Picks the exact grade, as the scale shown writes it.</summary>
+    internal Task PickGradeAsync(string picked)
+    {
+        Choice.PickGrade(picked);
+        return OnPicked.InvokeAsync();
+    }
+
+    /// <summary>Leaves the boulder only its level.</summary>
+    internal Task TakeGradeBackAsync()
+    {
+        Choice.TakeGradeBack();
+        return OnPicked.InvokeAsync();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnInitialized() => open = Choice.Meant is not null;
+}

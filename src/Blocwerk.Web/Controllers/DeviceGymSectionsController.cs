@@ -72,7 +72,7 @@ public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulde
             gymId,
             sectionId,
             GymAnswers.AccountRefused,
-            async section => Ok((await boulders.SimilarAsync(sectionId, grade ?? string.Empty, holdColor ?? string.Empty, ct))
+            async section => Ok((await boulders.SimilarAsync(sectionId, grade ?? string.Empty, holdColor ?? string.Empty, ct: ct))
                 .Select(b => DeviceSectionBoulder.From(b, section.Mine.TryGetValue(b.Id, out var best) ? best : (AttemptType?)null))
                 .ToList()),
             ct);

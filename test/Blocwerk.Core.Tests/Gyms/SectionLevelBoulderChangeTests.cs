@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -108,7 +109,7 @@ public sealed class SectionLevelBoulderChangeTests
     }
 
     [Fact]
-    public async Task ALevelSentWhileTheGradesAreOff_ChangesNothing()
+    public async Task ALevelSentWhileTheGradesAreOff_IsRefused_AndChangesNothing()
     {
         using var h = new WallTestHarness();
         var (w, levels) = await OnAsync(h);
@@ -116,8 +117,9 @@ public sealed class SectionLevelBoulderChangeTests
         var added = await service.AddAsync(w.SectionId, Red with { LevelId = levels["5"] });
         await GradeLevelKit.LevelsAs(h, w.Moderator).SwitchOffAsync(w.GymId);
 
-        await service.EditAsync(added.Id, Red with { LevelId = levels["6"] });
+        var refused = await Assert.ThrowsAsync<UserFacingException>(() => service.EditAsync(added.Id, Red with { LevelId = levels["6"] }));
 
+        Assert.Equal(GymGradeLevelService.ChangedMessage, refused.Message);
         var stored = await GradeLevelKit.BoulderAsync(h, added.Id);
         Assert.Equal((levels["5"], "6B", false), (stored.GradeLevelId!.Value, stored.Grade, stored.GradeIsExact));
     }
