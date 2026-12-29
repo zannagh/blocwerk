@@ -20,8 +20,8 @@ namespace Blocwerk.Web.Controllers;
 public sealed class RequireClientHeaderAttribute : ActionFilterAttribute
 {
     /// <summary>
-    /// The header the client queue must send. The value is irrelevant; only a same-origin
-    /// caller is able to set the header at all.
+    /// The header the client queue must send. Its value is irrelevant here; only a same-origin caller is able to set the
+    /// header at all. API clients send it too, naming their contract version (<see cref="AppApi.ClientContract"/>).
     /// </summary>
     public const string HeaderName = "X-Blocwerk-Client";
 

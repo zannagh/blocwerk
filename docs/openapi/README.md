@@ -40,7 +40,10 @@ route, its request or response types or its doc comments, run the script and com
 - An `/api` request from a client older than the oldest served is answered `426` with the code
   `client-update-required`, `minimumContract` and `permanent: false`. A newer client, one without the header and the
   runners are answered as usual. "Older" counts major and minor, not patch.
-- The metric `blocwerk.api.client.requests` counts them by platform and contract version.
+- `/api/v1/info` is never refused. A client that sends no header, the app up to 0.2 among them, is never refused either,
+  whatever `OldestServed` says.
+- The metric `blocwerk.api.client.requests` counts `/api` requests that carry the header, a key or the app's user agent,
+  by platform and contract version. The app without the header shows as `ios-unversioned`.
 
 ## Breaking changes
 
@@ -51,7 +54,7 @@ yet: a client built against any of those must keep working. Nothing older than `
 
 - Add the new shape next to the old one.
 - A breaking change, once the old shape may go: raise `Version` to the next major **and** `OldestServed` to the same
-  number. Clients older than that are then told to update.
+  number. Clients that name an older version are then told to update.
 - A change that reads as breaking but is not goes into `build/api-contract/ignore.txt`, with the reason in the PR.
 - After a change to the described API is merged, its snapshot is added to blocwerk-contracts and
   `build/api-contract/contracts.ref` is raised.

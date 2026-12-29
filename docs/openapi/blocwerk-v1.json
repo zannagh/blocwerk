@@ -11031,6 +11031,7 @@
     }
   },
   "info": {
+    "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
     "version": "1.1.0"
   },

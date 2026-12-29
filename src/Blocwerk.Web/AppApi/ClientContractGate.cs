@@ -47,10 +47,11 @@ public sealed class ClientContractGate
 
         var header = context.Request.Headers[ClientContract.HeaderName].ToString();
 
-        // Without the header only a key tells an app or a script from a browser loading a picture.
-        if (header.Length > 0 || context.Request.Headers.Authorization.Count > 0)
+        // Without the header only a key or the app's user agent tells a client from a browser loading a picture.
+        var userAgent = context.Request.Headers.UserAgent.ToString();
+        if (header.Length > 0 || context.Request.Headers.Authorization.Count > 0 || ClientContractMetrics.IsAppUserAgent(userAgent))
         {
-            ClientContractMetrics.Record(header);
+            ClientContractMetrics.Record(header, userAgent);
         }
 
         if (ClientContract.Parse(header)?.IsOlderThan(Oldest) == true && !path.StartsWithSegments(AppApiEndpoints.InfoRoute))

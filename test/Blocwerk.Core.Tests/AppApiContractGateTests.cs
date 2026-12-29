@@ -61,12 +61,41 @@ public sealed class AppApiContractGateTests : IAsyncLifetime
     [InlineData("android/9.0.0 (contract 7.0.0)")]
     [InlineData("something else")]
     [InlineData("ios/0.3.0 (contract 99999999999.0.0)")]
+    [InlineData("ios/0.3.0 (contract 0.9.0-beta)")]
+    [InlineData("ios/0.1.0 (contract 0.9.0), ios/0.1.0 (contract 0.9.0)")]
     public async Task AClient_NotOlderThanTheOldestServed_IsAnswered(string? header)
     {
         var response = await GetAsync("/api/v1/me/walls", header);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    [Fact]
+    public async Task AHugeHeader_IsNoContractVersion()
+    {
+        var response = await GetAsync("/api/v1/me/walls", "ios/" + new string('1', 20_000) + " (contract 0.9.0)");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("1.2.0", "1.10.0", true)]
+    [InlineData("1.10.0", "1.2.0", false)]
+    [InlineData("1.2.0", "1.2.5", false)]
+    [InlineData("1.9.0", "2.0.0", true)]
+    [InlineData("2.0.0", "1.9.0", false)]
+    public void Older_CountsMajorThenMinor_AsNumbers(string client, string other, bool older) =>
+        Assert.Equal(older, new ClientContract("ios", Version.Parse(client)).IsOlderThan(Version.Parse(other)));
+
+    [Fact]
+    public async Task TheVersionRoute_IsNeverStored() =>
+        Assert.True((await client.GetAsync("/api/v1/info")).Headers.CacheControl!.NoStore);
+
+    [Theory]
+    [InlineData("Blocwerk/41 CFNetwork/3860.1 Darwin/27.0.0", "ios-unversioned")]
+    [InlineData("curl/8.7.1", "none")]
+    public void AClientWithoutTheHeader_IsToldApartByItsUserAgent(string userAgent, string platform) =>
+        Assert.Equal((platform, "none"), ClientContractMetrics.Tags(string.Empty, userAgent));
 
     [Fact]
     public async Task AClient_OlderThanTheOldestServed_IsToldToUpdate()
@@ -112,7 +141,7 @@ public sealed class AppApiContractGateTests : IAsyncLifetime
     [InlineData("", "none", "none")]
     [InlineData("garbage", "other", "none")]
     public void TheMetricsTags_StayFew_WhateverAClientSends(string header, string platform, string contract) =>
-        Assert.Equal((platform, contract), ClientContractMetrics.Tags(header));
+        Assert.Equal((platform, contract), ClientContractMetrics.Tags(header, userAgent: string.Empty));
 
     private Task<HttpResponseMessage> GetAsync(string path, string? header)
     {

@@ -14,7 +14,7 @@ namespace Blocwerk.Web.AppApi;
 public sealed partial record ClientContract(string Platform, Version Contract)
 {
     /// <summary>The header. The website's offline queue sends it too, with the value <c>1</c>.</summary>
-    public const string HeaderName = "X-Blocwerk-Client";
+    public const string HeaderName = Controllers.RequireClientHeaderAttribute.HeaderName;
 
     /// <summary>Reads the header; null when it names no contract version.</summary>
     public static ClientContract? Parse(string? header)

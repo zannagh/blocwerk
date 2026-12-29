@@ -29,6 +29,11 @@ public static class OpenApiDescription
     /// <summary>Where the running app serves the document.</summary>
     public const string Route = "/openapi/" + DocumentName + ".json";
 
+    private const string VersionsOnTheWire =
+        "A client names the contract version it was built against in the request header X-Blocwerk-Client: "
+        + "ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api "
+        + "request from a client older than the oldest served is answered 426 with the code client-update-required.";
+
     public static IServiceCollection AddBlocwerkOpenApi(this IServiceCollection services)
     {
         // Controllers without [ApiController] are invisible to the API explorer by default; the covered ones are not.
@@ -49,6 +54,7 @@ public static class OpenApiDescription
             {
                 document.Info.Title = "Blocwerk API";
                 document.Info.Version = AppApiContract.Version;
+                document.Info.Description = VersionsOnTheWire;
                 document.AddComponent(OpenApiOperations.ApiKeyScheme, OpenApiOperations.Scheme());
 
                 // The request's own host would otherwise land here, and the checked-in file would differ per machine.

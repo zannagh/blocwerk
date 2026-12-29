@@ -13,7 +13,11 @@ public static class AppApiEndpoints
 
     public static IEndpointRouteBuilder MapAppApiInfo(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet(InfoRoute, () => TypedResults.Ok(new ServerInfoResponse(AppApiContract.Version, AppApiContract.OldestServed)))
+        endpoints.MapGet(InfoRoute, (HttpContext http) =>
+            {
+                http.Response.Headers.CacheControl = "no-store";
+                return TypedResults.Ok(new ServerInfoResponse(AppApiContract.Version, AppApiContract.OldestServed));
+            })
             .RequireAuthorization()
             .AllowAnonymous();
         return endpoints;
