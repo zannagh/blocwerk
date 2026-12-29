@@ -44,18 +44,33 @@ public sealed class SectionInBetweenGradeTests
     }
 
     [Theory]
-    [InlineData("6A")]
-    [InlineData("6A+")]
-    [InlineData("6A/6A+")]
-    [InlineData("V2/3")]
-    public async Task SimilarOnes_FindItByBothNeighbours(string asked)
+    [InlineData("6A", true)]
+    [InlineData("6A+", true)]
+    [InlineData("6A/6A+", true)]
+    [InlineData("V2/3", true)]
+    [InlineData("6B", true)]
+    [InlineData("6C", false)]
+    public async Task SimilarOnes_FindItByBothNeighbours(string asked, bool found)
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         var service = SectionBoulderServiceTests.BouldersAs(h, w.Moderator);
         var between = (await service.AddAsync(w.SectionId, Red)).Id;
 
-        Assert.Contains(between, (await service.SimilarAsync(w.SectionId, asked, "red")).Select(b => b.Id));
+        Assert.Equal(found, (await service.SimilarAsync(w.SectionId, asked, "red")).Any(b => b.Id == between));
+    }
+
+    [Fact]
+    public async Task ADisputeInASection_CountsAsAGradeInBetween()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var votes = await VotingClimberAsync(h, w);
+        await votes.CastAsync(w.BoulderId, 1, "6A+", seen: null);
+
+        var disputes = await new GradeDisputeReader(h.DbContextFactory, h.CurrentUser).ForWallAsync(w.SectionId);
+
+        Assert.Equal("6A/6A+", Assert.Single(disputes).CountsAs);
     }
 
     [Fact]
@@ -63,6 +78,16 @@ public sealed class SectionInBetweenGradeTests
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
+        var votes = await VotingClimberAsync(h, w);
+        await votes.CastAsync(w.BoulderId, 1, "6A/6A+", seen: null);
+
+        var block = (await votes.GetAsync(w.BoulderId)).Single();
+        Assert.Equal(("6A/6A+", "6A/6A+"), (block.Mine!.Grade, block.Above!.Grade));
+    }
+
+    // The section's boulder is set to 6A, and the climber who sent it acts.
+    private static async Task<GradeVoteService> VotingClimberAsync(WallTestHarness h, SectionWorld w)
+    {
         await SectionBoulderServiceTests.BouldersAs(h, w.Moderator).EditAsync(w.BoulderId, Red with { Grade = "6A" });
         var climber = await GymKit.AccountAsync(h, "climber");
         await using (var db = h.CreateContext())
@@ -72,10 +97,6 @@ public sealed class SectionInBetweenGradeTests
         }
 
         h.ActingUser = climber;
-        var votes = new GradeVoteService(h.DbContextFactory, h.CurrentUser, NullLogger.Instance);
-        await votes.CastAsync(w.BoulderId, 1, "6A/6A+", seen: null);
-
-        var block = (await votes.GetAsync(w.BoulderId)).Single();
-        Assert.Equal(("6A/6A+", "6A/6A+"), (block.Mine!.Grade, block.Above!.Grade));
+        return new GradeVoteService(h.DbContextFactory, h.CurrentUser, NullLogger.Instance);
     }
 }
