@@ -30,6 +30,7 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 public sealed class MeWallTrainingHoldToolsController(
     ITrainingDraftService drafts,
     TrainingDraftWriter writer,
+    ITrainingAccessService access,
     TrainingMergeSplitUndo undo,
     ILogger<MeWallTrainingHoldToolsController> logger) : ControllerBase
 {
@@ -74,7 +75,7 @@ public sealed class MeWallTrainingHoldToolsController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> PreviewSplit(
         Guid projectId, Guid holdId, [FromBody] DeviceTrainingSplitRequest? body, CancellationToken ct) =>
-        body?.Stroke is { Count: >= 2 } stroke
+        body?.Stroke is { Count: >= 2 and <= DeviceHoldSplitRequest.MaxStrokePoints } stroke
             ? RunAsync(projectId, null, async tools => Ok(await tools.PreviewSplitAsync(projectId, holdId, stroke, ct)), ct)
             : Refused(DeviceHoldSplitRequest.StrokeShape);
 
@@ -88,7 +89,7 @@ public sealed class MeWallTrainingHoldToolsController(
     public Task<IActionResult> Split(
         Guid projectId, Guid holdId, [FromBody] DeviceTrainingSplitRequest? body, CancellationToken ct)
     {
-        if (body?.Stroke is not { Count: >= 2 } stroke)
+        if (body?.Stroke is not { Count: >= 2 and <= DeviceHoldSplitRequest.MaxStrokePoints } stroke)
         {
             return Refused(DeviceHoldSplitRequest.StrokeShape);
         }
@@ -126,7 +127,18 @@ public sealed class MeWallTrainingHoldToolsController(
     {
         try
         {
-            if (await drafts.GetAsync(projectId, ct) is not { Editable: true })
+            if (await drafts.GetAsync(projectId, ct) is not { } draft)
+            {
+                return NotFound();
+            }
+
+            // As on a save of the labels: switched off is told so, not that the photo is gone.
+            if (!(await access.MineAsync(ct)).Enabled)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(TrainingGate.NotEnabledMessage));
+            }
+
+            if (!draft.Editable)
             {
                 return NotFound();
             }

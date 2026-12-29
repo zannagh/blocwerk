@@ -105,23 +105,134 @@ public sealed class MeWallTrainingHoldToolsControllerTests : IDisposable
     }
 
     [Fact]
-    public void TheStore_KeepsOneProjectAUser_AndTheNewestSteps()
+    public async Task ASplit_SavesTwoHolds_AndCanBeUndone()
     {
-        var (user, project, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var labels = new TrainingLabels();
-        var batches = Enumerable.Range(0, TrainingMergeSplitUndo.MaxSteps + 1).Select(_ => Guid.NewGuid()).ToList();
-        foreach (var batch in batches)
+        using var s = await TrainingScenario.SeedAsync(h);
+        var (id, first, _) = await ProjectAsync(s);
+        var hold = (await s.Drafts().GetAsync(id))!.Labels.Holds.Single(x => x.Id == first);
+
+        var split = Answer<DeviceTrainingToolResult>(
+            await Controller(s).Split(id, first, new(Across(hold), await s.StampAsync(id)), default));
+
+        Assert.Equal(3, (await s.Drafts().GetAsync(id))!.Labels.Holds.Count);
+        Assert.True(Answer<DeviceTrainingUndone>(await Controller(s).Undo(id, split.BatchId, default)).Reverted);
+        Assert.Equal(2, (await s.Drafts().GetAsync(id))!.Labels.Holds.Count);
+    }
+
+    [Fact]
+    public async Task ATooLongStroke_Is400()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var (id, first, _) = await ProjectAsync(s);
+        var stroke = Enumerable.Range(0, DeviceHoldSplitRequest.MaxStrokePoints + 1)
+            .Select(i => new NormalizedPoint(0.3, i / 2000.0))
+            .ToList();
+
+        Assert.IsType<BadRequestObjectResult>(await Controller(s).PreviewSplit(id, first, new(stroke, null), default));
+        Assert.IsType<BadRequestObjectResult>(await Controller(s).Split(id, first, new(stroke, 1), default));
+    }
+
+    [Fact]
+    public async Task ASwitchedOffOwner_Gets403()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var (id, first, second) = await ProjectAsync(s);
+        var stamp = await s.StampAsync(id);
+        s.ActAs(s.Admin);
+        await s.Access().SetEnabledAsync(s.Trainer.Id, false);
+        s.ActAs(s.Trainer);
+
+        var preview = Assert.IsType<ObjectResult>(await Controller(s).PreviewMerge(id, new(first, second, null), default));
+        var merge = Assert.IsType<ObjectResult>(await Controller(s).Merge(id, new(first, second, stamp), default));
+
+        Assert.Equal(StatusCodes.Status403Forbidden, preview.StatusCode);
+        Assert.Equal(StatusCodes.Status403Forbidden, merge.StatusCode);
+    }
+
+    [Fact]
+    public async Task APhotoThatIsNoDraft_Is404()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+
+        // Detection has not run: the labels cannot be changed yet.
+        Assert.IsType<NotFoundResult>(
+            await Controller(s).PreviewMerge(id, new(Guid.NewGuid(), Guid.NewGuid(), null), default));
+    }
+
+    [Fact]
+    public async Task AfterASaveSince_TheStepNoLongerUndoes()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var (id, first, second) = await ProjectAsync(s);
+        var merged = Answer<DeviceTrainingToolResult>(
+            await Controller(s).Merge(id, new(first, second, await s.StampAsync(id)), default));
+        await s.Drafts().SaveAsync(id, merged.Stamp, new TrainingDraftChanges([TrainingLabelSamples.Hold(0.1, 0.1)], [], []));
+
+        var undone = Answer<DeviceTrainingUndone>(await Controller(s).Undo(id, merged.BatchId, default));
+
+        Assert.False(undone.Reverted);
+        Assert.Equal(2, (await s.Drafts().GetAsync(id))!.Labels.Holds.Count);
+    }
+
+    [Fact]
+    public void TheStore_KeepsTheNewestStepOfEachUser()
+    {
+        var (user, project) = (Guid.NewGuid(), Guid.NewGuid());
+        var (older, newer) = (Guid.NewGuid(), Guid.NewGuid());
+        undo.Add(user, project, older, 1, new TrainingLabels());
+        undo.Add(user, project, newer, 2, new TrainingLabels());
+
+        Assert.Null(undo.Take(user, project, older));
+        Assert.Null(undo.Take(user, Guid.NewGuid(), newer));
+        Assert.NotNull(undo.Take(user, project, newer));
+    }
+
+    [Fact]
+    public void TheStore_LetsTheUserWhoChangedLongestAgoGo()
+    {
+        var project = Guid.NewGuid();
+        var users = Enumerable.Range(0, TrainingMergeSplitUndo.MaxUsers + 1).Select(_ => (User: Guid.NewGuid(), Batch: Guid.NewGuid())).ToList();
+        foreach (var (user, batch) in users)
         {
-            undo.Add(user, project, batch, 1, labels);
+            clock.Advance(TimeSpan.FromSeconds(1));
+            undo.Add(user, project, batch, 1, new TrainingLabels());
         }
 
-        Assert.Null(undo.Take(user, project, batches[0]));
-        Assert.NotNull(undo.Take(user, project, batches[1]));
-        Assert.Null(undo.Take(user, other, batches[2]));
-
-        undo.Add(user, other, Guid.NewGuid(), 1, labels);
-        Assert.Null(undo.Take(user, project, batches[2]));
+        Assert.Equal(TrainingMergeSplitUndo.MaxUsers, undo.Count);
+        Assert.Null(undo.Take(users[0].User, project, users[0].Batch));
+        Assert.NotNull(undo.Take(users[1].User, project, users[1].Batch));
     }
+
+    [Fact]
+    public void TheStore_DropsExpiredStepsByItself()
+    {
+        var timers = new SweepTestClock();
+        using var store = new TrainingMergeSplitUndo(timers);
+        store.Add(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, new TrainingLabels());
+
+        timers.Now += TrainingMergeSplitUndo.Lifetime + TimeSpan.FromSeconds(1);
+        timers.Sweep!();
+
+        Assert.Equal(0, store.Count);
+    }
+
+    [Fact]
+    public void ThePagesSteps_DoNotExpire_AndKeepEveryOne()
+    {
+        var steps = new TrainingPageUndoSteps();
+        var project = Guid.NewGuid();
+        var (older, newer) = (Guid.NewGuid(), Guid.NewGuid());
+        steps.Add(Guid.Empty, project, older, 1, new TrainingLabels());
+        steps.Add(Guid.Empty, project, newer, 2, new TrainingLabels());
+
+        Assert.NotNull(steps.Take(Guid.Empty, project, newer));
+        Assert.NotNull(steps.Take(Guid.Empty, project, older));
+    }
+
+    // A line from left of the hold to right of it.
+    private static NormalizedPoint[] Across(TrainingHold hold) =>
+        [new(hold.X - 0.2, hold.Y), new(hold.X + 0.2, hold.Y)];
 
     private static T Answer<T>(IActionResult result) => Assert.IsType<T>(Assert.IsType<OkObjectResult>(result).Value);
 
@@ -141,6 +252,7 @@ public sealed class MeWallTrainingHoldToolsControllerTests : IDisposable
         new(
             s.Drafts(),
             new TrainingDraftWriter(s.Harness.DbContextFactory, s.Gate()),
+            s.Access(),
             undo,
             NullLogger<MeWallTrainingHoldToolsController>.Instance)
         {

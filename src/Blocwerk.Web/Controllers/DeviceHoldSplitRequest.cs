@@ -8,8 +8,12 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>The body of the split preview and the split.</summary>
 public sealed class DeviceHoldSplitRequest
 {
-    /// <summary>The refusal for a body without its stroke.</summary>
-    public const string StrokeShape = "Send stroke: at least two points { x, y } (0..1 of the hold's photo) drawn across the hold.";
+    /// <summary>The most points a stroke may have. The app sends at most 64; the cut's loop check is quadratic.</summary>
+    public const int MaxStrokePoints = 400;
+
+    /// <summary>The refusal for a body without its stroke, or with too long a one.</summary>
+    public static readonly string StrokeShape =
+        $"Send stroke: 2 to {MaxStrokePoints} points {{ x, y }} (0..1 of the hold's photo) drawn across the hold.";
 
     /// <summary>The cut, as points on the hold's photo (0..1).</summary>
     public IReadOnlyList<NormalizedPoint>? Stroke { get; set; }

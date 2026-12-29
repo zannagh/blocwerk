@@ -29,8 +29,9 @@ internal static partial class HoldOutlineBoolean
     /// <param name="shape">The hold's outline (normalized).</param>
     /// <param name="stroke">The stroke, normalized, in drawing order.</param>
     /// <param name="aspect">Photo width / height.</param>
+    /// <param name="ct">Cancels the walk over a long stroke.</param>
     /// <returns>The two parts, larger first, or the reason the cut is refused.</returns>
-    public static HoldOutlineCut Split(OutlineRings shape, IReadOnlyList<P2> stroke, double aspect)
+    public static HoldOutlineCut Split(OutlineRings shape, IReadOnlyList<P2> stroke, double aspect, CancellationToken ct = default)
     {
         if (stroke.Count < 2)
         {
@@ -43,7 +44,7 @@ internal static partial class HoldOutlineBoolean
             outer.Reverse();
         }
 
-        var line = WithoutLoops(Scaled(stroke, aspect));
+        var line = WithoutLoops(Scaled(stroke, aspect), ct);
         var passages = Passages(outer, line);
         if (passages.Count == 0)
         {
@@ -83,11 +84,12 @@ internal static partial class HoldOutlineBoolean
     /// The stroke with every loop it draws over itself cut out (a scribble while cutting): where two of its segments
     /// cross, everything between the crossing is dropped, so the cut is one simple line and the parts tile the hold.
     /// </summary>
-    internal static List<P2> WithoutLoops(List<P2> line)
+    internal static List<P2> WithoutLoops(List<P2> line, CancellationToken ct = default)
     {
         var points = new List<P2>(line);
         for (int i = 0; i + 1 < points.Count; i++)
         {
+            ct.ThrowIfCancellationRequested();
             for (int j = points.Count - 2; j >= i + 2; j--)
             {
                 if (Intersect(points[i], points[i + 1], points[j], points[j + 1]) is { } hit)
