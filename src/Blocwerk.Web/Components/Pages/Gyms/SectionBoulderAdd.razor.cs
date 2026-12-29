@@ -4,7 +4,6 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Gyms.Map;
-using Blocwerk.Core.Helpers;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 
@@ -75,7 +74,7 @@ public partial class SectionBoulderAdd
     /// <summary>The address of the page.</summary>
     internal static string Href(Guid gymId, Guid sectionId) => $"{SectionPage.Href(gymId, sectionId)}/add";
 
-    /// <summary>Looks for boulders that could be the same, once colour and grade are there.</summary>
+    /// <summary>Looks for boulders that could be the same, once colour and grade or level are there.</summary>
     /// <returns>A task that completes when they are shown.</returns>
     internal async Task LookAsync()
     {
@@ -86,7 +85,7 @@ public partial class SectionBoulderAdd
         {
             try
             {
-                found = await Boulders.SimilarAsync(SectionId, grade, color);
+                found = await Boulders.SimilarAsync(SectionId, grade, color, form.LevelId);
             }
             catch (Exception ex)
             {
@@ -119,7 +118,7 @@ public partial class SectionBoulderAdd
             added.Insert(0, boulder);
             form.Next();
             asked++;
-            (Similar, Said) = ([], $"Added: {boulder.Name}, {GradeScale.Display(boulder.Grade!, preferFont)}");
+            (Similar, Said) = ([], $"Added: {boulder.Name}, {new GradeReader(preferFont).Of(boulder.Grade, boulder.Level)}");
             await SayAsync(boulder.Id, said);
         }
         catch (Exception ex)

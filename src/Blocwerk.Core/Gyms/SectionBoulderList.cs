@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Gyms;
@@ -16,7 +17,8 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="Mine">The reader's own best result on each of these boulders they logged; nobody else's.</param>
 /// <param name="HasArchive">Whether anything stood there before that the reader may see.</param>
 /// <param name="LastReset">For whoever runs the gym: the reset they can undo; null when there is none, or the section is closed.</param>
+/// <param name="Levels">The levels a new boulder can have while the gym's own grades are on, the easiest first; else null.</param>
 public sealed record SectionBoulderList(
     Guid GymId, Guid SectionId, string Name, bool IsArchived, bool MayAdd, bool MayManage,
     IReadOnlyList<SectionBoulderView> Boulders, IReadOnlyDictionary<Guid, AttemptType> Mine,
-    bool HasArchive, SectionLastReset? LastReset);
+    bool HasArchive, SectionLastReset? LastReset, IReadOnlyList<GymGradeLevel>? Levels = null);

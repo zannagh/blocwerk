@@ -48,7 +48,8 @@ public sealed partial class SectionBoulderService(
             boulders,
             await MineAsync(db, sectionId, user.Id, ct),
             await Listed(db.Boulders.AsNoTracking(), runs, user.Id).AnyAsync(b => b.WallId == sectionId && b.IsArchived, ct),
-            runs && section.IsActive ? await LastResetAsync(db, gymId, sectionId, ct) : null);
+            runs && section.IsActive ? await LastResetAsync(db, gymId, sectionId, ct) : null,
+            SectionGrading.Offered(await SectionGrading.LoadAsync(db, gymId, ct)));
     }
 
     /// <inheritdoc />
@@ -90,11 +91,13 @@ public sealed partial class SectionBoulderService(
             await GymSharingConsent.NamingAsync(db, user.Id, ct),
             await OwnStylesAsync(db, boulderId, user.Id, ct),
             maySay,
-            runs ? new SectionStyleChoice(boulder.HiddenStyles, boulder.HiddenHoldTypes) : null);
+            runs ? new SectionStyleChoice(boulder.HiddenStyles, boulder.HiddenHoldTypes) : null,
+            SectionGrading.Offered(await SectionGrading.LoadAsync(db, gymId, ct), boulder.GradeLevelId));
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<SectionBoulderView>> SimilarAsync(Guid sectionId, string grade, string holdColor, CancellationToken ct = default)
+    public async Task<IReadOnlyList<SectionBoulderView>> SimilarAsync(
+        Guid sectionId, string grade, string holdColor, Guid? levelId = null, CancellationToken ct = default)
     {
         var (db, user) = await OpenAsync(ct);
         await using var held = db;
@@ -108,7 +111,9 @@ public sealed partial class SectionBoulderService(
         var hardest = InBetweenGrades.Is(grade) ? Span(grade).Hardest : Step(GradeScale.HardestFont(grade));
         var gymId = await db.Walls.Where(w => w.Id == sectionId).Select(w => w.GymId!.Value).SingleAsync(ct);
         return (await ReadAsync(db, sectionId, gymId, user.Id, archived: false, ct))
-            .Where(b => b.HoldColor == holdColor && Span(b.Grade) is { Easiest: >= 0 } other && other.Hardest >= step - 1 && other.Easiest <= hardest + 1)
+            .Where(b => b.HoldColor == holdColor
+                && ((levelId is not null && b.Level?.Id == levelId)
+                    || (Span(b.Grade) is { Easiest: >= 0 } other && other.Hardest >= step - 1 && other.Easiest <= hardest + 1)))
             .ToList();
     }
 

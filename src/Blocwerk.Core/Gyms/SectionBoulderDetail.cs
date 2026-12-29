@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
+
 namespace Blocwerk.Core.Gyms;
 
 /// <summary>One boulder of a section, for its page.</summary>
@@ -26,7 +28,9 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="MyStyles">The reader's own vote on its styles and hold types, or null.</param>
 /// <param name="MaySayStyles">Whether the reader may vote on them now.</param>
 /// <param name="HiddenStyles">What the gym does not show, for the people who run it; null for anybody else.</param>
+/// <param name="Levels">The levels it can have while the gym's own grades are on, the easiest first; else null.</param>
 public sealed record SectionBoulderDetail(
     SectionBoulderView Boulder, Guid GymId, Guid SectionId, string SectionName, bool SectionIsArchived, string? AddedBy, bool AddedByReader, bool MayEdit,
     bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson, bool MayTakePart, bool MayModerate, bool MayBar, SectionNaming ReaderNaming,
-    SectionStyleChoice? MyStyles = null, bool MaySayStyles = false, SectionStyleChoice? HiddenStyles = null);
+    SectionStyleChoice? MyStyles = null, bool MaySayStyles = false, SectionStyleChoice? HiddenStyles = null,
+    IReadOnlyList<GymGradeLevel>? Levels = null);
