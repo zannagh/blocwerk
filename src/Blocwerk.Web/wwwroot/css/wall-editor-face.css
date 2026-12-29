@@ -120,6 +120,8 @@
 .wall-sheet-note { display: flex; gap: 12px; margin: 4px 8px 2px; }
 .wall-sheet-note .hold-count { color: var(--text-secondary); }
 .wall-phone :is(button, select, input):focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* A pressed tool is filled with the accent, so the accent ring would vanish on it: the ring is the text colour there. */
+.wall-phone :is(.wall-tool[aria-pressed="true"], .wall-float[aria-expanded="true"]):focus-visible { outline-color: var(--on-accent); }
 
 /* The picked hold's card: today's fields, one per line below what WallHoldCard.razor adds. */
 .wall-phone .wall-hold-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; padding: 0 12px; }
