@@ -29,6 +29,8 @@ public sealed class GymGradesPartRefusalTests
 
             Assert.Equal("1", part.Rows[0].Name);
             Assert.Contains("cannot be changed while this list is open", open.HtmlNow(), StringComparison.Ordinal);
+            Assert.DoesNotContain("Remove level", open.HtmlNow(), StringComparison.Ordinal);
+            Assert.DoesNotContain("Add level", open.HtmlNow(), StringComparison.Ordinal);
         });
 
         Assert.Equal("1", (await GradeLevelKit.RowsAsync(GradeLevelKit.LevelsAs(h, w.Moderator), w.GymId))[0].Name);

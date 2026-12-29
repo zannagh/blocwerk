@@ -8,3 +8,4 @@
 .grade-level-foot ::deep > button { width: auto; min-height: 44px; margin: 0; }
 .session-hint { margin: 0; font-size: 0.9rem; color: var(--text-secondary); }
 .form-error { margin: 8px 0; font-size: 0.9rem; color: var(--danger-text); }
+.grade-level-field input:disabled, .grade-level-field select:disabled { border-style: dashed; background: transparent; color: var(--text-secondary); opacity: 0.6; }
