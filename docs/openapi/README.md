@@ -35,9 +35,12 @@ route, its request or response types or its doc comments, run the script and com
 
 `build/check-api-contract.sh` (run by CI) compares the file with every snapshot in
 [blocwerk-contracts `openapi/app-api/`](https://github.com/zannagh/blocwerk-contracts/tree/main/openapi/app-api) from
-`AppApiContract.OldestServed` up to the newest: a client built against any of those must keep working.
+`AppApiContract.OldestServed` up to the newest, and with the file on the base branch, which covers what is not published
+yet: a client built against any of those must keep working. Nothing older than `OldestServed` is compared.
 
-- Add the new shape next to the old one. Raise `OldestServed` only when the old shape may go.
+- Add the new shape next to the old one.
+- A breaking change, once the old shape may go: raise `Version` to the next major **and** `OldestServed` to the same
+  number. Clients older than that are then told to update.
 - A change that reads as breaking but is not goes into `build/api-contract/ignore.txt`, with the reason in the PR.
 - After a change to the described API is merged, its snapshot is added to blocwerk-contracts and
   `build/api-contract/contracts.ref` is raised.
