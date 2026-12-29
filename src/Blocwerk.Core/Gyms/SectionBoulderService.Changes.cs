@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Services;
@@ -98,6 +99,10 @@ public sealed partial class SectionBoulderService
         var (db, boulder, gymId, runs) = await ChangeAsync(boulderId, SectionBoulders.MayChange, ct);
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // Its grade as it is now: a change of the gym's levels, or a decision, comes first or waits.
+        await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
+        await db.Entry(boulder).ReloadAsync(ct);
         Fill(boulder, input);
         Name(boulder, input, runs);
         await PutAsync(db, boulder, gymId, input.Place, ct);
@@ -106,6 +111,7 @@ public sealed partial class SectionBoulderService
         if (!CountedGradeVote.SameGrade(before, grade))
         {
             boulder.Grade = runs ? grade : throw new UserFacingException(GradeIsTheGymsMessage);
+            await SectionGrading.RegradeAsync(db, boulder, ct);
             await GradeVoteQuery.SettleChangedAsync(db, boulder, before, boulder.LapGrades);
         }
 

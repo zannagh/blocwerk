@@ -20,6 +20,15 @@ internal static class GradeLevelKit
         return new GymGradeLevelService(h.DbContextFactory, current, NullLogger<GymGradeLevelService>.Instance);
     }
 
+    /// <summary>Saves over the table as it is now.</summary>
+    public static async Task<IReadOnlyList<GradeLevelChange>> SaveNowAsync(
+        this GymGradeLevelService service, Guid gymId, IReadOnlyList<GradeLevelRow> rows) =>
+        await service.SaveAsync(gymId, rows, (await service.GetAsync(gymId)).Stamp);
+
+    public static async Task SwitchOnNowAsync(
+        this GymGradeLevelService service, Guid gymId, bool exact, IReadOnlyDictionary<Guid, Guid>? corrections = null) =>
+        await service.SwitchOnAsync(gymId, exact, (await service.GetAsync(gymId)).Stamp, corrections);
+
     /// <summary>The stored table as rows, to save again with a change.</summary>
     public static async Task<List<GradeLevelRow>> RowsAsync(GymGradeLevelService service, Guid gymId) =>
         (await service.GetAsync(gymId)).Levels.Where(l => !l.IsRetired)

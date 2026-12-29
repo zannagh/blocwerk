@@ -68,4 +68,13 @@ public enum GymLogType
 
     /// <summary>The gym's map was published; the details keep the version's number.</summary>
     MapPublished = 20,
+
+    /// <summary>The table of the gym's own grades was saved; the details say how many boulders changed their grade.</summary>
+    GradeLevelsChanged = 21,
+
+    /// <summary>The gym switched its own grades on.</summary>
+    GradeLevelsOn = 22,
+
+    /// <summary>The gym switched its own grades off.</summary>
+    GradeLevelsOff = 23,
 }

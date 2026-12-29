@@ -17,7 +17,7 @@ public sealed class GradeLevelRulesTests
     [Theory]
     // 6A lies in 3 (5 to 6A, as 5+) and in 4 (5+ to 6A+, as 6A): the nearer "counts as".
     [InlineData("6A", "4")]
-    // 6A+ lies in 4 (as 6A) and in 5 (6A+ to 6B+, as 6B): both one step from it... 6A is nearer by one.
+    // 6A+ lies in 4 (as 6A, one step) and in 5 (6A+ to 6B+, as 6B, two steps).
     [InlineData("6A+", "4")]
     [InlineData("6B", "5")]
     [InlineData("6A/6A+", "4")]
@@ -73,6 +73,10 @@ public sealed class GradeLevelRulesTests
         Refused(GradeLevelRules.NameMessage, one, one with { From = "6B", To = "6C", CountsAs = "6B" });
         Refused(GradeLevelRules.GradeMessage, one with { From = "6A/6A+" });
         Refused(GradeLevelRules.GradeMessage, one with { To = "4" });
+        Refused(GradeLevelRules.CountsAsMessage, one with { CountsAs = "6B" });
+        Refused(GradeLevelRules.CountsAsMessage, one with { CountsAs = "4+" });
+        var id = Guid.NewGuid();
+        Refused(GymGradeLevelService.ChangedMessage, one with { Id = id }, one with { Id = id, Name = "2", From = "6B", To = "6C", CountsAs = "6B" });
         Refused(GradeLevelRules.OpenMessage, one with { To = null }, one with { Name = "2", From = "6B", To = "6C", CountsAs = "6B" });
         Refused(GradeLevelRules.RisingMessage, one, one with { Name = "2" });
         Refused(GradeLevelRules.RisingMessage, one, one with { Name = "2", From = "5+", CountsAs = "5+" });

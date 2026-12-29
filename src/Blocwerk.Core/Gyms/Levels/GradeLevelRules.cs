@@ -17,6 +17,7 @@ public static class GradeLevelRules
     public const string CountMessage = "A gym has between 1 and 20 levels.";
     public const string NameMessage = "Each level needs a name of at most 8 characters, and no two the same.";
     public const string GradeMessage = "Each level needs a range of whole grades, the easier one first.";
+    public const string CountsAsMessage = "What a level counts as has to lie in its range.";
     public const string OpenMessage = "Only the top level can be open to the top.";
     public const string RisingMessage = "The levels have to go up. Each one must start higher and count as more than the one before.";
 
@@ -46,6 +47,12 @@ public static class GradeLevelRules
             throw new UserFacingException(CountMessage);
         }
 
+        var ids = rows.Select(r => r.Id).OfType<Guid>().ToList();
+        if (ids.Distinct().Count() != ids.Count)
+        {
+            throw new UserFacingException(GymGradeLevelService.ChangedMessage);
+        }
+
         var clean = rows.Select(r => r with { Name = r.Name?.Trim() ?? string.Empty, CountsAs = r.To is null ? r.From : r.CountsAs }).ToList();
         if (clean.Any(r => r.Name.Length is 0 or > GymGradeLevel.NameMaxLength)
             || clean.Select(r => r.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != clean.Count)
@@ -57,6 +64,11 @@ public static class GradeLevelRules
         if (clean.Any(r => Place(r.From) < 0 || Place(r.CountsAs) < 0 || (r.To is not null && Place(r.To) < Place(r.From))))
         {
             throw new UserFacingException(GradeMessage);
+        }
+
+        if (clean.Any(r => Place(r.CountsAs) < Place(r.From) || (r.To is not null && Place(r.CountsAs) > Place(r.To))))
+        {
+            throw new UserFacingException(CountsAsMessage);
         }
 
         if (clean.SkipLast(1).Any(r => r.To is null))

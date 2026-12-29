@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Core.Services;
@@ -46,38 +47,71 @@ public sealed partial class GymGradeLevelService(
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<GradeLevelChange>> SaveAsync(
-        Guid gymId, IReadOnlyList<GradeLevelRow> rows, CancellationToken ct = default)
+        Guid gymId, IReadOnlyList<GradeLevelRow> rows, string seen, CancellationToken ct = default)
     {
         var clean = GradeLevelRules.Checked(rows);
         await using var db = await OpenAsync(gymId, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await GymRoleLock.TakeAsync(db, [gymId], ct);
-        var gym = await db.Gyms.SingleAsync(g => g.Id == gymId, ct);
+        var gym = await LockAsync(db, gymId, ct);
+        await EnsureSeenAsync(db, gym, seen, ct);
         var moves = gym.UsesGradeLevels ? await FollowersAsync(db, gymId, clean, ct) : [];
         var changes = GradeLevelMoves.Summed(moves);
         await StoreAsync(db, gymId, clean, ct);
+        Log(db, gym, GymLogType.GradeLevelsChanged, $"{changes.Sum(c => c.Boulders)} boulders changed their grade");
         await GradeLevelMoves.ApplyAsync(db, moves, ct);
         await GymMapBoulderWrites.SaveAcrossSectionsAsync(db, ct);
         await transaction.CommitAsync(ct);
-        await GradeDisputeThreads.LapseAsync(contexts, moves.Select(m => m.Boulder.Id).ToList(), ct);
+        await GradeDisputeThreads.LapseAsync(contexts, moves.Select(m => m.Boulder.Id).ToList(), CancellationToken.None);
         logger.LogInformation("Levels of gym {GymId} saved: {Count} boulders changed their grade", gymId, changes.Sum(c => c.Boulders));
         return changes;
     }
 
     private static IQueryable<GymGradeLevel> Levels(BlocwerkDbContext db, Guid gymId) =>
-        db.GymGradeLevels.Where(l => l.GymId == gymId).OrderBy(l => l.IsRetired).ThenBy(l => l.Position);
+        db.GymGradeLevels.Where(l => l.GymId == gymId).OrderBy(l => l.IsRetired).ThenBy(l => l.Position).ThenBy(l => l.Id);
 
     // The standing boulders with only a level whose "counts as" this table changes, with their new grade.
     private static async Task<List<(Boulder Boulder, string Grade)>> FollowersAsync(
         BlocwerkDbContext db, Guid gymId, IReadOnlyList<GradeLevelRow> rows, CancellationToken ct)
     {
-        var countsAs = rows.Where(r => r.Id is not null).ToDictionary(r => r.Id!.Value, r => r.CountsAs);
+        var stored = await Levels(db, gymId).AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.CountsAs, ct);
+        var changed = rows.Where(r => r.Id is { } id && stored.TryGetValue(id, out var was) && was != r.CountsAs)
+            .ToDictionary(r => r.Id!.Value, r => r.CountsAs);
+        var ids = changed.Keys.ToList();
         var rough = await GradeLevelMoves.SectionBoulders(db, gymId)
-            .Where(b => !b.IsArchived && !b.GradeIsExact && b.GradeLevelId != null)
+            .Where(b => !b.IsArchived && !b.GradeIsExact && b.GradeLevelId != null && ids.Contains(b.GradeLevelId.Value))
             .ToListAsync(ct);
-        return rough.Where(b => countsAs.ContainsKey(b.GradeLevelId!.Value))
-            .Select(b => (b, countsAs[b.GradeLevelId!.Value]))
-            .ToList();
+        return rough.Select(b => (b, changed[b.GradeLevelId!.Value])).ToList();
+    }
+
+    // The gym's row and then its boulders, held until the transaction ends: everything is read after them, so a grade set or
+    // a vote cast at the same moment comes first or waits. Who may is asked again after the wait.
+    private static async Task<Gym> LockAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
+    {
+        await GymRoleLock.TakeAsync(db, [gymId], ct);
+        if (!await GymClimberAccess.RunsGymAsync(db, gymId, db.CurrentUserId, ct))
+        {
+            throw new UnauthorizedAccessException(NotAllowed);
+        }
+
+        var sections = await db.Walls.IgnoreQueryFilters()
+            .Where(w => w.GymId == gymId && w.Kind == WallKind.Section).Select(w => w.Id).ToListAsync(ct);
+        await GymMapBoulderWrites.LockAsync(db, sections, ct);
+        return await db.Gyms.SingleAsync(g => g.Id == gymId, ct);
+    }
+
+    private static async Task EnsureSeenAsync(BlocwerkDbContext db, Gym gym, string seen, CancellationToken ct)
+    {
+        var now = new GymGradeTable(gym.UsesGradeLevels, await Levels(db, gym.Id).AsNoTracking().ToListAsync(ct));
+        if (now.Stamp != seen)
+        {
+            throw new UserFacingException(ChangedMessage);
+        }
+    }
+
+    private static void Log(BlocwerkDbContext db, Gym gym, GymLogType type, string? details = null)
+    {
+        gym.UpdatedAt = DateTimeOffset.UtcNow;
+        db.GymLog.Add(new GymLogEntry { GymId = gym.Id, ActorId = db.CurrentUserId, Type = type, Details = details });
     }
 
     private static async Task StoreAsync(BlocwerkDbContext db, Guid gymId, IReadOnlyList<GradeLevelRow> rows, CancellationToken ct)

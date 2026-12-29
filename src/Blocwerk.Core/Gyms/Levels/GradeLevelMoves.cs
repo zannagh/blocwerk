@@ -18,27 +18,31 @@ internal static class GradeLevelMoves
             .Any(w => w.Id == b.WallId && w.GymId == gymId && w.Kind == WallKind.Section));
 
     /// <summary>
-    /// Sets the new grades, in the caller's transaction. A vote is open only while the set grade is the one it was cast on, so
-    /// the open ones move along, or every dispute would close without anybody saying so.
+    /// Sets the new grades, in the caller's transaction, which holds the boulders' rows and read them after taking them. A vote
+    /// is open only while the set grade is the one it was cast on, so the open ones move along, or every dispute would close
+    /// without anybody saying so.
     /// </summary>
     public static async Task ApplyAsync(BlocwerkDbContext db, IReadOnlyList<(Boulder Boulder, string Grade)> moves, CancellationToken ct)
     {
-        var moved = moves.Where(m => !CountedGradeVote.SameGrade(m.Boulder.Grade, m.Grade)).OrderBy(m => m.Boulder.Id).ToList();
+        var moved = moves.Where(m => !CountedGradeVote.SameGrade(m.Boulder.Grade, m.Grade)).ToList();
+        var ids = moved.Select(m => m.Boulder.Id).ToList();
+        var votes = (await db.GradeVotes.IgnoreQueryFilters().Where(v => ids.Contains(v.BoulderId) && v.Lap == 1 && !v.Settled).ToListAsync(ct))
+            .ToLookup(v => v.BoulderId);
+        var talks = (await db.GradeDiscussions.IgnoreQueryFilters()
+            .Where(d => ids.Contains(d.BoulderId) && d.Lap == 1 && d.ResolvedAt == null).ToListAsync(ct)).ToLookup(d => d.BoulderId);
         foreach (var (boulder, grade) in moved)
         {
-            await GradeVoteQuery.LockBoulderAsync(db, boulder.Id, ct);
-            var before = boulder.Grade;
-            boulder.Grade = grade;
-
-            var votes = await db.GradeVotes.IgnoreQueryFilters().Where(v => v.BoulderId == boulder.Id && v.Lap == 1 && !v.Settled).ToListAsync(ct);
-            foreach (var vote in votes.Where(v => CountedGradeVote.SameGrade(v.Against, before)))
+            foreach (var vote in votes[boulder.Id].Where(v => CountedGradeVote.SameGrade(v.Against, boulder.Grade)))
             {
                 vote.Against = grade;
             }
 
-            var talks = await db.GradeDiscussions.IgnoreQueryFilters()
-                .Where(d => d.BoulderId == boulder.Id && d.Lap == 1 && d.ResolvedAt == null).ToListAsync(ct);
-            talks.ForEach(d => d.SetGrade = grade);
+            foreach (var talk in talks[boulder.Id])
+            {
+                talk.SetGrade = grade;
+            }
+
+            boulder.Grade = grade;
         }
     }
 

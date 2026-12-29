@@ -18,8 +18,8 @@ public sealed class GymGradeLevelServiceTests
         var stranger = GradeLevelKit.LevelsAs(h, await GymKit.AccountAsync(h, "climber"));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => stranger.GetAsync(w.GymId));
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => stranger.SaveAsync(w.GymId, GradeLevelRules.Eight));
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => stranger.SwitchOnAsync(w.GymId, true));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => stranger.SaveAsync(w.GymId, GradeLevelRules.Eight, string.Empty));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => stranger.SwitchOnAsync(w.GymId, true, string.Empty));
     }
 
     [Theory]
@@ -31,11 +31,11 @@ public sealed class GymGradeLevelServiceTests
         var w = await SectionKit.WorldAsync(h);
         await GradeLevelKit.GradeAsync(h, w.BoulderId, "6C+");
         var levels = GradeLevelKit.LevelsAs(h, w.Moderator);
-        await levels.SaveAsync(w.GymId, GradeLevelRules.Eight);
+        await levels.SaveNowAsync(w.GymId, GradeLevelRules.Eight);
         var expected = exact ? "6C+" : grade;
 
         var preview = Assert.Single(await levels.PreviewSwitchOnAsync(w.GymId, exact));
-        await levels.SwitchOnAsync(w.GymId, exact);
+        await levels.SwitchOnNowAsync(w.GymId, exact);
 
         var boulder = await GradeLevelKit.BoulderAsync(h, w.BoulderId);
         var table = await levels.GetAsync(w.GymId);
@@ -54,10 +54,10 @@ public sealed class GymGradeLevelServiceTests
         var w = await SectionKit.WorldAsync(h);
         await GradeLevelKit.GradeAsync(h, w.BoulderId, "6B");
         var levels = GradeLevelKit.LevelsAs(h, w.Moderator);
-        await levels.SaveAsync(w.GymId, GradeLevelRules.Eight);
+        await levels.SaveNowAsync(w.GymId, GradeLevelRules.Eight);
         var six = (await levels.GetAsync(w.GymId)).Levels.Single(l => l.Name == "6");
 
-        await levels.SwitchOnAsync(w.GymId, false, new Dictionary<Guid, Guid> { [w.BoulderId] = six.Id });
+        await levels.SwitchOnNowAsync(w.GymId, false, new Dictionary<Guid, Guid> { [w.BoulderId] = six.Id });
 
         var boulder = await GradeLevelKit.BoulderAsync(h, w.BoulderId);
         Assert.Equal((six.Id, "6C"), (boulder.GradeLevelId!.Value, boulder.Grade));
@@ -70,8 +70,8 @@ public sealed class GymGradeLevelServiceTests
         var w = await SectionKit.WorldAsync(h);
         await GradeLevelKit.GradeAsync(h, w.BoulderId, "6B");
         var levels = GradeLevelKit.LevelsAs(h, w.Moderator);
-        await levels.SaveAsync(w.GymId, GradeLevelRules.Eight);
-        await levels.SwitchOnAsync(w.GymId, false);
+        await levels.SaveNowAsync(w.GymId, GradeLevelRules.Eight);
+        await levels.SwitchOnNowAsync(w.GymId, false);
         await using (var db = h.CreateContext())
         {
             await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == w.BoulderId).ExecuteUpdateAsync(s => s.SetProperty(b => b.IsArchived, true));
@@ -80,8 +80,8 @@ public sealed class GymGradeLevelServiceTests
         await levels.SwitchOffAsync(w.GymId);
         var rows = await GradeLevelKit.RowsAsync(levels, w.GymId);
         rows[4] = rows[4] with { CountsAs = "6B+" };
-        await levels.SaveAsync(w.GymId, rows);
-        await levels.SwitchOnAsync(w.GymId, true);
+        await levels.SaveNowAsync(w.GymId, rows);
+        await levels.SwitchOnNowAsync(w.GymId, true);
 
         var boulder = await GradeLevelKit.BoulderAsync(h, w.BoulderId);
         Assert.Equal((false, "6B"), (boulder.GradeIsExact, boulder.Grade));
@@ -105,14 +105,14 @@ public sealed class GymGradeLevelServiceTests
         }
 
         var levels = GradeLevelKit.LevelsAs(h, w.Moderator);
-        await levels.SaveAsync(w.GymId, GradeLevelRules.Eight);
-        await levels.SwitchOnAsync(w.GymId, exact);
+        await levels.SaveNowAsync(w.GymId, GradeLevelRules.Eight);
+        await levels.SwitchOnNowAsync(w.GymId, exact);
         var rows = await GradeLevelKit.RowsAsync(levels, w.GymId);
         rows[4] = rows[4] with { CountsAs = "6B+" };
         rows[5] = rows[5] with { CountsAs = "6C+" };
 
         var preview = await levels.PreviewAsync(w.GymId, rows);
-        var saved = await levels.SaveAsync(w.GymId, rows);
+        var saved = await levels.SaveNowAsync(w.GymId, rows);
 
         Assert.Equal(preview, saved);
         Assert.Equal(exact ? [] : [new GradeLevelChange("6B", "6B+", 1)], saved);
@@ -130,12 +130,12 @@ public sealed class GymGradeLevelServiceTests
         var w = await SectionKit.WorldAsync(h);
         await GradeLevelKit.GradeAsync(h, w.BoulderId, "6B");
         var levels = GradeLevelKit.LevelsAs(h, w.Moderator);
-        await levels.SaveAsync(w.GymId, GradeLevelRules.Eight);
-        await levels.SwitchOnAsync(w.GymId, true);
+        await levels.SaveNowAsync(w.GymId, GradeLevelRules.Eight);
+        await levels.SwitchOnNowAsync(w.GymId, true);
         var rows = await GradeLevelKit.RowsAsync(levels, w.GymId);
         var used = rows[4];
 
-        await levels.SaveAsync(w.GymId, rows.Where((_, i) => i is not (0 or 4)).ToList());
+        await levels.SaveNowAsync(w.GymId, rows.Where((_, i) => i is not (0 or 4)).ToList());
 
         var table = await levels.GetAsync(w.GymId);
         Assert.Equal((7, "5"), (table.Levels.Count, table.Levels.Single(l => l.IsRetired).Name));
@@ -143,7 +143,7 @@ public sealed class GymGradeLevelServiceTests
 
         var back = await GradeLevelKit.RowsAsync(levels, w.GymId);
         back.Insert(3, used);
-        await levels.SaveAsync(w.GymId, back);
+        await levels.SaveNowAsync(w.GymId, back);
         Assert.DoesNotContain((await levels.GetAsync(w.GymId)).Levels, l => l.IsRetired);
     }
 }

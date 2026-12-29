@@ -7,5 +7,10 @@ namespace Blocwerk.Core.Gyms.Levels;
 
 /// <summary>A gym's table of levels.</summary>
 /// <param name="IsOn">Whether the gym grades in them.</param>
-/// <param name="Levels">All levels, the easiest first, retired ones too.</param>
-public sealed record GymGradeTable(bool IsOn, IReadOnlyList<GymGradeLevel> Levels);
+/// <param name="Levels">The offered levels, the easiest first, then the retired ones.</param>
+public sealed record GymGradeTable(bool IsOn, IReadOnlyList<GymGradeLevel> Levels)
+{
+    /// <summary>What was read, to send with a change: it is refused when somebody else changed the table meanwhile.</summary>
+    public string Stamp => string.Join(
+        '|', Levels.Select(l => $"{l.Id}:{l.Position}:{l.Name}:{l.From}:{l.To}:{l.CountsAs}:{l.IsRetired}").Prepend(IsOn ? "on" : "off"));
+}

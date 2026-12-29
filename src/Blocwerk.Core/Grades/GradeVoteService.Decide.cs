@@ -4,6 +4,7 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
@@ -41,6 +42,10 @@ public sealed partial class GradeVoteService
         if (moveTo is not null && !CountedGradeVote.SameGrade(moveTo, tally.SetGrade))
         {
             Move(boulder, decision.Lap, moveTo);
+            if (decision.Lap == 1)
+            {
+                await SectionGrading.RegradeAsync(db, boulder, ct);
+            }
         }
 
         await GradeVoteQuery.SettleAsync(db, boulderId, decision.Lap, ct);
