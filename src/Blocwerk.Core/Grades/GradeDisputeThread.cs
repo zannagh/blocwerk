@@ -33,6 +33,7 @@ public sealed record GradeDisputeThread(
 /// <param name="Text">The text.</param>
 /// <param name="CreatedAt">When it was written.</param>
 /// <param name="CanDelete">Whether the caller may remove it.</param>
+/// <param name="IsEarlier">Whether it belongs to an earlier round of the same grade that lapsed without a decision, shown above the open one.</param>
 public sealed record GradeDisputeThreadMessage(
     Guid Id,
     Guid AuthorId,
@@ -41,4 +42,5 @@ public sealed record GradeDisputeThreadMessage(
     bool IsDecider,
     string Text,
     DateTimeOffset CreatedAt,
-    bool CanDelete);
+    bool CanDelete,
+    bool IsEarlier = false);

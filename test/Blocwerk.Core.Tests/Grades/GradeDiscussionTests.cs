@@ -73,16 +73,16 @@ public sealed class GradeDiscussionTests
     }
 
     [Fact]
-    public async Task ANewDispute_StartsAnEmptyDiscussion_ThePastOneStaysAsHistory()
+    public async Task ANewDispute_AfterAnotherGradeWasSet_StartsAnEmptyDiscussion_ThePastOneStaysAsHistory()
     {
         using var h = new WallTestHarness();
         var s = await GradeVoteScenario.SeedAsync(h, "6A");
         var anna = await s.ClimberAsync("anna");
         await s.VoteAsync(anna, "6B");
         await Post(s, anna, "First round.");
-        await s.As(s.Setter).DecideAsync(s.BoulderId, new GradeDecision(null));
+        await s.As(s.Setter).DecideAsync(s.BoulderId, new GradeDecision("6B"));
 
-        await s.VoteAsync(anna, "6B");
+        await s.VoteAsync(anna, "6C");
         var second = (await Thread(s, anna))!;
 
         Assert.Equal((true, 0), (second.IsOpen, second.MessageCount));
@@ -91,6 +91,32 @@ public sealed class GradeDiscussionTests
         await using var db = h.CreateContext();
         Assert.Equal(2, await db.GradeDiscussions.CountAsync());
         Assert.Equal(1, await db.GradeDiscussions.CountAsync(d => d.ResolvedAt == null));
+    }
+
+    [Fact]
+    public async Task ADisputeThatLapsedAndOpensAgainOnTheSameGrade_ShowsTheEarlierRoundAboveTheNewOne()
+    {
+        using var h = new WallTestHarness();
+        var s = await GradeVoteScenario.SeedAsync(h, "6A");
+        var anna = await s.ClimberAsync("anna");
+        await s.VoteAsync(anna, "6B");
+        await Post(s, anna, "First round.");
+        await s.As(anna).WithdrawAsync(s.BoulderId, 1);
+        Assert.False((await Thread(s, anna))!.IsOpen);
+
+        await s.VoteAsync(anna, "6B");
+        var again = (await Thread(s, anna))!;
+
+        Assert.True(again.IsOpen);
+        Assert.Equal(1, again.MessageCount);
+        var earlier = Assert.Single(again.Messages);
+        Assert.Equal(("First round.", true), (earlier.Text, earlier.IsEarlier));
+
+        await Post(s, anna, "Second round.");
+        var both = (await Thread(s, anna))!.Messages;
+        Assert.Equal([("First round.", true), ("Second round.", false)], both.Select(m => (m.Text, m.IsEarlier)));
+        await using var db = h.CreateContext();
+        Assert.Equal(2, await db.GradeDiscussions.CountAsync());
     }
 
     [Fact]

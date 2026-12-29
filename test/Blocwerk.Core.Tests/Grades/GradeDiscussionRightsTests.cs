@@ -72,7 +72,7 @@ public sealed class GradeDiscussionRightsTests
     }
 
     [Fact]
-    public async Task WhenTheDisputeEndsBySomethingElse_TheTalkLeaves_AndTheNextDisputeStartsEmpty()
+    public async Task WhenTheDisputeEndsBySomethingElse_TheTalkLeaves_AndTheNextDisputeOnTheSameGradeShowsItAsTheEarlierRound()
     {
         using var h = new WallTestHarness();
         var s = await GradeVoteScenario.SeedAsync(h, "6A");
@@ -95,7 +95,8 @@ public sealed class GradeDiscussionRightsTests
         await s.VoteAsync(anna, "6B");
         var second = (await Thread(s, anna))!;
 
-        Assert.Equal((true, 0), (second.IsOpen, second.MessageCount));
+        Assert.True(second.IsOpen);
+        Assert.Equal([("Harder.", true)], second.Messages.Select(m => (m.Text, m.IsEarlier)));
         await using var check = h.CreateContext();
         Assert.Equal(1, await check.GradeDiscussions.CountAsync(d => d.ResolvedAt != null));
         Assert.Empty(await check.GradeDiscussionMessages.Where(m => m.Discussion.ResolvedAt == null).ToListAsync());

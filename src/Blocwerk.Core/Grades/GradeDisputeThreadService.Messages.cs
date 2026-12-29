@@ -12,8 +12,21 @@ namespace Blocwerk.Core.Grades;
 /// <summary>Reading the messages: who is shown, and under which name.</summary>
 public sealed partial class GradeDisputeThreadService
 {
+    // The rounds before the open one that ended without anybody deciding on another grade (a vote taken back, a voter gone):
+    // they stand for the same dispute, so the open round shows them above its own. A round that ended with another grade
+    // is settled and stays history. Read only; nothing is stored for it.
+    private static async Task<List<Guid>> EarlierRoundsAsync(BlocwerkDbContext db, Guid boulderId, int lap, string? setGrade, CancellationToken ct)
+    {
+        var closed = await db.GradeDiscussions.AsNoTracking()
+            .Where(d => d.BoulderId == boulderId && d.Lap == lap && d.ResolvedAt != null)
+            .OrderByDescending(d => d.ResolvedAt).ToListAsync(ct);
+        return [.. closed
+            .TakeWhile(d => CountedGradeVote.SameGrade(d.SetGrade, setGrade) && CountedGradeVote.SameGrade(d.ResolvedGrade, setGrade))
+            .Select(d => d.Id)];
+    }
+
     private async Task<List<GradeDisputeThreadMessage>> MessagesAsync(
-        BlocwerkDbContext db, Boulder boulder, Guid disputeId, User reader, CancellationToken ct)
+        BlocwerkDbContext db, Boulder boulder, IReadOnlyCollection<Guid> disputeIds, IReadOnlyCollection<Guid> earlierIds, User reader, CancellationToken ct)
     {
         var rows = db.GradeDiscussionMessages.AsNoTracking();
         var section = db.OpenSectionId is null ? null : await names.MeetAsync(db, boulder.Id, reader.Id, ct);
@@ -23,7 +36,7 @@ public sealed partial class GradeDisputeThreadService
             rows = rows.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter]).Where(m => section.Authors.Contains(m.UserId));
         }
 
-        var found = await rows.Include(m => m.User).Where(m => m.DiscussionId == disputeId).OrderBy(m => m.CreatedAt).ToListAsync(ct);
+        var found = await rows.Include(m => m.User).Where(m => disputeIds.Contains(m.DiscussionId)).OrderBy(m => m.CreatedAt).ToListAsync(ct);
         var deciders = await GradeDeciders.SettersAsync(db, boulder.Id);
 
         // Whether the reader may take down what others wrote: an admin of the wall, or a moderator. Asked once, about nobody in particular.
@@ -39,7 +52,7 @@ public sealed partial class GradeDisputeThreadService
                 (authorId, name, avatar, text) = (stand.UserId, stand.User.Name, false, stand.Text);
             }
 
-            return new GradeDisputeThreadMessage(m.Id, authorId, name, avatar, deciders.Contains(m.UserId), text, m.CreatedAt, own || moderates);
+            return new GradeDisputeThreadMessage(m.Id, authorId, name, avatar, deciders.Contains(m.UserId), text, m.CreatedAt, own || moderates, earlierIds.Contains(m.DiscussionId));
         });
     }
 }
