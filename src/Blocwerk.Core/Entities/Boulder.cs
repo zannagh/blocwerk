@@ -119,6 +119,12 @@ public class Boulder
     /// <summary>Voted hold types a gym does not show on it.</summary>
     public BoulderHoldType HiddenHoldTypes { get; set; }
 
+    /// <summary>The gym's own grade of a section boulder (<see cref="GymGradeLevel"/>), beside <see cref="Grade"/>.</summary>
+    public Guid? GradeLevelId { get; set; }
+
+    /// <summary>With a level: whether <see cref="Grade"/> is the boulder's own, else only the level's rough one.</summary>
+    public bool GradeIsExact { get; set; }
+
     /// <summary>The colour of its holds in a gym's section, a key of <c>SectionColors</c>; null on a wall, where the holds have theirs.</summary>
     [MaxLength(32)]
     public string? HoldColor { get; set; }
