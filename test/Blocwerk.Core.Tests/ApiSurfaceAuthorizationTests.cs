@@ -515,6 +515,7 @@ public class ApiSurfaceAuthorizationTests
 
         // The OpenAPI document: anonymous, outside the API-key prefixes.
         app.MapBlocwerkOpenApi();
+        Blocwerk.Web.AppApi.AppApiEndpoints.MapAppApiInfo(app);
         return app;
     }
 

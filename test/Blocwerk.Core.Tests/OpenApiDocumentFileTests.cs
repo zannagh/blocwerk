@@ -53,6 +53,7 @@ public class OpenApiDocumentFileTests
     [InlineData("/api/walls/{wallId}/visits/{visit}/boulders/{boulderId}/comments", "get")]
     [InlineData("/api/walls/{wallId}/visits/{visit}/boulders/{boulderId}/videos", "get")]
     [InlineData("/api/walls/{wallId}/visits/{visit}/avatars/{handle}", "get")]
+    [InlineData("/api/v1/info", "get")]
     public void TheAppsRoutesOutsideTheApiKeySurface_AreDescribed_AsNeedingNoKey(string path, string method)
     {
         var operation = Document.Value["paths"]![path]?[method];

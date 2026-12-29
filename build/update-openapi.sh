@@ -55,6 +55,17 @@ if [ ! -s "$run_dir/v1.json" ]; then
   exit 1
 fi
 
+# The gate is registered in the real pipeline, ahead of authentication: a too old client with a bad key is told to
+# update, not that it is signed out.
+status="$(curl -sS -o /dev/null -D "$run_dir/gate.headers" -w '%{http_code}' \
+  -H 'Authorization: Bearer not-a-key' -H 'X-Blocwerk-Client: ios/0.1.0 (contract 0.9.0)' \
+  "http://127.0.0.1:$port/api/v1/me/walls")"
+if [ "$status" != 426 ] || ! grep -qi '^x-blocwerk-contract:' "$run_dir/gate.headers" \
+  || ! grep -qi '^x-blocwerk-contract-oldest:' "$run_dir/gate.headers"; then
+  echo "A client older than the served contract got $status, not 426 with the version headers." >&2
+  exit 1
+fi
+
 mkdir -p "$(dirname "$out")"
 jq -S . "$run_dir/v1.json" >"$out"
 echo "Wrote $out"

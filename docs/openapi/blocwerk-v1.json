@@ -9858,6 +9858,24 @@
         ],
         "type": "object"
       },
+      "ServerInfoResponse": {
+        "description": "The API contract versions this server serves (`GET /api/v1/info`).",
+        "properties": {
+          "contractVersion": {
+            "description": "The version the server implements.",
+            "type": "string"
+          },
+          "oldestContractVersion": {
+            "description": "The oldest version it still serves.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contractVersion",
+          "oldestContractVersion"
+        ],
+        "type": "object"
+      },
       "SessionProjectRequest": {
         "description": "Body of `PUT /api/v1/me/sessions/{id}/project`.",
         "properties": {
@@ -11013,8 +11031,9 @@
     }
   },
   "info": {
+    "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -15915,6 +15934,27 @@
         "summary": "One product; a merged one's id answers with the product it became.",
         "tags": [
           "DeviceHoldProducts"
+        ]
+      }
+    },
+    "/api/v1/info": {
+      "get": {
+        "operationId": "getApiV1Info",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "tags": [
+          "Blocwerk.Web"
         ]
       }
     },
@@ -34475,6 +34515,9 @@
   },
   "tags": [
     {
+      "name": "Blocwerk.Web"
+    },
+    {
       "name": "AssetEndpoints"
     },
     {
@@ -34512,9 +34555,6 @@
     },
     {
       "name": "FeedStreamEndpoint"
-    },
-    {
-      "name": "Blocwerk.Web"
     },
     {
       "name": "BetaVideoFileEndpoints"
