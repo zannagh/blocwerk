@@ -1,0 +1,3 @@
+# Deliberate exceptions to the breaking-change check, one per line. Lines starting with # are left out. An entry is
+# the method, the path and the message oasdiff prints below them, joined on one line, for example:
+# GET /api/v1/me/walls removed the optional property `x` from the response with the `200` status

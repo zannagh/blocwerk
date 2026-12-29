@@ -452,6 +452,10 @@ jobs:
             exit 1
           fi
 
+      # Against the published snapshots of the contract versions still served (blocwerk-contracts); files only.
+      - name: API changes keep the served clients working
+        run: build/check-api-contract.sh
+
   # One check that sums up the blocking jobs, the image included, whatever ran: skipped jobs (a docs- or chart-only PR,
   # a reused verdict, no image to push) pass, a failed or cancelled one fails it. A stable name to require in branch
   # protection. The publishing jobs are left out on purpose: their concurrency groups may cancel one that is still
