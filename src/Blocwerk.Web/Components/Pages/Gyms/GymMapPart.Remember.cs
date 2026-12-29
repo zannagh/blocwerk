@@ -45,7 +45,7 @@ public partial class GymMapPart
             var current = latest;
             await Preferences.SaveFilterAsync(
                 GymId,
-                current.IsSet ? new GymFilterMemory([.. current.Colors], current.From, current.To, current.Like?.Slug) : null);
+                current.IsSet ? new GymFilterMemory([.. current.Colors], grades.Kept(current.From), grades.Kept(current.To), current.Like?.Slug) : null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

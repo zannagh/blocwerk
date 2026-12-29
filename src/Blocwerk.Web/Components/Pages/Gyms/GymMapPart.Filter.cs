@@ -16,12 +16,12 @@ public partial class GymMapPart
     internal static readonly string[] SeveralFill = ["#cc3333", "#e6c800", "#33aa44", "#3366dd"];
 
     private GymMapFilter filter = GymMapFilter.None;
-    private ShownGrades grades = new([], true);
+    private ShownGrades grades = new([], new GradeReader(Font: true));
     private IReadOnlyList<string> colors = [];
     private ILookup<Guid, GymMapBoulder> standing = Array.Empty<GymMapBoulder>().ToLookup(b => b.SectionId);
     private ILookup<Guid, GymMapBoulder> matching = Array.Empty<GymMapBoulder>().ToLookup(b => b.SectionId);
     private IReadOnlyList<SectionTag> tags = [];
-    private bool? scale;
+    private string? scale;
     private IReadOnlyList<GymMapBoulder>? drawnFrom;
 
     // The sheet shows the filter's pickers.
@@ -65,26 +65,32 @@ public partial class GymMapPart
 
     private int MatchingOn(GymMapFloor shown) => shown.Sections.Sum(s => matching[s.Id].Count());
 
-    // The grades' names change with the reader's scale: a range picked in the other one is let go.
+    // The grades' names change with the reader's scale and with the gym's levels: a range picked among the others is let go.
     protected override void OnParametersSet()
     {
         var all = OnMap ?? [];
         stale |= !ReferenceEquals(drawnFrom, OnMap);
         drawnFrom = OnMap;
-        grades = new ShownGrades(all.Select(b => b.Grade), PreferFont);
+        grades = GradesOf(all);
         colors = [.. SectionColors.Keys.Where(key => all.Any(b => b.HoldColor == key))];
         tags = SectionTag.Offered(all.Select(b => b.Tags));
-        if (scale is { } before && before != PreferFont)
+        if (grades.All.Count > 0)
         {
-            (filter, stale) = (filter with { From = null, To = null }, true);
+            if (scale is { } before && before != grades.Scale)
+            {
+                (filter, stale) = (filter with { From = null, To = null }, true);
+            }
+
+            scale = grades.Scale;
         }
 
-        scale = PreferFont;
         standing = all.ToLookup(b => b.SectionId);
         Match();
     }
 
-    private void Match() => matching = (OnMap ?? []).Where(b => filter.Matches(b.HoldColor, b.Grade, b.Tags, grades)).ToLookup(b => b.SectionId);
+    private ShownGrades GradesOf(IEnumerable<GymMapBoulder> boulders) => new(boulders.Select(b => (b.Grade, b.Level)), new GradeReader(PreferFont));
+
+    private void Match() => matching = (OnMap ?? []).Where(b => filter.Matches(b.HoldColor, b.Grade, b.Level, b.Tags, grades)).ToLookup(b => b.SectionId);
 
     private void ReadFilter(Func<string, string?> query)
     {
@@ -93,7 +99,7 @@ public partial class GymMapPart
             return;
         }
 
-        var offered = new ShownGrades(OnMap.Select(b => b.Grade), PreferFont);
+        var offered = GradesOf(OnMap);
         filter = GymMapFilter.Read(
             query("color"),
             query("from"),
@@ -105,5 +111,5 @@ public partial class GymMapPart
     }
 
     // The boulders of an open section's list that the filter leaves; null while nothing is filtered.
-    private Func<SectionBoulderView, bool>? Match(bool set) => set ? b => filter.Matches(b.HoldColor, b.Grade, b.Tags, grades) : null;
+    private Func<SectionBoulderView, bool>? Match(bool set) => set ? b => filter.Matches(b.HoldColor, b.Grade, b.Level, b.Tags, grades) : null;
 }

@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Web.Components.Pages.Gyms;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -10,7 +11,7 @@ namespace Blocwerk.Core.Tests.Gyms;
 /// <summary>What a gym's map is filtered to.</summary>
 public sealed class GymMapFilterTests
 {
-    private static readonly ShownGrades Font = new(["7A", "6A", "6C", null, "6A"], true);
+    private static readonly ShownGrades Font = Plain(["7A", "6A", "6C", null, "6A"]);
 
     [Theory]
     [InlineData("red,blue", null, null, "red", "7A", true)]
@@ -22,16 +23,16 @@ public sealed class GymMapFilterTests
     [InlineData(null, null, "6C", "red", null, false)]
     [InlineData(null, null, null, null, null, true)]
     public void Matches_ByAnyOfTheColours_AndTheRange(string? colors, string? from, string? to, string? color, string? grade, bool stays) =>
-        Assert.Equal(stays, GymMapFilter.Read(colors, from, to, ["red", "blue", "green"], Font).Matches(color, grade, null, Font));
+        Assert.Equal(stays, GymMapFilter.Read(colors, from, to, ["red", "blue", "green"], Font).Matches(color, grade, null, null, Font));
 
     [Fact]
     public void TheRange_IsComparedByWhatTheReaderSees()
     {
-        var shown = new ShownGrades(["6C", "7A"], false);
+        var shown = Plain(["6C", "7A"], font: false);
 
         Assert.Equal(["V5", "V6"], shown.All);
-        Assert.True(shown.Within("6C", "V5", "V5"));
-        Assert.False(shown.Within("7A", "V5", "V5"));
+        Assert.True(shown.Within("6C", null, "V5", "V5"));
+        Assert.False(shown.Within("7A", null, "V5", "V5"));
     }
 
     [Theory]
@@ -42,10 +43,10 @@ public sealed class GymMapFilterTests
     [InlineData("6B", null, false)]
     public void AGradeInBetween_IsFoundByBothNeighbours(string? from, string? to, bool stays)
     {
-        var shown = new ShownGrades(["6A/6A+", "6B"], true);
+        var shown = Plain(["6A/6A+", "6B"]);
 
         Assert.Equal(["6A", "6A+", "6B"], shown.All);
-        Assert.Equal(stays, shown.Within("6A/6A+", from, to));
+        Assert.Equal(stays, shown.Within("6A/6A+", null, from, to));
     }
 
     [Theory]
@@ -85,8 +86,8 @@ public sealed class GymMapFilterTests
 
         Assert.True(read.IsSet);
         Assert.Equal("Red · 6A and up · Dynamic", read.Words());
-        Assert.True(read.Matches("red", "7A", tags, Font));
-        Assert.False(read.Matches("red", "7A", null, Font));
+        Assert.True(read.Matches("red", "7A", null, tags, Font));
+        Assert.False(read.Matches("red", "7A", null, null, Font));
         Assert.Null(GymMapFilter.Read(null, null, null, ["red"], Font, "funky", [dynamic]).Like);
     }
 
@@ -98,4 +99,6 @@ public sealed class GymMapFilterTests
     [InlineData(null, null, "Red, Blue")]
     public void Words_SayTheFilter(string? from, string? to, string words) =>
         Assert.Equal(words, new GymMapFilter(["red", "blue"], from, to).Words());
+
+    private static ShownGrades Plain(string?[] grades, bool font = true) => new(grades.Select(g => (g, (BoulderLevel?)null)), new GradeReader(font));
 }

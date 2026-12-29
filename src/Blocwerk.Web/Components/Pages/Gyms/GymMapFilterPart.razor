@@ -15,7 +15,7 @@
     {
         <div class="gym-map-two">
             <label>
-                <span>Easiest</span>
+                <span>@(Grades.ByLevel ? "Easiest level" : "Easiest")</span>
                 <select class="grade-select" value="@Filter.From" @onchange="e => OnChange.InvokeAsync(Filter.Easiest(e.Value?.ToString(), Grades))">
                     <option value="">Any</option>
                     @foreach (var grade in Grades.All)
@@ -25,7 +25,7 @@
                 </select>
             </label>
             <label>
-                <span>Hardest</span>
+                <span>@(Grades.ByLevel ? "Hardest level" : "Hardest")</span>
                 <select class="grade-select" value="@Filter.To" @onchange="e => OnChange.InvokeAsync(Filter.Hardest(e.Value?.ToString(), Grades))">
                     <option value="">Any</option>
                     @foreach (var grade in Grades.All)
@@ -62,7 +62,7 @@
     [EditorRequired]
     public IReadOnlyList<string> Colors { get; set; } = [];
 
-    /// <summary>Gets or sets the grades offered.</summary>
+    /// <summary>Gets or sets the grades, or the gym's levels, offered.</summary>
     [Parameter]
     [EditorRequired]
     public ShownGrades Grades { get; set; } = null!;

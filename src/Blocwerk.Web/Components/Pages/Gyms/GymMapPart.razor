@@ -72,7 +72,7 @@
                     else if (filter.IsSet)
                     {
                         <h2>@(MatchingOn(floor) == 1 ? "1 boulder here matches" : $"{MatchingOn(floor)} boulders here match")</h2>
-                        <p>@filter.Words()@(!Listed && Dots(floor).Any(d => d.Pale) ? ". Pale dots are what climbers say." : null)</p>
+                        <p>@filter.Words(grades.ByLevel)@(!Listed && Dots(floor).Any(d => d.Pale) ? ". Pale dots are what climbers say." : null)</p>
                     }
                     else
                     {
