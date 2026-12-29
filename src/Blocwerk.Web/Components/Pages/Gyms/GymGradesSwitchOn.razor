@@ -1,0 +1,46 @@
+@* Switching a gym's levels on: whether the grades so far are exact or rough, what each boulder gets, and single corrections. *@
+<div class="grade-switch">
+    @if (Boulders is null)
+    {
+        <p>Are the grades on your boulders exact, or only rough?</p>
+        <div class="grade-switch-buttons">
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => ChooseAsync(true)">Exact: every grade stays</button>
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => ChooseAsync(false)">Rough: each gets its level's grade</button>
+            <button type="button" class="btn-link" disabled="@busy" @onclick="() => OnDone.InvokeAsync()">Cancel</button>
+        </div>
+    }
+    else
+    {
+        <p>
+            @(Boulders.Count == 0
+                ? "No boulder hangs right now. New ones will carry your levels."
+                : $"What {(Boulders.Count == 1 ? "the boulder gets" : $"the {Boulders.Count} boulders get")}. Change the level of single ones if it does not fit.")
+        </p>
+        <ul class="grade-switch-list">
+            @foreach (var boulder in Boulders)
+            {
+                <li @key="boulder.Id">
+                    <span class="grade-switch-name">
+                        @boulder.Name
+                        <span class="session-hint">@Before(boulder) &rarr; @After(boulder)</span>
+                    </span>
+                    <select class="role-select" aria-label="@($"Level of {boulder.Name}")" disabled="@busy" value="@LevelOf(boulder)"
+                            @onchange="e => Correct(boulder, e.Value?.ToString())">
+                        @foreach (var level in Offered(boulder))
+                        {
+                            <option value="@level.Id">@level.Name</option>
+                        }
+                    </select>
+                </li>
+            }
+        </ul>
+        <div class="grade-switch-buttons">
+            <button type="button" class="btn-primary" disabled="@busy" @onclick="SwitchOnAsync">Switch on</button>
+            <button type="button" class="btn-link" disabled="@busy" @onclick="() => OnDone.InvokeAsync()">Cancel</button>
+        </div>
+    }
+    @if (Error is not null)
+    {
+        <p class="form-error" role="alert">@Error</p>
+    }
+</div>
