@@ -12,7 +12,7 @@ const measure = page => page.locator('.title-row').evaluate(row => {
     badge.textContent = '6A+–7B+';
     const { height, right } = badge.getBoundingClientRect();
     [name.textContent, badge.textContent] = [oldName, oldGrade];
-    return { oneLine: Math.abs(height - single) < 1, inside: right <= innerWidth };
+    return height > 0 ? { oneLine: Math.abs(height - single) < 1, inside: right <= innerWidth } : null;
 });
 
 for (const [where, path] of [['wall app', '/walls'], ['offline client', '/v/walls']]) {
@@ -26,7 +26,8 @@ for (const [where, path] of [['wall app', '/walls'], ['offline client', '/v/wall
 
         for (const width of [390, 360]) {
             await page.setViewportSize({ width, height: 844 });
-            expect(await measure(page), `${width} px`).toEqual({ oneLine: true, inside: true });
+            // Polled: the live page replaces the row, and a row that is gone has no height.
+            await expect.poll(() => measure(page), { message: `${width} px` }).toEqual({ oneLine: true, inside: true });
         }
     });
 }

@@ -1,6 +1,7 @@
 // "Start this wall again" in the wall settings: it says what goes, asks once, and the wall's page then offers the scan once
 // more. Pictures at phone and desktop size, light and dark, in .out/shots.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { fits, liveWall } from '../harness/box.mjs';
 
 const section = page => page.locator('section[aria-labelledby="start-again-title"]');
 const line = page => page.locator('.photo-status');
@@ -13,7 +14,7 @@ async function pictures(page, name, target) {
             await page.emulateMedia({ colorScheme });
             await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))));
             await target.evaluate(e => e.scrollIntoView({ block: 'center' }));
-            expect(await target.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+            await fits(target);
             await page.screenshot({ path: `.out/shots/start-again-${name}-${width}-${colorScheme}.png` });
         }
     }
@@ -23,7 +24,7 @@ test('a wall that has only its first scan is started again', async ({ page, worl
     test.setTimeout(180000);
     const wall = `/walls/${world.walls[`scanOnly-${browserName}`].id}`;
     await signIn(page, world.users.sina, `${wall}?view=settings`);
-    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
+    await liveWall(page);
     await expect(line(page)).toHaveCount(0);
     await page.locator('details[data-reveal~="wall-panels"]').evaluate(c => { c.open = true; });
     const s = section(page);
@@ -49,6 +50,7 @@ test('a wall that has only its first scan is started again', async ({ page, worl
     await expect(line(page)).toHaveAttribute('role', 'status');
 
     await page.goto(wall);
+    await liveWall(page);
     await expect(line(page).getByRole('button')).toHaveText(['Process again']);
     await expect(page.locator('.wall-without-photo')).toBeVisible();
     await pictures(page, 'line', line(page));
@@ -57,7 +59,7 @@ test('a wall that has only its first scan is started again', async ({ page, worl
 test('a wall with a hold added by hand says why it cannot start again', async ({ page, world }) => {
     test.setTimeout(180000);
     await signIn(page, world.users.sina, `/walls/${world.walls.scanOwnHold.id}?view=settings`);
-    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
+    await liveWall(page);
     await page.locator('details[data-reveal~="wall-panels"]').evaluate(c => { c.open = true; });
     const s = section(page);
     await expect(s).toContainText('a hold was added by hand, and it would be deleted.');

@@ -5,6 +5,7 @@
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { precacheAs, expectClient } from '../harness/client.mjs';
 import { openFirstHtml, goLive } from '../harness/going-live.mjs';
+import { liveWall } from '../harness/box.mjs';
 
 const PHONE = { width: 402, height: 874 }; // iPhone 16 Pro
 const listPage = page => page.locator('.wall-carousel > .wall-page').nth(3);
@@ -16,6 +17,7 @@ async function openBrowser(page, world, query = 'view=boulders&browse=styles') {
     await signIn(page, world.users.stella, `/walls/${wall.id}?${query}`);
     await page.goto(`/walls/${wall.id}?${query}`);
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
+    await liveWall(page);
     return wall;
 }
 

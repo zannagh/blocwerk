@@ -3,6 +3,7 @@
 // report), with the list's own scroll position and URL kept, and with one server load per visit.
 import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
 import { serverStats, statsDelta } from '../harness/server-stats.mjs';
+import { liveWall } from '../harness/box.mjs';
 
 const LIST_PAGE = 3;
 
@@ -79,6 +80,7 @@ test('back restores the list\'s scroll position', async ({ page, world }) => {
     const wall = world.walls.beta;
     await page.setViewportSize({ width: 390, height: 844 });
     await openList(page, world, wall);
+    await liveWall(page);
     const list = listPage(page);
     await expect(list.locator('.boulder-card')).toHaveCount(40);
     await list.evaluate(el => { el.scrollTop = 900; });

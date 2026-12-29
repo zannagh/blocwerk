@@ -5,6 +5,7 @@
 // the family), Heel hook 1 (Jug set, which has Jug and Heel hook set), Pinch, Sloper, Pocket and Toe hook empty, one Warmup boulder.
 import { test, expect, signIn, saved, clickUntil } from '../harness/fixtures.mjs';
 import { precacheAs, expectClient } from '../harness/client.mjs';
+import { liveWall } from '../harness/box.mjs';
 
 const PHONE = { width: 402, height: 874 }; // iPhone 16 Pro
 const listPage = page => page.locator('.wall-carousel > .wall-page').nth(3);
@@ -16,6 +17,7 @@ async function open(page, world, query) {
     await signIn(page, world.users.gina, `/walls/${wall.id}?${query}`);
     await page.goto(`/walls/${wall.id}?${query}`);
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
+    await liveWall(page);
     return wall;
 }
 

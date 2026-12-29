@@ -1,6 +1,7 @@
 // "Undo the last update" in the wall settings: what stays behind is listed by name, the confirm asks once, and the undo
 // works. Pictures at phone and desktop size, light and dark, in .out/shots.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { fits, liveWall } from '../harness/box.mjs';
 
 const sizes = [{ width: 402, height: 874 }, { width: 1440, height: 900 }];
 const section = page => page.locator('section[aria-labelledby="undo-update-title"]');
@@ -25,6 +26,7 @@ test('the undo lists what stays behind, asks once, and brings the old wall back'
             await page.setViewportSize(size);
             await page.emulateMedia({ colorScheme: scheme });
             await page.goto(`/walls/${world.walls.undo.id}?view=settings`);
+            await liveWall(page);
             await openSettings(page);
             const s = section(page);
             await expect(s).toContainText('Boulders that cannot come along and become historic: 1');
@@ -33,7 +35,7 @@ test('the undo lists what stays behind, asks once, and brings the old wall back'
             await expect(s).toContainText('Set since, comes along');
             await expect(s).toContainText('no earlier one is stored');
             await s.scrollIntoViewIfNeeded();
-            expect(await s.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+            await fits(s);
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
             await s.evaluate(e => e.scrollIntoView({ block: 'start' }));
             await page.screenshot({ path: `.out/shots/undo-${size.width}-${scheme}.png` });

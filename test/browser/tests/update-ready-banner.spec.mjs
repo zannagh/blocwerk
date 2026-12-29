@@ -2,6 +2,7 @@
 // Pictures at phone and desktop size in .out/shots.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { actAsAt, registerKiosk } from '../harness/kiosk.mjs';
+import { fits, liveWall } from '../harness/box.mjs';
 
 const banner = page => page.locator('.update-ready-banner');
 
@@ -10,12 +11,12 @@ for (const width of [375, 1440]) {
         await page.setViewportSize({ width, height: 812 });
         const wall = world.walls.updateReady;
         await signIn(page, world.users.quinn, `/walls/${wall.id}`);
-        await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached();
+        await liveWall(page);
 
         await expect(banner(page)).toContainText('An update is ready for review');
         await expect(banner(page)).toBeInViewport({ ratio: 1 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        expect(await banner(page).evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+        await fits(banner(page));
         await expect(page.locator('.wall-main img').first()).toBeVisible();
         await page.screenshot({ path: `.out/shots/update-ready-${width}.png` });
 

@@ -2,6 +2,7 @@
 // and stops saying so once somebody has. Pictures at phone and desktop size, light and dark, in .out/shots.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { top, railTool, done } from '../harness/wall-wide.mjs';
+import { fits, liveWall } from '../harness/box.mjs';
 
 const banner = page => page.locator('.lookover-banner');
 
@@ -12,7 +13,7 @@ async function pictures(page, name) {
         for (const colorScheme of ['light', 'dark']) {
             await page.emulateMedia({ colorScheme });
             await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))));
-            expect(await banner(page).evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+            await fits(banner(page));
             await page.screenshot({ path: `.out/shots/goes-live-${name}-${width}-${colorScheme}.png` });
         }
     }
@@ -37,7 +38,7 @@ test('a wall made by its first scan asks to check its holds until somebody did',
     test.setTimeout(180000);
     const wall = `/walls/${world.walls[`scanLive-${browserName}`].id}`;
     await signIn(page, world.users.timo, wall);
-    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
+    await liveWall(page);
     await expect(banner(page)).toContainText('4 holds found, nobody has checked them yet.');
     await expect(banner(page).getByRole('button')).toHaveCount(0);
     await expect(banner(page)).not.toContainText('3D model');
@@ -45,7 +46,7 @@ test('a wall made by its first scan asks to check its holds until somebody did',
 
     await page.context().clearCookies();
     await signIn(page, world.users.sina, wall);
-    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
+    await liveWall(page);
     await expect(banner(page)).toContainText('Delete what is not a hold');
     await expect(banner(page).getByRole('button')).toHaveText(['Check the holds', 'All checked', 'Start this wall again']);
     await expect(banner(page)).toContainText('The 3D model is not checked either. Measured angle: 32°.');

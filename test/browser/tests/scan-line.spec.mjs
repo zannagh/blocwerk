@@ -1,6 +1,7 @@
 // The wall page says where a new wall's first 3D scan is, to members too; only admins get the reason and the button.
 // Pictures at phone and desktop size, light and dark, in .out/shots.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { fits, liveWall } from '../harness/box.mjs';
 
 const line = page => page.locator('.photo-status');
 
@@ -29,6 +30,7 @@ for (const [name, state] of Object.entries(states)) {
     test(`the wall's admin sees the scan's line (${name})`, async ({ page, world }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await signIn(page, world.users.sina, `/walls/${world.walls[name].id}`);
+        await liveWall(page);
 
         await expect(line(page)).toContainText(state.text);
         await expect(line(page)).toBeInViewport({ ratio: 1 });
@@ -40,7 +42,7 @@ for (const [name, state] of Object.entries(states)) {
         // While a scan is on its way the empty wall does not ask for a photo as well; once it stopped, a photo is a way on.
         await expect(page.locator('.wall-without-photo')).toHaveText(
             state.button ? 'This wall has no photo yet. Tap the pencil to add one.' : 'This wall has no photo yet.');
-        expect(await line(page).evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+        await fits(line(page));
         if (state.link) {
             // Two equal buttons in one row, also on a phone.
             const [again, open] = await Promise.all([line(page).getByRole('button'), line(page).getByRole('link')].map(b => b.boundingBox()));
