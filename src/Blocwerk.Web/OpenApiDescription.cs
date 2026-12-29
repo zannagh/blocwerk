@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using Blocwerk.Authentication.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,12 +11,14 @@ using Microsoft.OpenApi;
 namespace Blocwerk.Web;
 
 /// <summary>
-/// The OpenAPI description of the API-key surface: every route an API key may call (the companion app's device key,
-/// a personal key, a wall key). Served at <see cref="Route"/> and checked in as <c>docs/openapi/blocwerk-v1.json</c>.
+/// The OpenAPI description of the API that clients call: every route an API key may call (the companion app's device
+/// key, a personal key, a wall key) and the app's other routes. Served at <see cref="Route"/> and checked in as <c>docs/openapi/blocwerk-v1.json</c>.
 /// </summary>
 /// <remarks>
 /// A route is described when it sits under an <see cref="ApiKeySurface"/> prefix and does not reject API-key
-/// callers (<see cref="DeniesApiKeyPrincipals"/>, unless it lets device keys through); the browser's routes stay out.
+/// callers (<see cref="DeniesApiKeyPrincipals"/>, unless it lets device keys through), or when it is marked
+/// <see cref="OpenApiAppRouteAttribute"/> (the app's sign-in, account-less reads and media); the browser's other routes
+/// stay out.
 /// <c>build/update-openapi.sh</c> regenerates the checked-in file from a running app, and CI fails when they differ.
 /// </remarks>
 public static class OpenApiDescription
@@ -38,12 +41,15 @@ public static class OpenApiDescription
             options.AddSchemaTransformer((schema, context, _) =>
             {
                 MarkRequired(schema, context.JsonTypeInfo);
+                NameEnumDefault(schema, context.JsonTypeInfo.Type);
                 return Task.CompletedTask;
             });
+            options.AddOperationTransformer(OpenApiOperations.DescribeAsync);
             options.AddDocumentTransformer((document, _, _) =>
             {
                 document.Info.Title = "Blocwerk API";
-                document.Info.Version = DocumentName;
+                document.Info.Version = AppApiContract.Version;
+                document.AddComponent(OpenApiOperations.ApiKeyScheme, OpenApiOperations.Scheme());
 
                 // The request's own host would otherwise land here, and the checked-in file would differ per machine.
                 document.Servers?.Clear();
@@ -68,8 +74,23 @@ public static class OpenApiDescription
 
     private static bool IsDescribed(ApiDescription description)
     {
+        if (description.ActionDescriptor.EndpointMetadata.OfType<OpenApiAppRouteAttribute>().Any())
+        {
+            return true;
+        }
+
         var denies = description.ActionDescriptor.EndpointMetadata.OfType<DeniesApiKeyPrincipals>().FirstOrDefault();
         return IsCovered(description.RelativePath) && (denies is null || denies.ExceptDeviceKeys);
+    }
+
+    // The serializer writes these enums by name, while a parameter's default arrives here as its number.
+    private static void NameEnumDefault(OpenApiSchema schema, Type type)
+    {
+        var enumType = Nullable.GetUnderlyingType(type) ?? type;
+        if (enumType.IsEnum && schema.Enum?.Count > 0 && schema.Default is JsonValue value && value.TryGetValue<int>(out var number))
+        {
+            schema.Default = JsonValue.Create(Enum.GetName(enumType, number));
+        }
     }
 
     /// <summary>Lists the <see cref="OpenApiRequiredAttribute"/> properties as required and drops null from their type.</summary>

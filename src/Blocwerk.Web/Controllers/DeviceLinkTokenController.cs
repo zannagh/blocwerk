@@ -22,6 +22,7 @@ namespace Blocwerk.Web.Controllers;
 /// against guessing.
 /// </remarks>
 [ApiController]
+[OpenApiAppRoute]
 [Route("api/device-link")]
 [AllowAnonymous]
 [Produces("application/json")]
@@ -36,6 +37,10 @@ public sealed class DeviceLinkTokenController : ControllerBase
 
     /// <summary>Uses the code and answers with the new key, once.</summary>
     [HttpPost("token")]
+    [ProducesResponseType<DeviceLinkTokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<DeviceLinkTokenError>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [EnableRateLimiting(DeviceLinkRateLimit.Policy)]
     public async Task<IActionResult> Exchange([FromBody] DeviceLinkTokenRequest body, CancellationToken ct)
     {

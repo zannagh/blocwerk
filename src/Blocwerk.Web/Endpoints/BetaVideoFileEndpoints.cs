@@ -19,8 +19,18 @@ public static class BetaVideoFileEndpoints
     {
         // No limiter filter here: these routes also serve share links, kiosk tablets and members, whose reads are not
         // counted. A read that takes the visitor's path is, before that path's queries (HttpVisitorReadBudget).
-        app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync);
-        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync);
+        app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync)
+            .WithMetadata(new OpenApiAppRouteAttribute())
+            .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream")
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
+        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync)
+            .WithMetadata(new OpenApiAppRouteAttribute())
+            .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream")
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
     }
 
     /// <summary>

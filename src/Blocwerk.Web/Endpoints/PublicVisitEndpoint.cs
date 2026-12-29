@@ -30,6 +30,7 @@ public static class PublicVisitEndpoint
         app.MapGet(Route, HandleAsync)
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipals()
+            .WithMetadata(new OpenApiAppRouteAttribute())
             .AddEndpointFilter(CountedAsync)
             .Produces<PublicVisitResponse>()
             .Produces(StatusCodes.Status404NotFound)

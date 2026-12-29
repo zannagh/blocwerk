@@ -437,7 +437,7 @@ jobs:
           BLOCWERK_TEST_PG: Host=localhost;Port=${{ job.services.postgres.ports['5432'] }};Username=blocwerk;Password=blocwerk
         run: dotnet test test/Blocwerk.Core.Tests --filter "Db=Postgres"
 
-      # docs/openapi/blocwerk-v1.json describes the API-key surface for the API clients. Regenerated here from the running
+      # docs/openapi/blocwerk-v1.json describes the API that clients call. Regenerated here from the running
       # app (it migrates on startup, hence this job's Postgres); a difference means the code changed and the file did not.
       - name: OpenAPI description matches the code
         env:

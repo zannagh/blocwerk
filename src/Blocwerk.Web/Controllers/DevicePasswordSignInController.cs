@@ -30,6 +30,7 @@ namespace Blocwerk.Web.Controllers;
 /// is false.
 /// </remarks>
 [ApiController]
+[OpenApiAppRoute]
 [Route("api/device-link/password")]
 [AllowAnonymous]
 [Produces("application/json")]
@@ -74,6 +75,11 @@ public sealed class DevicePasswordSignInController : ControllerBase
 
     /// <summary>Checks the credentials and answers with a new device key, or why not.</summary>
     [HttpPost]
+    [ProducesResponseType<DeviceLinkTokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<DeviceLinkTokenError>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [EnableRateLimiting(DevicePasswordSignInRateLimit.Policy)]
     public async Task<IActionResult> SignIn([FromBody] DevicePasswordSignInRequest body, CancellationToken ct)
     {

@@ -33,7 +33,11 @@ public static class VisitorAvatarEndpoints
         app.MapGet(Route, HandleAsync)
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipals()
-            .RequireAnonymousReadRateLimit();
+            .RequireAnonymousReadRateLimit()
+            .WithMetadata(new OpenApiAppRouteAttribute())
+            .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream")
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
     }
 
     internal static async Task<IResult> HandleAsync(Guid wallId, string visit, string handle, HttpContext http, CancellationToken ct)

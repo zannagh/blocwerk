@@ -21,7 +21,10 @@ public static class HoldProductImageEndpoints
     public static void MapHoldProductImages(this WebApplication app)
     {
         app.MapMethods(Route, [HttpMethods.Get, HttpMethods.Head], (Guid productId, bool? proposed, HttpContext http, IHoldProductService products) =>
-            ServeAsync(productId, proposed == true, http, products));
+            ServeAsync(productId, proposed == true, http, products))
+            .WithMetadata(new OpenApiAppRouteAttribute())
+            .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream")
+            .Produces(StatusCodes.Status404NotFound);
     }
 
     /// <summary>The route's answer: the picture, a 304, or a 404 for none or one the caller may not see.</summary>

@@ -50,7 +50,9 @@ public static class ManifestEndpoints
         app.MapGet(PartitionRoute, HandlePartitionAsync)
             .AllowAnonymous();
         app.MapGet(SummaryRoute, HandleSummaryAsync)
-            .AllowAnonymous();
+            .AllowAnonymous()
+            .WithMetadata(new OpenApiAppRouteAttribute())
+            .Produces<CacheSummaryResponse>();
     }
 
     internal static async Task<IResult> HandleManifestAsync(

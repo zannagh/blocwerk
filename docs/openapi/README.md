@@ -1,9 +1,19 @@
 # OpenAPI description
 
-`blocwerk-v1.json` describes Blocwerk's API-key surface: every route an API key may call (the companion app's device
-key, a personal key, a wall key). That is `/api/v1` plus the other API-key prefixes (`/api/walls`, `/api/captures`,
-`/api/refreshes`), minus the routes that reject API-key callers. The rule lives in
-`src/Blocwerk.Web/OpenApiDescription.cs`.
+`blocwerk-v1.json` describes the API that clients call:
+
+- every route an API key may call (the companion app's device key, a personal key, a wall key): `/api/v1` plus the
+  other API-key prefixes (`/api/walls`, `/api/captures`, `/api/refreshes`), minus the routes that reject API-key
+  callers;
+- the app's other routes, marked `[OpenApiAppRoute]` in the code: signing in (`/api/device-link`), a gym's pages
+  without an account, media (beta videos, avatars, hold product pictures) and the cache summary.
+
+The list of public walls (`/api/v1/public-walls`) is mapped only while the instance switch for public walls is on. The
+file is generated with it on; an instance with it off serves the same contract version without that route.
+
+The rule lives in `src/Blocwerk.Web/OpenApiDescription.cs`. `info.version` is the contract version
+(`src/Blocwerk.Web/AppApiContract.cs`), apart from the server's release number: raise it when the described API changes,
+minor when it only adds, major otherwise.
 
 The document is generated from the code by ASP.NET Core's built-in OpenAPI support (`Microsoft.AspNetCore.OpenApi`).
 A running app also serves it at `/openapi/v1.json`.
@@ -25,4 +35,3 @@ route, its request or response types or its doc comments, run the script and com
 
 - Most responses carry no schema: the controllers return `IActionResult`. A typed return value
   (`ActionResult<T>`, `Results<Ok<T>, ...>`) or `[ProducesResponseType<T>]` fills them in.
-- There are no `operationId`s and no security schemes yet.

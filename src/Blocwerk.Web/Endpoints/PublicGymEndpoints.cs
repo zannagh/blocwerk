@@ -68,6 +68,7 @@ public static class PublicGymEndpoints
         var mapped = app.MapGet(route, handler)
             .AddEndpointFilter(UnkeyedAndUnstoredAsync)
             .DenyApiKeyPrincipals()
+            .WithMetadata(new OpenApiAppRouteAttribute())
             .AddEndpointFilter(PublicVisitEndpoint.CountedAsync)
             .Produces<TResponse>()
             .Produces(StatusCodes.Status404NotFound)

@@ -16,8 +16,8 @@ namespace Blocwerk.Web.Endpoints;
 /// <remarks>
 /// <para>
 /// Mapped only while the instance switch for public walls is on (it is read once, at start-up): with it off there is no
-/// such route, so the answer is exactly that of any unknown path, and the OpenAPI document, which is generated from an
-/// instance with the default settings, does not list it.
+/// such route, so the answer is exactly that of any unknown path. The checked-in OpenAPI document is generated with the
+/// switch on, so it lists it.
 /// </para>
 /// <para>
 /// Each wall is its id, its name and its cover photo's sha: nothing about people. The answer is the same for every

@@ -75,7 +75,10 @@ public static class UserAvatarEndpoints
                     .Where(u => u.Id == userId)
                     .Select(u => u.AvatarImage)
                     .FirstOrDefaultAsync());
-        }).DenyApiKeyPrincipals();
+        }).DenyApiKeyPrincipals()
+            .WithMetadata(new OpenApiAppRouteAttribute())
+            .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream")
+            .Produces(StatusCodes.Status404NotFound);
     }
 
     /// <summary>
