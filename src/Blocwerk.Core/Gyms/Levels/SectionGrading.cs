@@ -12,6 +12,21 @@ namespace Blocwerk.Core.Gyms.Levels;
 internal static class SectionGrading
 {
     /// <summary>
+    /// The gym's decision on a disputed grade is the boulder's own and says how hard it is: it never moves the level, also
+    /// outside its range. One without a level gets one as for any grade. The caller holds the boulder's row.
+    /// </summary>
+    public static async Task DecidedAsync(BlocwerkDbContext db, Boulder boulder, CancellationToken ct)
+    {
+        if (boulder.GradeLevelId is null)
+        {
+            await RegradeAsync(db, boulder, ct);
+            return;
+        }
+
+        boulder.GradeIsExact = true;
+    }
+
+    /// <summary>
     /// A grade somebody gave a boulder is its own. It keeps its level while that level's range holds it, also while the gym's
     /// grades are off. A wall's boulder, and one without a level while they are off, is left as it is. The caller holds the
     /// boulder's row, which a change of the table takes too.

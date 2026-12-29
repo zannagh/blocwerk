@@ -26,6 +26,7 @@ internal static class GradeLevelMoves
     {
         var moved = moves.Where(m => !CountedGradeVote.SameGrade(m.Boulder.Grade, m.Grade)).ToList();
         var ids = moved.Select(m => m.Boulder.Id).ToList();
+        await LockVotesAsync(db, ids, ct);
         var votes = (await db.GradeVotes.IgnoreQueryFilters().Where(v => ids.Contains(v.BoulderId) && v.Lap == 1 && !v.Settled).ToListAsync(ct))
             .ToLookup(v => v.BoulderId);
         var talks = (await db.GradeDiscussions.IgnoreQueryFilters()
@@ -43,6 +44,16 @@ internal static class GradeLevelMoves
             }
 
             boulder.Grade = grade;
+        }
+    }
+
+    // Held until the caller's transaction ends: a vote that is being deleted is gone before it is read, or goes afterwards.
+    private static async Task LockVotesAsync(BlocwerkDbContext db, List<Guid> boulderIds, CancellationToken ct)
+    {
+        if (db.Database.IsNpgsql() && boulderIds.Count > 0)
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "SELECT 1 FROM \"GradeVotes\" WHERE \"BoulderId\" = ANY({0}) ORDER BY \"Id\" FOR UPDATE", [boulderIds.ToArray()], ct);
         }
     }
 

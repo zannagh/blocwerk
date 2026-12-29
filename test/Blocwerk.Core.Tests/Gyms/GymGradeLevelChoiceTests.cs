@@ -46,6 +46,20 @@ public sealed class GymGradeLevelChoiceTests
         Assert.Equal(("6B+", true), (after.Grade, after.GradeIsExact));
     }
 
+    [Fact]
+    public async Task ADecidedGrade_OutsideTheLevelsRange_KeepsTheLevel()
+    {
+        using var h = new WallTestHarness();
+        var (w, _, levels) = await OnAsync(h, exact: false);
+        h.ActingUser = w.Moderator;
+
+        await new GradeVoteService(h.DbContextFactory, h.CurrentUser, NullLogger.Instance)
+            .DecideAsync(w.BoulderId, new GradeDecision("7A"));
+
+        var after = await GradeLevelKit.BoulderAsync(h, w.BoulderId);
+        Assert.Equal(("7A", true, levels["5"]), (after.Grade, after.GradeIsExact, after.GradeLevelId!.Value));
+    }
+
     [Theory]
     [InlineData(true, "6B")]
     [InlineData(false, "6B+")]

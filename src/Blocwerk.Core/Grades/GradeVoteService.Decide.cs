@@ -44,7 +44,7 @@ public sealed partial class GradeVoteService
             Move(boulder, decision.Lap, moveTo);
             if (decision.Lap == 1)
             {
-                await SectionGrading.RegradeAsync(db, boulder, ct);
+                await SectionGrading.DecidedAsync(db, boulder, ct);
             }
         }
 
