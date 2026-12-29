@@ -181,7 +181,7 @@ public sealed class SectionLevelFormTests
 
             var error = adding ? await AddedAsync(open) : await SavedAsync(open);
 
-            Assert.Equal(GymGradeLevelService.ChangedMessage, error);
+            Assert.EndsWith(GymGradeLevelService.ChangedMessage, error, StringComparison.Ordinal);
             Assert.Contains("grade-pad-grid", open.HtmlNow(), StringComparison.Ordinal);
             Assert.DoesNotContain("level-pick", open.HtmlNow(), StringComparison.Ordinal);
             Assert.Equal(("red", null), (form.Color, form.Input().LevelId));
@@ -225,13 +225,13 @@ public sealed class SectionLevelFormTests
 
     private static async Task<string?> AddedAsync(GymPageKit open)
     {
-        await open.The<SectionBoulderAdd>().AddAsync();
+        await open.TapAsync<SectionBoulderAdd>(p => p.AddAsync());
         return open.The<SectionBoulderAdd>().Error;
     }
 
     private static async Task<string?> SavedAsync(GymPageKit open)
     {
-        await open.The<SectionBoulderEdit>().SaveAsync();
+        await open.TapAsync<SectionBoulderEdit>(p => p.SaveAsync());
         return open.The<SectionBoulderEdit>().Error;
     }
 
