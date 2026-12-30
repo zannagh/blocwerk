@@ -102,7 +102,7 @@ internal static partial class ApiDocsData
             + "      \"tags\": " + SectionTagsJson + " }\n  ],\n"
             + "  \"mayAdd\": true, \"mayManage\": true, \"lastReset\": { \"at\": \"2026-12-20T18:05:00.123456+00:00\", \"boulders\": 12 }\n}",
             GymNotes + " grade, holdColor, setOn and rule can be null. myBest is your own best result, Attempt, Send or Flash, or null; nobody else is named. "
-            + "holdColor is a colour of the holds, or several. A closed section is not in the list but still answers here. 404 for a section of another gym. "
+            + "holdColor is a colour of the holds, or several. A closed section is not in the list and answers here only the gym's admins and moderators and app administrators. 404 for a section of another gym. "
             + "mayAdd, mayManage and lastReset say what to offer; a server without them has none of the write routes."),
         new("GET", "/api/v1/gyms/{gymId}/sections/{sectionId}/grade-disputes", "Which grades of the section's boulders are disputed, for a mark in lists.",
             [GymParam, new("sectionId", "path", "A section of the gym.")],

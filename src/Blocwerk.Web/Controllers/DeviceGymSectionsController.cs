@@ -40,7 +40,7 @@ public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulde
                 : Ok((await boulders.SectionsAsync(gymId, ct)).Select(DeviceGymSection.From)),
             GymAnswers.AccountRefused);
 
-    /// <summary>A section and the boulders there now, or with <c>?archived=true</c> those that stood there before. A closed section answers too.</summary>
+    /// <summary>A section and the boulders there now, or with <c>?archived=true</c> those that stood there before. A closed section answers only the gym's team and app administrators.</summary>
     [HttpGet("{sectionId:guid}/boulders")]
     [DeviceKeySyncRateLimit]
     [ProducesResponseType<DeviceSectionBoulders>(StatusCodes.Status200OK)]
