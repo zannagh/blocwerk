@@ -182,75 +182,6 @@ public partial class WallPhotoEditor
         return written;
     }
 
-    /// <summary>A press on a hold in Squeeze mode starts the drag across it (thumb side first).</summary>
-    private void PressSqueeze(Hold hold, PointerEventArgs e) => (squeezePress, squeezeHint) = ((e.ClientX, e.ClientY, hold.Id), null);
-
-    /// <summary>A press off every hold: in Squeeze mode it may start a drag beside a hold (SqueezeStartPick at release).</summary>
-    private void OnSvgPointerDown(PointerEventArgs e)
-    {
-        squeezePress = CanEdit && _mode == HoldTouchupTool.Pull && squeezeMode ? (e.ClientX, e.ClientY, null) : null;
-    }
-
-    /// <summary>A cancelled pointer (the browser took the gesture, e.g. to scroll) never saves an axis.</summary>
-    private Task OnSvgPointerCancel(PointerEventArgs e)
-    {
-        if (squeezePress is not null)
-        {
-            squeezePress = null;
-            return Task.CompletedTask;
-        }
-
-        return OnSvgMouseUp(e);
-    }
-
-    /// <summary>
-    /// The release ends the drag: from the press to here is the axis. A press beside a hold counts for the nearest one in
-    /// reach; a tap (no drag) only chooses the hold.
-    /// </summary>
-    private async Task FinishSqueezeAsync(MouseEventArgs e)
-    {
-        if (squeezePress is not { } press)
-        {
-            return;
-        }
-
-        squeezePress = null;
-        var from = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, press.ClientX, press.ClientY);
-        var to = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
-        var hold = press.HoldId is { } id ? CurrentHold(id) : SqueezeStartPick.Nearest(Holds, from.X, from.Y);
-        if (hold is null)
-        {
-            squeezeHint = "Start the drag on the pinch, on the thumb side.";
-            return;
-        }
-
-        pullHoldId = hold.Id;
-        squeezeHint = null;
-        var (dx, dy) = (to.X - from.X, to.Y - from.Y);
-        var length = Math.Sqrt((dx * dx) + (dy * dy));
-        if (length < Math.Max(hold.Radius * 0.5, 0.004))
-        {
-            return;
-        }
-
-        var scale = Math.Max(hold.Radius, 0.005) * 2 / length;
-        TakeSnapshot();
-        hold.SetSqueeze(new ShapePoint { Dx = dx * scale, Dy = dy * scale });
-        _updatedHoldIds.Add(hold.Id);
-    }
-
-    private void ClearSqueeze()
-    {
-        if (PullHold is not { } hold || hold.SqueezeDx is null)
-        {
-            return;
-        }
-
-        TakeSnapshot();
-        hold.SetSqueeze(null);
-        _updatedHoldIds.Add(hold.Id);
-    }
-
     private void SetPullDirection((double Dx, double Dy) direction)
     {
         if (PullHold is { } hold)
@@ -281,6 +212,7 @@ public partial class WallPhotoEditor
 
         TakeSnapshot();
         hold.SetPull(PullArrowOf(hold, dx, dy));
+        handChoices.Note(hold, nameof(Hold.PullDx), nameof(Hold.PullDy));
         _updatedHoldIds.Add(hold.Id);
         return true;
     }

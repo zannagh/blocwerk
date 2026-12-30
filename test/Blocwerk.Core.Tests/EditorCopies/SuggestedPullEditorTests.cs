@@ -42,6 +42,39 @@ public sealed class SuggestedPullEditorTests
         Assert.Equal((0, null), (stored.PullDy, stored.ProposedPullDx));
     }
 
+    [Fact]
+    public async Task ADirectionSetAgain_IsSent_ThoughThisEditorShowedItAlready()
+    {
+        using var h = new WallTestHarness();
+        var id = (await h.SeedWallAsync(1))[0].Id;
+        await EditAsync(h, await StaleEditor.StoredAsync(h, id), "SetPullDirection", (0d, 1d));
+        var shown = await StaleEditor.StoredAsync(h, id);
+        await ChangeAsync(h, id, x => x.SetPull(new ShapePoint { Dx = 0.03, Dy = 0 }));
+
+        await EditAsync(h, shown, "SetPullDirection", (0d, 1d));
+
+        var stored = await StaleEditor.StoredAsync(h, id);
+        Assert.Equal(0, stored.PullDx);
+        Assert.True(stored.PullDy > 0);
+    }
+
+    [Fact]
+    public async Task ASqueezeSetAgain_IsSent_ThoughThisEditorShowedItAlready()
+    {
+        using var h = new WallTestHarness();
+        var id = (await h.SeedWallAsync(1))[0].Id;
+        var first = await StaleEditor.StoredAsync(h, id);
+        await EditAsync(h, first, "WriteSqueeze", first, 0.05, 0d);
+        var shown = await StaleEditor.StoredAsync(h, id);
+        await ChangeAsync(h, id, x => x.SetSqueeze(new ShapePoint { Dx = 0, Dy = 0.03 }));
+
+        await EditAsync(h, shown, "WriteSqueeze", shown, 0.05, 0d);
+
+        var stored = await StaleEditor.StoredAsync(h, id);
+        Assert.True(stored.SqueezeDx > 0);
+        Assert.Equal(0, stored.SqueezeDy);
+    }
+
     [Theory]
     [InlineData("RemoveSuggestedPull")]
     [InlineData("KeepPull", "ClearPull")]
