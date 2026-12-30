@@ -185,6 +185,7 @@ public partial class KioskService : IKioskService
             .FirstOrDefaultAsync(m => m.WallId == wallId && m.UserId == userId);
     }
 
-    [GeneratedRegex(@"^\d{4,8}$")]
+    // Not \d, which takes the digits of every script: the tablet's keys have only these.
+    [GeneratedRegex("^[0-9]{4,8}$")]
     private static partial Regex PinShape();
 }

@@ -50,6 +50,12 @@ public sealed class DeviceGymModerationTests
         Assert.Equal(1, (await ClimberKit.CountAsync(h, w.BoulderId)).Comments);
         Assert.Equal("Dismissed", Assert.Single(await ListAsync(routes, w, "all")).Status);
         Assert.Equal(404, Status(await routes.Dismiss(w.GymId, Guid.NewGuid(), default)));
+
+        // Closed: the same again is a retry, the other outcome is refused and deletes nothing.
+        Assert.IsType<NoContentResult>(await routes.Dismiss(w.GymId, report.Id, default));
+        Assert.Equal(400, Status(await routes.Remove(w.GymId, report.Id, default)));
+        Assert.Equal(1, (await ClimberKit.CountAsync(h, w.BoulderId)).Comments);
+        Assert.Equal("Dismissed", Assert.Single(await ListAsync(routes, w, "all")).Status);
         Assert.Equal(400, Status(await routes.List(w.GymId, "closed", default)));
     }
 
@@ -131,8 +137,10 @@ public sealed class DeviceGymModerationTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
-        var (w, _, commentId) = await ReportedAsync(h);
+        var (w, anna, commentId) = await ReportedAsync(h);
         var report = Assert.Single(await ListAsync(ReportsAs(h, w.Owner), w, null));
+        var kept = await new ClimberKit(h, anna).Comments.AddCommentAsync(w.BoulderId, "And here");
+        var other = await GymSectionReportTests.FileAsync(h, await GymKit.AccountAsync(h, "another"), ReportTargetKind.Comment, kept.Id);
         await using var host = await AnswerHost.StartAsync(h, services => services
             .AddSingleton<IGymReportService>(GymSectionReportTests.ReportsAs(h, w.Owner))
             .AddSingleton<IGymBarService>(GymBarTests.BarsAs(h, w.Owner)));
@@ -142,7 +150,7 @@ public sealed class DeviceGymModerationTests
         await host.AnswersAsDescribedAsync("POST", $"{gym}/bars", $$"""{"kind":"Comment","targetId":"{{commentId}}"}""");
         await host.AnswersAsDescribedAsync("GET", $"{gym}/bars");
         await host.AnswersAsDescribedAsync("POST", $"{gym}/reports/{report.Id}/bar");
-        await host.AnswersAsDescribedAsync("POST", $"{gym}/reports/{report.Id}/dismiss");
+        await host.AnswersAsDescribedAsync("POST", $"{gym}/reports/{other.Id}/dismiss");
         await host.AnswersAsDescribedAsync("POST", $"{gym}/reports/{report.Id}/remove");
         var bar = Assert.Single(await BarredAsync(h, w));
         await host.AnswersAsDescribedAsync("POST", $"{gym}/bars/{bar.Id}/take-down");

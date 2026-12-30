@@ -25,6 +25,9 @@ public sealed class GymReportService(
     /// <summary>The refusal for anybody who does not run the gym, and for a gym that is not there.</summary>
     public const string NotAllowed = "Only the gym's admins and moderators can do this.";
 
+    /// <summary>The refusal to close a report again with the other outcome.</summary>
+    public const string AlreadyClosed = "This report was already handled in another way.";
+
     /// <summary>The most reports one list returns.</summary>
     private const int ListLimit = 200;
 
@@ -91,6 +94,17 @@ public sealed class GymReportService(
         await using var held = db;
         var report = await Visible(db, gymId, userId).FirstOrDefaultAsync(r => r.Id == reportId, ct)
                      ?? throw new InvalidOperationException(ContentReportService.ReportNotFoundMessage);
+        if (report.Status != ReportStatus.Open)
+        {
+            // The same once more is a retry and changes nothing.
+            if (report.Status == outcome)
+            {
+                return;
+            }
+
+            throw new UserFacingException(AlreadyClosed);
+        }
+
         if (outcome == ReportStatus.Removed)
         {
             await RemoveContentAsync(report, userId, ct);
