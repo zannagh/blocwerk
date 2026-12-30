@@ -1,0 +1,122 @@
+/* A gym's page (GymMapPart.razor): info, map and sections, to swipe between on a phone and side by side in a wide window.
+   What the map and its card look like is in gym-map.css. */
+.gym-pages.wall-carousel-root { max-width: none; margin: 0; }
+@media (min-height: 520px), (min-width: 640px) { .gym-pages.wall-carousel-root { flex: 1 1 0; height: auto; min-height: 0; } }
+/* Positioned, so that text for screen readers only scrolls and clips with its page: else it sticks out of the document. */
+.gym-pages .wall-page { position: relative; padding: 14px 14px 24px; scroll-snap-stop: always; }
+.gym-pages .gym-map-page { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.gym-pages .gym-map-page > .gym-map-stage { border-top: 0; }
+
+/* The pages' names, and the dots with room for a finger. */
+.gym-pages .carousel-names { display: flex; flex: none; border-bottom: 1px solid var(--border); }
+.gym-pages .carousel-names button { flex: 1; min-height: 44px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-secondary); font-size: 0.92rem; font-weight: 600; }
+.gym-pages .carousel-names button[aria-current] { border-color: var(--accent-fill); color: var(--text-heading); }
+.gym-pages .carousel-names button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.gym-pages .carousel-dots { gap: 0; padding: 0; }
+.gym-pages .carousel-dots .dot, .gym-pages .carousel-dots .dot.active { display: grid; place-items: center; width: 28px; height: 26px; background: none; opacity: 1; }
+.gym-pages .carousel-dots .dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-secondary); opacity: 0.45; }
+.gym-pages .carousel-dots .dot.active::before { width: 10px; height: 10px; background: var(--accent-fill); opacity: 1; }
+
+/* The boxes of the info page and the list. */
+.gym-box, .gym-info > .section {
+    margin: 0 0 12px; padding: 14px; border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface); box-shadow: 0 1px 2px var(--shadow-sm);
+}
+.gym-box h2, .gym-info > .section > h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.gym-info .wall-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+.gym-where { display: flex; align-items: flex-start; gap: 10px; }
+.gym-where svg { flex: none; color: var(--text-secondary); }
+.gym-where p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.gym-where a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+
+.gym-log:has(> .gym-log-more) { padding: 0 14px; }
+.gym-log-more > summary { display: flex; align-items: center; min-height: 52px; cursor: pointer; list-style: none; }
+.gym-log-more > summary::-webkit-details-marker { display: none; }
+.gym-log-more > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-left: auto; border: solid var(--text-secondary); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-3px, -3px); }
+.gym-log-more[open] > summary::after { transform: rotate(-135deg); }
+.gym-log-more[open] { padding-bottom: 14px; }
+.gym-log-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gym-log-more h2 { margin: 0; font-family: inherit; font-size: 1rem; }
+
+.gym-list-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 6px; }
+.gym-list-bar h2 { margin: 0; font-size: 1.1rem; }
+.gym-map .gym-list .gym-map-filter { min-height: 44px; padding: 0 13px; border-radius: var(--r-md); }
+.gym-list-words { margin: 2px 4px 0; color: var(--text-secondary); font-size: 0.85rem; }
+.gym-list-filter { margin-top: 8px; border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface); }
+.gym-list-filter .gym-map-body { padding: 12px; }
+.gym-list .gym-map-set { margin: 14px 4px 8px; font-family: inherit; font-size: 0.85rem; font-weight: 700; }
+.gym-list-all > .gym-map-card { margin-bottom: 8px; }
+.gym-list-add { margin-top: 14px; }
+/* A section opened in the list: the card's parts without the card. */
+.gym-list-open :is(.gym-map-grip, .gym-map-drag) { display: none; }
+.gym-list-open .gym-map-sheet-head { min-height: 0; padding: 0 0 8px; margin-left: -8px; touch-action: auto; }
+.gym-list-open .gym-map-body { padding: 0; overflow: visible; }
+
+/* The map: while the whole floor shows, one finger turns the page; zoomed in it moves the map. */
+.gym-map-stage:not([data-away]) .gym-map-box canvas { touch-action: pan-x; }
+.gym-map-none { position: absolute; inset: 104px 16px auto; margin: 0 auto; max-width: 320px; padding: 10px 14px; border-radius: var(--r-lg); background: var(--bg-surface); text-align: center; color: var(--text); }
+/* A phone: the floors and the filter in one row above the floor, gone while a card is open. */
+@media (max-width: 899.98px) {
+    .gym-map-float .gym-map-floors { flex-direction: row; }
+    .gym-map .gym-map-float .gym-map-floors button { min-width: 40px; min-height: 40px; }
+    .gym-map[data-card] .gym-map-float { display: none; }
+}
+
+/* The card over the map. */
+.gym-map-sheet:not([data-shows]) { visibility: hidden; }
+.gym-map-sheet:has(.gym-map-drag) .gym-map-sheet-head { min-height: 88px; }
+.gym-map-sheet-head > :is(.hold-dot, .boulder-grade) { position: relative; flex: none; pointer-events: none; }
+.gym-map-close span + span { display: none; }
+/* What a boulder is like comes into view while its card is dragged up; a phone shows it on the boulder's page. */
+.gym-map-more { margin-top: 8px; }
+.gym-map-sheet:not([data-dragging], [data-at="full"]) .gym-map-more { visibility: hidden; }
+
+/* From 900 px, or a phone on its side: the map, and one column that changes between the sections and the info. */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
+    .gym-pages.wall-carousel-root { position: relative; border-top: 1px solid var(--border); }
+    .gym-pages .carousel-dots { display: none; }
+    .gym-pages .wall-carousel { display: grid; overflow: hidden; grid-template: 47px minmax(0, 1fr) / minmax(0, 1fr) var(--map-column, 400px); }
+    .gym-pages .carousel-names { position: absolute; z-index: 2; top: 0; right: 0; width: var(--map-column, 400px); height: 47px; border-left: 1px solid var(--border); }
+    .gym-map:not(.no-map) .carousel-names button { order: 1; }
+    .gym-map:not(.no-map) .carousel-names button:first-child { order: 2; }
+    .gym-map:not(.no-map) .carousel-names button:nth-child(2) { display: none; }
+    .gym-map:not(.no-map) .gym-pages[data-page="1"] .carousel-names button:last-child { border-color: var(--accent-fill); color: var(--text-heading); }
+    .gym-pages :is(.gym-map-page, .gym-map-page > .gym-map-stage) { display: contents; }
+    .gym-pages .gym-map-box { position: relative; grid-area: 1 / 1 / 3 / 2; min-height: 0; }
+    .gym-pages :is(.gym-info-page, .gym-list-page) { grid-area: 2 / 2; width: auto; min-width: 0; border-left: 1px solid var(--border); }
+    .gym-map:not(.no-map) .gym-pages[data-page="0"] .gym-list-page, .gym-map:not(.no-map) .gym-pages:not([data-page="0"]) .gym-info-page { display: none; }
+    .gym-map .gym-map-whole { bottom: 10px !important; }
+
+    /* The card stands in the column, over what else is there. */
+    .gym-map .gym-map-sheet { position: static; z-index: 1; grid-area: 2 / 2; height: auto !important; min-height: 0; border-left: 1px solid var(--border); border-radius: 0; background: var(--bg); box-shadow: none; }
+    .gym-map .gym-map-sheet:not([data-shows]) { display: none; }
+    .gym-map[data-card] :is(.gym-info-page, .gym-list-page) { visibility: hidden; }
+    .gym-map-sheet :is(.gym-map-grip, .gym-map-drag) { display: none; }
+    .gym-map-sheet:has(.gym-map-drag) .gym-map-sheet-head, .gym-map-sheet .gym-map-sheet-head { min-height: 60px; padding: 8px 14px 4px 6px; touch-action: auto; }
+    .gym-map-sheet .gym-map-close { order: -1; }
+    .gym-map-close span:first-child { display: none; }
+    .gym-map-close span + span { display: inline; }
+    .gym-map-sheet :is(.gym-map-body, .gym-map-boulder) { padding-inline: 14px; }
+    .gym-map .gym-map-sheet :is(.gym-map-body, .gym-map-boulder, .gym-map-more) { visibility: visible; }
+
+    /* Without a map both pages show. */
+    .gym-map.no-map .carousel-names { display: none; }
+    .gym-map.no-map .wall-carousel { grid-template: minmax(0, 1fr) / var(--info-column, 340px) minmax(0, 1fr); }
+    .gym-map.no-map .gym-info-page { grid-area: 1 / 1; border-left: 0; }
+    .gym-map.no-map .gym-list-page { grid-area: 1 / 2; }
+    .gym-map.no-map .gym-list { max-width: 640px; }
+}
+/* On its side a phone has no height to spare. */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
+    .gym-map { --map-column: 300px; --info-column: 300px; }
+    .gym-map-float .gym-map-floors { flex-direction: column; }
+    .gym-map[data-card] .gym-map-float { display: grid; }
+}
+/* From 1200 px: info, map and sections side by side. */
+@media (min-width: 1200px) {
+    .gym-pages .carousel-names { display: none; }
+    .gym-map:not(.no-map) .gym-pages .wall-carousel { grid-template: minmax(0, 1fr) / 300px minmax(0, 1fr) 380px; }
+    .gym-map:not(.no-map) .gym-pages .gym-info-page { display: block !important; grid-area: 1 / 1; border-left: 0; border-right: 1px solid var(--border); visibility: visible; }
+    .gym-map:not(.no-map) .gym-pages[data-page] .gym-list-page { display: block; grid-area: 1 / 3; }
+    .gym-pages .gym-map-box { grid-area: 1 / 2; }
+    .gym-map .gym-map-sheet { grid-area: 1 / 3; }
+}

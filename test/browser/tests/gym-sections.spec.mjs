@@ -2,6 +2,7 @@
 // the filter, and a boulder they log and rate. BW_PICTURES names a folder that gets a picture of each page, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { turnTo } from '../harness/gym-pages.mjs';
 
 const WIDTHS = [390, 1280];
 
@@ -14,13 +15,17 @@ for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 844 });
         const { gym } = world;
         await signIn(page, world.users.finn, `/gyms/${gym.id}`);
-        await expect(page.getByRole('heading', { name: 'Sections' })).toBeVisible();
-        await expect(page.locator('.gym-section')).toHaveCount(Object.keys(gym.sections).length);
+        const count = Object.keys(gym.sections).length;
+        await expect(page.getByRole('heading', { name: `${count} sections` })).toBeVisible();
+        await expect(page.locator('.gym-list .gym-map-card')).toHaveCount(count);
         const grade = page.getByRole('button', { name: '6B', exact: true });
         await expect(grade).toBeHidden();
         await page.getByText('Not in a section? Log by grade').click();
         await expect(grade).toBeVisible();
-        await page.getByRole('link', { name: /^Slab/ }).click();
+        // Without a map a section opens in the list's place; its name leads to its page.
+        const opened = page.locator('.gym-list-open').getByRole('link', { name: 'Slab', exact: true });
+        await clickUntil(page.locator('.gym-list .gym-map-card-name').getByText('Slab', { exact: true }), () => expect(opened).toBeVisible({ timeout: 1000 }));
+        await opened.click();
 
         await expect(page.getByRole('heading', { level: 1, name: 'Slab' })).toBeVisible();
         const rows = page.locator('.section-boulder');
@@ -104,7 +109,8 @@ for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 844 });
         const { gym } = world;
         await signIn(page, world.users.hugo, `/gyms/${gym.id}`);
-        await page.getByRole('link', { name: 'Reports (2)' }).click();
+        await turnTo(page, 'Info');
+        await page.getByRole('link', { name: /^Reports\s*2 open$/ }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
         const row = page.locator('.report-row', { hasText: 'Harder than it looks!' });
         await expect(row).toHaveCount(1);

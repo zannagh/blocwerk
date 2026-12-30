@@ -60,11 +60,8 @@ public sealed record GymMapShown
     /// <summary>Gets the boulders the filter leaves, by their section.</summary>
     public required ILookup<Guid, GymMapBoulder> Matching { get; init; }
 
-    /// <summary>Gets the floor's sections, the latest set first.</summary>
-    public IReadOnlyList<GymSectionCard> OnFloor => Sorted(Sections.Where(c => Floor.Sections.Any(s => s.Id == c.Id)));
-
-    /// <summary>Gets the sections that stand on no floor.</summary>
-    public IReadOnlyList<GymSectionCard> OffMap => Sorted(Sections.Where(c => !Map.Floors.Any(f => f.Sections.Any(s => s.Id == c.Id))));
+    /// <summary>Gets the sections there are to show, the latest set first: while a filter is set, only those with a match.</summary>
+    public IReadOnlyList<GymSectionCard> Listed => Sorted(Sections.Where(c => !Filter.IsSet || Matching[c.Id].Any()));
 
     /// <summary>Gets how many boulders the filter leaves in the gym.</summary>
     public int MatchCount => Matching.Sum(s => s.Count());
@@ -80,12 +77,20 @@ public sealed record GymMapShown
     public static string TitleOf(GymMapBoulder boulder) =>
         string.IsNullOrWhiteSpace(boulder.Name) ? $"A {boulder.HoldColor ?? "boulder"} boulder" : boulder.Name;
 
-    /// <summary>The line under a boulder's name: its grade, its section and the day it was set.</summary>
+    /// <summary>The floor a section stands on, or null.</summary>
+    /// <param name="section">The section.</param>
+    /// <returns>The floor.</returns>
+    public GymMapFloor? FloorOf(Guid section) => Map.Floors.FirstOrDefault(f => f.Sections.Any(s => s.Id == section));
+
+    /// <summary>The line under a boulder's name: the section it stands in.</summary>
     /// <param name="boulder">The boulder.</param>
-    /// <returns>The line.</returns>
-    public string MetaOf(GymMapBoulder boulder) => string.Join(
-        " \u00b7 ",
-        new[] { Reads.Of(boulder.Grade, boulder.Level), Sections.FirstOrDefault(c => c.Id == boulder.SectionId)?.Name, boulder.SetOn is { } day ? $"Set {SectionPage.Day(day)}" : null }.Where(part => !string.IsNullOrEmpty(part)));
+    /// <returns>The section's name.</returns>
+    public string? MetaOf(GymMapBoulder boulder) => Sections.FirstOrDefault(c => c.Id == boulder.SectionId)?.Name;
+
+    /// <summary>A boulder's grade as the reader sees it.</summary>
+    /// <param name="boulder">The boulder.</param>
+    /// <returns>The grade, or null.</returns>
+    public string? GradeOf(GymMapBoulder boulder) => Reads.Of(boulder.Grade, boulder.Level);
 
     private static List<GymSectionCard> Sorted(IEnumerable<GymSectionCard> cards) =>
         [.. cards.OrderByDescending(c => c.LastSet ?? DateOnly.MinValue).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)];

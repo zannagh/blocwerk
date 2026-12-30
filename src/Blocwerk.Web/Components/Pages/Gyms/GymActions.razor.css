@@ -1,6 +1,10 @@
-.gym-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
-.gym-role { font-size: 0.85rem; color: var(--text-secondary); }
-.gym-action {
-    padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-surface); color: var(--text-heading);
-    font-size: 0.9rem; font-weight: 600; text-decoration: none;
+.gym-team-row {
+    display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 2px; border-top: 1px solid var(--border-light);
+    color: var(--text-heading); text-decoration: none;
 }
+h2 + .gym-team-row { border-top: 0; }
+.gym-team-row > svg { flex: none; color: var(--text-secondary); }
+.gym-team-text { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.gym-team-text small { display: block; color: var(--text-secondary); font-size: 0.82rem; font-weight: 500; }
+.gym-team-count { padding: 1px 9px; border-radius: 9px; background: var(--accent-fill); color: var(--on-accent); font-size: 0.8rem; font-weight: 700; }
+.gym-team-note { margin: 8px 0 0; color: var(--text-secondary); font-size: 0.85rem; }

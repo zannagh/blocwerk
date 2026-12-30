@@ -1,6 +1,6 @@
 @* One section beside the map: its age, name, boulders and colours. A tap opens it in the sheet. *@
 @using Blocwerk.Core.Gyms
-<button type="button" class="gym-map-card @(Matches is { Count: 0 } || Why is not null ? "faint" : null)" @onclick="() => OnOpen.InvokeAsync(Card)">
+<button type="button" data-section="@Card.Id" class="gym-map-card @(Matches is { Count: 0 } || Why is not null ? "faint" : null)" @onclick="() => OnOpen.InvokeAsync(Card)">
     <i class="gym-map-age @GymMapWords.Age(GymMapWords.Days(Card.LastSet, Today))" aria-hidden="true"></i>
     <span class="gym-map-card-text">
         <span class="gym-map-card-name">@Card.Name</span>

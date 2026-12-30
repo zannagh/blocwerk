@@ -128,9 +128,9 @@ test('in a gym: the last boulder there, then the gym\'s page with its link to th
     await clickUntil(page.getByText('Not in a section? Log by grade'), () => expect(grade).toBeVisible({ timeout: 1000 }));
     await clickUntil(grade, () => expect(page.getByRole('dialog')).toBeVisible({ timeout: 2000 }));
     await page.getByRole('button', { name: 'Climbing now' }).click();
-    await expect(page.getByText("You're in a session here.")).toBeVisible();
+    await expect(page.getByText("You're in a session here")).toBeVisible();
     await expect(browse(page)).toHaveAttribute('href', gym);
-    await expect(page.getByRole('link', { name: '← Gyms' })).toBeVisible();
+    await expect(page.locator('.gym-map-head').getByRole('link', { name: 'Gyms', exact: true })).toBeVisible();
 
     await page.evaluate(to => window.Blazor.navigateTo(to), boulder);
     await expect(page).toHaveURL(new RegExp(`${boulder}$`));

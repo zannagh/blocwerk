@@ -1,20 +1,28 @@
-@* The gym's sections as cards: the shown floor's, then what stands on no floor, then the rest of the page. *@
+@* All sections of the gym, floor by floor. Above them what stands in none (logging by grade) and the filter. *@
 @using Blocwerk.Core.Gyms
-<div class="gym-map-body" hidden="@Hidden">
-    @if (Shown.OnFloor.Count == 0 && Shown.Loggable)
+<div class="gym-list-all" hidden="@Hidden">
+    @Above
+    @if (Shown.Sections.Count > 0)
     {
-        <p class="gym-map-hint">There is no section to tap here yet. You can still log what you climbed by its grade, below.</p>
-    }
-    @foreach (var card in Shown.OnFloor)
-    {
-        @One(card)
-    }
-    @if (Shown.OffMap.Count > 0)
-    {
-        <h3 class="gym-map-set">Not on the map</h3>
-        @foreach (var card in Shown.OffMap)
+        <div class="gym-list-bar">
+            <h2>@(Shown.Filter.IsSet ? $"{SectionPage.Count(Shown.MatchCount)} match{(Shown.MatchCount == 1 ? "es" : null)}" : Shown.Sections.Count == 1 ? "1 section" : $"{Shown.Sections.Count} sections")</h2>
+            @FilterButton
+        </div>
+        @if (Shown.Filter.IsSet)
         {
-            @One(card)
+            <p class="gym-list-words">@Shown.Filter.Words(Shown.Grades)</p>
+        }
+        @FilterPart
+        @foreach (var floor in Groups(Shown.Listed.ToLookup(card => Shown.FloorOf(card.Id)?.Id)))
+        {
+            @if (floor.Name is not null)
+            {
+                <h3 class="gym-map-set">@floor.Name</h3>
+            }
+            @foreach (var card in floor.Cards)
+            {
+                <GymMapSectionCard @key="card.Id" Card="card" On="Shown.Today" Why="@Shown.Past?.Why.GetValueOrDefault(card.Id)" Matches="@(Shown.Filter.IsSet ? Shown.Matching[card.Id].ToList() : null)" Total="Shown.Standing[card.Id].Count()" OnOpen="OnOpen" />
+            }
         }
     }
     @ChildContent
@@ -26,6 +34,10 @@
     [EditorRequired]
     public GymMapShown Shown { get; set; } = null!;
 
+    /// <summary>Gets or sets a value indicating whether the gym has a map: then the sections stand under their floors.</summary>
+    [Parameter]
+    public bool HasMap { get; set; }
+
     /// <summary>Gets or sets a value indicating whether something else stands in its place. It is kept: a picked grade and a half-typed text stay.</summary>
     [Parameter]
     public bool Hidden { get; set; }
@@ -34,10 +46,32 @@
     [Parameter]
     public EventCallback<GymSectionCard> OnOpen { get; set; }
 
+    /// <summary>Gets or sets what stands above the sections.</summary>
+    [Parameter]
+    public RenderFragment? Above { get; set; }
+
+    /// <summary>Gets or sets the button that opens the filter.</summary>
+    [Parameter]
+    public RenderFragment? FilterButton { get; set; }
+
+    /// <summary>Gets or sets the filter's pickers while they stand here.</summary>
+    [Parameter]
+    public RenderFragment? FilterPart { get; set; }
+
     /// <summary>Gets or sets what stands below the sections.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    private RenderFragment One(GymSectionCard card) =>
-        @<GymMapSectionCard Card="card" On="Shown.Today" Why="@Shown.Past?.Why.GetValueOrDefault(card.Id)" Matches="@(Shown.Filter.IsSet ? Shown.Matching[card.Id].ToList() : null)" Total="Shown.Standing[card.Id].Count()" OnOpen="OnOpen" />;
+    private IEnumerable<(string? Name, IEnumerable<GymSectionCard> Cards)> Groups(ILookup<Guid?, GymSectionCard> cards)
+    {
+        foreach (var floor in Shown.Map.Floors.Where(f => cards.Contains(f.Id)))
+        {
+            yield return (floor.Name, cards[floor.Id]);
+        }
+
+        if (cards.Contains(null))
+        {
+            yield return (HasMap ? "Not on the map" : null, cards[null]);
+        }
+    }
 }

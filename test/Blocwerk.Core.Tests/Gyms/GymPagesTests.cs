@@ -132,7 +132,8 @@ public sealed class GymPagesTests
 
         var kit = await GymPageKit.RenderAsync<GymPage>(h, sam, $"gyms/{gymId}", new() { [nameof(GymPage.GymId)] = gymId });
         Assert.Contains("Blockhaus", kit.Html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Musterstr. 1, Freiburg", kit.Html, StringComparison.Ordinal);
+        Assert.Contains("Musterstr. 1, Freiburg", kit.Html, StringComparison.Ordinal);
+        Assert.Contains("Show the way", kit.Html, StringComparison.Ordinal);
         Assert.Contains(">V5</button>", kit.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("count twice", kit.Html, StringComparison.Ordinal);
 

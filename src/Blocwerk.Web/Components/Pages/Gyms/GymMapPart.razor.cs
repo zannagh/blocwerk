@@ -10,8 +10,8 @@ using Microsoft.JSInterop;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// Which floor shows, which section is open and whether the list is asked for. All three stand in the address, changed
-/// without a navigation, so that Back from a boulder comes back to them.
+/// Which floor shows and which section is open. Both stand in the address, changed without a navigation, so that Back from a
+/// boulder comes back to them; the page that shows stands there too, which the carousel writes itself.
 /// </summary>
 public partial class GymMapPart : IAsyncDisposable
 {
@@ -21,9 +21,9 @@ public partial class GymMapPart : IAsyncDisposable
     private DotNetObjectReference<GymMapPart>? self;
     private GymMapFloor floor = null!;
     private GymSectionCard? open;
-    private bool list;
+    private int logged;
 
-    // The script did not load: the list stands by itself, and nothing about it goes into the address.
+    // The script did not load: the page with the list comes up by itself.
     private bool broken;
 
     // The script and the address are behind what is shown.
@@ -34,10 +34,10 @@ public partial class GymMapPart : IAsyncDisposable
     [EditorRequired]
     public Guid GymId { get; set; }
 
-    /// <summary>Gets or sets its published map, with at least one floor that has something drawn.</summary>
+    /// <summary>Gets or sets its published map, with at least one floor that has something drawn; null for a gym without one.</summary>
     [Parameter]
     [EditorRequired]
-    public GymMapDocument Map { get; set; } = null!;
+    public GymMapDocument? Map { get; set; }
 
     /// <summary>Gets or sets its open sections.</summary>
     [Parameter]
@@ -60,7 +60,15 @@ public partial class GymMapPart : IAsyncDisposable
     [Parameter]
     public RenderFragment? Header { get; set; }
 
-    /// <summary>Gets or sets the rest of the gym's page, below the sections.</summary>
+    /// <summary>Gets or sets the page about the gym itself.</summary>
+    [Parameter]
+    public RenderFragment? Info { get; set; }
+
+    /// <summary>Gets or sets what stands above the sections: logging by grade.</summary>
+    [Parameter]
+    public RenderFragment? Log { get; set; }
+
+    /// <summary>Gets or sets what stands below the sections, for the gym's team.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -71,7 +79,7 @@ public partial class GymMapPart : IAsyncDisposable
     private NavigationManager Navigation { get; set; } = null!;
 
     [Inject]
-    private ILogger<GymMapPart> Log { get; set; } = null!;
+    private ILogger<GymMapPart> Logger { get; set; } = null!;
 
     [Inject]
     private IGymPreferenceService Preferences { get; set; } = null!;
@@ -80,35 +88,19 @@ public partial class GymMapPart : IAsyncDisposable
     [Parameter]
     public PastGymView? Past { get; set; }
 
-    /// <summary>Gets or sets a line above the map, such as the past session's.</summary>
+    /// <summary>Gets or sets what stands above every page, such as a session that is open here.</summary>
     [Parameter]
     public RenderFragment? Notice { get; set; }
 
     // The day the ages count from: the past session's, else today.
     private DateOnly Today => Past?.Day ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
-    private bool Listed => list || broken || !IsDrawn(floor);
+    private GymMapDocument Plan => Map ?? NoMap;
 
-    private GymMapShown Shown => new()
-    {
-        GymId = GymId,
-        Map = Map,
-        Floor = floor,
-        Sections = Sections,
-        Today = Today,
-        Past = Past,
-        Open = open,
-        Tapped = tapped,
-        Reads = Reads,
-        Loggable = Loggable,
-        Filter = filter,
-        Filtering = filtering,
-        Grades = grades,
-        Colors = colors,
-        Tags = tags,
-        Standing = standing,
-        Matching = matching,
-    };
+    private bool HasMap => Map is not null;
+
+    // What the card over the map shows; null while there is none.
+    private string? Card => filtering ? "filter" : tapped is not null ? "boulder" : open is not null && !fromList ? "section" : null;
 
     /// <summary>Called by gym-map.js: a section was tapped on the canvas, or the floor beside them.</summary>
     [JSInvokable]
@@ -162,11 +154,9 @@ public partial class GymMapPart : IAsyncDisposable
         }
     }
 
-    internal void ShowAs(bool asList) => (list, stale) = (asList, true);
+    internal void Open(GymSectionCard card) => (floor, open, tapped, filtering, fromList, stale) = (FloorOf(card.Id) ?? floor, card, null, false, false, true);
 
-    internal void Open(GymSectionCard card) => (floor, open, tapped, filtering, stale) = (FloorOf(card.Id) ?? floor, card, null, false, true);
-
-    internal void Close() => (open, tapped, stale) = (null, null, true);
+    internal void Close() => (open, tapped, fromList, stale) = (null, null, false, true);
 
     internal async Task WriteAddressAsync()
     {
@@ -174,9 +164,8 @@ public partial class GymMapPart : IAsyncDisposable
         if (address is not null)
         {
             var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
-            await address.InvokeVoidAsync("setQuery", path, "floor", floor.Id == Map.Floors[0].Id ? null : floor.Id.ToString());
+            await address.InvokeVoidAsync("setQuery", path, "floor", floor.Id == Plan.Floors[0].Id ? null : floor.Id.ToString());
             await address.InvokeVoidAsync("setQuery", path, "section", open?.Id.ToString());
-            await address.InvokeVoidAsync("setQuery", path, "view", list ? "list" : null);
             await address.InvokeVoidAsync("setQuery", path, "color", filter.Colors.Count > 0 ? string.Join(',', filter.Colors) : null);
             await address.InvokeVoidAsync("setQuery", path, "from", filter.From);
             await address.InvokeVoidAsync("setQuery", path, "to", filter.To);
@@ -191,8 +180,9 @@ public partial class GymMapPart : IAsyncDisposable
         string? Asked(string name) => query.TryGetValue(name, out var value) ? value.ToString() : null;
         Guid? Named(string name) => Guid.TryParse(Asked(name), out var id) ? id : null;
         // The floor and the view first: the page may render while the remembered filter is read.
-        floor = Map.Floors.FirstOrDefault(f => f.Id == Named("floor")) ?? Map.Floors.First(IsDrawn);
-        list = query.TryGetValue("view", out var view) && view == "list";
+        floor = Plan.Floors.FirstOrDefault(f => f.Id == Named("floor")) ?? Plan.Floors.FirstOrDefault(IsDrawn) ?? Plan.Floors[0];
+        var list = query.TryGetValue("view", out var view) && view == "list";
+        first = view == "info" ? 0 : list && HasMap ? 2 : 1;
 
         // An address that names a filter wins; else what this person last used in this gym. What of it does not hang today
         // stays kept for the day it does.
@@ -203,6 +193,7 @@ public partial class GymMapPart : IAsyncDisposable
         if (Sections.FirstOrDefault(c => c.Id == Named("section")) is { } card)
         {
             Open(card);
+            fromList = swapped = list || !HasMap;
         }
     }
 
@@ -213,10 +204,20 @@ public partial class GymMapPart : IAsyncDisposable
             if (firstRender)
             {
                 self = DotNetObjectReference.Create(this);
-                module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/gym-map.js");
-                handle = await module.InvokeAsync<IJSObjectReference>("mount", root, self);
+                if (HasMap)
+                {
+                    module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/gym-map.js");
+                    handle = await module.InvokeAsync<IJSObjectReference>("mount", root, self);
+                }
+
                 stale = true;
                 await RegisterRefreshAsync();
+            }
+
+            if (swapped != InList)
+            {
+                swapped = InList;
+                await SwapListAsync();
             }
 
             if (stale)
@@ -227,10 +228,11 @@ public partial class GymMapPart : IAsyncDisposable
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException)
         {
-            Log.LogWarning(ex, "The map of gym {GymId} could not be drawn", GymId);
+            Logger.LogWarning(ex, "The map of gym {GymId} could not be drawn", GymId);
             if (handle is null && !broken)
             {
                 broken = true;
+                await ShowListAsync();
                 StateHasChanged();
             }
         }
@@ -238,44 +240,15 @@ public partial class GymMapPart : IAsyncDisposable
 
     private static string Pressed(bool on) => on ? "true" : "false";
 
-    private GymMapFloor? FloorOf(Guid section) => Map.Floors.FirstOrDefault(f => f.Sections.Any(s => s.Id == section));
+    private GymMapFloor? FloorOf(Guid section) => Plan.Floors.FirstOrDefault(f => f.Sections.Any(s => s.Id == section));
 
     private async Task SyncAsync()
     {
         if (handle is not null)
         {
-            await handle.InvokeVoidAsync("show", Drawing(), open?.Id);
+            await handle.InvokeVoidAsync("show", Drawing(), fromList ? null : open?.Id);
         }
 
         await WriteAddressAsync();
     }
-
-    // The floor as the script draws it: what is drawn, with the words that may stand on each section.
-    private object Drawing() => new
-    {
-        floor.Id,
-        floor.Width,
-        floor.Height,
-        Filtered = filter.IsSet,
-        Filtering = filtering,
-        Dots = Dots(floor),
-        Outline = GymMapDrawing.Points(floor.Outline),
-        Walls = GymMapDrawing.Walls(floor),
-        Mats = GymMapDrawing.Areas(floor.Mats),
-        Climbing = GymMapDrawing.Areas(floor.Climbing),
-        Stairs = GymMapDrawing.Stairs(floor),
-        Labels = floor.Labels.Select(l => new { l.Text, At = new[] { l.X, l.Y } }),
-        Sections = from section in floor.Sections
-                   join card in Sections on section.Id equals card.Id
-                   where section.Points is not null
-                   select new
-                   {
-                       card.Id,
-                       card.Name,
-                       Points = GymMapDrawing.Points(section.Points),
-                       Age = GymMapWords.Age(GymMapWords.Days(card.LastSet, Today)),
-                       Pale = (filter.IsSet && !matching[card.Id].Any()) || Past?.Why.ContainsKey(card.Id) == true,
-                       Count = Past?.Why.GetValueOrDefault(card.Id) is { } why ? GymMapWords.Greyed(why) : GymMapWords.Done(matching[card.Id].Select(b => SectionDot.ChecksOf(b.Best))),
-                   },
-    };
 }

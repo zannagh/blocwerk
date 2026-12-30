@@ -2,6 +2,7 @@
 // and both take it back. BW_PICTURES names a folder that gets pictures of it, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { openFilter } from '../harness/gym-filter.mjs';
 
 const card = page => page.locator('.boulder-styles-card');
 const chip = page => card(page).getByRole('button', { name: /^Dynamic/ });
@@ -92,13 +93,12 @@ test('a climber says a style, finds the boulder by it in the section and on the 
     await page.setViewportSize({ width: 360, height: 844 });
 
     await page.goto(`/gyms/${gym.id}`);
-    await page.waitForSelector('.gym-map-sheet[data-at]');
-    const title = page.locator('.gym-map-title h2');
-    await clickUntil(page.getByRole('button', { name: 'Filter', exact: true }), () => expect(title).toHaveText('Filter', { timeout: 1000 }));
+    await openFilter(page);
     await like.selectOption({ label: 'Dynamic' });
-    await page.getByRole('button', { name: 'Show 2 boulders' }).click();
-    await expect(title).toHaveText('2 boulders here match');
     await expect(page.getByText('Pale dots are what climbers say.')).toBeVisible();
+    await page.getByRole('button', { name: 'Show 2 boulders' }).click();
+    await expect(page.locator('.gym-map[data-card]')).toHaveCount(0);
+    await expect(page.locator('.gym-list-bar h2')).toHaveText('2 boulders match');
     await fits(page);
     await shoot(page, 'styles-map');
 

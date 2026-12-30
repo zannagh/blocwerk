@@ -29,7 +29,7 @@ public sealed class SectionAddingPagesTests
 
         var toClimber = (await GymAsync(h, climber, gymId)).Html;
         Assert.DoesNotContain("first section", toClimber, StringComparison.Ordinal);
-        Assert.DoesNotContain("Sections", toClimber, StringComparison.Ordinal);
+        Assert.DoesNotContain("gym-map-card", toClimber, StringComparison.Ordinal);
         var page = await GymAsync(h, owner, gymId, async open =>
         {
             var add = open.The<SectionAdd>();

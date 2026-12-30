@@ -13,7 +13,7 @@ namespace Blocwerk.Core.Tests.Gyms;
 public sealed class GymPageSessionTests
 {
     private const string Question = "Are you climbing now, or was it earlier?";
-    private const string Here = "in a session here.";
+    private const string Here = "in a session here</span>";
 
     [Fact]
     public async Task WithoutASession_TheTapAsks_AndClimbingNow_KeepsTheGradeAndLogsIt()

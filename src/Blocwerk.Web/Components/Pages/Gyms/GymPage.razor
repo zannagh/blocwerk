@@ -18,39 +18,43 @@
         <h1 class="page-title">Gym</h1>
         <p class="empty-msg">Gym not found.</p>
     }
-    else if (map is not null)
+    else
     {
         <GymMapPart @key="@($"{gym.Id}-{past?.Day}")" GymId="gym.Id" Map="map" Sections="@(past?.Sections ?? sections)" OnMap="@(past?.OnMap ?? onMap)" Past="past"
-                    Notice="@PastNotice()" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" Loggable="!gym.IsHidden" OnLogged="ReadDotsAsync">
+                    PreferFont="reads.Font" SeesLevels="reads.SeesLevels" Loggable="!gym.IsHidden" OnLogged="ReadDotsAsync">
             <Header>
                 <a href="@WallBrowse.GymsHref" class="@GymsLinkClass" aria-label="Gyms">&larr;</a>
                 <div class="gym-map-name">@Title(gym)</div>
             </Header>
-            <ChildContent>
+            <Notice>
+                @if (gym.IsHidden)
+                {
+                    <p class="gym-note" role="status">This gym is hidden: only the people who run it see it, and nothing can be logged in it.</p>
+                }
+                @if (LoggingHere is { } open && past is not null)
+                {
+                    <div class="gym-map-notice"><PastSessionBanner Past="open" /></div>
+                }
                 @Session(gym)
-                <GymActions Gym="gym" HasSections="sections.Count > 0" HasMap="map is not null" OpenReports="openReports" />
-                <GymPlanCard @key="gym.Id" GymId="gym.Id" />
-                @Rest(gym)
+            </Notice>
+            <Info>
+                <GymInfo @key="gym.Id" Gym="gym" HasSections="sections.Count > 0" HasMap="map is not null" OpenReports="openReports">
+                    <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="reads.Font" Version="climbsVersion" />
+                    <GymWallCards Walls="walls" Photos="photos" />
+                    @if (gym.MyRole != GymRole.Admin && canClaim && !gym.IsHidden)
+                    {
+                        <GymClaimPanel @key="@($"claim-{gym.Id}")" GymId="gym.Id" GymName="@gym.Name" />
+                    }
+                </GymInfo>
+            </Info>
+            <Log>@ByGrade(gym)</Log>
+            <ChildContent>
+                @if (gym.MyRole is not null && !gym.IsHidden)
+                {
+                    <div class="gym-list-add"><SectionAdd @key="@($"add-{gym.Id}")" GymId="gym.Id" First="sections.Count == 0" /></div>
+                }
             </ChildContent>
         </GymMapPart>
-        @Question(gym)
-    }
-    else
-    {
-        <a href="@WallBrowse.GymsHref" class="@GymsLinkClass">&larr; Gyms</a>
-        @PastNotice()
-        <header class="gym-head">
-            @Title(gym)
-            <GymActions Gym="gym" HasSections="sections.Count > 0" HasMap="map is not null" OpenReports="openReports" />
-        </header>
-
-        @Session(gym)
-        <GymPlanCard @key="gym.Id" GymId="gym.Id" />
-        @if (sections.Count > 0)
-        {
-            <GymSections GymId="gym.Id" Sections="@(past?.Sections ?? sections)" Why="past?.Why" />
-        }
-        @Rest(gym)
         @Question(gym)
     }
 </div>
@@ -66,40 +70,27 @@
                     <ContentMenu Kind="ReportTargetKind.Gym" TargetId="gym.Id" />
                 }
             </div>
-            @if (gym.IsHidden)
-            {
-                <p class="gym-note" role="status">This gym is hidden: only the people who run it see it, and nothing can be logged in it.</p>
-            }
         </text>;
-
-    private RenderFragment? PastNotice() => LoggingHere is { } open && past is not null
-        ? @<PastSessionBanner Past="open" />
-        : null;
 
     private RenderFragment Session(GymView gym) =>
         @<text>
         @if (IsSessionHere && !gym.IsHidden)
         {
             <div class="gym-session">
-                <span class="gym-session-text">You're in a session here.</span>
-                <a href="/session" class="btn-secondary gym-session-go">Go to session</a>
+                <span class="gym-session-text">You're in a session here</span>
+                <a href="/session" class="gym-session-go">Go to session</a>
             </div>
         }
         </text>;
 
-    private RenderFragment Rest(GymView gym) =>
+    private RenderFragment ByGrade(GymView gym) =>
         @<text>
-        @if (gym.MyRole is not null && !gym.IsHidden)
-        {
-            <div class="section"><SectionAdd @key="@($"add-{gym.Id}")" GymId="gym.Id" First="sections.Count == 0" /></div>
-        }
-
         @if (!gym.IsHidden)
         {
-            <section class="section gym-log" aria-labelledby="gym-log">
+            <section class="gym-box gym-log" aria-labelledby="gym-log">
                 @if (sections.Count > 0)
                 {
-                    @* The sections come first there: the grade buttons are for what stands in none of them. On a map without any they are what there is to do. *@
+                    @* The sections come first: the grade buttons are for what stands in none of them. On a map without any they are what there is to do. *@
                     <details class="gym-log-more" open="@(map?.Floors.All(f => f.Sections.Count == 0) == true)">
                         <summary><h2 id="gym-log">Not in a section? Log by grade</h2></summary>
                         @Logger(gym)
@@ -111,15 +102,6 @@
                     @Logger(gym)
                 }
             </section>
-        }
-
-        <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="reads.Font" Version="climbsVersion" />
-
-        <GymWallCards Walls="walls" Photos="photos" />
-
-        @if (gym.MyRole != GymRole.Admin && canClaim && !gym.IsHidden)
-        {
-            <GymClaimPanel @key="@($"claim-{gym.Id}")" GymId="gym.Id" GymName="@gym.Name" />
         }
         </text>;
 

@@ -1,7 +1,8 @@
 // A tap on a dot opens the boulder in the gym map's sheet with Send, Flash and Attempt; dragging the sheet up opens the page.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
-import { forgetFilter } from '../harness/gym-filter.mjs';
+import { filterButton, forgetFilter, onlySalmon } from '../harness/gym-filter.mjs';
+import { mapReady } from '../harness/gym-pages.mjs';
 import { salmon } from '../harness/gym-map-canvas.mjs';
 
 async function open(page, world, width) {
@@ -9,7 +10,7 @@ async function open(page, world, width) {
     await signIn(page, world.users.finn, `/gyms/${world.mapGyms.floors.id}`);
     const cookies = page.getByRole('button', { name: 'OK', exact: true });
     await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
-    await page.waitForSelector('.gym-map-sheet[data-at]');
+    await mapReady(page);
     await forgetFilter(page);
 }
 
@@ -27,10 +28,7 @@ async function settled(page) {
 
 // Salmon only, its dot tapped: the sheet shows the boulder.
 async function tapSalmon(page, width) {
-    const button = name => page.getByRole('button', { name, exact: true });
-    await clickUntil(button('Filter'), () => expect(page.locator('.gym-map-title h2')).toHaveText('Filter', { timeout: 1000 }));
-    await button('Salmon').click();
-    await button('Show 1 boulder').click();
+    await onlySalmon(page);
     await settled(page);
     await page.mouse.click(...await onPage(page, width, [12, 18]));
     await expect(page.locator('.gym-map-boulder .attempt-btn.try')).toBeVisible();
@@ -54,20 +52,6 @@ for (const width of [390, 1280]) {
             await expect(page.locator('.gym-map-boulder .attempt-btn', { hasText: name })).toBeVisible();
         }
         await expect(page).not.toHaveURL(/\/boulders\//);
-
-        // The map and list buttons and the floors float over the map, and the page has no address line.
-        await expect(page.locator('.gym-map-box .gym-map-seg')).toBeVisible();
-        // The floors are a slim column, and the floor is fitted beside the buttons, not under them.
-        const floors = await page.locator('.gym-map-float .gym-map-floors').boundingBox();
-        expect(floors.width).toBeLessThan(60);
-        const canvas = await page.locator('.gym-map canvas').boundingBox();
-        const [, right, , left] = (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
-        expect(left).toBeGreaterThanOrEqual(floors.x + floors.width - canvas.x);
-        for (const name of ['.gym-map-seg', '.gym-map-filter']) {
-            const box = await page.locator(`.gym-map-float ${name}`).boundingBox();
-            expect(right, name).toBeGreaterThanOrEqual(canvas.x + canvas.width - box.x);
-        }
-        await expect(page.locator('.gym-address')).toHaveCount(0);
 
         // An attempt, not a send: a sent dot is dimmed, and the other specs find it by its colour.
         const boulderId = await page.locator('.gym-map-sheet').getAttribute('data-boulder');
@@ -93,9 +77,30 @@ for (const width of [390, 1280]) {
         }
         // Leave nothing remembered for the next test: the map afresh, its filter cleared.
         await page.goto(`/gyms/${world.mapGyms.floors.id}`);
-        await page.waitForSelector('.gym-map-sheet[data-at]');
-        await expect(page.locator('.gym-map-clear')).toBeVisible();
+        await mapReady(page);
+        await expect(filterButton(page)).toHaveAttribute('aria-pressed', 'true');
         await forgetFilter(page);
+    });
+}
+
+for (const width of [390, 1280]) {
+    test(`the floor is fitted clear of the buttons that float over the map at ${width}`, async ({ page, world }) => {
+        await open(page, world, width);
+        await settled(page);
+        const floors = await page.locator('.gym-map-float .gym-map-floors').boundingBox();
+        const filter = await filterButton(page).boundingBox();
+        const canvas = await page.locator('.gym-map canvas').boundingBox();
+        const [top, right, , left] = (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
+        if (width < 900) {
+            // One row above the floor.
+            expect(floors.height).toBeLessThan(60);
+            expect(top).toBeGreaterThanOrEqual(Math.max(floors.y + floors.height, filter.y + filter.height) - canvas.y);
+        } else {
+            // A slim column at the left, the filter at the right.
+            expect(floors.width).toBeLessThan(60);
+            expect(left).toBeGreaterThanOrEqual(floors.x + floors.width - canvas.x);
+            expect(right).toBeGreaterThanOrEqual(canvas.x + canvas.width - filter.x);
+        }
     });
 }
 
@@ -147,7 +152,7 @@ for (const width of [390, 1280]) {
         const log = await page.locator('.attempt-buttons').boundingBox();
         expect(style.y - log.y - log.height).toBeLessThan(40);
         await page.goBack();
-        await page.waitForSelector('.gym-map-sheet[data-at]');
+        await mapReady(page);
         await forgetFilter(page);
     });
 }
@@ -206,10 +211,7 @@ for (const width of [390, 1280]) {
                 await page.screenshot({ path: path.join(process.env.BW_PICTURES, `${test.info().project.name}-${name}-${width}-${colorScheme}.png`) });
             };
             await shoot('map');
-            const button = name => page.getByRole('button', { name, exact: true });
-            await clickUntil(button('Filter'), () => expect(page.locator('.gym-map-title h2')).toHaveText('Filter', { timeout: 1000 }));
-            await button('Salmon').click();
-            await button('Show 1 boulder').click();
+            await onlySalmon(page);
             await settled(page);
             await page.mouse.click(...await onPage(page, width, [12, 18]));
             await expect(page.locator('.gym-map-boulder .attempt-btn.send')).toBeVisible();

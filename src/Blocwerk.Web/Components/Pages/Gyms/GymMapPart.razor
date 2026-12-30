@@ -1,122 +1,107 @@
-@* A gym's published map with its sheet of sections. Its script (gym-map.js) draws the canvas. *@
+@* A gym's page: info, map and sections as pages to swipe between, side by side in a wide window (gym-page.css). Its script (gym-map.js) draws the canvas. *@
 @using Blocwerk.Core.Gyms
 @using Blocwerk.Core.Gyms.Map
 
-@{
-    var shown = Shown;
-}
-<div class="gym-map @(Listed ? "listed" : null)" @ref="root">
-    <div class="gym-map-head">
-        @Header
-        @if (Listed)
-        {
-            @Seg()
-        }
-    </div>
-    @if (Notice is not null)
+<div class="gym-map @(HasMap ? null : "no-map")" data-card="@Card" @ref="root">
+    <div class="gym-map-head">@Header</div>
+    @Notice
+    @if (levelGone)
     {
-        <div class="gym-map-notice">@Notice</div>
-    }
-    @if (Listed)
-    {
-        @Row()
-    }
-    <div class="gym-map-stage">
-        <div class="gym-map-box">
-            @if (!Listed)
-            {
-                <div class="gym-map-float">
-                    @Row()
-                    @Seg()
-                </div>
-            }
-            <canvas role="img" aria-label="@($"Map of {floor.Name}. The same sections are in the list.")"></canvas>
-            @if (!filter.IsSet && floor.Sections.Any(s => s.Points is not null))
-            {
-                <div class="gym-map-legend">
-                    <span><i class="gym-map-age fresh"></i>new this week</span>
-                    <span><i class="gym-map-age month"></i>this month</span>
-                    <span><i class="gym-map-age older"></i>older</span>
-                    <span class="gym-map-legend-note">numbers = sent / boulders</span>
-                </div>
-            }
-            <button type="button" class="gym-map-whole" aria-label="Show the whole floor">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
-            </button>
+        <div class="gym-map-note" role="status">
+            <p>@LevelGoneNote</p>
+            <button type="button" class="gym-map-clear" @onclick="ForgetLevelAsync">OK</button>
         </div>
-        @* The script sets this element's height and data-at, so neither is rendered here. *@
-        <div class="gym-map-sheet" data-boulder="@tapped?.Id">
-            @if (!list && !IsDrawn(floor))
-            {
-                <p class="gym-map-note">@floor.Name has no map yet. Its sections are here as a list.</p>
-            }
-            @if (levelGone)
-            {
-                <div class="gym-map-note" role="status">
-                    <p>@LevelGoneNote</p>
-                    <button type="button" class="gym-map-clear" @onclick="ForgetLevelAsync">OK</button>
-                </div>
-            }
-            <GymMapCard Shown="shown" Listed="Listed" Pale="!Listed && Dots(floor).Any(d => d.Pale)" Match="Match(filter.IsSet)" OnNarrow="Narrow" OnFilter="ToggleFiltering" OnClose="Close" OnCloseBoulder="CloseBoulder">
-                <SectionExtra>
-                    @if (list && !broken && open is not null && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
-                    {
-                        <button type="button" class="gym-map-link" @onclick="() => ShowAs(false)">Show on the map</button>
-                    }
-                </SectionExtra>
-                <ChildContent>
-                    <GymSectionList Shown="shown" Hidden="open is not null || filtering || tapped is not null" OnOpen="Open">@ChildContent</GymSectionList>
-                </ChildContent>
-            </GymMapCard>
-        </div>
-    </div>
+    }
+    <WallCarousel @ref="pages" Class="gym-pages" InitialPage="first" PageNames="@(HasMap ? "Info|Map|Sections" : "Info|Sections")" PageViews="@(HasMap ? "info||list" : "info|")"
+                  PageClasses="@(HasMap ? "gym-info-page|gym-map-page|gym-list-page" : "gym-info-page|gym-list-page")"
+                  Page1="Info" Page2="@(HasMap ? MapPage() : ListPage())" Page3="@(HasMap ? ListPage() : null)" />
 </div>
 
 @code {
-    // The map and list buttons, and the floors and the filter: in the head and above the list, over the corner of the map on the map.
-    private RenderFragment Seg() =>
-        @<text>
-            @if (!broken)
-            {
-                <div class="gym-map-seg" role="group" aria-label="Show as">
-                    <button type="button" aria-pressed="@Pressed(!list)" @onclick="() => ShowAs(false)">Map</button>
-                    <button type="button" aria-pressed="@Pressed(list)" @onclick="() => ShowAs(true)">List</button>
+    private RenderFragment MapPage() =>
+        @<div class="gym-map-stage">
+            <div class="gym-map-box">
+                <div class="gym-map-float">
+                    @if (Plan.Floors.Count > 1)
+                    {
+                        <div class="gym-map-floors" role="group" aria-label="Floor">
+                            @foreach (var each in Plan.Floors)
+                            {
+                                <button type="button" @key="each.Id" title="@each.Name" aria-pressed="@Pressed(each.Id == floor.Id)" @onclick="() => ShowFloor(each)"><span aria-hidden="true">@FloorShort(each)</span><span class="visually-hidden">@each.Name</span>@if (filter.IsSet)
+                                {<b aria-hidden="true">@Shown.MatchingOn(each)</b><span class="visually-hidden">, @Shown.MatchingOn(each) match</span>}</button>
+                            }
+                        </div>
+                    }
+                    @FilterButton(filtering, () => { ToggleFiltering(); return Task.CompletedTask; })
                 </div>
+                <canvas role="img" aria-label="@($"Map of {floor.Name}. The same sections are on the page Sections.")"></canvas>
+                @if (broken || !IsDrawn(floor))
+                {
+                    <p class="gym-map-none">@(broken ? "The map could not be drawn." : $"{floor.Name} has no map yet.") Its sections are on the page Sections.</p>
+                }
+                else if (floor.Sections.Count == 0)
+                {
+                    <p class="gym-map-none">No sections on this floor yet.@(Loggable ? " Log what you climbed by its grade, on the page Sections." : null)</p>
+                }
+                else if (!filter.IsSet && floor.Sections.Any(s => s.Points is not null))
+                {
+                    <div class="gym-map-legend">
+                        <span><i class="gym-map-age fresh"></i>this week</span>
+                        <span><i class="gym-map-age month"></i>this month</span>
+                        <span><i class="gym-map-age older"></i>older</span>
+                        <span class="gym-map-legend-note">sent / boulders</span>
+                    </div>
+                }
+                <button type="button" class="gym-map-whole" aria-label="Show the whole floor">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+                </button>
+            </div>
+            @* The script sets this element's height and data-at, so neither is rendered here. *@
+            <div class="gym-map-sheet" data-shows="@Card" data-boulder="@tapped?.Id">
+                @if (Card is not null)
+                {
+                    <GymMapCard Shown="Shown" Pale="Dots(floor).Any(d => d.Pale)" Match="Match(filter.IsSet)" Version="logged" OnNarrow="Narrow" OnFilter="ToggleFiltering" OnClose="CloseCard" />
+                }
+            </div>
+        </div>;
+
+    private RenderFragment ListPage() =>
+        @<div class="gym-list">
+            <GymSectionList Shown="Shown" HasMap="HasMap" Hidden="InList" OnOpen="OpenFromListAsync" Above="Log" ChildContent="ChildContent" FilterButton="@FilterButton(filtersList, FilterListAsync)">
+                <FilterPart>
+                    @if (filtersList)
+                    {
+                        <div class="gym-list-filter"><GymMapFilterPart Filter="filter" Colors="colors" Grades="grades" Tags="tags" Count="Shown.MatchCount" OnChange="Narrow" OnDone="FilterListAsync" /></div>
+                    }
+                </FilterPart>
+            </GymSectionList>
+            @if (InList)
+            {
+                <div class="gym-list-open">
+                    <GymMapCard Shown="Shown" Listed="true" Match="Match(filter.IsSet)" OnNarrow="Narrow" OnClose="Close">
+                        <SectionExtra>
+                            @if (!broken && FloorOf(open!.Id)?.Sections.Any(s => s.Id == open.Id && s.Points is not null) == true)
+                            {
+                                <button type="button" class="gym-map-link" @onclick="ShowOnMapAsync">Show on the map</button>
+                            }
+                        </SectionExtra>
+                    </GymMapCard>
+                </div>
+            }
+        </div>;
+
+    private RenderFragment FilterButton(bool on, Func<Task> press) =>
+        @<text>
+            @if (Filterable)
+            {
+                <button type="button" class="gym-map-filter" aria-pressed="@Pressed(filter.IsSet)" aria-expanded="@Pressed(on)" @onclick="press">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+                    Filter
+                </button>
             }
         </text>;
 
-    // Over the map the floors are numbers (the name is the button's title and what a screen reader says); above the list, names.
+    // The floors are numbers on the map; the name is the button's title and what a screen reader says.
     private string FloorShort(GymMapFloor each) =>
-        GymMapWords.FloorLabels(Map.Floors.Select(f => f.Name).ToList())[Map.Floors.ToList().IndexOf(each)];
-
-    private RenderFragment FloorLabel(GymMapFloor each) =>
-        Listed
-            ? @<text>@each.Name</text>
-            : @<text><span aria-hidden="true">@FloorShort(each)</span><span class="visually-hidden">@each.Name</span></text>;
-
-    private RenderFragment Row() =>
-        @<text>
-        @if (Map.Floors.Count > 1 || Filterable)
-        {
-            <div class="gym-map-row">
-                @if (Map.Floors.Count > 1)
-                {
-                    <div class="gym-map-floors" role="group" aria-label="Floor">
-                        @foreach (var each in Map.Floors)
-                        {
-                            <button type="button" @key="each.Id" title="@each.Name" aria-pressed="@Pressed(each.Id == floor.Id)" @onclick="() => ShowFloor(each)">@FloorLabel(each)@if (filter.IsSet)
-                            {<b aria-hidden="true">@Shown.MatchingOn(each)</b><span class="visually-hidden">, @Shown.MatchingOn(each) match</span>}</button>
-                        }
-                    </div>
-                }
-                @if (Filterable)
-                {
-                    <button type="button" class="gym-map-filter" aria-pressed="@Pressed(filter.IsSet)" aria-expanded="@Pressed(filtering)" @onclick="ToggleFiltering">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
-                        Filter
-                    </button>
-                }
-            </div>
-        }
-        </text>;
+        GymMapWords.FloorLabels(Plan.Floors.Select(f => f.Name).ToList())[Plan.Floors.ToList().IndexOf(each)];
 }

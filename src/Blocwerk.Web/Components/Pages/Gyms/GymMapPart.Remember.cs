@@ -16,7 +16,7 @@ public partial class GymMapPart
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Log.LogWarning(ex, "The remembered filter of gym {GymId} could not be read", GymId);
+            Logger.LogWarning(ex, "The remembered filter of gym {GymId} could not be read", GymId);
             return null;
         }
     }
@@ -52,7 +52,7 @@ public partial class GymMapPart
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Log.LogWarning(ex, "The filter of gym {GymId} could not be kept", GymId);
+            Logger.LogWarning(ex, "The filter of gym {GymId} could not be kept", GymId);
         }
         finally
         {
@@ -78,7 +78,7 @@ public partial class GymMapPart
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Log.LogWarning(ex, "The filter of gym {GymId} could not be kept", GymId);
+            Logger.LogWarning(ex, "The filter of gym {GymId} could not be kept", GymId);
         }
         finally
         {

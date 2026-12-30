@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Tests.Gyms;
 public sealed class GymClimbsTests
 {
     [Fact]
-    public async Task TheClimbs_StandBetweenTheGradesAndTheWalls_TheNewestFive_UntilMoreIsAskedFor()
+    public async Task TheClimbs_StandAboveTheWalls_TheNewestFive_UntilMoreIsAskedFor()
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
@@ -32,7 +32,8 @@ public sealed class GymClimbsTests
         var kit = await GymPageKit.RenderAsync<GymPage>(h, sam, $"gyms/{gymId}", new() { [nameof(GymPage.GymId)] = gymId });
 
         int At(string id) => kit.Html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
-        Assert.True(At("gym-log") > 0 && At("gym-log") < At("gym-climbs") && At("gym-climbs") < At("gym-walls"));
+        // The climbs and the walls stand on the page about the gym, the grades on the one after it.
+        Assert.True(At("gym-climbs") > 0 && At("gym-climbs") < At("gym-walls") && At("gym-walls") < At("gym-log"));
         Assert.Contains(">Show more</button>", kit.Html, StringComparison.Ordinal);
         var climbs = kit.The<GymClimbs>();
         Assert.Equal(["7A", "6C", "6B", "6A", "5"], climbs.Listed.Select(c => c.Grade));

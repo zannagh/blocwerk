@@ -6,6 +6,7 @@ import { drawPills } from './gym-map-pills.js';
 import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
+import { rows } from './gym-map-rows.js';
 import { Keeper, applyView, fitted, keepView, keptView, snapshot } from './gym-map-keep.js';
 
 const TURN_WAIT = 300; // ms after a turn of the device before the buttons' places are read again
@@ -30,6 +31,7 @@ class GymMap {
         this.button = root.querySelector('.gym-map-whole');
         this.view = new View(root.querySelector('canvas'), {
             scrolls: true,
+            pages: () => !this.beside(),
             free: () => this.insets(),
             draw: g => {
                 if (this.floor) {
@@ -51,8 +53,17 @@ class GymMap {
         this.sheet = new Sheet(root.querySelector('.gym-map-sheet'), () => {
             this.button.style.bottom = `${this.sheet.cover() + 10}px`;
             this.opened();
+        }, this.abort.signal, () => this.dotnet.invokeMethodAsync('CardClosed', false));
+        this.button.addEventListener('click', async () => {
+            if (this.sheet.element.dataset.shows) {
+                await this.dotnet.invokeMethodAsync('CardClosed', true);
+            }
+            this.whole(true);
+        }, { signal: this.abort.signal });
+        rows(root, (id, keys) => {
+            this.focusNext = keys;
+            this.dotnet.invokeMethodAsync('RowTapped', id);
         }, this.abort.signal);
-        this.button.addEventListener('click', () => this.whole(true), { signal: this.abort.signal });
         root.addEventListener('click', e => this.linkClicked(e), { signal: this.abort.signal });
         // After a turn of the device the floating buttons may stand elsewhere than when the map was fitted.
         addEventListener('orientationchange', () => this.refitSoon(), { signal: this.abort.signal });
@@ -80,18 +91,26 @@ class GymMap {
         const hit = this.floor?.sections.findLast(s => inside(s.points, this.view.toW(p)));
         if (hit || this.chosen) {
             this.dotnet.invokeMethodAsync('SectionTapped', hit?.id ?? null);
+        } else if (this.sheet.element.dataset.shows) {
+            this.dotnet.invokeMethodAsync('CardClosed', true);
         }
     }
 
-    /* What lies over the canvas: the legend above, the sheet below, and at the sides the floating buttons (the floors at the
-       left, the map/list switch and the filter at the right), so that nothing of the floor fitted lies under them. */
+    /* Whether the page's parts stand side by side: then the map is never turned away, and the card stands beside it. */
+    beside() { return getComputedStyle(this.root.querySelector('.wall-carousel')).display === 'grid'; }
+
+    /* What lies over the canvas: the legend above, the sheet below, and the floating buttons, in a row above the floor on a phone
+       and else at its sides (the floors left, the filter right), so that nothing of the floor fitted lies under them. */
     insets() {
         const box = this.view.canvas.getBoundingClientRect();
         let [top, right, bottom, left] = [38, 10, this.sheet.cover() + 10, 10];
-        for (const el of this.root.querySelectorAll('.gym-map-float .gym-map-floors, .gym-map-float .gym-map-seg, .gym-map-float .gym-map-filter')) {
+        const above = !this.beside();
+        for (const el of this.root.querySelectorAll('.gym-map-float .gym-map-floors, .gym-map-float .gym-map-filter')) {
             const r = el.getBoundingClientRect();
             if (r.width && box.width) {
-                if (r.left + r.width / 2 < box.left + box.width / 2) {
+                if (above) {
+                    top = Math.max(top, r.bottom - box.top + 8);
+                } else if (r.left + r.width / 2 < box.left + box.width / 2) {
                     left = Math.max(left, r.right - box.left + 8);
                 } else {
                     right = Math.max(right, box.right - r.left + 8);
@@ -201,18 +220,26 @@ class GymMap {
     keep() {
         // Not once the page has been left: the entry then is the destination's.
         if (this.floor && this.view.w && location.pathname === this.path) {
-            keepView(this.floor.id, this.chosen, this.view);
+            keepView(this.floor.id, this.chosen, this.view, this.passing);
         }
     }
 
-    show(next, selected) {
+    /* selected: the open section. A tapped boulder's section is framed too, while its card shows. */
+    show(next, open) {
+        const selected = open ?? next.dots.find(d => d.id === next.tapped)?.section ?? null;
+        this.passing = selected !== (open ?? null);
         const moved = this.floor?.id !== next.id;
         const boulder = this.sheet.element.dataset.boulder || null;
         const reframe = moved || selected !== this.chosen || next.filtering !== this.floor.filtering;
         const changed = reframe || boulder !== this.boulder;
+        const shows = !!this.sheet.element.dataset.shows;
         Object.assign(this, { floor: next, chosen: selected, boulder });
         this.view.size = [next.width, next.height];
-        this.sheet.to(changed ? (selected || next.filtering || boulder ? 'half' : 'low') : this.sheet.at);
+        this.sheet.to(!shows ? 'none' : changed || this.sheet.at === 'none' ? 'half' : this.sheet.at);
+        if (this.focusNext && boulder) {
+            this.focusNext = false;
+            this.sheet.element.querySelector('.gym-map-title a')?.focus({ preventScroll: true });
+        }
         this.view.resize();
         if (reframe) {
             this.frame(!moved);

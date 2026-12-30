@@ -31,8 +31,38 @@ public partial class GymMapPart
             return;
         }
 
-        // The map stays where it is: no section opens (and fits), the sheet shows the boulder.
+        // Its section is framed by the script and does not open: closing the card shows the whole floor again.
         (tapped, filtering, stale) = (boulder, false, true);
+        StateHasChanged();
+    });
+
+    /// <summary>Called by gym-map.js: a boulder was tapped in a section's card, which then shows the boulder.</summary>
+    /// <param name="id">The boulder.</param>
+    /// <returns>A task that completes when the card shows it, or its page is on the way.</returns>
+    [JSInvokable]
+    public Task RowTapped(Guid id)
+    {
+        // One of a past day is not among today's: its page has it.
+        if (OnMap?.Any(b => b.Id == id) == true)
+        {
+            return BoulderTapped(id);
+        }
+
+        return InvokeAsync(() => Navigation.NavigateTo(SectionBoulderPage.Href(GymId, id)));
+    }
+
+    /// <summary>Called by gym-map.js: the card was dragged down, or the whole floor is asked for.</summary>
+    /// <param name="all">Whether nothing stays open: a boulder's card otherwise gives way to its section's.</param>
+    /// <returns>A task that completes when the card is closed.</returns>
+    [JSInvokable]
+    public Task CardClosed(bool all) => InvokeAsync(() =>
+    {
+        do
+        {
+            CloseCard();
+        }
+        while (all && Card is not null);
+
         StateHasChanged();
     });
 
@@ -63,6 +93,7 @@ public partial class GymMapPart
     [JSInvokable]
     public async Task OnOfflineQueueFlushed()
     {
+        logged++;
         await OnLogged.InvokeAsync();
         await InvokeAsync(StateHasChanged);
     }
@@ -78,6 +109,23 @@ public partial class GymMapPart
 
     internal void CloseBoulder() => (tapped, stale) = (null, true);
 
+    // What the card shows goes: the filter, else the boulder, else the section.
+    internal void CloseCard()
+    {
+        if (filtering)
+        {
+            ToggleFiltering();
+        }
+        else if (tapped is not null)
+        {
+            CloseBoulder();
+        }
+        else
+        {
+            Close();
+        }
+    }
+
     // The map works without it: a log from the sheet then shows on the dots the next time the page is read.
     private async Task RegisterRefreshAsync()
     {
@@ -87,7 +135,7 @@ public partial class GymMapPart
         }
         catch (JSException ex)
         {
-            Log.LogWarning(ex, "The map of gym {GymId} could not ask to be told about logged climbs", GymId);
+            Logger.LogWarning(ex, "The map of gym {GymId} could not ask to be told about logged climbs", GymId);
         }
     }
 

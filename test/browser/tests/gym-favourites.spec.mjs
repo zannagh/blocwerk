@@ -1,6 +1,6 @@
 // A person's star on a gym, and the filter they left on its map: kept for them, shown to nobody else.
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
-import { forgetFilter } from '../harness/gym-filter.mjs';
+import { filterButton, forgetFilter, openFilter } from '../harness/gym-filter.mjs';
 
 async function open(page, user, url) {
     await signIn(page, user, url);
@@ -41,23 +41,20 @@ test('a star on the gym page stays, lists the gym first, and is nobody else\'s',
 test('the filter left on a gym\'s map is there on the next visit, and clearing it forgets it', async ({ page, world }) => {
     const gym = world.mapGyms.floors;
     await open(page, world.users.finn, `/gyms/${gym.id}`);
-    await page.waitForSelector('.gym-map-sheet[data-at]');
     await forgetFilter(page);
-    const filter = page.locator('.gym-map-filter');
-    await expect(filter).toHaveAttribute('aria-pressed', 'false');
-    await filter.click();
+    await expect(filterButton(page)).toHaveAttribute('aria-pressed', 'false');
+    await openFilter(page);
     const red = page.getByRole('button', { name: 'Red', exact: true });
     await clickUntil(red, () => expect(red).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 }));
     await page.getByRole('button', { name: 'Close the filter' }).click();
 
     await page.goto('/gyms');
     await page.goto(`/gyms/${gym.id}`);
-    await expect(page.locator('.gym-map-filter')).toHaveAttribute('aria-pressed', 'true');
+    await expect(filterButton(page)).toHaveAttribute('aria-pressed', 'true');
 
     // Pressed until it has taken: a click on the page before its circuit is live reaches no one (WebKit opens and closes one at the start).
-    await page.waitForSelector('.gym-map-sheet[data-at]');
     await forgetFilter(page);
     await page.goto('/gyms');
     await page.goto(`/gyms/${gym.id}`);
-    await expect(page.locator('.gym-map-filter')).toHaveAttribute('aria-pressed', 'false');
+    await expect(filterButton(page)).toHaveAttribute('aria-pressed', 'false');
 });

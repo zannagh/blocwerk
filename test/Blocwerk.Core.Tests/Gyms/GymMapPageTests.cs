@@ -17,7 +17,7 @@ namespace Blocwerk.Core.Tests.Gyms;
 /// <summary>A gym's page with and without a published map.</summary>
 public sealed class GymMapPageTests
 {
-    private const string Sheet = "<div class=\"gym-map-body\"";
+    private const string List = "<div class=\"gym-list-all\"";
 
     [Fact]
     public async Task WithoutAMap_ThePageIsTheSame_AsWithAServiceThatFails()
@@ -32,7 +32,8 @@ public sealed class GymMapPageTests
         var broken = (await RenderAsync(h, w.Owner, w.GymId, failing)).Html;
         var undrawn = (await RenderAsync(h, w.Owner, w.GymId, Maps(empty))).Html;
 
-        Assert.DoesNotContain("gym-map", none, StringComparison.Ordinal);
+        Assert.DoesNotContain("gym-map-stage", none, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Map</button>", none, StringComparison.Ordinal);
         Assert.Contains("Cave", none, StringComparison.Ordinal);
         Assert.Equal(none, broken);
         Assert.Equal(none, undrawn);
@@ -60,8 +61,9 @@ public sealed class GymMapPageTests
 
         Assert.Contains("title=\"Ground floor\"", html, StringComparison.Ordinal);
         Assert.Contains("title=\"Attic\"", html, StringComparison.Ordinal);
-        Assert.Matches("<h2[^>]*>1 boulder</h2>", html);
-        Assert.Contains("2 sections on this floor", html, StringComparison.Ordinal);
+        Assert.Matches("<h2[^>]*>3 sections</h2>", html);
+        Assert.Matches("<h3[^>]*>Ground floor</h3>", html);
+        Assert.Matches(">Info</button>.*>Map</button>.*>Sections</button>", html.ReplaceLineEndings(" "));
         Assert.InRange(html.IndexOf("Not on the map", StringComparison.Ordinal), html.IndexOf(">Cave<", StringComparison.Ordinal), html.IndexOf(">Barn<", StringComparison.Ordinal));
         Assert.DoesNotContain("has no map yet", html, StringComparison.Ordinal);
     }
@@ -83,7 +85,7 @@ public sealed class GymMapPageTests
         var html = (await RenderAsync(h, w.Owner, w.GymId, Maps(new GymMapDocument([hall])))).Html;
 
         Assert.Contains("No sections on this floor yet", html, StringComparison.Ordinal);
-        Assert.Equal(!hidden, html.Contains("by its grade, below", StringComparison.Ordinal));
+        Assert.Equal(!hidden, html.Contains("by its grade, on the page Sections", StringComparison.Ordinal));
         Assert.Equal(!hidden, Regex.IsMatch(html, "<details class=\"gym-log-more\"[^>]* open"));
     }
 
@@ -107,7 +109,7 @@ public sealed class GymMapPageTests
         var m = await WorldAsync(h);
         var link = $"href=\"{SectionPage.Href(m.World.GymId, m.World.SectionId)}\"";
 
-        await RenderAsync(h, m.World.Owner, m.World.GymId, m.Maps, whileOpen: async kit =>
+        await RenderAsync(h, m.World.Owner, m.World.GymId, m.Maps, "?view=list", whileOpen: async kit =>
         {
             var logger = kit.The<GradeLogger>();
             await kit.TapAsync<GymMapSectionCard>(card => card.OnOpen.InvokeAsync(card.Card), card => card.Card.Id == m.World.SectionId);
@@ -116,8 +118,8 @@ public sealed class GymMapPageTests
             Assert.Matches("<h2[^>]*><a [^>]*>Cave</a></h2>", open);
             Assert.Contains(link, open, StringComparison.Ordinal);
             Assert.Contains("Red one", open, StringComparison.Ordinal);
-            var hidden = open[open.IndexOf(Sheet, StringComparison.Ordinal)..open.LastIndexOf(Sheet, StringComparison.Ordinal)];
-            Assert.Matches($"^{Sheet}[^>]* hidden", hidden);
+            var hidden = open[open.IndexOf(List, StringComparison.Ordinal)..open.IndexOf("gym-list-open", StringComparison.Ordinal)];
+            Assert.Matches($"^{List}[^>]* hidden", hidden);
             Assert.Contains("id=\"gym-log\"", hidden, StringComparison.Ordinal);
             Assert.Same(logger, kit.The<GradeLogger>());
 
@@ -129,8 +131,8 @@ public sealed class GymMapPageTests
 
             var closed = kit.HtmlNow();
             Assert.DoesNotContain(link, closed, StringComparison.Ordinal);
-            Assert.Matches("<h2[^>]*>1 boulder</h2>", closed);
-            Assert.DoesNotMatch($"{Sheet}[^>]* hidden", closed);
+            Assert.Matches("<h2[^>]*>3 sections</h2>", closed);
+            Assert.DoesNotMatch($"{List}[^>]* hidden", closed);
         });
     }
 
@@ -146,7 +148,9 @@ public sealed class GymMapPageTests
 
         Assert.Contains("Attic has no map yet.", attic, StringComparison.Ordinal);
         Assert.Matches("<h2[^>]*><a [^>]*>Cave</a></h2>", section);
-        Assert.Matches("class=\"gym-map listed\"", list);
+        Assert.Contains("data-initial-page=\"2\"", list, StringComparison.Ordinal);
+        Assert.Contains("data-initial-page=\"1\"", section, StringComparison.Ordinal);
+        Assert.Contains("data-shows=\"section\"", section, StringComparison.Ordinal);
     }
 
     [Fact]
