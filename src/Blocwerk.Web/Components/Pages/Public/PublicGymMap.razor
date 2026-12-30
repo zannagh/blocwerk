@@ -91,7 +91,7 @@
                     var onDot = Reads.OnDot(boulder.Grade, boulder.Level);
                     if (Everywhere)
                     {
-                        @* Small and still without script; the script sizes them by the zoom and opens a large one's page on a tap. *@
+                        @* Hidden on the whole floor, so without script too; the script shows and sizes them by the zoom and opens a large one's page on a tap. *@
                         <a class="gym-plan-dotlink" href="@($"/public/gyms/{GymId}/boulders/{boulder.Id}")" tabindex="-1" aria-hidden="true">
                             <PublicGymDot Boulder="boulder" Radius="floor.Width * 0.007" Grade="@onDot" Fluid="true" />
                         </a>
