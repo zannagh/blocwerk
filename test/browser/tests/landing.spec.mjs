@@ -20,16 +20,35 @@ test('a signed-out visitor sees the landing page, and Open the app leads to what
 });
 
 for (const width of [320, 360, 390, 1280]) {
-    test(`the top menu of the landing page is all on the screen at ${width}`, async ({ page }) => {
+    test(`the top menu of the landing pages is all on the screen, nothing over another, at ${width}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
-        await page.goto(official() + '/');
-        for (const name of ['Home', 'Features', 'Docs', 'For gym owners', 'Open the app']) {
-            const link = await page.locator('.lp-tabs').getByRole('link', { name, exact: true }).boundingBox();
-            expect(link.x, `${name} starts on the screen`).toBeGreaterThanOrEqual(0);
-            expect(link.x + link.width, `${name} ends on the screen`).toBeLessThanOrEqual(width);
-        }
+        for (const [at, shot] of [['/', 'home'], ['/about/features', 'features'], ['/about/docs', 'docs'], ['/gym-owners', 'gym-owners']]) {
+            await page.goto(official() + at);
+            await expect(page.locator('.lp-tabs a.lp-open')).toBeVisible();
 
-        await pictures(page, width)('landing-menu', { screen: true });
+            // All in one look: the name and the tabs, as they lie at one moment.
+            const boxes = await page.locator('.lp-mark, .lp-tabs a').evaluateAll(all => all.map(one => {
+                const { x, y, width: wide, height } = one.getBoundingClientRect();
+                return { name: one.textContent.trim(), x, y, width: wide, height };
+            }));
+            expect(boxes.map(box => box.name)).toEqual(['Blocwerk.', 'Home', 'Features', 'Docs', 'For gym owners', 'Open the app']);
+            for (const box of boxes) {
+                expect(box.width, `${box.name} shows at ${at}`).toBeGreaterThan(0);
+                expect(box.x, `${box.name} starts on the screen at ${at}`).toBeGreaterThanOrEqual(0);
+                expect(box.x + box.width, `${box.name} ends on the screen at ${at}`).toBeLessThanOrEqual(width);
+            }
+
+            for (const [i, a] of boxes.entries()) {
+                for (const b of boxes.slice(i + 1)) {
+                    const over = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+                    expect(over, `${a.name} does not lie over ${b.name} at ${at}`).toBe(false);
+                }
+            }
+
+            if (at === '/') {
+                await pictures(page, width)(`landing-menu-${shot}`, { screen: true });
+            }
+        }
     });
 }
 

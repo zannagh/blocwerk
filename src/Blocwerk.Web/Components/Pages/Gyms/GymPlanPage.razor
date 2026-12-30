@@ -22,6 +22,7 @@
         <h1 class="page-title">Setting plan</h1>
         <p class="plan-meta">The boulders of a section go to the archive at 5 in the morning of its date.</p>
         <UntilLive>
+            <p class="visually-hidden" role="status">@said</p>
             <div class="plan-box">
                 <label class="plan-field">
                     We usually have finished setting by
@@ -44,7 +45,7 @@
                 }
                 @if (errorFor == Guid.Empty && said is not null)
                 {
-                    <p class="manage-said" role="status">@said</p>
+                    <p class="manage-said">@said</p>
                 }
             </div>
             @if (plan.Sections.Count == 0)
@@ -66,7 +67,11 @@
             }
             @if (errorFor == Closed && said is not null)
             {
-                <p class="manage-said" role="status">@said</p>
+                <p class="manage-said">@said</p>
+            }
+            @if (errorFor == Closed && error is not null)
+            {
+                <p class="field-error" role="alert">@error</p>
             }
             @if (closed.Count > 0)
             {
@@ -101,7 +106,7 @@
                     }
                     @if (errorFor == Bulk && said is not null)
                     {
-                        <p class="manage-said" role="status">@said</p>
+                        <p class="manage-said">@said</p>
                     }
                 </div>
             }

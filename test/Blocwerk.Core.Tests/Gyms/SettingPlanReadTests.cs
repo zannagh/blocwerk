@@ -6,6 +6,7 @@ using Blocwerk.Core.Gyms.Plan;
 using Blocwerk.Core.Public;
 using Blocwerk.Web.Components.Pages.Gyms;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using static Blocwerk.Core.Tests.Gyms.SettingPlanKit;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -96,6 +97,33 @@ public sealed class SettingPlanReadTests
         Assert.Contains("Closed sections", page.Html, StringComparison.Ordinal);
         Assert.Contains("The date is taken off.", after, StringComparison.Ordinal);
         Assert.Null(await k.PlanAsync());
+    }
+
+    [Fact]
+    public async Task ARefusedTakeOffOfAClosedSection_SaysWhy()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var closed = new SectionPlanView(w.SectionId, "Cave", Ahead(), null, new TimeOnly(18, 0), 0, 0);
+        var plans = Substitute.For<ISettingPlanService>();
+        plans.ReadAsync(default).ReturnsForAnyArgs(Task.FromResult<GymSettingPlan?>(new GymSettingPlan(Berlin, new TimeOnly(18, 0), true, Ahead(-3), [])));
+        plans.ReadClosedAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<SectionPlanView>>([closed]));
+        plans.ClearAsync(default, default!).ReturnsForAnyArgs(Task.FromException(new UnauthorizedAccessException(SettingPlanService.NotAllowed)));
+        var given = new Dictionary<string, object?> { [nameof(GymPlanPage.GymId)] = w.GymId };
+        var after = string.Empty;
+
+        var page = await GymPageKit.RenderAsync<GymPlanPage>(
+            h, w.Moderator, $"gyms/{w.GymId}/plan", given, plans: plans,
+            whileOpen: async open =>
+            {
+                await open.TapAsync<SettingPlanRow>(row => row.OnClear.InvokeAsync());
+                after = open.HtmlNow();
+            });
+
+        // The line that speaks is there before anything is said.
+        Assert.Contains("role=\"status\"", page.Html, StringComparison.Ordinal);
+        Assert.Contains("role=\"alert\"", after, StringComparison.Ordinal);
+        Assert.Contains("change the setting plan of this gym.", after, StringComparison.Ordinal);
     }
 
     [Fact]
