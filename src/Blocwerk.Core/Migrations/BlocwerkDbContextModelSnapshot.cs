@@ -1878,6 +1878,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Lap")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("LevelId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("Settled")
                         .HasColumnType("boolean");
 
@@ -1888,6 +1891,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LevelId");
 
                     b.HasIndex("UserId");
 
@@ -6893,6 +6898,11 @@ namespace Blocwerk.Core.Migrations
                         .HasForeignKey("BoulderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.GymGradeLevel", null)
+                        .WithMany()
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Blocwerk.Core.Entities.User", "User")
                         .WithMany()

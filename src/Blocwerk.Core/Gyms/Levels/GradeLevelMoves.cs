@@ -5,6 +5,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Gyms.Levels;
@@ -17,23 +18,37 @@ internal static class GradeLevelMoves
         db.Boulders.IgnoreQueryFilters().Where(b => db.Walls.IgnoreQueryFilters()
             .Any(w => w.Id == b.WallId && w.GymId == gymId && w.Kind == WallKind.Section));
 
+    /// <summary>The gym's standing boulders that somebody voted on in a level, tracked: a change of the table is one of those votes too.</summary>
+    public static Task<List<Boulder>> VotedInLevelsAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct) =>
+        SectionBoulders(db, gymId)
+            .Where(b => !b.IsArchived && db.GradeVotes.Any(v => v.BoulderId == b.Id && v.LevelId != null))
+            .ToListAsync(ct);
+
     /// <summary>
     /// Sets the new grades, in the caller's transaction, which holds the boulders' rows and read them after taking them. A vote
     /// is open only while the set grade is the one it was cast on, so the open ones move along, or every dispute would close
-    /// without anybody saying so.
+    /// without anybody saying so. A vote given in a level is worth what the level says now, about the boulder as it is now.
     /// </summary>
-    public static async Task ApplyAsync(BlocwerkDbContext db, IReadOnlyList<(Boulder Boulder, string Grade)> moves, CancellationToken ct)
+    /// <param name="db">The caller's context, with the changed levels and boulders tracked.</param>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="moves">The boulders that get a grade.</param>
+    /// <param name="voted">The boulders whose votes in levels follow, moved or not.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The boulders whose disputes may have ended by it, to be asked once it is stored.</returns>
+    public static async Task<IReadOnlyList<Guid>> ApplyAsync(
+        BlocwerkDbContext db, Guid gymId, IReadOnlyList<(Boulder Boulder, string Grade)> moves, IReadOnlyList<Boulder> voted, CancellationToken ct)
     {
         var moved = moves.Where(m => !CountedGradeVote.SameGrade(m.Boulder.Grade, m.Grade)).ToList();
         var ids = moved.Select(m => m.Boulder.Id).ToList();
-        await LockVotesAsync(db, ids, ct);
-        var votes = (await db.GradeVotes.IgnoreQueryFilters().Where(v => ids.Contains(v.BoulderId) && v.Lap == 1 && !v.Settled).ToListAsync(ct))
-            .ToLookup(v => v.BoulderId);
+        var touched = ids.Union(voted.Select(b => b.Id)).ToList();
+        await LockVotesAsync(db, touched, ct);
+        var votes = (await db.GradeVotes.IgnoreQueryFilters()
+            .Where(v => touched.Contains(v.BoulderId) && (v.LevelId != null || (v.Lap == 1 && !v.Settled))).ToListAsync(ct)).ToLookup(v => v.BoulderId);
         var talks = (await db.GradeDiscussions.IgnoreQueryFilters()
             .Where(d => ids.Contains(d.BoulderId) && d.Lap == 1 && d.ResolvedAt == null).ToListAsync(ct)).ToLookup(d => d.BoulderId);
         foreach (var (boulder, grade) in moved)
         {
-            foreach (var vote in votes[boulder.Id].Where(v => CountedGradeVote.SameGrade(v.Against, boulder.Grade)))
+            foreach (var vote in votes[boulder.Id].Where(v => v is { Lap: 1, Settled: false } && CountedGradeVote.SameGrade(v.Against, boulder.Grade)))
             {
                 vote.Against = grade;
             }
@@ -44,6 +59,26 @@ internal static class GradeLevelMoves
             }
 
             boulder.Grade = grade;
+        }
+
+        await RegradeVotesAsync(db, gymId, voted, votes, ct);
+        return touched;
+    }
+
+    private static async Task RegradeVotesAsync(
+        BlocwerkDbContext db, Guid gymId, IReadOnlyList<Boulder> voted, ILookup<Guid, GradeVote> votes, CancellationToken ct)
+    {
+        // Tracked, so a table that is being saved is read as it will be.
+        var levels = await db.GymGradeLevels.Where(l => l.GymId == gymId).ToDictionaryAsync(l => l.Id, ct);
+        foreach (var boulder in voted)
+        {
+            foreach (var vote in votes[boulder.Id])
+            {
+                if (vote.LevelId is { } id && levels.TryGetValue(id, out var level))
+                {
+                    vote.Grade = GradeLevelRules.Felt(level, boulder.GradeLevelId, LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, vote.Lap));
+                }
+            }
         }
     }
 

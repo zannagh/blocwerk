@@ -32,6 +32,16 @@ public sealed class DisputedGradeTests
     }
 
     [Theory]
+    [InlineData("7C", null, "7A")] // two grades, as by grade
+    [InlineData("7C", "7C", "7C")] // the next level is further away
+    [InlineData("8A", "7C", "7C")] // and no further than that one
+    [InlineData("7C", "6C+", "7A")] // the next level is nearer
+    [InlineData("4", "5", "5")]
+    public void AVoteInALevel_CountsAsFarAsTheNextLevel(string felt, string? reach, string counts) => Assert.Equal(
+        (GradeScoring.GetScore("6C", isFlash: false) + GradeScoring.GetScore(counts, isFlash: false)) / 2,
+        DisputedGrade.GetScore("6C", [new FeltGrade(felt, reach)], isFlash: false));
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("hard")]

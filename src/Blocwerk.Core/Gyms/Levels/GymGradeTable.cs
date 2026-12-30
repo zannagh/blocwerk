@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Gyms.Levels;
 /// <param name="Levels">The offered levels, the easiest first, then the retired ones.</param>
 public sealed record GymGradeTable(bool IsOn, IReadOnlyList<GymGradeLevel> Levels)
 {
-    /// <summary>The levels boulders have: one of these that is left out is retired, any other is deleted.</summary>
+    /// <summary>The levels boulders and votes have: one of these that is left out is retired, any other is deleted.</summary>
     public IReadOnlySet<Guid> Used { get; init; } = new HashSet<Guid>();
 
     /// <summary>What was read, to send with a change: it is refused when somebody else changed the table meanwhile.</summary>

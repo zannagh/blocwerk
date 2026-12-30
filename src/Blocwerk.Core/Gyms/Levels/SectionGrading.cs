@@ -19,6 +19,13 @@ internal static class SectionGrading
             ? await db.GymGradeLevels.AsNoTracking().Where(l => l.GymId == gymId).ToListAsync(ct)
             : null;
 
+    /// <summary>As <see cref="LoadAsync"/> for the gym of a section; null for a wall.</summary>
+    public static async Task<IReadOnlyList<GymGradeLevel>?> LoadForWallAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.Kind == WallKind.Section)
+            .Select(w => w.GymId).FirstOrDefaultAsync(ct) is { } gymId
+            ? await LoadAsync(db, gymId, ct)
+            : null;
+
     /// <summary>The levels a form offers, the easiest first: not the retired ones, but the one the boulder has.</summary>
     public static IReadOnlyList<GymGradeLevel>? Offered(IReadOnlyList<GymGradeLevel>? levels, Guid? had = null) =>
         levels?.Where(l => !l.IsRetired || l.Id == had).OrderBy(l => l.Position).ToList();
@@ -56,7 +63,7 @@ internal static class SectionGrading
     /// Boulders that stand again are graded as those that stood all along: a rough one follows what its level counts as now,
     /// and one without a level gets the one that fits its grade. The caller holds their rows.
     /// </summary>
-    /// <returns>The boulders with only a level, whose grade may have moved and their disputes with it.</returns>
+    /// <returns>The boulders whose grade or votes may have moved and their disputes with them.</returns>
     public static async Task<IReadOnlyList<Guid>> FollowAsync(
         BlocwerkDbContext db, Guid gymId, IReadOnlyList<Boulder> boulders, CancellationToken ct)
     {
@@ -73,8 +80,7 @@ internal static class SectionGrading
         var moves = boulders.Where(b => !b.GradeIsExact && b.GradeLevelId is not null)
             .Select(b => (b, levels.First(l => l.Id == b.GradeLevelId).CountsAs))
             .ToList();
-        await GradeLevelMoves.ApplyAsync(db, moves, ct);
-        return moves.Select(m => m.b.Id).ToList();
+        return await GradeLevelMoves.ApplyAsync(db, gymId, moves, boulders, ct);
     }
 
     /// <summary>

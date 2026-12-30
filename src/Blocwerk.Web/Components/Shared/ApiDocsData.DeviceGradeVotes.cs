@@ -10,7 +10,7 @@ internal static partial class ApiDocsData
         "{\n  \"laps\": [ { \"lap\": 1, \"setGrade\": \"6B+\", \"setLabel\": \"6B+\", \"disputed\": true,"
         + "\n    \"votes\": [ { \"grade\": \"6C\", \"label\": \"6C\", \"count\": 2 } ], \"leading\": { \"grade\": \"6C\", \"label\": \"6C\" },"
         + "\n    \"mine\": { \"grade\": \"6C\", \"label\": \"6C\" }, \"below\": { \"grade\": \"6B\", \"label\": \"6B\" }, \"above\": { \"grade\": \"6C\", \"label\": \"6C\" },"
-        + "\n    \"canVote\": true, \"canDecide\": false } ]\n}";
+        + "\n    \"canVote\": true, \"canDecide\": false, \"levels\": null } ]\n}";
 
     private static ApiEndpointDoc[] DeviceGradeVoteEndpoints =>
     [
@@ -18,7 +18,7 @@ internal static partial class ApiDocsData
             [WallParam, BoulderParam], null, GradeVoteAnswer, "Device key only; members of the wall. One block per graded number of laps. No names."),
         new("PUT", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-vote", "Say what the boulder felt like.",
             [WallParam, BoulderParam], "{\n  \"grade\": \"6C\",\n  \"setGradeSeen\": \"6B+\",\n  \"lap\": 1\n}", GradeVoteAnswer,
-            "Device key only; who has a log of that number of laps and did not set the boulder (403). Another set grade by now than setGradeSeen is a 409."),
+            "Device key only; who has a log of that number of laps and did not set the boulder (403). Another set grade by now than setGradeSeen is a 409. In a gym with grades of its own, on /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote, levelId says one of its levels and grade is left out."),
         new("DELETE", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-vote", "Take your vote back.",
             [WallParam, BoulderParam, new("lap", "query", "The graded number of laps; 1 when left out.")], null, GradeVoteAnswer, "Device key only."),
         new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-vote/decide", "Keep the set grade, or move it.",

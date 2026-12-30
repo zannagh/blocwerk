@@ -34,9 +34,9 @@ public sealed class DeviceGymGradeVotesController(ISectionBoulderService boulder
     [HttpPut]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Put(Guid gymId, Guid boulderId, [FromBody] DeviceGradeVoteRequest request, CancellationToken ct = default) =>
-        string.IsNullOrWhiteSpace(request.Grade)
+        DeviceGradeVoteCheck.SaysNothing(request)
             ? BadRequestAsync(DeviceGradeVoteCheck.GradeMissing)
-            : RunAsync(gymId, boulderId, () => votes.CastAsync(boulderId, request.Lap, request.Grade, new GradeSeen(request.SetGradeSeen), ct), ct);
+            : RunAsync(gymId, boulderId, () => DeviceGradeVoteCheck.CastAsync(votes, boulderId, request, ct), ct);
 
     /// <summary>Takes the caller's vote back.</summary>
     [HttpDelete]

@@ -15,13 +15,20 @@
             {
                 <section class="grade-dispute">
                     <h2>@Heading(block)</h2>
-                    <GradeVoteBars Block="block" />
+                    <GradeVoteBars Block="block" SeesLevels="SeesLevels" />
                     @if (block.Average is { } average)
                     {
-                        <div class="vote-key">
-                            <span class="key-set" aria-hidden="true"></span><span>The setter's grade. It counts as one vote.</span>
-                            <span class="key-average" aria-hidden="true"></span><span>The average: what an ascent counts as now.</span>
-                        </div>
+                        @if (LevelsOf(block) is null)
+                        {
+                            <div class="vote-key">
+                                <span class="key-set" aria-hidden="true"></span><span>The setter's grade. It counts as one vote.</span>
+                                <span class="key-average" aria-hidden="true"></span><span>The average: what an ascent counts as now.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="dispute-note">The dashed line is the gym's level. It counts as one vote.</p>
+                        }
                         <p class="dispute-sentence">Until the setters decide, @(block.CanVote ? "your" : "an") ascent counts as about @average.Label.</p>
                     }
                     else if (block.SetLabel is not null)
@@ -36,18 +43,19 @@
                     {
                         <div class="dispute-actions">
                             <button type="button" class="proposal-btn accept" disabled="@Off" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
-                            <button type="button" class="proposal-btn reject" disabled="@Off" @onclick="() => DecideAsync(block, null)">@(block.SetLabel is { } set ? $"Keep {set}" : "Leave it without")</button>
+                            <button type="button" class="proposal-btn reject" disabled="@Off" @onclick="() => DecideAsync(block, null)">@((LevelsOf(block)?.Set?.Name ?? block.SetLabel) is { } set ? $"Keep {set}" : "Leave it without")</button>
                         </div>
                     }
                 </section>
             }
             @if (block.CanVote)
             {
-                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="Off" OnPick="grade => VoteAsync(block, grade)" />
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="Off" SeesLevels="SeesLevels"
+                              OnPick="grade => VoteAsync(block, grade)" OnPickLevel="level => VoteLevelAsync(block, level)" />
             }
             else if (TakesBack(block))
             {
-                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" Busy="Off" OnlyTakesBack="true" OnPick="_ => VoteAsync(block, null)" />
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" Busy="Off" SeesLevels="SeesLevels" OnlyTakesBack="true" OnPick="_ => VoteAsync(block, null)" />
             }
         }
         @if (_refusal is not null)
@@ -66,6 +74,9 @@
 
     /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
     [Parameter] public bool InBetween { get; set; }
+
+    /// <summary>Whether the reader sees a gym's own levels, and so reads and gives votes in them where there are some.</summary>
+    [Parameter] public bool SeesLevels { get; set; }
 
     /// <summary>
     /// Whether who can't vote any more can still take their own vote back. So in a gym's section; on a wall a guest changes nothing.
@@ -118,6 +129,11 @@
     internal Task VoteAsync(GradeVoteBlock block, string? grade) => SaveAsync(() => grade is null
         ? Votes.WithdrawAsync(BoulderId, block.Lap)
         : Votes.CastAsync(BoulderId, block.Lap, grade, new GradeSeen(block.SetGrade)));
+
+    internal Task VoteLevelAsync(GradeVoteBlock block, Guid levelId) =>
+        SaveAsync(() => Votes.CastLevelAsync(BoulderId, block.Lap, levelId, new GradeSeen(block.SetGrade)));
+
+    private GradeLevelVotes? LevelsOf(GradeVoteBlock block) => SeesLevels ? block.Levels : null;
 
     private Task DecideAsync(GradeVoteBlock block, string? moveTo) => SaveAsync(async () =>
     {
