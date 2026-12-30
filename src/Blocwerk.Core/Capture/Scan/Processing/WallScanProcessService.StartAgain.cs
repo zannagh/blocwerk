@@ -88,7 +88,9 @@ public sealed partial class WallScanProcessService
     private async Task<bool> TakeBackUnfilledModelAsync(BlocwerkDbContext db, Guid wallId, WallGeometryModel model, CancellationToken ct)
     {
         var wallMarkers = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstAsync(ct);
-        if (ScanJobPlacement.ByMarkers(wallMarkers, ScanJobModel.Read(model.Json))
+        // With creating switched off there is no new first model to make, so the confirmed one stays.
+        if (!(uploadOptions?.CreateEnabled ?? false)
+            || ScanJobPlacement.ByMarkers(wallMarkers, ScanJobModel.Read(model.Json))
             || await FirstScanAsync(db, wallId, ct) is not { Recorded: true, Panels.Count: 0, Holds.Count: 0 } first
             || await StartAgainStopAsync(db, wallId, first, ct) is not null)
         {
