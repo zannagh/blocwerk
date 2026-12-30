@@ -83,7 +83,7 @@ public sealed class OnnxPullDirectionModel(RecognitionQueueOptions options, ILog
                 return null;
             }
 
-            using var one = new SessionOptions { IntraOpNumThreads = 1, InterOpNumThreads = 1 };
+            using var one = new Microsoft.ML.OnnxRuntime.SessionOptions { IntraOpNumThreads = 1, InterOpNumThreads = 1 };
             return new InferenceSession(file, one);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OnnxRuntimeException)
