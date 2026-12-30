@@ -147,6 +147,44 @@ public class PanelCropUndoTests
     }
 
     /// <summary>The service as production wires it: journalled contexts and the journal reverter over them.</summary>
+    /// <summary>Through the service and the database: with the journal the whole batch goes back, without it the photo alone does.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnArrow_PointsTheSameWayOnThePhoto_AfterTheCrop_AndAfterItsUndo(bool journalled)
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Holds.Where(h => h.Id == f.Centre.Id).ExecuteUpdateAsync(s => s
+                .SetProperty(h => h.PullDx, 0.03).SetProperty(h => h.PullDy, 0.05).SetProperty(h => h.SqueezeDx, 0.02).SetProperty(h => h.SqueezeDy, -0.03));
+        }
+
+        var service = journalled ? JournalledService(f) : f.Service;
+        var before = await AnglesAsync(f);
+
+        await service.CropAsync(f.Harness.WallId, f.PanelId, new PanelCropRect(0.3, 0.05, 0.4, 0.9), confirmRemovals: true);
+        var cropped = await AnglesAsync(f);
+        await service.UndoAsync(f.Harness.WallId, f.PanelId);
+        var after = await AnglesAsync(f);
+
+        Assert.Equal(before.Pull, cropped.Pull, 1e-6);
+        Assert.Equal(before.Squeeze, cropped.Squeeze, 1e-6);
+        Assert.Equal(before.Pull, after.Pull, 1e-6);
+        Assert.Equal(before.Squeeze, after.Squeeze, 1e-6);
+    }
+
+    // The arrows' angles in pixels of the photo as it is now.
+    private static async Task<(double Pull, double Squeeze)> AnglesAsync(PanelCropFixture f)
+    {
+        using var photo = SkiaSharp.SKBitmap.Decode((await f.LoadPanelAsync()).Photo);
+        var hold = await f.LoadHoldAsync(f.Centre.Id);
+        return (Angle(hold.PullDx, hold.PullDy), Angle(hold.SqueezeDx, hold.SqueezeDy));
+
+        double Angle(double? dx, double? dy) => Math.Atan2(dy!.Value * photo.Height, dx!.Value * photo.Width);
+    }
+
     private static PanelCropService JournalledService(PanelCropFixture f)
     {
         var journal = new ChangeJournal();
