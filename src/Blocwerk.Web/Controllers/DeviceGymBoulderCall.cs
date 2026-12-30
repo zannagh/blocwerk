@@ -31,4 +31,31 @@ internal static class DeviceGymBoulderCall
                 ? await action(found)
                 : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, NotFoundMessage),
             refusal);
+
+    /// <summary>
+    /// Takes back something of the caller's own. <paramref name="read"/> runs for somebody who reads the boulder, as
+    /// <see cref="RunAsync"/> does; <paramref name="unread"/> for somebody who does not (any more), and must answer alike
+    /// whether there is a boulder or nothing. The service it calls lets only one's own go there.
+    /// </summary>
+    /// <param name="boulders">Decides who reads.</param>
+    /// <param name="gymId">The gym of the route.</param>
+    /// <param name="boulderId">The boulder of the route.</param>
+    /// <param name="read">The call for a reader.</param>
+    /// <param name="unread">The call for anybody else.</param>
+    /// <param name="ct">Cancels the call.</param>
+    public static Task<IActionResult> TakeBackAsync(
+        ISectionBoulderService boulders,
+        Guid gymId,
+        Guid boulderId,
+        Func<Task<IActionResult>> read,
+        Func<Task<IActionResult>> unread,
+        CancellationToken ct) =>
+        GymAnswers.RunAsync(
+            async () => await boulders.GetAsync(boulderId, ct) switch
+            {
+                null => await unread(),
+                { } found when found.GymId == gymId => await read(),
+                _ => DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, NotFoundMessage),
+            },
+            GymAnswers.AccountRefused);
 }

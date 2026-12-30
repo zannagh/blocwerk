@@ -37,11 +37,31 @@ public sealed class DeviceGymGradeDiscussionController(ISectionBoulderService bo
             ? Task.FromResult(DeviceGradeDiscussionCall.TextMissing())
             : RunAsync(gymId, boulderId, request.Lap, false, () => threads.PostAsync(boulderId, request.Lap, request.Text, request.ClientRequestId, ct), ct);
 
-    /// <summary>Removes a message: one's own, or any as one who runs the gym.</summary>
+    /// <summary>
+    /// Removes a message: one's own, also where the caller no longer reads the boulder (then answered with no discussion),
+    /// or any as one who runs the gym.
+    /// </summary>
     [HttpDelete("messages/{messageId:guid}")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Delete(Guid gymId, Guid boulderId, Guid messageId, [FromQuery] int lap = 1, CancellationToken ct = default) =>
-        RunAsync(gymId, boulderId, lap, false, () => threads.DeleteAsync(messageId, ct), ct);
+        DeviceGymBoulderCall.TakeBackAsync(
+            boulders,
+            gymId,
+            boulderId,
+            () => RunAsync(gymId, boulderId, lap, false, () => threads.DeleteAsync(messageId, ct), ct),
+            async () =>
+            {
+                try
+                {
+                    await threads.DeleteAsync(messageId, ct);
+                    return Ok(new DeviceGradeDiscussion(null));
+                }
+                catch (InvalidOperationException ex) when (ex.Message == "Message not found")
+                {
+                    return DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, DeviceGymBoulderCall.NotFoundMessage);
+                }
+            },
+            ct);
 
     private Task<IActionResult> RunAsync(Guid gymId, Guid boulderId, int lap, bool includeClosed, Func<Task>? write, CancellationToken ct) =>
         DeviceGymBoulderCall.RunAsync(

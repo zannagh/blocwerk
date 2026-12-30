@@ -50,7 +50,7 @@ public sealed class DeviceGymSectionWritesController(IGymSectionService sections
     public Task<IActionResult> Rename(Guid gymId, Guid sectionId, [FromBody] DeviceSectionNameRequest? body, CancellationToken ct = default) =>
         ManageAsync(gymId, sectionId, () => sections.RenameAsync(sectionId, body?.Name ?? string.Empty, ct), ct);
 
-    /// <summary>Closes the section: still read, and nothing new is added.</summary>
+    /// <summary>Closes the section: nothing new is added, and only the gym's team and app administrators still read it.</summary>
     [HttpPost("{sectionId:guid}/close")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Close(Guid gymId, Guid sectionId, CancellationToken ct = default) =>

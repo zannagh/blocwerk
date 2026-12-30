@@ -39,7 +39,7 @@
         }
         @if (section.IsArchived)
         {
-            <p class="section-note" role="status">This section is closed.@(section.Boulders.Count > 0 ? " Its boulders stay here to look at." : null)</p>
+            <p class="section-note" role="status">This section is closed. Only the gym's admins and moderators see it.</p>
         }
 
         @if (!Archive && !section.IsArchived && past is null)
