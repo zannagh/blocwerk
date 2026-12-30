@@ -39,6 +39,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Tags">Its styles and hold types.</param>
 /// <param name="MyStyles">The caller's own vote on them, or null.</param>
 /// <param name="MaySayStyles">Whether the caller may vote on them now.</param>
+/// <param name="Level">Its level in the gym's own grades; null while they are off.</param>
+/// <param name="Levels">The levels to change it to, a retired one it still has included; null while they are off.</param>
 public sealed record DeviceSectionBoulderPage(
     Guid Id, Guid GymId, string GymName, Guid SectionId, string SectionName, bool IsSectionClosed, string Name, string? Grade,
     string? HoldColor, DateOnly? SetOn, string? Rule, bool IsArchived, bool IsTakenDown, string? AddedBy, bool AddedByMe,

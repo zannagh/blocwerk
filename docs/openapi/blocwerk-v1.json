@@ -1816,18 +1816,21 @@
         "description": "One boulder on a gym's map for the companion app (GymMapBoulder with names for its tags).",
         "properties": {
           "grade": {
+            "description": "Its grade as a Font label, or null.",
             "type": [
               "null",
               "string"
             ]
           },
           "holdColor": {
+            "description": "The key of its hold colour, or null.",
             "type": [
               "null",
               "string"
             ]
           },
           "id": {
+            "description": "The boulder.",
             "format": "uuid",
             "type": "string"
           },
@@ -1837,17 +1840,20 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/BoulderLevel"
+                "$ref": "#/components/schemas/BoulderLevel",
+                "description": "Its level in the gym's own grades; null while they are off."
               }
             ]
           },
           "myBest": {
+            "description": "The caller's best result on it, or null.",
             "type": [
               "null",
               "string"
             ]
           },
           "name": {
+            "description": "Its name, or its colour's.",
             "type": "string"
           },
           "place": {
@@ -1856,15 +1862,18 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/SectionBoulderPlace"
+                "$ref": "#/components/schemas/SectionBoulderPlace",
+                "description": "Its place as it was tapped, or null."
               }
             ]
           },
           "sectionId": {
+            "description": "Its section.",
             "format": "uuid",
             "type": "string"
           },
           "setOn": {
+            "description": "The day it was set, or null.",
             "format": "date",
             "type": [
               "null",
@@ -1877,7 +1886,8 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/DeviceSectionTags"
+                "$ref": "#/components/schemas/DeviceSectionTags",
+                "description": "Its styles and hold types."
               }
             ]
           }
@@ -4088,7 +4098,8 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/BoulderLevel"
+                "$ref": "#/components/schemas/BoulderLevel",
+                "description": "Its level in the gym's own grades; null while they are off."
               }
             ]
           },
@@ -4211,11 +4222,13 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/BoulderLevel"
+                "$ref": "#/components/schemas/BoulderLevel",
+                "description": "Its level in the gym's own grades; null while they are off."
               }
             ]
           },
           "levels": {
+            "description": "The levels to change it to, a retired one it still has included; null while they are off.",
             "items": {
               "$ref": "#/components/schemas/DeviceGradeLevel"
             },
@@ -4360,7 +4373,7 @@
             ]
           },
           "grade": {
-            "description": "A Font or V grade; left out of a change, the grade stays.",
+            "description": "A Font or V grade. Left out of a change without LevelId, the grade stays; beside a level it is the\nboulder's own, and left out the boulder has only the level's rough one.",
             "type": [
               "null",
               "string"
@@ -4384,6 +4397,7 @@
             ]
           },
           "levelId": {
+            "description": "One of the gym's own grades. Send it in a change only when the person picked a level: left out, the level stays.",
             "format": "uuid",
             "type": [
               "null",
@@ -4430,6 +4444,75 @@
           "name",
           "setOn",
           "rule"
+        ],
+        "type": "object"
+      },
+      "DeviceSectionBoulders": {
+        "description": "A section of a gym with its boulders as the companion app reads it: those there now, or those that stood there before.",
+        "properties": {
+          "boulders": {
+            "description": "The boulders, the latest set first and those without a day last.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceSectionBoulder"
+            },
+            "type": "array"
+          },
+          "hasArchive": {
+            "description": "Whether anything stood there before that the caller may see.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The section.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isClosed": {
+            "description": "Whether the section is closed: still read, but nothing new is added.",
+            "type": "boolean"
+          },
+          "lastReset": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SectionLastReset",
+                "description": "For whoever runs the gym: the reset they can undo; null when there is none, or the section is closed."
+              }
+            ]
+          },
+          "levels": {
+            "description": "The gym's own grades to add a boulder with, the easiest first; null while they are off.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceGradeLevel"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "mayAdd": {
+            "description": "Whether the caller may add boulders there now.",
+            "type": "boolean"
+          },
+          "mayManage": {
+            "description": "Whether the caller runs the gym: they rename, close and reset the section.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isClosed",
+          "hasArchive",
+          "boulders",
+          "mayAdd",
+          "mayManage",
+          "lastReset"
         ],
         "type": "object"
       },
@@ -10174,6 +10257,30 @@
         ],
         "type": "object"
       },
+      "SectionLastReset": {
+        "description": "The latest reset of a section that can still be undone.",
+        "properties": {
+          "at": {
+            "description": "When it was.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "boulders": {
+            "description": "How many are in the archive because of it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "boulders"
+        ],
+        "type": "object"
+      },
       "ServerInfoResponse": {
         "description": "The API contract versions this server serves (`GET /api/v1/info`).",
         "properties": {
@@ -14944,6 +15051,7 @@
     },
     "/api/v1/gyms/{gymId}/map-filter": {
       "delete": {
+        "description": "Without `levels=true` a kept range of levels stays while the gym is readable.",
         "operationId": "deleteApiV1GymsByGymIdMapFilter",
         "parameters": [
           {
@@ -14953,6 +15061,14 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "levels",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],
@@ -14975,6 +15091,7 @@
         ]
       },
       "get": {
+        "description": "A range of the gym's levels is answered only with `levels=true`.",
         "operationId": "getApiV1GymsByGymIdMapFilter",
         "parameters": [
           {
@@ -14984,6 +15101,14 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "levels",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],
@@ -15016,6 +15141,7 @@
         ]
       },
       "put": {
+        "description": "Without `levels=true` or a level in the body, kept levels stay unless a grade replaces them.",
         "operationId": "putApiV1GymsByGymIdMapFilter",
         "parameters": [
           {
@@ -15025,6 +15151,14 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "levels",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],
@@ -15517,7 +15651,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSectionBoulders"
+                }
+              }
             },
             "description": "OK"
           }

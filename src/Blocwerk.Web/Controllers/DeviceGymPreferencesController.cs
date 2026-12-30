@@ -4,7 +4,6 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Gyms;
-using Blocwerk.Web.AppApi;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -26,9 +25,6 @@ namespace Blocwerk.Web.Controllers;
 [Tags("DeviceGyms")]
 public sealed class DeviceGymPreferencesController(IGymPreferenceService preferences) : ControllerBase
 {
-    // The contract version that tells an app of a range of the gym's levels.
-    private static readonly Version LevelsSince = new(1, 4, 0);
-
     /// <summary>Stars the gym or takes the star back: <c>{ "favourite": true }</c>. Saying what already is changes nothing.</summary>
     [HttpPut("favourite")]
     [DeviceKeyWriteRateLimit]
@@ -43,52 +39,54 @@ public sealed class DeviceGymPreferencesController(IGymPreferenceService prefere
             });
 
     /// <summary>The filter the caller left on the gym's map; 204 when none is kept.</summary>
+    /// <remarks>A range of the gym's levels is answered only with <c>levels=true</c>.</remarks>
     [HttpGet("map-filter")]
     [DeviceKeySyncRateLimit]
     [ProducesResponseType<DeviceGymMapFilter>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public Task<IActionResult> GetFilter(Guid gymId, CancellationToken ct) =>
-        GymAnswers.RunOwnAsync(() => KeptAsync(gymId, ct));
+    public Task<IActionResult> GetFilter(Guid gymId, [FromQuery] bool levels = false, CancellationToken ct = default) =>
+        GymAnswers.RunOwnAsync(() => KeptAsync(gymId, levels, ct));
 
     /// <summary>Keeps the caller's filter on the gym's map, replacing the one before; an empty one takes it away, as does DELETE.</summary>
+    /// <remarks>Without <c>levels=true</c> or a level in the body, kept levels stay unless a grade replaces them.</remarks>
     [HttpPut("map-filter")]
     [DeviceKeyWriteRateLimit]
     [ProducesResponseType<DeviceGymMapFilter>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public Task<IActionResult> SaveFilter(Guid gymId, [FromBody] DeviceGymMapFilter? body, CancellationToken ct) =>
+    public Task<IActionResult> SaveFilter(
+        Guid gymId, [FromBody] DeviceGymMapFilter? body, [FromQuery] bool levels = false, CancellationToken ct = default) =>
         GymAnswers.RunOwnAsync(async () =>
         {
-            await preferences.SaveFilterAsync(gymId, await ToKeepAsync(gymId, body?.ToMemory(), ct), ct);
-            return await KeptAsync(gymId, ct);
+            // A body that holds a level says it as well as the question does.
+            var speaks = levels || body?.ToMemory().HasLevels == true;
+            await preferences.SaveFilterAsync(gymId, await ToKeepAsync(gymId, body?.ToMemory(), speaks, ct), ct);
+            return await KeptAsync(gymId, speaks, ct);
         });
 
     /// <summary>Takes the caller's filter on the gym's map away, also where the gym is no longer readable to them.</summary>
+    /// <remarks>Without <c>levels=true</c> a kept range of levels stays while the gym is readable.</remarks>
     [HttpDelete("map-filter")]
     [DeviceKeyWriteRateLimit]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public Task<IActionResult> ClearFilter(Guid gymId, CancellationToken ct) =>
+    public Task<IActionResult> ClearFilter(Guid gymId, [FromQuery] bool levels = false, CancellationToken ct = default) =>
         GymAnswers.RunOwnAsync(async () =>
         {
-            await preferences.SaveFilterAsync(gymId, null, ct);
+            await ForgetAsync(gymId, levels, ct);
             return NoContent();
         });
 
-    // An app that says nothing of its contract is older too.
-    private bool KnowsLevels() =>
-        ClientContract.Parse(Request.Headers[ClientContract.HeaderName].ToString())?.IsOlderThan(LevelsSince) == false;
-
-    // What is kept, as this app can read it: an older one is not told of a range of levels.
-    private async Task<IActionResult> KeptAsync(Guid gymId, CancellationToken ct)
+    // What is kept, as this app reads it: without the levels unless it speaks of them.
+    private async Task<IActionResult> KeptAsync(Guid gymId, bool levels, CancellationToken ct)
     {
         var kept = await preferences.FilterAsync(gymId, ct);
-        var shown = KnowsLevels() ? kept : kept?.WithoutLevels();
+        var shown = levels ? kept : kept?.WithoutLevels();
         return shown is { IsEmpty: false } ? Ok(DeviceGymMapFilter.Of(shown)) : NoContent();
     }
 
-    // An older app never saw the levels that are kept: without grades of its own it leaves them as they are.
-    private async Task<GymFilterMemory?> ToKeepAsync(Guid gymId, GymFilterMemory? sent, CancellationToken ct)
+    // An app that does not speak of levels never saw the kept ones: without grades of its own it leaves them as they are.
+    private async Task<GymFilterMemory?> ToKeepAsync(Guid gymId, GymFilterMemory? sent, bool levels, CancellationToken ct)
     {
-        if (KnowsLevels() || !string.IsNullOrWhiteSpace(sent?.From) || !string.IsNullOrWhiteSpace(sent?.To))
+        if (levels || !string.IsNullOrWhiteSpace(sent?.From) || !string.IsNullOrWhiteSpace(sent?.To))
         {
             return sent;
         }
@@ -96,5 +94,24 @@ public sealed class DeviceGymPreferencesController(IGymPreferenceService prefere
         return await preferences.FilterAsync(gymId, ct) is { HasLevels: true } kept
             ? new GymFilterMemory(sent?.Colors ?? [], kept.From, kept.To, sent?.Like)
             : sent;
+    }
+
+    // Taking the filter away from such an app leaves the kept levels too, while the gym is still readable.
+    private async Task ForgetAsync(Guid gymId, bool levels, CancellationToken ct)
+    {
+        if (!levels && await preferences.FilterAsync(gymId, ct) is { HasLevels: true } kept)
+        {
+            try
+            {
+                await preferences.SaveFilterAsync(gymId, new GymFilterMemory([], kept.From, kept.To, null), ct);
+                return;
+            }
+            catch (InvalidOperationException ex) when (ex.Message == GymService.NotFoundMessage)
+            {
+                // A gym the caller can't read any more keeps nothing.
+            }
+        }
+
+        await preferences.SaveFilterAsync(gymId, null, ct);
     }
 }

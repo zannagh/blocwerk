@@ -114,7 +114,9 @@ async function startPostgres(kills) {
     const database = `bw_browser_${id}`;
     run('docker', ['run', '-d', '--rm', '--name', name, '-e', `POSTGRES_PASSWORD=${password}`, '-e', `POSTGRES_DB=${database}`,
         // Room beside the app's pool, which alone may take 100, Postgres's default for the whole server (CI sets the same).
-        '-p', '127.0.0.1::5432', 'postgres:17', '-c', 'max_connections=200']);
+        '-p', '127.0.0.1::5432', 'postgres:17', '-c', 'max_connections=200',
+        // This container is thrown away after the run, so it does not wait for the disk.
+        '-c', 'fsync=off', '-c', 'synchronous_commit=off', '-c', 'full_page_writes=off']);
     const stop = () => { try { run('docker', ['rm', '-f', name]); } catch (e) { /* already gone */ } };
     kills.push(stop);
     try {

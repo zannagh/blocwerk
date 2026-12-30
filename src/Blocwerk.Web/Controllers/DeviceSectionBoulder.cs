@@ -17,6 +17,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="IsTakenDown">Whether it was taken down: only the gym's people and whoever added it are answered it.</param>
 /// <param name="MyBest">The caller's best result on it, Attempt, Send or Flash; null when they have not logged it.</param>
 /// <param name="Tags">Its styles and hold types.</param>
+/// <param name="Level">Its level in the gym's own grades; null while they are off.</param>
 public sealed record DeviceSectionBoulder(
     Guid Id, string Name, string? Grade, string? HoldColor, DateOnly? SetOn, string? Rule, bool IsTakenDown, string? MyBest,
     DeviceSectionTags? Tags = null, BoulderLevel? Level = null)
