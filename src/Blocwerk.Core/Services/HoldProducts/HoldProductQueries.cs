@@ -112,14 +112,28 @@ internal static class HoldProductQueries
             : null;
 
     /// <summary>The walls where a live hold is one of <paramref name="productIds"/>: the walls a change of them shows on.</summary>
-    public static Task<List<Guid>> WallsShowingAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> productIds, CancellationToken ct = default) =>
-        db.Holds.AsNoTracking()
+    public static async Task<List<Guid>> WallsShowingAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> productIds, CancellationToken ct = default)
+    {
+        var candidates = await db.Holds.AsNoTracking()
             .Where(h => h.HoldProductId != null && productIds.Contains(h.HoldProductId.Value))
-            .Join(db.Walls.IgnoreQueryFilters(), h => h.WallId, w => w.Id, (h, w) => new { h.WallId, h.Generation, w.CurrentGeneration })
-            .Where(x => x.Generation == x.CurrentGeneration)
-            .Select(x => x.WallId)
+            .Join(db.Walls.IgnoreQueryFilters(), h => h.WallId, w => w.Id, (h, w) => new { h.WallId, w.CurrentGeneration })
             .Distinct()
             .ToListAsync(ct);
+
+        // Live is more than the current generation: after an update of some panels, the others keep their older holds.
+        var showing = new List<Guid>();
+        foreach (var wall in candidates)
+        {
+            var panels = await LiveWallHolds.LoadPanelIdsAsync(db, wall.WallId, ct);
+            if (await LiveWallHolds.Query(db, wall.WallId, wall.CurrentGeneration, panels)
+                    .AnyAsync(h => h.HoldProductId != null && productIds.Contains(h.HoldProductId.Value), ct))
+            {
+                showing.Add(wall.WallId);
+            }
+        }
+
+        return showing;
+    }
 
     /// <summary>Lower-case hex of a hash, or null.</summary>
     public static string? Hex(byte[]? sha) => sha is null ? null : Convert.ToHexStringLower(sha);

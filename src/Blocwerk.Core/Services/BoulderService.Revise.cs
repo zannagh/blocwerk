@@ -84,6 +84,7 @@ public partial class BoulderService
                     if (updatedHolds is not null && boulder.NeedsReview)
                     {
                         boulder.NeedsReview = false;
+                        boulder.LostHold = false;
                         await db.SaveChangesAsync();
                         if (wallVersion is not null)
                         {
