@@ -7,6 +7,7 @@ import { LAYER_COLOURS } from './gym-map-layers.js';
 import { nearest, shownDots } from './gym-map-dots.js';
 import { Sheet } from './gym-map-sheet.js';
 import { rows } from './gym-map-rows.js';
+import { CardFocus } from './gym-map-focus.js';
 import { Keeper, applyView, fitted, keepView, keptView, snapshot } from './gym-map-keep.js';
 
 const TURN_WAIT = 300; // ms after a turn of the device before the buttons' places are read again
@@ -60,6 +61,7 @@ class GymMap {
             }
             this.whole(true);
         }, { signal: this.abort.signal });
+        this.focus = new CardFocus(root, () => this.beside(), this.abort.signal);
         rows(root, (id, keys) => {
             this.focusNext = keys;
             this.dotnet.invokeMethodAsync('RowTapped', id);
@@ -233,6 +235,7 @@ class GymMap {
         const reframe = moved || selected !== this.chosen || next.filtering !== this.floor.filtering;
         const changed = reframe || boulder !== this.boulder;
         const shows = !!this.sheet.element.dataset.shows;
+        this.focus.follow(shows, selected ?? this.chosen);
         Object.assign(this, { floor: next, chosen: selected, boulder });
         this.view.size = [next.width, next.height];
         this.sheet.to(!shows ? 'none' : changed || this.sheet.at === 'none' ? 'half' : this.sheet.at);

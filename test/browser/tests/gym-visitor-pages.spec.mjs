@@ -24,6 +24,18 @@ test('names, dots and arrow keys turn a visitor\'s pages, and Back finds the lis
     await expect.poll(() => pageAtRest(page)).toBe('list');
 });
 
+test('at 1024 a visitor\'s column changes between sections and info', async ({ page, world }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(`/public/gyms/${world.mapGyms.floors.id}`);
+    await live(page);
+    const names = page.locator('.carousel-beside');
+    await expect(names.getByRole('link')).toHaveText(['Sections', 'Info']);
+    await expect(names.locator('[aria-current]')).toHaveText('Sections');
+    await names.getByRole('link', { name: 'Info' }).click();
+    await expect(page.locator('.gym-where')).toBeVisible();
+    await expect(names.locator('[aria-current]')).toHaveText('Info');
+});
+
 test('at 1280 a visitor has all three side by side', async ({ page, world }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/public/gyms/${world.mapGyms.floors.id}`);

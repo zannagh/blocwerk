@@ -17,6 +17,9 @@ public partial class GymMapPart
     // A gym without a map: one floor with nothing on it, so every section stands on none.
     internal static readonly GymMapDocument NoMap = new([new GymMapFloor(Guid.Empty, string.Empty, 1, 1, null, [], [], [])]);
 
+    // The pages that share the column beside the map.
+    private static readonly int[] Column = [2, 0];
+
     private WallCarousel? pages;
 
     // The page the address asks for.

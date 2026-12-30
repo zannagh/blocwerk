@@ -11,7 +11,9 @@
     function mark(root, page) {
         root.dataset.page = page;
         for (const link of root.querySelectorAll('[data-turn]')) {
-            const on = Number(link.dataset.turn) === page;
+            // Beside the map, Sections stands there as long as Info does not.
+            const shown = link.closest('.carousel-beside') && page === 1 ? 2 : page;
+            const on = Number(link.dataset.turn) === shown;
             if (link.classList.contains('dot')) {
                 link.classList.toggle('active', on);
             } else if (on) {

@@ -213,7 +213,7 @@ test('at 1024 Info and Sections close the card that stands in their place', asyn
     const { sections } = world.mapGyms.floors;
     await open(page, world, [1024, 768], { query: `?section=${sections.Mushroom}` });
     await mapReady(page);
-    const names = page.locator('.carousel-names');
+    const names = page.locator('.carousel-beside');
     await expect(title(page)).toHaveText('Mushroom');
     await names.getByRole('button', { name: 'Info', exact: true }).click();
     await noCard(page);
@@ -228,6 +228,29 @@ test('at 1024 Info and Sections close the card that stands in their place', asyn
     await names.getByRole('button', { name: 'Sections', exact: true }).click();
     await noCard(page);
     await expect(page.locator('.gym-list .gym-map-card').first()).toBeVisible();
+});
+
+test('beside the map the focus goes into the card and back, and Tab follows what one sees', async ({ page, world }) => {
+    for (const size of [[1024, 768], [1280, 800]]) {
+        await openMap(page, world, size);
+        await mapReady(page);
+        const card = page.locator('.gym-list .gym-map-card', { hasText: 'Mushroom' });
+        const back = page.getByRole('button', { name: 'Close Mushroom' });
+        await card.focus();
+        await page.keyboard.press('Enter');
+        await expect(back).toBeFocused();
+        await page.keyboard.press('Enter');
+        await noCard(page);
+        await expect(card).toBeFocused();
+    }
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const names = page.locator('.carousel-beside');
+    await expect(names.getByRole('button')).toHaveText(['Sections', 'Info']);
+    await expect(names.locator('[aria-current]')).toHaveText('Sections');
+    await names.getByRole('button', { name: 'Sections' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(names.getByRole('button', { name: 'Info' })).toBeFocused();
 });
 
 test('only the gym\'s team has the box to run it', async ({ page, world }) => {
