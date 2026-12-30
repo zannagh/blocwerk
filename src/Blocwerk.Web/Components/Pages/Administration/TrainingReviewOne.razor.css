@@ -1,7 +1,12 @@
 .one {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: 0.75rem;
+}
+
+/* One column on a phone: its children are laid out in .one, so the decision can stick while any of the photo shows. */
+.side {
+    display: contents;
 }
 
 .shot {
@@ -56,11 +61,9 @@ dd {
     margin: 0;
 }
 
-/* Under the thumb on a phone: fixed above the tab bar. */
+/* Under the thumb on a phone: held above the tab bar while this photo is on screen, and never over what follows it. */
 .decide {
-    position: fixed;
-    left: 0;
-    right: 0;
+    position: sticky;
     bottom: var(--bottomnav-h);
     z-index: 30;
     display: grid;
@@ -93,10 +96,6 @@ dd {
     font-weight: 700;
 }
 
-.side {
-    padding-bottom: 7rem;
-}
-
 .keys {
     display: none;
 }
@@ -109,7 +108,12 @@ kbd {
 
 @media (min-width: 900px) {
     .one {
+        display: grid;
         grid-template-columns: minmax(0, 1fr) 340px;
+    }
+
+    .side {
+        display: block;
     }
 
     .shot {
@@ -122,10 +126,6 @@ kbd {
         padding: 0;
         background: none;
         border: 0;
-    }
-
-    .side {
-        padding-bottom: 0;
     }
 
     .about {

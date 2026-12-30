@@ -20,6 +20,13 @@ test.describe('phone', () => {
         await expect(approve).toBeVisible();
         await expect(page.locator('.review-photo path.line').first()).toBeAttached();
         await checkLayout(page, testInfo, 'phone-one');
+
+        // The decision stays with the photo: further down the page nothing of it lies over what is there.
+        const search = page.getByRole('button', { name: 'Search' });
+        await search.evaluate(e => e.scrollIntoView({ block: 'center' }));
+        await expect(approve).not.toBeInViewport();
+        await search.click({ trial: true, timeout: 3000 });
+        await approve.scrollIntoViewIfNeeded();
         const before = await waiting(page);
 
         await clickUntil(approve, () => expect(toast(page)).toContainText('Photo approved.', { timeout: 2000 }));
