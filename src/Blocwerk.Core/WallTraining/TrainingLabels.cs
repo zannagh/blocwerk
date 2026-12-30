@@ -27,6 +27,15 @@ public sealed record TrainingLabels
     /// <summary>The owner says every hold on the photo, outside the ignore areas, is labelled.</summary>
     public bool WholeImageChecked { get; init; }
 
+    /// <summary>On a wall's photo until the detector ran: detections people answered "not a hold" on the wall.</summary>
+    public List<TrainingHold>? NotHolds { get; init; }
+
+    /// <summary>
+    /// On a wall's photo once the detector ran: the proposed holds the wall has not and nobody was asked about. They are
+    /// neither labels nor known to be wrong.
+    /// </summary>
+    public List<Guid>? NotJudged { get; init; }
+
     /// <summary>Which model produced a proposal; null on a draft.</summary>
     public TrainingModelInfo? Model { get; init; }
 

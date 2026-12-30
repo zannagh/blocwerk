@@ -102,6 +102,7 @@ internal static class AccountMergeRules
         ["WallRefresh.CreatedByUserId"] = Moved,
         ["WallRemovedPhoto.RemovedByUserId"] = Moved,
         ["WallReset.ResetByUserId"] = Moved,
+        ["WallTrainingConsent.GivenByUserId"] = Moved,
         ["WallUpdateException.DecidedByUserId"] = "left: read only for the name shown beside the answer",
         ["WallUpdateHoldDecision.ConfirmedByUserId"] = "left: read for the name, and for whether anybody confirmed, never for who may",
         ["WallUpdateRecord.AppliedByUserId"] = "left: a record of who applied; an admin of the wall may undo, whoever applied",

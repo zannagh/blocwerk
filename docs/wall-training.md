@@ -1,6 +1,6 @@
 # Wall Training
 
-Users label photos of climbing walls so the hold detector can be trained on them. A training photo is its own thing (a *training project*). It is never a wall: no wall list, feed, offline cache or runner job sees it.
+Users label photos of climbing walls so the hold detector can be trained on them. A training photo is its own thing (a *training project*). It is never a wall: no wall list, feed, offline cache or runner job sees it. One can be uploaded, or made [from a wall's own photos](#photos-of-a-wall) once the wall's owner agreed.
 
 ## Access
 
@@ -16,11 +16,34 @@ Off for everyone. An instance administrator switches a user on under **Administr
 
 ## Photos
 
-- File upload only. A photo is never fetched from a web address.
+- File upload, or a panel photo of the owner's own wall ([below](#photos-of-a-wall)). A photo is never fetched from a web address.
 - JPEG, PNG, WebP or HEIC, at most 40 MB and the app's pixel limit, short side at least 800 pixels. Type and size are read from the file before it is decoded.
 - The stored photo is drawn again from the pixels: upright, sRGB, with no EXIF, location, XMP, comments or colour profile.
 - The same photo cannot be uploaded twice by one user. A similar one is pointed out to its owner only.
 - Files live in `training/` under the wall-image storage root. Nothing but the owner's preview route serves them.
+
+## Photos of a wall
+
+Per wall there is a switch, "Use this wall's photos to improve hold detection". It is off by default. So far it exists on the server only (`ITrainingWallConsentService`, `ITrainingWallPhotoService`); no page shows it yet.
+
+- Only the wall's owner sees and changes it, in their own browser session, not at a kiosk. Switching on also needs Wall Training for that account; switching off never does. Gym sections and the demo wall have no switch.
+- Stored: who agreed, when, and the version of the text (`TrainingWallStatement`). When the text changes, no new photos are made until the owner agrees to the new one.
+- Switching on makes nothing. While no look-over waits, the owner can make one training photo from each current panel photo with one tap (`OfferAsync`, `MakeAsync`). A second tap makes no second one. Photos somebody had removed are left out, and so are 3D scans. A wall that has only the old single photo, no panels, gets no offer.
+- The photo goes through the same steps as an upload: drawn again without metadata, quota, then the detector. The owner still states the source, checks and confirms it, and an administrator still approves it.
+
+| In the draft | From |
+|---|---|
+| Holds | the live holds of that panel, without virtual holds and without names |
+| Checked from the start | holds a person added on this photo, and holds answered in the look-over |
+| Not checked | every other hold: found by the detector, carried over from an older photo, or kept without being found again. Editing one here checks it. |
+| Proposal | a fresh detection on the photo. Each wall hold is tied to the detected one on the same spot (boxes overlap by at least 0.3); a detected volume becomes a volume area. |
+| Known wrong | detections on a spot answered "not a hold" on the wall, and detected holds the owner deletes here |
+
+A detection the wall has no hold for, and nobody was asked about, is neither a label nor known wrong. A spot answered "not a hold" that the fresh detection does not propose again is not listed.
+
+Switching off takes back every training photo made from the wall, in one transaction: photos with confirmed versions are [withdrawn](#withdrawing), drafts are deleted. A photo being stored at that moment is taken back too; a detection or a confirm still running writes nothing. Deleting the wall does the same. A new owner has not agreed: the agreement counts only for the person who gave it, and it goes with their account and their photos. Code that ever gives a wall to somebody else must call `TrainingWallConsents.EndAsync`.
+
+Removing an earlier wall photo for good takes back the training photo made from it as well; the switch stays on. So does cropping a panel photo, since the part cut off is not to be shown any more. The next tap makes a new one from the cropped photo.
 
 ## Labelling
 
@@ -117,7 +140,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 
 ## Removing
 
-Deleting a project removes its files at once. Deleting an account removes all its training projects. Merging accounts moves the projects to the surviving account; the switch does not move.
+Deleting a project removes its files at once. Deleting an account removes all its training projects. Merging accounts moves the projects and the agreements for walls to the surviving account; the account's own switch does not move.
 
 Database and file backups keep older data until they expire.
 

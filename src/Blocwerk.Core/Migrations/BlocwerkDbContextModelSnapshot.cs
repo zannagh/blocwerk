@@ -3732,6 +3732,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Source")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("SourcePanelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SourceWallId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("State")
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
@@ -3755,6 +3761,11 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SourcePanelId")
+                        .IsUnique();
+
+                    b.HasIndex("SourceWallId");
 
                     b.HasIndex("OwnerUserId", "ImageHash");
 
@@ -5662,6 +5673,27 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "RecordedAt");
 
                     b.ToTable("WallTemperatureReadings");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallTrainingConsent", b =>
+                {
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("GivenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GivenByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TextVersion")
+                        .HasColumnType("integer");
+
+                    b.HasKey("WallId");
+
+                    b.HasIndex("GivenByUserId");
+
+                    b.ToTable("WallTrainingConsents");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateException", b =>
@@ -7826,6 +7858,23 @@ namespace Blocwerk.Core.Migrations
                     b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
                         .WithMany()
                         .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallTrainingConsent", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("GivenByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithOne()
+                        .HasForeignKey("Blocwerk.Core.Entities.WallTrainingConsent", "WallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

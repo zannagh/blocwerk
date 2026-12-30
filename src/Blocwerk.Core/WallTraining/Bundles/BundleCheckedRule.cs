@@ -6,7 +6,8 @@ namespace Blocwerk.Core.WallTraining.Bundles;
 /// <summary>
 /// Which labels a person vouched for. Whole image checked: every hold outside the ignored parts. A hold in a checked
 /// area (one not changed since): yes. A hold the person edited or added: that hold. An untouched detection with nothing
-/// said: no. A hold in an ignored part is never checked.
+/// said: no. A hold from a wall: when a person added it or answered for it there, or edited it since. A hold in an
+/// ignored part is never checked.
 /// </summary>
 public static class BundleCheckedRule
 {
@@ -33,6 +34,7 @@ public static class BundleCheckedRule
             return Area;
         }
 
-        return actions.SequenceEqual([BundleOrigins.Accepted]) ? null : Edited;
+        // A wall's hold may differ from today's detection without anybody having looked at it.
+        return (hold.Vouched ?? !actions.SequenceEqual([BundleOrigins.Accepted])) ? Edited : null;
     }
 }

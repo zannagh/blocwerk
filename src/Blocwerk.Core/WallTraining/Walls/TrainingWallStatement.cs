@@ -1,0 +1,19 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.WallTraining.Walls;
+
+/// <summary>What a wall's owner agrees to with the wall's switch. A changed text gets a new <see cref="Version"/>.</summary>
+public static class TrainingWallStatement
+{
+    public const int Version = 1;
+
+    public const string Text =
+        "I took this wall's photos, or I have permission from the people who did. They may be used to train the hold "
+        + "detector, and the trained detector may be public. The photos are not published. 3D scans are not used.\n\n"
+        + "Switching this on sends nothing: I choose when training photos are made, check each one and confirm it. An "
+        + "administrator then decides whether it is used.\n\n"
+        + "I can switch this off at any time. That takes back every training photo made from this wall: it is deleted here "
+        + "and left out of later downloads. The same happens when the wall is deleted or gets another owner. Copies "
+        + "downloaded before, and a detector already trained with them, cannot be taken back.";
+}

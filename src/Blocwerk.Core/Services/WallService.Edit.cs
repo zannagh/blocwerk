@@ -4,6 +4,7 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Telemetry;
+using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -69,7 +70,12 @@ public partial class WallService
             }
 
             db.Walls.Remove(wall);
-            await ClipsOfDeletedBoulders.SaveAsync(db, clipStorage, _logger);
+
+            // The training photos made from the wall go with it. A file that stays is removed by the daily sweep.
+            List<string?> trainingPhotos = [];
+            await ClipsOfDeletedBoulders.SaveAsync(db, clipStorage, _logger, async () =>
+                (_, trainingPhotos) = await TrainingWallConsents.EndAsync(db, wallId, DateTimeOffset.UtcNow, CancellationToken.None));
+            trainingFiles?.TryDelete(trainingPhotos);
             _logger.LogInformation("Wall {WallId} deleted by {UserId}", wallId, user.Id);
         }
         catch (Exception ex)

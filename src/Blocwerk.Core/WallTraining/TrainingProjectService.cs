@@ -97,19 +97,8 @@ public sealed partial class TrainingProjectService(
             return false;
         }
 
-        // A project with confirmed versions is withdrawn instead (again on a withdrawn one, which finds nothing more):
-        // its files go, its ids, hashes and dates stay, so later exports can name what to drop.
-        List<string?> files;
-        if (project.State == TrainingProjectState.Withdrawn || await db.TrainingBundles.AnyAsync(b => b.ProjectId == projectId, ct))
-        {
-            files = await TrainingWithdrawal.StripAsync(db, project, clock.GetUtcNow(), ct);
-        }
-        else
-        {
-            files = [project.ImageFile, project.PreviewFile];
-            db.TrainingProjects.Remove(project);
-        }
-
+        // A project with confirmed versions is withdrawn instead: its files go, its ids, hashes and dates stay.
+        var files = await TrainingWithdrawal.TakeBackAsync(db, project, clock.GetUtcNow(), ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         DeleteFiles(projectId, files.OfType<string>());
