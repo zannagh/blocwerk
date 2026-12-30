@@ -25,7 +25,7 @@ public static class WallScanProcessEndpoints
             .RequireAuthorization(BlocwerkPolicies.HumanOrUserApiKey)
             .DisableAntiforgery()
             .RequireWallScanRateLimit();
-        group.MapPost("{scanId:guid}/process", StartAsync);
+        group.MapPost("{scanId:guid}/process", StartAsync).Produces<ScanStartOutcome>(StatusCodes.Status200OK);
         group.MapGet("{scanId:guid}/job", JobAsync);
         group.MapPut("{scanId:guid}/result", ResultAsync);
     }
@@ -71,8 +71,7 @@ public static class WallScanProcessEndpoints
             var body = http.Request.ContentLength is > 0
                 ? await http.Request.ReadFromJsonAsync<ScanProcessRequest>(ct)
                 : null;
-            var started = await processing.StartWithRunnerAsync(wallId, scanId, body?.Photos, ct);
-            return new { jobId = started.JobId, runner = started.Runner };
+            return await processing.StartWithRunnerAsync(wallId, scanId, body?.Photos, ct);
         });
 
     internal static async Task<IResult> RunAsync<T>(Func<Task<T>> action, Func<T, IResult>? answer = null)

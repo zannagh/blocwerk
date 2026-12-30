@@ -157,6 +157,7 @@ public sealed class DeviceWallReadsController : ControllerBase
 
     /// <summary>The look-over banner: whether one is pending, its findings, and whether the caller may do it.</summary>
     [HttpGet("look-over")]
+    [ProducesResponseType<WallLookOverState>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetLookOver(Guid wallId, [FromServices] IWallLookOverService lookOver, CancellationToken ct)
     {
         if (await CallerAsync(wallId, ct) is not { IsMember: true })

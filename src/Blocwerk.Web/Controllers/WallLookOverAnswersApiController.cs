@@ -36,6 +36,7 @@ public sealed class WallLookOverAnswersApiController(
 {
     /// <summary>Answers one open finding. 200 with the look-over's state; 409 when it is refused (see the error).</summary>
     [HttpPost("findings/{findingId:guid}/answer")]
+    [ProducesResponseType<WallLookOverState>(StatusCodes.Status200OK)]
     public Task<IActionResult> Answer(Guid wallId, Guid findingId, [FromBody] LookOverAnswerRequest? body)
     {
         if (body?.Answer is not { } answer)
@@ -57,6 +58,7 @@ public sealed class WallLookOverAnswersApiController(
 
     /// <summary>Takes back an answer that changed nothing on the wall; the finding is open again. 200 with the state.</summary>
     [HttpPost("findings/{findingId:guid}/undo")]
+    [ProducesResponseType<WallLookOverState>(StatusCodes.Status200OK)]
     public Task<IActionResult> Undo(Guid wallId, Guid findingId) =>
         WriteAsync(wallId, "lookover.undo", async () =>
         {
@@ -69,6 +71,7 @@ public sealed class WallLookOverAnswersApiController(
     /// 200 with the state.
     /// </summary>
     [HttpPost("finish")]
+    [ProducesResponseType<WallLookOverState>(StatusCodes.Status200OK)]
     public Task<IActionResult> Finish(Guid wallId, [FromBody] LookOverFinishRequest? body) =>
         WriteAsync(wallId, "lookover.finish", async () =>
         {

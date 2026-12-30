@@ -31,6 +31,7 @@ public sealed class WallHoldColorsApiController(
 {
     /// <summary>Proposes a colour for every live hold of the wall that has none; holds with a colour are not touched.</summary>
     [HttpPost]
+    [ProducesResponseType<HoldColorSuggestionResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Suggest(Guid wallId) =>
         User.IsWritablePersonalKey()
             ? RunAsync(wallId, () => audit.RunAsync(User, wallId, "holds.suggest-colors", async () =>

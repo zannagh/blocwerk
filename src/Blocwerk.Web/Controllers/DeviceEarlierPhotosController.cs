@@ -36,12 +36,14 @@ public sealed class DeviceEarlierPhotosController(
     /// <summary>The wall's earlier photos, newest first, the removed ones included; admins only.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<EarlierPhotoResponse>>(StatusCodes.Status200OK)]
     public Task<IActionResult> List(Guid wallId, CancellationToken ct) =>
         AsAdminAsync(wallId, async () => (await photos.ListAsync(wallId, ct)).Select(EarlierPhotoResponse.Of).ToList(), ct);
 
     /// <summary>Removes one for good, with every copy on the server; admins only. One that is removed already is no error.</summary>
     [HttpDelete("{kind}/{id:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<EarlierPhotoRemoval>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Remove(Guid wallId, string kind, Guid id, CancellationToken ct) =>
         EarlierPhotoResponse.KindOf(kind) is { } known
             ? await AsAdminAsync(wallId, () => photos.RemoveAsync(wallId, known, id, ct), ct)

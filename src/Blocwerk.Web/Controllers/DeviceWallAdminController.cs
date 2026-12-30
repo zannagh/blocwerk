@@ -58,6 +58,7 @@ public sealed class DeviceWallAdminController : ControllerBase
     /// <summary>The wall's update mode, its recent scans and whether the caller may remove them; admins only.</summary>
     [HttpGet("scan-mode")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceScanModeResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetScanMode(Guid wallId, CancellationToken ct)
     {
         if (DeviceWallRefusal.UnlessAdmin(await CallerAsync(wallId, ct)) is { } refused)
@@ -118,6 +119,7 @@ public sealed class DeviceWallAdminController : ControllerBase
     /// </summary>
     [HttpGet("scans/{scanId:guid}/process")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<ScanProcessInfo>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetScanProcess(
         Guid wallId, Guid scanId, [FromServices] IWallScanProcessService processing, CancellationToken ct)
     {

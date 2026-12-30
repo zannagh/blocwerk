@@ -38,6 +38,7 @@ public sealed class DeviceStartAgainController(
     /// <summary>What starting again would take back, or that it is not offered; admins only.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<StartAgainResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid wallId, CancellationToken ct) =>
         AsAdminAsync(wallId, async () => Ok(new StartAgainResponse(await scans.GetStartAgainAsync(wallId, ct))), ct);
 

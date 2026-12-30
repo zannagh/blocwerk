@@ -43,6 +43,7 @@ public sealed partial class WallRefreshApiController(
 
     /// <summary>The wall's current run (open, or finished within the last day), or 404. Reads change nothing.</summary>
     [HttpGet]
+    [ProducesResponseType<WallRefreshView>(StatusCodes.Status200OK)]
     public Task<IActionResult> Current(Guid wallId) =>
         ReadAsync(wallId, async () => await refreshes.PeekCurrentAsync(wallId) is { } view
             ? Ok(view)
@@ -50,16 +51,19 @@ public sealed partial class WallRefreshApiController(
 
     /// <summary>Opens a run, or returns the open one.</summary>
     [HttpPost]
+    [ProducesResponseType<WallRefreshView>(StatusCodes.Status200OK)]
     public Task<IActionResult> Begin(Guid wallId) =>
         WriteAsync(wallId, "refresh.begin", async () => Ok(await refreshes.BeginAsync(wallId)));
 
     /// <summary>The run, as the page shows it. 404 when it is not the wall's current run.</summary>
     [HttpGet("{refreshId:guid}")]
+    [ProducesResponseType<WallRefreshView>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid wallId, Guid refreshId) =>
         ReadAsync(wallId, () => ForRunAsync(wallId, refreshId, view => Task.FromResult<IActionResult>(Ok(view))));
 
     /// <summary>The confirm screen: counts, decisions version and whether Apply would be taken now. Changes nothing.</summary>
     [HttpGet("{refreshId:guid}/summary")]
+    [ProducesResponseType<RefreshSummaryResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Summary(Guid wallId, Guid refreshId) =>
         ReadAsync(wallId, () => ForRunAsync(wallId, refreshId, view => Task.FromResult<IActionResult>(Ok(RefreshSummaryResponse.From(view)))));
 
@@ -69,6 +73,8 @@ public sealed partial class WallRefreshApiController(
     /// audited; 200 <c>{ pending }</c> otherwise (already running, or nothing due).
     /// </summary>
     [HttpPost("{refreshId:guid}/recheck")]
+    [ProducesResponseType<RefreshRecheckResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<RefreshRecheckResponse>(StatusCodes.Status202Accepted)]
     public Task<IActionResult> Recheck(Guid wallId, Guid refreshId) =>
         ReadAsync(wallId, () => ForRunAsync(wallId, refreshId, async view =>
         {

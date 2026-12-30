@@ -30,6 +30,7 @@ public sealed class DescribedAnswerTests
     [InlineData("""{"id":"a","colour":"red"}""", "$.colour is not described")]
     [InlineData("""{"id":"a","count":1.5}""", "$.count is Number, described as null or integer")]
     [InlineData("""{"id":"a","kind":"Green"}""", "$.kind is \"Green\", which is not one of the described names")]
+    [InlineData("""{"id":"a","kind":1}""", "$.kind is Number, described by names")]
     [InlineData("""{"id":"a","next":{"then":"later"}}""", "$.next.then is not described")]
     [InlineData("""{"id":"a","tags":["x",1]}""", "$.tags[1] is Number, described as string")]
     [InlineData("""{"id":"a","byName":{"y":"yes"}}""", "$.byName.y is String, described as boolean")]

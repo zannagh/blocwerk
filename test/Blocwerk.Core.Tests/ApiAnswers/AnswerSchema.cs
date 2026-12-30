@@ -47,6 +47,7 @@ internal static class AnswerSchema
                 .Select((item, i) => Mismatch(items, item, $"{at}[{i}]")).FirstOrDefault(m => m is not null),
             JsonValueKind.String when schema["enum"] is JsonArray names && !names.Any(n => (string?)n == value.GetString()) =>
                 $"{at} is \"{value.GetString()}\", which is not one of the described names",
+            JsonValueKind.Number when schema["enum"] is JsonArray => $"{at} is Number, described by names",
             _ => null,
         };
     }

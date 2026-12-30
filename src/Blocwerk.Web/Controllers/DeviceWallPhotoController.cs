@@ -63,6 +63,7 @@ public sealed class DeviceWallPhotoController : ControllerBase
     /// <summary>Uploads the photo as the raw body (image/jpeg, image/png or image/heic).</summary>
     [HttpPut]
     [DisableFormValueModelBinding]
+    [ProducesResponseType<DeviceWallPhotoResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Upload(
         Guid wallId,
         [FromQuery] Guid? clientRequestId,

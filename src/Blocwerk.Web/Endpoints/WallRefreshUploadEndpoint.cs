@@ -29,6 +29,7 @@ public static class WallRefreshUploadEndpoint
         // Antiforgery is off like the capture video upload: a streamed body, and the SameSite=Lax cookie is
         // never sent on a cross-site POST.
         app.MapPost(Route, HandleAsync)
+            .Produces<RefreshFile>(StatusCodes.Status200OK)
             .RequireAuthorization(BlocwerkPolicies.HumanOrUserApiKey)
             .DisableAntiforgery();
     }
