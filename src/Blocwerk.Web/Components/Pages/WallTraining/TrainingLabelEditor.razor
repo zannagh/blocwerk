@@ -41,7 +41,7 @@
         }
         else
         {
-        <p class="hint">@holds.Count holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold. Say "Right" to the ones that need no change.</p>
+        <p class="hint">@holds.Count holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold.</p>
         @if (draft.Unchecked is { Count: > 0 } notChecked)
         {
             <div class="unchecked" role="group" aria-label="Holds not checked yet">
