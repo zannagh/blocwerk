@@ -45,6 +45,9 @@ public sealed partial class WallLookOverService
             var areas = await DiscardedDetections.LiveAreasAsync(db, wallId, open.Select(f => f.PanelId!.Value).Distinct().ToList(), ct);
             using var batch = BeginBatch(wallId);
             using var feedScope = FeedScope.Begin(wallId, BatchLabel);
+
+            // One tap, one time, as in SettleAllAsync.
+            var now = DateTimeOffset.UtcNow;
             var added = new List<Guid>();
             foreach (var finding in open)
             {
@@ -56,7 +59,7 @@ public sealed partial class WallLookOverService
                     continue;
                 }
 
-                added.Add(await AddOneAsync(db, finding, access.UserId, ct));
+                added.Add(await AddOneAsync(db, finding, access.UserId, now, ct));
                 holds.Add(area);
             }
 
@@ -67,13 +70,13 @@ public sealed partial class WallLookOverService
     }
 
     /// <summary>Claims one open detection, adds it and settles its finding; a refusal leaves the finding open.</summary>
-    private async Task<Guid> AddOneAsync(BlocwerkDbContext db, WallLookOverFinding finding, Guid userId, CancellationToken ct)
+    private async Task<Guid> AddOneAsync(BlocwerkDbContext db, WallLookOverFinding finding, Guid userId, DateTimeOffset at, CancellationToken ct)
     {
         await ClaimForChangeAsync(db, finding, ct);
         try
         {
             var hold = await AddDetectionAsync(db, finding, ct);
-            MarkSettled(finding, LookOverAnswer.AddHold, userId, 0);
+            MarkSettled(finding, LookOverAnswer.AddHold, userId, 0, at);
             await db.SaveChangesAsync(ct);
             return hold.Id;
         }

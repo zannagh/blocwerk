@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.PanelCrop;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Walls;
@@ -121,6 +122,56 @@ public sealed class TrainingWallPhotoTests : IDisposable
         // Undoing the crop shows more again, and says nothing against the narrower photo.
         await crops.UndoAsync(h.WallId, s.LeftPanel);
         Assert.True(await db.TrainingProjects.AnyAsync(p => p.Id == cropped && p.State == TrainingProjectState.Draft));
+    }
+
+    /// <summary>An update that left the panel as it was: the same picture, on a panel of its own.</summary>
+    [Fact]
+    public async Task ThePictureUnderANewerPanel_IsOfferedAsMade_AndCroppingItTakesTheTrainingPhotoBack()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var made = await s.MadeAsync();
+        Guid newer;
+        await using (var db = h.CreateContext())
+        {
+            var photo = await db.WallPanels.Where(p => p.Id == s.LeftPanel).Select(p => p.Photo).SingleAsync();
+            var panel = new WallPanel { WallId = h.WallId, Col = 0, Generation = TrainingScenario.Generation + 1, Photo = photo, PhotoContentType = "image/jpeg" };
+            newer = panel.Id;
+            db.WallPanels.Add(panel);
+            await db.SaveChangesAsync();
+            await db.Walls.Where(w => w.Id == h.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.CurrentGeneration, panel.Generation));
+        }
+
+        var offered = (await s.WallPhotos().OfferAsync(h.WallId))!.Panels.Single(p => p.PanelId == newer);
+        Assert.Equal(made, offered.ProjectId);
+
+        var crops = new PanelCropService(h.DbContextFactory, h.CurrentUser, NullLogger<PanelCropService>.Instance, trainingFiles: s.Store);
+        await crops.CropAsync(h.WallId, newer, new PanelCropRect(0, 0, 0.9, 1), confirmRemovals: true);
+
+        await using var check = h.CreateContext();
+        Assert.False(await check.TrainingProjects.AnyAsync(p => p.Id == made));
+        Assert.Equal(2, s.StoredFiles());
+    }
+
+    [Fact]
+    public async Task ANewMainPhotoOnThePanel_TakesTheOldOnesTrainingPhotoBack_AndTheNextTapUsesTheNewOne()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var old = await s.MadeAsync();
+        await s.DetectAsync(old);
+        await s.ConfirmAsync(old);
+        var walls = new WallService(
+            h.DbContextFactory, h.CurrentUser, h.HoldDetection, h.ActivityLog, NullLogger<WallService>.Instance, trainingFiles: s.Store);
+
+        await walls.UploadPhotoAsync(h.WallId, DrawnPhoto.Jpeg(14, 1000, 900), "image/jpeg", autoDetect: false);
+
+        await using var db = h.CreateContext();
+        Assert.Equal(TrainingProjectState.Withdrawn, (await db.TrainingProjects.SingleAsync(p => p.Id == old)).State);
+        Assert.NotNull((await db.TrainingBundles.SingleAsync()).WithdrawnAt);
+        Assert.Equal(2, s.StoredFiles());
+        var again = await s.WallPhotos().MakeAsync(h.WallId, TrainingScenario.Generation);
+        var made = Assert.Single(again.Made);
+        var project = await db.TrainingProjects.SingleAsync(p => p.Id == made);
+        Assert.Equal((s.LeftPanel, 1000), (project.SourcePanelId, project.ImageWidth));
     }
 
     [Fact]

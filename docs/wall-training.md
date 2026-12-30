@@ -33,17 +33,17 @@ Per wall there is a switch, "Use this wall's photos to improve hold detection". 
 
 | In the draft | From |
 |---|---|
-| Holds | the live holds of that panel, without virtual holds and without names |
-| Checked from the start | holds a person added on this photo, and holds answered in the look-over |
+| Holds | the live holds of that panel, without virtual holds and names, and under new ids, so that a bundle does not lead back to the wall |
+| Checked from the start | holds a person added on this photo, and holds answered one by one in the look-over (one tap that settles many findings counts for none of them) |
 | Not checked | every other hold: found by the detector, carried over from an older photo, or kept without being found again. Editing one here checks it. |
 | Proposal | a fresh detection on the photo. Each wall hold is tied to the detected one on the same spot (boxes overlap by at least 0.3); a detected volume becomes a volume area. |
-| Known wrong | detections on a spot answered "not a hold" on the wall, and detected holds the owner deletes here |
+| Known wrong | detections on a spot answered "not a hold" on the wall (one by one, as above), and detected holds the owner deletes here |
 
 A detection the wall has no hold for, and nobody was asked about, is neither a label nor known wrong. A spot answered "not a hold" that the fresh detection does not propose again is not listed.
 
 Switching off takes back every training photo made from the wall, in one transaction: photos with confirmed versions are [withdrawn](#withdrawing), drafts are deleted. A photo being stored at that moment is taken back too; a detection or a confirm still running writes nothing. Deleting the wall does the same. A new owner has not agreed: the agreement counts only for the person who gave it, and it goes with their account and their photos. Code that ever gives a wall to somebody else must call `TrainingWallConsents.EndAsync`.
 
-Removing an earlier wall photo for good takes back the training photo made from it as well; the switch stays on. So does cropping a panel photo, since the part cut off is not to be shown any more. The next tap makes a new one from the cropped photo.
+Removing an earlier wall photo for good takes back the training photo made from it as well; the switch stays on. So does cropping a panel photo, since the part cut off is not to be shown any more, uploading a new main photo in its place, and emptying the wall after its first scan to start again. The same picture kept by an update counts as the same photo. The next tap makes a new one from the photo as it is then.
 
 ## Labelling
 
@@ -97,7 +97,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 
 - Coordinates in `bundle.json` are pixels of `image.jpg`; `proposal.json` is the detector's answer as stored, in photo fractions. No user id or name is in the bundle, and neither is who gave permission (that stays on the server for the administrator); the author credit is in it, as the licence asks.
 - A bundle is byte-for-byte the same for the same input on the same runtime and system; JPEG and zip encoders of other versions may differ, the hashes in `manifest.json` always describe the files as written.
-- What happened to each hold (accepted, moved, reshaped, relabelled, added, merged, split) is worked out on the server by comparing draft and proposal. Moves and reshapes under 2 pixels or 1 % of the hold's size do not count.
+- What happened to each hold (accepted, moved, reshaped, relabelled, added, merged, split) is worked out on the server by comparing draft and proposal. A hold still as it came from a wall is `from-wall`. Moves and reshapes under 2 pixels or 1 % of the hold's size do not count.
 - Checked: whole image checked (outside ignored parts), inside a checked area, or edited by the person. An untouched detection with nothing said is not checked; a deleted detection is listed as a known wrong one.
 - Confirm is refused without a complete source statement, with nothing checked, with an outline off the photo, or from a page whose labels were saved meanwhile. It warns about blur, unchecked detections and a photo less than half checked.
 - Name and source change only on a draft. **Edit labels** opens a new draft; the confirmed versions stay. The next confirm is the next version.

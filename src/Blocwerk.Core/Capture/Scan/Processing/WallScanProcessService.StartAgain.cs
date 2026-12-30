@@ -8,6 +8,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.WallTraining.Walls;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -64,8 +65,10 @@ public sealed partial class WallScanProcessService
                 throw new ScanUploadException(ScanUploadException.Conflict, stop);
             }
 
+            var trained = await TrainingWallConsents.TakeBackPanelsAsync(db, wallId, [.. first.Panels], DateTimeOffset.UtcNow, ct);
             await TakeBackAsync(db, wallId, first, ct);
             await transaction.CommitAsync(ct);
+            trainingFiles?.TryDelete(trained);
             logger.LogInformation("Wall {WallId} started again by {UserId}: scan {ScanId} taken back", wallId, db.CurrentUserId, scanId);
             return true;
         }, ct);

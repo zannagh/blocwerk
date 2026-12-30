@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Telemetry;
+using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -70,9 +71,10 @@ public partial class WallService
     /// exists yet it seeds one (shared with the startup converge, <see cref="WallCenterPanelConvergence"/>);
     /// when one already exists it REFRESHES that panel's bytes so a re-upload serves the new image and
     /// parents the new holds instead of orphaning them. Replaces the removed <c>EnableMultiImageAsync</c>
-    /// toggle for the upload path. The caller commits.
+    /// toggle for the upload path. The caller has a transaction open and commits.
     /// </summary>
-    private static async Task EnsureCenterPanelAsync(BlocwerkDbContext db, Wall wall)
+    /// <returns>The files of the training photo made from a replaced picture, to remove after the commit.</returns>
+    private static async Task<List<string?>> EnsureCenterPanelAsync(BlocwerkDbContext db, Wall wall)
     {
         var panels = await db.WallPanels.Where(p => p.WallId == wall.Id).ToListAsync();
 
@@ -111,6 +113,8 @@ public partial class WallService
             // BoulderHold points at stay put (mirrors the re-detect contract of PanelRedetectService). On a
             // first upload no live center panel exists yet, so this path never runs and nothing is removed.
             await RemoveReplacedCenterPanelAutoHoldsAsync(db, wall, liveCenter.Id);
+            var trainingPhotos = await TrainingWallConsents.TakeBackPanelsAsync(
+                db, wall.Id, [liveCenter.Id], DateTimeOffset.UtcNow, CancellationToken.None);
 
             liveCenter.Photo = wall.Photo is null ? null : (byte[])wall.Photo.Clone();
             liveCenter.PhotoContentType = wall.PhotoContentType;
@@ -128,10 +132,11 @@ public partial class WallService
                 hold.WallPanelId = liveCenter.Id;
             }
 
-            return;
+            return trainingPhotos;
         }
 
         WallCenterPanelConvergence.EnsureCenterPanel(db, wall, panels, unassigned);
+        return [];
     }
 
     /// <summary>

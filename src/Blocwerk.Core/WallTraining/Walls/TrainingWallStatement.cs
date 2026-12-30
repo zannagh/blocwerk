@@ -12,7 +12,8 @@ public static class TrainingWallStatement
         "I took this wall's photos, or I have permission from the people who did. They may be used to train the hold "
         + "detector, and the trained detector may be public. The photos are not published. 3D scans are not used.\n\n"
         + "Switching this on sends nothing: I choose when training photos are made, check each one and confirm it. An "
-        + "administrator then decides whether it is used.\n\n"
+        + "administrator then decides whether it is used. If a person can be seen in a photo, I mark them before I confirm "
+        + "it, so that they are painted grey.\n\n"
         + "I can switch this off at any time. That takes back every training photo made from this wall: it is deleted here "
         + "and left out of later downloads. The same happens when the wall is deleted or gets another owner. Copies "
         + "downloaded before, and a detector already trained with them, cannot be taken back.";

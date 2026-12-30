@@ -17,6 +17,9 @@ public sealed class BundleOrigins(TrainingLabels proposal, TrainingLabels draft,
     public const string Merged = "merged";
     public const string Split = "split";
 
+    /// <summary>As it is on the wall. What differs from the detection was nobody's edit here.</summary>
+    public const string FromWall = "from-wall";
+
     private readonly Dictionary<Guid, TrainingHold> proposed = proposal.Holds.ToDictionary(h => h.Id);
 
     /// <summary>The proposed holds a draft hold came from.</summary>
@@ -25,6 +28,11 @@ public sealed class BundleOrigins(TrainingLabels proposal, TrainingLabels draft,
 
     public IReadOnlyList<string> Actions(TrainingHold hold)
     {
+        if (hold.FromWall == true)
+        {
+            return [FromWall];
+        }
+
         var origins = Of(hold);
         if (origins.Count == 0)
         {

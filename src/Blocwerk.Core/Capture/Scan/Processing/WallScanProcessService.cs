@@ -8,6 +8,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Runners;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.WallTraining;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -28,7 +29,8 @@ public sealed partial class WallScanProcessService(
     ScanUploadOptions? uploadOptions = null,
     ScanResultImporter? resultImporter = null,
     ScanResultHandoff? resultHandoff = null,
-    IChangeJournal? journal = null) : IWallScanProcessService
+    IChangeJournal? journal = null,
+    TrainingFileStore? trainingFiles = null) : IWallScanProcessService
 {
     /// <summary>The scan's stage while its job waits.</summary>
     public const string QueuedStage = "Waiting for the wall's 3D runner to process it";

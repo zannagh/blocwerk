@@ -44,9 +44,7 @@ public sealed class TrainingWallPhotoService(
         }
 
         var ids = wall.Panels.ConvertAll(p => p.Id);
-        var made = await db.TrainingProjects.AsNoTracking()
-            .Where(p => p.SourcePanelId != null && ids.Contains(p.SourcePanelId.Value))
-            .ToDictionaryAsync(p => p.SourcePanelId!.Value, p => p.Id, ct);
+        var made = await MadeAsync(db, wallId, ids, ct);
         var offered = new List<TrainingWallPanel>();
         foreach (var panel in wall.Panels)
         {
@@ -85,6 +83,19 @@ public sealed class TrainingWallPhotoService(
         logger.LogInformation(
             "Wall {WallId}: {Made} training photo(s) made, {There} already there, {Refused} refused.", wallId, made.Count, there.Count, refused.Count);
         return new TrainingWallPhotosResult(made, there, refused);
+    }
+
+    /// <summary>The training photo of each panel, also when it was made from the same picture under an earlier panel.</summary>
+    private static async Task<Dictionary<Guid, Guid>> MadeAsync(BlocwerkDbContext db, Guid wallId, List<Guid> panels, CancellationToken ct)
+    {
+        var rows = await (
+            from live in db.WallPanels.AsNoTracking()
+            from source in db.WallPanels.AsNoTracking()
+            join project in db.TrainingProjects.AsNoTracking() on source.Id equals project.SourcePanelId
+            where panels.Contains(live.Id) && source.WallId == wallId
+                && (source.Id == live.Id || (source.PhotoSha256 != null && source.PhotoSha256 == live.PhotoSha256))
+            select new { live.Id, ProjectId = project.Id }).ToListAsync(ct);
+        return rows.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First().ProjectId);
     }
 
     private async Task<(Guid UserId, TrainingWallNow Wall)> OpenAsync(Guid wallId, int generation, CancellationToken ct)
