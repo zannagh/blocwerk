@@ -59,8 +59,11 @@ public sealed class TrainingWallConsentService(
     public async Task SwitchOnAsync(Guid wallId, int textVersion, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
+
+        // Whose wall it is comes first, so that nobody else is told anything about their own access here.
+        var user = await gate.OwnerAsync(db);
         await EnsureOwnerAsync(db, wallId, user.Id, ct);
+        await gate.EnsureEnabledAsync(db, user, ct);
         if (!await Usable(db, wallId).AnyAsync(ct))
         {
             throw new TrainingRefusedException(NotThisWall);
