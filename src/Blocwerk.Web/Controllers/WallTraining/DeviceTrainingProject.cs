@@ -19,6 +19,7 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <param name="RightsMissing">What the statement still lacks before confirming; null when complete.</param>
 /// <param name="Statement">The statement the owner ticks.</param>
 /// <param name="OpenLicences">The licences "Open licence" offers.</param>
+/// <param name="StatementVersion">The version of <paramref name="Statement"/>: send it back in <c>rights</c> when it is ticked.</param>
 public sealed record DeviceTrainingProject(
     Guid Id,
     string Title,
@@ -32,7 +33,8 @@ public sealed record DeviceTrainingProject(
     DeviceTrainingRights Rights,
     string? RightsMissing,
     string Statement,
-    IReadOnlyList<string> OpenLicences)
+    IReadOnlyList<string> OpenLicences,
+    int StatementVersion)
 {
     /// <summary>The service's detail.</summary>
     public static DeviceTrainingProject From(TrainingProjectDetail detail)
@@ -52,6 +54,7 @@ public sealed record DeviceTrainingProject(
             DeviceTrainingRights.From(rights),
             rights.Missing(),
             TrainingStatement.Text,
-            TrainingStatement.OpenLicences);
+            TrainingStatement.OpenLicences,
+            TrainingStatement.Version);
     }
 }

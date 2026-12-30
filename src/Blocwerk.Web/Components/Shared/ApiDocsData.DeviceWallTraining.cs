@@ -14,7 +14,7 @@ internal static partial class ApiDocsData
         "{\n  \"id\": \"<guid>\",\n  \"title\": \"Spraywall\",\n  \"state\": \"Draft\",\n  \"detection\": \"Done\",\n  \"imageWidth\": 4032,"
         + "\n  \"imageHeight\": 3024,\n  \"createdAt\": \"…\",\n  \"blurry\": false,\n  \"similar\": [],\n  \"rights\": { \"source\": \"OwnPhoto\", "
         + "\"detail\": null, \"licenceName\": null, \"licenceText\": null, \"authorCredit\": null, \"accepted\": true },"
-        + "\n  \"rightsMissing\": null,\n  \"statement\": \"…\",\n  \"openLicences\": [ \"CC0\", \"CC BY\", \"CC BY-SA\" ]\n}";
+        + "\n  \"rightsMissing\": null,\n  \"statement\": \"…\",\n  \"openLicences\": [ \"CC0\", \"CC BY\", \"CC BY-SA\" ],\n  \"statementVersion\": 2\n}";
 
     private static ApiParamDoc TrainingProjectParam => new("projectId", "path", "One of your training projects.");
 

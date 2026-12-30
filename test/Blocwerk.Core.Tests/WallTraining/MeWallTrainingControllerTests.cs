@@ -95,11 +95,32 @@ public sealed class MeWallTrainingControllerTests
         Assert.NotNull(named.RightsMissing);
         Assert.Contains("CC BY", named.OpenLicences);
 
-        var rights = new DeviceTrainingRights(TrainingSource.OwnPhoto, null, null, null, null, true);
+        Assert.Equal((TrainingStatement.Text, TrainingStatement.Version, (int?)null), (named.Statement, named.StatementVersion, named.Rights.StatementVersion));
+        var rights = new DeviceTrainingRights(TrainingSource.OwnPhoto, null, null, null, null, true, named.StatementVersion);
         var stated = Answer<DeviceTrainingProject>(await Controller(s).SaveRights(id, rights, default));
         Assert.Equal(TrainingSource.OwnPhoto, stated.Rights.Source);
         Assert.Null(stated.RightsMissing);
         Assert.IsType<BadRequestObjectResult>(await Controller(s).Rename(id, new(null), default));
+    }
+
+    /// <summary>An app from before the second text does not say which one it showed: it never counts as the wider one.</summary>
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData(0, 1)]
+    [InlineData(99, 1)]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    public async Task TheStatement_CountsAsTheTextTheAppSaysItShowed(int? sent, int stored)
+    {
+        using var h = new WallTestHarness();
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+
+        var stated = Answer<DeviceTrainingProject>(await Controller(s).SaveRights(id, new(TrainingSource.OwnPhoto, null, null, null, null, true, sent), default));
+
+        Assert.Equal((true, stored, null), (stated.Rights.Accepted, stated.Rights.StatementVersion, stated.RightsMissing));
+        Assert.Equal(1, await s.Bundles().ConfirmAsync(id, await s.StampAsync(id)));
+        Assert.Equal(stored, (await s.DocumentAsync(id)).Rights.StatementVersion);
     }
 
     [Fact]

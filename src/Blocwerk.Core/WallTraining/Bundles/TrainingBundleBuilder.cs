@@ -39,7 +39,7 @@ public static class TrainingBundleBuilder
                 project.LicenceText,
                 project.AuthorCredit,
                 project.StatementVersion,
-                TrainingStatement.Text,
+                TrainingStatement.TextOf(project.StatementVersion),
                 project.StatementAcceptedAt),
             Model = proposal.Model,
             WholeImageChecked = draft.WholeImageChecked,

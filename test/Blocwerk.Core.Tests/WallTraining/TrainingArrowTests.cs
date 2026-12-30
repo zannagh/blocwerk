@@ -4,10 +4,14 @@
 using System.Text.Json;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services.PanelCrop;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
 using Blocwerk.Core.WallTraining.Export;
+using Blocwerk.Core.WallTraining.Walls;
 using Blocwerk.Web.Controllers.WallTraining;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.WallTraining;
 
@@ -37,6 +41,35 @@ public sealed class TrainingArrowTests : IDisposable
     }
 
     [Fact]
+    public async Task AWallsPhotoMadeAfterACrop_HasTheArrowAsItPointedBefore()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var hold = new Hold { X = 0.4, Y = 0.4, Radius = 0.03, PullDx = 0.05, PullDy = 0.05 };
+        await s.SeedPanelsAsync(hold);
+        double[] before;
+        await using (var db = h.CreateContext())
+        {
+            using var photo = SkiaSharp.SKBitmap.Decode((await db.WallPanels.SingleAsync(p => p.Id == s.LeftPanel)).Photo);
+            before = new BundleGeometry(photo.Width, photo.Height).Direction(Arrow(0.05, 0.05))!;
+        }
+
+        var crop = new PanelCropService(h.DbContextFactory, h.CurrentUser, NullLogger<PanelCropService>.Instance);
+        await crop.CropAsync(h.WallId, s.LeftPanel, new PanelCropRect(0.1, 0.1, 0.8, 0.5), confirmRemovals: true);
+        await s.Consents().SwitchOnAsync(h.WallId, TrainingWallStatement.Version);
+        await s.WallPhotos().MakeAsync(h.WallId, TrainingScenario.Generation);
+        Guid made;
+        await using (var db = h.CreateContext())
+        {
+            made = await db.TrainingProjects.Where(p => p.SourcePanelId == s.LeftPanel).Select(p => p.Id).SingleAsync();
+        }
+
+        var after = Assert.Single((await s.DocumentAsync(made)).Holds).Pull!;
+
+        Assert.Equal(before[0], after[0], 0.02);
+        Assert.Equal(before[1], after[1], 0.02);
+    }
+
+    [Fact]
     public async Task DrawingAnArrow_IsSaved_AndLeavesWhatWasChecked()
     {
         using var s = await TrainingScenario.SeedAsync(h);
@@ -51,6 +84,10 @@ public sealed class TrainingArrowTests : IDisposable
         var after = (await s.Drafts().GetAsync(id))!.Labels;
         Assert.Equal((0d, 0.05), (after.Holds[0].Pull!.Dx, after.Holds[0].Pull!.Dy));
         Assert.True(after.WholeImageChecked);
+
+        // Drawn and cleared again before the next save: the hold is sent, and nothing about it changed.
+        await s.Drafts().SaveAsync(id, await s.StampAsync(id), new TrainingDraftChanges([], [hold], []));
+        Assert.True((await s.Drafts().GetAsync(id))!.Labels.WholeImageChecked);
 
         hold.Color = "red";
         await s.Drafts().SaveAsync(id, await s.StampAsync(id), new TrainingDraftChanges([], [hold], []));
@@ -150,6 +187,7 @@ public sealed class TrainingArrowTests : IDisposable
         Assert.Equal(allThree ? new double[] { 0, 1 } : null, framed.Pull);
         Assert.Equal(allThree ? new double[] { 1, 0 } : null, framed.Squeeze);
         Assert.Equal(allThree ? "holds,outlines,directions" : "holds", string.Join(',', frame.TrainFor));
+        Assert.Equal((!allThree, allThree), (framed.IsBox, framed.Outline.Length > 4));
     }
 
     [Theory]

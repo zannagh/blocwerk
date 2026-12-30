@@ -80,9 +80,12 @@ public static class TrainingHoldMapper
     public static TrainingHold Changed(TrainingHold label) =>
         label with { FromWall = null, Vouched = label.Vouched is null ? null : true };
 
-    /// <summary>Whether a save changed nothing about a hold but its arrows, so that what was checked there stays checked.</summary>
-    public static bool ArrowsAlone(TrainingHold before, TrainingHold after) =>
-        SameLabel(before, after) && !(SamePoint(before.Pull, after.Pull) && SamePoint(before.Squeeze, after.Squeeze));
+    /// <summary>
+    /// Whether a save changed nothing about a hold but at most its arrows, so that what was checked there stays checked. An
+    /// arrow drawn and cleared again before the save is sent too, and is no change at all.
+    /// </summary>
+    public static bool NothingButArrows(TrainingHold before, TrainingHold after) =>
+        SameLabel(before, after) && (before.Name, before.OnKickboard, before.StackedOnId) == (after.Name, after.OnKickboard, after.StackedOnId);
 
     /// <summary>
     /// Whether two labels say the same of a hold: where it is, its outline, colour and kind. The arrows are left out, as
@@ -96,8 +99,6 @@ public static class TrainingHoldMapper
 
     private static bool SameRing(List<ShapePoint>? a, List<ShapePoint>? b) =>
         (a?.Count ?? 0) == (b?.Count ?? 0) && (a ?? []).Zip(b ?? []).All(p => p.First.Dx == p.Second.Dx && p.First.Dy == p.Second.Dy);
-
-    private static bool SamePoint(ShapePoint? a, ShapePoint? b) => (a?.Dx, a?.Dy) == (b?.Dx, b?.Dy);
 
     private static List<ShapePoint>? Copy(List<ShapePoint>? points) =>
         points?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList();
