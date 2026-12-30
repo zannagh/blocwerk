@@ -26,6 +26,7 @@ public sealed class WhoSeesSuggestionsTests
 
     [Theory]
     [InlineData("owner", true)]
+    [InlineData("admin", true)]
     [InlineData("moderator", true)]
     [InlineData("member", false)]
     [InlineData("guest", false)]
@@ -52,6 +53,7 @@ public sealed class WhoSeesSuggestionsTests
         f.Caller = viewer switch
         {
             "owner" or "kiosk of the owner" => f.Harness.Owner,
+            "admin" => await f.Harness.AddMemberAsync("admin@test", WallRole.Admin),
             "moderator" => f.Setter,
             "member" => f.Member,
             "guest" => await f.Harness.AddMemberAsync("guest@test", WallRole.Guest),
@@ -72,6 +74,7 @@ public sealed class WhoSeesSuggestionsTests
     [InlineData(WallRole.Moderator, false, true)]
     [InlineData(WallRole.Member, false, false)]
     [InlineData(WallRole.Admin, true, false)]
+    [InlineData(WallRole.Moderator, true, false)]
     public async Task AWatchedSearch_TellsHoldEditorsOnly(WallRole role, bool onKiosk, bool sees)
     {
         using var h = new WallTestHarness();
