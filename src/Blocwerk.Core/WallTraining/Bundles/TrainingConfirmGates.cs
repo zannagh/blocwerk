@@ -11,7 +11,7 @@ public static class TrainingConfirmGates
     public const double BlurryBelow = 40;
 
     public const string NothingChecked =
-        "Say what you checked: tick \"Whole image checked\", draw a checked area, or go through the holds and say which are right.";
+        "Say what you checked: tick \"Whole image checked\", draw a checked area, or fix the holds you looked at.";
 
     public static TrainingConfirmCheck Check(TrainingProject project, TrainingLabels draft, BundleDocument bundle)
     {
@@ -45,7 +45,8 @@ public static class TrainingConfirmGates
             warnings.Add("The photo looks blurred; it may not be used for training.");
         }
 
-        var untouched = bundle.Holds.Count(h => !h.Checked && h.Actions.SequenceEqual([BundleOrigins.Accepted]));
+        var takenBack = draft.Holds.Where(h => h.Vouched == false).Select(h => h.Id).ToHashSet();
+        var untouched = bundle.Holds.Count(h => !h.Checked && (takenBack.Contains(h.Id) || h.Actions.SequenceEqual([BundleOrigins.Accepted])));
         if (untouched > 0)
         {
             warnings.Add($"{untouched} detected hold(s) were not checked; they will not be used as labels.");

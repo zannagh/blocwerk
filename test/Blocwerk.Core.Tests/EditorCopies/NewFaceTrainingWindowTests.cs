@@ -15,6 +15,9 @@ namespace Blocwerk.Core.Tests.EditorCopies;
 /// <summary>Training labels, edited in the new editor's window over a page that only shows the photo.</summary>
 public sealed class NewFaceTrainingWindowTests
 {
+    private readonly PressClock clock = new();
+    private readonly List<Guid> said = [];
+
     [Fact]
     public async Task BeforeTheButton_ThePhotoHasNoTools_AndAfterItTheWindowHasSelect()
     {
@@ -54,11 +57,42 @@ public sealed class NewFaceTrainingWindowTests
         await copy.PressAsync("Right");
 
         Assert.Contains("Every hold was checked", Offered(copy).Text, StringComparison.Ordinal);
-        Assert.Contains("You said this hold is right.", Assert.Single(NewFaceWindow.OfClass(copy, "wall-hold-suggested")).Text, StringComparison.Ordinal);
+        Assert.Contains("This hold was said to be right.", Assert.Single(NewFaceWindow.OfClass(copy, "wall-hold-suggested")).Text, StringComparison.Ordinal);
         Assert.Empty(NewFaceWindow.OfClass(copy, "batch-bar"));
 
+        // The rest of a double tap: the button that is there now is not pressed.
+        await copy.PressAsync("Not sure after all");
+        Assert.Contains("Every hold was checked", Offered(copy).Text, StringComparison.Ordinal);
+
+        clock.Advance(TimeSpan.FromSeconds(1));
         await copy.PressAsync("Not sure after all");
         Assert.EndsWith(" 1", Offered(copy).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnEditThatIsNotSaved_CannotBeSaidToBeRight()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Edit the holds");
+        await copy.TapAsync(EditorWall.Outline);
+        await copy.PressAsync("Foot");
+
+        Assert.Contains("once it is saved", Assert.Single(NewFaceWindow.OfClass(copy, "wall-hold-suggested")).Text, StringComparison.Ordinal);
+        Assert.Null(copy.Page.Button("Right"));
+    }
+
+    [Fact]
+    public async Task ADoublePress_OnThePagesButton_IsOneAnswer()
+    {
+        await using var copy = await OpenAsync(uncheckedHolds: [EditorWall.Outline, EditorWall.Foot]);
+        await copy.PressAsync("Next not checked");
+        await copy.PressAsync("Right");
+        await copy.PressAsync("Right");         // the next hold stands there now, unseen
+
+        Assert.Single(said);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await copy.PressAsync("Right");
+        Assert.Equal([EditorWall.Outline, EditorWall.Foot], said);
     }
 
     [Fact]
@@ -138,24 +172,25 @@ public sealed class NewFaceTrainingWindowTests
         Assert.DoesNotContain(copy.Page.Elements, e => e["data-hold"] == EditorWall.Foot.ToString());
     }
 
-    private static Task<PageCopy> OpenAsync(bool editable = true, TrainingSaveOutcome save = TrainingSaveOutcome.Saved)
+    private Task<PageCopy> OpenAsync(bool editable = true, TrainingSaveOutcome save = TrainingSaveOutcome.Saved, IReadOnlyList<Guid>? uncheckedHolds = null)
     {
         var labels = new TrainingLabels
         {
             Holds = [.. EditorWall.Holds().Where(h => !h.IsVirtual).Take(4).Select(h => TrainingHoldMapper.ToLabel(h, null))],
         };
         var drafts = Substitute.For<ITrainingDraftService>();
-        var draft = new TrainingDraft(labels, 3, TrainingDetectionState.Done, null, editable, Unchecked: [EditorWall.Outline]);
+        var draft = new TrainingDraft(labels, 3, TrainingDetectionState.Done, null, editable, Unchecked: uncheckedHolds ?? [EditorWall.Outline]);
         drafts.GetAsync(default).ReturnsForAnyArgs(_ => draft);
         drafts.SayRightAsync(default, default, default, default).ReturnsForAnyArgs(call =>
         {
             var (hold, right) = (call.ArgAt<Guid>(2), call.ArgAt<bool>(3));
-            draft = draft with { Labels = TrainingDraftEdit.SayRight(draft.Labels, hold, right), Unchecked = right ? [] : [hold], Stamp = draft.Stamp + 1 };
+            said.Add(hold);
+            draft = draft with { Labels = TrainingDraftEdit.SayRight(draft.Labels, hold, right), Unchecked = right ? [.. draft.Unchecked!.Where(id => id != hold)] : [hold], Stamp = draft.Stamp + 1 };
             return new TrainingSaveResult(TrainingSaveOutcome.Saved, draft.Stamp);
         });
         drafts.SaveAsync(default, default, null!).ReturnsForAnyArgs(new TrainingSaveResult(save, 4));
         return PageCopy.OpenAsync<TrainingLabelEditor>(
-            _ => new Dictionary<string, object?> { [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId },
+            _ => new Dictionary<string, object?> { [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId, [nameof(TrainingLabelEditor.Clock)] = clock },
             services => services.AddSingleton(drafts)
                 .AddSingleton(new TrainingMergeSplitService(null!))
                 .AddSingleton(new CircuitEditFlush(new EditFlushHub(NullLogger<EditFlushHub>.Instance))));

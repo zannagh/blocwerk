@@ -98,6 +98,26 @@ public sealed class TrainingDraftTests : IDisposable
     }
 
     [Fact]
+    public async Task AHoldTakenBack_StaysUnchecked_WhenItIsOnlySavedAgain_AndCountsOnceItsLabelIsChanged()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await DetectedAsync(s);
+        var draft = (await s.Drafts().GetAsync(id))!;
+        var hold = TrainingHoldMapper.ToHold(draft.Labels.Holds[0], id);
+        var stamp = (await s.Drafts().SayRightAsync(id, draft.Stamp, hold.Id, right: false)).Stamp;
+
+        hold.Name = "Crimp";
+        stamp = (await s.Drafts().SaveAsync(id, stamp, new TrainingDraftChanges([], [hold], []))).Stamp;
+        var renamed = (await s.Drafts().GetAsync(id))!;
+        Assert.Equal(("Crimp", false), (renamed.Labels.Holds[0].Name, renamed.Labels.Holds[0].Vouched));
+        Assert.Contains(hold.Id, renamed.Unchecked!);
+
+        hold.X += 0.05;
+        await s.Drafts().SaveAsync(id, stamp, new TrainingDraftChanges([], [hold], []));
+        Assert.DoesNotContain(hold.Id, (await s.Drafts().GetAsync(id))!.Unchecked!);
+    }
+
+    [Fact]
     public async Task SayingRight_IsRefused_FromAnOlderPage_ForAHoldThatIsGone_AndForSomebodyElse()
     {
         using var s = await TrainingScenario.SeedAsync(h);

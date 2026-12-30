@@ -3,6 +3,9 @@ import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { addHoldAndSave, checkLayout, editHolds, switchOnTess, tapPhoto, uploadPhoto } from '../harness/wall-training.mjs';
 import { done, railTool, save, top } from '../harness/wall-wide.mjs';
 
+/** Longer than a press after an answer is ignored (TrainingLabelEditor.Settling). */
+const settle = page => page.waitForTimeout(900);
+
 for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 2]]) {
     test.describe(size, () => {
         test.use({ phone });
@@ -239,12 +242,19 @@ test('the holds are gone through one by one: the unsure one first, "Right" goes 
     await expect(page.locator('.wall-walk')).toContainText('The detector was unsure here');
     await page.screenshot({ path: testInfo.outputPath('look-over.png') });
 
-    // The unsure one is answered: the other two light up, and the walk is at one of them.
-    await right.click();
+    // The unsure one is answered: the other two light up, and the walk is at one of them. Two taps are one answer: the hold
+    // that stands there after the first tap was not looked at.
+    await right.dblclick();
+    await expect(place).toHaveText(/^[12] of 2$/);
+    await settle(page);
     await expect(place).toHaveText(/^[12] of 2$/);
     await right.click();
     await expect(place).toHaveText('1 of 1');
-    await right.click();
+    await settle(page);
+    // The last one: the button that takes it back is there after the first tap, and is not pressed by the second.
+    await right.dblclick();
+    await expect(page.locator('.wall-walk')).toContainText('Nothing is left to look at');
+    await settle(page);
     await expect(page.locator('.wall-walk')).toContainText('Nothing is left to look at');
 
     await page.getByTitle('Previous hold').click();
@@ -257,4 +267,19 @@ test('the holds are gone through one by one: the unsure one first, "Right" goes 
     await done(page).click();
     await page.reload();
     await expect(list).toContainText('1 not checked yet');
+});
+
+test('a double tap on "Right" on the page answers for one hold', async ({ page, world }, testInfo) => {
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: `Two taps ${testInfo.project.name === 'webkit' ? 'webkit' : 'chromium'} ${testInfo.retry}` }).click();
+    await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+    const list = page.getByRole('group', { name: 'Holds not checked yet' });
+    const right = list.getByRole('button', { name: 'Right', exact: true });
+    await clickUntil(list.getByRole('button', { name: 'Next not checked' }), () => expect(right).toBeVisible({ timeout: 1000 }));
+    await right.dblclick();
+    await expect(list).toContainText('2 not checked yet');
+    await settle(page);
+    await page.reload();
+    await expect(list).toContainText('2 not checked yet');
 });

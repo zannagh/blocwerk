@@ -98,6 +98,21 @@ public sealed class TrainingBundleTests : IDisposable
     }
 
     [Fact]
+    public async Task AnEditedHoldTakenBack_IsNamedAmongTheOnesNotUsed()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.DetectedAsync();
+        var hold = TrainingHoldMapper.ToHold((await s.Drafts().GetAsync(id))!.Labels.Holds[0], id);
+        hold.X += 0.05;
+        var saved = await s.Drafts().SaveAsync(id, await s.StampAsync(id), new TrainingDraftChanges([], [hold], []));
+        Assert.Contains((await s.Bundles().CheckAsync(id))!.Warnings, w => w.StartsWith("1 detected hold(s) were not checked", StringComparison.Ordinal));
+
+        await s.Drafts().SayRightAsync(id, saved.Stamp, hold.Id, right: false);
+
+        Assert.Contains((await s.Bundles().CheckAsync(id))!.Warnings, w => w.StartsWith("2 detected hold(s) were not checked", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task EditingAgain_OpensADraft_AndTheNextConfirmIsVersionTwo()
     {
         using var s = await TrainingScenario.SeedAsync(h);
