@@ -36,7 +36,7 @@ public sealed class LiveTrainingPageTests
                 .AddSingleton<IJSRuntime>(new LiveOrPageBrowser(browser, services.Select(s => s.ImplementationInstance).OfType<IJSRuntime>().Single()))
                 .AddSingleton(new TrainingMergeSplitService(null!))
                 .AddSingleton(new CircuitEditFlush(new EditFlushHub(NullLogger<EditFlushHub>.Instance))));
-        Assert.Contains(copy.Page.Elements, e => e["class"] == "detecting");
+        Assert.Contains("Detecting holds.", copy.Page.Html, StringComparison.Ordinal);
 
         using var run = previews.Begin(EditorWall.WallId);
         await UntilAsync(copy, p => p.Elements.Any(e => e["data-live"] == "photo"));
