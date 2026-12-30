@@ -60,12 +60,12 @@ export function capAt(s, spacing, whole = 0) {
     return base + (LARGE_RADIUS - base) * t * t * (3 - 2 * t);
 }
 
-/* Whether dots are large (with their grade, tappable) at s. */
 /* Whether the small marks show: not on the whole floor, which has the names and numbers alone. They come with zooming in. */
 export function marksAt(s, whole = 0) {
     return !whole || s > whole * MARKS_FROM;
 }
 
+/* Whether dots are large (with their grade, tappable) at s. */
 export function largeAt(s, spacing, whole = 0) {
     return s >= LARGE_FROM && capAt(s, spacing, whole) >= ROOM;
 }

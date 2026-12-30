@@ -34,6 +34,14 @@ test('gym-map-dots: every dot shows; those of the open section, of a filter or z
     assert.equal(nearest(shownDots(view(10), floor(), 'b'), [20, 20], 22).id, '2');
 });
 
+test('gym-map-dots: the whole floor has no small marks, only the dots that can be tapped', () => {
+    const whole = { ...view(10), floorS: 10 };
+    assert.deepEqual(ids(shownDots(whole, floor(), null)), []);
+    assert.deepEqual(ids(shownDots(whole, floor(), 'b')), ['2']);
+    assert.deepEqual(ids(shownDots(whole, floor({ filtered: true }), null)), ['1', '2']);
+    assert.deepEqual(ids(shownDots({ ...view(12), floorS: 10 }, floor(), null)), ['1', '2']);
+});
+
 test('gym-map-dots: small zoomed out, growing smoothly into the large one', () => {
     assert.equal(radiusAt(4), 2.75);
     assert.equal(radiusAt(10), 2.75);

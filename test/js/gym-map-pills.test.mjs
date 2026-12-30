@@ -45,3 +45,14 @@ test('a box crossing a thin band off its middle enters it, though no corner, no 
     assert.equal(enters([band], box), true);
     assert.equal(enters([ring(square(0, 25.1, 100, 1))], box), false);
 });
+
+test('no word leaves the frame: a name at the edge of the floor moves in, and has no place where the frame has no room', () => {
+    // A narrow section on the floor's left edge (20 pixels wide); its name is wider.
+    const edge = square(0, 10, 2, 20);
+    const versions = nameVersions('Pilz', null, colours);
+    const left = word => word.spot[0] * 10 - word.w;
+    assert.ok(left(place(g, view, edge, versions, [])) < -3, 'without a frame it sticks out');
+    const word = place(g, view, edge, versions, [], [], [-15, -3, 400, 400]);
+    assert.ok(left(word) >= -15, `starts at ${left(word)}`);
+    assert.equal(place(g, view, edge, versions, [], [], [-3, -3, 15, 400]), null);
+});

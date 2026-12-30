@@ -138,6 +138,13 @@ for (const width of [390, 1280]) {
         await openMap(page, world, width);
         const title = page.locator('.gym-map-title h2');
         const matches = page.locator('.gym-list-bar h2');
+        // The filter's card lies over the floor, which keeps its size.
+        const scale = async () => Number(await page.locator('.gym-map-stage').getAttribute('data-scale'));
+        await page.waitForTimeout(700);
+        const whole = await scale();
+        await openFilter(page);
+        await page.waitForTimeout(700);
+        expect(await scale()).toBeCloseTo(whole, 1);
         await onlySalmon(page);
         await expect(matches).toHaveText('1 boulder matches');
         await expect(page.getByRole('button', { name: 'Ground floor , 1 match' })).toBeVisible();
