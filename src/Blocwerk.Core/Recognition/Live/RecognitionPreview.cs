@@ -11,6 +11,8 @@ namespace Blocwerk.Core.Recognition.Live;
 /// <param name="VolumeCount">The volumes found.</param>
 /// <param name="TracedCount">The holds and volumes whose outline was looked for.</param>
 /// <param name="Holds">The holds and volumes that changed, each complete.</param>
+/// <param name="DirectionCount">The holds a pull direction is wanted for; 0 while (or because) none is suggested.</param>
+/// <param name="DirectedCount">Those of them the model has answered for.</param>
 public sealed record RecognitionPreview(
     Guid Attempt,
     int Version,
@@ -18,4 +20,6 @@ public sealed record RecognitionPreview(
     int HoldCount,
     int VolumeCount,
     int TracedCount,
-    IReadOnlyList<RecognitionPreviewHold> Holds);
+    IReadOnlyList<RecognitionPreviewHold> Holds,
+    int DirectionCount = 0,
+    int DirectedCount = 0);

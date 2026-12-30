@@ -9,6 +9,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Recognition.Live;
+using Blocwerk.Core.Recognition.Pull;
 using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
@@ -76,11 +77,6 @@ public partial class WallService
             await using var db = await service._dbContextFactory.CreateDbContextAsync(token);
             var wall = await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == id, token);
             var kept = await service.DetectFirstPhotoAsync(wall, token);
-            if (kept.HasValue && service._pushNotificationService != null)
-            {
-                await service._pushNotificationService.NotifyInitialPhotoReadyAsync(id);
-            }
-
             return new HoldProposalRunResult(1, kept ?? 0, 0, 0, kept ?? 0, "initial photo");
         }, out _, initialPhoto: true);
     }
@@ -100,6 +96,9 @@ public partial class WallService
         RecognitionPreviewScope.Open(live);
         var (holds, kept) = await DetectPhotoAsync(db, wall, original.Photo!, ct, initial: true);
         live?.Saving();
+
+        // A hold's place in the list is its number in the preview: read before the marker holds go.
+        var questions = holds.Select((hold, number) => (hold, Question: PullQuestion.For(hold, number))).ToList();
         holds.RemoveAll(h => db.Entry(h).State == EntityState.Detached);
         var plan = HoldColorProposer.InitialPlan(original.Photo!, holds, ct);
         using var lease = await WallHoldWriteLock.AcquireAsync(wall.Id, ct: ct);
@@ -127,9 +126,28 @@ public partial class WallService
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         lease.Dispose();
-        live?.Done();
         _logger.LogInformation("Initial detection held the write lock for {ElapsedMs} ms on wall {WallId} with {Holds} holds", timer.ElapsedMilliseconds, wall.Id, kept);
+        if (_pushNotificationService is not null)
+        {
+            await _pushNotificationService.NotifyInitialPhotoReadyAsync(wall.Id);
+        }
+
+        if (pullProposer is not null)
+        {
+            var saved = holds.Select(h => h.Id).ToHashSet();
+            await pullProposer.RunAsync(
+                OpenForOwnerAsync, wall.Id, original.Photo!, [.. questions.Where(q => saved.Contains(q.hold.Id)).Select(q => q.Question).OfType<PullQuestion>()], live, ct);
+        }
+
+        live?.Done();
         return kept;
+
+        async Task<BlocwerkDbContext> OpenForOwnerAsync(CancellationToken token)
+        {
+            var fresh = await _dbContextFactory.CreateDbContextAsync(token);
+            fresh.CurrentUserId = wall.OwnerId;
+            return fresh;
+        }
     }
 
     private async Task<(List<Hold> Holds, int Kept)> DetectPhotoAsync(

@@ -20,6 +20,8 @@ namespace Blocwerk.Core.Recognition.Live;
 /// <param name="ShapeHoles">The outline's inner rings, or null.</param>
 /// <param name="Color">The colour its pixels look like, once traced, as a palette key; null when it is not clear.</param>
 /// <param name="Version">The preview's version at which this hold last changed.</param>
+/// <param name="ProposedPull">The suggested pull direction as an offset from the centre, once the model has answered; else null.</param>
+/// <param name="ProposedPullCertainty">How sure it is, 0 to 20; null without an answer.</param>
 public sealed record RecognitionPreviewHold(
     int Id,
     double X,
@@ -31,4 +33,6 @@ public sealed record RecognitionPreviewHold(
     IReadOnlyList<ShapePoint>? Shape,
     IReadOnlyList<IReadOnlyList<ShapePoint>>? ShapeHoles,
     string? Color,
-    int Version);
+    int Version,
+    ShapePoint? ProposedPull = null,
+    double? ProposedPullCertainty = null);
