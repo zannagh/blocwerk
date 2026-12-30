@@ -25,11 +25,11 @@
             <div class="plan-box">
                 <label class="plan-field">
                     We usually have finished setting by
-                    <input type="time" class="form-input" value="@plan.UsualFinishBy.ToString("HH:mm")" disabled="@busy" @onchange="UsualAsync" />
+                    <input type="time" class="form-input" value="@plan.UsualFinishBy.ToString("HH:mm")" disabled="@busy" @onchange="e => usualTyped = e.Value?.ToString() ?? string.Empty" @onblur="UsualAsync" />
                 </label>
                 <label class="plan-field">
                     The gym's time zone
-                    <select class="form-input" disabled="@busy" @bind="zone">
+                    <select class="form-input" disabled="@busy" @bind="zone" @bind:after="() => zonePicked = zone.Length > 0">
                         <option value="">Choose</option>
                         @foreach (var id in Zones)
                         {

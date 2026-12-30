@@ -6,6 +6,11 @@
 @inject ISectionBoulderService Boulders
 @inject ILogger<SectionPlanNote> Logger
 
+@if (said is not null)
+{
+    <p class="manage-said" role="status">@said</p>
+}
+
 @if (row is not null)
 {
     @if (row.ResetToday > 0)
@@ -44,6 +49,8 @@
     private bool runs;
     private bool busy;
     private string? error;
+    private string? said;
+    private SectionBoulderList? read;
 
     /// <summary>Gets or sets the gym.</summary>
     [Parameter]
@@ -59,8 +66,20 @@
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    // Read again with every new reading of the section; what the undo said stays until it is another section.
+    protected override async Task OnParametersSetAsync()
     {
+        if (ReferenceEquals(read, Section))
+        {
+            return;
+        }
+
+        if (read?.SectionId != Section.SectionId)
+        {
+            (row, runs, error, said) = (null, false, null, null);
+        }
+
+        read = Section;
         try
         {
             var plan = await Plans.ReadAsync(GymId);
@@ -78,8 +97,9 @@
         (busy, error) = (true, null);
         try
         {
-            await Boulders.UndoResetAsync(Section.SectionId, reset.At);
+            var result = await Boulders.UndoResetAsync(Section.SectionId, reset.At);
             await OnChanged.InvokeAsync();
+            said = SectionPage.Said(result);
         }
         catch (Exception ex) when (ex is UserFacingException or UnauthorizedAccessException)
         {

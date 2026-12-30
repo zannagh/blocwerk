@@ -22,6 +22,8 @@ public partial class GymPlanPage
     private GymSettingPlan? plan;
     private string gymName = "Gym";
     private string zone = string.Empty;
+    private bool zonePicked;
+    private string? usualTyped;
     private DateOnly? bulkDay;
     private string? error;
     private Guid errorFor;
@@ -49,7 +51,6 @@ public partial class GymPlanPage
     {
         ticked.Clear();
         await ReadAsync();
-        zone = plan?.TimeZoneId ?? zone;
         loading = false;
     }
 
@@ -63,7 +64,10 @@ public partial class GymPlanPage
 
         try
         {
-            if (await JS.InvokeAsync<string?>("bwTime.zone") is { } found && Zones.Contains(found))
+            var found = await JS.InvokeAsync<string?>("bwTime.zone");
+
+            // Looked at only now: the plan may have been read while the browser was asked.
+            if (found is not null && plan?.TimeZoneId is null && zone.Length == 0 && Zones.Contains(found))
             {
                 zone = found;
                 StateHasChanged();
@@ -79,6 +83,10 @@ public partial class GymPlanPage
     {
         plan = await Plans.ReadAsync(GymId);
         gymName = plan is null ? gymName : (await Gyms.GetAsync(GymId))?.Name ?? gymName;
+        if (!zonePicked && plan?.TimeZoneId is { } saved)
+        {
+            zone = saved;
+        }
     }
 
     private void Tick(Guid id, bool on)
@@ -91,15 +99,24 @@ public partial class GymPlanPage
     {
         IReadOnlyList<Guid> dropped = [];
         await RunAsync(
-            async () => dropped = await Plans.SetAsync(GymId, ids, day, finishBy, zone.Length > 0 ? zone : null),
+            async () =>
+            {
+                dropped = await Plans.SetAsync(GymId, ids, day, finishBy, await ZoneToSendAsync());
+                zonePicked = false;
+            },
             at,
             $"{(ids.Count == 1 ? "1 section" : $"{ids.Count} sections")} set to {SettingPlanWords.Day(day)}.");
         if (error is null && dropped.Count > 0)
         {
-            var names = plan!.Sections.Where(s => dropped.Contains(s.SectionId)).Select(s => s.Name);
-            said += $" With this time zone a date would be past, so it was taken off: {string.Join(", ", names)}. Pick a new day there.";
+            // A closed section is not in the plan, so it has no name to give.
+            var names = string.Join(", ", plan!.Sections.Where(s => dropped.Contains(s.SectionId)).Select(s => s.Name));
+            said += $" With this time zone a date would be past, so it was taken off: {(names.Length > 0 ? names : "a closed section")}. Pick a new day there.";
         }
     }
+
+    // The zone goes along only when somebody chose one here, or the gym has none yet: an older page never puts one back.
+    private async Task<string?> ZoneToSendAsync() =>
+        zone.Length == 0 || (!zonePicked && (await Plans.ReadAsync(GymId))?.TimeZoneId is not null) ? null : zone;
 
     private async Task SetTickedAsync()
     {
@@ -112,10 +129,20 @@ public partial class GymPlanPage
 
     private Task ClearAsync(Guid id) => RunAsync(() => Plans.ClearAsync(GymId, [id]), id, "The date is taken off.");
 
-    private Task UsualAsync(ChangeEventArgs e) => RunAsync(
-        () => Plans.SetUsualFinishAsync(GymId, TimeOnly.TryParse(e.Value?.ToString(), out var time) ? time : null),
-        Guid.Empty,
-        "Saved.");
+    // Saved on leaving the field: a time input reports a change for every part that is typed.
+    private async Task UsualAsync()
+    {
+        if (usualTyped is not { } typed)
+        {
+            return;
+        }
+
+        usualTyped = null;
+        await RunAsync(
+            () => Plans.SetUsualFinishAsync(GymId, TimeOnly.TryParse(typed, out var time) ? time : null),
+            Guid.Empty,
+            "Saved.");
+    }
 
     private async Task RunAsync(Func<Task> change, Guid at, string done)
     {
