@@ -3,6 +3,7 @@
 
 using System.Collections.Concurrent;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.Tests.EditorCopies;
 using Blocwerk.Core.Tests.HoldColors;
@@ -66,6 +67,24 @@ public sealed class LiveViewTests : IAsyncDisposable
         await UntilAsync(async () => (await HtmlAsync()).Contains("look it over", StringComparison.Ordinal));
         Assert.Equal([true], shown);
         Assert.All(browser.Updates, u => Assert.False(u.Back));
+    }
+
+    [Fact]
+    public async Task SuggestedDirections_ReachTheBrowser_WithHowTheyAreShown()
+    {
+        await OpenAsync();
+        using var run = previews.Begin(wall);
+        run.Detected([Hold(0.2), Hold(0.4), Hold(0.6), Hold(0.8)], Photo);
+        await UntilAsync(() => browser.Updates.Any(u => u.Holds.Count == 4));
+        Assert.All(browser.Updates, u => Assert.Equal(0, u.Directions));
+        Assert.All(browser.Updates[^1].Holds, h => Assert.True(h is { P: null, M: null }));
+
+        run.Directing(3);
+        run.Directed([(0, Down(), 6), (1, Down(), 3), (2, Down(), 2.9)]);
+        await UntilAsync(() => browser.Updates[^1].Holds.Count == 3);
+        Assert.Equal(("Directing", 3), (browser.Updates[^1].Stage, browser.Updates[^1].Directions));
+        Assert.Equal(["sure", "unsure", "none"], browser.Updates[^1].Holds.Select(h => h.M));
+        Assert.All(browser.Updates[^1].Holds, h => Assert.Equal([0, 0.05], h.P!));
     }
 
     [Fact]
@@ -169,6 +188,8 @@ public sealed class LiveViewTests : IAsyncDisposable
         await UntilAsync(() => shown.Count == 2);
         Assert.Equal([true, false], shown);
     }
+
+    private static ShapePoint Down() => new() { Dx = 0, Dy = 0.05 };
 
     private static DetectedHold Hold(double at) => new(at, at, 0.05, null, 0.9, 0.1, 0.08);
 

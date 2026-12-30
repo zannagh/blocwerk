@@ -1,7 +1,9 @@
 // The drawing of the live view of a hold search (live-recognition.js), over the photo on two canvases: finished outlines
-// are drawn once on the lower one, so a frame only pays for what moves. Lengths on the screen go through px() and fine().
+// and arrows are drawn once on the lower one, so a frame only pays for what moves. Lengths on the screen go through px() and fine().
 import { clamp, easeInOut, easeOut, meltRing, mix } from './live-recognition-shapes.js';
-import { BOX, OUTLINE } from './live-recognition-show.js';
+import { BOX, OUTLINE, PULL } from './live-recognition-show.js';
+import { createArrows } from './live-recognition-arrows.js';
+import { unitOf } from './pull-arrow-fit.js';
 
 const WHITE = [255, 255, 255], INK = [12, 12, 24], RED = [255, 74, 104];
 
@@ -24,8 +26,8 @@ function areaAt(i, width, height) {
 
 export function createDrawing(kept, live, width, height) {
     const lower = kept.getContext('2d'), upper = live.getContext('2d');
-    let k = 1, dpr = 1, line = 1;
-    const px = n => n / k, fine = n => n * line / k;
+    let k = 1, dpr = 1, unit = 1;
+    const px = n => n / k, fine = n => n * unit, arrows = createArrows(fine);
 
     function clear(c) {
         c.setTransform(1, 0, 0, 1, 0, 0);
@@ -36,9 +38,9 @@ export function createDrawing(kept, live, width, height) {
 
     /** The canvases for a photo shown this wide. Lines are thinner where the holds are small. */
     function fit(shownWidth, ratio, shapes) {
-        const mean = shapes.length ? shapes.reduce((sum, s) => sum + s.r, 0) / shapes.length : 0;
         [k, dpr] = [shownWidth / width, Math.min(2, ratio || 1)];
-        line = mean ? clamp(mean * k / 15, .55, 1.15) : 1;
+        unit = unitOf(shapes, k);
+        arrows.forget();
         for (const canvas of [kept, live]) {
             canvas.width = Math.round(shownWidth * dpr);
             canvas.height = Math.round(height * k * dpr);
@@ -139,11 +141,18 @@ export function createDrawing(kept, live, width, height) {
         drawSearch(upper, now, show.foundAt);
         const { waiting, moving } = show.picture(now);
         drawBoxes(upper, waiting);
+        moving.filter(m => m.level === PULL).forEach(m => arrows.draw(upper, m.shape, show.shapes(), clamp(m.p, 0, 1)));
         moving.filter(m => m.level === OUTLINE).forEach(m => drawMelt(upper, m.shape, clamp(m.p, 0, 1)));
         moving.filter(m => m.level === BOX).forEach(m => drawLanding(upper, m.shape, clamp(m.p, 0, 1)));
         if (show.endedAt !== null && show.total) {
             drawClosing(upper, now - show.endedAt);
         }
+    }
+
+    /** Draws what is finished for good; `shapes` are all holds, which the arrows keep clear of. */
+    function keep({ outlined, directed }, shapes) {
+        drawOutlines(outlined);
+        directed.forEach(shape => arrows.draw(lower, shape, shapes, 1));
     }
 
     /** One of the plain pictures of reduced motion. */
@@ -155,7 +164,11 @@ export function createDrawing(kept, live, width, height) {
         } else {
             drawOutlines(show.shapes());
         }
+
+        if (show.plainPicture() === PULL) {
+            keep({ outlined: [], directed: show.shapes() }, show.shapes());
+        }
     }
 
-    return { fit, frame, plain, keep: drawOutlines };
+    return { fit, frame, plain, keep };
 }

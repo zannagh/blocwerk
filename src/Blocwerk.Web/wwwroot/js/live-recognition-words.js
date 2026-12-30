@@ -1,34 +1,53 @@
 // The words under the photo while its holds are searched (live-recognition.js). No DOM; test/js/live-recognition-words.
-import { BOX, OUTLINE } from './live-recognition-show.js';
+import { BOX, OUTLINE, PULL } from './live-recognition-show.js';
 
 const LEAVE = 'You can leave this page meanwhile.';
 const holdsOf = n => n === 1 ? '1 hold' : `${n} holds`;
 
+/** What the arrows at the end are worth: how many are a guess, and where there is none. */
+function doubtOf(show) {
+    const count = mark => show.shapes().filter(s => s.pull?.mark === mark).length, unsure = count('unsure'), none = count('none');
+    const guess = unsure === 1 ? '1 arrow is a guess (dashed)' : `${unsure} arrows are a guess (dashed)`;
+    const missing = `${none}${unsure ? '' : none === 1 ? ' arrow' : ' arrows'} ${none === 1 ? 'is' : 'are'} missing (?)`;
+    return !unsure && !none ? 'The arrows are suggestions.' : `${[unsure && guess, none && missing].filter(Boolean).join(', ')}.`;
+}
+
 /**
- * The line for a show at `now`: `state` ('', 'done', 'lost', 'none'), `icon`, the words, the count, and how far the two bars
- * are (null: under way, nobody knows how far). `canEdit`: the viewer may go on with the holds.
+ * The line for a show at `now`: `state` ('', 'done', 'lost', 'none'), `icon`, the words, the count, and how far the bars
+ * are (null: under way, nobody knows how far); the third only where pull directions are suggested. `canEdit`: the viewer
+ * may go on with the holds.
  */
 export function wordsFor(show, now, lost, canEdit = false) {
     const total = show.total, ended = show.endedAt !== null;
     const drawn = show.still ? show.plainPicture() : 0;
     const boxes = show.still ? (drawn >= BOX ? total : 0) : show.shown(BOX, now);
     const outlines = show.still ? (drawn >= OUTLINE ? total : 0) : show.shown(OUTLINE, now);
-    const count = n => show.still ? { n: total, of: 'holds' } : { n, of: `of ${total}` };
+    const arrows = show.still ? (drawn >= PULL ? show.directions : 0) : show.shown(PULL, now);
+    const count = (n, all = total) => show.still ? { n: all, of: 'holds' } : { n, of: `of ${all}` };
     if (ended && !total) {
         return { state: 'none', icon: 'warn', say: 'No holds found on this photo', more: 'It may be too dark or blurred. Try one taken straight on, in good light.', count: null, bars: [0, 0] };
     }
 
     if (ended) {
-        return { state: 'done', icon: 'done', say: `${holdsOf(total)} found`, more: canEdit ? 'You can add pull directions yourself.' : '', count: null, bars: [1, 1] };
+        const more = show.shapes().some(s => s.pull) ? doubtOf(show) : canEdit ? 'You can add pull directions yourself.' : '';
+        return { state: 'done', icon: 'done', say: `${holdsOf(total)} found`, more, count: null, bars: show.directions ? [1, 1, 1] : [1, 1] };
     }
 
     const bars = [show.foundAt === null ? null : 1, total ? outlines / total : 0];
+    if (show.directions) {
+        bars.push(arrows / show.directions);
+    }
+
     if (lost) {
         return { state: 'lost', icon: 'warn', say: 'Connection lost', more: 'Trying again. Your photo is still being worked on.', count: null, bars };
     }
 
     if (!total || boxes < total) {
         return { state: '', icon: 'find', say: 'Looking for holds', more: LEAVE, count: total && !show.still ? { n: boxes, of: 'found' } : null, bars };
+    }
+
+    if (outlines >= total && show.directions) {
+        return { state: '', icon: 'pull', say: 'Finding pull directions', more: LEAVE, count: count(arrows, show.directions), bars };
     }
 
     return outlines >= total && show.stage === 'Saving'
@@ -44,6 +63,10 @@ export function spokenFor(show, lost) {
 
     if (lost) {
         return 'Connection lost. Trying again.';
+    }
+
+    if (show.directions) {
+        return `${holdsOf(show.total)} found. Finding pull directions.`;
     }
 
     return show.total ? `${holdsOf(show.total)} found. Tracing the outlines.` : 'Looking for holds on your photo.';

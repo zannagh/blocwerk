@@ -120,6 +120,7 @@
 
 .live-recognition[data-icon="find"] .find,
 .live-recognition[data-icon="outline"] .outline,
+.live-recognition[data-icon="pull"] .pull,
 .live-recognition[data-icon="done"] .done,
 .live-recognition[data-icon="warn"] .warn {
     display: block;

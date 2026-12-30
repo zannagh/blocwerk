@@ -3,21 +3,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { POINTS, evenly, holdOf, matchRing, meltRing } from '../../src/Blocwerk.Web/wwwroot/js/live-recognition-shapes.js';
-import { BOX, OUTLINE, createShow } from '../../src/Blocwerk.Web/wwwroot/js/live-recognition-show.js';
+import { BOX, OUTLINE, PULL, createShow } from '../../src/Blocwerk.Web/wwwroot/js/live-recognition-show.js';
 import { spokenFor, wordsFor } from '../../src/Blocwerk.Web/wwwroot/js/live-recognition-words.js';
 
 const square = [[0, 0], [10, 0], [10, 10], [0, 10]];
 const near = (a, b, within = 1e-6) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= within, `${a} is not ${b}`);
 const sent = (id, x = .5, y = .5, more = {}) => ({ id, x, y, w: .1, h: .08, v: false, t: false, s: null, i: null, c: null, ...more });
 const traced = (id, x, y, more = {}) => sent(id, x, y, { t: true, s: [-.05, -.04, .05, -.04, 0, .04], c: 'red', ...more });
-const update = (stage, total, holds) => ({ stage, total, shapes: holds.map(h => holdOf(h, 1000, 800)) });
+const pulled = (id, x, y, m = 'sure') => traced(id, x, y, { p: [0, .05], m });
+const update = (stage, total, holds, directions = 0) => ({ stage, total, directions, shapes: holds.map(h => holdOf(h, 1000, 800)) });
 const many = (n, make) => Array.from({ length: n }, (_, i) => make(i, (i % 40) / 40, Math.floor(i / 40) / 40));
 
 /** Runs the show from `from` to `to` in frames; answers the ids whose outline was finished meanwhile. */
 function play(show, from, to) {
     const finished = [];
     for (let now = from; now <= to; now += 16) {
-        finished.push(...show.advance(now).map(s => s.id));
+        finished.push(...show.advance(now).outlined.map(s => s.id));
     }
 
     return finished;
@@ -142,6 +143,50 @@ test('the words follow what is on the photo, not what the server knows', () => {
     assert.equal(say(3000).more, '');
     assert.equal(wordsFor(show, 3000, false, true).more, 'You can add pull directions yourself.');
     assert.equal(spokenFor(show, false), 'Done. 2 holds to look over.');
+});
+
+test('a suggested direction is a unit vector on the photo, whatever its shape', () => {
+    const { pull } = holdOf(traced(1, .5, .5, { p: [.04, .05], m: 'unsure' }), 1000, 800);
+    near([pull.x, pull.y], [Math.SQRT1_2, Math.SQRT1_2]);
+    assert.equal(pull.mark, 'unsure');
+    assert.equal(holdOf(traced(1, .5, .5), 1000, 800).pull, null);
+});
+
+test('the arrows come after the outlines, once each, and only then is it over', () => {
+    const show = createShow(), say = now => wordsFor(show, now, false);
+    show.receive(update('Outlining', 3, many(3, traced)), 0);
+    play(show, 0, 3000);
+    show.receive(update('Directing', 3, [], 2), 3000);
+    assert.deepEqual([say(3000).say, say(3000).count, say(3000).bars], ['Finding pull directions', { n: 0, of: 'of 2' }, [1, 1, 0]]);
+    assert.equal(spokenFor(show, false), '3 holds found. Finding pull directions.');
+    show.receive(update('Directing', 3, [pulled(0, 0, 0)], 2), 3010);
+    assert.deepEqual(show.picture(3300).moving.map(m => m.level), [PULL]);
+    assert.deepEqual(show.advance(3600).directed.map(s => s.id), [0]);
+    assert.deepEqual([show.shown(PULL, 3600), show.outlined().length, show.endedAt], [1, 3, null]);
+    show.receive(update('Done', 3, [pulled(1, .1, 0, 'none')], 2), 3600);
+    play(show, 3600, 5000);
+    assert.equal(show.directed().length, 2);
+    assert.deepEqual([say(5000).state, say(5000).more, say(5000).bars], ['done', '1 arrow is missing (?).', [1, 1, 1]]);
+});
+
+test('the end says what the arrows are worth', () => {
+    const more = marks => {
+        const show = createShow({ still: true });
+        show.receive(update('Done', marks.length, marks.map((m, i) => pulled(i, i / 10, 0, m)), marks.length), 0);
+        show.advance(0);
+        return wordsFor(show, 0, false).more;
+    };
+    assert.equal(more(['sure', 'sure']), 'The arrows are suggestions.');
+    assert.equal(more(['sure', 'unsure']), '1 arrow is a guess (dashed).');
+    assert.equal(more(['unsure', 'unsure', 'none', 'none']), '2 arrows are a guess (dashed), 2 are missing (?).');
+});
+
+test('with directions reduced motion has a third plain picture, at the end', () => {
+    const show = createShow({ still: true });
+    show.receive(update('Directing', 1, [pulled(0, .5, .5)], 1), 0);
+    assert.equal(show.plainPicture(), OUTLINE);
+    show.receive(update('Done', 1, [], 1), 10);
+    assert.equal(show.plainPicture(), PULL);
 });
 
 test('a photo without holds says so', () => {
