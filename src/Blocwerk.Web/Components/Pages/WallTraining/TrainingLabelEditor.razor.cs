@@ -213,6 +213,7 @@ public partial class TrainingLabelEditor
     {
         message = null;
         stale = false;
+        answers.EveryHold = null;       // said about other labels
         await LoadAsync();
     }
 

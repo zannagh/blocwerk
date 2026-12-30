@@ -113,6 +113,24 @@ public sealed class NewFaceTrainingFinishTests
     }
 
     [Fact]
+    public async Task LabelsLoadedFromThePage_AskAgainWhetherEveryHoldHasAnOutline()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        await AnswerAllAsync(copy);
+        await copy.PressAsync("Not yet");
+
+        drafts.SayRightAsync(default, default, default, default).ReturnsForAnyArgs(new TrainingSaveResult(TrainingSaveOutcome.Stale, 7));
+        await copy.PressAsync("Next not checked");
+        await copy.PressAsync("Right");
+        await copy.PressAsync("Load the newest labels");
+        await copy.PressAsync("Finish this photo");
+
+        Assert.Equal("Say whether every hold has an outline.", Missing(copy));
+        Assert.True(IsBlocked(copy));
+    }
+
+    [Fact]
     public async Task WhileItIsSent_TheSheetStaysOpen()
     {
         var confirmed = new TaskCompletionSource<int>();

@@ -61,7 +61,7 @@ public partial class TrainingLabelEditor
     /// <summary>The labels changed on another page: they are shown first, and "every hold" is asked again.</summary>
     private async Task LookAgainAsync()
     {
-        (finishing, sendError, answers.EveryHold) = (false, null, null);
+        (finishing, sendError) = (false, null);
         await ReloadAsync();
         message = "These are the newest labels. Look at them, then finish the photo.";
     }
