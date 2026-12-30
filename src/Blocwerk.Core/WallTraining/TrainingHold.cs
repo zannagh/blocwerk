@@ -59,4 +59,10 @@ public sealed record TrainingHold
     /// from after a split. Null means its own id.
     /// </summary>
     public List<Guid>? Origins { get; init; }
+
+    /// <summary>
+    /// For a hold that came from a wall: whether a person vouched for it there, or edited it here since. Null on an
+    /// uploaded photo, where comparing with the proposal tells.
+    /// </summary>
+    public bool? Vouched { get; init; }
 }

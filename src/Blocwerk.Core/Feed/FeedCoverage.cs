@@ -47,6 +47,7 @@ public static class FeedCoverage
         [typeof(WallRemovedPhoto)] = "hashes of removed photos, written once with the removal's own rows (wall.manifest, wall.updated); "
             + "devices read them from the wall's manifest",
         [typeof(HoldGenerationLink)] = "lineage is written with the holds it links (carry, merge repoint, delete tombstone), whose hold rows evict the same sets",
+        [typeof(WallTrainingConsent)] = "the owner's agreement to training photos, read only by the owner's own settings",
         [typeof(WallTemperatureReading)] = "sensor telemetry every few minutes; the wall card polls it, and no viewer's state depends on a sample",
         [typeof(Activity)] = "a user's own training activity (ascents grouped by time gap), derived from their attempts; no "
             + "wall view shows it, and the attempt's tick.mine already tells the user's devices",

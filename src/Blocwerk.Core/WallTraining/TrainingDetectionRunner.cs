@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -114,7 +115,14 @@ public sealed class TrainingDetectionRunner(
         }
 
         project.ProposalJson ??= proposal.ToJson();
-        if (TrainingLabels.Parse(project.DraftJson).Holds.Count == 0)
+        var draft = TrainingLabels.Parse(project.DraftJson);
+        if (project.SourceWallId is not null)
+        {
+            // A wall's photo starts from the wall's own holds: the proposal only says what the detector makes of them.
+            project.DraftJson = TrainingWallMatcher.Link(draft, TrainingLabels.Parse(project.ProposalJson)).ToJson();
+            project.EditStamp++;
+        }
+        else if (draft.Holds.Count == 0)
         {
             // The first draft is the proposal; a draft the owner already labelled by hand is theirs to keep.
             project.DraftJson = TrainingAreaRules.FirstDraft(TrainingLabels.Parse(project.ProposalJson)).ToJson();
