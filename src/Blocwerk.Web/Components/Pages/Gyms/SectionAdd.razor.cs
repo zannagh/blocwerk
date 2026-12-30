@@ -45,7 +45,7 @@ public partial class SectionAdd
     /// <returns>A task that completes when it is saved or refused.</returns>
     internal async Task AddAsync()
     {
-        if (busy)
+        if (busy || string.IsNullOrWhiteSpace(Name))
         {
             return;
         }
@@ -53,10 +53,16 @@ public partial class SectionAdd
         (busy, Error) = (true, null);
         try
         {
-            var added = await Sections.AddAsync(GymId, Name);
+            var sent = Name;
+            var added = await Sections.AddAsync(GymId, sent);
             if (OnAdded.HasDelegate)
             {
-                Close();
+                // The next name may have been typed meanwhile: it stays.
+                if (Name == sent)
+                {
+                    Close();
+                }
+
                 await OnAdded.InvokeAsync(added);
             }
             else

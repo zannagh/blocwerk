@@ -21,6 +21,9 @@ public partial class GymManageSections
     private Guid? shown;
     private bool loading = true;
 
+    // What was changed is saved, but the page could not be read again.
+    private bool behind;
+
     /// <summary>Gets or sets the gym of the route.</summary>
     [Parameter]
     public Guid GymId { get; set; }
@@ -33,6 +36,9 @@ public partial class GymManageSections
 
     [Inject]
     private ISectionBoulderService Boulders { get; set; } = null!;
+
+    [Inject]
+    private ILogger<GymManageSections> Logger { get; set; } = null!;
 
     /// <summary>The address of the page.</summary>
     /// <param name="gymId">The gym.</param>
@@ -51,7 +57,7 @@ public partial class GymManageSections
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
-        (shown, opened, added) = (null, null, null);
+        (shown, opened, added, loading) = (null, null, null, true);
         await ReadAsync();
         loading = false;
     }
@@ -62,9 +68,11 @@ public partial class GymManageSections
         await ReadAsync();
     }
 
-    // Only who holds a role reads this page; a role lost while it is open leaves a missing gym.
+    // Only who holds a role reads this page; a role lost while it is open leaves a missing gym. After a change a read that
+    // fails says so itself: the change is saved, and its buttons must not say otherwise.
     private async Task ReadAsync()
     {
+        behind = false;
         try
         {
             var read = await Gyms.GetAsync(GymId);
@@ -76,9 +84,14 @@ public partial class GymManageSections
                 await ReadOpenedAsync();
             }
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException || ex.Message == GymService.NotFoundMessage)
         {
             (gym, sections) = (null, []);
+        }
+        catch (Exception ex) when (!loading)
+        {
+            Logger.LogWarning(ex, "The sections of gym {GymId} could not be read again", GymId);
+            behind = true;
         }
     }
 

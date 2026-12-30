@@ -29,7 +29,7 @@ function drawn({ cropped = false } = {}) {
     const svg = Object.assign(node({ viewBox: '-0.5 -0.5 61 41' }, { view: cropped ? '5 5 20 20' : '-0.5 -0.5 61 41', whole: '-0.5 -0.5 61 41' }), {
         getBoundingClientRect: () => ({ left: 0, top: 0, width: cropped ? 200 : 610, height: cropped ? 200 : 410, right: 610, bottom: 410 }),
         setPointerCapture() {},
-        closest: () => ({ querySelector: () => button }),
+        closest: selector => (selector === '.gym-pages' ? null : { querySelector: () => button }),
         querySelectorAll: selector => (selector.includes('fluid') && !selector.includes('not') ? [dot] : selector.includes('not') ? [word] : []),
         querySelector: () => null,
     });

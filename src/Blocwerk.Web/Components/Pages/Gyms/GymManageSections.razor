@@ -34,6 +34,10 @@
                     <p class="manage-added" role="status">@added.Name is added. <a href="@SectionPage.Href(GymId, added.Id)">Add its boulders</a></p>
                 }
             </section>
+            @if (behind)
+            {
+                <p class="field-error" role="alert">Your change is saved, but the sections could not be read again. Reload the page to see them.</p>
+            }
             @Group("Open", sections.Where(s => !s.IsArchived).ToList())
             @Group("Closed", sections.Where(s => s.IsArchived).ToList())
         }

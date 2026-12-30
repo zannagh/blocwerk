@@ -1,10 +1,12 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Gyms.Map;
 using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Web.Components.Pages.Public;
 using Microsoft.AspNetCore.Components;
@@ -58,6 +60,26 @@ public sealed class PublicGymPageTests
         Assert.Contains("href=\"/privacy\"", gym, StringComparison.Ordinal);
         Assert.DoesNotContain("Log by grade", gym, StringComparison.Ordinal);
         Assert.DoesNotContain("Run this gym", gym, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AMapWithNothingDrawn_IsNone_AndTheSectionsOpenFirst()
+    {
+        using var h = new WallTestHarness();
+        var w = await PublicGymWorld.CreateAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            var map = db.GymPlanVersions.Single(v => v.GymId == w.GymId);
+            map.Content = JsonSerializer.Serialize(new GymMapDocument([new GymMapFloor(Guid.NewGuid(), "Ground", 60, 40, null, [], [], [])]), JsonSerializerOptions.Web);
+            await db.SaveChangesAsync();
+        }
+
+        var gym = await GymPageAsync(h, w.GymId);
+
+        Assert.Equal(["Info", "Sections"], Regex.Matches(gym, "<a href=\"#gym-page-\\d\"[^>]*>([A-Z][a-z]+)</a>").Select(m => m.Groups[1].Value));
+        Assert.Contains("data-initial-page=\"1\"", gym, StringComparison.Ordinal);
+        Assert.DoesNotContain("gym-map-page", gym, StringComparison.Ordinal);
+        Assert.Contains($"/public/gyms/{w.GymId}/sections/{w.SectionId}", gym, StringComparison.Ordinal);
     }
 
     [Fact]

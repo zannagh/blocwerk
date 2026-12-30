@@ -52,7 +52,7 @@ internal sealed class GymPageKit : IComponentActivator
         IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null, ISectionBoulderService? boulders = null,
         IKioskContext? kiosk = null, IGymClaimService? claims = null, IGymMapService? maps = null, IJSRuntime? js = null, HttpContext? http = null, ISectionStyleService? styles = null,
         Blocwerk.Core.Gyms.Levels.IGymGradeLevelService? levels = null, IGymPreferenceService? preferences = null,
-        Blocwerk.Core.Gyms.Plan.ISettingPlanService? plans = null)
+        Blocwerk.Core.Gyms.Plan.ISettingPlanService? plans = null, IGymSectionService? sections = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -93,7 +93,7 @@ internal sealed class GymPageKit : IComponentActivator
             .AddSingleton(boulders ?? new SectionBoulderService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionBoulderService>.Instance))
             .AddSingleton<Blocwerk.Core.Gyms.Levels.IGymGradeLevelService>(_ => levels ?? GradeLevelKit.LevelsAs(h, who!))
             .AddSingleton(styles ?? (who is null ? Substitute.For<ISectionStyleService>() : StyleKit.StylesAs(h, who)))
-            .AddSingleton(who is null ? Substitute.For<IGymSectionService>() : SectionKit.SectionsAs(h, who))
+            .AddSingleton(sections ?? (who is null ? Substitute.For<IGymSectionService>() : SectionKit.SectionsAs(h, who)))
             .AddSingleton<IAttemptService>(new AttemptService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<AttemptService>.Instance))
             .AddSingleton<Blocwerk.Core.Services.Sessions.IPastSessionChangeService>(new Blocwerk.Core.Services.Sessions.PastSessionChangeService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<Blocwerk.Core.Services.Sessions.PastSessionChangeService>.Instance))
             .AddSingleton<IProgressionService>(new ProgressionService(h.DbContextFactory, current, walls ?? Substitute.For<IWallService>(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ProgressionService>.Instance))
