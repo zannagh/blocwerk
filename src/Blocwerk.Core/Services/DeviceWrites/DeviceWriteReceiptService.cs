@@ -79,6 +79,28 @@ public sealed class DeviceWriteReceiptService(IDbContextFactory<BlocwerkDbContex
         return taken == 1 ? DeviceWriteClaim.Fresh : new(DeviceWriteClaimState.InFlight);
     }
 
+    /// <summary>
+    /// What the user's <paramref name="kind"/> writes on <paramref name="scopeId"/> made, for those of
+    /// <paramref name="keys"/> they were sent with: the row, or null for a write that may still be running. A key with no
+    /// such receipt, or an abandoned one without a row, is not listed.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, Guid?>> FindAsync(
+        Guid userId, IReadOnlyList<Guid> keys, string kind, Guid scopeId, CancellationToken ct)
+    {
+        if (keys.Count == 0)
+        {
+            return new Dictionary<Guid, Guid?>();
+        }
+
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var held = await db.DeviceWriteReceipts
+            .Where(r => r.UserId == userId && r.Kind == kind && r.ScopeId == scopeId && keys.Contains(r.ClientRequestId))
+            .ToListAsync(ct);
+        return held
+            .Where(r => r.SubjectId is not null || clock.GetUtcNow() - r.CreatedAt < AbandonedAfter)
+            .ToDictionary(r => r.ClientRequestId, r => r.SubjectId);
+    }
+
     /// <summary>Records the row the write made under its key; nothing without a key.</summary>
     public async Task CompleteAsync(Guid userId, Guid? clientRequestId, Guid subjectId, CancellationToken ct)
     {

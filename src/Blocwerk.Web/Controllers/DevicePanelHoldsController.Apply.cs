@@ -56,11 +56,6 @@ public sealed partial class DevicePanelHoldsController
         }
 
         await MarkAsync(body, lapsed, done);
-        foreach (var holdId in (body.Deleted ?? []).Where(live.Contains))
-        {
-            done.Retired.AddRange(await walls.DeleteHoldRetiringAsync(holdId));
-            done.Deleted.Add(holdId);
-        }
     }
 
     /// <summary>

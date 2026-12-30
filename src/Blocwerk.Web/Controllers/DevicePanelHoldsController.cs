@@ -119,7 +119,9 @@ public sealed partial class DevicePanelHoldsController(
     /// separate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an
     /// unexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped
     /// connection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,
-    /// updates and marks (both ways) write the same state again, and deleted ids that no hold has any more count as done. An update
+    /// updates and marks (both ways) write the same state again, and deleted ids that no hold has any more count as done.
+    /// <c>deleted</c> also takes the <c>clientId</c> of a hold this user added on this panel, for one whose saved id the app
+    /// never got; while that add is still being saved the batch is answered 409 and nothing is written. An update
     /// with an <c>expectedRevision</c> the hold has moved past is not written when it would change the hold: the rest of
     /// the batch is saved and the answer is 409 with those holds in <c>saved.stale</c> and their state in <c>current</c>
     /// (a resend of an update that landed changes nothing, so it is done, not stale). A hold whose name is too long is left
@@ -167,11 +169,10 @@ public sealed partial class DevicePanelHoldsController(
             return BadRequest(new ApiErrorResponse(UnknownHold));
         }
 
-        // A deleted id that no hold has any more is done (the first send of this batch deleted it); one that is still a
-        // hold, of another panel or wall or an older photo, is not this panel's to delete.
-        if (await StillAHoldAsync((body.Deleted ?? []).Where(id => !live.Contains(id)).ToList(), ct))
+        var (deletions, notDeletable) = await DeletionsAsync(panelId, body.Deleted ?? [], live, ct);
+        if (notDeletable is not null)
         {
-            return BadRequest(new ApiErrorResponse(NotThisPanels));
+            return notDeletable;
         }
 
         // A base that no hold has any more was deleted since (maybe by the first send of this batch): the hold is added without it.
@@ -180,17 +181,19 @@ public sealed partial class DevicePanelHoldsController(
             return BadRequest(new ApiErrorResponse(BaseElsewhere));
         }
 
-        return await audit.RunAsync(User, wallId, BatchAction, () => SaveAsync(wallId, panelId, body, live));
+        return await audit.RunAsync(User, wallId, BatchAction, () => SaveAsync(wallId, panelId, body, live, deletions));
     }
 
-    private async Task<IActionResult> SaveAsync(Guid wallId, Guid panelId, DevicePanelHoldBatchRequest body, IReadOnlySet<Guid> live)
+    private async Task<IActionResult> SaveAsync(
+        Guid wallId, Guid panelId, DevicePanelHoldBatchRequest body, IReadOnlySet<Guid> live, ILookup<Guid, Guid> deletions)
     {
         var done = new DevicePanelHoldBatchProgress();
-        done.AlreadyGone.AddRange((body.Deleted ?? []).Where(id => !live.Contains(id)));
+        done.AlreadyGone.AddRange(deletions.Where(d => !live.Contains(d.Key)).SelectMany(d => d));
         try
         {
             var userId = (await currentUser.GetCurrentUserAsync()).Id;
             await ApplyAsync(wallId, panelId, userId, body, live, done);
+            await DeleteAllAsync(deletions, live, done);
         }
         catch (Exception ex)
         {

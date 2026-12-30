@@ -49,6 +49,7 @@ internal static partial class ApiDocsData
                 + "updated, stale, markedChanged, deleted, alreadyGone, retired } }, what stays saved. Resending the same batch is safe even "
                 + "when no answer came: every added hold needs a clientId, and a clientId already saved gets its saved id back "
                 + "instead of a second hold; a deleted id that no hold has any more counts as done, one that is still another panel's or "
-                + "wall's hold is 400 with nothing written."),
+                + "wall's hold is 400 with nothing written. deleted also takes the clientId of a hold this user added on the panel, "
+                + "for one whose saved id never arrived; while that add is still being saved the batch is 409 with nothing written."),
     ];
 }
