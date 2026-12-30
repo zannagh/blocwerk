@@ -57,6 +57,7 @@ public sealed class LabelStudioWriter(int partBytes = LabelStudioWriter.PartByte
                 [ImageName] = $"/data/local-files/?d={fileName}",
                 ["bundle"] = bundleId.ToString(),
                 ["split"] = split,
+                ["trainFor"] = new JsonArray([.. frame.TrainFor.Select(p => (JsonNode?)p)]),
                 ["filledHoles"] = frame.Labels.Count(l => l.Holes is { Length: > 0 }),
             },
             ["annotations"] = new JsonArray(new JsonObject { ["result"] = Regions("label", frame.Labels, frame) }),

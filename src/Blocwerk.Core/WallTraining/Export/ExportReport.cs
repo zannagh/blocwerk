@@ -15,6 +15,9 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
 
     public HashSet<Guid> Exported { get; } = [];
 
+    /// <summary>What each exported photo may be trained for.</summary>
+    public Dictionary<Guid, IReadOnlyList<string>> TrainFor { get; } = [];
+
     public List<Guid> Blurry { get; } = [];
 
     public List<Guid> Missing { get; } = [];
@@ -29,6 +32,7 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
     public void Add(Guid bundleId, string split, ExportFrame frame)
     {
         Exported.Add(bundleId);
+        TrainFor[bundleId] = frame.TrainFor;
         perSplit[split] = perSplit.GetValueOrDefault(split) + 1;
         labels += frame.Labels.Count;
         droppedAtEdge += frame.DroppedAtEdge;
@@ -43,6 +47,7 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
         until,
         classes = ExportLabel.ClassNames,
         photos = Exported.Count,
+        photosForHoldsOnly = TrainFor.Values.Count(p => !p.Contains(TrainingPurposes.Outlines)),
         splits = perSplit,
         labels,
         labelsDroppedAtPaintedEdge = droppedAtEdge,

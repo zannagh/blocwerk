@@ -48,7 +48,7 @@ public sealed class TrainingMergeSplitTests : IDisposable
 
         var holds = (await s.Drafts().GetAsync(id))!.Labels.Holds;
         Assert.Equal(3, holds.Count);
-        Assert.All(holds, x => Assert.Equal((0, 0.1), (x.Pull!.Dx, x.Pull.Dy)));
+        Assert.All(holds, x => Assert.Equal((0d, 0.1), (x.Pull!.Dx, x.Pull.Dy)));
     }
 
     [Fact]

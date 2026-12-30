@@ -18,7 +18,14 @@ public sealed class CocoWriter
     public void Add(string fileName, ExportFrame frame)
     {
         var imageId = nextImage++;
-        images.Add(new JsonObject { ["id"] = imageId, ["file_name"] = fileName, ["width"] = frame.Width, ["height"] = frame.Height });
+        images.Add(new JsonObject
+        {
+            ["id"] = imageId,
+            ["file_name"] = fileName,
+            ["width"] = frame.Width,
+            ["height"] = frame.Height,
+            ["train_for"] = new JsonArray([.. frame.TrainFor.Select(p => (JsonNode?)p)]),
+        });
         foreach (var label in frame.Labels)
         {
             var box = Bundles.BundleGeometry.Box(label.Outline);

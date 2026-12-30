@@ -22,7 +22,7 @@ public sealed class TrainingWallStatementTests : IDisposable
     [Fact]
     public void TheText_BelongsToItsVersion() =>
         Assert.Equal(
-            (1, "dd30b74fb498ea605744131873c93c2f4780e138905643c8aa4ecfb5e194ae28"),
+            (2, "db315f8b1af90ac4e26beae46a29fb91545554a6d6f798b325793f968e5a2f71"),
             (TrainingWallStatement.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(TrainingWallStatement.Text)))));
 
     [Fact]

@@ -35,6 +35,11 @@ public sealed class TrainingExportTests : IDisposable
         Assert.DoesNotContain(files.Keys, name => name.Contains(waiting.ToString()));
         var split = Assert.Single(JsonDocument.Parse(files["split.json"]).RootElement.EnumerateArray()).GetProperty("split").GetString()!;
         Assert.Contains($"images/{split}/{approved}.jpg", files.Keys);
+        const string all = "holds,outlines,directions";
+        Assert.Equal(all, Said(JsonDocument.Parse(files["split.json"]).RootElement[0].GetProperty("trainFor")));
+        Assert.Equal(all, Said(JsonDocument.Parse(files[$"coco/{split}.json"]).RootElement.GetProperty("images")[0].GetProperty("train_for")));
+        Assert.Equal(all, Said(JsonDocument.Parse(files["label-studio/tasks-01.json"]).RootElement[0].GetProperty("data").GetProperty("trainFor")));
+        Assert.Equal(0, JsonDocument.Parse(files["report.json"]).RootElement.GetProperty("photosForHoldsOnly").GetInt32());
         Assert.Equal(2, Encoding.UTF8.GetString(files[$"labels/{split}/{approved}.txt"]).Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Equal(2, JsonDocument.Parse(files[$"coco/{split}.json"]).RootElement.GetProperty("annotations").GetArrayLength());
         var task = Assert.Single(JsonDocument.Parse(files["label-studio/tasks-01.json"]).RootElement.EnumerateArray());
@@ -281,6 +286,8 @@ public sealed class TrainingExportTests : IDisposable
         });
         return (summary, files);
     }
+
+    private static string Said(JsonElement purposes) => string.Join(',', purposes.EnumerateArray().Select(p => p.GetString()));
 
     private async Task<Guid> ConfirmedAsync(TrainingScenario s, int seed, bool approve)
     {
