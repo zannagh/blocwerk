@@ -32,6 +32,7 @@ internal sealed class UserProfileFeedMapper : IFeedMapper
         nameof(User.HiddenOnPublicWalls),
         nameof(User.HiddenInGyms),
         nameof(User.TimeZoneId),
+        nameof(User.PrefersUsualScaleInGyms),
     };
 
     public IReadOnlyCollection<Type> EntityTypes { get; } = [typeof(User)];

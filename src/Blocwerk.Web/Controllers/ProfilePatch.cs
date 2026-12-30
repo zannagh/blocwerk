@@ -24,6 +24,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="ShownInGyms">The same for gyms, null when <c>shownInGyms</c> was not sent.</param>
 /// <param name="TimeZone">A known zone name ("Europe/Berlin"), or null when <c>timeZone</c> was not sent.</param>
 /// <param name="Notifications">Per notification type: true to receive it, false to opt out.</param>
+/// <param name="PrefersUsualScaleInGyms">True for the person's usual scale in gyms with grades of their own, false for the gym's, null when <c>gymGrades</c> was not sent.</param>
 public sealed record ProfilePatch(
     bool SetsDisplayName,
     string? DisplayName,
@@ -37,7 +38,8 @@ public sealed record ProfilePatch(
     ShownAs? ShownOnPublicWalls,
     ShownAs? ShownInGyms,
     string? TimeZone,
-    IReadOnlyDictionary<NotificationType, bool> Notifications)
+    IReadOnlyDictionary<NotificationType, bool> Notifications,
+    bool? PrefersUsualScaleInGyms = null)
 {
     /// <summary>The longest display name the web's field accepts.</summary>
     public const int MaxDisplayNameLength = 256;
@@ -47,6 +49,12 @@ public sealed record ProfilePatch(
 
     /// <summary>The V scale's name on the wire.</summary>
     public const string VScale = "v";
+
+    /// <summary>In gyms with grades of their own, the gym's grades, as <c>gymGrades</c> names them.</summary>
+    public const string GymsGrades = "gym";
+
+    /// <summary>There, the person's usual scale.</summary>
+    public const string UsualScale = "usual";
 
     /// <summary>Reads <paramref name="body"/>, or names the first thing wrong with it.</summary>
     public static (ProfilePatch? Patch, string? Error) Parse(JsonElement body)
@@ -88,6 +96,7 @@ public sealed record ProfilePatch(
             "homeWallId" => ReadHomeWall(patch, property.Value),
             "homeGymId" => ReadHomeGym(patch, property.Value),
             "gradeScale" => ReadGradeScale(patch, property.Value),
+            "gymGrades" => ReadGymGrades(patch, property.Value),
             "sharesInfoOnPublicWalls" => ReadSharesInfo(patch, property.Value),
             "sharesInfoInGyms" => ReadSharesInfoInGyms(patch, property.Value),
             "shownOnPublicWalls" => ProfileShownAs.TryParse(property.Value, out var walls)
@@ -169,6 +178,17 @@ public sealed record ProfilePatch(
             FontScale => (patch with { PreferFontGrades = true }, null),
             VScale => (patch with { PreferFontGrades = false }, null),
             _ => (null, "gradeScale must be \"font\" or \"v\"."),
+        };
+    }
+
+    private static (ProfilePatch? Patch, string? Error) ReadGymGrades(ProfilePatch patch, JsonElement value)
+    {
+        var shown = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        return shown switch
+        {
+            GymsGrades => (patch with { PrefersUsualScaleInGyms = false }, null),
+            UsualScale => (patch with { PrefersUsualScaleInGyms = true }, null),
+            _ => (null, "gymGrades must be \"gym\" or \"usual\"."),
         };
     }
 

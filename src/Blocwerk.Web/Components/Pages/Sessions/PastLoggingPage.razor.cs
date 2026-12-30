@@ -57,7 +57,8 @@ public partial class PastLoggingPage
 
     private static int Minutes(ClimbingSession past) => (int)Math.Round(((past.EndedAt ?? past.StartedAt) - past.StartedAt).TotalMinutes);
 
-    private string Grade(BoulderAttemptSummary boulder) => boulder.Grade is { Length: > 0 } grade ? GradeScale.Display(grade, font) : "No grade";
+    private string Grade(BoulderAttemptSummary boulder) =>
+        boulder.Level ?? (boulder.Grade is { Length: > 0 } grade ? GradeScale.Display(grade, font) : "No grade");
 
     private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 

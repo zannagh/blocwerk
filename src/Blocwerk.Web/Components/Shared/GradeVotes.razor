@@ -1,5 +1,6 @@
 @using Blocwerk.Core.Abstractions
 @using Blocwerk.Core.Grades
+@using Blocwerk.Core.Gyms.Levels
 @inject IGradeVoteService Votes
 @inject ICurrentUserService CurrentUser
 @inject ILogger<GradeVotes> Logger
@@ -20,7 +21,10 @@
                     {
                         @if (block.OpenTop)
                         {
-                            <p class="dispute-note">The gym says only "at least @block.SetLabel", which is no vote.</p>
+                            @if (SaysAtLeast(block))
+                            {
+                                <p class="dispute-note">The gym says only "at least @block.SetLabel", which is no vote.</p>
+                            }
                         }
                         else if (LevelsOf(block) is null)
                         {
@@ -33,7 +37,7 @@
                         {
                             <p class="dispute-note">The dashed line is the gym's level. It counts as one vote.</p>
                         }
-                        <p class="dispute-sentence">Until the setters decide, @(block.CanVote ? "your" : "an") ascent counts as about @average.Label.</p>
+                        <p class="dispute-sentence">Until the setters decide, @(block.CanVote ? "your" : "an") ascent counts as about @average.Label@(LevelsOf(block) is null ? "" : " for points").</p>
                     }
                     else if (block.SetLabel is not null && !block.OpenTop)
                     {
@@ -125,13 +129,23 @@
         block.Lap == 1 ? "Grade votes" : $"Grade votes for {block.Lap} laps";
 
     // On the V scale 5+ and 6A are both V2: then only the Font grade says what would change.
-    private static string MoveText(GradeVoteBlock block, GradeLabel to) =>
-        $"{(block.SetLabel is null ? "Make it" : "Move to")} {(to.Label == block.SetLabel ? to.Grade : to.Label)}";
+    // A decision is a grade beside the gym's level, which it never moves; only a boulder without one gets the one that fits.
+    private string MoveText(GradeVoteBlock block, GradeLabel to)
+    {
+        var grade = to.Label == block.SetLabel ? to.Grade : to.Label;
+        return LevelsOf(block) is not { } levels ? $"{(block.SetLabel is null ? "Make it" : "Move to")} {grade}"
+            : levels.Set is { } set ? $"Set {grade}, stays level {set.Name}"
+            : GradeLevelRules.Fit(levels.All, to.Grade) is { } fits ? $"Set {grade}, level {fits.Name}"
+            : $"Set {grade}";
+    }
 
     private string KeepText(GradeVoteBlock block) =>
-        block.OpenTop ? $"Keep \u2265 {block.SetLabel}"
+        SaysAtLeast(block) ? $"Keep \u2265 {block.SetLabel}"
         : (LevelsOf(block)?.Set?.Name ?? block.SetLabel) is { } set ? $"Keep {set}"
         : "Leave it without";
+
+    // Not while the gym's grades are off: then no reader is told "at least".
+    private static bool SaysAtLeast(GradeVoteBlock block) => block is { OpenTop: true, Levels: not null };
 
     private bool TakesBack(GradeVoteBlock block) => OffersTakeBack && !block.CanVote && block.Mine is not null;
 

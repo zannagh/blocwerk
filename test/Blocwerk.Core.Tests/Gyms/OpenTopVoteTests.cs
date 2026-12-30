@@ -105,7 +105,7 @@ public sealed class OpenTopVoteTests
         Assert.Contains("Votes: 7C+ 1\"", voted, StringComparison.Ordinal);
         Assert.Contains("Your vote: 7C+", voted, StringComparison.Ordinal);
         Assert.DoesNotContain("find it hard", voted, StringComparison.Ordinal);
-        Assert.Contains("Move to 7C+", team, StringComparison.Ordinal);
+        Assert.Contains("Set 7C+, stays level 8", team, StringComparison.Ordinal);
         Assert.Matches("Keep (\u2265|&#x2265;) 7B", team);
     }
 

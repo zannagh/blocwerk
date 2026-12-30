@@ -28,7 +28,7 @@
         else
         {
             <p class="add-hint">Pick the colour and the @(section.Levels is null ? "grade" : "level"), add it, and go on with the next one.</p>
-            <SectionBoulderForm @ref="form" PreferFont="preferFont" Levels="section.Levels" MayBeExact="section.MayManage" DayIsKnown="section.MayManage" NamesTags="section.MayManage" SaysTags="!section.MayManage" Spot="spot" Others="Others" Busy="Off" OnPicked="LookAsync" />
+            <SectionBoulderForm @ref="form" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" Levels="section.Levels" MayBeExact="section.MayManage" DayIsKnown="section.MayManage" NamesTags="section.MayManage" SaysTags="!section.MayManage" Spot="spot" Others="Others" Busy="Off" OnPicked="LookAsync" />
             @* The question and what came of the last one stand with the button: at the end of the form nobody on a phone would see them. *@
             <div class="add-bar">
                 @if (Similar.Count > 0)
@@ -37,7 +37,7 @@
                         <p>Is it one of these? They have the same colour and about the same @(section.Levels is null ? "grade" : "level").</p>
                         @foreach (var boulder in Similar.Take(SimilarShown))
                         {
-                            <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="preferFont" />
+                            <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" />
                         }
                         @if (Similar.Count > SimilarShown)
                         {
@@ -60,7 +60,7 @@
                 <div class="add-list">
                     @foreach (var boulder in Added)
                     {
-                        <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="preferFont" />
+                        <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" />
                     }
                 </div>
             }

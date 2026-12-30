@@ -142,12 +142,13 @@ internal static class GradeVoteQuery
             .ToList();
     }
 
-    // Every level of the gyms these are of; no read without a vote in one.
+    // Every level of the gyms these are of, also while their grades are off: switching off changes no points.
+    // No read without a vote in one.
     private static async Task<List<GymGradeLevel>> LevelsAsync(BlocwerkDbContext db, List<Guid> voted, CancellationToken ct) =>
         voted.Count == 0
             ? []
             : await db.GymGradeLevels.IgnoreQueryFilters().AsNoTracking()
-                .Where(l => l.Gym!.UsesGradeLevels && db.GymGradeLevels.Any(o => o.GymId == l.GymId && voted.Contains(o.Id)))
+                .Where(l => db.GymGradeLevels.Any(o => o.GymId == l.GymId && voted.Contains(o.Id)))
                 .ToListAsync(ct);
 
     private static CountedGradeVote Counted(GradeVote vote, string? setGrade, List<GymGradeLevel> levels, Guid? boulderLevel) => new(

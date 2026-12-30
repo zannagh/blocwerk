@@ -40,8 +40,8 @@ public sealed class SectionTagTests
             Boulder("climbers", new SectionBoulderTags(BoulderStyle.None, BoulderHoldType.None, [new SectionStyleCount(BoulderStyle.Dynamic, 1)], [])),
         ];
 
-        Assert.Equal([false, true], SectionDot.Of(shown, spot, true, like: new SectionTag(BoulderStyle.Dynamic, BoulderHoldType.None)).Select(d => d.Pale));
-        Assert.Equal([false, false], SectionDot.Of(shown, spot, true).Select(d => d.Pale));
+        Assert.Equal([false, true], SectionDot.Of(shown, spot, new GradeReader(Font: true), like: new SectionTag(BoulderStyle.Dynamic, BoulderHoldType.None)).Select(d => d.Pale));
+        Assert.Equal([false, false], SectionDot.Of(shown, spot, new GradeReader(Font: true)).Select(d => d.Pale));
     }
 
     [Fact]

@@ -11,7 +11,7 @@ using Microsoft.JSInterop;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// What the people who run a gym change: its name and address, each other's roles, and invitations. Anybody else reads a
+/// What the people who run a gym change: its name and address, each other's roles, invitations and the gym's own grades. Anybody else reads a
 /// missing gym here. The names come from <see cref="IGymService.MembersAsync"/> alone, which hides who is hidden.
 /// </summary>
 public partial class GymSettings

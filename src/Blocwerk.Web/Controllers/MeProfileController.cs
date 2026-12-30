@@ -158,6 +158,11 @@ public sealed class MeProfileController : ControllerBase
             await currentUser.SetPreferFontGradesAsync(preferFont);
         }
 
+        if (patch.PrefersUsualScaleInGyms is { } usualScale)
+        {
+            await currentUser.SetPrefersUsualScaleInGymsAsync(usualScale);
+        }
+
         if (patch.SharesInfoOnPublicWalls is { } shares)
         {
             await currentUser.SetSharesInfoOnPublicWallsAsync(shares);

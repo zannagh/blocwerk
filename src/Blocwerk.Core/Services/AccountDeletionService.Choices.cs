@@ -12,6 +12,7 @@ public partial class AccountDeletionService
     {
         var unset = new User { Identifier = string.Empty };
         user.PreferFontGrades = unset.PreferFontGrades;
+        user.PrefersUsualScaleInGyms = unset.PrefersUsualScaleInGyms;
         user.ProgressionWindowDays = unset.ProgressionWindowDays;
         user.ProgressionGroupBy = unset.ProgressionGroupBy;
         user.DisabledNotifications = unset.DisabledNotifications;

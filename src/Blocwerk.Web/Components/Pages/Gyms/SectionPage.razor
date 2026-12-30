@@ -52,11 +52,11 @@
             <a href="@SectionBoulderAdd.Href(GymId, SectionId)" class="btn-primary section-add-boulders">Add boulders</a>
         }
 
-        <SectionMap @key="section.SectionId" GymId="GymId" Section="section" Spot="spot" Shown="shown" Like="like" PreferFont="preferFont" Archive="Archive" />
+        <SectionMap @key="section.SectionId" GymId="GymId" Section="section" Spot="spot" Shown="shown" Like="like" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" Archive="Archive" />
 
         @if (section.Boulders.Count > 1)
         {
-            <SectionFilter @key="section" Boulders="section.Boulders" PreferFont="preferFont" OnChanged="Show" />
+            <SectionFilter @key="section" Boulders="section.Boulders" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" OnChanged="Show" />
         }
 
         @if (section.Boulders.Count == 0)
@@ -69,7 +69,7 @@
         }
         @if (like is not null)
         {
-            <SectionTagGroups GymId="GymId" Tag="like" Boulders="shown" PreferFont="preferFont" Marks="marks" Mine="section.Mine" />
+            <SectionTagGroups GymId="GymId" Tag="like" Boulders="shown" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" Marks="marks" Mine="section.Mine" />
         }
         @foreach (var set in (like is null ? shown : []).GroupBy(b => b.SetOn))
         {
@@ -77,7 +77,7 @@
             <div class="section-boulders">
                 @foreach (var boulder in set)
                 {
-                    <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="preferFont" Marks="marks" Mine="@(section.Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
+                    <SectionBoulderRow @key="boulder.Id" GymId="GymId" Boulder="boulder" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" Marks="marks" Mine="@(section.Mine.TryGetValue(boulder.Id, out var best) ? best : null)" />
                 }
             </div>
         }

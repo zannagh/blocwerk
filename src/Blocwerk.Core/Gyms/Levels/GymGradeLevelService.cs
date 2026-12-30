@@ -43,7 +43,9 @@ public sealed partial class GymGradeLevelService(
         var clean = GradeLevelRules.Checked(rows);
         await using var db = await OpenAsync(gymId, ct);
         var gym = await db.Gyms.AsNoTracking().SingleAsync(g => g.Id == gymId, ct);
-        return gym.UsesGradeLevels ? GradeLevelMoves.Summed(await FollowersAsync(db, gymId, clean, ct)) : [];
+        return gym.UsesGradeLevels
+            ? [.. GradeLevelMoves.Summed(await FollowersAsync(db, gymId, clean, ct)), .. await OpenTopChangesAsync(db, gymId, clean, ct)]
+            : [];
     }
 
     /// <inheritdoc />

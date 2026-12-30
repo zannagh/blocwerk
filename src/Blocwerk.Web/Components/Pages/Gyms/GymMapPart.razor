@@ -49,7 +49,10 @@
             }
             @if (levelGone)
             {
-                <p class="gym-map-note" role="status">Your filter no longer fits this gym: no boulder here has the level you picked. That end is open now.</p>
+                <div class="gym-map-note" role="status">
+                    <p>@LevelGoneNote</p>
+                    <button type="button" class="gym-map-clear" @onclick="ForgetLevelAsync">OK</button>
+                </div>
             }
             <div class="gym-map-sheet-head">
                 <button type="button" class="gym-map-grip" aria-label="Show more or less"></button>
@@ -138,7 +141,7 @@
             }
             else if (open is not null && !filtering)
             {
-                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" Hung="Past?.Hung" PreferFont="PreferFont" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
+                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" Hung="Past?.Hung" PreferFont="PreferFont" SeesLevels="SeesLevels" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
                     @if (list && !broken && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
                     {
                         <button type="button" class="gym-map-link" @onclick="() => ShowAs(false)">Show on the map</button>

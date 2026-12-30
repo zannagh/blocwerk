@@ -190,7 +190,8 @@ public sealed class SectionLevelVoteTests
         Assert.Contains("Your vote: 6", voted, StringComparison.Ordinal);
         Assert.Contains("Votes: 5 1, the setter&#x27;s grade; 6 3", voted, StringComparison.Ordinal);
         Assert.Contains("climbers find it hard", voted, StringComparison.Ordinal);
-        Assert.Contains("Move to 6C", team, StringComparison.Ordinal);
+        Assert.Matches("your ascent counts as about [^<]+ for points\\.", voted);
+        Assert.Contains("Set 6C, stays level 5", team, StringComparison.Ordinal);
         Assert.Contains("Keep 5", team, StringComparison.Ordinal);
     }
 

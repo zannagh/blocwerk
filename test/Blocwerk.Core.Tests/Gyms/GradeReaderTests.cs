@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Web.Components.Pages.Gyms;
@@ -22,6 +23,16 @@ public sealed class GradeReaderTests
         var five = Five(exact);
 
         Assert.Equal((byLevel, plain), (ByLevel.Of(grade, five), Plain.Of(grade, five)));
+    }
+
+    [Fact]
+    public void TheProfileDecides_AndEverybodyStartsWithTheGymsGrades()
+    {
+        var person = new User { Identifier = "reader" };
+        Assert.Equal(ByLevel, GradeReader.For(person));
+
+        (person.PrefersUsualScaleInGyms, person.PreferFontGrades) = (true, false);
+        Assert.Equal(Plain with { Font = false }, GradeReader.For(person));
     }
 
     [Fact]

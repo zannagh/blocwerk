@@ -21,7 +21,7 @@
     else if (map is not null)
     {
         <GymMapPart @key="@($"{gym.Id}-{past?.Day}")" GymId="gym.Id" Map="map" Sections="@(past?.Sections ?? sections)" OnMap="@(past?.OnMap ?? onMap)" Past="past"
-                    Notice="@PastNotice()" PreferFont="preferFont" Loggable="!gym.IsHidden" OnLogged="ReadDotsAsync">
+                    Notice="@PastNotice()" PreferFont="reads.Font" SeesLevels="reads.SeesLevels" Loggable="!gym.IsHidden" OnLogged="ReadDotsAsync">
             <Header>
                 <a href="@WallBrowse.GymsHref" class="@GymsLinkClass" aria-label="Gyms">&larr;</a>
                 <div class="gym-map-name">@Title(gym)</div>
@@ -141,7 +141,7 @@
             </section>
         }
 
-        <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="preferFont" Version="climbsVersion" />
+        <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="reads.Font" Version="climbsVersion" />
 
         @if (walls.Count > 0)
         {

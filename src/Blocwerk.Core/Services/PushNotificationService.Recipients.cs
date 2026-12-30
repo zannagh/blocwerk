@@ -99,7 +99,7 @@ public sealed partial class PushNotificationService
             "ascent");
     }
 
-    public Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1) =>
+    public Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string? grade, int lap = 1) =>
         GuardAsync(nameof(NotifyGradeProposalAsync), async db =>
         {
             var boulder = await db.Boulders.Where(b => b.Id == boulderId).Select(b => new { b.Name, b.WallId }).FirstOrDefaultAsync();
@@ -116,12 +116,19 @@ public sealed partial class PushNotificationService
 
             var payload = new PushPayload(
                 Title: boulder.Name,
-                Body: lap == 1 ? $"Someone voted {grade} for {boulder.Name}." : $"Someone voted {grade} for {lap} laps of {boulder.Name}.",
+                Body: ProposalText(grade, boulder.Name, lap),
                 Url: await BoulderUrlAsync(db, boulder.WallId, boulderId),
                 Tag: $"grade-{boulderId}");
 
             await SendToUsersAsync(recipients, payload, NotificationType.GradeVoteOnYourBoulder);
         });
+
+    // Without a grade where readers name it differently: the notice reads the same for every one of them.
+    private static string ProposalText(string? grade, string boulder, int lap)
+    {
+        var of = lap == 1 ? boulder : $"{lap} laps of {boulder}";
+        return grade is null ? $"Someone voted on the grade of {of}." : $"Someone voted {grade} for {of}.";
+    }
 
     public Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId) =>
         GuardAsync(nameof(NotifyMemberJoinedAsync), async db =>

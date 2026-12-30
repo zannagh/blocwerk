@@ -119,7 +119,7 @@
                                 <div class="summary-row">
                                     <span class="summary-name">@b.BoulderName</span>
                                     <span class="summary-meta">
-                                        @if (!string.IsNullOrEmpty(b.Grade) && b.Grade != b.BoulderName) { <span class="mini-grade">@b.Grade</span> }
+                                        @if ((b.Level ?? b.Grade) is { Length: > 0 } grade && grade != b.BoulderName) { <span class="mini-grade">@grade</span> }
                                         <span class="result-badge @b.BestResult.ToString().ToLower()">@b.BestResult</span>
                                         @if (b.Laps is { } laps) { <span class="attempt-count">@LapGrades.Count(laps)</span> }
                                         @if (b.AttemptCount > 1) { <span class="attempt-count">@b.AttemptCount tries</span> }

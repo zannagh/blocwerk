@@ -41,6 +41,10 @@ public partial class SectionBoulderSpot
     [Parameter]
     public bool PreferFont { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the reader sees the gym's levels, else grades on their scale.</summary>
+    [Parameter]
+    public bool SeesLevels { get; set; } = true;
+
     /// <summary>A spot inside the section was tapped.</summary>
     internal Task SpotTapped(double x, double y) =>
         Busy ? Task.CompletedTask : PlaceChanged.InvokeAsync(new SectionBoulderPlace(x, y));

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Globalization;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms.Levels;
 using Blocwerk.Core.Helpers;
@@ -13,11 +14,14 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// grade. A boulder without a level, as every one is while a gym's grades are off, reads as it always did.
 /// </summary>
 /// <param name="Font">Whether plain grades are shown on the Font scale, else on the V scale.</param>
-/// <param name="SeesLevels">Whether they see a gym's levels. This is the one place that decides it: everybody does.</param>
+/// <param name="SeesLevels">Whether they see a gym's levels. <see cref="For"/> decides it; visitors without an account do.</param>
 internal sealed record GradeReader(bool Font, bool SeesLevels = true)
 {
     // A dot has room for so many letters.
     private const int DotLetters = 4;
+
+    /// <summary>As this person set it in their profile: the one place that decides whether somebody sees levels.</summary>
+    public static GradeReader For(User person) => new(person.PreferFontGrades, SeesLevels: !person.PrefersUsualScaleInGyms);
 
     /// <summary>What stands for the boulder's grade; null without one.</summary>
     public string? Of(string? grade, BoulderLevel? level) => ByLevel(level) ? level!.Name : Plain(grade, level);
