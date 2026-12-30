@@ -78,16 +78,7 @@ public partial class WallService
             }
 
             hold.Name = edit.Name.Or(hold.Name);
-            if (edit.Pull.HasValue)
-            {
-                if (edit.Pull.Value is { } pull && !Hold.IsValidPull(pull))
-                {
-                    throw new UserFacingException("That pull direction has no direction on the photo. Draw it again.");
-                }
-
-                hold.SetPull(edit.Pull.Value);
-            }
-
+            HoldPullWriter.Write(hold, edit);
             if (edit.Squeeze.HasValue)
             {
                 if (edit.Squeeze.Value is { } axis && !Hold.IsValidPull(axis))

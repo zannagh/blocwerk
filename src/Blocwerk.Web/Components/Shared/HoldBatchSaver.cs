@@ -159,7 +159,19 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
             changed.Add(nameof(Hold.ShapePoints));
         }
 
-        return OnlyChanged(whole, changed);
+        return WithSuggestion(OnlyChanged(whole, changed), before, hold);
+    }
+
+    // A suggested pull direction is never sent as such: only that it was kept as it is, or that it is gone.
+    private static HoldEdit WithSuggestion(HoldEdit edit, Hold before, Hold hold) =>
+        before.GetProposedPull() is { } suggested && hold.GetProposedPull() is null
+            ? edit with { DropProposedPull = true, PullWasSuggested = hold.GetPull() is { } pull && SameWay(pull, suggested) }
+            : edit;
+
+    private static bool SameWay(ShapePoint a, ShapePoint b)
+    {
+        var along = (a.Dx * b.Dx) + (a.Dy * b.Dy);
+        return along > 0 && Math.Abs((a.Dx * b.Dy) - (a.Dy * b.Dx)) < along * 1e-6;
     }
 
     private HoldEdit WholeOf(Hold hold, WallPhotoEditor.BatchChanges changes) => HoldEdit.FromEditorState(

@@ -1,0 +1,54 @@
+@* What the Pull tool's row says about suggested directions: for the chosen hold Keep and Remove (drawing one turns it), and
+   while none is chosen how many there are, with one button for those the model is sure of. *@
+@namespace Blocwerk.Web.Components.Shared.HoldTools
+
+@if (Chosen && Mark is not null)
+{
+    <span class="option-hint" data-pull-suggestion="@Mark">@Say</span>
+    <div class="option-group">
+        @if (Mark != HoldPullSuggestion.None)
+        {
+            <button type="button" class="opt-btn" title="Set the suggested direction" @onclick="OnKeep">Keep</button>
+        }
+        <button type="button" class="opt-btn" title="Remove the suggestion; no direction is set" @onclick="OnRemove">Remove</button>
+    </div>
+}
+else if (!Chosen && Arrows > 0)
+{
+    <span class="option-hint">@(Arrows == 1 ? "1 direction is" : $"{Arrows} directions are") suggested (blue, dashed for a guess). Tap a hold to keep or remove its own.</span>
+    @if (Sure > 0)
+    {
+        <button type="button" class="opt-btn" title="Set all suggested directions that are no guess, also those without room for an arrow" @onclick="OnKeepSure">Keep the @Sure sure @(Sure == 1 ? "one" : "ones")</button>
+    }
+}
+
+@code {
+    /// <summary>Whether a hold is chosen.</summary>
+    [Parameter] public bool Chosen { get; set; }
+
+    /// <summary>The chosen hold's suggestion (<see cref="HoldPullSuggestion"/>), or null when it has none.</summary>
+    [Parameter] public string? Mark { get; set; }
+
+    /// <summary>Every suggestion on the photo.</summary>
+    [Parameter] public IReadOnlyList<string> Marks { get; set; } = [];
+
+    /// <summary>Sets the chosen hold's suggestion.</summary>
+    [Parameter] public EventCallback OnKeep { get; set; }
+
+    /// <summary>Removes the chosen hold's suggestion.</summary>
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    /// <summary>Sets every suggestion that is no guess.</summary>
+    [Parameter] public EventCallback OnKeepSure { get; set; }
+
+    private int Sure => Marks.Count(m => m == HoldPullSuggestion.Sure);
+
+    private int Arrows => Marks.Count(m => m != HoldPullSuggestion.None);
+
+    private string Say => Mark switch
+    {
+        HoldPullSuggestion.Sure => "Suggested, not set yet:",
+        HoldPullSuggestion.Unsure => "A guess, not set yet:",
+        _ => "No direction was found for this hold (?):",
+    };
+}

@@ -204,6 +204,15 @@
 .hold-pull-notch {
     fill: #fff; stroke: rgba(0, 0, 0, 0.6); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke;
 }
+/* Suggested pull directions (wall-pull-suggestions.js): blue, which no arrow somebody set is; a guess is dashed. In here one
+   unit is one point of the screen. */
+.hold-pull-suggestions path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.hold-pull-suggestions .case { stroke: rgba(8, 12, 28, 0.75); stroke-width: 4.6px; }
+.hold-pull-suggestions .main { stroke: #7cc8ff; stroke-width: 2.1px; }
+.hold-pull-suggestions .shaft.unsure { stroke-linecap: butt; stroke-dasharray: 4 3; }
+.hold-pull-suggestions .main.chosen { stroke: #c9e8ff; stroke-width: 2.6px; }
+.hold-pull-suggestions circle.sign { fill: rgba(8, 12, 28, 0.78); stroke: #7cc8ff; stroke-width: 1.2px; }
+.hold-pull-suggestions text.sign { fill: #7cc8ff; font-weight: 700; font-family: system-ui, sans-serif; text-anchor: middle; }
 /* Missing information (HoldMissingMark.razor): a small dot on the outline. Calm for a hold with no colour, amber while
    the missing-information overlay looks for it. */
 .hold-missing-mark {
