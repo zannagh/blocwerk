@@ -17,6 +17,7 @@ namespace Blocwerk.Core.Grades;
 /// <param name="UpdatedAt">When they last did.</param>
 /// <param name="LevelId">The gym's level it was given in, or null.</param>
 /// <param name="Reach">For one given in a level, how far it may count at least (<see cref="FeltGrade.Reach"/>).</param>
+/// <param name="OpenTop">Whether the gym says only "at least" the set grade: a level that is open to the top, and no exact grade.</param>
 internal sealed record CountedGradeVote(
     Guid Id,
     Guid BoulderId,
@@ -28,7 +29,8 @@ internal sealed record CountedGradeVote(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     Guid? LevelId = null,
-    string? Reach = null)
+    string? Reach = null,
+    bool OpenTop = false)
 {
     /// <summary>Whether the setters are asked to look at the grade because of this vote.</summary>
     public bool Disagrees => IsOpen && !SameGrade(Grade, SetGrade);

@@ -14,7 +14,8 @@ namespace Blocwerk.Core.Grades;
 /// Whose vote on a grade counts, for points, counts and notices alike, and the same for every viewer: not the boulder's
 /// setters (theirs is the set grade), not deleted, suspended or hidden accounts, and only with a log of that number of
 /// laps, unless it was made from an old proposal. Somebody who has left the wall still counts: they climbed it. In a gym's
-/// section only the people who run the gym are setters: a climber who added a boulder votes on it like anybody else.
+/// section only the people who run the gym are setters: a climber who added a boulder votes on it like anybody else. Where the
+/// gym says only "at least" a grade, a try is not enough: the log has to be a send or a flash.
 /// </summary>
 internal static class GradeVoteQuery
 {
@@ -126,16 +127,18 @@ internal static class GradeVoteQuery
                 v.Boulder.Grade,
                 v.Boulder.LapGrades,
                 v.Boulder.GradeLevelId,
-                Laps = db.Attempts.Where(a => a.BoulderId == v.BoulderId && a.UserId == v.UserId).Select(a => a.Laps).ToList(),
+                Laps = db.Attempts.Where(a => a.BoulderId == v.BoulderId && a.UserId == v.UserId).Select(a => new { a.Laps, a.Type }).ToList(),
+                OpenTop = !v.Boulder.GradeIsExact && db.GymGradeLevels.Any(l => l.Id == v.Boulder.GradeLevelId && l.To == null),
             })
             .ToListAsync(ct);
 
         var levels = await LevelsAsync(db, rows.Select(r => r.Vote.LevelId).OfType<Guid>().Distinct().ToList(), ct);
         return rows
             .Where(r => r.Vote.Lap <= LapGrades.GradedLaps(r.LapGrades))
-            .Where(r => r.Vote.FromProposal || r.Laps.Any(l => LapGrades.LapFor(r.LapGrades, l) == r.Vote.Lap))
+            .Where(r => (r.Vote.FromProposal && !r.OpenTop)
+                || r.Laps.Any(l => (!r.OpenTop || l.Type != AttemptType.Attempt) && LapGrades.LapFor(r.LapGrades, l.Laps) == r.Vote.Lap))
             .Where(r => GradeScoring.GetScore(r.Vote.Grade, isFlash: false) > 0)
-            .Select(r => Counted(r.Vote, LapGrades.GradeFor(r.Grade, r.LapGrades, r.Vote.Lap), levels, r.GradeLevelId))
+            .Select(r => Counted(r.Vote, LapGrades.GradeFor(r.Grade, r.LapGrades, r.Vote.Lap), levels, r.GradeLevelId) with { OpenTop = r.OpenTop })
             .ToList();
     }
 

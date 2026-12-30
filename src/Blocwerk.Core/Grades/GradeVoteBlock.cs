@@ -22,6 +22,10 @@ namespace Blocwerk.Core.Grades;
 /// which reads <c>grade-disputes</c>.
 /// </param>
 /// <param name="Levels">The same votes in the gym's own levels, with the reader's; null where there are none and while they are off.</param>
+/// <param name="OpenTop">
+/// Whether the gym says only "at least" the set grade, which is then no vote. Not part of the app's answer, which has the
+/// boulder's level: no <c>to</c>, and not <c>exact</c>.
+/// </param>
 public sealed record GradeVoteBlock(
     int Lap,
     string? SetGrade,
@@ -35,4 +39,5 @@ public sealed record GradeVoteBlock(
     bool CanVote,
     bool CanDecide,
     [property: JsonIgnore] GradeAverage? Average = null,
-    GradeLevelVotes? Levels = null);
+    GradeLevelVotes? Levels = null,
+    [property: JsonIgnore] bool OpenTop = false);

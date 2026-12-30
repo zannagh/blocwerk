@@ -92,13 +92,17 @@ else
     // What a button sends and says: a level by its id, or a grade.
     private (string Value, string Label)? Below => Levels is { } levels ? Choice(levels.Below) : Choice(Block.Below);
 
-    private (string Value, string Label)? Above => Levels is { } levels ? Choice(levels.Above) : Choice(Block.Above);
+    private (string Value, string Label)? Above => Levels is { } levels && !Block.OpenTop ? Choice(levels.Above) : Choice(Block.Above);
 
     private string? Right => Levels is { } levels ? levels.Set?.Id.ToString() : Block.SetGrade;
 
+    // At an open top no level says how hard it is: beside the easier ones it offers the grades above.
     private IEnumerable<(string Value, string Label)> Offered => Levels is { } levels
         ? levels.All.Where(l => !l.IsRetired || l.Id == levels.Set?.Id).Select(l => (l.Id.ToString(), l.Name))
+            .Concat(Block.OpenTop ? GradeScale.Offered(UseFont, InBetween).Where(IsAbove).Select(g => (g, g)) : [])
         : GradeScale.Offered(UseFont, InBetween).Select(g => (g, g));
+
+    private bool IsAbove(string grade) => GradeScoring.GetScore(grade, isFlash: false) > GradeScoring.GetScore(Block.SetGrade, isFlash: false);
 
     private static (string Value, string Label)? Choice(GradeLevelName? level) => level is null ? null : (level.Id.ToString(), level.Name);
 
@@ -114,7 +118,7 @@ else
     private async Task PickAsync(string value)
     {
         _changing = false;
-        await (Levels is null ? OnPick.InvokeAsync(value) : OnPickLevel.InvokeAsync(Guid.Parse(value)));
+        await (Guid.TryParse(value, out var level) ? OnPickLevel.InvokeAsync(level) : OnPick.InvokeAsync(value));
     }
 
     private async Task TakeBackAsync()

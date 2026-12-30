@@ -6,7 +6,7 @@ using Blocwerk.Core.Helpers;
 
 namespace Blocwerk.Web.Components.Shared;
 
-/// <summary>The votes on a grade as columns, easiest first: every grade somebody gave, and the set one as one vote.</summary>
+/// <summary>The votes on a grade as columns, easiest first: every grade somebody gave, and the set one as one vote, unless the gym says only "at least" that.</summary>
 public static class GradeVoteColumns
 {
     /// <summary>The columns of <paramref name="block"/>. Grades that read the same to the reader (5+ and 6A are both V2) share one.</summary>
@@ -15,7 +15,7 @@ public static class GradeVoteColumns
     public static IReadOnlyList<GradeVoteColumn> Of(GradeVoteBlock block)
     {
         var votes = block.Votes.Select(v => (v.Grade, v.Label, v.Count));
-        if (block is { SetGrade: { } set, SetLabel: { } label })
+        if (block is { OpenTop: false, SetGrade: { } set, SetLabel: { } label })
         {
             votes = votes.Append((set, label, 1));
         }
@@ -26,7 +26,7 @@ public static class GradeVoteColumns
             .Select(g => new GradeVoteColumn(
                 g.Key,
                 g.Sum(v => v.Count),
-                g.Key == block.SetLabel,
+                !block.OpenTop && g.Key == block.SetLabel,
                 g.Min(v => GradeScoring.GetScore(v.Grade, isFlash: false))))
             .ToList();
     }

@@ -26,6 +26,14 @@ internal static class SectionGrading
             ? await LoadAsync(db, gymId, ct)
             : null;
 
+    /// <summary>
+    /// Whether the gym says only "at least" the boulder's grade: its level is open to the top and nobody said how hard it is. Also
+    /// while the gym's grades are off, so that switching them off changes no points.
+    /// </summary>
+    public static async Task<bool> IsOpenTopAsync(BlocwerkDbContext db, Boulder boulder, CancellationToken ct) =>
+        boulder is { GradeIsExact: false, GradeLevelId: { } level }
+        && await db.GymGradeLevels.IgnoreQueryFilters().AnyAsync(l => l.Id == level && l.To == null, ct);
+
     /// <summary>The levels a form offers, the easiest first: not the retired ones, but the one the boulder has.</summary>
     public static IReadOnlyList<GymGradeLevel>? Offered(IReadOnlyList<GymGradeLevel>? levels, Guid? had = null) =>
         levels?.Where(l => !l.IsRetired || l.Id == had).OrderBy(l => l.Position).ToList();

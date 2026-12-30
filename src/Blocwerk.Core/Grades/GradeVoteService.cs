@@ -28,6 +28,9 @@ public sealed partial class GradeVoteService(
     /// <summary>The refusal of a vote by somebody who has not logged the boulder.</summary>
     public const string NeedsLogMessage = "Log this boulder first, then say what it felt like.";
 
+    /// <summary>The refusal of a vote by somebody who only tried a boulder of which the gym says "at least" a grade.</summary>
+    public const string NeedsSendMessage = "Climb this boulder first, then say what it felt like.";
+
     /// <summary>The refusal of a vote by one of the boulder's setters.</summary>
     public const string SetterMessage = "You set this boulder, so its grade is already yours.";
 
@@ -109,9 +112,10 @@ public sealed partial class GradeVoteService(
             throw new UserFacingException(SetterMessage);
         }
 
-        if (!(await LoggedLapsAsync(db, boulder, userId, ct)).Contains(lap))
+        var openTop = await SectionGrading.IsOpenTopAsync(db, boulder, ct);
+        if (!(await LoggedLapsAsync(db, boulder, userId, openTop, ct)).Contains(lap))
         {
-            throw new UserFacingException(NeedsLogMessage);
+            throw new UserFacingException(openTop ? NeedsSendMessage : NeedsLogMessage);
         }
     }
 
@@ -128,10 +132,11 @@ public sealed partial class GradeVoteService(
         return section is not { } gymId || await GymClimberAccess.RunsGymAsync(db, gymId, userId, ct);
     }
 
-    // The graded laps the person has a log of, tries included: a try is enough to say what it felt like.
-    private static async Task<HashSet<int>> LoggedLapsAsync(BlocwerkDbContext db, Boulder boulder, Guid userId, CancellationToken ct)
+    // The graded laps the person has a log of, tries included: a try is enough to say what it felt like, except at an open top.
+    private static async Task<HashSet<int>> LoggedLapsAsync(BlocwerkDbContext db, Boulder boulder, Guid userId, bool openTop, CancellationToken ct)
     {
-        var laps = await db.Attempts.Where(a => a.BoulderId == boulder.Id && a.UserId == userId).Select(a => a.Laps).Distinct().ToListAsync(ct);
+        var laps = await db.Attempts
+            .Where(a => a.BoulderId == boulder.Id && a.UserId == userId && (!openTop || a.Type != AttemptType.Attempt)).Select(a => a.Laps).Distinct().ToListAsync(ct);
         return laps.Select(l => LapGrades.LapFor(boulder.LapGrades, l)).ToHashSet();
     }
 

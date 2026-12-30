@@ -42,6 +42,25 @@ public sealed class DisputedGradeTests
         DisputedGrade.GetScore("6C", [new FeltGrade(felt, reach)], isFlash: false));
 
     [Theory]
+    [InlineData("", "7B")]
+    [InlineData("7C+", "7C+")] // more than two grades up, and the gym's own is no vote
+    [InlineData("7C+ 7B", "7C+ 7B")]
+    [InlineData("8C 7B", "8C 7B")] // two votes hold nobody
+    [InlineData("6A", "7B")] // none below
+    [InlineData("8C 7B 7C", "8A 7B 7C")] // from three on, two grades from the middle one
+    [InlineData("8C 8A 8A 6A", "8B 8A 8A 7C")] // of two middles the easier; nonsense from below as well
+    public void AtAnOpenTop_TheVotesAloneCount(string votes, string counted)
+    {
+        var points = (int)Math.Round(
+            counted.Split(' ').Average(g => GradeScoring.GetScore(g, isFlash: false)), MidpointRounding.AwayFromZero);
+        var given = votes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal(points, DisputedGrade.GetOpenTopScore("7B", given, isFlash: false));
+        Assert.Equal(points + GradeScoring.FlashBonus, DisputedGrade.GetOpenTopScore("7B", given, isFlash: true));
+        Assert.Equal(0, DisputedGrade.GetOpenTopScore(null, given, isFlash: false));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("hard")]

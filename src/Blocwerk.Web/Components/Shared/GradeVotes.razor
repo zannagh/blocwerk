@@ -18,7 +18,11 @@
                     <GradeVoteBars Block="block" SeesLevels="SeesLevels" />
                     @if (block.Average is { } average)
                     {
-                        @if (LevelsOf(block) is null)
+                        @if (block.OpenTop)
+                        {
+                            <p class="dispute-note">The gym says only "at least @block.SetLabel", which is no vote.</p>
+                        }
+                        else if (LevelsOf(block) is null)
                         {
                             <div class="vote-key">
                                 <span class="key-set" aria-hidden="true"></span><span>The setter's grade. It counts as one vote.</span>
@@ -31,11 +35,11 @@
                         }
                         <p class="dispute-sentence">Until the setters decide, @(block.CanVote ? "your" : "an") ascent counts as about @average.Label.</p>
                     }
-                    else if (block.SetLabel is not null)
+                    else if (block.SetLabel is not null && !block.OpenTop)
                     {
                         <p class="dispute-note">The dashed line is the setter's grade. It counts as one vote.</p>
                     }
-                    else
+                    else if (block.SetLabel is null)
                     {
                         <p class="dispute-note">This boulder has no grade yet.</p>
                     }
@@ -43,7 +47,7 @@
                     {
                         <div class="dispute-actions">
                             <button type="button" class="proposal-btn accept" disabled="@Off" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
-                            <button type="button" class="proposal-btn reject" disabled="@Off" @onclick="() => DecideAsync(block, null)">@((LevelsOf(block)?.Set?.Name ?? block.SetLabel) is { } set ? $"Keep {set}" : "Leave it without")</button>
+                            <button type="button" class="proposal-btn reject" disabled="@Off" @onclick="() => DecideAsync(block, null)">@KeepText(block)</button>
                         </div>
                     }
                 </section>
@@ -123,6 +127,11 @@
     // On the V scale 5+ and 6A are both V2: then only the Font grade says what would change.
     private static string MoveText(GradeVoteBlock block, GradeLabel to) =>
         $"{(block.SetLabel is null ? "Make it" : "Move to")} {(to.Label == block.SetLabel ? to.Grade : to.Label)}";
+
+    private string KeepText(GradeVoteBlock block) =>
+        block.OpenTop ? $"Keep \u2265 {block.SetLabel}"
+        : (LevelsOf(block)?.Set?.Name ?? block.SetLabel) is { } set ? $"Keep {set}"
+        : "Leave it without";
 
     private bool TakesBack(GradeVoteBlock block) => OffersTakeBack && !block.CanVote && block.Mine is not null;
 
