@@ -140,6 +140,7 @@ DELETE FROM "GymBars";
 DELETE FROM "GymLog" WHERE "Type" IN (7, 8, 13);
 DELETE FROM "GymRequests";
 DELETE FROM "GymClaims";
+UPDATE "SectionResetPlans" SET "SetById" = NULL;
 DELETE FROM "GymFavourites";
 DELETE FROM "GymMapFilterMemories";
 DELETE FROM "GymPlanPictures";

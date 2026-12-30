@@ -30,6 +30,7 @@ internal static class GymLogText
             GymLogType.SectionRenamed => $"{who} renamed a section to {entry.Details}.",
             GymLogType.SectionArchived => $"{who} closed the section {entry.Details}.",
             GymLogType.SectionReopened => $"{who} opened the section {entry.Details} again.",
+            GymLogType.SectionReset when entry.ByPlan => $"The setting plan reset a section: {entry.Details}.",
             GymLogType.SectionReset => $"{who} reset a section: {entry.Details}.",
             GymLogType.SectionResetUndone => $"{who} undid the reset of a section: {entry.Details}.",
             GymLogType.ContentTakenDown => $"{who} took down what {whom} had added.",

@@ -5,6 +5,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms.Plan;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -44,7 +45,8 @@ public sealed partial class SectionBoulderService
             await GoneWithAsync(db, sectionId, at, ct),
             () => GoneWithAsync(db, sectionId, at, ct),
             count => new GymLogEntry { GymId = gymId, ActorId = user.Id, Type = GymLogType.SectionResetUndone, Details = $"{count} boulders in {section.Name}" },
-            ct);
+            ct,
+            also: () => SectionArchiving.DropDateAsync(db, sectionId, ct));
         if (result is { BroughtBack: 0, Left: 0 })
         {
             throw new UserFacingException(NoResetMessage);

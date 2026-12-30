@@ -47,6 +47,7 @@ internal static class AccountMergeRules
         ["GymFavourite.UserId"] = "moved, unless the target has the same: one per gym, with the earlier time",
         ["GymAscent.UserId"] = Moved,
         ["GymBar.BarredById"] = Moved,
+        ["SectionResetPlan.SetById"] = Moved,
         ["GymBar.UserId"] = "moved, unless the target has the same: whoever is barred with one of the two stays barred",
         ["GymInvitation.InvitedById"] = Moved,
         ["GymLogEntry.ActorId"] = Moved,

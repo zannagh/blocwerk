@@ -13,4 +13,5 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="Whom">Whom it is about; null when it is about nobody, or their account was deleted.</param>
 /// <param name="Former">On a handover, who ran the gym before; null when their account was deleted.</param>
 /// <param name="Details">What the entry keeps beside that: a role, or a section's name.</param>
-public sealed record GymLogView(Guid Id, DateTimeOffset At, GymLogType Type, string? Who, string? Whom, string? Former, string? Details);
+/// <param name="ByPlan">A reset the gym's setting plan did, so nobody is named.</param>
+public sealed record GymLogView(Guid Id, DateTimeOffset At, GymLogType Type, string? Who, string? Whom, string? Former, string? Details, bool ByPlan = false);

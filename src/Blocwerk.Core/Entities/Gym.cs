@@ -62,6 +62,13 @@ public class Gym
     /// <summary>Whether the gym grades in levels of its own (<see cref="GymGradeLevel"/>); off, the levels rest.</summary>
     public bool UsesGradeLevels { get; set; }
 
+    /// <summary>The IANA name of the gym's time zone, taken with the first date of its setting plan.</summary>
+    [MaxLength(64)]
+    public string? TimeZoneId { get; set; }
+
+    /// <summary>By when setting is usually finished; null for the default.</summary>
+    public TimeOnly? SettingFinishBy { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
