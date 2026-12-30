@@ -188,15 +188,15 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
         FieldUpdate<T> If<T>(FieldUpdate<T> update, params string[] fields) =>
             fields.Any(changed.Contains) ? update : FieldUpdate<T>.Keep;
 
-        // Colour and material only together: apart they can make a pair the palette refuses.
-        string[] paint = [nameof(Hold.Color), nameof(Hold.Material)];
+        // Colour and material only together: apart they can make a pair the palette refuses. The same when a
+        // suggested colour was only confirmed.
+        string[] paint = [nameof(Hold.Color), nameof(Hold.Material), nameof(Hold.ProposedColor)];
 
         return whole with
         {
             KeepGeometry = !changed.Overlaps([nameof(Hold.X), nameof(Hold.Y), nameof(Hold.Radius)]),
 
-            // The colour also when a suggested one was only confirmed.
-            Color = If(whole.Color, [.. paint, nameof(Hold.ProposedColor)]),
+            Color = If(whole.Color, paint),
             Material = If(whole.Material, paint),
             HandType = If(whole.HandType, nameof(Hold.HandType)),
             Category = If(whole.Category, nameof(Hold.Category)),
