@@ -426,7 +426,7 @@ The web's Wall Training pages (`/wall-training`, [wall-training.md](wall-trainin
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `GET /api/v1/me/wall-training` | none | `{ visible, enabled, usage: { projects, maxProjects, bytes, maxBytes } \| null, projects: [{ id, title, state, detection, createdAt, storedBytes }], notice }`; not visible: `usage` null, no projects. `notice` is `{ version, title, sections: [{ heading, text }] }` until the user read it, then null: show it before the first upload |
+| `GET /api/v1/me/wall-training` | none | `{ visible, enabled, usage: { projects, maxProjects, bytes, maxBytes } \| null, projects: [{ id, title, state, detection, createdAt, storedBytes, stage, note, reason }], notice }`; not visible: `usage` null, no projects. `notice` is `{ version, title, sections: [{ heading, text }] }` until the user read it, then null: show it before the first upload |
 | `POST …/notice` | `{ version }`, the notice's | 204. Until then uploads and changes are 403 `{ message }`. 400 `{ message }` for another version than the current one: read the overview again and show the new text |
 | `POST …/projects` | `multipart/form-data`, the file in `photo` (as the web's form) | `{ id }`. 400 `{ message }`: type, size, pixels, a duplicate, the quota, or no room for new photos on the server. 403 `{ message }` while switched off. Detection starts in the background |
 | `GET …/projects/{id}` | none | `{ id, title, state, detection, imageWidth, imageHeight, createdAt, blurry, similar: [{ id, title }], rights, rightsMissing, statement, openLicences }` |
@@ -434,17 +434,28 @@ The web's Wall Training pages (`/wall-training`, [wall-training.md](wall-trainin
 | `PUT …/projects/{id}/rights` | `{ source, detail, licenceName, licenceText, authorCredit, accepted }` | the project, with `rightsMissing` (null when the statement is complete) |
 | `DELETE …/projects/{id}` | none | 204; the photo and everything labelled on it go at once |
 | `GET …/projects/{id}/preview` | none | the preview JPEG (people already grey), what the editors draw on |
-| `GET …/projects/{id}/versions` | none | `[{ id, version, confirmedAt, approved, rejected, withdrawn }]` |
+| `GET …/projects/{id}/versions` | none | `[{ id, version, confirmedAt, approved, rejected, withdrawn, reason }]` |
 | `POST …/projects/{id}/edit-again` | none | the project, a new draft; 409 when there is nothing confirmed to edit |
 | `POST …/projects/{id}/withdraw` | none | the project, withdrawn for good |
-| `GET …/projects/{id}/draft` | none | `{ stamp, detection, detectionError, editable, canRetry, unchecked: [holdId], wholeImageChecked, holds: [{ id, x, y, radius, shape, color, category, material, handType, onKickboard, name, detected, volumeHint }], areas: [{ id, kind, reason, points: [{ x, y }], needsCheck }] }` |
+| `GET …/projects/{id}/draft` | none | `{ stamp, detection, detectionError, editable, canRetry, unchecked: [holdId], wholeImageChecked, holds: [{ id, x, y, radius, shape, color, category, material, handType, onKickboard, name, detected, volumeHint, saidRight }], areas: [{ id, kind, reason, points: [{ x, y }], needsCheck }] }` |
 | `PUT …/projects/{id}/draft` | `{ stamp, added, updated, deleted }` | `{ stamp }`; 409 `{ message }` when saved meanwhile from another page (read the draft again); 400 `{ message }` for a shape that cannot be saved, a colour key over 32 characters, an unknown category, material or grip, or an added hold with the id of a stored one. A changed hold keeps what the app does not carry (holes, stacking); a changed outline drops the spline points it was drawn from |
 | `PUT …/projects/{id}/areas` | `{ stamp, areas, wholeImageChecked }` | `{ stamp }`; replaces the areas; 409 when saved meanwhile |
+| `PUT …/projects/{id}/holds/{holdId}/right` | `{ stamp, right }` | `{ stamp, unchecked: [holdId] }`; `right: true` says the hold needs no change, so it counts as checked, `false` takes that back. What the draft says already is answered without a save. `unchecked` is null when the labels were saved again in the same moment: read the draft. 409 when saved meanwhile, 400 `{ message }` for a hold that is gone |
 | `POST …/projects/{id}/detect-again` | none | 204; 409 `{ message }` when it cannot start again (three tries in all) |
-| `GET …/projects/{id}/confirm-check` | none | `{ blocks, warnings, holds, checkedHolds, rejected, canConfirm }` |
+| `GET …/projects/{id}/confirm-check` | none; `?wholeImageChecked=` answers as if that were saved | `{ blocks, warnings, holds, checkedHolds, rejected, canConfirm, noRoom }`. `noRoom` is the one of the `blocks` no answer settles (the version does not fit into the person's quota), else null |
 | `POST …/projects/{id}/confirm` | `{ stamp }` | `{ version }`; 400 `{ message }` with the first block, or when the version does not fit into the person's quota |
 
-`state` is `Draft`, `Confirmed` or `Withdrawn`; `detection` `Pending`, `Running`, `Done` or `Failed`; `source` `NotStated`, `OwnPhoto`, `Permission`, `OpenLicence` or `Other`. A browser signed in with an API key and every key that is not a device key still get nothing.
+`state` is `Draft`, `Confirmed` or `Withdrawn`; `detection` `Pending`, `Running`, `Done` or `Failed`; `source` `NotStated`, `OwnPhoto`, `Permission`, `OpenLicence` or `Other`. `unchecked` lists the holds the detector was unsure of first.
+
+From contract 1.7.0: `PUT …/holds/{holdId}/right`, `saidRight`, `stage`, `note`, `reason` (project and version), `noRoom` and `?wholeImageChecked=`. An older server leaves the fields out, ignores the query and has no such route.
+
+- `stage` is what became of the photo: `NotFinished`, `Waiting` (for an administrator), `Approved`, `Used` (handed over in a download), `NotUsed` or `TakenBack`.
+- `note` is what the stage leaves out, or null: `ChangesNotSent` (opened again), `NewerWaits`, `NewerNotTaken` (the approved version stays), `LeftOutNow` (no version is approved any more) or `LeftOutNowNewerWaits`.
+- `reason` is why an administrator did not use the version (for a project, its newest), or null: `Blurred`, `OutlinesDoNotFit`, `PersonVisible`, `RightsUnclear` or `NoClimbingWall`.
+- `saidRight` is true when a person vouches for the hold: somebody said it is right, or, on a photo made from a wall, placed or edited it. `right: false` takes that back whichever it was, and the hold may be in `unchecked` again. So ask "Is this right?" only about the holds in `unchecked`.
+- The app words them. A value it does not know may come later: then show the stage from `state`, and no note or reason.
+
+A browser signed in with an API key and every key that is not a device key still get nothing.
 
 ## Wall settings, photo and roles
 
