@@ -73,6 +73,37 @@ public class PanelCropMathTests
     }
 
     [Fact]
+    public void TheArrows_PointTheSameWayInPixels_AfterACropToAnotherAspect_AndBack()
+    {
+        // A photo of 400 x 300, cropped to 200 x 240: 45 degrees down to the right before and after.
+        var rect = new PanelCropRect(0.2, 0.1, 0.5, 0.8);
+        var hold = new Hold { X = 0.4, Y = 0.5, Radius = 0.02, PullDx = 0.03, PullDy = 0.04, SqueezeDx = 0.03, SqueezeDy = -0.04 };
+
+        var mapped = PanelFrameMap.IntoCrop(rect).Mapped(hold);
+        var back = PanelFrameMap.OutOfCrop(rect).Mapped(mapped);
+
+        Assert.Equal(12, mapped.PullDx!.Value * 200, 1e-9);
+        Assert.Equal(12, mapped.PullDy!.Value * 240, 1e-9);
+        Assert.Equal(12, mapped.SqueezeDx!.Value * 200, 1e-9);
+        Assert.Equal(-12, mapped.SqueezeDy!.Value * 240, 1e-9);
+        Assert.Equal(0.03, back.PullDx!.Value, Tolerance);
+        Assert.Equal(0.04, back.PullDy!.Value, Tolerance);
+        Assert.Equal(-0.04, back.SqueezeDy!.Value, Tolerance);
+    }
+
+    [Fact]
+    public void ASmallCrop_ShortensAnArrow_ThatWouldBeTooLongToStore()
+    {
+        var hold = new Hold { X = 0.5, Y = 0.5, Radius = 0.02, PullDx = 0.5, PullDy = 0.5 };
+
+        var mapped = PanelFrameMap.IntoCrop(new PanelCropRect(0.45, 0.45, 0.1, 0.1)).Mapped(hold);
+
+        Assert.True(Hold.IsValidPull(mapped.GetPull()));
+        Assert.Equal(mapped.PullDx!.Value, mapped.PullDy!.Value, Tolerance);
+        Assert.Null(mapped.SqueezeDx);
+    }
+
+    [Fact]
     public void CropOfACrop_ComposesIntoOneCropOfTheOriginal()
     {
         var first = new PanelCropRect(0.1, 0.2, 0.8, 0.5);
