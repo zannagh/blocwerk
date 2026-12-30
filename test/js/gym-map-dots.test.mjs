@@ -208,4 +208,5 @@ test('gym-map-dots: no half dots of other sections beside the buttons over the m
     assert.deepEqual(ids(shownDots(over([0, 0, 15, 15]), floor(), 'a')), ['1'], 'the open section keeps its own');
     assert.deepEqual(ids(shownDots(over([0, 0, 15, 15]), floor(), null)), []);
     assert.deepEqual(ids(shownDots(over([40, 0, 60, 60]), floor(), null)), ['1', '2']);
+    assert.deepEqual(ids(shownDots(over([0, 0, 15, 15]), floor({ filtered: true }), null)), ['1', '2'], 'what a filter found stays');
 });
