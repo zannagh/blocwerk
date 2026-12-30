@@ -85,7 +85,7 @@ public sealed class GymMapFilterTests
         var read = GymMapFilter.Read("red", "6A", null, ["red"], Font, "dynamic", [dynamic]);
 
         Assert.True(read.IsSet);
-        Assert.Equal("Red · 6A and up · Dynamic", read.Words());
+        Assert.Equal("Red · 6A and up · Dynamic", read.Words(Font));
         Assert.True(read.Matches("red", "7A", null, tags, Font));
         Assert.False(read.Matches("red", "7A", null, null, Font));
         Assert.Null(GymMapFilter.Read(null, null, null, ["red"], Font, "funky", [dynamic]).Like);
@@ -98,7 +98,7 @@ public sealed class GymMapFilterTests
     [InlineData("6C", "6C", "Red, Blue · 6C")]
     [InlineData(null, null, "Red, Blue")]
     public void Words_SayTheFilter(string? from, string? to, string words) =>
-        Assert.Equal(words, new GymMapFilter(["red", "blue"], from, to).Words());
+        Assert.Equal(words, new GymMapFilter(["red", "blue"], from, to).Words(Font));
 
     private static ShownGrades Plain(string?[] grades, bool font = true) => new(grades.Select(g => (g, (BoulderLevel?)null)), new GradeReader(font));
 }

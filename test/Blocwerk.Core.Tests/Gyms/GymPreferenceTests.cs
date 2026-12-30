@@ -115,7 +115,7 @@ public sealed class GymPreferenceTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => As(h, me).SaveFilterAsync(gymId, new GymFilterMemory(["blue"], null, null, null)));
         await Assert.ThrowsAsync<InvalidOperationException>(() => As(h, me).SaveFilterAsync(Guid.NewGuid(), new GymFilterMemory(["blue"], null, null, null)));
-        await Assert.ThrowsAsync<UserFacingException>(() => As(h, me).SaveFilterAsync(gymId, new GymFilterMemory([], new string('6', 17), null, null)));
+        await Assert.ThrowsAsync<UserFacingException>(() => As(h, me).SaveFilterAsync(gymId, new GymFilterMemory([], new string('6', GymMapFilterMemory.GradeMaxLength + 1), null, null)));
         Assert.Equal(["red"], (await As(h, me).FilterAsync(gymId))!.Colors);
 
         await As(h, me).SaveFilterAsync(gymId, null);

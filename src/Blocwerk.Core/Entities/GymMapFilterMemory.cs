@@ -15,8 +15,8 @@ public class GymMapFilterMemory
     /// <summary>The longest <see cref="Colors"/>.</summary>
     public const int ColorsMaxLength = 200;
 
-    /// <summary>The longest <see cref="From"/> and <see cref="To"/>.</summary>
-    public const int GradeMaxLength = 16;
+    /// <summary>The longest <see cref="From"/> and <see cref="To"/>: room for "level:" and an id.</summary>
+    public const int GradeMaxLength = 48;
 
     /// <summary>The longest <see cref="Like"/>.</summary>
     public const int LikeMaxLength = 64;

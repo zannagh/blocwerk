@@ -20,7 +20,7 @@
                     <option value="">Any</option>
                     @foreach (var grade in Grades.All)
                     {
-                        <option value="@grade">@grade</option>
+                        <option value="@grade">@Grades.Name(grade)</option>
                     }
                 </select>
             </label>
@@ -30,7 +30,7 @@
                     <option value="">Any</option>
                     @foreach (var grade in Grades.All)
                     {
-                        <option value="@grade">@grade</option>
+                        <option value="@grade">@Grades.Name(grade)</option>
                     }
                 </select>
             </label>

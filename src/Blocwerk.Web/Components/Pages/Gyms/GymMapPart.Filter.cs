@@ -27,13 +27,16 @@ public partial class GymMapPart
     // The sheet shows the filter's pickers.
     private bool filtering;
 
+    // A level of the range is not here any more: that end was cleared, and the sheet says so until the next pick.
+    private bool levelGone;
+
     /// <summary>Gets or sets every boulder of the open sections; null when they could not be read: no dots and no filter then.</summary>
     [Parameter]
     public IReadOnlyList<GymMapBoulder>? OnMap { get; set; }
 
     internal void Narrow(GymMapFilter to)
     {
-        (filter, stale) = (to, true);
+        (filter, levelGone, stale) = (to, false, true);
         Match();
         if (tapped is { } open && !matching[open.SectionId].Contains(open))
         {
@@ -59,22 +62,28 @@ public partial class GymMapPart
             SectionDot.ChecksOf(boulder.Best),
             filter.Like is { } like && !like.NamedByGym(boulder.Tags));
 
-    private bool Filterable => colors.Count > 0 || grades.All.Count > 0 || tags.Count > 0;
+    private bool Filterable => OnMap is not null && (colors.Count > 0 || grades.All.Count > 0 || tags.Count > 0);
 
     private int Matching => matching.Sum(s => s.Count());
 
     private int MatchingOn(GymMapFloor shown) => shown.Sections.Sum(s => matching[s.Id].Count());
 
     // The grades' names change with the reader's scale and with the gym's levels: a range picked among the others is let go.
+    // While the boulders could not be read again, the range keeps the names it was picked by.
     protected override void OnParametersSet()
     {
         var all = OnMap ?? [];
         stale |= !ReferenceEquals(drawnFrom, OnMap);
         drawnFrom = OnMap;
-        grades = GradesOf(all);
+        if (OnMap is not null)
+        {
+            grades = GradesOf(OnMap);
+            FollowLevels();
+        }
+
         colors = [.. SectionColors.Keys.Where(key => all.Any(b => b.HoldColor == key))];
         tags = SectionTag.Offered(all.Select(b => b.Tags));
-        if (grades.All.Count > 0)
+        if (OnMap is not null && grades.All.Count > 0)
         {
             if (scale is { } before && before != grades.Scale)
             {
@@ -86,6 +95,18 @@ public partial class GymMapPart
 
         standing = all.ToLookup(b => b.SectionId);
         Match();
+    }
+
+    // A picked level stays picked under a new name, and is let go once no boulder here has it.
+    private void FollowLevels()
+    {
+        string? Still(string? end) => GymFilterMemory.IsLevel(end) ? grades.Find(end) : end;
+        var (from, to) = (Still(filter.From), Still(filter.To));
+        if (from != filter.From || to != filter.To)
+        {
+            levelGone |= (from is null && filter.From is not null) || (to is null && filter.To is not null);
+            (filter, stale) = ((filter with { From = from }).Hardest(to, grades), true);
+        }
     }
 
     private ShownGrades GradesOf(IEnumerable<GymMapBoulder> boulders) => new(boulders.Select(b => (b.Grade, b.Level)), new GradeReader(PreferFont));
@@ -108,6 +129,7 @@ public partial class GymMapPart
             offered,
             query("like"),
             SectionTag.Offered(OnMap.Select(b => b.Tags)));
+        levelGone = new[] { query("from"), query("to") }.Any(end => GymFilterMemory.IsLevel(end) && offered.Find(end) is null);
     }
 
     // The boulders of an open section's list that the filter leaves; null while nothing is filtered.

@@ -47,6 +47,10 @@
             {
                 <p class="gym-map-note">@floor.Name has no map yet. Its sections are here as a list.</p>
             }
+            @if (levelGone)
+            {
+                <p class="gym-map-note" role="status">Your filter no longer fits this gym: no boulder here has the level you picked. That end is open now.</p>
+            }
             <div class="gym-map-sheet-head">
                 <button type="button" class="gym-map-grip" aria-label="Show more or less"></button>
                 @if (open is not null && Listed && !filtering)
@@ -72,7 +76,7 @@
                     else if (filter.IsSet)
                     {
                         <h2>@(MatchingOn(floor) == 1 ? "1 boulder here matches" : $"{MatchingOn(floor)} boulders here match")</h2>
-                        <p>@filter.Words(grades.ByLevel)@(!Listed && Dots(floor).Any(d => d.Pale) ? ". Pale dots are what climbers say." : null)</p>
+                        <p>@filter.Words(grades)@(!Listed && Dots(floor).Any(d => d.Pale) ? ". Pale dots are what climbers say." : null)</p>
                     }
                     else
                     {

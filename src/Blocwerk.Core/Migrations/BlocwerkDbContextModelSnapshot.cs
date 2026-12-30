@@ -2273,8 +2273,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<string>("From")
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
 
                     b.Property<Guid>("GymId")
                         .HasColumnType("uuid");
@@ -2284,8 +2284,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.Property<string>("To")
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
