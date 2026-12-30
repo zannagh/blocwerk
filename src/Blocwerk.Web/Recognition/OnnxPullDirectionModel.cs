@@ -33,12 +33,17 @@ public sealed class OnnxPullDirectionModel(RecognitionQueueOptions options, ILog
     /// <inheritdoc/>
     public IReadOnlyList<PullEstimate> Estimate(byte[] patches, int count)
     {
-        var model = Session() ?? throw new InvalidOperationException("The pull direction model is not there.");
-        var input = new DenseTensor<byte>(patches.AsMemory(0, count * Planes * Side * Side), [count, Planes, Side, Side]);
-        using var results = model.Run([NamedOnnxValue.CreateFromTensor("patch", input)]);
-        var directions = results.First(r => r.Name == "direction").AsTensor<float>();
-        var certainties = results.First(r => r.Name == "certainty").AsTensor<float>();
-        return [.. Enumerable.Range(0, count).Select(i => new PullEstimate(directions[i, 0], directions[i, 1], certainties[i]))];
+        // The lock is held while the model runs: an app that stops must not free it under a run, which would end the process
+        // hard. Stopping waits for one group instead, about a second.
+        lock (gate)
+        {
+            var model = Session() ?? throw new InvalidOperationException("The pull direction model is not there.");
+            var input = new DenseTensor<byte>(patches.AsMemory(0, count * Planes * Side * Side), [count, Planes, Side, Side]);
+            using var results = model.Run([NamedOnnxValue.CreateFromTensor("patch", input)]);
+            var directions = results.First(r => r.Name == "direction").AsTensor<float>();
+            var certainties = results.First(r => r.Name == "certainty").AsTensor<float>();
+            return [.. Enumerable.Range(0, count).Select(i => new PullEstimate(directions[i, 0], directions[i, 1], certainties[i]))];
+        }
     }
 
     /// <inheritdoc/>

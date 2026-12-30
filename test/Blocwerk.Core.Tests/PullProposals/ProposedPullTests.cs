@@ -59,6 +59,11 @@ public sealed class ProposedPullTests
         HoldPullConversion.CopyPull(kept, linked, null);
         Assert.Null(linked.ProposedPullDx);
 
+        // What a person says about one of them, also that it has none, ends the suggestion on the other.
+        linked.ProposePull(Down, 7);
+        HoldPullConversion.CopyPull(Hold(), linked, null);
+        Assert.Null(linked.ProposedPullDx);
+
         HoldMergeRules.MergeFlags(kept, Hold());
         Assert.Null(kept.ProposedPullDx);
 

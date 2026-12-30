@@ -13,7 +13,10 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public static class HoldPullConversion
 {
-    /// <summary>Writes <paramref name="source"/>'s pull onto <paramref name="target"/>, converted between their photos.</summary>
+    /// <summary>
+    /// Writes <paramref name="source"/>'s pull (or that it has none) onto <paramref name="target"/>, converted between their photos.
+    /// It is a person's word about the hold, so the target's suggestion ends, as in <see cref="Hold.SetPull"/>.
+    /// </summary>
     /// <param name="source">The hold the pull comes from.</param>
     /// <param name="target">The hold it is written to.</param>
     /// <param name="photoSizes">Pixel sizes of panel photos by panel id; may lack either panel.</param>
@@ -22,6 +25,7 @@ public static class HoldPullConversion
         var (dx, dy) = Convert(source.PullDx, source.PullDy, SizeOf(source, photoSizes), SizeOf(target, photoSizes));
         target.PullDx = dx;
         target.PullDy = dy;
+        target.DropProposedPull();
     }
 
     /// <summary>
