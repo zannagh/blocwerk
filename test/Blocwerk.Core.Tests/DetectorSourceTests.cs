@@ -22,7 +22,7 @@ public sealed class DetectorSourceTests : IDisposable
     [Theory]
     [InlineData("climbingcrux.onnx", true)]
     [InlineData("blocwerk-holds-2026-12-29-l.onnx", true)]
-    [InlineData("blocwerk-holds-2026-12-29-m.onnx", true)]
+    [InlineData("blocwerk-holds-2026-12-29-m.onnx", false)]
     [InlineData("my-own.onnx", false)]
     [InlineData("blocwerk-holds-mine.onnx", false)]
     public async Task AHoldsBundle_NamesTheSourceInItsJob_AndHasNoFurtherFile(string name, bool named)
@@ -42,7 +42,7 @@ public sealed class DetectorSourceTests : IDisposable
         if (name == "climbingcrux.onnx")
         {
             Assert.Contains("https://github.com/mkurc1/climbingcrux_model", source.GetString(), StringComparison.Ordinal);
-            Assert.Contains(MitTextInTheNotices(), source.GetString()!.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+            Assert.Contains(TextBlockInTheNotices("MIT License\n\nCopyright (c) 2024 Michał Kurcewicz"), source.GetString()!.ReplaceLineEndings("\n"), StringComparison.Ordinal);
             Assert.Contains("metadata names Ultralytics as the author", source.GetString(), StringComparison.Ordinal);
             Assert.Contains("AGPL-3.0", source.GetString(), StringComparison.Ordinal);
             Assert.Contains(DetectorSource.NoticesUrl, source.GetString(), StringComparison.Ordinal);
@@ -51,18 +51,19 @@ public sealed class DetectorSourceTests : IDisposable
         {
             var text = source.GetString()!.ReplaceLineEndings("\n");
             Assert.StartsWith($"Hold detector {name},", text, StringComparison.Ordinal);
-            Assert.Contains($"LibreYOLO26{name[^6]}-obj365", text, StringComparison.Ordinal);
-            Assert.Contains("no licence is stated", text, StringComparison.Ordinal);
+            Assert.Contains("LibreYOLO26l-obj365", text, StringComparison.Ordinal);
+            Assert.Contains("no licence of its own is", text, StringComparison.Ordinal);
+            Assert.Contains("had found on our own walls and that people kept or corrected.", text, StringComparison.Ordinal);
+            Assert.Contains(TextBlockInTheNotices("LibreYOLO26l-obj365\n"), text, StringComparison.Ordinal);
             Assert.Contains("Apache License", text, StringComparison.Ordinal);
             Assert.Contains("END OF TERMS AND CONDITIONS", text, StringComparison.Ordinal);
-            Assert.DoesNotContain("AGPL", text, StringComparison.Ordinal);
         }
     }
 
     [Theory]
     [InlineData("climbingcrux.onnx", true)]
     [InlineData("blocwerk-holds-2026-12-29-l.onnx", true)]
-    [InlineData("blocwerk-holds-2026-12-29-m.onnx", true)]
+    [InlineData("blocwerk-holds-2026-12-29-m.onnx", false)]
     [InlineData("my-own.onnx", false)]
     [InlineData("blocwerk-holds-mine.onnx", false)]
     public async Task ADownloadedModel_LinksToItsLicence(string name, bool named)
@@ -80,19 +81,19 @@ public sealed class DetectorSourceTests : IDisposable
         Assert.Equal(DetectorSource.LicenceLinkOf(name), links?.Single());
         if (named)
         {
-            var title = name == "climbingcrux.onnx" ? "Ultralytics, AGPL-3.0" : $"LibreYOLO26{name[^6]}-obj365: Apache-2.0";
+            var title = name == "climbingcrux.onnx" ? "Ultralytics, AGPL-3.0" : "LibreYOLO26l-obj365: Apache-2.0";
             Assert.StartsWith($"<{DetectorSource.NoticesUrl}>; rel=\"license\"", links!.Single(), StringComparison.Ordinal);
             Assert.Contains(title, links!.Single(), StringComparison.Ordinal);
         }
     }
 
     // The block in THIRD-PARTY-NOTICES.md, so the two never differ.
-    private static string MitTextInTheNotices()
+    private static string TextBlockInTheNotices(string start)
     {
         var notices = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "THIRD-PARTY-NOTICES.md")).ReplaceLineEndings("\n");
-        var text = notices.Split("```text\n")[1].Split("\n```")[0];
-        Assert.StartsWith("MIT License\n\nCopyright (c) 2024 Michał Kurcewicz", text, StringComparison.Ordinal);
-        return text;
+        return Assert.Single(
+            notices.Split("```text\n").Skip(1).Select(part => part.Split("\n```")[0]),
+            block => block.StartsWith(start, StringComparison.Ordinal));
     }
 
     private string Model(string name)

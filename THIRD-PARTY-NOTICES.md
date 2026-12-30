@@ -2,11 +2,45 @@
 
 ## Blocwerk hold detector, LibreYOLO
 
-A second detector for the same job, in the files `blocwerk-holds-<date>-<size>.onnx` (for example `blocwerk-holds-2026-12-29-l.onnx` and `blocwerk-holds-2026-12-29-m.onnx`). None is part of this repository.
+A second detector for the same job, in the file `blocwerk-holds-<date>-l.onnx` (for example `blocwerk-holds-2026-12-29-l.onnx`). It is not part of this repository.
 
 * **Training code:** [LibreYOLO](https://github.com/LibreYOLO/libreyolo) 1.10.0, MIT licence.
-* **Start weights:** by the size in the file name, [LibreYOLO26s-obj365](https://huggingface.co/LibreYOLO/LibreYOLO26s-obj365), [LibreYOLO26m-obj365](https://huggingface.co/LibreYOLO/LibreYOLO26m-obj365) or [LibreYOLO26l-obj365](https://huggingface.co/LibreYOLO/LibreYOLO26l-obj365), all Apache-2.0 ([text](src/Blocwerk.Core/Recognition/Apache-2.0.txt)). LibreYOLO states that its backbone comes from D-FINE (Apache-2.0).
-* **Training data:** the photos of [climbingcrux_model](https://github.com/mkurc1/climbingcrux_model) (below), for which no licence is stated, and Blocwerk's own photos.
+* **Start weights:** [LibreYOLO26l-obj365](https://huggingface.co/LibreYOLO/LibreYOLO26l-obj365), Apache-2.0 ([text](src/Blocwerk.Core/Recognition/Apache-2.0.txt)). Their NOTICE file follows below. A model of another size needs the NOTICE of its own start weights here before it is handed out.
+* **Training data:** the photos and labels of [climbingcrux_model](https://github.com/mkurc1/climbingcrux_model) (below), where no licence of its own is stated for the data, and Blocwerk's own photos. Part of the training labels are holds that the earlier detector (climbingcrux.onnx) had found on our own walls and that people kept or corrected.
+
+The NOTICE file of LibreYOLO26l-obj365:
+
+```text
+LibreYOLO26l-obj365
+Copyright (c) 2026 Xuban Ceccon
+
+These weights are trained by the LibreYOLO project. They build on the work below.
+
+D-FINE
+  https://github.com/Peterande/D-FINE
+  Copyright (c) 2024 The D-FINE Authors. Apache License, Version 2.0.
+  Used: the HGNetv2 backbone weights of dfine_l_obj365.pth, as initialization.
+  Changes: backbone adapted to LibreYOLO26 and trained further.
+
+PaddleClas
+  https://github.com/PaddlePaddle/PaddleClas
+  Copyright (c) PaddlePaddle Authors. Apache License, Version 2.0.
+  The original authors of HGNetv2 and its ImageNet weights, which D-FINE started from.
+
+timm
+  https://github.com/huggingface/pytorch-image-models
+  Copyright Ross Wightman. Apache License, Version 2.0.
+  The PyTorch version of HGNetv2 that our code loads.
+
+OpenMMLab MMDetection
+  https://github.com/open-mmlab/mmdetection
+  Copyright (c) OpenMMLab. Apache License, Version 2.0.
+  The list of Objects365 class names comes from here.
+
+Objects365 v2
+  https://www.objects365.org
+  Annotations: Objects365 Consortium, CC BY 4.0. Images: their respective Flickr authors.
+```
 
 ## climbingcrux_model (hold detector)
 

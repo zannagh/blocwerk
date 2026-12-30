@@ -88,7 +88,7 @@ into that folder and set both:
 ```yaml
 web:
   env:
-    HOLDDETECTION__MODELPATH: models/blocwerk-holds-2026-12-29-l.onnx   # the file the app detects with and names in every job
+    BLOCWERK__HOLDDETECTION__MODELPATH: models/blocwerk-holds-2026-12-29-l.onnx   # the file the app detects with and names in every job
 recognition:
   env:
     RECOGNITION__WARMMODEL: blocwerk-holds-2026-12-29-l.onnx            # the file name only, loaded when the worker starts
@@ -99,7 +99,12 @@ recognition:
 - **Only the web setting switched:** detection uses the new file. The worker still loads the old one at its start and
   replaces it at the first job, which therefore takes longer.
 - **Only the worker setting switched:** detection stays on the old file; the worker just loads the wrong one first.
-- A `Blocwerk:HoldDetection:ModelPath` in your `appsettings.json` wins over `HOLDDETECTION__MODELPATH`.
+- Use this full name: it wins over a `Blocwerk:HoldDetection:ModelPath` in your `appsettings.json` (the
+  `appsettings.template.json` files have that key). The shorter `HOLDDETECTION__MODELPATH` does nothing then.
+- **Check which file was loaded.** The web pod logs `[Hold Detection] YOLO model loaded from <path>` when detection
+  loads it. A file that cannot be loaded does not stop anything: detection falls back to colour search and only warns
+  (`Model not found at …, using color-based detection` or `YOLO failed (…)`). The worker logs
+  `Model <name> (<sha256>) loaded`.
 - The chart does not derive one setting from the other.
 - To go back, set both to the old file again (the defaults: `models/climbingcrux.onnx` and `climbingcrux.onnx`).
 
