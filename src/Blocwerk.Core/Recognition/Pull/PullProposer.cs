@@ -33,8 +33,18 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
     internal TimeSpan ShownFor { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
+    /// Gets how long it goes on without a new direction, the wait for the slot included. The wall's search counts as running until
+    /// this is over, so a busy slot must not hold it for long; a run that moves may take as long as it needs.
+    /// </summary>
+    internal TimeSpan QuietFor { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Gets the clock <see cref="QuietFor"/> is measured on.</summary>
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
+    /// <summary>
     /// Suggests a direction for each of the holds. Never throws, except when the app stops. A group that fails (the slot is
-    /// busy, the database is away) costs its own holds only; after some in a row it gives up.
+    /// busy, the database is away) costs its own holds only; after some in a row, or too long without an answer, it gives up.
+    /// Nothing asks again for the holds that are left: they stay without a suggestion.
     /// </summary>
     internal async Task RunAsync(
         Func<CancellationToken, Task<BlocwerkDbContext>> open,
@@ -53,6 +63,17 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
         live?.Directing(questions.Count);
         await using var letGo = new Timer(_ => live?.Done(), null, ShownFor, Timeout.InfiniteTimeSpan);
         var watch = Stopwatch.StartNew();
+        var stored = await AskAsync(open, wallId, photo, questions, live, ct);
+        logger.LogInformation(
+            "Pull directions suggested on wall {WallId}: {Stored} of {Holds} holds in {ElapsedMs} ms", wallId, stored, questions.Count, watch.ElapsedMilliseconds);
+    }
+
+    /// <summary>Asks and stores group by group; answers how many suggestions were stored.</summary>
+    private async Task<int> AskAsync(
+        Func<CancellationToken, Task<BlocwerkDbContext>> open, Guid wallId, byte[] photo, IReadOnlyList<PullQuestion> questions, RecognitionPreviewRun? live, CancellationToken ct)
+    {
+        using var limit = new CancellationTokenSource(QuietFor, Clock);
+        using var quiet = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
         var pixels = new Lazy<PullPhoto?>(() => PullPhoto.TryOpen(photo));
         var (stored, failedInARow) = (0, 0);
         foreach (var group in questions.Chunk(GroupSize))
@@ -60,7 +81,7 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
             try
             {
                 // Null: nobody can read the photo, so there is nothing to ask about the other groups either.
-                if (await EstimateAsync(pixels, group, ct) is not { } estimates)
+                if (await EstimateAsync(pixels, group, quiet.Token) is not { } estimates)
                 {
                     break;
                 }
@@ -68,6 +89,12 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
                 stored += await StoreAsync(open, wallId, pixels.Value!, group, estimates, ct);
                 live?.Directed([.. group.Zip(estimates, (q, e) => (q.Number, Vector(e, pixels.Value!), e.Certainty))]);
                 failedInARow = 0;
+                limit.CancelAfter(QuietFor);
+            }
+            catch (OperationCanceledException) when (limit.IsCancellationRequested && !ct.IsCancellationRequested)
+            {
+                logger.LogWarning("No new pull direction on wall {WallId} for {Quiet}; the rest get none", wallId, QuietFor);
+                break;
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -79,8 +106,7 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
             }
         }
 
-        logger.LogInformation(
-            "Pull directions suggested on wall {WallId}: {Stored} of {Holds} holds in {ElapsedMs} ms", wallId, stored, questions.Count, watch.ElapsedMilliseconds);
+        return stored;
     }
 
     private async Task<bool> IsReadyAsync(Guid wallId, CancellationToken ct)

@@ -3,14 +3,18 @@
 
 namespace Blocwerk.Core.Tests.Pulse;
 
-/// <summary>One timer of <see cref="PulseTestClock"/>: fires once, unless disposed first.</summary>
-public sealed class PulseTestTimer(TimerCallback callback, object? state, DateTimeOffset dueAt) : ITimer
+/// <summary>One timer of <see cref="PulseTestClock"/>: fires once, unless disposed first; until then it can be put off.</summary>
+public sealed class PulseTestTimer(TimerCallback callback, object? state, TimeProvider clock, TimeSpan dueTime) : ITimer
 {
-    public DateTimeOffset DueAt { get; } = dueAt;
+    public DateTimeOffset DueAt { get; private set; } = clock.GetUtcNow() + dueTime;
 
     public bool Done { get; private set; }
 
-    public bool Change(TimeSpan dueTime, TimeSpan period) => !Done;
+    public bool Change(TimeSpan dueTime, TimeSpan period)
+    {
+        DueAt = dueTime == Timeout.InfiniteTimeSpan ? DateTimeOffset.MaxValue : clock.GetUtcNow() + dueTime;
+        return !Done;
+    }
 
     public void Fire()
     {

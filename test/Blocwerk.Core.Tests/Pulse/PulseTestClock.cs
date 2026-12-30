@@ -20,7 +20,7 @@ public sealed class PulseTestClock : TimeProvider
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
-        var timer = new PulseTestTimer(callback, state, GetUtcNow() + dueTime);
+        var timer = new PulseTestTimer(callback, state, this, dueTime);
         lock (gate)
         {
             timers.Add(timer);

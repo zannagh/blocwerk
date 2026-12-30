@@ -9,6 +9,7 @@ using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.Recognition.Pull;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.HoldColors;
+using Blocwerk.Core.Tests.Pulse;
 using Blocwerk.Core.Tests.WallTraining;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -131,6 +132,47 @@ public sealed class PullProposerTests
     }
 
     [Fact]
+    public async Task ASlotThatStaysBusy_EndsIt_AndWhatIsStoredStays()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var holds = await AddAsync(h, 40);
+        using var live = new RecognitionPreviews().Begin(h.WallId);
+        live.Detected([.. holds.Select(x => new Abstractions.DetectedHold(x.X, x.Y, 0.05, null, 0.9, 0.1, 0.08))], Photo);
+        var gate = new BusyGate { Free = 1 };
+
+        var clock = new PulseTestClock();
+
+        var run = AskAsync(h, new FakeModel(), gate, holds, clock, live);
+        await gate.Taken.Task.WaitAsync(TimeSpan.FromSeconds(60));
+        clock.Advance(TimeSpan.FromSeconds(119));
+        Assert.False(run.IsCompleted);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await run.WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.Equal(2, gate.Entered);
+        await using var db = h.CreateContext();
+        Assert.Equal((40, 16), (await db.Holds.CountAsync(), await db.Holds.CountAsync(x => x.ProposedPullDx != null)));
+        var seen = live.Read(0);
+        Assert.Equal((40, 16), (seen.DirectionCount, seen.DirectedCount));
+    }
+
+    [Fact]
+    public async Task ALongRunThatMoves_GoesOn()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var holds = await AddAsync(h, 80);
+        var clock = new PulseTestClock();
+        var model = new FakeModel { Meanwhile = () => clock.Advance(TimeSpan.FromSeconds(90)) };
+
+        await AskAsync(h, model, new BusyGate { Free = 5 }, holds, clock, null);
+
+        await using var db = h.CreateContext();
+        Assert.Equal(80, await db.Holds.CountAsync(x => x.ProposedPullDx != null));
+    }
+
+    [Fact]
     public async Task ThePhotoIsDecoded_AndTheModelAsked_InTheSlot()
     {
         using var h = new WallTestHarness();
@@ -212,6 +254,11 @@ public sealed class PullProposerTests
 
     private static Task RunAsync(WallTestHarness h, FakeModel model, List<Hold> holds, RecognitionPreviewRun? live, TimeSpan? shownFor = null) =>
         new PullProposer(model, NullLogger<PullProposer>.Instance) { ShownFor = shownFor ?? TimeSpan.FromMinutes(1) }.RunAsync(
+            _ => Task.FromResult(h.CreateContext()), h.WallId, Photo, [.. holds.Select((x, i) => PullQuestion.For(x, i)!)], live, CancellationToken.None);
+
+    private static Task AskAsync(
+        WallTestHarness h, FakeModel model, IImageRecognitionGate gate, List<Hold> holds, TimeProvider clock, RecognitionPreviewRun? live) =>
+        new PullProposer(model, NullLogger<PullProposer>.Instance, gate) { Clock = clock }.RunAsync(
             _ => Task.FromResult(h.CreateContext()), h.WallId, Photo, [.. holds.Select((x, i) => PullQuestion.For(x, i)!)], live, CancellationToken.None);
 
     private sealed class FakeModel : IPullDirectionModel
