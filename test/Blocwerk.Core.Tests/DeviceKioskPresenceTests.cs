@@ -48,7 +48,7 @@ public sealed class DeviceKioskPresenceTests
         Refused(400, DeviceKioskPresenceController.PinOrNoneMessage, await PutAsync(h, null));
         Refused(400, DeviceKioskPresenceController.PinOrNoneMessage, await PutAsync(h, " "));
         Refused(400, DeviceKioskPresenceController.PinOrNoneMessage, await PutAsync(h, "5678", withoutPin: true));
-        foreach (var pin in new[] { "123", "123456789", "12a4" })
+        foreach (var pin in new[] { "123", "123456789", "12a4", "\u0661\u0662\u0663\u0664", "\uFF11\uFF12\uFF13\uFF14" })
         {
             Refused(400, "A kiosk PIN must be 4 to 8 digits.", await PutAsync(h, pin));
         }
