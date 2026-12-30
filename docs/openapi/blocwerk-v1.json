@@ -4596,7 +4596,7 @@
               },
               {
                 "$ref": "#/components/schemas/ProposedPull",
-                "description": "The pull direction a model suggests, or null: only while `pull` is null. An update cannot write it; sending a `pull` ends it."
+                "description": "The pull direction a model suggests, only while `pull` is null; absent without one. An update cannot write it. Setting a pull ends it for good, also when that pull is cleared later; a cleared or missing pull alone does not."
               }
             ]
           },
@@ -4725,7 +4725,6 @@
           "pull",
           "productId",
           "squeeze",
-          "proposedPull",
           "change"
         ],
         "type": "object"
@@ -5419,7 +5418,7 @@
             "type": "string"
           },
           "directedCount": {
-            "description": "Those of them the model has answered for.",
+            "description": "Those of them the model has answered for. Fewer than `directionCount` at `Done`: the rest are missing.",
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -5428,7 +5427,7 @@
             ]
           },
           "directionCount": {
-            "description": "The holds a pull direction is wanted for; 0 while (or because) none is suggested.",
+            "description": "The holds a pull direction is wanted for; 0 while (or because) none is suggested, and always for who may not edit the holds.",
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -5532,7 +5531,7 @@
               },
               {
                 "$ref": "#/components/schemas/ProposedPull",
-                "description": "The pull direction a model suggests, once it has answered for this hold; else null."
+                "description": "The pull direction a model suggests, once it has answered for this hold. Only for who may edit the holds; absent for everybody else, and until then."
               }
             ]
           },
@@ -5605,8 +5604,7 @@
           "traced",
           "shape",
           "shapeHoles",
-          "color",
-          "proposedPull"
+          "color"
         ],
         "type": "object"
       },
@@ -11711,7 +11709,7 @@
               },
               {
                 "$ref": "#/components/schemas/ProposedPull",
-                "description": "The pull direction a model suggests, while nobody has set one (then Pull is null); absent without a suggestion. Setting or clearing a pull ends it."
+                "description": "The pull direction a model suggests, while nobody has set one (then Pull is null). Only for who may edit the wall's holds; absent for everybody else, and without a suggestion. Setting a pull ends it for good, also when that pull is cleared later; a cleared or missing pull alone does not."
               }
             ]
           },

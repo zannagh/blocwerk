@@ -92,7 +92,8 @@ public sealed class DeviceWallStandingController(
 
             var (visible, _) = InitialPhotoStatus.Access(
                 caller.IsMember, caller.IsGuest, caller.IsAdmin, kiosk?.IsKiosk == true, shareToken: null);
-            return visible ? DeviceRecognitionPreview.Answer(previews, wallId, attempt, since) : NoContent();
+            var editor = caller.CanEditHolds && kiosk?.IsKiosk != true;
+            return visible ? DeviceRecognitionPreview.Answer(previews, wallId, attempt, since, editor) : NoContent();
         }
         catch (Exception ex) when (DeviceWallRefusal.FromService(ex) is not null)
         {

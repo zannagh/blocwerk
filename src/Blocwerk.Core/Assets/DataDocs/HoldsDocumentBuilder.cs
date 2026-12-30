@@ -11,12 +11,13 @@ namespace Blocwerk.Core.Assets.DataDocs;
 
 /// <summary>
 /// Builds the <c>holds</c> document: the wall's live holds (<see cref="LiveWallHolds.Query"/>), the same for every
-/// class. Holds are wall geometry, not boulders, so no class's set differs; what the update procedure keeps on a hold
-/// (detection, review, staged generations) is left out.
+/// class, except that only the wall's hold editors read the pull directions a model suggests. Holds are wall geometry, not
+/// boulders, so no class's set differs; what the update procedure keeps on a hold (detection, review, staged generations) is
+/// left out.
 /// </summary>
 internal static class HoldsDocumentBuilder
 {
-    public static async Task<HoldsDocument?> BuildAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    public static async Task<HoldsDocument?> BuildAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct, bool suggestions = false)
     {
         var generation = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .Where(w => w.Id == wallId)
@@ -69,7 +70,7 @@ internal static class HoldsDocumentBuilder
             DocumentPoint.Of(h.PullDx, h.PullDy),
             Live(h.HoldProductId),
             DocumentPoint.Of(h.SqueezeDx, h.SqueezeDy),
-            h.PullDx is null ? ProposedPull.Of(h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty) : null)).ToList();
+            suggestions && h.PullDx is null ? ProposedPull.Of(h.ProposedPullDx, h.ProposedPullDy, h.ProposedPullCertainty) : null)).ToList();
         var products = await HoldsDocumentProducts.ForAsync(db, documented.Select(h => h.Product), ct);
         return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, documented, products);
     }

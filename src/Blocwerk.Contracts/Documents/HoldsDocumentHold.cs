@@ -34,7 +34,7 @@ namespace Blocwerk.Contracts.Documents;
 /// of <paramref name="Pull"/>. It has no direction (stored pointing right, or down when vertical); only the line means
 /// something, not the length.
 /// </param>
-/// <param name="ProposedPull">The pull direction a model suggests, while nobody has set one (then <paramref name="Pull"/> is null); absent without a suggestion. Setting or clearing a pull ends it.</param>
+/// <param name="ProposedPull">The pull direction a model suggests, while nobody has set one (then <paramref name="Pull"/> is null). Only for who may edit the wall's holds; absent for everybody else, and without a suggestion. Setting a pull ends it for good, also when that pull is cleared later; a cleared or missing pull alone does not.</param>
 public sealed record HoldsDocumentHold(
     Guid Id,
     Guid? PanelId,
