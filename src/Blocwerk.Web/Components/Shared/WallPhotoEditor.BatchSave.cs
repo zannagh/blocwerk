@@ -141,7 +141,7 @@ public partial class WallPhotoEditor
     /// </summary>
     private List<Hold> SnapshotOfTheRest(HoldsAsSent asSent, HoldBatchOutcome? outcome)
     {
-        var before = (_snapshotHolds ?? []).DistinctBy(h => h.Id).ToDictionary(h => h.Id);
+        var before = BeforeById();
         var rest = Holds.Where(h => !_addedHolds.Any(a => a.Id == h.Id))
             .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : Stored(h.Id) ?? WithoutUnsaved((asSent.Find(h.Id) ?? h).Clone(), outcome));
         return [.. rest, .. _deletedHoldIds.Where(id => Holds.All(h => h.Id != id)).Select(Stored).OfType<Hold>()];
@@ -179,6 +179,7 @@ public partial class WallPhotoEditor
                 ResetToCircle = resetToCircle,
                 Restacked = restacked,
                 AfterMark = afterMark,
+                Before = BeforeById(),
                 Names = NamesOf([.. updated.Select(h => h.Id), .. deleted, .. markedChanged]),
             };
             await OnBatchSave.InvokeAsync(batch);
@@ -210,6 +211,9 @@ public partial class WallPhotoEditor
 
         return (true, null);
     }
+
+    // The holds as they were before what was changed here.
+    private Dictionary<Guid, Hold> BeforeById() => (_snapshotHolds ?? []).DistinctBy(h => h.Id).ToDictionary(h => h.Id);
 
     private Dictionary<Guid, string> NamesOf(HashSet<Guid> ids) => Holds.Concat(_snapshotHolds ?? [])
         .Where(h => ids.Contains(h.Id) && !string.IsNullOrEmpty(h.Name))

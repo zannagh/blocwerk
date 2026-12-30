@@ -25,12 +25,13 @@ public partial class WallPhotoEditor
         tools.SetTool(HoldTouchupTool.Shape);
         ClearToolState(HoldTouchupTool.Shape);
         _shapeEditHoldId = id;
+        EnsureSnapshot();      // before the outline below, or it would count as already saved
         if (hold.ShapePoints is not { Count: >= 3 })
         {
             hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
         }
 
-        // Counted as an edit from the start, so Save hands the outline back even if it is taken as is.
+        // Counted as an edit from the start, so Save hands a new outline back even if it is taken as is.
         _updatedHoldIds.Add(id);
         EndHistory();      // the history starts from here
         _pendingShapeFocus = true;

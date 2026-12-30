@@ -142,7 +142,15 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
 
     // A move or a resize is a correction of where we think the hold is, never a claim that it physically changed (between
     // panel photos it shifts by parallax alone), so it flags no boulders: "changed" is the mark, a decision of its own.
-    private HoldEdit EditOf(Hold hold, WallPhotoEditor.BatchChanges changes) => HoldEdit.FromEditorState(
+    private HoldEdit EditOf(Hold hold, WallPhotoEditor.BatchChanges changes)
+    {
+        var whole = WholeOf(hold, changes);
+        return changes.Before.TryGetValue(hold.Id, out var before)
+            ? OnlyChanged(whole, HoldFields.Differences(before, hold))
+            : whole;
+    }
+
+    private HoldEdit WholeOf(Hold hold, WallPhotoEditor.BatchChanges changes) => HoldEdit.FromEditorState(
         hold.X,
         hold.Y,
         hold.Radius,
@@ -161,6 +169,30 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
         pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull()),
         product: FieldUpdate<Guid?>.Set(hold.HoldProductId),
         squeeze: FieldUpdate<ShapePoint?>.Set(hold.GetSqueeze()));
+
+    // What was not changed here is left as it is stored, which may be newer than what this editor shows.
+    private static HoldEdit OnlyChanged(HoldEdit whole, HashSet<string> changed)
+    {
+        FieldUpdate<T> If<T>(FieldUpdate<T> update, params string[] fields) =>
+            fields.Any(changed.Contains) ? update : FieldUpdate<T>.Keep;
+
+        return whole with
+        {
+            KeepGeometry = !changed.Overlaps([nameof(Hold.X), nameof(Hold.Y), nameof(Hold.Radius)]),
+
+            // Also sent when a suggested colour was only confirmed.
+            Color = If(whole.Color, nameof(Hold.Color), nameof(Hold.ProposedColor)),
+            Material = If(whole.Material, nameof(Hold.Material)),
+            HandType = If(whole.HandType, nameof(Hold.HandType)),
+            Category = If(whole.Category, nameof(Hold.Category)),
+            IsOnKickboard = If(whole.IsOnKickboard, nameof(Hold.IsOnKickboard)),
+            Name = If(whole.Name, nameof(Hold.Name)),
+            ShapePoints = If(whole.ShapePoints, nameof(Hold.ShapePoints), nameof(Hold.ShapeControlPoints)),
+            Pull = If(whole.Pull, nameof(Hold.PullDx), nameof(Hold.PullDy)),
+            Squeeze = If(whole.Squeeze, nameof(Hold.SqueezeDx), nameof(Hold.SqueezeDy)),
+            Product = If(whole.Product, nameof(Hold.HoldProductId)),
+        };
+    }
 
     /// <summary>A base that was added in the same batch, under the id it was saved with.</summary>
     private Guid? Saved(Guid? baseId) => baseId is { } on && savedIds.TryGetValue(on, out var saved) ? saved : baseId;
