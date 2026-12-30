@@ -28,9 +28,12 @@ public static class ExportFramer
                 .Concat(bundle.Holds.Where(h => h.CheckedBy == BundleCheckedRule.Edited).Select(h => h.Outline))
                 .ToList();
 
+        // Bundles from before have no arrows; one that has them without the statement for them keeps them to itself.
+        var purposes = TrainingPurposes.Of(bundle.Rights?.StatementVersion);
+        var arrows = purposes.Contains(TrainingPurposes.Directions);
         var labels = new List<ExportLabel>();
         var dropped = 0;
-        var candidates = bundle.Holds.Where(h => h.Checked).Select(h => new ExportLabel(ExportLabel.Hold, h.Outline, h.Holes) { Pull = h.Pull, Squeeze = h.Squeeze })
+        var candidates = bundle.Holds.Where(h => h.Checked).Select(h => new ExportLabel(ExportLabel.Hold, h.Outline, h.Holes) { Pull = arrows ? h.Pull : null, Squeeze = arrows ? h.Squeeze : null })
             .Concat(bundle.Areas.Where(a => a.Kind == nameof(TrainingAreaKind.Volume)).Select(a => new ExportLabel(ExportLabel.Volume, a.Outline, null)));
         foreach (var label in candidates)
         {
@@ -46,6 +49,7 @@ public static class ExportFramer
 
         return new ExportFrame(Paint(image, width, height, kept, ignored, bundle.WholeImageChecked), width, height, labels, dropped, bundle.Holds.Count(h => !h.Checked))
         {
+            TrainFor = purposes,
             Proposed = [.. Proposed(proposal, new BundleGeometry(width, height)).Where(l => KeptShare(l.Outline, kept, ignored) >= 0.5)],
         };
     }

@@ -92,7 +92,7 @@ public sealed partial class TrainingExportService(
 
             await AddAsync(zip, "data.yaml", YoloLabels.DataYaml(), ct);
             await AddAsync(zip, "credits.txt", credits.ToString(), ct);
-            await AddAsync(zip, "split.json", Json(photos.Where(p => report.Exported.Contains(p.BundleId)).Select(p => new { bundle = p.BundleId, project = p.ProjectId, group = plan.Groups[p.ProjectId], split = plan.Splits[p.ProjectId] })), ct);
+            await AddAsync(zip, "split.json", Json(photos.Where(p => report.Exported.Contains(p.BundleId)).Select(p => new { bundle = p.BundleId, project = p.ProjectId, group = plan.Groups[p.ProjectId], split = plan.Splits[p.ProjectId], trainFor = report.TrainFor[p.BundleId] })), ct);
             await AddAsync(zip, "withdrawn.json", Json(withdrawn), ct);
             await AddAsync(zip, "report.json", Json(report.Finish(withdrawn.Count)), ct);
         }

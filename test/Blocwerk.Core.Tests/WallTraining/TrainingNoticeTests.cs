@@ -6,6 +6,7 @@ using System.Text;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.WallTraining;
+using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.WallTraining;
@@ -119,7 +120,26 @@ public sealed class TrainingNoticeTests : IDisposable
     {
         var text = string.Join('\n', TrainingNotice.Sections.SelectMany(s => new[] { s.Heading, s.Text }).Prepend(TrainingNotice.Title));
 
-        Assert.Equal((1, "57fc1222cbc7028b66065c3937bead97741de1c0f12083adff7d17576bc05aa4"), (TrainingNotice.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))));
+        Assert.Equal((2, "aa3c071b2999d00b035311a89505b45758f114467ec2664716c9cfa98c631dee"), (TrainingNotice.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))));
+    }
+
+    /// <summary>The same for what is accepted with every photo: a changed text needs a new <see cref="TrainingStatement.Version"/>.</summary>
+    [Fact]
+    public void ThePhotosStatement_BelongsToItsVersion() =>
+        Assert.Equal(
+            (2, "4b0d67e209221c9901428503435b384905479db050eb68bf450972c895319610"),
+            (TrainingStatement.Version, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(TrainingStatement.Text)))));
+
+    /// <summary>One purpose, said wherever somebody agrees to it.</summary>
+    [Fact]
+    public void EveryText_NamesTheSamePurpose()
+    {
+        const string purpose = "Blocwerk's models that read wall photos: they find the holds, their outlines and the direction to pull on them. The trained models may be public.";
+
+        foreach (var text in new[] { TrainingNotice.Sections[0].Text, TrainingStatement.Text, TrainingWallStatement.Text })
+        {
+            Assert.Contains(purpose, text, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -127,7 +147,7 @@ public sealed class TrainingNoticeTests : IDisposable
     {
         var text = string.Join(' ', TrainingNotice.Sections.Select(s => s.Text));
 
-        foreach (var said in new[] { "train the hold detector", "not published", "administrators", "painted grey", "withdraw", "Backups", "fingerprint", "keeps what it learned" })
+        foreach (var said in new[] { "find the holds, their outlines and the direction to pull on them", "not published", "administrators", "painted grey", "withdraw", "Backups", "fingerprint", "keeps what it learned" })
         {
             Assert.Contains(said, text, StringComparison.Ordinal);
         }

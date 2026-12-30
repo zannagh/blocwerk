@@ -10,13 +10,13 @@ namespace Blocwerk.Core.WallTraining;
 /// </summary>
 public static class TrainingNotice
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     public const string Title = "What your photos are used for";
 
     public static readonly IReadOnlyList<TrainingNoticeSection> Sections =
     [
-        new("What for", "Your photos train the hold detector, the model that finds the holds in a wall photo. The trained model may be public. Your photos are not published."),
+        new("What for", "Your photos train Blocwerk's models that read wall photos: they find the holds, their outlines and the direction to pull on them. The trained models may be public. Your photos are not published."),
         new("What is used", "The photo, the outlines of the holds and what you corrected. Where and when the photo was taken is removed when you upload it. Your name and the name of a wall are not part of it, unless you name yourself as the author to credit. What is written on the wall stays readable."),
         new("Who sees it", "Only you, until you confirm a photo. Then the administrators of this server look at it and decide whether it is used. They do not see who sent it. If you did not take the photo yourself, they see what you wrote about the permission or the licence, with the names in it."),
         new("People", "Mark people in the photo before you confirm it. They are painted grey before an administrator sees it."),
