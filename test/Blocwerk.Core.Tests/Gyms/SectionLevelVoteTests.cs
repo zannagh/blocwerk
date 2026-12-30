@@ -194,6 +194,45 @@ public sealed class SectionLevelVoteTests
         Assert.Contains("Keep 5", team, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task SwitchedOnRough_ThoseWhoNamedTheSetGrade_StillAgreeWithTheNewOne()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await GradeLevelKit.GradeAsync(h, w.BoulderId, "6A+");
+        var climbers = new List<User>();
+        foreach (var name in new[] { "anna", "ben", "cleo" })
+        {
+            climbers.Add(await ClimberAsync(h, w, name));
+            await As(h, climbers[^1]).CastAsync(w.BoulderId, 1, "6A+", seen: null);
+        }
+
+        var table = GradeLevelKit.LevelsAs(h, w.Moderator);
+        await table.SaveNowAsync(w.GymId, GradeLevelRules.Eight);
+        await table.SwitchOnNowAsync(w.GymId, false);
+
+        var moved = (await GradeLevelKit.BoulderAsync(h, w.BoulderId)).Grade;
+        Assert.NotEqual("6A+", moved);
+        Assert.All(await LevelVoteKit.VotesAsync(h, w.BoulderId), v => Assert.Equal((moved, moved), (v.Grade, v.Against)));
+        Assert.False(Assert.Single(await As(h, climbers[0]).GetAsync(w.BoulderId)).Disputed);
+    }
+
+    [Fact]
+    public async Task ANewLevelWithTheSameGrade_IsReadIntoTheVotes()
+    {
+        using var h = new WallTestHarness();
+        var (w, _, levels) = await LevelVoteKit.OnAsync(h);
+        var boulders = SectionBoulderServiceTests.BouldersAs(h, w.Moderator);
+        await boulders.EditAsync(w.BoulderId, new SectionBoulderInput("6B+", "red", LevelId: levels["5"]));
+        await As(h, await ClimberAsync(h, w, "climber")).CastLevelAsync(w.BoulderId, 1, levels["7"], seen: null);
+        var apart = Assert.Single(await LevelVoteKit.VotesAsync(h, w.BoulderId)).Grade;
+
+        await boulders.EditAsync(w.BoulderId, new SectionBoulderInput("6B+", "red", LevelId: levels["7"]));
+        var agreeing = Assert.Single(await LevelVoteKit.VotesAsync(h, w.BoulderId)).Grade;
+
+        Assert.Equal((GradeLevelRules.Eight[6].CountsAs, "6B+"), (apart, agreeing));
+    }
+
     // The table with 5 counting as 6B+ and 7 as 7A+.
     private static async Task<List<GradeLevelRow>> HarderAsync(GymGradeLevelService table, Guid gymId)
     {

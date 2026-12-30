@@ -50,6 +50,12 @@ internal static class GradeLevelMoves
         {
             foreach (var vote in votes[boulder.Id].Where(v => v is { Lap: 1, Settled: false } && CountedGradeVote.SameGrade(v.Against, boulder.Grade)))
             {
+                // Who agreed with the set grade by naming it still agrees with the one it moves to.
+                if (vote.LevelId is null && CountedGradeVote.SameGrade(vote.Grade, boulder.Grade))
+                {
+                    vote.Grade = grade;
+                }
+
                 vote.Against = grade;
             }
 

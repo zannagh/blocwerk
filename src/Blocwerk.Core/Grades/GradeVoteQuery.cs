@@ -144,7 +144,7 @@ internal static class GradeVoteQuery
         voted.Count == 0
             ? []
             : await db.GymGradeLevels.IgnoreQueryFilters().AsNoTracking()
-                .Where(l => db.GymGradeLevels.Any(o => o.GymId == l.GymId && voted.Contains(o.Id)))
+                .Where(l => l.Gym!.UsesGradeLevels && db.GymGradeLevels.Any(o => o.GymId == l.GymId && voted.Contains(o.Id)))
                 .ToListAsync(ct);
 
     private static CountedGradeVote Counted(GradeVote vote, string? setGrade, List<GymGradeLevel> levels, Guid? boulderLevel) => new(
