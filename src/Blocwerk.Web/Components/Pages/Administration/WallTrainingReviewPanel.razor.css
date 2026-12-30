@@ -1,52 +1,98 @@
-.reviews {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: 1rem;
+.review-panel {
+    margin-bottom: 1.25rem;
 }
 
-.reviews li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.75rem;
-    border-top: 1px solid var(--border);
-    padding-top: 0.75rem;
-}
-
-.reviews img {
-    width: 100%;
-    height: auto;
-    border-radius: 0.35rem;
-}
-
-.reviews dl {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.2rem 0.6rem;
-    margin: 0.5rem 0;
-}
-
-.reviews dt {
+.lead,
+.totals {
     color: var(--text-secondary);
 }
 
-.reviews dd {
-    margin: 0;
-    overflow-wrap: anywhere;
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin: 0.75rem 0;
 }
 
-.licence {
-    white-space: pre-wrap;
-    max-height: 8rem;
-    overflow-y: auto;
+.totals {
+    font-size: 0.88rem;
 }
 
-.reviews button {
-    margin: 0.25rem 0.5rem 0.25rem 0;
+.seg {
+    display: inline-flex;
+    margin-left: auto;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+    background: var(--bg-surface);
 }
 
-@media (max-width: 640px) {
-    .reviews li {
-        grid-template-columns: minmax(0, 1fr);
+.seg button {
+    min-height: 40px;
+    padding: 0 0.85rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.seg button[aria-pressed="true"] {
+    background: var(--secondary);
+    color: var(--bg-surface);
+}
+
+.said {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--bottomnav-h) + 5.5rem);
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 0.5rem 0.6rem 0.5rem 1rem;
+    border-radius: 0.65rem;
+    background: #16162a;
+    border: 1px solid #44445c;
+    color: #fff;
+}
+
+.said.brief {
+    animation: said-gone 0.4s ease-in 4s forwards;
+}
+
+@keyframes said-gone {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+.said button {
+    min-height: 40px;
+    padding: 0 0.85rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: #16162a;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 899px) {
+    .totals {
+        display: none;
+    }
+
+    .said.above-decide {
+        bottom: calc(var(--bottomnav-h) + 6.5rem);
     }
 }

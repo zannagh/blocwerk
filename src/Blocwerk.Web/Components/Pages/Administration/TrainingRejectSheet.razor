@@ -1,0 +1,24 @@
+@* Why a photo is not used: one tap on a reason decides. A sheet from below on a phone. *@
+@using Blocwerk.Core.Enums
+
+<div class="reason-sheet">
+    <Modal Title="Why not?" OnClose="OnCancel">
+        <p>The sender reads this.</p>
+        <div class="reasons">
+            @foreach (var reason in Enum.GetValues<TrainingRejectReason>())
+            {
+                <button type="button" class="btn-secondary" @onclick="() => OnPick.InvokeAsync(reason)">@TrainingReviewText.Label(reason)</button>
+            }
+            <button type="button" class="btn-secondary" @onclick="() => OnPick.InvokeAsync(null)">@TrainingReviewText.Label(null)</button>
+        </div>
+        <button type="button" class="cancel" @onclick="OnCancel">Cancel</button>
+    </Modal>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<TrainingRejectReason?> OnPick { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+}

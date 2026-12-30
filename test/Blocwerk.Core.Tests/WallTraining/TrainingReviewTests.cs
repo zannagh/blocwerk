@@ -43,7 +43,7 @@ public sealed class TrainingReviewTests : IDisposable
             Assert.Equal((s.Admin.Id, (Guid?)null), (bundle.RejectedByUserId, bundle.ApprovedByUserId));
         }
 
-        Assert.True(Assert.Single(await Review(s).ListAsync(includeDecided: true)).Rejected);
+        Assert.True(Assert.Single(await Review(s).ListAsync(decided: true)).Rejected);
     }
 
     [Fact]
@@ -80,7 +80,13 @@ public sealed class TrainingReviewTests : IDisposable
         await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
 
         s.ActAs(s.Admin);
-        var versions = (await Review(s).ListAsync()).OrderBy(v => v.Version).ToList();
+        Assert.Equal(2, Assert.Single(await Review(s).ListAsync()).Version);
+        foreach (var bundleId in await BundleIdsAsync())
+        {
+            Assert.True(await Review(s).ApproveAsync(bundleId));
+        }
+
+        var versions = (await Review(s).ListAsync(decided: true)).OrderBy(v => v.Version).ToList();
 
         Assert.Equal(("OpenLicence", "CC BY", "A. Climber", (string?)null), (versions[0].Source, versions[0].LicenceName, versions[0].AuthorCredit, versions[0].Detail));
         Assert.Equal(("Permission", (string?)null, "the gym owner"), (versions[1].Source, versions[1].LicenceName, versions[1].Detail));
@@ -152,7 +158,7 @@ public sealed class TrainingReviewTests : IDisposable
     }
 
     private static TrainingReviewService Review(TrainingScenario s, TrainingGate? gate = null) =>
-        new(s.Harness.DbContextFactory, gate ?? s.Gate(), s.Store, NullLogger<TrainingReviewService>.Instance);
+        new(s.Harness.DbContextFactory, gate ?? s.Gate(), s.Store, new TrainingReviewCache(), NullLogger<TrainingReviewService>.Instance);
 
     private async Task<Guid> ConfirmedAsync(TrainingScenario s)
     {
@@ -160,6 +166,12 @@ public sealed class TrainingReviewTests : IDisposable
         await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
         await using var db = h.CreateContext();
         return (await db.TrainingBundles.SingleAsync(b => b.ProjectId == id)).Id;
+    }
+
+    private async Task<List<Guid>> BundleIdsAsync()
+    {
+        await using var db = h.CreateContext();
+        return await db.TrainingBundles.Select(b => b.Id).ToListAsync();
     }
 
     private async Task<Guid> ProjectOfAsync(Guid bundleId)

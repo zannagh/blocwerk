@@ -189,6 +189,9 @@ internal static class FeedBulkSites
     private static IEnumerable<FeedBulkSite> Workflow() =>
     [
         Excluded("Capture/FollowUp/CaptureFollowUpRecordStore.cs", typeof(WallCapture), 1, "capture follow-up record (unpublished capture workflow)"),
+
+        // The query is the caller's, so the scanner cannot read the entity: always TrainingBundle, which no feed covers.
+        Excluded("WallTraining/Bundles/TrainingReviewService.Decide.cs", null, 1, "an administrator's decision on a training photo's version; no wall view shows it"),
         Excluded("Capture/WallCaptureProcessor.cs", typeof(WallCapture), 1, "capture retry counter (unpublished capture workflow)"),
         Excluded("Data/CaptureTimelineMerge.cs", typeof(WallCapture), 2, "capture timeline (unpublished capture workflow)"),
         Excluded("Runners/GpuJobQueue.Scan.cs", typeof(WallCapture), 3, "scan processing state following its job, when it ends, or when its import was interrupted (unpublished capture workflow)"),

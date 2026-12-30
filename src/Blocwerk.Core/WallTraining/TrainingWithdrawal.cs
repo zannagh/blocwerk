@@ -30,6 +30,7 @@ public static class TrainingWithdrawal
             bundle.LicenceName = null;
             bundle.LicenceText = null;
             bundle.AuthorCredit = null;
+            bundle.RejectionReason = null;
         }
 
         project.State = TrainingProjectState.Withdrawn;

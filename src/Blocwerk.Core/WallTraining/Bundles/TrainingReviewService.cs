@@ -2,15 +2,17 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.WallTraining.Bundles;
 
-public sealed class TrainingReviewService(
+public sealed partial class TrainingReviewService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     TrainingGate gate,
     TrainingFileStore store,
+    TrainingReviewCache cache,
     ILogger<TrainingReviewService> logger,
     TimeProvider? time = null) : ITrainingReviewService
 {
@@ -20,43 +22,102 @@ public sealed class TrainingReviewService(
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         await gate.AdminAsync(db, ct);
-        var rows = await db.TrainingBundles.AsNoTracking()
-            .Select(b => new { Withdrawn = b.WithdrawnAt != null, Approved = b.ApprovedAt != null, Rejected = b.RejectedAt != null })
-            .ToListAsync(ct);
+        var live = db.TrainingBundles.Where(b => b.WithdrawnAt == null);
         return new TrainingReviewCounts(
-            rows.Count(r => !r.Withdrawn && !r.Approved && !r.Rejected),
-            rows.Count(r => !r.Withdrawn && r.Approved),
-            rows.Count(r => !r.Withdrawn && r.Rejected),
-            rows.Count(r => r.Withdrawn));
+            await Waiting(db).CountAsync(ct),
+            await live.CountAsync(b => b.ApprovedAt != null, ct),
+            await live.CountAsync(b => b.RejectedAt != null, ct),
+            await db.TrainingBundles.CountAsync(b => b.WithdrawnAt != null, ct));
     }
 
-    public async Task<IReadOnlyList<TrainingReviewItem>> ListAsync(bool includeDecided = false, CancellationToken ct = default)
+    public async Task<IReadOnlyList<TrainingReviewItem>> ListAsync(bool decided = false, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         await gate.AdminAsync(db, ct);
-        var rows = await db.TrainingBundles.AsNoTracking()
-            .Where(b => b.WithdrawnAt == null && (includeDecided || (b.ApprovedAt == null && b.RejectedAt == null)))
-            .Select(b => new TrainingReviewItem(
-                b.Id,
-                b.Version,
-                b.ConfirmedAt,
-                b.Source ?? string.Empty,
-                b.RightsDetail,
-                b.LicenceName,
-                b.LicenceText,
-                b.AuthorCredit,
-                b.ApprovedAt != null,
-                b.RejectedAt != null))
+        var query = decided
+            ? db.TrainingBundles.Where(b => b.WithdrawnAt == null && (b.ApprovedAt != null || b.RejectedAt != null))
+            : Waiting(db);
+        var rows = await query.AsNoTracking()
+            .Select(b => new
+            {
+                Item = new TrainingReviewItem(
+                    b.Id,
+                    b.Version,
+                    b.ConfirmedAt,
+                    b.Source ?? string.Empty,
+                    b.RightsDetail,
+                    b.LicenceName,
+                    b.LicenceText,
+                    b.AuthorCredit,
+                    b.ApprovedAt != null,
+                    b.RejectedAt != null,
+                    b.RejectionReason,
+                    b.Project.Sharpness < TrainingConfirmGates.BlurryBelow,
+                    null,
+                    b.ApprovedAt ?? b.RejectedAt),
+                b.File,
+            })
             .ToListAsync(ct);
-        return [.. rows.OrderBy(r => r.ConfirmedAt)];
+        if (decided)
+        {
+            return [.. rows.Select(r => r.Item).OrderByDescending(r => r.ConfirmedAt)];
+        }
+
+        return [.. rows.OrderBy(r => r.Item.ConfirmedAt).Select(r => r.Item with { Shapes = Outlines(r.Item.BundleId, r.File) })];
     }
 
-    public async Task<byte[]?> ImageAsync(Guid bundleId, CancellationToken ct = default)
+    public async Task<byte[]?> ThumbnailAsync(Guid bundleId, CancellationToken ct = default)
+    {
+        // Asked of the database first, also for a kept copy: a withdrawn version is not shown again.
+        if (await FileOfAsync(bundleId, ct) is not { } file)
+        {
+            return null;
+        }
+
+        if (cache.Get<byte[]>(bundleId) is { } kept)
+        {
+            return kept;
+        }
+
+        var small = await ReadImageAsync(bundleId, file, ct) is { } image ? TrainingReviewThumbnail.Of(image) : null;
+        if (small is not null)
+        {
+            cache.Set(bundleId, small);
+        }
+
+        return small;
+    }
+
+    public async Task<byte[]?> ImageAsync(Guid bundleId, CancellationToken ct = default) =>
+        await FileOfAsync(bundleId, ct) is { } file ? await ReadImageAsync(bundleId, file, ct) : null;
+
+    private async Task<string?> FileOfAsync(Guid bundleId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         await gate.AdminAsync(db, ct);
         var file = await db.TrainingBundles.Where(b => b.Id == bundleId && b.WithdrawnAt == null).Select(b => b.File).FirstOrDefaultAsync(ct);
-        if (string.IsNullOrEmpty(file) || await store.Files.ReadAsync(file, ct) is not { } zip)
+        return string.IsNullOrEmpty(file) ? null : file;
+    }
+
+    private TrainingReviewShapes? Outlines(Guid bundleId, string file)
+    {
+        if (cache.Get<TrainingReviewShapes>(bundleId) is { } kept)
+        {
+            return kept;
+        }
+
+        var shapes = store.Files.ResolvePhysicalPath(file) is { } path ? TrainingReviewOutlines.Read(path) : null;
+        if (shapes is not null)
+        {
+            cache.Set(bundleId, shapes);
+        }
+
+        return shapes;
+    }
+
+    private async Task<byte[]?> ReadImageAsync(Guid bundleId, string file, CancellationToken ct)
+    {
+        if (await store.Files.ReadAsync(file, ct) is not { } zip)
         {
             return null;
         }
@@ -82,30 +143,8 @@ public sealed class TrainingReviewService(
         return image;
     }
 
-    public Task<bool> ApproveAsync(Guid bundleId, CancellationToken ct = default) => DecideAsync(bundleId, approve: true, ct);
-
-    public Task<bool> RejectAsync(Guid bundleId, CancellationToken ct = default) => DecideAsync(bundleId, approve: false, ct);
-
-    private async Task<bool> DecideAsync(Guid bundleId, bool approve, CancellationToken ct)
-    {
-        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var admin = await gate.AdminAsync(db, ct);
-        DateTimeOffset? at = clock.GetUtcNow();
-        Guid? by = admin.Id;
-        var (approvedAt, approvedBy, rejectedAt, rejectedBy) = approve ? (at, by, (DateTimeOffset?)null, (Guid?)null) : (null, null, at, by);
-        var changed = await db.TrainingBundles
-            .Where(b => b.Id == bundleId && b.WithdrawnAt == null)
-            .ExecuteUpdateAsync(
-                s => s.SetProperty(b => b.ApprovedAt, approvedAt)
-                    .SetProperty(b => b.ApprovedByUserId, approvedBy)
-                    .SetProperty(b => b.RejectedAt, rejectedAt)
-                    .SetProperty(b => b.RejectedByUserId, rejectedBy),
-                ct);
-        if (changed == 1)
-        {
-            logger.LogInformation("Training bundle {BundleId} {Decision} by administrator {AdminId}.", bundleId, approve ? "approved" : "kept out", admin.Id);
-        }
-
-        return changed == 1;
-    }
+    // Undecided, not withdrawn, and no newer version of the same photo: an older one is replaced.
+    private static IQueryable<TrainingBundle> Waiting(BlocwerkDbContext db) =>
+        db.TrainingBundles.Where(b => b.WithdrawnAt == null && b.ApprovedAt == null && b.RejectedAt == null
+            && !db.TrainingBundles.Any(n => n.ProjectId == b.ProjectId && n.Version > b.Version && n.WithdrawnAt == null));
 }

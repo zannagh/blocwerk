@@ -1,0 +1,33 @@
+.reason-sheet ::deep .reasons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.reason-sheet ::deep .reasons button {
+    min-height: 48px;
+    margin: 0;
+}
+
+.reason-sheet ::deep .cancel {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--text-secondary);
+    text-decoration: underline;
+    font: inherit;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .reason-sheet ::deep .bw-modal-backdrop {
+        align-items: flex-end;
+        padding: env(safe-area-inset-top) 0 0;
+    }
+
+    .reason-sheet ::deep .bw-modal {
+        max-width: 100%;
+        border-radius: 18px 18px 0 0;
+        padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+}

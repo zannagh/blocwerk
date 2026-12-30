@@ -1,0 +1,53 @@
+@* The waiting photos side by side: tick those looked at and approve them together. *@
+@using Blocwerk.Core.WallTraining.Bundles
+
+<p class="hint">Tick the photos you have looked at and approve them together. Those with a remark come last.</p>
+<ul class="tiles">
+    @foreach (var item in Items.OrderBy(i => TrainingReviewText.Remark(i) is not null))
+    {
+        var ticked = Ticked.Contains(item.BundleId);
+        <li @key="item.BundleId">
+            <button type="button" class="tile" aria-pressed="@(ticked ? "true" : "false")" @onclick="() => OnTick.InvokeAsync(item.BundleId)">
+                <span class="shot"><TrainingReviewPhoto Item="item" Small="true" /></span>
+                @if (TrainingReviewText.Remark(item) is { } remark)
+                {
+                    <span class="caption remark">@remark</span>
+                }
+                else
+                {
+                    <span class="caption">@TrainingReviewText.Source(item)</span>
+                }
+                @if (ticked)
+                {
+                    <span class="mark">Ticked</span>
+                }
+            </button>
+        </li>
+    }
+</ul>
+<div class="stick">
+    <button type="button" class="apikey-btn primary" disabled="@(Busy || Ticked.Count == 0)" @onclick="OnApproveTicked">
+        Approve @(Ticked.Count == 0 ? "the" : Ticked.Count.ToString()) ticked
+    </button>
+    <button type="button" class="btn-secondary" disabled="@(Ticked.Count != 1)" @onclick="OnOpenTicked">Look at it closely</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TrainingReviewItem> Items { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlySet<Guid> Ticked { get; set; } = null!;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnTick { get; set; }
+
+    [Parameter]
+    public EventCallback OnApproveTicked { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpenTicked { get; set; }
+}
