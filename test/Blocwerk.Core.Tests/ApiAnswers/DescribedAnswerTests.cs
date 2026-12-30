@@ -56,7 +56,7 @@ public sealed class DescribedAnswerTests
     [InlineData("200", """{"description":"OK","content":{"application/json":{}}}""", false)]
     [InlineData("201", """{"description":"Created"}""", false)]
     [InlineData("404", """{"description":"Not Found"}""", false)]
-    [InlineData("202", """{"description":"Accepted"}""", true)]
+    [InlineData("202", """{"description":"Accepted"}""", false)]
     [InlineData("204", """{"description":"No Content","content":{"application/json":{}}}""", true)]
     [InlineData("200", """{"description":"OK","content":{"image/jpeg":{"schema":{"type":"string"}}}}""", true)]
     public void AnAnswer_IsSaid_WithASchema_OrAsEmpty(string status, string response, bool said)

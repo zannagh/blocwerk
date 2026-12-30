@@ -11,12 +11,19 @@ namespace Blocwerk.Core.Tests.ApiAnswers;
 /// <param name="Responses">The described responses by status.</param>
 internal sealed record ApiOperation(string Method, string Path, JsonObject Responses)
 {
+    // The only two whose 202 is empty. The other 202 answers have a body, so one without a schema is not described yet.
+    private static readonly HashSet<string> EmptyAccepted =
+    [
+        "POST /api/walls/{wallId}/refresh/{refreshId}/sort",
+        "POST /api/walls/{wallId}/refresh/{refreshId}/start",
+    ];
+
     /// <summary>Gets the name as the list and the messages spell it.</summary>
     public string Name => $"{Method} {Path}";
 
     /// <summary>
-    /// Whether every success answer is described: with a schema that has content, or as empty, which only a 202 or 204 is. A
-    /// 200 without a schema is what an undescribed answer looks like.
+    /// Whether every success answer is described: with a schema that has content, or as empty, which only a 204 is, and
+    /// the 202 of <see cref="EmptyAccepted"/>. Any other status without a schema is what an undescribed answer looks like.
     /// </summary>
     /// <returns>True when a client can tell what comes back.</returns>
     public bool SaysItsAnswer()
@@ -26,7 +33,7 @@ internal sealed record ApiOperation(string Method, string Path, JsonObject Respo
         {
             var schemas = Schemas(status);
             return schemas.Values.All(s => s is null)
-                ? status is "202" or "204"
+                ? status == "204" || (status == "202" && EmptyAccepted.Contains(Name))
                 : schemas.Values.All(AnswerSchema.HasContent);
         });
     }
