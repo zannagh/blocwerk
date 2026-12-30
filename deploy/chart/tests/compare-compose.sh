@@ -49,6 +49,8 @@ wall-geometry env compose-only COMPUTE_CALLBACK_SECRET|empty in production (the 
 wall-geometry mount chart-only /tmp|job files in an emptyDir with a size limit (compose: the container layer)
 splat-cpu env compose-only COMPUTE_CALLBACK_SECRET|empty in production (the app polls); no callback secret is wired
 splat-cpu mount chart-only /tmp|job files in an emptyDir with a size limit (compose: the container layer)
+blocwerk env compose-only BLOCWERK__HOLDDETECTION__MODELPATH|unset in compose unless .env has it; in the chart web.env takes it (a default there would override appsettings.json)
+recognition env compose-only RECOGNITION__WARMMODEL|unset in compose unless .env has it; in the chart recognition.env takes it
 '
 
 compose_env() { yq -r ".services.\"$1\".environment | keys | .[]" "$COMPOSE"; }
