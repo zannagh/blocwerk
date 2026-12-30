@@ -2794,6 +2794,41 @@
         },
         "type": "object"
       },
+      "DeviceKioskPresence": {
+        "description": "Whether the companion app's user can be picked on a wall's kiosk tablet.",
+        "properties": {
+          "appears": {
+            "description": "True when the tablet lists them.",
+            "type": "boolean"
+          },
+          "hasPin": {
+            "description": "True when picking them takes their PIN.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "appears",
+          "hasPin"
+        ],
+        "type": "object"
+      },
+      "DeviceKioskPresenceRequest": {
+        "description": "The body of `PUT /api/v1/walls/{w}/kiosk/me`: a PIN, or that there is to be none.",
+        "properties": {
+          "pin": {
+            "description": "4 to 8 digits, in place of any PIN from before.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withoutPin": {
+            "description": "True to be picked without a PIN, which takes one from before away.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "DeviceLinkTokenError": {
         "description": "A refused `POST /api/device-link/token`, in the OAuth error shape (`{\"error\":\"invalid_grant\"}`).",
         "properties": {
@@ -12662,7 +12697,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.13.0"
+    "version": "1.14.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -28861,6 +28896,145 @@
         "summary": "A new invite link in place of the old one, which stops working (the web's Generate Share Link). Admins.",
         "tags": [
           "WallLinks"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/kiosk/me": {
+      "delete": {
+        "operationId": "deleteApiV1WallsByWallIdKioskMe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Takes the caller off the wall's tablet and forgets their PIN there; 204 also when they were not listed.",
+        "tags": [
+          "DeviceKioskPresence"
+        ]
+      },
+      "get": {
+        "operationId": "getApiV1WallsByWallIdKioskMe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceKioskPresence"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Whether the wall's tablet lists the caller, and whether picking them takes a PIN.",
+        "tags": [
+          "DeviceKioskPresence"
+        ]
+      },
+      "put": {
+        "operationId": "putApiV1WallsByWallIdKioskMe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceKioskPresenceRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceKioskPresenceRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceKioskPresenceRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Lists the caller on the wall's tablet, or changes their PIN there.",
+        "tags": [
+          "DeviceKioskPresence"
         ]
       }
     },
