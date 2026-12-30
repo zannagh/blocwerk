@@ -23,6 +23,7 @@
 @inject ILogger<WallDetail> Logger
 @implements IDisposable
 @using Blocwerk.Web.Components.Shared
+@using Blocwerk.Web.Components.Shared.Live
 @using Blocwerk.Core.Detection.Outlines
 @using Blocwerk.Core.Helpers
 
@@ -541,7 +542,7 @@ else
         <Page3>
             @if (PhotoAccess.Visible)
             {
-                <InitialPhotoStatus @key="@((WallId, "photo", PhotoSearchDue))" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="PhotoSearchDue" OnFinished="RefreshPhotoAsync" />
+                <InitialPhotoStatus @key="@((WallId, "photo", PhotoSearchDue))" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="PhotoSearchDue" Watched="SearchWatched" OnFinished="RefreshPhotoAsync" />
                 <ScanStatusLine @key="@((WallId, "scan", _panelGridKey))" WallId="WallId" Admin="PhotoAccess.CanRetry" Generation="@(_wall?.CurrentGeneration ?? 0)" OnUnderWay="on => scanUnderWay = on ? WallId : null"
                                 OnFinished="@(() => _isEditing ? Task.CompletedTask : RefreshPhotoAsync())" />
             }
@@ -607,7 +608,7 @@ else
                            level (not inside WallPhotoEditor) so it covers every view path uniformly:
                            the single-image editor and the multi-panel viewer, where WallPhotoEditor
                            isn't the renderer. Shows an X while editing. *@
-                        @if (_canEditHolds && (!_show3D || _isEditing))
+                        @if (_canEditHolds && (!_show3D || _isEditing) && !SearchWatched)
                         {
                             <button class="btn-icon wall-edit-fab @(_isEditing ? "editing" : "")" @onclick="ToggleEditing" title="@(_isEditing ? "Exit edit mode" : "Edit wall")">
                                 @if (_isEditing)
@@ -634,7 +635,16 @@ else
                         {
                             <EditorWatch WallId="_wall.Id" Editing="_isEditing" />
                         }
-                        @if (_show3D && !_isEditing)
+                        @if (OffersLiveSearch)
+                        {
+                            <WallSearchLive @key="@((WallId, "live"))" WallId="WallId" PhotoUrl="@LiveSearchPhoto" CanEdit="@(_canEditHolds && !KioskContext.IsKiosk)" CanUpdate="_isAdmin"
+                                            OnShown="on => searchWatched = on ? WallId : null" OnLeave="LeaveSearchAsync" />
+                        }
+                        @if (SearchWatched)
+                        {
+                            @* The live view above has the photo. *@
+                        }
+                        else if (_show3D && !_isEditing)
                         {
                             <Wall3DInline WallId="_wall.Id" ShareToken="@ShareToken" Tools="ViewToggle" />
                         }

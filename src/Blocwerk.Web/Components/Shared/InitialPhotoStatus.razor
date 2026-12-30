@@ -10,7 +10,10 @@
 
 @if (stillPending && !failed)
 {
-    <WallStatusLine Text="@Finding" Busy="true" />
+    if (!Watched)
+    {
+        <WallStatusLine Text="@Finding" Busy="true" />
+    }
 }
 else if (stillPending)
 {
@@ -21,7 +24,7 @@ else if (stillPending)
         }
     </WallStatusLine>
 }
-@if (stillPending && Admin && status is null)
+@if (stillPending && Admin && status is null && !Watched)
 {
     <button type="button" class="btn btn-secondary" @onclick="RetryAsync">Retry hold detection</button>
 }
@@ -42,6 +45,10 @@ else if (stillPending)
     [Parameter] public Guid WallId { get; set; }
     [Parameter] public bool Pending { get; set; }
     [Parameter] public bool Admin { get; set; }
+
+    /// <summary>The live view shows the search on the photo: the line is not needed, only a failure is still said.</summary>
+    [Parameter] public bool Watched { get; set; }
+
     [Parameter] public EventCallback OnFinished { get; set; }
 
     private readonly CancellationTokenSource stopping = new();
