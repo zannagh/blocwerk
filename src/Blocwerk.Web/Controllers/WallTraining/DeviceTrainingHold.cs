@@ -26,7 +26,10 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <param name="Name">Its name, when set.</param>
 /// <param name="Detected">The detector proposed it (a person did not add it).</param>
 /// <param name="VolumeHint">The detector called it a volume.</param>
-/// <param name="SaidRight">Somebody said it is right as it is; that can be taken back.</param>
+/// <param name="SaidRight">
+/// A person vouches for it: somebody said it is right, or, on a photo made from a wall, placed or edited it.
+/// <c>right: false</c> takes that back, whichever it was. Ask about the holds in <c>unchecked</c> only.
+/// </param>
 public sealed record DeviceTrainingHold(
     Guid Id,
     double X,

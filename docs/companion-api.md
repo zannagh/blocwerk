@@ -452,6 +452,7 @@ From contract 1.7.0: `PUT …/holds/{holdId}/right`, `saidRight`, `stage`, `note
 - `stage` is what became of the photo: `NotFinished`, `Waiting` (for an administrator), `Approved`, `Used` (handed over in a download), `NotUsed` or `TakenBack`.
 - `note` is what the stage leaves out, or null: `ChangesNotSent` (opened again), `NewerWaits`, `NewerNotTaken` (the approved version stays), `LeftOutNow` (no version is approved any more) or `LeftOutNowNewerWaits`.
 - `reason` is why an administrator did not use the version (for a project, its newest), or null: `Blurred`, `OutlinesDoNotFit`, `PersonVisible`, `RightsUnclear` or `NoClimbingWall`.
+- `saidRight` is true when a person vouches for the hold: somebody said it is right, or, on a photo made from a wall, placed or edited it. `right: false` takes that back whichever it was, and the hold may be in `unchecked` again. So ask "Is this right?" only about the holds in `unchecked`.
 - The app words them. A value it does not know may come later: then show the stage from `state`, and no note or reason.
 
 A browser signed in with an API key and every key that is not a device key still get nothing.

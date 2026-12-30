@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.WallTraining;
 
@@ -87,6 +88,33 @@ public sealed class MeWallTrainingRightTests : IDisposable
         Assert.Equal([second], after.Unchecked);
     }
 
+    /// <summary>Two phones on one photo: both read the draft at the same stamp, and one writes first.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TwoAtTheSameMoment_OneIsSaved_AndTheOtherIs409(bool sameHold)
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.DetectedAsync();
+        var draft = await DraftAsync(s, id);
+        var (first, second) = (draft.Unchecked[0], draft.Unchecked[1]);
+        IActionResult? other = null;
+        var between = new BeforeDraftUpdate(async () => other = await SayAsync(s, id, first, draft.Stamp, true));
+        var late = new TrainingDraftService(
+            new InterceptedFactory(h.DbContextFactory.ConnectionString, between), s.Gate(), Substitute.For<ITrainingDetectionQueue>());
+
+        var refused = await Controller(s, late).SayRight(id, sameHold ? first : second, new DeviceTrainingRight(draft.Stamp, true), default);
+
+        Assert.True(between.Ran);
+        var saved = Answer<DeviceTrainingRightSaved>(other!);
+        var stale = Assert.IsType<ConflictObjectResult>(refused);
+        Assert.Equal(MeWallTrainingLabelsController.Stale, Assert.IsType<ApiErrorResponse>(stale.Value).Message);
+        var after = await DraftAsync(s, id);
+        Assert.Equal((draft.Stamp + 1, saved.Stamp), (after.Stamp, after.Stamp));
+        Assert.Equal(first, Assert.Single(after.Holds, x => x.SaidRight).Id);
+        Assert.Equal([second], after.Unchecked);
+    }
+
     [Fact]
     public async Task SomebodyElsesPhoto_AndAPhotoAlreadySent_Are404()
     {
@@ -163,8 +191,8 @@ public sealed class MeWallTrainingRightTests : IDisposable
 
     private static T Answer<T>(IActionResult result) => Assert.IsType<T>(Assert.IsType<OkObjectResult>(result).Value);
 
-    private static MeWallTrainingLabelsController Controller(TrainingScenario s) =>
-        new(s.Drafts(), s.Bundles(), NullLogger<MeWallTrainingLabelsController>.Instance)
+    private static MeWallTrainingLabelsController Controller(TrainingScenario s, ITrainingDraftService? drafts = null) =>
+        new(drafts ?? s.Drafts(), s.Bundles(), NullLogger<MeWallTrainingLabelsController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

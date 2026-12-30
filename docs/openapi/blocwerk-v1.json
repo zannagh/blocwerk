@@ -5296,7 +5296,7 @@
           },
           "saidRight": {
             "default": false,
-            "description": "Somebody said it is right as it is; that can be taken back.",
+            "description": "A person vouches for it: somebody said it is right, or, on a photo made from a wall, placed or edited it.\n`right: false` takes that back, whichever it was. Ask about the holds in `unchecked` only.",
             "type": "boolean"
           },
           "shape": {
