@@ -48,6 +48,20 @@ public sealed class NewFaceTrainingFinishTests
     }
 
     [Fact]
+    public async Task APhotoFromTheFirstStatement_IsSentUnderTheOneTheSheetShows()
+    {
+        await using var copy = await OpenAsync(rights: new TrainingRights(TrainingSource.OwnPhoto, null, null, null, null, true) { StatementVersion = 1 });
+        await copy.PressAsync("Finish this photo");
+        Assert.Contains(TrainingStatement.Text, Assert.Single(NewFaceWindow.OfClass(copy, "statement")).Text, StringComparison.Ordinal);
+        await AnswerAsync(copy, "Yes, all of them");
+        await AnswerAsync(copy, "No");
+        await projects.DidNotReceiveWithAnyArgs().SaveRightsAsync(default, null!);
+        await copy.PressAsync("Send for training");
+
+        await projects.Received(1).SaveRightsAsync(EditorWall.WallId, Arg.Is<TrainingRights>(r => r.Accepted && r.StatementVersion == TrainingStatement.Version), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task APersonInThePhoto_HasToBeMarkedFirst()
     {
         await using var copy = await OpenAsync();
@@ -262,7 +276,7 @@ public sealed class NewFaceTrainingFinishTests
         return copy.SetAsync(answer, "change", e => ReferenceEquals(e, radios[at]), "on");
     }
 
-    private Task<PageCopy> OpenAsync(int holds = 4)
+    private Task<PageCopy> OpenAsync(int holds = 4, TrainingRights? rights = null)
     {
         var labels = new TrainingLabels
         {
@@ -272,7 +286,11 @@ public sealed class NewFaceTrainingFinishTests
         drafts.SaveAreasAsync(default, default, null!, default).ReturnsForAnyArgs(_ => new TrainingSaveResult(TrainingSaveOutcome.Saved, ++stamp));
         projects.SaveRightsAsync(default, null!).ReturnsForAnyArgs(true);
         return PageCopy.OpenAsync<TrainingLabelEditor>(
-            _ => new Dictionary<string, object?> { [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId },
+            _ => new Dictionary<string, object?>
+            {
+                [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId,
+                [nameof(TrainingLabelEditor.Rights)] = rights ?? new TrainingRights(TrainingSource.NotStated, null, null, null, null, false),
+            },
             services => services.AddSingleton(drafts)
                 .AddSingleton(projects)
                 .AddSingleton(bundles)
