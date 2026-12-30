@@ -98,6 +98,17 @@ public sealed class DevicePanelHoldUpdate
     /// </summary>
     public ShapePoint? Pull { get => pull; set => Mark(nameof(Pull), out pull, value); }
 
+    /// <summary>
+    /// True when <see cref="Pull"/> is the hold's <c>proposedPull</c>, kept as it is. It is then written only while the hold still
+    /// has a suggestion; when somebody set or removed the direction meanwhile, the hold keeps what it has, and that is no error.
+    /// </summary>
+    public bool PullWasSuggested { get; set; }
+
+    /// <summary>
+    /// True to remove the hold's <c>proposedPull</c> without setting a direction. A null <see cref="Pull"/> does not do that.
+    /// </summary>
+    public bool DropProposedPull { get; set; }
+
     /// <summary>The squeeze axis, by the same rules as <see cref="Pull"/>.</summary>
     public ShapePoint? Squeeze { get => squeeze; set => Mark(nameof(Squeeze), out squeeze, value); }
 
@@ -119,7 +130,13 @@ public sealed class DevicePanelHoldUpdate
 
     /// <summary>The service's edit for this update; <paramref name="saved"/> maps added holds' client ids to their saved ids.</summary>
     public HoldEdit ToEdit(IReadOnlyDictionary<Guid, Guid> saved) =>
-        (KeepAbsent ? SentFields() : WholeState()) with { StackedOn = Base(saved), ExpectedRevision = ExpectedRevision };
+        (KeepAbsent ? SentFields() : WholeState()) with
+        {
+            StackedOn = Base(saved),
+            ExpectedRevision = ExpectedRevision,
+            PullWasSuggested = PullWasSuggested,
+            DropProposedPull = DropProposedPull,
+        };
 
     private HoldEdit WholeState() =>
         HoldEdit.FromEditorState(

@@ -18,7 +18,7 @@ internal static partial class ApiDocsData
             + "are for the wall's admins and false on a kiosk. Start a scan with POST /api/walls/{wallId}/scans/{scanId}/process.";
 
     private const string RecognitionAnswer =
-        "{\n  \"attempt\": \"<guid>\",\n  \"version\": 7,\n  \"stage\": \"Outlining\",\n  \"holdCount\": 412,\n  \"volumeCount\": 6,\n  \"tracedCount\": 131,\n  \"directionCount\": 0,\n  \"directedCount\": 0,"
+        "{\n  \"attempt\": \"<guid>\",\n  \"version\": 7,\n  \"stage\": \"Outlining\",\n  \"holdCount\": 412,\n  \"volumeCount\": 6,\n  \"tracedCount\": 131,\n  \"directionCount\": 0,\n  \"directedCount\": 0,\n  \"directionsPending\": false,"
             + "\n  \"holds\": [ { \"id\": 12, \"x\": 0.31, \"y\": 0.44, \"width\": 0.03, \"height\": 0.02, \"volume\": false, \"traced\": true, "
             + "\"shape\": [ { \"dx\": -0.015, \"dy\": 0.004 }, … ], \"shapeHoles\": null, \"color\": \"red\" } ]\n}";
 
@@ -27,6 +27,7 @@ internal static partial class ApiDocsData
             + "Another attempt means: forget every hold. stage is Detecting, Outlining, Saving, Directing, Done or Failed; treat any other word as still working. "
             + "Directing: the holds are stored and pull directions are suggested, directedCount of directionCount, each as a hold's proposedPull "
             + "{ dx, dy, certainty }; only who may edit the wall's holds hears of them. "
+            + "directionsPending: the server still works on the missing ones; true at Done means that more may come onto the stored holds. "
             + "204 when nothing is running, also after a restart of the server.";
 
     private static ApiEndpointDoc[] DeviceWallStandingEndpoints =>

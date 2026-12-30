@@ -91,8 +91,57 @@ public sealed class WhoSeesSuggestionsTests
 
         var seen = Assert.IsType<DeviceRecognitionPreview>(answer.Value);
         Assert.Single(seen.Holds);
-        Assert.Equal(sees ? ("Directing", 1, 1) : ("Done", 0, 0), (seen.Stage, seen.DirectionCount, seen.DirectedCount));
+        Assert.Equal(sees ? ("Directing", 1, 1, true) : ("Done", 0, 0, false), (seen.Stage, seen.DirectionCount, seen.DirectedCount, seen.DirectionsPending));
         Assert.Equal(sees, JsonSerializer.Serialize(seen, JsonSerializerOptions.Web).Contains("proposedPull", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AtTheEnd_TheAppHears_WhetherMoreDirectionsMayCome(bool moreMayCome)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        h.ActingUser = await h.AddMemberAsync("viewer@test", WallRole.Admin);
+        var previews = new RecognitionPreviews();
+        using var run = previews.Begin(h.WallId);
+        using var searches = new HoldSearchJobs();
+        async Task<(string Stage, int Wanted, int Answered, bool Pending)> Read()
+        {
+            var answer = Assert.IsType<OkObjectResult>(await Controller(h, searches, previews, onKiosk: false).Recognition(h.WallId));
+            var seen = Assert.IsType<DeviceRecognitionPreview>(answer.Value);
+            return (seen.Stage, seen.DirectionCount, seen.DirectedCount, seen.DirectionsPending);
+        }
+
+        run.Saving();
+        Assert.Equal(("Saving", 0, 0, false), await Read());
+        run.Directing(2);
+        Assert.Equal(("Directing", 2, 0, true), await Read());
+        if (moreMayCome)
+        {
+            run.LetGo();
+        }
+
+        run.Done();
+        Assert.Equal(("Done", 2, 0, moreMayCome), await Read());
+    }
+
+    [Fact]
+    public async Task AViewThatEndsWhileTheModelStillLoads_PromisesNoDirections()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        h.ActingUser = await h.AddMemberAsync("viewer@test", WallRole.Admin);
+        var previews = new RecognitionPreviews();
+        using var run = previews.Begin(h.WallId);
+        using var searches = new HoldSearchJobs();
+        run.Saving();
+        run.LetGo();
+
+        var answer = Assert.IsType<OkObjectResult>(await Controller(h, searches, previews, onKiosk: false).Recognition(h.WallId));
+
+        var seen = Assert.IsType<DeviceRecognitionPreview>(answer.Value);
+        Assert.Equal(("Done", 0, false), (seen.Stage, seen.DirectionCount, seen.DirectionsPending));
     }
 
     private static DeviceWallStandingController Controller(WallTestHarness h, HoldSearchJobs searches, RecognitionPreviews previews, bool onKiosk)

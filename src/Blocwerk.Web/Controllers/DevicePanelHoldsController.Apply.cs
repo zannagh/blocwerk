@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared.HoldTools;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -16,6 +17,7 @@ public sealed partial class DevicePanelHoldsController
         Guid wallId, Guid panelId, Guid userId, DevicePanelHoldBatchRequest body, IReadOnlySet<Guid> live, DevicePanelHoldBatchProgress done)
     {
         await AddAllAsync(wallId, panelId, userId, body.Added ?? [], live, done);
+        var lapsed = new HashSet<Guid>();
         foreach (var hold in body.Updated ?? [])
         {
             // Its base is a new hold that was left out: without the base it would be saved as something else than was sent.
@@ -34,8 +36,12 @@ public sealed partial class DevicePanelHoldsController
 
             try
             {
-                await walls.UpdateHoldAsync(hold.Id, hold.ToEdit(done.SavedIds));
+                var saved = await walls.UpdateHoldAsync(hold.Id, hold.ToEdit(done.SavedIds));
                 done.Updated.Add(hold.Id);
+                if (hold.PullWasSuggested && !HoldPullSuggestion.SameWay(saved.GetPull(), hold.Pull))
+                {
+                    lapsed.Add(hold.Id);
+                }
             }
             catch (HoldNameTooLongException refused)
             {
@@ -49,7 +55,7 @@ public sealed partial class DevicePanelHoldsController
             }
         }
 
-        await MarkAsync(body, done);
+        await MarkAsync(body, lapsed, done);
         foreach (var holdId in (body.Deleted ?? []).Where(live.Contains))
         {
             done.Retired.AddRange(await walls.DeleteHoldRetiringAsync(holdId));
@@ -59,16 +65,16 @@ public sealed partial class DevicePanelHoldsController
 
     /// <summary>
     /// "Mark changed", then "Mark unchanged". The first mark forgets the pull, squeeze and product, so what a written
-    /// update of this batch sent for the hold is written again.
+    /// update of this batch sent for the hold is written again; not a kept suggestion that had <paramref name="lapsed"/>.
     /// </summary>
-    private async Task MarkAsync(DevicePanelHoldBatchRequest body, DevicePanelHoldBatchProgress done)
+    private async Task MarkAsync(DevicePanelHoldBatchRequest body, HashSet<Guid> lapsed, DevicePanelHoldBatchProgress done)
     {
         foreach (var holdId in body.MarkedChanged ?? [])
         {
             await walls.MarkHoldModifiedAsync(holdId);
             done.MarkedChanged.Add(holdId);
             if (done.Updated.Contains(holdId) && body.Updated!.First(u => u.Id == holdId) is var sent
-                && HoldEditAfterChange.Of(sent.Pull, sent.ProductId, sent.Squeeze) is { } again)
+                && HoldEditAfterChange.Of(lapsed.Contains(holdId) ? null : sent.Pull, sent.ProductId, sent.Squeeze) is { } again)
             {
                 await walls.UpdateHoldAsync(holdId, again);
             }
