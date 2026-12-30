@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared.HoldTools;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -33,7 +34,12 @@ public partial class WallPhotoEditor
         var product = added || kept?.Product.HasValue == true || (before is not null && before.HoldProductId != hold.HoldProductId);
         var squeeze = added || kept?.Squeeze.HasValue == true
             || (before is not null && (before.SqueezeDx, before.SqueezeDy) != (hold.SqueezeDx, hold.SqueezeDy));
-        return HoldEditAfterChange.Of(pull ? hold.GetPull() : null, product ? hold.HoldProductId : null, squeeze ? hold.GetSqueeze() : null);
+        var edit = HoldEditAfterChange.Of(pull ? hold.GetPull() : null, product ? hold.HoldProductId : null, squeeze ? hold.GetSqueeze() : null);
+
+        // A kept suggestion stays one until the mark has landed, also when the hold itself was saved before.
+        var suggested = (before is not null && HoldPullSuggestion.WasKept(before, hold))
+            || (kept is { PullWasSuggested: true } && HoldPullSuggestion.SameWay(kept.Pull.Value, hold.GetPull()));
+        return edit is null ? null : edit with { PullWasSuggested = edit.Pull.HasValue && suggested };
     }
 
     /// <summary>

@@ -4,6 +4,7 @@
 using Blocwerk.Core.Detection.Outlines;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared.HoldTools;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -111,8 +112,8 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
             var again = changes.AfterMark.GetValueOrDefault(id);
             await TryAsync(holdId, outcome.NotMarked, async () =>
             {
-                outcome.StoredByMark[holdId] = await walls.MarkHoldModifiedAsync(holdId);
-                outcome.Marked[holdId] = again;
+                var marked = outcome.StoredByMark[holdId] = await walls.MarkHoldModifiedAsync(holdId);
+                outcome.Marked[holdId] = again = AfterMark(again, marked);
             });
             if (again is not null && outcome.Marked.ContainsKey(holdId) && !outcome.NotUpdated.Contains(holdId))
             {
@@ -164,15 +165,15 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
 
     // A suggested pull direction is never sent as such: only that it was kept as it is, or that it is gone.
     private static HoldEdit WithSuggestion(HoldEdit edit, Hold before, Hold hold) =>
-        before.GetProposedPull() is { } suggested && hold.GetProposedPull() is null
-            ? edit with { DropProposedPull = true, PullWasSuggested = hold.GetPull() is { } pull && SameWay(pull, suggested) }
+        before.GetProposedPull() is not null && hold.GetProposedPull() is null
+            ? edit with { DropProposedPull = true, PullWasSuggested = HoldPullSuggestion.WasKept(before, hold) }
             : edit;
 
-    private static bool SameWay(ShapePoint a, ShapePoint b)
-    {
-        var along = (a.Dx * b.Dx) + (a.Dy * b.Dy);
-        return along > 0 && Math.Abs((a.Dx * b.Dy) - (a.Dy * b.Dx)) < along * 1e-6;
-    }
+    // The first mark leaves no direction, so a kept suggestion is written again. One that is still there after the mark is
+    // what the save has just written, or what somebody set meanwhile: a guess does not replace that.
+    private static HoldEdit? AfterMark(HoldEdit? again, Hold marked) => again is not { PullWasSuggested: true }
+        ? again
+        : again with { PullWasSuggested = false, Pull = marked.GetPull() is null ? again.Pull : FieldUpdate<ShapePoint?>.Keep };
 
     private HoldEdit WholeOf(Hold hold, WallPhotoEditor.BatchChanges changes) => HoldEdit.FromEditorState(
         hold.X,

@@ -27,4 +27,20 @@ public static class HoldPullSuggestion
             >= PullMarks.Unsure => Unsure,
             _ => None,
         };
+
+    /// <summary>True when the direction <paramref name="now"/> has is the one that was suggested in <paramref name="before"/>, kept as it was.</summary>
+    public static bool WasKept(Hold before, Hold now) =>
+        before.GetProposedPull() is { } suggested && now.GetProposedPull() is null && SameWay(now.GetPull(), suggested);
+
+    /// <summary>True when both point the same way, whatever their length.</summary>
+    public static bool SameWay(ShapePoint? a, ShapePoint? b)
+    {
+        if (a is null || b is null)
+        {
+            return false;
+        }
+
+        var along = (a.Dx * b.Dx) + (a.Dy * b.Dy);
+        return along > 0 && Math.Abs((a.Dx * b.Dy) - (a.Dy * b.Dx)) < along * 1e-6;
+    }
 }
