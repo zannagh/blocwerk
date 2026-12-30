@@ -20,9 +20,9 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             // A picture of its own per browser and attempt: the same one twice is refused as a duplicate.
             const picture = seed * 100 + testInfo.retry + (testInfo.project.name === 'webkit' ? 50 : 0);
             const project = await uploadPhoto(page, picture);
-            // Detection runs in the background and may wait for a recognition slot; the page says so, or shows the
-            // editor once it is done. The labelling itself is tested on the seeded photo below.
-            await expect(page.getByText(/Detecting holds|holds\. Fix their outlines/)).toBeVisible();
+            // Detection runs in the background and may wait for a recognition slot; the page says so, shows the
+            // search while it runs, or the editor once it is done. The labelling itself is tested on the seeded photo below.
+            await expect(page.getByText(/Detecting holds|Looking for holds|Tracing outlines|[Hh]olds? found|holds\. Fix their outlines/).first()).toBeVisible();
             await checkLayout(page, testInfo, `${size}-project`);
 
             await page.goto('/wall-training');

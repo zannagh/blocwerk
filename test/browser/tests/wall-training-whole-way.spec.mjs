@@ -26,7 +26,9 @@ test('phone: from what the photos are used for to the state in the list', async 
 
     const project = await uploadPhoto(page, 900 + testInfo.retry);
     const list = page.getByRole('group', { name: 'Holds not checked yet' });
-    await expect(list).toContainText('3 not checked yet', { timeout: 45000 });
+    // The search may be watched: its end waits for a press. A search that was over before the page opened shows the holds at once.
+    await clickUntil(page.getByRole('button', { name: 'Look it over' }),
+        () => expect(list).toContainText('3 not checked yet', { timeout: 1000 }), { timeout: 45000 });
     const cookies = page.getByRole('button', { name: 'OK', exact: true });
     await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
     await checkLayout(page, testInfo, '2-uploaded');
