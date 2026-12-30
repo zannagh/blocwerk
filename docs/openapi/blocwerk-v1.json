@@ -2260,6 +2260,38 @@
         },
         "type": "object"
       },
+      "DeviceHiddenStylesResponse": {
+        "description": "A boulder's styles after the gym changed what of them it shows.",
+        "properties": {
+          "hidden": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceStyleChoice",
+                "description": "All that is hidden now; null when the boulder is gone meanwhile."
+              }
+            ]
+          },
+          "tags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceSectionTags",
+                "description": "What the boulder is like now, without the hidden ones; null when it is gone meanwhile."
+              }
+            ]
+          }
+        },
+        "required": [
+          "tags",
+          "hidden"
+        ],
+        "type": "object"
+      },
       "DeviceHoldLinkRequest": {
         "description": "Body of `POST /api/v1/walls/{wallId}/hold-links`: two holds on two panels that are the same physical hold.",
         "properties": {
@@ -4319,6 +4351,17 @@
           "gymName": {
             "description": "The gym's name.",
             "type": "string"
+          },
+          "hiddenStyles": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceStyleChoice",
+                "description": "The styles and hold types climbers named that the gym does not show, for the people who run it; null for anybody else."
+              }
+            ]
           },
           "holdColor": {
             "description": "The key of its hold colour (IReadOnlyList&lt;string&gt; SectionColors.Keys), or null.",
@@ -12328,7 +12371,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.10.0"
+    "version": "1.11.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -15717,6 +15760,92 @@
           }
         ],
         "summary": "Sets the caller's whole vote; empty lists take it back. That works also where the caller no longer reads the boulder,\nand is then answered alike whether there was a vote, a boulder or nothing.",
+        "tags": [
+          "DeviceGymStyles"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/boulders/{boulderId}/styles/hidden": {
+      "put": {
+        "operationId": "putApiV1GymsByGymIdBouldersByBoulderIdStylesHidden",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceStyleChoice"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceStyleChoice"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceStyleChoice"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceHiddenStylesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Sets all that the gym does not show of what climbers named; empty lists show everything again. For the people who run the gym.",
         "tags": [
           "DeviceGymStyles"
         ]
