@@ -7,6 +7,7 @@
 // Not counted, because panning is the gesture there: the swipe carousels and the zoomed photo and scan viewers (see
 // NAVIGATION below).
 import { test, expect, signIn, clickUntil, leaveCircuit, leaveEditors } from '../harness/fixtures.mjs';
+import { liveWall } from '../harness/box.mjs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 // The create, revise and update pages hold an edit lease. Each is left in its circuit before the next full page load,
@@ -146,7 +147,11 @@ async function expectRendered(page, path) {
             text: (document.querySelector('main') ?? document.body).innerText.trim().length
         };
     });
-    // A page fills in after its circuit connects, so the content is waited for, a few seconds at most.
+    // A wall's page is filled by the live page, which a slow start brings late: that is what is waited for.
+    if (/^\/walls\/[0-9a-f-]{36}$/.test(path)) {
+        await liveWall(page);
+    }
+    // Other pages fill in after their circuit connects too, so the content is waited for, a few seconds at most.
     await expect.poll(async () => (await read()).text, { message: 'some content on the page', timeout: 8000 }).toBeGreaterThan(20);
     const seen = await read();
     expect(seen.headVisible, 'a main or h1 is visible').toBe(true);

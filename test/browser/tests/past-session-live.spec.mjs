@@ -82,6 +82,8 @@ test('a past session in a gym: from Activity to its entry, with the red dot on t
     await shoot(page, '2-where');
     await inGym.click();
     await page.locator('#bw-past-gym-search').fill('Sawmill');
+    // The list of all gyms has the same button until the search's answer takes its place: a tap on that one is lost.
+    await expect(page.locator('.past-section-title')).toHaveText(['Found']);
     const sawmill = page.getByRole('button', { name: /^Old Sawmill/ });
     await expect(sawmill).toBeVisible();
     await shoot(page, '3-gym');

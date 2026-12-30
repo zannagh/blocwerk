@@ -33,6 +33,8 @@ test('tick climbs: a Health workout gets its climbs, and stays the one activity'
     await picture('tick-climbs-where', { screen: true });
     await page.getByRole('button', { name: /^Gym/ }).click();
     await page.locator('#bw-past-gym-search').fill('Sawmill');
+    // The list of all gyms has the same button until the search's answer takes its place: a tap on that one is lost.
+    await expect(page.locator('.past-section-title')).toHaveText(['Found']);
     await page.getByRole('button', { name: /^Old Sawmill/ }).click();
     await expect(page).toHaveURL(new RegExp(`/gyms/${gym.id}$`));
 

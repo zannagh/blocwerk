@@ -1,8 +1,12 @@
+import { expect } from '@playwright/test';
+
 // What the canvas of a gym's page shows of a floor of 26 x 20 with its outline from 1,1 to 25,19.
 
 // What the map leaves free over the canvas (top, right, bottom, left), as gym-map.js says it on the stage.
 export async function freeOf(page) {
-    return (await page.locator('.gym-map-stage').getAttribute('data-free')).split(' ').map(Number);
+    const stage = page.locator('.gym-map-stage');
+    await expect(stage).toHaveAttribute('data-free', /\d/); // not there before the map is laid out
+    return (await stage.getAttribute('data-free')).split(' ').map(Number);
 }
 
 // The gym's page shows the outline (1,1 to 25,19) in what the legend, the floating buttons and the sheet leave free, as gym-map.js fits it.
