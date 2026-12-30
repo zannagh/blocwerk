@@ -24,6 +24,9 @@ internal sealed class LivePageRenderer(IServiceProvider services) : Renderer(ser
     /// <summary>The page can put the focus on an element; without it that fails, as the editor's stored copies have it.</summary>
     public bool CanFocus { get; init; }
 
+    /// <summary>When the browser has what was rendered last. Until then it still shows, and can press, what was there before.</summary>
+    public Task Shown { get; set; } = Task.CompletedTask;
+
     /// <inheritdoc />
     public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
 
@@ -69,7 +72,7 @@ internal sealed class LivePageRenderer(IServiceProvider services) : Renderer(ser
     protected override void HandleException(Exception exception) => ExceptionDispatchInfo.Throw(exception);
 
     /// <inheritdoc />
-    protected override Task UpdateDisplayAsync(in RenderBatch renderBatch) => Task.CompletedTask;
+    protected override Task UpdateDisplayAsync(in RenderBatch renderBatch) => Shown;
 
     private void WriteComponent(int id, StringBuilder html, List<LiveElement> elements)
     {

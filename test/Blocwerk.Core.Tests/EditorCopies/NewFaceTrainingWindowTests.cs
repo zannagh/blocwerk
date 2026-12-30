@@ -4,6 +4,7 @@
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Web.Components.Pages.WallTraining;
+using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,8 @@ public sealed class NewFaceTrainingWindowTests
 {
     private readonly PressClock clock = new();
     private readonly List<Guid> said = [];
+    private readonly List<Guid> takenBack = [];
+    private Task saving = Task.CompletedTask;
 
     [Fact]
     public async Task BeforeTheButton_ThePhotoHasNoTools_AndAfterItTheWindowHasSelect()
@@ -94,6 +97,91 @@ public sealed class NewFaceTrainingWindowTests
     }
 
     [Fact]
+    public async Task ADoubleTap_OnTheCardOfTheHoldBefore_TakesBackOnlyTheHoldOfTheWalk()
+    {
+        await using var copy = await OpenBothSaidAsync();
+        await copy.PressBehindAsync("Not sure after all", () => WalkToAsync(copy, EditorWall.Outline), times: 2);
+
+        Assert.Equal([EditorWall.Outline], takenBack);
+        Assert.Empty(NewFaceWindow.OfClass(copy, "save-message"));
+    }
+
+    [Fact]
+    public async Task ADoubleTap_WhileItIsSaved_TakesBackOnce()
+    {
+        await using var copy = await OpenBothSaidAsync();
+        saving = Task.Delay(100);
+        var first = Task.CompletedTask;
+        await copy.PressBehindAsync("Not sure after all", () =>
+        {
+            first = copy.BeginAsync("click", p => p.Button("Not sure after all"), new MouseEventArgs { Detail = 1 });
+            return Task.CompletedTask;
+        });
+        await first;
+
+        Assert.Equal([EditorWall.Foot], takenBack);
+    }
+
+    [Fact]
+    public async Task OnePress_WhenTheWalkIsAtAHoldNotCheckedYet_TakesNothingBack_AndSaysSo()
+    {
+        await using var copy = await OpenAsync(uncheckedHolds: [EditorWall.Foot, EditorWall.Outline]);
+        await copy.PressAsync("Edit the holds");
+        await copy.TapAsync(EditorWall.Foot);
+        await copy.PressAsync("Right");
+        await copy.PressBehindAsync("Not sure after all", () => WalkToAsync(copy, EditorWall.Outline));
+
+        Assert.Empty(takenBack);
+        Assert.Contains("Nothing was changed", Assert.Single(NewFaceWindow.OfClass(copy, "save-message")).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OnePress_WhenTheWalkIsAtAnEditedHold_TakesNothingBack()
+    {
+        await using var copy = await OpenAsync(uncheckedHolds: [EditorWall.Foot]);        // the outline was checked by an edit
+        await copy.PressAsync("Edit the holds");
+        await copy.TapAsync(EditorWall.Foot);
+        await copy.PressAsync("Right");
+        await copy.PressBehindAsync("Not sure after all", () => WalkToAsync(copy, EditorWall.Outline));
+
+        Assert.Empty(takenBack);
+    }
+
+    [Fact]
+    public async Task APressNotCounted_IsStillSaid_OnceTheSlowSaveIsDone()
+    {
+        await using var copy = await OpenAsync(uncheckedHolds: [EditorWall.Outline, EditorWall.Foot]);
+        await copy.PressAsync("Edit the holds");
+        await copy.TapAsync(EditorWall.Outline);
+        var saved = new TaskCompletionSource();
+        saving = saved.Task;
+        var first = copy.BeginAsync("click", p => p.Button("Right"), new MouseEventArgs { Detail = 1 });
+        await copy.TapAsync(EditorWall.Foot);
+        await copy.PressAsync("Right");
+        saved.SetResult();
+        await first;
+        await copy.LookAsync("saved");
+
+        Assert.Equal([EditorWall.Outline], said);
+        var message = Assert.Single(NewFaceWindow.OfClass(copy, "save-message"));
+        Assert.Contains("was not counted", message.Text, StringComparison.Ordinal);
+        Assert.Contains("over-editor", message["class"].Split(' '));
+    }
+
+    [Fact]
+    public async Task Right_AfterItWasTakenBack_CountsAtOnce()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Edit the holds");
+        await copy.TapAsync(EditorWall.Outline);
+        await copy.PressAsync("Right");
+        await copy.PressAsync("Not sure after all");
+        await copy.PressAsync("Right");
+
+        Assert.Equal([EditorWall.Outline, EditorWall.Outline], said);
+    }
+
+    [Fact]
     public async Task ADeletedHold_IsNotAskedAboutAnyMore_BeforeItIsSaved()
     {
         await using var copy = await OpenAsync();
@@ -159,6 +247,24 @@ public sealed class NewFaceTrainingWindowTests
         Assert.Empty(NewFaceWindow.OfClass(copy, "wall-phone"));
     }
 
+    private static Task WalkToAsync(PageCopy copy, Guid hold) => copy.ScriptAsync("walk", nameof(WallHighlightBar.WalkTo), hold.ToString());
+
+    /// <summary>Two holds said to be right, the card is the second one's.</summary>
+    private async Task<PageCopy> OpenBothSaidAsync()
+    {
+        var copy = await OpenAsync(uncheckedHolds: [EditorWall.Outline, EditorWall.Foot]);
+        await copy.PressAsync("Edit the holds");
+        foreach (var hold in new[] { EditorWall.Outline, EditorWall.Foot })
+        {
+            await copy.TapAsync(hold);
+            await copy.PressAsync("Right");
+            clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Equal([EditorWall.Outline, EditorWall.Foot], said);
+        return copy;
+    }
+
     private static LiveElement Offered(PageCopy copy) =>
         Assert.Single(copy.Page.Elements, e => e.Tag == "label" && e.Text.StartsWith("Not checked yet", StringComparison.Ordinal));
 
@@ -179,11 +285,12 @@ public sealed class NewFaceTrainingWindowTests
         var drafts = Substitute.For<ITrainingDraftService>();
         var draft = new TrainingDraft(labels, 3, TrainingDetectionState.Done, null, editable, Unchecked: uncheckedHolds ?? [EditorWall.Outline]);
         drafts.GetAsync(default).ReturnsForAnyArgs(_ => draft);
-        drafts.SayRightAsync(default, default, default, default).ReturnsForAnyArgs(call =>
+        drafts.SayRightAsync(default, default, default, default).ReturnsForAnyArgs(async call =>
         {
+            await saving;
             var (hold, right) = (call.ArgAt<Guid>(2), call.ArgAt<bool>(3));
-            said.Add(hold);
-            draft = draft with { Labels = TrainingDraftEdit.SayRight(draft.Labels, hold, right), Unchecked = right ? [.. draft.Unchecked!.Where(id => id != hold)] : [hold], Stamp = draft.Stamp + 1 };
+            (right ? said : takenBack).Add(hold);
+            draft = draft with { Labels = TrainingDraftEdit.SayRight(draft.Labels, hold, right), Unchecked = right ? [.. draft.Unchecked!.Where(id => id != hold)] : [.. draft.Unchecked!, hold], Stamp = draft.Stamp + 1 };
             return new TrainingSaveResult(TrainingSaveOutcome.Saved, draft.Stamp);
         });
         drafts.SaveAsync(default, default, null!).ReturnsForAnyArgs(new TrainingSaveResult(save, 4));
