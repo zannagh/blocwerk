@@ -11,6 +11,17 @@ function doubtOf({ unsure, none }) {
     return !unsure && !none ? '' : `${[unsure && guess, none && missing].filter(Boolean).join(', ')}.`;
 }
 
+/** The holds the model has not answered for: the view is let go after a while, and the search for directions can fail. */
+const answeredBy = show => show.shapes().filter(s => s.pull).length;
+const missingIn = show => Math.max(0, show.directions - answeredBy(show));
+const missingFor = n => n ? `Pull directions are still missing for ${holdsOf(n)}.` : '';
+
+/** What is left to say under a finished photo: directions that are missing, then what the arrows on it are worth. */
+function endOf(show, canEdit, marks) {
+    const own = canEdit ? 'You can add pull directions yourself.' : '';
+    return [missingFor(missingIn(show)), answeredBy(show) ? doubtOf(marks) : own].filter(Boolean).join(' ');
+}
+
 /**
  * The line for a show at `now`: `state` ('', 'done', 'lost', 'none'), `icon`, the words, the count, and how far the bars
  * are (null: under way, nobody knows how far); the third only where pull directions are suggested. `canEdit`: the viewer
@@ -28,8 +39,8 @@ export function wordsFor(show, now, lost, canEdit = false, marks = { unsure: 0, 
     }
 
     if (ended) {
-        const more = show.shapes().some(s => s.pull) ? doubtOf(marks) : canEdit ? 'You can add pull directions yourself.' : '';
-        return { state: 'done', icon: 'done', say: `${holdsOf(total)} found`, more, count: null, bars: show.directions ? [1, 1, 1] : [1, 1] };
+        const bars = show.directions ? [1, 1, 1 - missingIn(show) / show.directions] : [1, 1];
+        return { state: 'done', icon: 'done', say: `${holdsOf(total)} found`, more: endOf(show, canEdit, marks), count: null, bars };
     }
 
     const bars = [show.foundAt === null ? null : 1, total ? outlines / total : 0];
@@ -57,7 +68,8 @@ export function wordsFor(show, now, lost, canEdit = false, marks = { unsure: 0, 
 /** What a screen reader hears, once per step instead of with every count. */
 export function spokenFor(show, lost) {
     if (show.endedAt !== null) {
-        return show.total ? `Done. ${holdsOf(show.total)} to look over.` : 'No holds found on this photo.';
+        const missing = missingFor(missingIn(show));
+        return !show.total ? 'No holds found on this photo.' : `${missing ? '' : 'Done. '}${holdsOf(show.total)} to look over.${missing && ` ${missing}`}`;
     }
 
     if (lost) {
