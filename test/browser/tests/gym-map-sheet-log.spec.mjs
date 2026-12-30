@@ -107,6 +107,8 @@ for (const width of [390, 1280]) {
 test('the hint stands right under the grip, and tells when letting go opens the page', async ({ page, world }) => {
     await open(page, world, 390);
     await tapSalmon(page, 390);
+    // The card grows for a moment, and a drag counts from the height it has when it starts.
+    await expect.poll(() => page.locator('.gym-map-sheet').evaluate(card => card.dataset.at === 'half' && card.offsetHeight === Math.round(parseFloat(card.style.height)))).toBe(true);
     const [up, go] = ['Drag up to open', 'Let go to open'].map(text => page.locator('.gym-map-drag').getByText(text));
     await expect(up).toBeVisible();
     await expect(go).toBeHidden();
