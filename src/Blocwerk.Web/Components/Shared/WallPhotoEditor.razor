@@ -82,7 +82,7 @@
             }
 
             var isSelected = _selectedHoldId == hold.Id;
-            var isShapeEditing = _mode == HoldTouchupTool.Shape && _shapeEditHoldId == hold.Id;
+            var isShapeEditing = _mode == HoldTouchupTool.Shape && ShapeEditHoldId == hold.Id;
             var isNaming = _mode == HoldTouchupTool.Name && _namingHoldId == hold.Id;
             var isFoot = hold.Category == HoldCategory.Foot;
             var fillColor = GetHoldFillColor(hold, isSelected || isShapeEditing || isNaming);
@@ -570,7 +570,7 @@
         <span class="option-hint">@(Page?.Tools is null ? "Click a hold to edit its shape. Drag the control points." : "Drag the points, or draw with Brush and Eraser.")</span>
         <div class="option-group"><label>Point size:</label><input type="range" min="2" max="20" value="@((int)(_shapePointRadius * 10))" @oninput="OnShapePointSizeChange" /></div>
         @{
-            var shapeHold = Holds.FirstOrDefault(h => h.Id == _shapeEditHoldId);
+            var shapeHold = Holds.FirstOrDefault(h => h.Id == ShapeEditHoldId);
             var shapePointCount = shapeHold is null ? 0 : ShapeEditPoints(shapeHold)?.Count ?? 0;
         }
         @if (shapeHold != null && shapePointCount >= 3)

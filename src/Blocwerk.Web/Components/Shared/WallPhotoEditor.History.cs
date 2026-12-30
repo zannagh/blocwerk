@@ -103,7 +103,7 @@ public partial class WallPhotoEditor
         squeezePress = null;
         _selectedHoldId = StillThere(_selectedHoldId);
         _selectedRadius = HoldById(_selectedHoldId)?.Radius ?? _selectedRadius;
-        _shapeEditHoldId = StillThere(_shapeEditHoldId);
+        ShapeEditHoldId = StillThere(ShapeEditHoldId);
         _namingHoldId = StillThere(_namingHoldId);
         _nameInput = HoldById(_namingHoldId)?.Name ?? string.Empty;
         _usageHoldId = StillThere(_usageHoldId);

@@ -49,7 +49,7 @@ public partial class WallPhotoEditor
     public bool CommitShapeEdit(string holdId, string kind, double[] flat, bool control)
     {
         shapeEditRefusal = null;
-        if (!CanEdit || _mode != HoldTouchupTool.Shape || !Guid.TryParse(holdId, out var id) || _shapeEditHoldId != id
+        if (!CanEdit || _mode != HoldTouchupTool.Shape || !Guid.TryParse(holdId, out var id) || ShapeEditHoldId != id
             || flat is null || flat.Length % 2 != 0 || Holds.FirstOrDefault(h => h.Id == id) is not { } hold)
         {
             return false;
@@ -73,7 +73,7 @@ public partial class WallPhotoEditor
     }
 
     private Hold? EditedShapeHold() =>
-        _shapeEditHoldId is { } id && Holds.FirstOrDefault(h => h.Id == id) is { ShapePoints.Count: >= 3 } hold ? hold : null;
+        ShapeEditHoldId is { } id && Holds.FirstOrDefault(h => h.Id == id) is { ShapePoints.Count: >= 3 } hold ? hold : null;
 
     private void ApplyShapeEdit(Hold hold, List<ShapePoint> points, bool smooth)
     {

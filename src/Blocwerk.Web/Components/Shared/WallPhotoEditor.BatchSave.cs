@@ -28,6 +28,7 @@ public partial class WallPhotoEditor
     /// </summary>
     private async Task<bool> SaveBatchAsync(bool includeDestructive)
     {
+        LetRoundAgain();
         if (_isSavingBatch)
         {
             return false;
