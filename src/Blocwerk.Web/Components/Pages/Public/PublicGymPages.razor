@@ -13,14 +13,14 @@
         <nav class="carousel-names" aria-label="Pages">
             @foreach (var (name, index) in Names)
             {
-                <a href="#gym-page-@index" data-turn="@index" aria-current="@(index == First ? "page" : null)">@name</a>
+                <a href="@PageHref(index)" data-turn="@index" aria-current="@(index == First ? "page" : null)">@name</a>
             }
         </nav>
         @if (HasMap)
         {
             <nav class="carousel-beside" aria-label="Pages">
-                <a href="#gym-page-2" data-turn="2" aria-current="@(First == 0 ? null : "page")">Sections</a>
-                <a href="#gym-page-0" data-turn="0" aria-current="@(First == 0 ? "page" : null)">Info</a>
+                <a href="@PageHref(2)" data-turn="2" aria-current="@(First == 0 ? null : "page")">Sections</a>
+                <a href="@PageHref(0)" data-turn="0" aria-current="@(First == 0 ? "page" : null)">Info</a>
             </nav>
         }
         <div class="wall-carousel carousel-pending" data-initial-page="@First" data-views="@(HasMap ? "info||list" : "info|")">
@@ -42,7 +42,7 @@
         <div class="carousel-dots">
             @foreach (var (name, index) in Names)
             {
-                <a href="#gym-page-@index" class="dot @(index == First ? "active" : null)" data-turn="@index" aria-label="@name"></a>
+                <a href="@PageHref(index)" class="dot @(index == First ? "active" : null)" data-turn="@index" aria-label="@name"></a>
             }
         </div>
     </div>
