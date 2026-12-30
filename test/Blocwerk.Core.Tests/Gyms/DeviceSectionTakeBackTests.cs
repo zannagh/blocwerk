@@ -11,7 +11,7 @@ namespace Blocwerk.Core.Tests.Gyms;
 public sealed class DeviceSectionTakeBackTests
 {
     [Fact]
-    public async Task InAClosedSection_OnesOwnClipVoteCommentAndLog_Go_AndNobodyElses()
+    public async Task InAClosedSection_WhatIsOnesOwn_Goes_AndNobodyElses()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -20,6 +20,7 @@ public sealed class DeviceSectionTakeBackTests
         await mine.Climber.Attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
         await GymSectionGradeTests.As(h, user).CastAsync(w.BoulderId, 1, "6B", seen: null);
         await mine.Climber.Comments.AddCommentAsync(w.BoulderId, "Nice one");
+        await mine.Climber.Feedback.SetRatingAsync(w.BoulderId, 4);
         var clip = await mine.Climber.AddVideoAsync(w.BoulderId);
         await SectionKit.SectionsAs(h, w.Moderator).SetArchivedAsync(w.SectionId, true);
 
@@ -35,6 +36,9 @@ public sealed class DeviceSectionTakeBackTests
         await mine.Climber.Comments.DeleteCommentAsync((await db.BoulderComments.IgnoreQueryFilters().SingleAsync()).Id);
         await mine.Climber.Attempts.DeleteAttemptAsync((await db.Attempts.IgnoreQueryFilters().SingleAsync()).Id);
 
+        await mine.Climber.Feedback.RemoveRatingAsync(w.BoulderId);
+
+        Assert.Equal(0, await db.BoulderRatings.IgnoreQueryFilters().CountAsync());
         Assert.Equal(0, await db.BetaVideos.IgnoreQueryFilters().CountAsync());
         Assert.Equal(0, await db.GradeVotes.IgnoreQueryFilters().CountAsync());
         Assert.Equal(0, await db.BoulderComments.IgnoreQueryFilters().CountAsync());

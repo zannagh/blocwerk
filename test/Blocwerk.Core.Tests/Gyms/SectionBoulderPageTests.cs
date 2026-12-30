@@ -92,7 +92,8 @@ public sealed class SectionBoulderPageTests
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var climber = await GymKit.AccountAsync(h, "climber");
+        // A closed section is opened by the gym's team only.
+        var climber = state == "closed" ? w.Moderator : await GymKit.AccountAsync(h, "climber");
         await using (var db = h.CreateContext())
         {
             if (state == "barred")

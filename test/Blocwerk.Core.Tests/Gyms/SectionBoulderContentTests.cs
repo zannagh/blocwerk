@@ -88,7 +88,6 @@ public sealed class SectionBoulderContentTests
 
     [Theory]
     [InlineData("barred")]
-    [InlineData("closed")]
     public async Task WhereNothingCanBeWritten_OnesOwnStarsAndVoteAreTakenBack(string state)
     {
         using var h = new WallTestHarness();
