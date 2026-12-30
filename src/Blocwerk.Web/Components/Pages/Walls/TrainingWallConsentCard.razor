@@ -20,7 +20,7 @@
             @if (showNotice)
             {
                 @* Wall Training's own text comes first: the server refuses to switch on, or to make photos, until it is read. *@
-                <TrainingNoticeDialog OnRead="NoticeReadAsync" />
+                <TrainingNoticeDialog @key="noticeAsked" OnRead="NoticeReadAsync" />
             }
             else if (state is { On: true, CanSwitchOn: true } && noticeUnread)
             {
@@ -72,7 +72,7 @@
     {
         <Modal Title="Switch it off?" OnClose="Close">
             <p>We stop offering it after updates. @TakenBack(state.Photos)</p>
-            <p>Copies downloaded before, and a detector already trained with them, cannot be taken back.</p>
+            <p>Backups keep the photos until they expire, and copies downloaded before stay. Of a photo you confirmed a short fingerprint stays, to recognise similar photos; the photo cannot be made from it. A detector that was already trained keeps what it learned.</p>
             <div class="bw-modal-actions">
                 <button type="button" class="apikey-btn" @onclick="Close">Cancel</button>
                 <button type="button" class="apikey-btn primary" disabled="@busy" @onclick="SwitchOffAsync">Switch off</button>
@@ -103,6 +103,7 @@
     private bool busy;
     private bool noticeUnread;
     private bool showNotice;
+    private int noticeAsked;
     private string? message;
 
     [Parameter, EditorRequired]
@@ -138,6 +139,9 @@
     {
         await LoadAsync();
         showNotice = state is { On: false } && noticeUnread;
+
+        // A new one for every tap: after "Not now" the switch has to open the text again.
+        noticeAsked++;
         asking = state is not null && !showNotice;
     }
 
@@ -190,7 +194,7 @@
         { On: false } => "Off. Wall Training is not switched on for your account.",
         { TextChanged: true } => "On, but the text has changed. Photos are made again once you have agreed to the new one.",
         { CanSwitchOn: false } => "On, but Wall Training is not switched on for your account any more. You can switch this off.",
-        _ => $"On since {state.Since?.ToLocalTime():d MMMM yyyy}. Switching it on sent nothing. After a finished wall update on this website we offer to make training photos.",
+        _ => $"On since {state.Since?.ToLocalTime():d MMMM yyyy}. Switching it on sent nothing. After you finish a wall update on this website, we offer to make training photos.",
     };
 
     private static string TakenBack(int photos) => photos switch

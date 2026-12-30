@@ -309,13 +309,14 @@ else
             }
 
             @* The owner's switch for hold detection training: it renders nothing for anybody else. *@
-            @if (_isAdmin && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+            @if (_isAdmin && _currentUserId != Guid.Empty && _wall.OwnerId == _currentUserId && !_showBigUpdate
+                 && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
             {
                 @if (_offerTraining)
                 {
-                    <TrainingWallOfferCard WallId="WallId" />
+                    <TrainingWallOfferCard @key="WallId" WallId="WallId" />
                 }
-                <TrainingWallConsentCard WallId="WallId" />
+                <TrainingWallConsentCard @key="WallId" WallId="WallId" />
             }
 
             @* Moderators may change this one too, so it stands outside the admins' cards. *@
@@ -1823,6 +1824,7 @@ else
         if (_wall?.Id != WallId)
         {
             _canCreateAnonymously = false;
+            _offerTraining = false;
         }
 
         if (!string.IsNullOrEmpty(ShareToken))

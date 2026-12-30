@@ -26,6 +26,12 @@
         {
             <p class="field-error">@NameOf(refused.PanelId): @refused.Message</p>
         }
+        @if (result.Refused.Count > 0)
+        {
+            <div class="acts">
+                <button type="button" class="apikey-btn" @onclick="RetryAsync">Try again</button>
+            </div>
+        }
     </section>
 }
 else if (!dismissed && offer is not null && Open.Count > 0)
@@ -86,6 +92,12 @@ else if (asked && loaded && EmptyText is not null)
     protected override async Task OnInitializedAsync()
     {
         asked = EmptyText is not null;
+        await LoadAsync();
+        loaded = true;
+    }
+
+    private async Task LoadAsync()
+    {
         try
         {
             offer = await Photos.OfferAsync(WallId);
@@ -96,8 +108,24 @@ else if (asked && loaded && EmptyText is not null)
             // An offer that cannot be read is no reason to disturb the page it stands on.
             Logger.LogWarning(ex, "The training offer of wall {WallId} could not be read.", WallId);
         }
+    }
 
-        loaded = true;
+    private async Task RetryAsync()
+    {
+        result = null;
+        await LoadAsync();
+    }
+
+    // A run that broke midway may have made some: the offer is read again, so the card says what is there.
+    private async Task<string> StoppedAsync(Exception ex)
+    {
+        var before = Open.Count;
+        var sentence = ActionErrorText.Sentence(ex, Logger, "The photos could not be made. Reload the page and try again.");
+        await LoadAsync();
+        var made = before - Open.Count;
+        return offer is null || made <= 0
+            ? sentence
+            : $"It stopped after {made} of {before} training photos. Those are under Wall Training. Try again for the rest.";
     }
 
     private async Task MakeAsync()
@@ -119,7 +147,7 @@ else if (asked && loaded && EmptyText is not null)
         }
         catch (Exception ex)
         {
-            message = ActionErrorText.Sentence(ex, Logger, "The photos could not be made. Reload the page and try again.");
+            message = await StoppedAsync(ex);
         }
         finally
         {
@@ -153,7 +181,7 @@ else if (asked && loaded && EmptyText is not null)
 
     private static string Said(TrainingWallPhotosResult made) => made.Made.Count switch
     {
-        0 when made.AlreadyThere.Count > 0 => "These photos were made before",
+        0 when made.AlreadyThere.Count > 0 => "These photos are there already",
         0 => "No training photo was made",
         1 => "1 training photo made",
         var count => $"{count} training photos made",

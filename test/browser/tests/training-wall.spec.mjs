@@ -11,7 +11,8 @@ const openSwitch = async (page, world) => {
     return card;
 };
 
-for (const [size, options] of [['phone', { viewport: { width: 390, height: 844 }, hasTouch: true }], ['desktop', { viewport: { width: 1440, height: 900 } }]]) {
+for (const [size, options] of [['phone', { viewport: { width: 390, height: 844 }, hasTouch: true }], ['desktop', { viewport: { width: 1440, height: 900 } }],
+    ['narrow', { viewport: { width: 320, height: 640 }, hasTouch: true }]]) {
     test.describe(size, () => {
         test.use(options);
 
@@ -38,6 +39,9 @@ for (const [size, options] of [['phone', { viewport: { width: 390, height: 844 }
             await expect(card.getByRole('link', { name: 'Training photo 2' })).toBeVisible();
             await card.getByRole('link', { name: 'Training photo 2' }).scrollIntoViewIfNeeded();
             await checkLayout(page, testInfo, `${size}-made`);
+            for (const target of await card.locator('button:visible, .made a').all()) {
+                expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(44);
+            }
 
             await toggle.click();
             await expect(page.getByRole('dialog', { name: 'Switch it off?' })).toContainText('2 training photos');

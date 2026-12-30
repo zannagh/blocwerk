@@ -1,3 +1,9 @@
+.training-consent ::deep .apikey-btn,
+.training-consent ::deep .btn-primary,
+.training-consent ::deep .btn-secondary {
+    min-height: 44px;
+}
+
 .switch {
     display: flex;
     align-items: center;

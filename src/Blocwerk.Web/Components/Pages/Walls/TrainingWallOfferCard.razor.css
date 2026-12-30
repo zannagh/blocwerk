@@ -46,3 +46,9 @@ figcaption {
 .made {
     margin: 0.5rem 0 0 1.1rem;
 }
+
+.made a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}

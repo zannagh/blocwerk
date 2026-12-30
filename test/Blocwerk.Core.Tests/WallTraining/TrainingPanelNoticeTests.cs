@@ -2,7 +2,9 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.WallTraining.Walls;
+using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.WallTraining;
@@ -29,6 +31,26 @@ public sealed class TrainingPanelNoticeTests : IDisposable
 
         await s.Consents().SwitchOffAsync(h.WallId);
         Assert.False(await Notice(s.Harness.Owner.Id).HasTrainingPhotoAsync(h.WallId, s.LeftPanel));
+    }
+
+    [Fact]
+    public async Task SaysSo_ForTheSamePictureUnderALaterPanel()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        await s.MadeAsync();
+        var later = Guid.NewGuid();
+        await using (var db = h.CreateContext())
+        {
+            var left = await db.WallPanels.AsNoTracking().SingleAsync(p => p.Id == s.LeftPanel);
+            db.WallPanels.Add(new WallPanel
+            {
+                Id = later, WallId = h.WallId, Col = 0, Generation = TrainingScenario.Generation + 1,
+                Photo = left.Photo, PhotoContentType = left.PhotoContentType,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.True(await Notice(s.Harness.Owner.Id).HasTrainingPhotoAsync(h.WallId, later));
     }
 
     private TrainingPanelNotice Notice(Guid userId)
