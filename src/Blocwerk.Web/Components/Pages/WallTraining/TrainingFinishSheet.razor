@@ -128,7 +128,7 @@
     protected override void OnInitialized()
     {
         Answers.EveryHold ??= Labels.WholeImageChecked ? true : null;
-        Answers.Person ??= People > 0 ? true : null;
+        Answers.Person = People > 0 ? true : Answers.Person;       // a marked person is in the photo, whatever was said before
         Answers.OwnPhoto ??= Rights.Source switch { TrainingSource.NotStated => null, TrainingSource.OwnPhoto => true, _ => false };
     }
 

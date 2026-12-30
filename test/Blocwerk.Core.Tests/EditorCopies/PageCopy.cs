@@ -71,6 +71,25 @@ internal sealed class PageCopy : IAsyncDisposable
     public Task PressAsync(string label) =>
         FireAsync($"press \"{label}\"", "click", p => p.Button(label), new MouseEventArgs { Detail = 1 });
 
+    /// <summary>
+    /// Presses the button as the browser still shows it, <paramref name="times"/> times: <paramref name="ahead"/> has happened,
+    /// but what it changed on the page is not there yet.
+    /// </summary>
+    public async Task PressBehindAsync(string label, Func<Task> ahead, int times = 1)
+    {
+        var button = Page.Button(label);
+        var shown = new TaskCompletionSource();
+        renderer.Shown = shown.Task;
+        await ahead();
+        for (var i = 0; i < times; i++)
+        {
+            await FireAsync($"press \"{label}\" behind", "click", _ => button, new MouseEventArgs { Detail = i + 1 });
+        }
+
+        renderer.Shown = Task.CompletedTask;
+        shown.SetResult();
+    }
+
     /// <summary>Presses it only when it is there and can be pressed.</summary>
     public Task PressIfThereAsync(string label) =>
         Page.Button(label) is { } button && !button.Attributes.ContainsKey("disabled") ? PressAsync(label) : Task.CompletedTask;

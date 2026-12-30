@@ -45,7 +45,8 @@ public partial class TrainingLabelEditor
 
         try
         {
-            warnings = (await Bundles.CheckAsync(ProjectId))?.Warnings ?? [];
+            // What to know when not every hold has an outline; the sheet leaves out what the answer "yes" settles.
+            warnings = (await Bundles.CheckAsync(ProjectId, wholeImageChecked: false))?.Warnings ?? [];
         }
         catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
         {
@@ -110,7 +111,19 @@ public partial class TrainingLabelEditor
         }
     }
 
-    private async Task<bool> SavedElsewhereAsync() => await Drafts.GetAsync(ProjectId) is { } saved && saved.Stamp != draft?.Stamp;
+    // Asked after a refusal, whose reason is on the sheet already: when this cannot be read, that reason has to do.
+    private async Task<bool> SavedElsewhereAsync()
+    {
+        try
+        {
+            return await Drafts.GetAsync(ProjectId) is { } saved && saved.Stamp != draft?.Stamp;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading training project {ProjectId} after a refusal failed.", ProjectId);
+            return false;
+        }
+    }
 
     /// <summary>Why it was not sent, or null.</summary>
     private async Task<string?> TrySendAsync(TrainingFinishAnswers given)

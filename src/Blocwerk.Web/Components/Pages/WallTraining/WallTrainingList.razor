@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @attribute [Authorize]
 @using Blocwerk.Core.WallTraining
+@using Blocwerk.Web.Components.Shared
 @inject ITrainingAccessService Access
 @inject ITrainingProjectService Projects
 
@@ -32,7 +33,7 @@
             <form class="settings-panel" method="post" action="/api/wall-training/projects" enctype="multipart/form-data" data-training-upload>
                 <h2>New photo</h2>
                 <p>A sharp photo of a climbing wall, without people. JPEG, PNG, WebP or HEIC.</p>
-                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" />
+                <input type="file" name="photo" class="form-input photo-drop" aria-label="Photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" />
                 <button type="submit" class="apikey-btn">Upload</button>
                 <p role="status" data-training-status></p>
             </form>
@@ -54,6 +55,10 @@
                         @if (NoteOf(project) is { } note)
                         {
                             <span class="note">@note</span>
+                        }
+                        @if (project.Reason is not null)
+                        {
+                            <span class="note">@TrainingReviewText.ForOwner(project.Reason)</span>
                         }
                     </a>
                 </li>
@@ -90,6 +95,7 @@
         TrainingPhotoNote.NewerWaits => "A newer version waits for an administrator.",
         TrainingPhotoNote.NewerNotTaken => "The newer version was not taken; the earlier one stays.",
         TrainingPhotoNote.LeftOutNow => "Later downloads leave it out.",
+        TrainingPhotoNote.LeftOutNowNewerWaits => "Later downloads leave it out. A newer version waits for an administrator.",
         _ => null,
     };
 

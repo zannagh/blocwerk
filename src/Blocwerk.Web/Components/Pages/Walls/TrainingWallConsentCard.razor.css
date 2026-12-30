@@ -4,6 +4,10 @@
     min-height: 44px;
 }
 
+.settings-card-body > .apikey-btn {
+    margin-top: 0.75rem;
+}
+
 .switch {
     display: flex;
     align-items: center;

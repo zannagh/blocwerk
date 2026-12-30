@@ -46,6 +46,9 @@ public partial class WallPhotoEditor
     [Parameter]
     public Func<Hold, RenderFragment?>? HoldQuestion { get; set; }
 
+    /// <summary>The picked hold, for a host whose question was answered on a card that was still the hold's before.</summary>
+    public Guid? PickedHoldId => _selectedHoldId;
+
     private (Guid Id, int Request)? focused;
 
     /// <summary>The host's highlights without the holds that were deleted here and not saved yet: the walk goes on after them.</summary>

@@ -255,14 +255,16 @@ test('the holds are gone through one by one: the unsure one first, "Right" goes 
     await settle(page);
     await expect(page.locator('.wall-walk')).toContainText('Nothing is left to look at');
 
-    // The way back leads to the hold before. The walk says so at once, its card comes with the server's answer: until then
-    // "Not sure after all" is still the last hold's.
-    const picked = page.locator('svg.hold-overlay > [data-hold][stroke="#ffffff"]').first();
-    const last = await picked.getAttribute('data-hold');
-    await page.getByTitle('Previous hold').click();
-    await expect(place).toHaveText('Answered');
-    await expect(picked).not.toHaveAttribute('data-hold', last);
-    await page.getByRole('button', { name: 'Not sure after all' }).click();
+    // The way back leads to the hold before. The walk says so at once, its card comes with the server's answer: a press
+    // before that, on the card of the last hold, is about the hold the walk stands at, and a double tap about no other. All in
+    // one go, so it is always before.
+    await expect(page.getByRole('button', { name: 'Not sure after all' })).toBeVisible();
+    await page.evaluate(() => {
+        document.querySelector('.wall-walk [data-step="-1"]').click();
+        const back = [...document.querySelectorAll('.wall-hold-card button')].find(b => b.textContent.trim() === 'Not sure after all');
+        back.click();
+        back.click();
+    });
     await expect(place).toHaveText('1 of 1');
 
     // Every answer was saved by itself.

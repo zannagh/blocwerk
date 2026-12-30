@@ -20,7 +20,7 @@ public sealed partial class TrainingProjectService
                 .Select(b => new
                 {
                     b.ProjectId,
-                    Sent = new TrainingBundleItem(b.Id, b.Version, b.ConfirmedAt, b.ApprovedAt != null, b.RejectedAt != null, false),
+                    Sent = new TrainingBundleItem(b.Id, b.Version, b.ConfirmedAt, b.ApprovedAt != null, b.RejectedAt != null, false, b.RejectionReason),
                 })
                 .ToListAsync(ct))
             .ToLookup(b => b.ProjectId, b => b.Sent);
@@ -46,6 +46,7 @@ public sealed partial class TrainingProjectService
 
         var newest = versions.MaxBy(v => v.Version);
         var open = item.State == TrainingProjectState.Draft || newest is null;
+        item = item with { Reason = !open && newest is { Rejected: true } ? newest.Reason : null };
         if (versions.Any(v => v.Approved))
         {
             return item with
@@ -60,7 +61,11 @@ public sealed partial class TrainingProjectService
 
         if (used)
         {
-            return item with { Stage = TrainingPhotoStage.Used, Note = TrainingPhotoNote.LeftOutNow };
+            return item with
+            {
+                Stage = TrainingPhotoStage.Used,
+                Note = open || newest!.Rejected ? TrainingPhotoNote.LeftOutNow : TrainingPhotoNote.LeftOutNowNewerWaits,
+            };
         }
 
         return item with
