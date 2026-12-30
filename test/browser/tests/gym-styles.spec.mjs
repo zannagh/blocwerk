@@ -39,14 +39,14 @@ async function gymSays(page, world, boulder, on) {
 
 /** The climber's vote; the chip is off while it is saved. */
 async function climberSays(page, on) {
-    const more = card(page).getByRole('button', { name: 'Add another' });
+    const more = card(page).getByRole('button', { name: '+ Other' });
     if (await card(page).locator('.tag-mine').count() === 0 && on) {
         await clickUntil(more, () => expect(chip(page)).toBeVisible({ timeout: 1000 }));
     }
     // Never "no chip is mine": between the server's drawing and the live page there is no chip at all.
     const done = on ? card(page).locator('.tag-mine') : card(page).getByText('Nothing yet.');
     await clickUntil(chip(page), () => expect(done).toBeVisible({ timeout: 1000 }));
-    await expect(card(page).getByRole('button', { name: /^(Add another|Close)$/ })).toBeEnabled();
+    await expect(card(page).getByRole('button', { name: /^(\+ Other|Show fewer)$/ })).toBeEnabled();
     await expect(card(page).getByRole('alert')).toHaveCount(0);
 }
 
@@ -66,7 +66,7 @@ test('a climber says a style, finds the boulder by it in the section and on the 
 
     await gymSays(page, world, theirs, true);
     await signIn(page, world.users.tilda, mine);
-    await expect(card(page).getByRole('heading', { name: 'Climbers voted' })).toBeVisible();
+    await expect(card(page).getByRole('heading', { name: 'Votes' })).toBeVisible();
     await climberSays(page, true);
     await expect(chip(page)).toHaveAccessibleName('Dynamic, 1 climber');
     await fits(page);

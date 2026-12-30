@@ -88,13 +88,66 @@ for (const width of [390, 1280]) {
             await page.mouse.up();
             await expect(page).toHaveURL(/\/boulders\//);
         } else {
-            await page.getByRole('link', { name: "Open the boulder's page" }).click();
+            await page.locator('.gym-map-title').getByRole('link').click();
             await expect(page).toHaveURL(/\/boulders\//);
         }
         // Leave nothing remembered for the next test: the map afresh, its filter cleared.
         await page.goto(`/gyms/${world.mapGyms.floors.id}`);
         await page.waitForSelector('.gym-map-sheet[data-at]');
         await expect(page.locator('.gym-map-clear')).toBeVisible();
+        await forgetFilter(page);
+    });
+}
+
+test('the hint stands right under the grip, and tells when letting go opens the page', async ({ page, world }) => {
+    await open(page, world, 390);
+    await tapSalmon(page, 390);
+    const [up, go] = ['Drag up to open', 'Let go to open'].map(text => page.locator('.gym-map-drag').getByText(text));
+    await expect(up).toBeVisible();
+    await expect(go).toBeHidden();
+    const sheet = await page.locator('.gym-map-sheet').boundingBox();
+    const hint = await up.boundingBox();
+    expect(hint.y - sheet.y).toBeLessThan(20);
+    const last = await page.locator('.gym-map-boulder .attempt-buttons').boundingBox();
+    const stage = await page.locator('.gym-map-stage').boundingBox();
+    expect(stage.y + stage.height - last.y - last.height, 'the card is as high as what it shows').toBeLessThan(40);
+
+    // A drag that starts on the name is no tap on it, whichever way it goes.
+    const name = await page.locator('.gym-map-title a').boundingBox();
+    const [x, y] = [name.x + name.width / 2, name.y + name.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 90, { steps: 6 });
+    await expect(go).toBeVisible();
+    await page.mouse.move(x, y - 10, { steps: 6 });
+    await expect(up).toBeVisible();
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await expect(page).not.toHaveURL(/\/boulders\//);
+    await page.getByRole('button', { name: 'Close Salmon' }).click();
+    await forgetFilter(page);
+});
+
+for (const width of [390, 1280]) {
+    test(`the name is a link that the keyboard opens, and Back shows the map again, at ${width}`, async ({ page, world }) => {
+        await open(page, world, width);
+        await tapSalmon(page, width);
+        await expect(page.locator('.gym-map-drag')).toBeVisible({ visible: width < 900 });
+        const link = page.getByRole('link', { name: 'Salmon', exact: true });
+        // The heading cuts long names, so the ring stands round it and not round the link inside.
+        await page.keyboard.press('Shift');
+        await link.focus();
+        await expect(page.locator('.gym-map-title h2')).toHaveCSS('outline-style', 'solid');
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(/\/boulders\//);
+        await expect(page.getByRole('heading', { level: 1, name: 'Salmon' })).toBeVisible();
+
+        // What it is like stands right under the buttons that log it, away from the grade and the comments.
+        const style = await page.locator('.boulder-styles-card').boundingBox();
+        const log = await page.locator('.attempt-buttons').boundingBox();
+        expect(style.y - log.y - log.height).toBeLessThan(40);
+        await page.goBack();
+        await page.waitForSelector('.gym-map-sheet[data-at]');
         await forgetFilter(page);
     });
 }
@@ -110,6 +163,13 @@ test('a tap or Enter on the grip steps the sheet and never opens the boulder pag
     await grip.focus();
     await page.keyboard.press('Enter');
     await expect(sheet).toHaveAttribute('data-at', 'low');
+    // Low shows the whole head: the hint, the name and the line under it.
+    await settled(page);
+    await expect.poll(async () => {
+        const words = await page.locator('.gym-map-title p').boundingBox();
+        const low = await page.locator('.gym-map-stage').boundingBox();
+        return low.y + low.height - words.y - words.height;
+    }).toBeGreaterThanOrEqual(0);
     await page.keyboard.press('Enter');
     await expect(sheet).toHaveAttribute('data-at', 'half');
     await settled(page);

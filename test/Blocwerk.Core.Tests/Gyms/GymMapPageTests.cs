@@ -113,7 +113,7 @@ public sealed class GymMapPageTests
             await kit.TapAsync<GymMapSectionCard>(card => card.OnOpen.InvokeAsync(card.Card), card => card.Card.Id == m.World.SectionId);
             var open = kit.HtmlNow();
 
-            Assert.Matches("<h2[^>]*>Cave</h2>", open);
+            Assert.Matches("<h2[^>]*><a [^>]*>Cave</a></h2>", open);
             Assert.Contains(link, open, StringComparison.Ordinal);
             Assert.Contains("Red one", open, StringComparison.Ordinal);
             var hidden = open[open.IndexOf(Sheet, StringComparison.Ordinal)..open.LastIndexOf(Sheet, StringComparison.Ordinal)];
@@ -145,7 +145,7 @@ public sealed class GymMapPageTests
         var list = (await RenderAsync(h, m.World.Owner, m.World.GymId, m.Maps, "?view=list")).Html;
 
         Assert.Contains("Attic has no map yet.", attic, StringComparison.Ordinal);
-        Assert.Matches("<h2[^>]*>Cave</h2>", section);
+        Assert.Matches("<h2[^>]*><a [^>]*>Cave</a></h2>", section);
         Assert.Matches("class=\"gym-map listed\"", list);
     }
 

@@ -56,6 +56,11 @@
             }
             <div class="gym-map-sheet-head">
                 <button type="button" class="gym-map-grip" aria-label="Show more or less"></button>
+                @if (tapped is not null && !filtering)
+                {
+                    @* For a finger only: everybody else has the name, which is a link. *@
+                    <p class="gym-map-drag" aria-hidden="true"><span>Drag up to open</span><span>Let go to open</span></p>
+                }
                 @if (open is not null && Listed && !filtering)
                 {
                     <button type="button" class="gym-map-icon" aria-label="Back" @onclick="Close">&larr;</button>
@@ -68,12 +73,12 @@
                     }
                     else if (tapped is not null)
                     {
-                        <h2>@BoulderTitle(tapped)</h2>
+                        <h2><a href="@SectionBoulderPage.Href(GymId, tapped.Id)" draggable="false">@BoulderTitle(tapped)</a></h2>
                         <p>@BoulderMeta(tapped)</p>
                     }
                     else if (open is not null)
                     {
-                        <h2>@open.Name</h2>
+                        <h2><a href="@SectionPage.Href(GymId, open.Id)" draggable="false">@open.Name</a></h2>
                         <p>@GymMapWords.Meta(open, Today, filter.IsSet ? (matching[open.Id].Count(), standing[open.Id].Count()) : null)</p>
                     }
                     else if (filter.IsSet)
@@ -135,8 +140,6 @@
                     {
                         <BoulderAttemptBar BoulderId="tapped.Id" Grade="@tapped.Grade" GymId="GymId" />
                     }
-                    <a href="@SectionBoulderPage.Href(GymId, tapped.Id)" class="gym-map-link">Open the boulder's page</a>
-                    <p class="gym-map-hint">Drag the sheet up to open it too.</p>
                 </div>
             }
             else if (open is not null && !filtering)

@@ -42,9 +42,9 @@ public sealed class SectionStylePagesTests
             seen.Add(Read(kit));
         });
 
-        Assert.Contains("The gym says", seen[0], StringComparison.Ordinal);
+        Assert.Contains(">Gym</h3>", seen[0], StringComparison.Ordinal);
         Assert.Contains("Style</h2>", seen[0], StringComparison.Ordinal);
-        Assert.Contains("Climbers voted</h3>", seen[0], StringComparison.Ordinal);
+        Assert.Contains(">Votes</h3>", seen[0], StringComparison.Ordinal);
         Assert.DoesNotContain("Climbers say</h", seen[0], StringComparison.Ordinal);
         Assert.Contains("Technical", seen[0], StringComparison.Ordinal);
         Assert.Contains("aria-pressed=\"false\" aria-label=\"Dynamic, 1 climber\"", seen[0], StringComparison.Ordinal);
@@ -77,8 +77,8 @@ public sealed class SectionStylePagesTests
         });
 
         Assert.Contains("aria-pressed=\"true\" aria-label=\"Power\"", seen[0], StringComparison.Ordinal);
-        Assert.DoesNotContain("You have said three", seen[0], StringComparison.Ordinal);
-        Assert.Contains("You have said three", seen[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("You have picked three", seen[0], StringComparison.Ordinal);
+        Assert.Contains("You have picked three", seen[1], StringComparison.Ordinal);
         Assert.DoesNotContain("aria-label=\"Power\"", seen[2], StringComparison.Ordinal);
         Assert.DoesNotContain("What the gym shows", seen[0], StringComparison.Ordinal);
         var row = Assert.Single(await StyleKit.RowsAsync(h));
@@ -101,8 +101,8 @@ public sealed class SectionStylePagesTests
         var archived = WebUtility.HtmlDecode((await PageAsync(h, climber, w)).Html);
 
         Assert.Contains("Log it, then say what it is like.", unlogged, StringComparison.Ordinal);
-        Assert.DoesNotContain("Add another", unlogged, StringComparison.Ordinal);
-        Assert.Contains("Dynamic · 1", archived, StringComparison.Ordinal);
+        Assert.DoesNotContain("+ Other", unlogged, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Dynamic, 1 climber\"", archived, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-pressed=\"false\" aria-label=\"Dynamic", archived, StringComparison.Ordinal);
         Assert.DoesNotContain("Log it, then", archived, StringComparison.Ordinal);
     }
@@ -175,7 +175,7 @@ public sealed class SectionStylePagesTests
         });
 
         Assert.Contains("Log it, then say what it is like.", after, StringComparison.Ordinal);
-        Assert.DoesNotContain("Dynamic · 1", after, StringComparison.Ordinal);
+        Assert.DoesNotContain("Dynamic, 1 climber", after, StringComparison.Ordinal);
         Assert.Contains("You said Dynamic.", after, StringComparison.Ordinal);
     }
 

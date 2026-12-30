@@ -64,7 +64,7 @@ for (const width of [390, 1280]) {
         // The link is followed at once, before the view has rested: what is kept is what was on screen.
         await expect.poll(() => salmon(page)).not.toBeNull();
         await page.mouse.click(...await salmon(page));
-        await page.getByRole('link', { name: "Open the boulder's page" }).click();
+        await page.locator('.gym-map-title').getByRole('link').click();
         await expect(page).toHaveURL(/\/boulders\//);
         await page.goBack();
         await expect(stage(page)).toBeVisible();
@@ -100,7 +100,7 @@ test(`a link opened with ${modifier} leaves the map keeping its view`, async ({ 
     await page.mouse.click(...await salmon(page));
 
     const opened = page.context().waitForEvent('page');
-    await page.getByRole('link', { name: "Open the boulder's page" }).click({ modifiers: [modifier] });
+    await page.locator('.gym-map-title').getByRole('link').click({ modifiers: [modifier] });
     await (await opened).close();
     await expect(page).not.toHaveURL(/\/boulders\//);
 

@@ -1,4 +1,4 @@
-@* A section opened in the map's sheet: the way to its page, and what stands there now. *@
+@* A section opened in the map's sheet: what stands there now. Its name above is the way to its page. *@
 @using Blocwerk.Core.Abstractions
 @using Blocwerk.Core.Grades
 @using Blocwerk.Core.Gyms
@@ -7,7 +7,6 @@
 @inject ILogger<GymMapSectionPart> Log
 
 <div class="gym-map-body">
-    <a class="gym-map-link" href="@SectionPage.Href(GymId, Section.Id)">Open its page</a>
     @ChildContent
     @if (failed)
     {
