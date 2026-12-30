@@ -38175,6 +38175,9 @@
       "name": "DeviceGymAscents"
     },
     {
+      "name": "DeviceGymBars"
+    },
+    {
       "name": "DeviceGymBetaVideos"
     },
     {
@@ -38206,6 +38209,9 @@
     },
     {
       "name": "DeviceGyms"
+    },
+    {
+      "name": "DeviceGymReports"
     },
     {
       "name": "DeviceGymRequests"
