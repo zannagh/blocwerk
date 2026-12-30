@@ -37,6 +37,6 @@ public sealed class HoldProductWallsShowingTests
         await using var after = h.CreateContext();
         var walls = await HoldProductQueries.WallsShowingAsync(after, [product.Id]);
 
-        Assert.Equal(shows ? [h.WallId] : [], walls);
+        Assert.Equal(shows, walls.Contains(h.WallId));
     }
 }

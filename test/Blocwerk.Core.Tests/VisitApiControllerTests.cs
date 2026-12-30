@@ -150,7 +150,7 @@ public sealed class VisitApiControllerTests
         string[] paths = ["/join/*", "/visit/*", "/walls/*", $"/gyms/{id}", $"/gyms/{id}/plan", $"/gyms/{id}/sections/{id}", $"/gyms/{id}/boulders/{id}"];
         var components = string.Join(',', paths.Select(path => $$"""{"/":"{{path}}"}"""));
         Assert.Equal(
-            $$"""{"applinks":{"details":[{"appIDs":["5MAFJY995R.me.zannagh.blocwerk.ios"],"components":[{{components}}]}]}}""",
+            $$$"""{"applinks":{"details":[{"appIDs":["5MAFJY995R.me.zannagh.blocwerk.ios"],"components":[{{{components}}}]}]}}""",
             json);
         Assert.Equal("public, max-age=3600", http.Response.Headers.CacheControl.ToString());
         Assert.NotNull(typeof(AppleAppSiteAssociationController).GetCustomAttribute<AllowAnonymousAttribute>());
