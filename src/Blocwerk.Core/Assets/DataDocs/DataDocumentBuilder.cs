@@ -50,7 +50,7 @@ public sealed class DataDocumentBuilder(
         object? document = kind switch
         {
             DataDocumentKinds.Wall => await WallDocumentBuilder.BuildAsync(db, wallId, ct),
-            DataDocumentKinds.Holds => await HoldsDocumentBuilder.BuildAsync(db, wallId, ct),
+            DataDocumentKinds.Holds => await HoldsDocumentBuilder.BuildAsync(db, wallId, ct, DocumentAudiences.SeesSuggestions(audience)),
             DataDocumentKinds.Gallery => await GalleryDocumentBuilder.BuildAsync(db, imageStorage, wallId, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a data document kind."),
         };

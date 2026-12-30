@@ -35,14 +35,28 @@ public sealed class ProposedPullAnswersTests
         }
 
         await using var read = h.CreateContext();
-        var document = (await HoldsDocumentBuilder.BuildAsync(read, h.WallId, default))!.Holds.ToDictionary(x => x.Id);
+        var document = (await HoldsDocumentBuilder.BuildAsync(read, h.WallId, default, suggestions: true))!.Holds.ToDictionary(x => x.Id);
         Assert.Equal((null, new ProposedPull(0, 0.05, 4)), (document[ids[0]].Pull, document[ids[0]].ProposedPull));
         Assert.Equal((new DocumentPoint(0.02, 0), null), (document[ids[1]].Pull, document[ids[1]].ProposedPull));
         Assert.DoesNotContain("proposedPull", JsonSerializer.Serialize(document[ids[2]], DataDocumentSchema.Options));
 
         var stored = await read.Holds.AsNoTracking().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
         Assert.Equal(new ProposedPull(0, 0.05, 4), DevicePanelHold.From(stored[ids[0]]).ProposedPull);
-        Assert.Null(DevicePanelHold.From(stored[ids[1]]).ProposedPull);
+        Assert.DoesNotContain("proposedPull", JsonSerializer.Serialize(DevicePanelHold.From(stored[ids[1]]), JsonSerializerOptions.Web));
+    }
+
+    [Fact]
+    public void SendingNoPull_LeavesTheSuggestion_AndAClearedPullDoesNotBringItBack()
+    {
+        var hold = new Hold();
+        Assert.True(hold.ProposePull(Down, 4));
+
+        hold.SetPull(null);
+        Assert.NotNull(hold.GetProposedPull());
+
+        hold.SetPull(Down);
+        hold.SetPull(null);
+        Assert.Null(hold.GetProposedPull());
     }
 
     [Fact]
@@ -57,7 +71,7 @@ public sealed class ProposedPullAnswersTests
         run.Directing(2);
         run.Directed([(1, Down, 7)]);
 
-        var answer = Assert.IsType<OkObjectResult>(DeviceRecognitionPreview.Answer(previews, wall, null, 0));
+        var answer = Assert.IsType<OkObjectResult>(DeviceRecognitionPreview.Answer(previews, wall, null, 0, editor: true));
         var seen = Assert.IsType<DeviceRecognitionPreview>(answer.Value);
         Assert.Equal(("Directing", 2, 1), (seen.Stage, seen.DirectionCount, seen.DirectedCount));
         Assert.Equal([null, new ProposedPull(0, 0.05, 7)], seen.Holds.Select(x => x.ProposedPull));

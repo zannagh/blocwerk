@@ -16,8 +16,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="HoldCount">The holds found, without the volumes.</param>
 /// <param name="VolumeCount">The volumes found.</param>
 /// <param name="TracedCount">The holds and volumes whose outline was looked for.</param>
-/// <param name="DirectionCount">The holds a pull direction is wanted for; 0 while (or because) none is suggested.</param>
-/// <param name="DirectedCount">Those of them the model has answered for.</param>
+/// <param name="DirectionCount">The holds a pull direction is wanted for; 0 while (or because) none is suggested, and always for who may not edit the holds.</param>
+/// <param name="DirectedCount">Those of them the model has answered for. Fewer than <c>directionCount</c> at <c>Done</c>: the rest are missing.</param>
 /// <param name="Holds">Those that changed after <c>since</c>, each complete: replace the one with the same number.</param>
 public sealed record DeviceRecognitionPreview(
     Guid Attempt,
@@ -30,9 +30,14 @@ public sealed record DeviceRecognitionPreview(
     int DirectedCount,
     IReadOnlyList<DeviceRecognitionPreviewHold> Holds)
 {
-    /// <summary>The answer for a caller who may see the photo: 204 when nothing is being recognised.</summary>
-    internal static IActionResult Answer(RecognitionPreviews? previews, Guid subject, Guid? attempt, int since) =>
-        previews?.Read(subject, attempt, since) is { } preview ? new OkObjectResult(From(preview)) : new NoContentResult();
+    /// <summary>
+    /// The answer for a caller who may see the photo: 204 when nothing is being recognised. An <paramref name="editor"/> may edit
+    /// the holds; only they hear of suggested directions.
+    /// </summary>
+    internal static IActionResult Answer(RecognitionPreviews? previews, Guid subject, Guid? attempt, int since, bool editor) =>
+        previews?.Read(subject, attempt, since) is { } preview
+            ? new OkObjectResult(From(editor ? preview : preview.WithoutDirections()))
+            : new NoContentResult();
 
     private static DeviceRecognitionPreview From(RecognitionPreview preview) =>
         new(

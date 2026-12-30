@@ -153,7 +153,7 @@ public sealed partial class MeWallTrainingController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Recognition(
         Guid projectId, [FromQuery] Guid? attempt = null, [FromQuery] int since = 0, CancellationToken ct = default) => RunAsync(async () =>
-        await projects.IsMineAsync(projectId, ct) ? DeviceRecognitionPreview.Answer(previews, projectId, attempt, since) : NotFound());
+        await projects.IsMineAsync(projectId, ct) ? DeviceRecognitionPreview.Answer(previews, projectId, attempt, since, editor: true) : NotFound());
 
     /// <summary>The confirmed versions and what the administrator decided on each.</summary>
     [HttpGet("projects/{projectId:guid}/versions")]

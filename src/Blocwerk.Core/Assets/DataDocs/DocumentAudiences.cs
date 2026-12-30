@@ -42,6 +42,12 @@ public static class DocumentAudiences
     public static bool SeesMine(DocumentAudience audience) => audience is DocumentAudience.Setters or DocumentAudience.Members;
 
     /// <summary>
+    /// True for those who may edit the wall's holds (its owner, admins and moderators) only: a pull direction a model suggests
+    /// is work for them, not a statement about the hold. A kiosk tablet never gets one, whoever acts on it.
+    /// </summary>
+    public static bool SeesSuggestions(DocumentAudience audience) => audience is DocumentAudience.Setters;
+
+    /// <summary>
     /// True for the classes outside the wall (share link, kiosk): they are handed the wall's own feed mark
     /// (<see cref="FeedScopedMark"/>), never the global one, as the catch-up route hands them.
     /// </summary>
