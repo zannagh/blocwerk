@@ -39,6 +39,7 @@ public sealed class DevicePublicWallController(
     /// <summary>Whether the caller may change the setting (the owner only), whether the wall is public, and what visitors see of the leaderboard.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<PublicWallResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid wallId, CancellationToken ct)
     {
         if (await CallerAsync(wallId, ct) is not { IsMember: true })
@@ -53,6 +54,7 @@ public sealed class DevicePublicWallController(
     /// <summary>Makes the wall public (every checklist point must be true) or private again; the owner only.</summary>
     [HttpPut]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<PublicWallResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Put(Guid wallId, [FromBody] SetPublicWallRequest request, CancellationToken ct)
     {
         // Switched off, the one thing left is making a wall private that was flagged before.
@@ -76,6 +78,7 @@ public sealed class DevicePublicWallController(
     /// <summary>Shows the public wall's leaderboard to visitors, or hides it from them; the owner only.</summary>
     [HttpPut("leaderboard")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<PublicWallResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> PutLeaderboard(Guid wallId, [FromBody] ShowLeaderboardRequest request, CancellationToken ct)
     {
         if (!publicWalls.Enabled && request.Shown != false)

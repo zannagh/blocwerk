@@ -64,6 +64,7 @@ public sealed class DeviceWallsController : ControllerBase
 
     /// <summary>Creates a wall owned by the caller.</summary>
     [HttpPost]
+    [ProducesResponseType<DeviceCreatedWall>(StatusCodes.Status200OK)]
     public Task<IActionResult> Create([FromBody] DeviceCreateWallRequest request, CancellationToken ct) => CreateOnceAsync(request, null, ct);
 
     /// <summary>Creates a wall in a gym the caller helps run. The caller owns it, the gym's people run it too, and it is public.</summary>

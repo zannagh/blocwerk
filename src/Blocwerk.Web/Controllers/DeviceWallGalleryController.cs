@@ -55,6 +55,7 @@ public sealed class DeviceWallGalleryController : ControllerBase
     /// <summary>Adds one photo: multipart with a <c>file</c> part, or the raw image as the body.</summary>
     [HttpPost]
     [DisableFormValueModelBinding]
+    [ProducesResponseType<OfflineActionAnswer<DeviceGalleryUpload>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Upload(Guid wallId, [FromQuery] Guid? clientRequestId, CancellationToken ct)
     {
         if (clientRequestId == Guid.Empty)
@@ -73,7 +74,7 @@ public sealed class DeviceWallGalleryController : ControllerBase
         if (claim.State == DeviceWriteClaimState.Replay)
         {
             var stored = await images.GetImageAsync(claim.SubjectId!.Value, ct);
-            return OfflineActionRunner.Applied(clientRequestId, new { imageId = claim.SubjectId, capturedAt = stored?.CapturedAt });
+            return OfflineActionRunner.Applied(clientRequestId, new DeviceGalleryUpload(claim.SubjectId!.Value, stored?.CapturedAt));
         }
 
         if (DeviceWriteAnswers.Refusal(claim) is { } refused)
@@ -86,6 +87,7 @@ public sealed class DeviceWallGalleryController : ControllerBase
 
     /// <summary>Deletes one uploaded photo of the wall; the wall's own photo and retired photos are not deletable.</summary>
     [HttpDelete("{imageId:guid}")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceGalleryDeletion>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Delete(Guid wallId, Guid imageId, [FromQuery] Guid? clientRequestId, CancellationToken ct)
     {
         var (user, denied) = await AdminOfAsync(wallId, ct);
@@ -110,7 +112,7 @@ public sealed class DeviceWallGalleryController : ControllerBase
             return DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Image not found.");
         }
 
-        return OfflineActionRunner.Applied(clientRequestId, new { imageId });
+        return OfflineActionRunner.Applied(clientRequestId, new DeviceGalleryDeletion(imageId));
     }
 
     // The caller when they administer the wall; otherwise the refusal to answer.
@@ -157,6 +159,6 @@ public sealed class DeviceWallGalleryController : ControllerBase
         }
 
         await receipts.CompleteAsync(userId, clientRequestId, image.Id, ct);
-        return OfflineActionRunner.Applied(clientRequestId, new { imageId = image.Id, capturedAt = (DateTimeOffset?)image.CapturedAt });
+        return OfflineActionRunner.Applied(clientRequestId, new DeviceGalleryUpload(image.Id, image.CapturedAt));
     }
 }
