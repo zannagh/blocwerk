@@ -58,6 +58,8 @@ yet: a client built against any of those must keep working. Nothing older than `
 - A change that reads as breaking but is not goes into `build/api-contract/ignore.txt`, with the reason in the PR.
 - After a change to the described API is merged, its snapshot is added to blocwerk-contracts and
   `build/api-contract/contracts.ref` is raised.
+- A full release needs the snapshot of the version it serves: `build/check-api-snapshot.sh` stops its run before anything
+  is built or published. A prerelease goes ahead, with the warning that pull requests and `main` get.
 
 The check only sees what the file says, so it misses changes to untyped responses (below).
 
