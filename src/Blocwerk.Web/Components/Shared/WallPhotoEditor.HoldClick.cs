@@ -111,14 +111,5 @@ public partial class WallPhotoEditor
         }
     }
 
-    private void BeginShapeEdit(Hold hold)
-    {
-        _shapeEditHoldId = hold.Id;
-        if (hold.ShapePoints == null)
-        {
-            TakeSnapshot();
-            hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
-            _updatedHoldIds.Add(hold.Id);
-        }
-    }
+    private void BeginShapeEdit(Hold hold) => ShapeEditHoldId = hold.Id;
 }

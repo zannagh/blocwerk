@@ -230,8 +230,8 @@ public sealed partial class RecoveryEmailTests : IDisposable
 
     public void Dispose() => h.Dispose();
 
-    [GeneratedRegex("[0-9]{6}")]
-    private static partial Regex SixDigits();
+    [GeneratedRegex("[0-9]{6,8}")]
+    private static partial Regex MailedDigits();
 
     // A new one of each is a new circuit.
     private RecoveryEmailService Service(ISignupCodeLimit? limit = null)
@@ -247,7 +247,7 @@ public sealed partial class RecoveryEmailTests : IDisposable
 
     private string? CodeSentTo(string address) => mail.ReceivedCalls()
         .Where(c => c.GetMethodInfo().Name == nameof(IEmailSender.SendAsync) && (string?)c.GetArguments()[0] == address)
-        .Select(c => SixDigits().Match((string)c.GetArguments()[3]!).Value)
+        .Select(c => MailedDigits().Match((string)c.GetArguments()[3]!).Value)
         .LastOrDefault();
 
     private async Task<User> AddUserAsync(bool withPassword, string? email = Old, string? totpSecret = null)

@@ -82,7 +82,7 @@
             }
 
             var isSelected = _selectedHoldId == hold.Id;
-            var isShapeEditing = _mode == HoldTouchupTool.Shape && _shapeEditHoldId == hold.Id;
+            var isShapeEditing = _mode == HoldTouchupTool.Shape && ShapeEditHoldId == hold.Id;
             var isNaming = _mode == HoldTouchupTool.Name && _namingHoldId == hold.Id;
             var isFoot = hold.Category == HoldCategory.Foot;
             var fillColor = GetHoldFillColor(hold, isSelected || isShapeEditing || isNaming);
@@ -160,7 +160,7 @@
 
             @* No @key here, deliberately: this loop has never had one, and keying it on the hold id
                would change the diff's identity rules for every overlay layered below. *@
-            <HoldShape HoldId="hold.Id" X="hold.X" Y="hold.Y" Radius="hold.Radius" ShapePoints="hold.ShapePoints.AsDocumentRing()" ShapeHoles="hold.ShapeHoles.AsDocumentRings()"
+            <HoldShape HoldId="hold.Id" X="hold.X" Y="hold.Y" Radius="hold.Radius" ShapePoints="DrawnOutline(hold).AsDocumentRing()" ShapeHoles="hold.ShapeHoles.AsDocumentRings()"
                        Foot="isFoot" Fill="@fillColor" Stroke="@strokeColor" StrokeWidth="@sw" Dash="@dash"
                        Kept="hold.KeptUnconfirmedGeneration is not null" Aside="isAside" StackKeys="@StackKeys(stackOn, hold)"
                        PointerEvents="@hitEvents" Style="cursor: pointer"
@@ -205,7 +205,7 @@
                draws with pointer-events off, so the hold stays tappable and editable in place. *@
             @if (HoldCompleteness.IsIncomplete(hold, MarkedCriteria) || HoldCompleteness.MissingColor(hold))
             {
-                var markShape = hold.ShapePoints.AsDocumentRing();
+                var markShape = DrawnOutline(hold).AsDocumentRing();
                 <HoldMissingMark HoldId="hold.Id" X="hold.X" Y="hold.Y" Radius="r / 100" Foot="isFoot && markShape is null" Shape="markShape"
                                  Scale="HandleScale" Strong="HoldCompleteness.IsIncomplete(hold, MarkedCriteria)" />
             }
@@ -570,7 +570,7 @@
         <span class="option-hint">@(Page?.Tools is null ? "Click a hold to edit its shape. Drag the control points." : "Drag the points, or draw with Brush and Eraser.")</span>
         <div class="option-group"><label>Point size:</label><input type="range" min="2" max="20" value="@((int)(_shapePointRadius * 10))" @oninput="OnShapePointSizeChange" /></div>
         @{
-            var shapeHold = Holds.FirstOrDefault(h => h.Id == _shapeEditHoldId);
+            var shapeHold = Holds.FirstOrDefault(h => h.Id == ShapeEditHoldId);
             var shapePointCount = shapeHold is null ? 0 : ShapeEditPoints(shapeHold)?.Count ?? 0;
         }
         @if (shapeHold != null && shapePointCount >= 3)

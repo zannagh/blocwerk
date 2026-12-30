@@ -76,7 +76,7 @@ public sealed class EditorHistoryWalkTests : EditorCopyTests
     {
         var copy = editor.Copy;
         await copy.PressAsync("Edit hold shape");
-        await editor.StepAsync("open a hold without an outline", () => copy.TapAsync(EditorWall.Kept));
+        await copy.TapAsync(EditorWall.Kept);      // opening a round hold is no step
         await copy.TapAsync(EditorWall.Outline);
         await editor.StepAsync("add a point", () => copy.PressAsync("Add a point"));
         await editor.StepAsync("remove a point", () => copy.PressAsync("Remove a point"));

@@ -12387,7 +12387,7 @@
               },
               {
                 "$ref": "#/components/schemas/LookOverFindingKind",
-                "description": "For `settle`: UnsureMatch, SameSpot or DiscardedDetection."
+                "description": "For `settle`: UnsureMatch, SameSpot, DiscardedDetection or UnsureLink."
               }
             ]
           },
@@ -20170,7 +20170,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.21.0"
+    "version": "1.22.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -38345,7 +38345,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, how many `markedUnchanged` restored, and the panel's holds\nafter the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks (both ways) write the same state again, and deleted ids that no hold has any more count as done. An update\nwith an `expectedRevision` the hold has moved past is not written when it would change the hold: the rest of\nthe batch is saved and the answer is 409 with those holds in `saved.stale` and their state in `current`\n(a resend of an update that landed changes nothing, so it is done, not stale). A hold whose name is too long is left\nout in the same way: the rest is saved, and the answer is 400 (409 when others were stale) with the reason in\n`message` and the hold in `saved.refused`; so is a hold whose pull or squeeze has no direction.",
+        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, how many `markedUnchanged` restored, and the panel's holds\nafter the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks (both ways) write the same state again, and deleted ids that no hold has any more count as done.\n`deleted` also takes the `clientId` of a hold this user added on this panel, for one whose saved id the app\nnever got; while that add is still being saved the batch is answered 409 and nothing is written. An update\nwith an `expectedRevision` the hold has moved past is not written when it would change the hold: the rest of\nthe batch is saved and the answer is 409 with those holds in `saved.stale` and their state in `current`\n(a resend of an update that landed changes nothing, so it is done, not stale). A hold whose name is too long is left\nout in the same way: the rest is saved, and the answer is 400 (409 when others were stale) with the reason in\n`message` and the hold in `saved.refused`; so is a hold whose pull or squeeze has no direction.",
         "tags": [
           "DevicePanelHolds"
         ]
@@ -44577,7 +44577,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Settles the listed open findings of `kind` as fine as they are (unsure match: same hold; same spot: both are\nthere; discarded detection: not a hold). `onlyWithoutBoulders` keeps those a boulder uses open.",
+        "summary": "Settles the listed open findings of `kind` as fine as they are (unsure match: same hold; same spot: both are\nthere; discarded detection: not a hold; unsure link: the same hold on both photos). `onlyWithoutBoulders` keeps those a boulder uses open.",
         "tags": [
           "WallLookOverBulkApi"
         ]

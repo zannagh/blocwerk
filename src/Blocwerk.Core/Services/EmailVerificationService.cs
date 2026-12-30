@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// DB-backed <see cref="IEmailVerificationService"/>. Codes are 6-digit, cryptographically random, hashed
+/// DB-backed <see cref="IEmailVerificationService"/>. Codes are digits (<see cref="MailedCodeRules"/>), cryptographically random, hashed
 /// with <see cref="IPasswordService"/> (PBKDF2) before storage, and expire 10 minutes after issue. Sends are
 /// limited per (email, purpose): a minimum interval between them plus a ceiling over a rolling window.
 /// Codes to new addresses are also limited by <see cref="ISignupCodeLimit"/>.
@@ -24,16 +24,12 @@ public class EmailVerificationService : IEmailVerificationService
     private const int MaxCodesPerWindow = 5;
     private const int MaxVerifyAttempts = 5;
 
-    // Wrong tries over all codes of one address and purpose, so asking for new codes does not buy more. An hour, not
-    // longer: somebody else's tries must not keep the owner out for long.
-    private const int MaxWrongPerHour = 15;
-
     /// <summary>
     /// The one answer to a reset code that is wrong, too old or tried too often, and to an address without an account: a
     /// second one would tell which addresses have one. It names the wait for all of them.
     /// </summary>
     public const string CodeRefused =
-        "That code doesn't work. Check it, or request a new one. After 15 wrong codes within an hour, it can take an hour or longer until one works again.";
+        "That code doesn't work. Check it, or request a new one. After 100 wrong codes within an hour, it can take an hour or longer until one works again.";
 
     /// <summary>What a page says when a code's tries are used up, and that a new code may not help at once.</summary>
     public const string TriesUsedUp =
@@ -83,7 +79,7 @@ public class EmailVerificationService : IEmailVerificationService
         var now = DateTimeOffset.UtcNow;
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(ct);
 
-        var code = GenerateCode();
+        var code = GenerateCode(purpose);
         var entry = new EmailVerificationCode
         {
             Purpose = purpose,
@@ -216,7 +212,7 @@ public class EmailVerificationService : IEmailVerificationService
         var before = await db.EmailVerificationCodes
             .Where(c => c.Email == entry.Email && c.Purpose == entry.Purpose && c.Id != entry.Id && c.CreatedUtc >= hourAgo)
             .SumAsync(c => c.AttemptCount, ct);
-        var allowed = Math.Min(MaxVerifyAttempts, MaxWrongPerHour - before);
+        var allowed = Math.Min(MaxVerifyAttempts, MailedCodeRules.MaxWrongPerHour(entry.Purpose) - before);
         return await db.EmailVerificationCodes
             .Where(c => c.Id == entry.Id && c.ConsumedUtc == null && c.AttemptCount < allowed)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.AttemptCount, c => c.AttemptCount + 1), ct) == 1;
@@ -263,12 +259,12 @@ public class EmailVerificationService : IEmailVerificationService
         passwordService.Verify(dummyCodeHash, code);
     }
 
-    // A 6-digit code drawn uniformly from 000000..999999 with a cryptographic RNG (no modulo bias since
-    // 1_000_000 divides the sampled range evenly).
-    private static string GenerateCode()
+    // Drawn uniformly from all codes of that length with a cryptographic RNG.
+    private static string GenerateCode(EmailVerificationPurpose purpose)
     {
-        var value = RandomNumberGenerator.GetInt32(0, 1_000_000);
-        return value.ToString("D6");
+        var digits = MailedCodeRules.Digits(purpose);
+        var value = RandomNumberGenerator.GetInt32(0, (int)Math.Pow(10, digits));
+        return value.ToString($"D{digits}");
     }
 
     // Null when the text is no address. A reset code goes to what an account already has stored, which may be an older

@@ -17,6 +17,7 @@ public partial class WallPhotoEditor
     private double _shapeTiltAngleX, _shapeTiltAngleY;
     private double _shapeTiltDragStartX, _shapeTiltDragStartY;
     private bool _shapeTiltDragging;
+    private bool shapeTiltStartedRound;
     private const double ShapeTiltGain = 16.0;
     private const double ShapeTiltPerspective = 0.8;
 
@@ -30,14 +31,9 @@ public partial class WallPhotoEditor
 
     private void CaptureShapeTiltSnapshot(Hold hold)
     {
-        if (hold.ShapePoints == null)
-        {
-            // Choosing the hold gives it an outline to tilt: no edit of its own.
-            CloseHistoryStep();
-            hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
-            editHistory?.Accept(hold);
-        }
-        _shapeTiltSnapshot = hold.ShapePoints.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList();
+        shapeTiltStartedRound = hold.ShapePoints == null;
+        _shapeTiltSnapshot = (hold.ShapePoints ?? ShapePoint.DefaultOctagon(hold.Radius))
+            .Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList();
         _shapeTiltHolesSnapshot = ShapePoint.CloneRings(hold.ShapeHoles);
     }
 
@@ -61,8 +57,9 @@ public partial class WallPhotoEditor
     private void ApplyShapeTilt()
     {
         var hold = Holds.FirstOrDefault(h => h.Id == _shapeTiltHoldId);
-        if (hold == null || _shapeTiltSnapshot == null || hold.ShapePoints == null) return;
+        if (hold == null || _shapeTiltSnapshot == null) return;
         EnsureSnapshot();      // new holds handed in during the drag have dropped it
+        hold.ShapePoints ??= ShapePoint.DefaultOctagon(hold.Radius);      // a round hold's first tilt
         var cax = Math.Cos(_shapeTiltAngleX); var sax = Math.Sin(_shapeTiltAngleX);
         var cay = Math.Cos(_shapeTiltAngleY); var say = Math.Sin(_shapeTiltAngleY);
         var count = Math.Min(_shapeTiltSnapshot.Count, hold.ShapePoints.Count);
@@ -97,6 +94,12 @@ public partial class WallPhotoEditor
 
         // The outline is back to the snapshot, so the pocket holes measured against it come back too.
         hold.ShapeHoles = ShapePoint.CloneRings(_shapeTiltHolesSnapshot);
+        if (shapeTiltStartedRound)
+        {
+            hold.ShapePoints = null;
+            circleResetIds.Add(hold.Id);      // said outright, for a tilt that was saved meanwhile
+        }
+
         _shapeTiltAngleX = _shapeTiltAngleY = 0;
         _updatedHoldIds.Add(hold.Id);
         StateHasChanged();

@@ -40,7 +40,7 @@ public partial class ProfilePasswordCard
         try
         {
             var status = await OwnPassword.SendCodeAsync();
-            info = status == EmailVerificationStatus.Success ? "We sent you a 6-digit code. It expires in 10 minutes." : null;
+            info = status == EmailVerificationStatus.Success ? "We sent you an 8-digit code. It expires in 10 minutes." : null;
             error = status switch
             {
                 EmailVerificationStatus.Success => null,

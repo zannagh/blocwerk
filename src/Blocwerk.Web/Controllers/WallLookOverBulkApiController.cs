@@ -34,11 +34,11 @@ public sealed class WallLookOverBulkApiController(
 {
     /// <summary>The kinds "settle all" takes, as the page offers it.</summary>
     public static readonly IReadOnlySet<LookOverFindingKind> SettleKinds =
-        new HashSet<LookOverFindingKind> { LookOverFindingKind.UnsureMatch, LookOverFindingKind.SameSpot, LookOverFindingKind.DiscardedDetection };
+        Enum.GetValues<LookOverFindingKind>().Where(LookOverRules.CanSettleAll).ToHashSet();
 
     /// <summary>
     /// Settles the listed open findings of <c>kind</c> as fine as they are (unsure match: same hold; same spot: both are
-    /// there; discarded detection: not a hold). <c>onlyWithoutBoulders</c> keeps those a boulder uses open.
+    /// there; discarded detection: not a hold; unsure link: the same hold on both photos). <c>onlyWithoutBoulders</c> keeps those a boulder uses open.
     /// </summary>
     [HttpPost("settle")]
     [ProducesResponseType<LookOverBulkAnswered>(StatusCodes.Status200OK)]
@@ -48,7 +48,7 @@ public sealed class WallLookOverBulkApiController(
     public Task<IActionResult> Settle(Guid wallId, [FromBody] LookOverBulkRequest? body) =>
         body?.Kind is { } kind && SettleKinds.Contains(kind)
             ? BulkAsync(wallId, "lookover.settle", body, ids => lookOver.SettleAllAsync(wallId, kind, ids, body.OnlyWithoutBoulders))
-            : Refused("Send kind: UnsureMatch, SameSpot or DiscardedDetection, and the findingIds you showed.");
+            : Refused("Send kind: UnsureMatch, SameSpot, DiscardedDetection or UnsureLink, and the findingIds you showed.");
 
     /// <summary>"Still there" for the listed holds the update could not find that look unchanged and no boulder uses.</summary>
     [HttpPost("keep-unchanged")]

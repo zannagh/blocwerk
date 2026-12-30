@@ -24,7 +24,7 @@ public partial class WallPhotoEditor
         // adjustment must not make the main wall editor reopen in the shape tool.
         tools.SetTool(HoldTouchupTool.Shape);
         ClearToolState(HoldTouchupTool.Shape);
-        _shapeEditHoldId = id;
+        ShapeEditHoldId = id;
         if (hold.ShapePoints is not { Count: >= 3 })
         {
             hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
@@ -59,9 +59,11 @@ public partial class WallPhotoEditor
 
     private void AddShapePoint()
     {
-        var h = Holds.FirstOrDefault(x => x.Id == _shapeEditHoldId);
-        if (h is null || ShapeEditPoints(h) is not { Count: >= 3 } pts) return;
+        var h = Holds.FirstOrDefault(x => x.Id == ShapeEditHoldId);
+        if (h is null || ShapeEditPoints(h) is not { Count: >= 3 }) return;
         TakeSnapshot();
+        h.ShapePoints = DrawnOutline(h);      // a round hold gets the offered outline with this edit
+        var pts = ShapeEditPoints(h)!;
         // Split the longest edge so the polygon gains detail where it's coarsest.
         var edgeIdx = 0;
         var longest = -1.0;
@@ -83,9 +85,11 @@ public partial class WallPhotoEditor
 
     private void RemoveShapePoint()
     {
-        var h = Holds.FirstOrDefault(x => x.Id == _shapeEditHoldId);
-        if (h is null || ShapeEditPoints(h) is not { Count: > 3 } pts) return;
+        var h = Holds.FirstOrDefault(x => x.Id == ShapeEditHoldId);
+        if (h is null || ShapeEditPoints(h) is not { Count: > 3 }) return;
         TakeSnapshot();
+        h.ShapePoints = DrawnOutline(h);      // a round hold gets the offered outline with this edit
+        var pts = ShapeEditPoints(h)!;
         pts.RemoveAt(pts.Count - 1);
         AfterShapeEdit(h, pts);
         DropPocketHoles(h);

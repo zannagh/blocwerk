@@ -66,7 +66,7 @@ public partial class WallPhotoEditor
             squeezePress = null;
         }
         CancelStackPick();
-        if (mode != HoldTouchupTool.Shape) _shapeEditHoldId = null;
+        if (mode != HoldTouchupTool.Shape) ShapeEditHoldId = null;
         if (mode != HoldTouchupTool.Name) _namingHoldId = null;
         if (mode != HoldTouchupTool.MakeActual)
         {
