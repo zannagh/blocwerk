@@ -82,6 +82,10 @@ public sealed class DeviceWallTrainingControllerTests : IDisposable
             Assert.IsType<NotFoundResult>(await Controller(s).Make(wall, new(TrainingScenario.Generation), default));
         }
 
+        // Also without Wall Training of their own: the refusal of the account comes after "not your wall".
+        s.ActAs(s.Stranger);
+        Assert.IsType<NotFoundResult>(await Controller(s).SwitchOn(h.WallId, new(Text), default));
+
         s.ActAs(h.Owner);
         Assert.Equal(2, Answer<DeviceTrainingWall>(await Controller(s).Get(h.WallId, default)).Photos);
     }
