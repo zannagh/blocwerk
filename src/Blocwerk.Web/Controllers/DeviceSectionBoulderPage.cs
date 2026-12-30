@@ -42,13 +42,15 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Level">Its level in the gym's own grades; null while they are off.</param>
 /// <param name="Levels">The levels to change it to, a retired one it still has included; null while they are off.</param>
 /// <param name="Place">Its place on the gym's map as it was tapped, or null.</param>
+/// <param name="HiddenStyles">The styles and hold types climbers named that the gym does not show, for the people who run it; null for anybody else.</param>
 public sealed record DeviceSectionBoulderPage(
     Guid Id, Guid GymId, string GymName, Guid SectionId, string SectionName, bool IsSectionClosed, string Name, string? Grade,
     string? HoldColor, DateOnly? SetOn, string? Rule, bool IsArchived, bool IsTakenDown, string? AddedBy, bool AddedByMe,
     bool MayTakePart, bool MayModerate, string ShownAs, DeviceSectionRating Rating, IReadOnlyList<DeviceSectionLog> Logs,
     bool MayEdit, bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson,
     DeviceSectionTags? Tags = null, DeviceStyleChoice? MyStyles = null, bool MaySayStyles = false,
-    BoulderLevel? Level = null, IReadOnlyList<DeviceGradeLevel>? Levels = null, SectionBoulderPlace? Place = null)
+    BoulderLevel? Level = null, IReadOnlyList<DeviceGradeLevel>? Levels = null, SectionBoulderPlace? Place = null,
+    DeviceStyleChoice? HiddenStyles = null)
 {
     /// <summary>The app's shape of <paramref name="detail"/>.</summary>
     public static DeviceSectionBoulderPage From(
@@ -59,5 +61,6 @@ public sealed record DeviceSectionBoulderPage(
         detail.ReaderNaming.ToString(), new DeviceSectionRating(rating.Average, rating.Count, rating.MyRating), logs,
         detail.MayEdit, detail.MayGrade, detail.MayArchive, detail.MayBringBack, detail.GoneBySamePerson,
         DeviceSectionTags.From(detail.Boulder.Tags), detail.MyStyles is { } mine ? DeviceStyleChoice.From(mine) : null, detail.MaySayStyles,
-        detail.Boulder.Level, DeviceGradeLevel.Of(detail.Levels), detail.Boulder.Place);
+        detail.Boulder.Level, DeviceGradeLevel.Of(detail.Levels), detail.Boulder.Place,
+        detail.HiddenStyles is { } hidden ? DeviceStyleChoice.From(hidden) : null);
 }
