@@ -42,6 +42,7 @@ public sealed class MeWallsController : ControllerBase
 
     /// <summary>The caller's walls in the web page's order: id, name, member count, the card photo's hash and the caller's role.</summary>
     [HttpGet]
+    [ProducesResponseType<IReadOnlyList<MeWallResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetWalls(CancellationToken ct)
     {
         if (!User.IsDeviceKey())

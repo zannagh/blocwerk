@@ -136,7 +136,7 @@ public sealed class InBetweenGradesOnWallsTests
     internal static string? Notice(IActionResult result)
     {
         var body = Assert.IsType<OfflineActionResponse>(Assert.IsType<OkObjectResult>(result).Value);
-        return (string?)body.Result!.GetType().GetProperty("notice")!.GetValue(body.Result);
+        return Assert.IsType<DeviceSavedBoulder>(body.Result).Notice;
     }
 
     private static async Task<BoulderHoldInput> AllowedAsync(WallTestHarness h)

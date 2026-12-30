@@ -44,6 +44,7 @@ public sealed class DeviceBoulderMetaController : ControllerBase
 
     /// <summary>One entry per boulder of the wall, ordered by id.</summary>
     [HttpGet]
+    [ProducesResponseType<IReadOnlyList<DeviceBoulderMeta>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(Guid wallId, CancellationToken ct)
     {
         WallCaller? caller;

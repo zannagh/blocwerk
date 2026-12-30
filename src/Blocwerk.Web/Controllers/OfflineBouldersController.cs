@@ -157,17 +157,15 @@ public sealed class OfflineBouldersController : ControllerBase
     /// <summary>The boulder as a create or revise answers it; shared with the companion app's setter routes.</summary>
     /// <param name="boulder">The stored boulder.</param>
     /// <param name="notice">What the setter should hear about it, shown by the offline queue until dismissed; usually null.</param>
-    internal static object Canonical(Boulder boulder, string? notice = null) => new
-    {
-        boulderId = boulder.Id,
-        wallId = boulder.WallId,
-        name = boulder.Name,
-        grade = boulder.Grade,
-        isDraft = boulder.IsDraft,
-        isHistoric = boulder.IsHistoric,
-        holdCount = boulder.BoulderHolds.Count,
-        notice,
-    };
+    internal static DeviceSavedBoulder Canonical(Boulder boulder, string? notice = null) => new(
+        boulder.Id,
+        boulder.WallId,
+        boulder.Name,
+        boulder.Grade,
+        boulder.IsDraft,
+        boulder.IsHistoric,
+        boulder.BoulderHolds.Count,
+        notice);
 
     /// <summary>
     /// Runs an action and maps domain exceptions onto the status codes the client queue branches

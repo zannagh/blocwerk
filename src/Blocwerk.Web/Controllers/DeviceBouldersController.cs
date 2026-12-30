@@ -63,6 +63,7 @@ public sealed class DeviceBouldersController : ControllerBase
 
     /// <summary>Creates a boulder on the wall; with <c>variantOfBoulderId</c>, a variant of that boulder.</summary>
     [HttpPost]
+    [ProducesResponseType<OfflineActionAnswer<DeviceSavedBoulder>>(StatusCodes.Status200OK)]
     public Task<IActionResult> Create(Guid wallId, [FromBody] CreateBoulderRequest request)
     {
         if (DeviceBoulderRequestCheck.CreateError(request, wallId) is { } error)
@@ -95,6 +96,7 @@ public sealed class DeviceBouldersController : ControllerBase
     /// boulder's current value, so the call is mapped onto the boulder as it is before the service runs.
     /// </summary>
     [HttpPut("{boulderId:guid}")]
+    [ProducesResponseType<OfflineActionAnswer<DeviceSavedBoulder>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Revise(Guid wallId, Guid boulderId, [FromBody] DeviceReviseBoulderRequest request)
     {
         if (DeviceBoulderRequestCheck.ReviseError(request) is { } error)

@@ -36,12 +36,14 @@ public sealed class DeviceGradeVotesController(
     /// <summary>The votes, and what the caller may do.</summary>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGradeVotes>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid wallId, Guid boulderId, CancellationToken ct) =>
         RunAsync(wallId, boulderId, () => Task.CompletedTask, ct);
 
     /// <summary>Sets the caller's vote.</summary>
     [HttpPut]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeVotes>(StatusCodes.Status200OK)]
     public Task<IActionResult> Put(Guid wallId, Guid boulderId, [FromBody] DeviceGradeVoteRequest request, CancellationToken ct) =>
         DeviceGradeVoteCheck.SaysNothing(request)
             ? BadRequestAsync(DeviceGradeVoteCheck.GradeMissing)
@@ -50,12 +52,14 @@ public sealed class DeviceGradeVotesController(
     /// <summary>Takes the caller's vote back.</summary>
     [HttpDelete]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeVotes>(StatusCodes.Status200OK)]
     public Task<IActionResult> Delete(Guid wallId, Guid boulderId, [FromQuery] int lap = 1, CancellationToken ct = default) =>
         RunAsync(wallId, boulderId, () => votes.WithdrawAsync(boulderId, lap, ct), ct);
 
     /// <summary>Keeps or moves the set grade.</summary>
     [HttpPost("decide")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeVotes>(StatusCodes.Status200OK)]
     public Task<IActionResult> Decide(Guid wallId, Guid boulderId, [FromBody] DeviceGradeDecisionRequest request, CancellationToken ct)
     {
         var (decision, error) = DeviceGradeVoteCheck.Read(request);

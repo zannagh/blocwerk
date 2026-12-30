@@ -48,7 +48,8 @@ public static class DocumentEndpoints
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
-            .RequireAnonymousReadRateLimit();
+            .RequireAnonymousReadRateLimit()
+            .Produces<DataDocumentIndex>(StatusCodes.Status200OK);
     }
 
     internal static async Task<IResult> HandleAsync(

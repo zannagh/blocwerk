@@ -46,6 +46,7 @@ public sealed class DeviceRevisePrefillController : ControllerBase
 
     /// <summary>The holds to pre-select, how many could not be carried, and the panel to open on.</summary>
     [HttpGet]
+    [ProducesResponseType<DeviceRevisePrefill>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(
         Guid wallId,
         Guid boulderId,

@@ -51,7 +51,7 @@ internal static class DeviceSetterFixture
     public static string Key() => Guid.NewGuid().ToString();
 
     public static Guid BoulderId(OfflineActionResponse body) =>
-        (Guid)body.Result!.GetType().GetProperty("boulderId")!.GetValue(body.Result)!;
+        Assert.IsType<DeviceSavedBoulder>(body.Result).BoulderId;
 
     public static OfflineActionResponse Applied(IActionResult result)
     {

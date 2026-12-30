@@ -109,7 +109,7 @@ public class WallUndoReviewTests
             Id = id, WallId = s.WallId, Name = "Set offline", Holds = [new BoulderHoldDto { HoldId = s.Old[0] }],
         });
 
-        var body = System.Text.Json.JsonSerializer.Serialize(Assert.IsType<OkObjectResult>(result).Value);
+        var body = System.Text.Json.JsonSerializer.Serialize(Assert.IsType<OkObjectResult>(result).Value, System.Text.Json.JsonSerializerOptions.Web);
         Assert.Contains("\"isHistoric\":true", body);
     }
 

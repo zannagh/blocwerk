@@ -64,27 +64,30 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     /// <summary>Publishes a draft; publishing a published boulder is a no-op.</summary>
     [HttpPost("publish")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceSavedBoulder>(StatusCodes.Status200OK)]
     public Task<IActionResult> Publish(Guid wallId, Guid boulderId, CancellationToken ct) =>
         RunAsync(wallId, boulderId, ct, async _ => Ok(OfflineBouldersController.Canonical(await boulders.PublishBoulderAsync(boulderId))));
 
     /// <summary>Moves a historic boulder, or a published one marked for review, into the archive; any other is a 409.</summary>
     [HttpPost("archive")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceBoulderArchived>(StatusCodes.Status200OK)]
     public Task<IActionResult> Archive(Guid wallId, Guid boulderId, CancellationToken ct) =>
         RunAsync(wallId, boulderId, ct, async _ =>
         {
             await boulders.ArchiveBoulderAsync(boulderId);
-            return Ok(new { boulderId, isArchived = true });
+            return Ok(new DeviceBoulderArchived(boulderId, true));
         });
 
     /// <summary>Restores a boulder from the archive.</summary>
     [HttpPost("unarchive")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceBoulderArchived>(StatusCodes.Status200OK)]
     public Task<IActionResult> Unarchive(Guid wallId, Guid boulderId, CancellationToken ct) =>
         RunAsync(wallId, boulderId, ct, async _ =>
         {
             await boulders.UnarchiveBoulderAsync(boulderId);
-            return Ok(new { boulderId, isArchived = false });
+            return Ok(new DeviceBoulderArchived(boulderId, false));
         });
 
     /// <summary>
@@ -93,22 +96,25 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     /// </summary>
     [HttpPost("confirm-review")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceBoulderReview>(StatusCodes.Status200OK)]
     public Task<IActionResult> ConfirmReview(Guid wallId, Guid boulderId, CancellationToken ct) =>
         RunAsync(wallId, boulderId, ct, async _ =>
         {
             await boulders.ConfirmReviewAsync(boulderId);
-            return Ok(new { boulderId, needsReview = false });
+            return Ok(new DeviceBoulderReview(boulderId, false));
         });
 
     /// <summary>The open grade proposal, and whether the caller may propose or resolve one.</summary>
     [HttpGet("grade-proposal")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceGradeProposalState>(StatusCodes.Status200OK)]
     public Task<IActionResult> GetProposal(Guid wallId, Guid boulderId, CancellationToken ct) =>
         RunAsync(wallId, boulderId, ct, async ctx => Ok(await StateAsync(ctx)));
 
     /// <summary>Proposes a different grade; a second proposal replaces the open one.</summary>
     [HttpPost("grade-proposal")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeProposalState>(StatusCodes.Status200OK)]
     public Task<IActionResult> Propose(Guid wallId, Guid boulderId, [FromBody] DeviceBoulderActionRequests request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Grade) || GradeScale.IsFont(request.Grade.Trim()) is null)
@@ -157,6 +163,7 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     /// </summary>
     [HttpPost("grade-proposal/{proposalId:guid}/accept")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeProposalState>(StatusCodes.Status200OK)]
     public Task<IActionResult> Accept(Guid wallId, Guid boulderId, Guid proposalId, [FromBody] DeviceBoulderActionRequests request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.ExpectedGrade))
@@ -170,12 +177,14 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     /// <summary>Rejects the open proposal.</summary>
     [HttpPost("grade-proposal/{proposalId:guid}/reject")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceGradeProposalState>(StatusCodes.Status200OK)]
     public Task<IActionResult> Reject(Guid wallId, Guid boulderId, Guid proposalId, CancellationToken ct) =>
         ResolveAsync(wallId, boulderId, proposalId, ct, () => boulders.RejectGradeProposalAsync(proposalId));
 
     /// <summary>Makes the boulder a variant of <c>parentId</c>, or no variant with null.</summary>
     [HttpPut("parent")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceBoulderLinks>(StatusCodes.Status200OK)]
     public Task<IActionResult> SetParent(Guid wallId, Guid boulderId, [FromBody] DeviceBoulderActionRequests request, CancellationToken ct) =>
         RunAsync(wallId, boulderId, ct, async _ =>
         {
@@ -186,6 +195,7 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     /// <summary>Sets the boulders that are variants of this one (the list replaces the stored one).</summary>
     [HttpPut("variants")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceBoulderLinks>(StatusCodes.Status200OK)]
     public Task<IActionResult> SetVariants(Guid wallId, Guid boulderId, [FromBody] DeviceBoulderActionRequests request, CancellationToken ct)
     {
         var ids = request.VariantIds ?? [];
