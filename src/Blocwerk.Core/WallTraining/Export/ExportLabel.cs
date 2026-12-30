@@ -10,4 +10,10 @@ public sealed record ExportLabel(int Class, double[][] Outline, double[][][]? Ho
     public const int Volume = 1;
 
     public static readonly IReadOnlyList<string> ClassNames = ["hold", "volume"];
+
+    /// <summary>The hold's pull direction as the bundle has it; null while nobody said one.</summary>
+    public double[]? Pull { get; init; }
+
+    /// <summary>The hold's squeeze axis, likewise.</summary>
+    public double[]? Squeeze { get; init; }
 }

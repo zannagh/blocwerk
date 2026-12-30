@@ -40,7 +40,7 @@ public partial class WallPhotoEditor
     private ToolbarItem PullItem => new()
     {
         Id = "pull", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.Pull, Label = "Pull direction",
-        ShortcutKey = "W", Icon = b => b.AddMarkupContent(0, PullIconMarkup), Visible = () => WallHoldToolsAvailable, Row = RowPull,
+        ShortcutKey = "W", Icon = b => b.AddMarkupContent(0, PullIconMarkup), Visible = () => HoldToolsAvailable && HasPull, Row = RowPull,
     };
 
     private Hold? PullHold => pullHoldId is { } id ? Holds.FirstOrDefault(h => h.Id == id) : null;

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Detection.Outlines;
+using Blocwerk.Core.Entities;
 
 namespace Blocwerk.Core.WallTraining.Bundles;
 
@@ -23,6 +24,19 @@ public sealed class BundleGeometry(int width, int height)
 
     public double[][] Ring(IEnumerable<TrainingPoint> points) => [.. points.Select(p => Point(p.X, p.Y))];
 
+    /// <summary>An arrow as a direction of length 1 in pixels: its fractions point elsewhere on a photo that is not square.</summary>
+    public double[]? Direction(ShapePoint? arrow)
+    {
+        if (!Hold.IsValidPull(arrow))
+        {
+            return null;
+        }
+
+        var (x, y) = (arrow!.Dx * width, arrow.Dy * height);
+        var length = Math.Sqrt((x * x) + (y * y));
+        return [Unit(x / length), Unit(y / length)];
+    }
+
     /// <summary>Left, top, width, height of a ring.</summary>
     public static double[] Box(double[][] ring)
     {
@@ -31,6 +45,9 @@ public sealed class BundleGeometry(int width, int height)
     }
 
     public double[] Point(double x, double y) => [Round(x * width), Round(y * height)];
+
+    // Plus zero, so that a tiny negative is written 0 and not -0.
+    private static double Unit(double value) => Math.Round(value, 4, MidpointRounding.AwayFromZero) + 0d;
 
     private static double Round(double value) => Math.Round(value, 1, MidpointRounding.AwayFromZero);
 }
