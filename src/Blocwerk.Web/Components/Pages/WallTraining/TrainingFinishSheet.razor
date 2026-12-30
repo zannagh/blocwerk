@@ -122,7 +122,8 @@
         : Answers.OwnPhoto is null ? "Say who took the photo."
         : Accepted.Missing();
 
-    private TrainingRights Accepted => Source with { Accepted = true };
+    // Sending accepts the text shown above, whatever version was accepted before.
+    private TrainingRights Accepted => Source with { Accepted = true, StatementVersion = TrainingStatement.Version };
 
     /// <inheritdoc />
     protected override void OnInitialized()
