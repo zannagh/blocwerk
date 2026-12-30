@@ -149,6 +149,9 @@ for (const width of [390, 1280]) {
         await expect.poll(() => salmon(page), 'the whole floor has no dots').toBeNull();
         await onlySalmon(page);
         await expect.poll(() => salmon(page), 'the dot that matches shows at once').not.toBeNull();
+        await forgetFilter(page);
+        await expect.poll(() => salmon(page), 'and goes with the filter').toBeNull();
+        await onlySalmon(page);
         await expect(matches).toHaveText('1 boulder matches');
         await expect(page.getByRole('button', { name: 'Ground floor , 1 match' })).toBeVisible();
         await expect(page).toHaveURL(/color=salmon/);
@@ -166,7 +169,6 @@ for (const width of [390, 1280]) {
         await expect(page).toHaveURL(/color=salmon/);
         // Leave nothing remembered for the next test.
         await forgetFilter(page);
-        await expect.poll(() => salmon(page), 'the dot goes with the filter').toBeNull();
     });
 }
 

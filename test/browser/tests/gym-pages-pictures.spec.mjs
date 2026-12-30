@@ -39,6 +39,8 @@ for (const [width, height] of [[390, 844], [1024, 768], [1280, 800], [844, 390]]
             await openFilter(page);
             await shoot('filter');
             await page.locator('.gym-map-close').click();
+            // In a wide window the filter's button is there all along: the card has to be gone.
+            await expect(page.locator('.gym-map-close')).toHaveCount(0);
             await expect(filterButton(page)).toBeVisible();
             await onlySalmon(page);
             await shoot('filtered');
