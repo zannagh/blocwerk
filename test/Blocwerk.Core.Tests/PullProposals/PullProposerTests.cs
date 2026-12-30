@@ -125,10 +125,32 @@ public sealed class PullProposerTests
             await Task.Delay(10);
         }
 
+        Assert.True(previews.Read(h.WallId)!.DirectionsGoOn);
         goOn.Set();
         await run;
         await using var db = h.CreateContext();
         Assert.NotNull((await db.Holds.SingleAsync(x => x.Id == holds[0].Id)).ProposedPullDx);
+    }
+
+    [Theory]
+    [InlineData(29, "Directing", 80, false)]
+    [InlineData(30, "Done", 0, true)]
+    public async Task WhoWatches_StaysAsLongAsDirectionsKeepComing(int secondsPerGroup, string stage, int seen, bool goesOn)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var holds = await AddAsync(h, 80);
+        using var live = new RecognitionPreviews().Begin(h.WallId);
+        live.Detected([.. holds.Select(x => new Abstractions.DetectedHold(x.X, x.Y, 0.05, null, 0.9, 0.1, 0.08))], Photo);
+        var clock = new PulseTestClock();
+        var model = new FakeModel { Meanwhile = () => clock.Advance(TimeSpan.FromSeconds(secondsPerGroup)) };
+        await AskAsync(h, model, new BusyGate { Free = 5 }, holds, clock, live);
+
+        var preview = live.Read(0);
+        Assert.Equal((stage, 80, seen, goesOn), (preview.Stage.ToString(), preview.DirectionCount, preview.DirectedCount, preview.DirectionsGoOn));
+        Assert.False(preview.WithoutDirections().DirectionsGoOn);
+        await using var db = h.CreateContext();
+        Assert.Equal(80, await db.Holds.CountAsync(x => x.ProposedPullDx != null));
     }
 
     [Fact]
@@ -140,7 +162,6 @@ public sealed class PullProposerTests
         using var live = new RecognitionPreviews().Begin(h.WallId);
         live.Detected([.. holds.Select(x => new Abstractions.DetectedHold(x.X, x.Y, 0.05, null, 0.9, 0.1, 0.08))], Photo);
         var gate = new BusyGate { Free = 1 };
-
         var clock = new PulseTestClock();
 
         var run = AskAsync(h, new FakeModel(), gate, holds, clock, live);
@@ -181,9 +202,7 @@ public sealed class PullProposerTests
         var gate = new RecordingRecognitionGate();
         var inside = new List<int>();
         var model = new FakeModel { Meanwhile = () => inside.Add(gate.Inside) };
-
-        await new PullProposer(model, NullLogger<PullProposer>.Instance, gate).RunAsync(
-            _ => Task.FromResult(h.CreateContext()), h.WallId, Photo, [.. holds.Select((x, i) => PullQuestion.For(x, i)!)], null, CancellationToken.None);
+        await AskAsync(h, model, gate, holds, TimeProvider.System, null);
 
         Assert.Equal([1, 2], inside);
         Assert.Equal(["pull-directions", "pull-directions"], gate.Runs);

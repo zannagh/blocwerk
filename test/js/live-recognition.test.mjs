@@ -12,7 +12,7 @@ const near = (a, b, within = 1e-6) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b
 const sent = (id, x = .5, y = .5, more = {}) => ({ id, x, y, w: .1, h: .08, v: false, t: false, s: null, i: null, c: null, ...more });
 const traced = (id, x, y, more = {}) => sent(id, x, y, { t: true, s: [-.05, -.04, .05, -.04, 0, .04], c: 'red', ...more });
 const pulled = (id, x, y, m = 'sure') => traced(id, x, y, { p: [0, .05], m });
-const update = (stage, total, holds, directions = 0) => ({ stage, total, directions, shapes: holds.map(h => holdOf(h, 1000, 800)) });
+const update = (stage, total, holds, directions = 0, goesOn = false) => ({ stage, total, directions, goesOn, shapes: holds.map(h => holdOf(h, 1000, 800)) });
 const many = (n, make) => Array.from({ length: n }, (_, i) => make(i, (i % 40) / 40, Math.floor(i / 40) / 40));
 
 /** Runs the show from `from` to `to` in frames; answers the ids whose outline was finished meanwhile. */
@@ -197,6 +197,16 @@ test('no direction at all in time is said too, with what the viewer can do', () 
     assert.deepEqual(end(false).bars, [1, 1, 0]);
     assert.equal(end(false).more, 'Pull directions are still missing for 1 hold.');
     assert.equal(end(true).more, 'Pull directions are still missing for 1 hold. You can add pull directions yourself.');
+});
+
+test('directions the server still works on are not missing, and not promised either', () => {
+    const show = createShow({ still: true }), end = marks => wordsFor(show, 0, false, true, marks);
+    show.receive(update('Done', 3, many(3, traced), 3, true), 0);
+    show.advance(0);
+    assert.equal(end().more, 'Pull directions for 3 holds are still being worked out. Open the editor a little later to see those found. You can add pull directions yourself.');
+    show.receive(update('Done', 3, [pulled(0, .1, .1, 'unsure'), pulled(1, .5, .5)], 3, true), 0);
+    assert.equal(end({ unsure: 1, none: 0 }).more, 'Pull directions for 1 hold are still being worked out. Open the editor a little later to see those found. 1 arrow is a guess (dashed).');
+    assert.equal(spokenFor(show, false), '3 holds to look over. Pull directions for 1 hold are still being worked out. Open the editor a little later to see those found.');
 });
 
 test('only marks that are drawn are counted, not those left out for want of room', () => {

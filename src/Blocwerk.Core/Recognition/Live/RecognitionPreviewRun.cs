@@ -31,6 +31,7 @@ public sealed class RecognitionPreviewRun : IDisposable
     private int version = 1;
     private int parts;
     private int directions;
+    private bool goesOn;
 
     internal RecognitionPreviewRun(Guid subject, TimeProvider time, ILogger? logger)
     {
@@ -191,6 +192,9 @@ public sealed class RecognitionPreviewRun : IDisposable
     /// <summary>The result is stored.</summary>
     internal void Done() => End(RecognitionPreviewStage.Done);
 
+    /// <summary>Nobody waits any longer, but more directions are still being stored.</summary>
+    internal void LetGo() => End(RecognitionPreviewStage.Done, more: true);
+
     internal RecognitionPreview Read(int since)
     {
         lock (gate)
@@ -204,11 +208,12 @@ public sealed class RecognitionPreviewRun : IDisposable
                 holds.Count(h => h.Traced),
                 [.. holds.Where(h => h.Version > since)],
                 directions,
-                holds.Count(h => h.ProposedPull is not null));
+                holds.Count(h => h.ProposedPull is not null),
+                goesOn);
         }
     }
 
-    private void End(RecognitionPreviewStage how)
+    private void End(RecognitionPreviewStage how, bool more = false)
     {
         int found;
         lock (gate)
@@ -220,6 +225,7 @@ public sealed class RecognitionPreviewRun : IDisposable
 
             endedAt = time.GetUtcNow();
             stage = how;
+            goesOn = more;
             version++;
             found = holds.Length;
             if (how == RecognitionPreviewStage.Failed)
