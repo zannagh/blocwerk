@@ -17,7 +17,7 @@ export const pageAtRest = page => page.evaluate(() => {
 /** Turns to a page by its name above the pages; does nothing where they all show at once. */
 export async function turnTo(page, name) {
     await expect(page.locator('.gym-pages .wall-carousel:not(.carousel-pending)')).toBeVisible();
-    const tab = page.locator('.carousel-names > *').filter({ hasText: new RegExp(`^${name}$`) });
+    const tab = page.locator('.gym-pages nav[aria-label="Pages"] > *').filter({ hasText: new RegExp(`^${name}$`), visible: true });
     if (await tab.isVisible()) {
         await clickUntil(tab, () => expect(tab).toHaveAttribute('aria-current', 'page', { timeout: 1000 }));
         const track = page.locator('.gym-pages .wall-carousel');

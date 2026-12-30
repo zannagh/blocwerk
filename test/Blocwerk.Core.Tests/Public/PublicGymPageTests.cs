@@ -53,7 +53,8 @@ public sealed class PublicGymPageTests
 
         var gym = await GymPageAsync(h, w.GymId);
 
-        Assert.Equal(["Info", "Map", "Sections"], Regex.Matches(gym, "<a href=\"#gym-page-\\d\"[^>]*>([A-Z][a-z]+)</a>").Select(m => m.Groups[1].Value));
+        // The last two stand beside the map in a wide window, in place of the first three.
+        Assert.Equal(["Info", "Map", "Sections", "Sections", "Info"], Regex.Matches(gym, "<a href=\"#gym-page-\\d\"[^>]*>([A-Z][a-z]+)</a>").Select(m => m.Groups[1].Value));
         Assert.Equal(3, Regex.Matches(gym, "id=\"gym-page-\\d\"").Count);
         Assert.Contains("data-initial-page=\"1\"", gym, StringComparison.Ordinal);
         Assert.Contains("rel=\"noopener noreferrer\"", gym, StringComparison.Ordinal);

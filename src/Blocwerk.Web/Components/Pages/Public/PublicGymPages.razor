@@ -16,6 +16,13 @@
                 <a href="#gym-page-@index" data-turn="@index" aria-current="@(index == First ? "page" : null)">@name</a>
             }
         </nav>
+        @if (HasMap)
+        {
+            <nav class="carousel-beside" aria-label="Pages">
+                <a href="#gym-page-2" data-turn="2" aria-current="@(First == 0 ? null : "page")">Sections</a>
+                <a href="#gym-page-0" data-turn="0" aria-current="@(First == 0 ? "page" : null)">Info</a>
+            </nav>
+        }
         <div class="wall-carousel carousel-pending" data-initial-page="@First" data-views="@(HasMap ? "info||list" : "info|")">
             <div class="wall-page gym-info-page" id="gym-page-0"><div class="gym-info">@Info</div></div>
             @if (Map is { } map)
