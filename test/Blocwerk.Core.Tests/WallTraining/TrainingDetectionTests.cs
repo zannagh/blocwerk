@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.WallTraining;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -62,6 +63,33 @@ public sealed class TrainingDetectionTests : IDisposable
         var hold = (await s.Drafts().GetAsync(id))!.Labels.Holds.Single();
         Assert.Equal(HoldOutlineSource.AutoContour, hold.OutlineSource);
         Assert.Equal(4, hold.Shape!.Count);
+    }
+
+    [Fact]
+    public async Task TheDetection_CanBeWatched_UntilTheDraftIsStored_AndAFailureLeavesNothing()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+        var previews = new RecognitionPreviews();
+        var broken = Substitute.For<IHoldDetectionService>();
+        broken.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>()).ThrowsAsync(new InvalidOperationException("no model"));
+        await s.Runner(broken, previews: previews).RunAsync(id, CancellationToken.None);
+        Assert.Equal((RecognitionPreviewStage.Failed, 0), (previews.Read(id)!.Stage, previews.Read(id)!.Holds.Count));
+
+        RecognitionPreview? during = null;
+        var outliner = Substitute.For<IHoldOutlineBatch>();
+        outliner.OutlineAsync(Arg.Any<byte[]>(), Arg.Any<IReadOnlyList<HoldSeed>>(), Arg.Any<HoldOutlineBatchOptions>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                during = previews.Read(id);
+                return new HoldOutlineBatchResult(1200, 900, [TrainingLabelSamples.Outline(0.3, 0.4)]);
+            });
+        await s.Runner(Detector(new DetectedHold(0.3, 0.4, 0.05, null, 0.9)), outliner, previews).RunAsync(id, CancellationToken.None);
+
+        Assert.Equal((RecognitionPreviewStage.Outlining, 1, 0), (during!.Stage, during.HoldCount, during.TracedCount));
+        var done = previews.Read(id)!;
+        Assert.Equal((RecognitionPreviewStage.Done, 1), (done.Stage, done.TracedCount));
+        Assert.Equal(4, Assert.Single(done.Holds).Shape!.Count);
     }
 
     [Fact]

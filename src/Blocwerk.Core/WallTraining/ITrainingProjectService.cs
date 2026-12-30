@@ -15,6 +15,9 @@ public interface ITrainingProjectService
 
     Task<TrainingProjectDetail?> GetAsync(Guid projectId, CancellationToken ct = default);
 
+    /// <summary>Whether the project is there and the caller's: the check of <see cref="GetAsync"/> alone, for a page that asks every second.</summary>
+    Task<bool> IsMineAsync(Guid projectId, CancellationToken ct = default);
+
     /// <summary>Throws unless the caller may upload a photo of about <paramref name="declaredBytes"/>.</summary>
     Task EnsureCanUploadAsync(long declaredBytes, CancellationToken ct = default);
 

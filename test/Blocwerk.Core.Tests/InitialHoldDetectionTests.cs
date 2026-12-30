@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,8 +50,9 @@ public sealed class InitialHoldDetectionTests(ITestOutputHelper output)
             .Returns(fail ? [new DetectedHold(0.5, 0.5, 0.05, null, 0.8)] : Enumerable.Range(0, 835)
                 .Select(i => new DetectedHold((i % 40 + 0.5) / 40, (i / 40 + 0.5) / 21, 0.01, null, 0.8)).ToList());
         var logger = new CapturingLogger<WallService>();
+        var previews = new RecognitionPreviews();
         var worker = new WallService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, h.ActivityLog,
-            logger, holdEnrichment: enrichment);
+            logger, holdEnrichment: enrichment, previews: previews);
         using var provider = new ServiceCollection().AddSingleton<IWallService>(worker).BuildServiceProvider();
         var service = new WallService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, h.ActivityLog,
             NullLogger<WallService>.Instance, searchJobs: jobs, scopeFactory: provider.GetRequiredService<IServiceScopeFactory>());
@@ -73,6 +75,11 @@ public sealed class InitialHoldDetectionTests(ITestOutputHelper output)
                 .ExecuteUpdateAsync(set => set.SetProperty(p => p.PhotoRevision, p => p.PhotoRevision + 1));
         }
 
+        // The holds can be watched before they are stored.
+        await outlining.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        var watched = previews.Read(key)!;
+        Assert.Equal((RecognitionPreviewStage.Outlining, fail ? 1 : 835), (watched.Stage, watched.Holds.Count));
+
         outline.SetResult(new HoldEnrichmentSummary { Failed = fail });
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         while (jobs.Get(key)!.Active)
@@ -81,6 +88,9 @@ public sealed class InitialHoldDetectionTests(ITestOutputHelper output)
         }
 
         Assert.Equal(fail ? "failed" : "succeeded", jobs.Get(key)!.State);
+        var ended = previews.Read(key)!;
+        Assert.Equal(fail || replace ? RecognitionPreviewStage.Failed : RecognitionPreviewStage.Done, ended.Stage);
+        Assert.Equal(fail || replace ? 0 : 835, ended.Holds.Count);
         Assert.Equal(fail || replace ? 0 : 835, await db.Holds.CountAsync(h => h.WallId == key));
         if (replace)
         {

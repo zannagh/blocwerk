@@ -7,6 +7,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture.Scan.Progress;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Jobs;
+using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Authorization;
@@ -36,7 +37,8 @@ public sealed class DeviceWallStandingController(
     IWallService walls,
     IScanProgressService scans,
     HoldSearchJobs searches,
-    IKioskContext? kiosk = null) : ControllerBase
+    IKioskContext? kiosk = null,
+    RecognitionPreviews? previews = null) : ControllerBase
 {
     /// <summary>The message of the 409 for a retry with nothing to retry.</summary>
     public const string NothingPending = "No hold search is waiting on this wall.";
@@ -61,6 +63,36 @@ public sealed class DeviceWallStandingController(
             return Ok(visible
                 ? new DeviceWallStanding(await PhotoAsync(wallId, caller.UserId, admin, ct), await ScanAsync(wallId, admin, ct))
                 : new DeviceWallStanding(null, null));
+        }
+        catch (Exception ex) when (DeviceWallRefusal.FromService(ex) is not null)
+        {
+            return DeviceWallRefusal.FromService(ex)!;
+        }
+    }
+
+    /// <summary>
+    /// What the hold search of the first photo has found so far, to draw while it runs. 204 when none is running, and for a guest:
+    /// show the standing's sentence then. Ask about once a second, with the attempt and version of the last answer.
+    /// </summary>
+    [HttpGet("recognition")]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceRecognitionPreview>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Recognition(
+        Guid wallId, [FromQuery] Guid? attempt = null, [FromQuery] int since = 0, CancellationToken ct = default)
+    {
+        try
+        {
+            var caller = await WallCaller.ReadAsync(contexts, currentUser, wallId, ct);
+            if (caller is not { IsMember: true })
+            {
+                return NotFound();
+            }
+
+            var (visible, _) = InitialPhotoStatus.Access(
+                caller.IsMember, caller.IsGuest, caller.IsAdmin, kiosk?.IsKiosk == true, shareToken: null);
+            return visible ? DeviceRecognitionPreview.Answer(previews, wallId, attempt, since) : NoContent();
         }
         catch (Exception ex) when (DeviceWallRefusal.FromService(ex) is not null)
         {

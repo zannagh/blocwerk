@@ -21,6 +21,9 @@ public sealed class JobStageHistory
     /// <summary>How many recent rows of each source are sampled.</summary>
     public const int Samples = 60;
 
+    /// <summary>About how many jobs the outlines of one watched photo are.</summary>
+    private const int PartsPerPhoto = 16;
+
     /// <summary>The stage key of one recognition job (the service time of one photo's job).</summary>
     public const string RecognitionJobStage = "job";
 
@@ -106,7 +109,8 @@ public sealed class JobStageHistory
 
     /// <summary>
     /// The service time of onboarding photo jobs (keyed <c>photo:</c>): from the claim (the run deadline minus the run seconds,
-    /// both kept after the job ended) to its end, so the wait in the queue does not count.
+    /// both kept after the job ended) to its end, so the wait in the queue does not count. A photo outlined in parts counts as
+    /// one: its jobs together.
     /// </summary>
     private static async Task<List<(string Kind, string Stage, TimeSpan Duration)>> RecognitionDurationsAsync(
         BlocwerkDbContext db, CancellationToken ct)
@@ -118,11 +122,12 @@ public sealed class JobStageHistory
                 .Where(j => j.Kind == kind && j.Status == GpuJobStatus.Succeeded && j.CompletedAt != null && j.RunDeadlineAt != null
                             && j.CallerKey != null && j.CallerKey.StartsWith(RecognitionPhotoScope.Prefix))
                 .OrderByDescending(j => j.CompletedAt)
-                .Take(Samples)
-                .Select(j => new { j.RunDeadlineAt, j.RunSeconds, j.CompletedAt })
+                .Take(kind == RecognitionKinds.OutlineHolds ? Samples * PartsPerPhoto : Samples)
+                .Select(j => new { j.CallerKey, j.RunDeadlineAt, j.RunSeconds, j.CompletedAt })
                 .ToListAsync(ct);
-            durations.AddRange(jobs.Select(j =>
-                (RecognitionKind(kind)!, RecognitionJobStage, j.CompletedAt!.Value - (j.RunDeadlineAt!.Value - TimeSpan.FromSeconds(j.RunSeconds)))));
+            durations.AddRange(jobs
+                .GroupBy(j => j.CallerKey, j => j.CompletedAt!.Value - (j.RunDeadlineAt!.Value - TimeSpan.FromSeconds(j.RunSeconds)))
+                .Select(photo => (RecognitionKind(kind)!, RecognitionJobStage, TimeSpan.FromTicks(photo.Sum(d => d.Ticks)))));
         }
 
         return durations;

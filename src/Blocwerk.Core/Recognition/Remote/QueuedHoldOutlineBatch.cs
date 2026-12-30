@@ -7,6 +7,7 @@ using System.Text.Json;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Recognition.Live;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Recognition.Remote;
@@ -17,6 +18,8 @@ namespace Blocwerk.Core.Recognition.Remote;
 /// a <c>SessionHoldOutlineBatch</c>) takes one. The photo's size comes from its header: the outliner, like the detector,
 /// ignores the EXIF orientation. With several recognition worker processes (<paramref name="claimants"/>) a big batch is cut into
 /// one job per process (<see cref="OutlineChunker"/>) and merged back in seed order; with one process it is one job as before.
+/// While somebody can watch the photo (<see cref="RecognitionPreviewScope"/>) it is cut into small parts instead, whatever the number
+/// of processes, and each is shown when it is there (<see cref="OutlineParts"/>).
 /// </summary>
 public sealed partial class QueuedHoldOutlineBatch(
     IHoldOutlineBatch inProcess, RecognitionCaller caller, ILogger<QueuedHoldOutlineBatch>? logger = null, RecognitionClaimants? claimants = null)
@@ -31,7 +34,7 @@ public sealed partial class QueuedHoldOutlineBatch(
     public async Task<HoldOutlineBatchResult> OutlineAsync(
         byte[] photo, IReadOnlyList<HoldSeed> seeds, HoldOutlineBatchOptions options, CancellationToken ct = default) =>
         await RunAsync(RecognitionLane.Interactive, null, photo, seeds, options, ct)
-        ?? await caller.InAppAsync(RecognitionKinds.OutlineHolds, () => inProcess.OutlineAsync(photo, seeds, options, ct));
+        ?? await caller.InAppAsync(RecognitionKinds.OutlineHolds, () => LiveOutlines.OutlineAsync(inProcess, photo, seeds, options, ct));
 
     /// <summary>
     /// Like <see cref="OutlineAsync"/> as a background job, found again after a restart by <paramref name="callerKey"/> plus a
@@ -64,15 +67,25 @@ public sealed partial class QueuedHoldOutlineBatch(
 
         var (width, height) = size!.Value;
         var memoryMb = RecognitionParts.MemoryMb([photo], together: false);
-        var chunks = Plan(seeds, width, height, memoryMb);
+        var live = lane == RecognitionLane.Interactive && caller.Queued ? LiveOutlines.Plan(photo, seeds) : null;
+        var chunks = live ?? Plan(seeds, width, height, memoryMb);
         if (lane == RecognitionLane.Background && callerKey is not null && caller.Queued)
         {
             chunks = await ResumePlanAsync(callerKey, photo, (width, height), seeds, options, chunks, ct);
         }
 
-        return chunks.Count <= 1
-            ? await RunChunkAsync(lane, callerKey, photo, width, height, seeds, options, null, null, ct)
-            : await RunSplitAsync(lane, callerKey, photo, (width, height), seeds, options, chunks, ct);
+        if (chunks.Count > 1)
+        {
+            return await RunSplitAsync(lane, callerKey, photo, (width, height), seeds, options, chunks, live is not null, ct);
+        }
+
+        var result = await RunChunkAsync(lane, callerKey, photo, width, height, seeds, options, null, null, ct);
+        if (live is not null && result is not null)
+        {
+            RecognitionPreviewScope.Current?.Outlined(live[0], result.Outlines);
+        }
+
+        return result;
     }
 
     /// <summary>One <c>outline-holds</c> job for <paramref name="seeds"/> (ids 0..n-1), answered by a runner; null when the app runs it.</summary>

@@ -23,6 +23,8 @@ public partial class WallService : IWallService
 
     private readonly HoldSearchJobs? jobs;
 
+    private readonly Recognition.Live.RecognitionPreviews? previews;
+
     private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopes;
 
     private readonly WallCreationOptions creationOptions;
@@ -73,8 +75,10 @@ public partial class WallService : IWallService
         Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null,
         Access.PublicWallsSwitch? publicWalls = null,
         IBetaVideoStorage? clipStorage = null,
-        WallTraining.TrainingFileStore? trainingFiles = null)
+        WallTraining.TrainingFileStore? trainingFiles = null,
+        Recognition.Live.RecognitionPreviews? previews = null)
     {
+        this.previews = previews;
         this.trainingFiles = trainingFiles;
         this.clipStorage = clipStorage;
         this.publicWalls = publicWalls ?? Access.PublicWallsSwitch.Off;

@@ -4,6 +4,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Detection.Outlines;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.Recognition.Remote;
 using Microsoft.Extensions.Logging;
 
@@ -155,7 +156,7 @@ public sealed partial class HoldEnrichmentService : IHoldEnrichmentService
         }
 
         var seeds = targets.Select(h => HoldSeeds.Of(h, settings.BoxSeeds)).ToList();
-        return await outlineBatch.OutlineAsync(request.Image, seeds, HoldOutlineBatchOptions.Jointly, ct);
+        return await LiveOutlines.OutlineAsync(outlineBatch, request.Image, seeds, HoldOutlineBatchOptions.Jointly, ct);
     }
 
     /// <summary>

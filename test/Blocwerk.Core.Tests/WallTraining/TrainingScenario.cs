@@ -97,7 +97,8 @@ internal sealed partial class TrainingScenario : IDisposable
             detections);
 
     /// <summary>The background detection, with the given detector (and outliner) in its services.</summary>
-    public TrainingDetectionRunner Runner(IHoldDetectionService detector, IHoldOutlineBatch? outliner = null)
+    public TrainingDetectionRunner Runner(
+        IHoldDetectionService detector, IHoldOutlineBatch? outliner = null, Recognition.Live.RecognitionPreviews? previews = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(detector);
@@ -111,7 +112,8 @@ internal sealed partial class TrainingScenario : IDisposable
             Store,
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             Settings,
-            NullLogger<TrainingDetectionRunner>.Instance);
+            NullLogger<TrainingDetectionRunner>.Instance,
+            previews: previews);
     }
 
     public TrainingDraftService Drafts(ITrainingDetectionQueue? queue = null, TrainingGate? gate = null) =>
