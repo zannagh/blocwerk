@@ -1,0 +1,91 @@
+.switch {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--text-heading);
+    text-align: left;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.switch:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.switch i {
+    flex: none;
+    position: relative;
+    width: 46px;
+    height: 28px;
+    border-radius: 14px;
+    background: var(--text-secondary);
+}
+
+.switch i::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.switch[aria-checked="true"] i {
+    background: var(--accent-fill);
+}
+
+.switch[aria-checked="true"] i::after {
+    left: 21px;
+}
+
+.sent {
+    display: grid;
+    gap: 1rem;
+    margin: 1rem 0 0.75rem;
+}
+
+@media (min-width: 620px) {
+    .sent {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+h3 {
+    font-size: 0.95rem;
+    margin-bottom: 0.4rem;
+}
+
+ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.92rem;
+}
+
+li {
+    padding-left: 1.4rem;
+    position: relative;
+}
+
+li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: var(--success-text);
+    font-weight: 700;
+}
+
+.not li::before {
+    content: "–";
+    color: var(--text-secondary);
+}

@@ -77,6 +77,7 @@
         @if (finished)
         {
             <p class="glyph-ok" role="status">The look-over is finished. <a href="/walls/@WallId">Back to the wall</a></p>
+            <TrainingWallOfferCard WallId="WallId" />
             @if (LookOverCopy.ScanQuestionsLeft(listing.OpenScanQuestions) is { } stillOpen)
             {
                 <p class="hint" role="status">@stillOpen</p>

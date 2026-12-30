@@ -249,6 +249,9 @@ internal sealed class SeedWalls
         var piet = AddUser("piet@browser.test", "Piet");
         var lookers = AddWall("Looked at", oda, panels: 1, seed: 195);
         SeedLookers.Add(db, lookers.Wall, db.WallPanels.Local.Single(p => p.WallId == lookers.Wall.Id), oda.Id, piet.Id);
+        var wren = AddUser("wren@browser.test", "Wren");
+        var spray = AddWall("Spray", wren, panels: 2, seed: 205);
+        SeedTrainingWall.Add(db, spray.Wall.Id, wren.Id, tara.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -301,6 +304,7 @@ internal sealed class SeedWalls
                 ["finn"] = new(finn.Id, finn.DisplayName),
                 ["kit"] = new(kit.Id, kit.DisplayName),
                 ["oda"] = new(oda.Id, oda.DisplayName),
+                ["wren"] = new(wren.Id, wren.DisplayName),
                 ["piet"] = new(piet.Id, piet.DisplayName),
                 ["health-chromium"] = new(hedda.Id, hedda.DisplayName),
                 ["health-webkit"] = new(heidi.Id, heidi.DisplayName),
@@ -309,6 +313,7 @@ internal sealed class SeedWalls
             },
             new Dictionary<string, SeededWall>(modelChecks)
             {
+                ["spray"] = new(spray.Wall.Id, spray.Shas, null, null, null, null),
                 ["alpha"] = new(alpha.Wall.Id, alpha.Shas, geometry.Texture, geometry.Mask, geometry.Splat, thumbnail, boulderId),
                 ["beta"] = new(beta.Wall.Id, beta.Shas, null, null, null, null),
                 ["styled"] = new(styled.Wall.Id, styled.Shas, null, null, null, null),

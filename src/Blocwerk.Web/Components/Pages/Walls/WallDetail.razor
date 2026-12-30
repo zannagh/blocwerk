@@ -308,6 +308,16 @@ else
                 }
             }
 
+            @* The owner's switch for hold detection training: it renders nothing for anybody else. *@
+            @if (_isAdmin && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+            {
+                @if (_offerTraining)
+                {
+                    <TrainingWallOfferCard WallId="WallId" />
+                }
+                <TrainingWallConsentCard WallId="WallId" />
+            }
+
             @* Moderators may change this one too, so it stands outside the admins' cards. *@
             @if (_canEditHolds && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
             {
@@ -1298,6 +1308,7 @@ else
     }
 
     private bool _showBigUpdate;
+    private bool _offerTraining;
 
     // The wall's in-flight update, if any — surfaced at the entry point so a second admin joins it.
     private WallUpdateSessionInfo? _openUpdate;
@@ -2393,6 +2404,8 @@ else
 
     private async Task OnBigUpdatePromoted()
     {
+        // The update's last step: the offer of training photos, when the wall's owner switched that on.
+        _offerTraining = true;
         await LoadWall();
         await ShowToast("Wall updated from new photos");
     }
