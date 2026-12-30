@@ -153,7 +153,7 @@ internal static class FeedBulkSites
         Resync(Merge, typeof(Wall), 2, "owner and staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallPanel), 1, "staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallReset), 1, MergedWalls),
-        Excluded(Merge, typeof(WallTrainingConsent), 1, TrainingConsent),
+        Excluded(Core + "Services/AccountMergeService.Training.cs", typeof(WallTrainingConsent), 1, TrainingConsent),
         Excluded(Merge, typeof(WallRemovedPhoto), 1, "who removed a photo; only the admins' list names them, read on demand (FeedCoverage: excluded)"),
         Resync(Core + "Services/AccountMergeService.Imports.cs", typeof(ExternalAscent), 1, "imported climbs moved; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Resync(Core + "Services/AccountMergeService.Hidden.cs", typeof(User), 2, "what others see of the joined account; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
