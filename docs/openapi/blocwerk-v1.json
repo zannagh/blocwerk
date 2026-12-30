@@ -5161,6 +5161,10 @@
             "description": "True when the colour is only sent back unchanged and is still the detection's proposal.",
             "type": "boolean"
           },
+          "dropProposedPull": {
+            "description": "True to remove the hold's `proposedPull` without setting a direction. A null ShapePoint? DevicePanelHoldUpdate.Pull does not do that.",
+            "type": "boolean"
+          },
           "expectedRevision": {
             "description": "The hold's `revision` as the app read it, or null to write whatever the hold is now. A hold that changed since\nis not written when this update would change it: the batch answers 409, after saving the rest, with its id in\n`saved.stale` and its current state in `current`.",
             "format": "int32",
@@ -5231,6 +5235,10 @@
                 "description": "The pull direction, as an offset from the centre. Left out, it is kept, also without bool DevicePanelHoldUpdate.KeepAbsent; an\nexplicit null clears it. With one that has no direction the hold is left out (`saved.refused`)."
               }
             ]
+          },
+          "pullWasSuggested": {
+            "description": "True when ShapePoint? DevicePanelHoldUpdate.Pull is the hold's `proposedPull`, kept as it is. It is then written only while the hold still\nhas a suggestion; when somebody set or removed the direction meanwhile, the hold keeps what it has, and that is no error.",
+            "type": "boolean"
           },
           "radius": {
             "description": "Radius in photo widths.",
