@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Access;
@@ -12,7 +13,8 @@ namespace Blocwerk.Core.Access;
 /// The one answer to "what may this person do in this gym section", and the only place that opens one on a context
 /// (<see cref="BlocwerkDbContext.OpenSectionId"/>). The gym's admins and moderators do everything there. Anybody else signed
 /// in reads the open sections of a gym that is not hidden, and takes part unless the gym barred them; a closed section is
-/// for the gym's own people only, app admins who are none of them included. Never from a kiosk tablet or a visit, and
+/// for the gym's own people. An app administrator may open a closed one too, to look only, because they judge reports of
+/// what is in it: by its link, it stands in no list and on no map for them. Never from a kiosk tablet or a visit, and
 /// never a suspended account.
 /// </summary>
 public static partial class GymClimberAccess
@@ -25,7 +27,8 @@ public static partial class GymClimberAccess
 
     /// <summary>
     /// Opens <paramref name="sectionId"/> on <paramref name="db"/> when the person may have <paramref name="access"/>
-    /// there. In an archived section nobody takes part, and only the gym's own people still read and manage it.
+    /// there. In an archived section nobody takes part, and only the gym's own people still manage it; they and app
+    /// administrators read it.
     /// </summary>
     /// <param name="db">The caller's context; it sees this one section from now on.</param>
     /// <param name="sectionId">The section.</param>
@@ -43,7 +46,9 @@ public static partial class GymClimberAccess
         if (section?.GymId is not { } gymId
             || (access == SectionAccess.TakePart && !section.IsActive)
             || !(await RunsGymAsync(db, gymId, userId, ct)
-                || (section.IsActive && await IsOpenToClimberAsync(db, gymId, userId, access, ct))))
+                || (section.IsActive
+                    ? await IsOpenToClimberAsync(db, gymId, userId, access, ct)
+                    : access == SectionAccess.Read && await MayLookAsync(db, userId, ct))))
         {
             return false;
         }
@@ -99,6 +104,10 @@ public static partial class GymClimberAccess
         db.KioskWallId is null && !db.PublicOnly && userId != Guid.Empty
         && await db.GymMembers.IgnoreQueryFilters().AnyAsync(
             m => m.GymId == gymId && m.UserId == userId && m.User.DeletedAt == null && m.User.SuspendedAt == null, ct);
+
+    // Into a closed section, of whatever gym: an app administrator, who can act now.
+    private static async Task<bool> MayLookAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
+        db.KioskWallId is null && !db.PublicOnly && await AppAdminGuard.IsAppAdminAsync(db, userId, ct);
 
     // Somebody with no role in the gym. Taking part also needs the rules accepted and no bar.
     private static async Task<bool> IsOpenToClimberAsync(BlocwerkDbContext db, Guid gymId, Guid userId, SectionAccess access, CancellationToken ct) =>

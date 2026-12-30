@@ -7,16 +7,16 @@ using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
-/// <summary>A closed section is for the gym's team: nobody else opens it or its boulders, by a link either.</summary>
+/// <summary>A closed section is for the gym's team, and for an app administrator to look into: nobody else opens it.</summary>
 public sealed class GymSectionTeamOnlyTests
 {
     [Theory]
     [InlineData("climber", false)]
-    [InlineData("app admin", false)]
+    [InlineData("app admin", true)]
     [InlineData("visitor", false)]
     [InlineData("moderator", true)]
     [InlineData("owner", true)]
-    public async Task AClosedSection_AndItsBoulders_AreForTheTeam(string who, bool may)
+    public async Task AClosedSection_AndItsBoulders_AreOpenedByThoseOnly(string who, bool may)
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -40,6 +40,21 @@ public sealed class GymSectionTeamOnlyTests
         await using var db = h.CreateContext();
         db.CurrentUserId = id;
         Assert.Equal(may, await GymClimberAccess.OpenForBoulderAsync(db, w.BoulderId, id, SectionAccess.Read));
+    }
+
+    [Fact]
+    public async Task AnAppAdmin_LooksOnly_AndFindsItInNoList()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var root = await GymKit.AccountAsync(h, "root", appAdmin: true);
+        await SectionKit.SectionsAs(h, w.Moderator).SetArchivedAsync(w.SectionId, true);
+        await using var db = h.CreateContext();
+        db.CurrentUserId = root.Id;
+
+        Assert.False(await GymClimberAccess.OpenAsync(db, w.SectionId, root.Id, SectionAccess.TakePart));
+        Assert.False(await GymClimberAccess.OpenAsync(db, w.SectionId, root.Id, SectionAccess.Manage));
+        Assert.Empty(await SectionBoulderServiceTests.BouldersAs(h, root).SectionsAsync(w.GymId));
     }
 
     private static async Task<bool> OpensAsync(WallTestHarness h, SectionWorld w, Guid userId)

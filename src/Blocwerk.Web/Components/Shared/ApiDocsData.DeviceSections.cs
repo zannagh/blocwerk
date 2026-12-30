@@ -35,7 +35,7 @@ internal static partial class ApiDocsData
             SectionWriteNotes + " name has at most 64 characters and no other open section of the gym has it."),
         new("PUT", "/api/v1/gyms/{gymId}/sections/{sectionId}", "Rename a section.", SectionParams,
             "{\n  \"name\": \"Big cave\"\n}", null, SectionWriteNotes + " 204."),
-        new("POST", "/api/v1/gyms/{gymId}/sections/{sectionId}/close", "Close a section: nothing new is added, and only the gym's admins and moderators still read it.", SectionParams,
+        new("POST", "/api/v1/gyms/{gymId}/sections/{sectionId}/close", "Close a section: nothing new is added, and only the gym's admins and moderators (and app administrators, by its id) still read it.", SectionParams,
             null, null, SectionWriteNotes + " 204."),
         new("POST", "/api/v1/gyms/{gymId}/sections/{sectionId}/open", "Open a closed section again.", SectionParams,
             null, null, SectionWriteNotes + " 204."),

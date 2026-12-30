@@ -127,7 +127,7 @@ public sealed class DeviceSectionBoulderReadTests
     }
 
     [Fact]
-    public async Task AClosedSection_IsReadByTheGymsTeamOnly_AndTakesNothing()
+    public async Task AClosedSection_IsReadByTheTeamAndAppAdmins_AndTakesNothing()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -136,14 +136,14 @@ public sealed class DeviceSectionBoulderReadTests
             await db.Walls.IgnoreQueryFilters().Where(s => s.Id == w.SectionId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, false));
         }
 
-        foreach (var who in new[] { await GymKit.AccountAsync(h, "climber"), await GymKit.AccountAsync(h, "root", appAdmin: true) })
-        {
-            var outsider = new DeviceSectionBoulderKit(h, who);
-            Assert.Equal(404, Status(await outsider.GetAsync(w)));
-            Assert.Equal(404, Status(await outsider.CommentsAsync(w)));
-        }
+        var climber = new DeviceSectionBoulderKit(h, await GymKit.AccountAsync(h, "climber"));
+        Assert.Equal(404, Status(await climber.GetAsync(w)));
+        Assert.Equal(404, Status(await climber.CommentsAsync(w)));
 
-        foreach (var who in new[] { w.Owner, w.Moderator })
+        var root = await GymKit.AccountAsync(h, "root", appAdmin: true);
+        Assert.Equal(403, Status(await new DeviceSectionBoulderKit(h, root).UploadAsync(w)));
+
+        foreach (var who in new[] { w.Owner, w.Moderator, root })
         {
             var team = new DeviceSectionBoulderKit(h, who);
             var read = Ok<DeviceSectionBoulderPage>(await team.GetAsync(w));
@@ -156,7 +156,8 @@ public sealed class DeviceSectionBoulderReadTests
     {
         foreach (var (name, call) in kit.Routes(w))
         {
-            Assert.Equal((name, 404), (name, Status(await call())));
+            // Taking one's own vote back always works, and says nothing of what is there.
+            Assert.Equal((name, name == "take back" ? 200 : 404), (name, Status(await call())));
         }
     }
 }

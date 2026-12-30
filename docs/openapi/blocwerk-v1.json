@@ -4475,7 +4475,7 @@
             "type": "string"
           },
           "isClosed": {
-            "description": "Whether the section is closed: still read, but nothing new is added.",
+            "description": "Whether the section is closed: only the gym's team and app administrators read it then, and nothing new is added.",
             "type": "boolean"
           },
           "lastReset": {
@@ -14900,7 +14900,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Deletes a clip: the caller's own, or any for who moderates there.",
+        "summary": "Deletes a clip: the caller's own, also where they no longer read the boulder, or any for who moderates there.",
         "tags": [
           "DeviceGymBetaVideos"
         ]
@@ -15234,7 +15234,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Removes a message: one's own, or any as one who runs the gym.",
+        "summary": "Removes a message: one's own, also where the caller no longer reads the boulder (then answered with no discussion),\nor any as one who runs the gym.",
         "tags": [
           "DeviceGymGradeDiscussion"
         ]
@@ -15289,7 +15289,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Takes the caller's vote back.",
+        "summary": "Takes the caller's vote back. That works also where the caller no longer reads the boulder, and is then answered\nwith no laps, alike whether there was a vote, a boulder or nothing.",
         "tags": [
           "DeviceGymGradeVotes"
         ]
@@ -16587,7 +16587,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Closes the section: still read, and nothing new is added.",
+        "summary": "Closes the section: nothing new is added, and only the gym's team and app administrators still read it.",
         "tags": [
           "DeviceGymSectionWrites"
         ]
