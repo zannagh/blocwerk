@@ -21,15 +21,17 @@ public sealed class PublicDocumentCoverageTests
         nameof(DataDocumentIndex), nameof(DataDocumentEntry), nameof(DataDocumentKinds), nameof(DataDocumentSchema),
     ];
 
-    /// <summary>Document types a visitor never reads: they are people (comments, authors) or photos with people in them (gallery).</summary>
+    /// <summary>Document types a visitor never reads: they are people (comments, authors), photos with
+    /// people in them (gallery) or a model's guess that nobody has confirmed (a suggested pull).</summary>
     private static readonly string[] NotPublicTypes =
     [
         nameof(CommentsDocument), nameof(CommentsDocumentComment), nameof(GalleryDocument), nameof(GalleryDocumentImage),
+        nameof(ProposedPull),
     ];
 
     /// <summary>
     /// Fields that exist in a public document but carry no person for a visitor: the builder empties or replaces them
-    /// (the maintainer's id and the hold products are left out, the byline reads "a setter", drafts, archived boulders
+    /// (the maintainer's id, the hold products and suggested pulls are left out, the byline reads "a setter", drafts, archived boulders
     /// and stats are not shown, and a parent the visitor cannot see is not named).
     /// </summary>
     private static readonly string[] ReducedFields =
@@ -43,6 +45,7 @@ public sealed class PublicDocumentCoverageTests
         $"{nameof(BouldersDocumentBoulder)}.{nameof(BouldersDocumentBoulder.ParentBoulderId)}",
         $"{nameof(HoldsDocument)}.{nameof(HoldsDocument.Products)}",
         $"{nameof(HoldsDocumentHold)}.{nameof(HoldsDocumentHold.Product)}",
+        $"{nameof(HoldsDocumentHold)}.{nameof(HoldsDocumentHold.ProposedPull)}",
     ];
 
     [Fact]
