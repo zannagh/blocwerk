@@ -16,7 +16,7 @@ internal static partial class ApiDocsData
 
     private const string GymJson =
         "{\n  \"id\": \"<guid>\", \"name\": \"Blockhaus\", \"kind\": \"Gym\", \"address\": \"Musterstr. 1, Freiburg\",\n"
-        + "  \"latitude\": null, \"longitude\": null, \"externalGymId\": null, \"isHidden\": false, \"isOwner\": true, \"myRole\": \"Admin\",\n  \"syncedFromTopLogger\": false\n}";
+        + "  \"latitude\": null, \"longitude\": null, \"externalGymId\": null, \"isHidden\": false, \"isOwner\": true, \"myRole\": \"Admin\",\n  \"syncedFromTopLogger\": false, \"climbersAddBoulders\": false\n}";
 
     private const string GymAscentJson =
         "{\n  \"id\": \"<guid>\", \"gymId\": \"<guid>\", \"grade\": \"6B\", \"type\": \"Send\",\n"
@@ -64,6 +64,9 @@ internal static partial class ApiDocsData
             "{\n  \"name\": \"Blockhaus Freiburg\",\n  \"address\": \"Musterstr. 1, Freiburg\"\n}",
             GymJson,
             GymNotes + " The body is the whole gym, as for POST: a field left out is cleared."),
+        new("PUT", "/api/v1/gyms/{gymId}/climbers-add-boulders", "Let climbers add boulders to the sections and mark any as gone. Its admins only.",
+            [GymParam], "{\n  \"allowed\": true\n}", null,
+            GymNotes + " 204. Off until an admin of the gym turns it on; climbersAddBoulders on the gym says which. An app admin without a role there is refused too."),
         new("GET", "/api/v1/gyms/{gymId}/members", "The gym's admins and moderators.", [GymParam], null,
             "[\n  { \"userId\": \"<guid>\", \"name\": \"Sam\", \"role\": \"Admin\", \"isOwner\": true }\n]",
             GymNotes + " For the gym's admins and moderators only. A role in a gym is the same role on each of its walls."),

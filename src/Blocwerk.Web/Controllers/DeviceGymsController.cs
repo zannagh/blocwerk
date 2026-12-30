@@ -49,6 +49,19 @@ public sealed class DeviceGymsController(IGymService gyms, IGymPreferenceService
     public Task<IActionResult> Update(Guid gymId, [FromBody] DeviceGymRequest? body, CancellationToken ct) =>
         WithDraft(body, async draft => Ok(DeviceGym.From(await gyms.UpdateAsync(gymId, draft, ct))));
 
+    /// <summary>Lets climbers add boulders to the gym's sections and mark any as gone, or no longer; the gym's own admins only.</summary>
+    [HttpPut("{gymId:guid}/climbers-add-boulders")]
+    [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public Task<IActionResult> SetClimbersAddBoulders(Guid gymId, [FromBody] DeviceGymClimbersRequest? body, CancellationToken ct) =>
+        body?.Allowed is not { } allowed
+            ? Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, "allowed must be true or false."))
+            : GymAnswers.RunAsync(async () =>
+            {
+                await gyms.SetClimbersAddBouldersAsync(gymId, allowed, ct);
+                return NoContent();
+            });
+
     /// <summary>The gym's admins and moderators; for them only.</summary>
     [HttpGet("{gymId:guid}/members")]
     [DeviceKeySyncRateLimit]
