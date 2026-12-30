@@ -37,3 +37,5 @@ POST /api/walls/{wallId}/refresh/{refreshId}/start removed the success response 
 PUT /api/v1/gyms/{gymId}/sections/{sectionId} removed the success response with the status `200`
 PUT /api/v1/me/activities/{activityId}/time removed the success response with the status `200`
 PUT /api/v1/me/devices/apns removed the success response with the status `200`
+# The description said 200 for these; the server has always answered 201, or 202 for an update that is applied.
+POST /api/v1/gyms/{gymId}/claims removed the success response with the status `200`

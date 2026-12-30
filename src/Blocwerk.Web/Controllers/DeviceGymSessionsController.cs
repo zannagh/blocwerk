@@ -26,6 +26,7 @@ public sealed class DeviceGymSessionsController(ISessionService sessions, IProgr
     /// <summary>Starts a session in the gym, ending any session that was still open.</summary>
     [HttpPost("sessions")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> StartSession(Guid gymId, [FromBody] DeviceGymSessionRequest? body) =>
         GymAnswers.RunAsync(async () => Ok((await sessions.StartGymSessionAsync(gymId, body?.ClientRequestId)).ToResponse()));
 
@@ -40,6 +41,7 @@ public sealed class DeviceGymSessionsController(ISessionService sessions, IProgr
     /// <summary>"Still climbing": inactivity of this session in the gym counts from now.</summary>
     [HttpPost("sessions/{sessionId:guid}/keep")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> KeepSession(Guid gymId, Guid sessionId) =>
         GymAnswers.RunAsync(async () => await sessions.KeepSessionAsync(sessionId, gymId) switch
         {
@@ -51,6 +53,7 @@ public sealed class DeviceGymSessionsController(ISessionService sessions, IProgr
     /// <summary>Ends this session of the caller in the gym; a repeat answers the same again.</summary>
     [HttpPost("sessions/{sessionId:guid}/finish")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<SessionFinishResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> FinishSession(Guid gymId, Guid sessionId) =>
         GymAnswers.RunAsync(async () =>
         {

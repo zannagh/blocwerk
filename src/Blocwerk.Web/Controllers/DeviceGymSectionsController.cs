@@ -33,6 +33,7 @@ public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulde
     /// <remarks>An app admin is shown a hidden gym, but reads its sections only with a role there: a 404 for them too, not a gym without sections.</remarks>
     [HttpGet]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<DeviceGymSection>>(StatusCodes.Status200OK)]
     public Task<IActionResult> List(Guid gymId, CancellationToken ct) =>
         GymAnswers.RunAsync(
             async () => await gyms.GetAsync(gymId, ct) is not { } gym || gym is { IsHidden: true, MyRole: null }

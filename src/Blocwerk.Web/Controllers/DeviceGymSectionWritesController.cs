@@ -64,13 +64,14 @@ public sealed class DeviceGymSectionWritesController(IGymSectionService sections
 
     /// <summary>The section was set anew: archives every boulder there.</summary>
     [HttpPost("{sectionId:guid}/reset")]
+    [ProducesResponseType<DeviceSectionReset>(StatusCodes.Status200OK)]
     public Task<IActionResult> Reset(Guid gymId, Guid sectionId, CancellationToken ct = default) =>
         DeviceGymSectionCall.RunAsync(
             boulders,
             gymId,
             sectionId,
             SectionBoulderService.NotAllowed,
-            async _ => Ok(new { archived = await boulders.ResetAsync(sectionId, ct) }),
+            async _ => Ok(new DeviceSectionReset(await boulders.ResetAsync(sectionId, ct))),
             ct);
 
     /// <summary>Undoes a reset that was a mistake.</summary>
