@@ -5,7 +5,6 @@ using System.Text.Json;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Controllers;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -77,12 +76,9 @@ public sealed class DeviceGymPreferencesControllerTests
     }
 
     [Theory]
-    [InlineData(null, false)]
-    [InlineData("1", false)]
-    [InlineData("ios/0.3.0 (contract 1.3.0)", false)]
-    [InlineData("ios/0.4.0 (contract 1.4.0)", true)]
-    [InlineData("ios/1.0.0 (contract 2.0.0)", true)]
-    public async Task AKeptLevel_IsGivenOnlyToAnAppThatKnowsLevels(string? client, bool given)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AKeptLevel_IsGivenOnlyWhenAskedFor(bool levels)
     {
         using var h = new WallTestHarness();
         var me = await GymKit.AccountAsync(h, "me");
@@ -90,18 +86,18 @@ public sealed class DeviceGymPreferencesControllerTests
         var level = $"level:{Guid.NewGuid()}";
         await GymPreferenceTests.As(h, me).SaveFilterAsync(gymId, new GymFilterMemory(["red"], level, level, null));
 
-        var read = Body(await Prefs(h, me, client).GetFilter(gymId, default));
+        var read = Body(await Prefs(h, me).GetFilter(gymId, levels));
 
         Assert.Equal("red", read.GetProperty("colors")[0].GetString());
-        Assert.Equal(given ? level : null, read.GetProperty("from").GetString());
-        Assert.Equal(given ? level : null, read.GetProperty("to").GetString());
+        Assert.Equal(levels ? level : null, read.GetProperty("from").GetString());
+        Assert.Equal(levels ? level : null, read.GetProperty("to").GetString());
 
         await GymPreferenceTests.As(h, me).SaveFilterAsync(gymId, new GymFilterMemory([], level, null, null));
-        Assert.Equal(given ? 200 : 204, Status(await Prefs(h, me, client).GetFilter(gymId, default)));
+        Assert.Equal(levels ? 200 : 204, Status(await Prefs(h, me).GetFilter(gymId, levels)));
     }
 
     [Fact]
-    public async Task AnOlderApp_LeavesTheKeptLevels_UntilItSendsAGrade()
+    public async Task AnAppThatDoesNotSpeakOfLevels_LeavesTheKeptOnes_UntilItSendsAGrade()
     {
         using var h = new WallTestHarness();
         var me = await GymKit.AccountAsync(h, "me");
@@ -110,45 +106,54 @@ public sealed class DeviceGymPreferencesControllerTests
         var level = $"level:{Guid.NewGuid()}";
         await kept.SaveFilterAsync(gymId, new GymFilterMemory(["red"], level, null, "crimpy"));
 
-        var saved = Body(await Prefs(h, me).SaveFilter(gymId, new DeviceGymMapFilter(["blue"], null, null, null), default));
+        var saved = Body(await Prefs(h, me).SaveFilter(gymId, new DeviceGymMapFilter(["blue"], null, null, null)));
         Assert.Null(saved.GetProperty("from").GetString());
         var after = await kept.FilterAsync(gymId);
         Assert.Equal(("blue", level, (string?)null, (string?)null), (Assert.Single(after!.Colors), after.From, after.To, after.Like));
 
-        Assert.Equal(204, Status(await Prefs(h, me).SaveFilter(gymId, new DeviceGymMapFilter([], null, null, null), default)));
+        Assert.Equal(204, Status(await Prefs(h, me).SaveFilter(gymId, new DeviceGymMapFilter([], null, null, null))));
         Assert.Equal(level, (await kept.FilterAsync(gymId))!.From);
 
-        await Prefs(h, me).SaveFilter(gymId, new DeviceGymMapFilter([], null, "6A", null), default);
+        await Prefs(h, me).SaveFilter(gymId, new DeviceGymMapFilter([], null, "6A", null));
         after = await kept.FilterAsync(gymId);
         Assert.Equal(((string?)null, "6A"), (after!.From, after.To));
     }
 
     [Fact]
-    public async Task AnAppThatKnowsLevels_KeepsAndClearsThem()
+    public async Task Delete_LeavesTheKeptLevels_UnlessTheAppSpeaksOfThem()
+    {
+        using var h = new WallTestHarness();
+        var me = await GymKit.AccountAsync(h, "me");
+        var (gymId, _) = await GymKit.GymAsync(h, "Blockhaus");
+        var kept = GymPreferenceTests.As(h, me);
+        var level = $"level:{Guid.NewGuid()}";
+        await kept.SaveFilterAsync(gymId, new GymFilterMemory(["red"], level, null, "crimpy"));
+
+        Assert.Equal(204, Status(await Prefs(h, me).ClearFilter(gymId)));
+        var after = await kept.FilterAsync(gymId);
+        Assert.Equal((0, level, (string?)null), (after!.Colors.Count, after.From, after.Like));
+
+        Assert.Equal(204, Status(await Prefs(h, me).ClearFilter(gymId, levels: true)));
+        Assert.Null(await kept.FilterAsync(gymId));
+    }
+
+    [Fact]
+    public async Task AnAppThatSpeaksOfLevels_KeepsAndClearsThem()
     {
         using var h = new WallTestHarness();
         var me = await GymKit.AccountAsync(h, "me");
         var (gymId, _) = await GymKit.GymAsync(h, "Blockhaus");
         var level = $"level:{Guid.NewGuid()}";
-        var app = Prefs(h, me, "ios/0.4.0 (contract 1.4.0)");
+        var app = Prefs(h, me);
 
-        var saved = Body(await app.SaveFilter(gymId, new DeviceGymMapFilter(["red"], level, null, null), default));
+        var saved = Body(await app.SaveFilter(gymId, new DeviceGymMapFilter(["red"], level, null, null)));
         Assert.Equal(level, saved.GetProperty("from").GetString());
 
-        await app.SaveFilter(gymId, new DeviceGymMapFilter(["red"], null, null, null), default);
+        await app.SaveFilter(gymId, new DeviceGymMapFilter(["red"], null, null, null), levels: true);
         Assert.Null((await GymPreferenceTests.As(h, me).FilterAsync(gymId))!.From);
     }
 
-    private static DeviceGymPreferencesController Prefs(WallTestHarness h, User who, string? client = null)
-    {
-        var http = new DefaultHttpContext();
-        if (client is not null)
-        {
-            http.Request.Headers["X-Blocwerk-Client"] = client;
-        }
-
-        return new(GymPreferenceTests.As(h, who)) { ControllerContext = new ControllerContext { HttpContext = http } };
-    }
+    private static DeviceGymPreferencesController Prefs(WallTestHarness h, User who) => new(GymPreferenceTests.As(h, who));
 
     private static async Task<bool> IsFavouriteAsync(WallTestHarness h, User who, Guid gymId)
     {

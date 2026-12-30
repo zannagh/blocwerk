@@ -27,7 +27,7 @@ internal static class GymAnswers
     public const string TypeMessage = "type must be Attempt, Send or Flash.";
 
     /// <summary>The code of the 400 for a level the gym's table no longer has: read the levels again.</summary>
-    public const string LevelsChangedCode = "grade_levels_changed";
+    public const string LevelsChangedCode = "grade-levels-changed";
 
     /// <summary>Reads a climb's type by its name, never by its number.</summary>
     public static bool IsType(string? text, out AttemptType type) => Enum.TryParse(text, ignoreCase: true, out type) && !int.TryParse(text, out _);

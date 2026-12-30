@@ -43,6 +43,7 @@ public sealed class DeviceGymSectionsController(IGymService gyms, ISectionBoulde
     /// <summary>A section and the boulders there now, or with <c>?archived=true</c> those that stood there before. A closed section answers too.</summary>
     [HttpGet("{sectionId:guid}/boulders")]
     [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceSectionBoulders>(StatusCodes.Status200OK)]
     public Task<IActionResult> Boulders(Guid gymId, Guid sectionId, [FromQuery] bool archived = false, CancellationToken ct = default) =>
         GymAnswers.RunAsync(
             async () => await boulders.ListAsync(sectionId, archived, ct) is { } section && section.GymId == gymId
