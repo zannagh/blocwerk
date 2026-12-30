@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Telemetry;
+using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -70,12 +71,31 @@ public partial class WallService
     /// exists yet it seeds one (shared with the startup converge, <see cref="WallCenterPanelConvergence"/>);
     /// when one already exists it REFRESHES that panel's bytes so a re-upload serves the new image and
     /// parents the new holds instead of orphaning them. Replaces the removed <c>EnableMultiImageAsync</c>
-    /// toggle for the upload path. The caller commits.
+    /// toggle for the upload path. The caller has a transaction open and commits.
     /// </summary>
-    private static async Task EnsureCenterPanelAsync(BlocwerkDbContext db, Wall wall)
+    /// <returns>The files of the training photo made from a replaced picture, to remove after the commit.</returns>
+    private static async Task<List<string?>> EnsureCenterPanelAsync(BlocwerkDbContext db, Wall wall)
     {
         var panels = await db.WallPanels.Where(p => p.WallId == wall.Id).ToListAsync();
 
+        var unassigned = await UnassignedHoldsAsync(db, wall);
+        var liveCenter = panels
+            .Where(p => p.Col == 0 && p.Row == 0 && p.Photo != null)
+            .OrderByDescending(p => p.Generation)
+            .ThenBy(p => p.Id)
+            .FirstOrDefault();
+        if (liveCenter is not null)
+        {
+            return await ReplaceCenterPhotoAsync(db, wall, liveCenter, unassigned);
+        }
+
+        WallCenterPanelConvergence.EnsureCenterPanel(db, wall, panels, unassigned);
+        return [];
+    }
+
+    /// <summary>The current holds that stand on no panel yet: those just detected, not saved so far, and any saved before.</summary>
+    private static async Task<List<Hold>> UnassignedHoldsAsync(BlocwerkDbContext db, Wall wall)
+    {
         var unassigned = db.Holds.Local
             .Where(h => h.WallId == wall.Id
                 && h.Generation == wall.CurrentGeneration
@@ -94,44 +114,43 @@ public partial class WallService
             }
         }
 
-        var liveCenter = panels
-            .Where(p => p.Col == 0 && p.Row == 0 && p.Photo != null)
-            .OrderByDescending(p => p.Generation)
-            .ThenBy(p => p.Id)
-            .FirstOrDefault();
-        if (liveCenter is not null)
+        return unassigned;
+    }
+
+    /// <summary>Puts the wall's new photo on its live center panel, with the freshly detected holds. The caller commits.</summary>
+    /// <returns>The files of the training photo made from the replaced picture, to remove after the commit.</returns>
+    private static async Task<List<string?>> ReplaceCenterPhotoAsync(BlocwerkDbContext db, Wall wall, WallPanel liveCenter, List<Hold> unassigned)
+    {
+        // Re-upload onto an existing big wall: refresh the live center panel's bytes and adopt the
+        // freshly-detected (still null-panel) holds so /photo and the panel hold reads stay in step.
+        // Full re-capture/generation semantics are a later phase; here we only keep it consistent.
+        //
+        // The prior detection set already parented to this panel would otherwise survive alongside the
+        // fresh set and double up. Drop the panel's current-generation auto-detected holds that no
+        // boulder references before adopting the new ones — boulder-safe: manual holds and any hold a
+        // BoulderHold points at stay put (mirrors the re-detect contract of PanelRedetectService). On a
+        // first upload no live center panel exists yet, so this path never runs and nothing is removed.
+        await RemoveReplacedCenterPanelAutoHoldsAsync(db, wall, liveCenter.Id);
+        var trainingPhotos = await TrainingWallConsents.TakeBackPanelsAsync(
+            db, wall.Id, [liveCenter.Id], DateTimeOffset.UtcNow, CancellationToken.None);
+
+        liveCenter.Photo = wall.Photo is null ? null : (byte[])wall.Photo.Clone();
+        liveCenter.PhotoContentType = wall.PhotoContentType;
+        liveCenter.PhotoRevision++;
+
+        // A crop of the replaced photo no longer applies: its kept original would bring the old photo back.
+        var crop = await db.WallPanelCrops.FirstOrDefaultAsync(c => c.WallPanelId == liveCenter.Id);
+        if (crop is not null)
         {
-            // Re-upload onto an existing big wall: refresh the live center panel's bytes and adopt the
-            // freshly-detected (still null-panel) holds so /photo and the panel hold reads stay in step.
-            // Full re-capture/generation semantics are a later phase; here we only keep it consistent.
-            //
-            // The prior detection set already parented to this panel would otherwise survive alongside the
-            // fresh set and double up. Drop the panel's current-generation auto-detected holds that no
-            // boulder references before adopting the new ones — boulder-safe: manual holds and any hold a
-            // BoulderHold points at stay put (mirrors the re-detect contract of PanelRedetectService). On a
-            // first upload no live center panel exists yet, so this path never runs and nothing is removed.
-            await RemoveReplacedCenterPanelAutoHoldsAsync(db, wall, liveCenter.Id);
-
-            liveCenter.Photo = wall.Photo is null ? null : (byte[])wall.Photo.Clone();
-            liveCenter.PhotoContentType = wall.PhotoContentType;
-            liveCenter.PhotoRevision++;
-
-            // A crop of the replaced photo no longer applies: its kept original would bring the old photo back.
-            var crop = await db.WallPanelCrops.FirstOrDefaultAsync(c => c.WallPanelId == liveCenter.Id);
-            if (crop is not null)
-            {
-                db.WallPanelCrops.Remove(crop);
-            }
-
-            foreach (var hold in unassigned)
-            {
-                hold.WallPanelId = liveCenter.Id;
-            }
-
-            return;
+            db.WallPanelCrops.Remove(crop);
         }
 
-        WallCenterPanelConvergence.EnsureCenterPanel(db, wall, panels, unassigned);
+        foreach (var hold in unassigned)
+        {
+            hold.WallPanelId = liveCenter.Id;
+        }
+
+        return trainingPhotos;
     }
 
     /// <summary>

@@ -22,7 +22,11 @@
     else
     {
         <p>Photos you label here help train the hold detector. They are not walls, and only you see them.</p>
-        @if (entry.Enabled && RendererInfo.IsInteractive)
+        @if (entry.NoticeUnread)
+        {
+            <TrainingNoticeDialog OnRead="LoadAsync" />
+        }
+        else if (entry.Enabled && RendererInfo.IsInteractive)
         {
             @* Only once interactive: the first render replaces a prerendered form and its chosen file. *@
             <form class="settings-panel" method="post" action="/api/wall-training/projects" enctype="multipart/form-data" data-training-upload>
@@ -62,13 +66,17 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadAsync();
+        loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
         entry = await Access.MineAsync();
         if (entry.Visible)
         {
             usage = await Projects.UsageAsync();
             projects = await Projects.ListAsync();
         }
-
-        loading = false;
     }
 }

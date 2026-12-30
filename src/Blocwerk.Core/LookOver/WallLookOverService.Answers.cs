@@ -228,12 +228,12 @@ public sealed partial class WallLookOverService
         }
     }
 
-    private static void MarkSettled(WallLookOverFinding finding, LookOverAnswer answer, Guid userId, int boulders)
+    private static void MarkSettled(WallLookOverFinding finding, LookOverAnswer answer, Guid userId, int boulders, DateTimeOffset? at = null)
     {
         finding.Status = LookOverFindingStatus.Settled;
         finding.Answer = answer;
         finding.AnsweredByUserId = userId;
-        finding.AnsweredAt = DateTimeOffset.UtcNow;
+        finding.AnsweredAt = at ?? DateTimeOffset.UtcNow;
         finding.AnswerBoulders = boulders;
     }
 }

@@ -80,6 +80,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/offline/boulders"] = Guarded,
         ["POST api/offline/boulders/{id:guid}"] = Guarded,
         ["POST api/wall-training/projects"] = WallTraining,
+        ["POST api/v1/me/wall-training/notice"] = WallTraining,
         ["POST api/v1/me/wall-training/projects"] = WallTraining,
         ["PATCH api/v1/me/wall-training/projects/{projectId:guid}"] = WallTraining,
         ["PUT api/v1/me/wall-training/projects/{projectId:guid}/rights"] = WallTraining,

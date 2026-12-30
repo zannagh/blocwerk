@@ -65,4 +65,7 @@ public sealed record TrainingHold
     /// uploaded photo, where comparing with the proposal tells.
     /// </summary>
     public bool? Vouched { get; init; }
+
+    /// <summary>The hold is as it came from the wall. Gone once somebody edits it here.</summary>
+    public bool? FromWall { get; init; }
 }

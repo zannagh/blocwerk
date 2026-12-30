@@ -18,9 +18,10 @@ public partial class WallService
     /// PhotoRevision change here: a panel crop checks and writes that revision under the same lock, so the two take
     /// turns and a crop of the replaced photo cannot overwrite the new one. A promote also runs under it and can move
     /// the generation while detection ran outside, so the generation is read again here and the holds join it.
+    /// A training photo made from the replaced picture is taken back in the same transaction.
     /// With <paramref name="searchDue"/> the same save marks the centre panel's holds as still to be searched for.
     /// </summary>
-    private static async Task SaveUploadedPhotoAsync(
+    private async Task SaveUploadedPhotoAsync(
         BlocwerkDbContext db, Wall wall, IReadOnlyCollection<Hold> newHolds, bool searchDue = false)
     {
         using (await WallHoldWriteLock.AcquireAsync(wall.Id))
@@ -40,7 +41,8 @@ public partial class WallService
                 hold.Generation = generation;
             }
 
-            await EnsureCenterPanelAsync(db, wall);
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            var trainingPhotos = await EnsureCenterPanelAsync(db, wall);
             if (searchDue)
             {
                 foreach (var panel in db.WallPanels.Local.Where(p => p.WallId == wall.Id && p.Col == 0 && p.Row == 0 && p.Photo != null))
@@ -51,6 +53,8 @@ public partial class WallService
 
             await HoldStacker.StackNewAsync(db, newHolds);
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            trainingFiles?.TryDelete(trainingPhotos);
         }
     }
 }

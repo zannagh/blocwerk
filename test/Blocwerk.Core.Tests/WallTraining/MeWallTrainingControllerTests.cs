@@ -54,6 +54,25 @@ public sealed class MeWallTrainingControllerTests
     }
 
     [Fact]
+    public async Task TheNotice_IsInTheOverviewUntilItIsRead_AndUploadsAre403BeforeThat()
+    {
+        using var h = new WallTestHarness();
+        using var s = await TrainingScenario.SeedAsync(h, noticeRead: false);
+
+        var notice = Answer<DeviceTrainingOverview>(await Controller(s).Overview(default)).Notice!;
+        Assert.Equal(TrainingNotice.Version, notice.Version);
+        Assert.Equal(TrainingNotice.Sections.Select(x => x.Text), notice.Sections.Select(x => x.Text));
+        var early = Assert.IsType<ObjectResult>(await Controller(s, Multipart(DrawnPhoto.Jpeg())).Upload(s.Settings, default));
+        Assert.Equal(StatusCodes.Status403Forbidden, early.StatusCode);
+
+        Assert.IsType<BadRequestObjectResult>(await Controller(s).ReadNotice(null, default));
+        Assert.IsType<BadRequestObjectResult>(await Controller(s).ReadNotice(new(notice.Version + 1), default));
+        Assert.IsType<NoContentResult>(await Controller(s).ReadNotice(new(notice.Version), default));
+        Assert.Null(Answer<DeviceTrainingOverview>(await Controller(s).Overview(default)).Notice);
+        Answer<DeviceTrainingCreated>(await Controller(s, Multipart(DrawnPhoto.Jpeg())).Upload(s.Settings, default));
+    }
+
+    [Fact]
     public async Task APhotoTheIntakeRefuses_Is400WithItsSentence()
     {
         using var h = new WallTestHarness();

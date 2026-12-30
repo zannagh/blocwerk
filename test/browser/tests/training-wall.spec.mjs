@@ -65,6 +65,20 @@ test.describe('after a look-over', () => {
     });
 });
 
+test("an owner who has not read what the photos are used for reads it on the way to switching on", async ({ page, world }) => {
+    const browser = test.info().project.name;
+    await signIn(page, world.users[`vale-${browser}`], `/walls/${world.walls[`unread-${browser}`].id}`);
+    await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+    const card = page.locator('details.training-consent');
+    await clickUntil(card.locator('summary'), () => expect(card.getByRole('switch')).toBeVisible({ timeout: 1000 }));
+    const read = page.getByRole('button', { name: 'I have read this' });
+    await clickUntil(card.getByRole('switch'), () => expect(read).toBeVisible({ timeout: 1000 }));
+    await read.click();
+    await expect(page.getByRole('button', { name: 'I agree, switch on' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(card.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+});
+
 test("nobody but the wall's owner sees the switch", async ({ page, world }) => {
     await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}`);
     await expect(page.getByRole('heading', { name: 'Wall Settings' })).toBeVisible();

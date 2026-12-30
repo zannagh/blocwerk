@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.PanelCrop;
 using Blocwerk.Core.WallTraining.Bundles;
 using Blocwerk.Core.WallTraining.Walls;
@@ -70,6 +71,33 @@ public sealed class TrainingWallRaceTests : IDisposable
         Assert.True(waited);
         Assert.True(takenBack >= 1);
         await AssertNothingLeftAsync(pg, s);
+    }
+
+    [PostgresFact]
+    public async Task OnPostgres_MergingTheOwnerWhileAPhotoIsBeingStored_MovesThePhotoToo()
+    {
+        using var pg = new WallTestHarness(PostgresTestDatabase.Create());
+        using var s = await TrainingScenario.SeedAsync(pg);
+        await s.SeedPanelsAsync();
+        await s.Consents().SwitchOnAsync(pg.WallId, TrainingWallStatement.Version);
+        var merges = new AccountMergeService(pg.DbContextFactory, NullLogger<AccountMergeService>.Instance);
+        Task? merge = null;
+        var waited = false;
+        var storing = new BeforeSave(async () =>
+        {
+            merge = Task.Run(() => merges.MergeUsersAsync(pg.Owner.Id, s.Trainer.Id));
+            waited = await Task.WhenAny(merge, Task.Delay(TimeSpan.FromSeconds(2))) != merge;
+        });
+
+        // The second photo finds the wall with its new owner; what becomes of it is not the point here.
+        await Record.ExceptionAsync(
+            () => s.WallPhotos(new InterceptedFactory(pg.DbContextFactory.ConnectionString, storing)).MakeAsync(pg.WallId, TrainingScenario.Generation));
+        await merge!;
+
+        Assert.True(waited);
+        await using var db = pg.CreateContext();
+        var kept = await db.TrainingProjects.SingleAsync(p => p.SourcePanelId == s.LeftPanel);
+        Assert.Equal(s.Trainer.Id, kept.OwnerUserId);
     }
 
     [PostgresFact]

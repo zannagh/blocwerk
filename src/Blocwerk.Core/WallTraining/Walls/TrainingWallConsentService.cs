@@ -43,7 +43,9 @@ public sealed class TrainingWallConsentService(
         }
 
         var consent = await TrainingWallConsents.Standing(db, wallId, user.Id).AsNoTracking().FirstOrDefaultAsync(ct);
-        var enabled = await IsEnabledAsync(db, user, ct);
+
+        // An unread notice does not hide the switch: it is read on the way to switching on, which asks for it.
+        var enabled = await gate.IsEnabledAsync(db, user.Id, ct);
         if (consent is null && !enabled)
         {
             return null;
@@ -150,19 +152,6 @@ public sealed class TrainingWallConsentService(
         if (!await db.Walls.IgnoreQueryFilters().OnlyBoards().AnyAsync(w => w.Id == wallId && w.OwnerId == userId, ct))
         {
             throw new UnauthorizedAccessException(OwnerOnly);
-        }
-    }
-
-    private static async Task<bool> IsEnabledAsync(BlocwerkDbContext db, User user, CancellationToken ct)
-    {
-        try
-        {
-            await TrainingGate.EnsureEnabledAsync(db, user, ct);
-            return true;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
         }
     }
 }

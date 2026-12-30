@@ -38,6 +38,9 @@ public sealed partial class WallLookOverService
             using var batch = BeginBatch(wallId);
             using var feedScope = FeedScope.Begin(wallId, BatchLabel);
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+            // One tap, one time, as in SettleAllAsync.
+            var now = DateTimeOffset.UtcNow;
             var settled = 0;
             foreach (var finding in open.Where(f => views[f.Id] is { HoldKept: true, Boulders.Count: 0 }))
             {
@@ -48,7 +51,7 @@ public sealed partial class WallLookOverService
 
                 if (await ClaimAsync(db, finding.Id, LookOverFindingStatus.Open, ct))
                 {
-                    await SettleAsync(db, finding, views[finding.Id], access.UserId, ct);
+                    await SettleAsync(db, finding, views[finding.Id], access.UserId, ct, now);
                     settled++;
                 }
             }

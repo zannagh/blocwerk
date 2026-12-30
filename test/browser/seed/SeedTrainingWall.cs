@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Walls;
 
 namespace Blocwerk.Browser.Seed;
@@ -23,8 +24,14 @@ internal static class SeedTrainingWall
         });
     }
 
-    public static void Add(BlocwerkDbContext db, Guid wallId, Guid ownerId, Guid administratorId)
+    /// <summary>With <paramref name="noticeRead"/> false the owner has not read what the photos are used for yet.</summary>
+    public static void Add(BlocwerkDbContext db, Guid wallId, Guid ownerId, Guid administratorId, bool noticeRead = true)
     {
+        if (noticeRead)
+        {
+            db.TrainingNoticeReads.Add(new TrainingNoticeRead { UserId = ownerId, TextVersion = TrainingNotice.Version, ReadAt = DateTimeOffset.UtcNow });
+        }
+
         db.TrainingAccesses.Add(new TrainingAccess { UserId = ownerId, EnabledByUserId = administratorId, EnabledAt = DateTimeOffset.UtcNow });
         foreach (var panel in db.WallPanels.Local.Where(p => p.WallId == wallId).ToList())
         {

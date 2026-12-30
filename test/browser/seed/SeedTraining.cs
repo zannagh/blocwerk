@@ -25,6 +25,7 @@ internal static class SeedTraining
     /// <returns>The id of the photo for the new editor.</returns>
     public static async Task<Guid> AddAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId)
     {
+        db.TrainingNoticeReads.Add(new TrainingNoticeRead { UserId = ownerId, TextVersion = TrainingNotice.Version, ReadAt = DateTimeOffset.UtcNow });
         await AddOneAsync(db, settings, ownerId, Title, 77, ready: false);
 
         // Ready photos of their own per browser, so a test that confirms and withdraws never takes another browser's.
@@ -37,6 +38,23 @@ internal static class SeedTraining
         }
 
         return await AddOneAsync(db, settings, ownerId, "Window photo", 78, ready: false);
+    }
+
+    /// <summary>
+    /// People with Wall Training on who have not read what the photos are used for: one per browser and attempt, because
+    /// each reads it only once.
+    /// </summary>
+    public static Dictionary<string, SeededUser> AddReaders(BlocwerkDbContext db, Func<string, User> addUser)
+    {
+        var readers = new Dictionary<string, SeededUser>();
+        foreach (var name in new[] { "chromium", "webkit" }.SelectMany(b => Enumerable.Range(0, 3).Select(i => $"reader-{b}-{i}")))
+        {
+            var user = addUser(name);
+            db.TrainingAccesses.Add(new TrainingAccess { UserId = user.Id, EnabledByUserId = user.Id, EnabledAt = DateTimeOffset.UtcNow });
+            readers[name] = new SeededUser(user.Id, user.DisplayName);
+        }
+
+        return readers;
     }
 
     private static async Task<Guid> AddOneAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId, string title, int seed, bool ready)

@@ -138,6 +138,8 @@ public class DiscardedDetectionAnswerTests
         var result = await service.AddDetectionsAsync(s.WallId, [.. listed.Select(f => f.Id)]);
 
         Assert.Equal((2, 5), (result.Settled, result.Asked));
+        var answered = (await s.FindingsAsync()).Where(f => f.Answer == LookOverAnswer.AddHold).ToList();
+        Assert.Equal((2, 1), (answered.Count, answered.Select(f => f.AnsweredAt).Distinct().Count()));
         var added = (await s.HoldsAsync()).Where(h => h.Id != s.KeptId).OrderBy(h => h.Confidence).ToList();
         Assert.Equal([(0.91, "green"), (0.97, "yellow")], added.Select(h => (h.Confidence, h.Color!)));
 

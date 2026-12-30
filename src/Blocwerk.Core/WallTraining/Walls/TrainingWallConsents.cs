@@ -43,8 +43,9 @@ internal static class TrainingWallConsents
     }
 
     /// <summary>
-    /// Takes back the training photos made from these panel photos, for whoever removes a photo of the wall for good. The
-    /// agreement stays. The same terms as <see cref="EndAsync"/>.
+    /// Takes back the training photos made from these panel photos, for whoever removes, crops or replaces one. An update
+    /// that left a panel as it was shows the same picture under a new panel, so the picture counts, not the panel. The
+    /// agreement stays. The same terms as <see cref="EndAsync"/>, and called before the photo is changed.
     /// </summary>
     public static async Task<List<string?>> TakeBackPanelsAsync(
         BlocwerkDbContext db, Guid wallId, List<Guid> panelIds, DateTimeOffset now, CancellationToken ct)
@@ -52,7 +53,13 @@ internal static class TrainingWallConsents
         // Waits for a photo being made right now, which holds this row, and is then seen below.
         await db.WallTrainingConsents.IgnoreQueryFilters().Where(c => c.WallId == wallId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.TextVersion, c => c.TextVersion), ct);
-        var made = db.TrainingProjects.Where(p => p.SourcePanelId != null && panelIds.Contains(p.SourcePanelId.Value));
+        var same = await db.WallPanels.IgnoreQueryFilters()
+            .Where(p => p.WallId == wallId
+                && db.WallPanels.IgnoreQueryFilters().Any(q => panelIds.Contains(q.Id) && q.PhotoSha256 != null && q.PhotoSha256 == p.PhotoSha256))
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+        var sources = panelIds.Union(same).ToList();
+        var made = db.TrainingProjects.Where(p => p.SourcePanelId != null && sources.Contains(p.SourcePanelId.Value));
         return (await TakeBackAsync(db, made, now, ct)).Files;
     }
 

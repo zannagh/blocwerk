@@ -2,7 +2,9 @@
    all (the service decides), so for everybody else nothing is rendered. *@
 @using Blocwerk.Core.WallTraining
 @using Blocwerk.Core.WallTraining.Walls
+@using Blocwerk.Web.Components.Pages.WallTraining
 @inject ITrainingWallConsentService Consent
+@inject ITrainingAccessService Access
 @inject ILogger<TrainingWallConsentCard> Logger
 
 @if (state is not null)
@@ -15,7 +17,16 @@
                 <i></i><span>Offer this wall's photos for training</span>
             </button>
             <p class="hint">@Status(state)</p>
-            @if (state is { On: true, TextChanged: true, CanSwitchOn: true })
+            @if (showNotice)
+            {
+                @* Wall Training's own text comes first: the server refuses to switch on, or to make photos, until it is read. *@
+                <TrainingNoticeDialog OnRead="NoticeReadAsync" />
+            }
+            else if (state is { On: true, CanSwitchOn: true } && noticeUnread)
+            {
+                <button type="button" class="apikey-btn" @onclick="() => showNotice = true">Read what training photos are used for</button>
+            }
+            else if (state is { On: true, TextChanged: true, CanSwitchOn: true })
             {
                 <button type="button" class="apikey-btn" @onclick="() => reading = true">Read the new text</button>
             }
@@ -90,6 +101,8 @@
     private bool reading;
     private bool making;
     private bool busy;
+    private bool noticeUnread;
+    private bool showNotice;
     private string? message;
 
     [Parameter, EditorRequired]
@@ -111,6 +124,7 @@
         try
         {
             state = await Consent.GetAsync(WallId);
+            noticeUnread = state is not null && (await Access.MineAsync()).NoticeUnread;
         }
         catch (Exception ex)
         {
@@ -123,7 +137,15 @@
     private async Task AskAsync()
     {
         await LoadAsync();
-        asking = state is not null;
+        showNotice = state is { On: false } && noticeUnread;
+        asking = state is not null && !showNotice;
+    }
+
+    private async Task NoticeReadAsync()
+    {
+        showNotice = false;
+        await LoadAsync();
+        asking = state is { On: false };
     }
 
     private void Close() => (asking, reading) = (false, false);
