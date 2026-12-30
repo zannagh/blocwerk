@@ -86,6 +86,7 @@ public sealed partial class WallRefreshApiController(
 
     /// <summary>Done uploading: the photos are sorted to the panels in the background. 202.</summary>
     [HttpPost("{refreshId:guid}/sort")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     public Task<IActionResult> Sort(Guid wallId, Guid refreshId) =>
         WriteAsync(wallId, "refresh.sort", () => ForRunAsync(wallId, refreshId, async _ =>
         {
@@ -98,6 +99,7 @@ public sealed partial class WallRefreshApiController(
     /// records the quick review's decisions and stops at the confirm screen. Nothing goes live. 202.
     /// </summary>
     [HttpPost("{refreshId:guid}/start")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     public Task<IActionResult> Start(Guid wallId, Guid refreshId, [FromBody] RefreshStartRequest? body) =>
         WriteAsync(wallId, "refresh.start", () => ForRunAsync(wallId, refreshId, async _ =>
         {
@@ -107,6 +109,7 @@ public sealed partial class WallRefreshApiController(
 
     /// <summary>Throws the run away (and its prepared panel update). 204.</summary>
     [HttpDelete("{refreshId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Discard(Guid wallId, Guid refreshId) =>
         WriteAsync(wallId, "refresh.discard", () => ForRunAsync(wallId, refreshId, async _ =>
         {

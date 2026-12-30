@@ -72,7 +72,8 @@ public static class FeedEndpoints
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireRateLimiting(RateLimitPolicy)
-            .WithMetadata(new LongPollEndpoint());
+            .WithMetadata(new LongPollEndpoint())
+            .Produces<string>(StatusCodes.Status200OK, FeedStreamWriter.ContentType);
         app.MapGet(SelfChangesRoute, SelfChangesAsync)
             .RequireAuthorization()
             .RequireRateLimiting(RateLimitPolicy);

@@ -12,6 +12,7 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Geometry.View3D;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.ApiAnswers;
 using Blocwerk.Web.Endpoints;
 using Blocwerk.Web.Endpoints.Feed;
 using Microsoft.AspNetCore.Builder;
@@ -44,7 +45,7 @@ public sealed class PublicReadRoutePipelineTests
         using var foreign = await server.Client.GetAsync($"/api/walls/{f.Harness.WallId}/a/{f.Seeded.OtherWallPanel}");
         using var privateWall = await server.Client.GetAsync($"/api/walls/{f.Seeded.OtherWallId}/a/{f.Seeded.OtherWallPanel}");
 
-        Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+        await DescribedAnswer.AssertAsync(photo);
         Assert.Equal(HttpStatusCode.NotFound, person.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, privateWall.StatusCode);
@@ -179,7 +180,7 @@ public sealed class PublicReadRoutePipelineTests
         using var foreign = await server.Client.GetAsync($"/api/walls/{f.Harness.WallId}/a/{f.Seeded.OtherWallPanel}/{width}");
         using var privateWall = await server.Client.GetAsync($"/api/walls/{f.Seeded.OtherWallId}/a/{f.Seeded.OtherWallPanel}/{width}");
 
-        Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+        await DescribedAnswer.AssertAsync(photo);
         Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, privateWall.StatusCode);
     }
@@ -199,5 +200,6 @@ public sealed class PublicReadRoutePipelineTests
 
         Assert.Equal(HttpStatusCode.OK, stream.StatusCode);
         Assert.Equal("text/event-stream", stream.Content.Headers.ContentType?.MediaType);
+        await DescribedAnswer.AssertAsync(stream);
     }
 }

@@ -87,6 +87,7 @@ public sealed class MeTrainingByKeyController(ITrainingService training) : Contr
 
     /// <summary>Throws a hangboard session away, whether any of it was saved or not.</summary>
     [HttpDelete("hangboard/by-key/{key:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DiscardHangboard(Guid key)
     {
         if (key == Guid.Empty)
@@ -100,6 +101,7 @@ public sealed class MeTrainingByKeyController(ITrainingService training) : Contr
 
     /// <summary>Throws a pull-up session away, whether any of it was saved or not.</summary>
     [HttpDelete("pullups/by-key/{key:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DiscardPullups(Guid key)
     {
         if (key == Guid.Empty)

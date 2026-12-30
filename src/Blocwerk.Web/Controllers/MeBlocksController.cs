@@ -40,6 +40,7 @@ public sealed class MeBlocksController(IUserBlockService blocks) : ControllerBas
     /// <summary>Lifts a block.</summary>
     [HttpDelete("{userId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Unblock(Guid userId, CancellationToken ct) =>
         ModerationAnswers.RunAsync(async () =>
         {

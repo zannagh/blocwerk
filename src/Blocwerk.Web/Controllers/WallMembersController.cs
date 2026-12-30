@@ -107,6 +107,7 @@ public sealed class WallMembersController : ControllerBase
     /// <summary>Removes a member, as the members list's Remove does. Wall admins; never the owner, never oneself.</summary>
     [HttpDelete("members/{userId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> RemoveMember(
         Guid wallId,
         Guid userId,
@@ -128,6 +129,7 @@ public sealed class WallMembersController : ControllerBase
     [HttpPost("leave")]
     [AllowGuest("Leaving a wall is every member's right.")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Leave(
         Guid wallId,
         [FromServices] IWallMembershipService membership,

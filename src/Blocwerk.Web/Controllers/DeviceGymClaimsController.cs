@@ -57,6 +57,7 @@ public sealed class DeviceGymClaimsController(IGymClaimService claims) : Control
     /// <summary>Takes one of the caller's waiting claims back.</summary>
     [HttpDelete("claims/{claimId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public Task<IActionResult> Withdraw(Guid claimId, CancellationToken ct) =>
         GymAnswers.RunAsync(
             async () =>

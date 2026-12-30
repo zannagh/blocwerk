@@ -62,6 +62,7 @@ public sealed class DeviceWallModerationController(
     /// <summary>Deletes a comment on the wall: the author's own, or anyone's for a wall admin.</summary>
     [HttpDelete("comments/{commentId:guid}")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteComment(Guid wallId, Guid commentId, CancellationToken ct)
     {
         var caller = await CallerAsync(wallId, ct);

@@ -45,12 +45,14 @@ public static class AssetEndpoints
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
-            .RequireAnonymousReadRateLimit();
+            .RequireAnonymousReadRateLimit()
+            .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream");
         app.MapMethods(VariantRoute, Verbs, HandleVariantAsync)
             .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
-            .RequireAnonymousReadRateLimit();
+            .RequireAnonymousReadRateLimit()
+            .Produces<Stream>(StatusCodes.Status200OK, "application/octet-stream");
     }
 
     internal static async Task<IResult> HandleAsync(

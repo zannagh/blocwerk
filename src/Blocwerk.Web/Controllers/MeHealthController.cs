@@ -55,6 +55,7 @@ public sealed class MeHealthController : ControllerBase
     /// <summary>Stores a workout's times on an activity.</summary>
     [HttpPut("activities/{activityId:guid}/time")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> SetTime(Guid activityId, [FromBody] HealthTimeRequest request)
     {
         var outcome = await health.SetTimeAsync(
@@ -75,6 +76,7 @@ public sealed class MeHealthController : ControllerBase
     /// <summary>Undo: removes an activity's Health times and Health rating. Safe to repeat.</summary>
     [HttpDelete("activities/{activityId:guid}/time")]
     [DeviceKeyWriteRateLimit]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> ClearTime(Guid activityId) =>
         await health.ClearTimeAsync(activityId) ? NoContent() : NotFound(new ApiErrorResponse("Activity not found."));
 
