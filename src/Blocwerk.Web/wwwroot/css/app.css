@@ -268,6 +268,10 @@ h2 { font-size: 1.15rem; }
     font-variant-numeric: tabular-nums;
 }
 
+/* Every link is in the theme's accent, visited or not, so none shows in the browser's blue or purple. :where() has no
+   specificity: any rule that names a colour for a link, a button, a card or a chip wins over this one. */
+:where(a:any-link) { color: var(--accent); }
+
 /* Global focus ring — consistent, accessible, doesn't disturb layout */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--accent);

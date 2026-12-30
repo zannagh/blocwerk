@@ -146,7 +146,6 @@ a.provider-button.password-submit { justify-content: center; text-decoration: no
 .sign-in-notice-steps p { margin: 0 0 8px; font-weight: 600; }
 .sign-in-notice-steps ul { margin: 0; padding-left: 20px; }
 .sign-in-notice-steps li { padding: 6px 0; }
-.sign-in-notice-steps a { color: var(--accent); }
 a.sign-in-notice-open { justify-content: center; text-decoration: none; margin-bottom: 12px; }
 .totp-other-way { text-align: center; margin: 16px 0 0; font-size: 0.9rem; }
 
@@ -2205,7 +2204,7 @@ img.avatar { object-fit: cover; }
 .public-wall-notice { margin: 12px; padding: 12px 16px; border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface); }
 .public-wall-notice h2 { margin: 0 0 4px; font-size: 1rem; }
 .public-wall-notice p { margin: 0 0 12px; line-height: 1.5; }
-.public-wall-notice p a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.public-wall-notice p a { font-weight: 600; text-decoration: none; }
 .public-wall-notice p a:hover { text-decoration: underline; }
 
 /* ========== Report queues (ReportQueue: wall settings and /administration/reports) ========== */
@@ -2244,6 +2243,7 @@ img.avatar { object-fit: cover; }
 .public-main { max-width: 720px; margin: 0 auto; padding: 16px 16px 24px; min-height: 60vh; overflow-wrap: anywhere; color: var(--text); }
 .public-main h1 { font-size: 1.6rem; line-height: 1.2; margin: 4px 0 8px; color: var(--text-heading); }
 .public-main h2 { font-size: 1.1rem; margin: 24px 0 8px; color: var(--text-heading); }
+/* Also over the cards and rows of these pages that are links: their titles are in the accent. */
 .public-main a { color: var(--accent); }
 .public-muted { color: var(--text-secondary); }
 .public-empty { padding: 32px 0; text-align: center; }
@@ -4363,7 +4363,6 @@ a.wall-update-link, a.wall-inventory-link {
 .whatsnew-notes ul, .whatsnew-notes ol { padding-left: 20px; }
 .whatsnew-operators { margin: 8px 0; }
 .whatsnew-operators summary { cursor: pointer; font-weight: 600; color: var(--text-heading); }
-.whatsnew-notes a { color: var(--accent); }
 .whatsnew-notes code { font-size: 0.85em; padding: 1px 4px; border-radius: 4px; background: var(--bg-surface-alt); }
 .whatsnew-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; border-radius: var(--r-sm); background: var(--bg-surface-alt); }
 .whatsnew-notes img { max-width: 100%; height: auto; }
@@ -4371,7 +4370,7 @@ a.wall-update-link, a.wall-inventory-link {
 .whatsnew-notes th, .whatsnew-notes td { padding: 4px 8px; border: 1px solid var(--border); }
 .whatsnew-empty { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }
 .whatsnew-footer { margin-top: 20px; }
-.whatsnew-footer a { color: var(--accent); font-weight: 600; }
+.whatsnew-footer a { font-weight: 600; }
 
 /* ---- Boulder styles: the browser's cards, the bar inside a style, the chips on a boulder and the pickers ---- */
 .style-cards {
@@ -4612,7 +4611,6 @@ a.wall-update-link, a.wall-inventory-link {
     opacity: 0.5; filter: grayscale(1); cursor: pointer;
 }
 
-.legal-page a { color: var(--accent); }
 .password-remember { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .password-remember input[type="checkbox"] { width: 24px; height: 24px; flex: none; }
 .guest-attempt-hint { margin: 8px 0 0; }
@@ -4638,10 +4636,10 @@ a.wall-update-link, a.wall-inventory-link {
 .plan-field .form-input { width: 100%; min-width: 0; min-height: 44px; }
 .plan-bulk { position: sticky; bottom: 8px; z-index: 2; border: 2px solid var(--accent); }
 .plan-change { display: block; width: fit-content; min-height: 44px; margin-bottom: 8px; align-content: center; }
-.plan-what a, .plan-change { color: var(--accent); }
 /* Straight in a box, which is a column, the field's basis would be a height. */
 .plan-box > .plan-field { flex: none; }
-.plan-meta + .plan-box, .plan-meta + .until-live > .plan-box:first-child { margin-top: 10px; }
+.plan-meta + .plan-box { margin-top: 10px; }
+.plan-intro { margin-bottom: 14px; }
 .plan-public { margin-bottom: 10px; }
 .plan-closed { margin: 18px 0 4px; }
 p.plan-tick { margin: 0; cursor: default; }

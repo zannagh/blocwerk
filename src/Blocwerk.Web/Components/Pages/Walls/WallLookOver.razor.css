@@ -102,6 +102,6 @@
 .lookover-page ::deep .refresh-badge { white-space: nowrap; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; color: var(--info-text); background: var(--info-bg); }
 .lookover-page ::deep .lookover-boulders { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0 0; font-size: 0.9rem; }
 .lookover-page ::deep .lookover-boulders span { color: var(--text-secondary); }
-.lookover-page ::deep .lookover-boulders a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.lookover-page ::deep .lookover-boulders a { font-weight: 600; text-decoration: none; }
 .lookover-page ::deep .lookover-boulders a:hover { text-decoration: underline; }
 .lookover-page ::deep .refresh-check > .hint { margin: 8px 0 0; }
