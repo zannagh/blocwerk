@@ -74,5 +74,8 @@ public partial class PublicGymPages
         Matching = Unread,
     };
 
+    // With the page's own path: the base address would make a bare fragment one of the start page's.
+    private string PageHref(int index) => $"/public/gyms/{Gym.Id}#gym-page-{index}";
+
     private string SectionHref(Guid section) => $"/public/gyms/{Gym.Id}/sections/{section}";
 }
