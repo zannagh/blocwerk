@@ -89,10 +89,26 @@ public partial class GymMapPart : IAsyncDisposable
 
     private bool Listed => list || broken || !IsDrawn(floor);
 
-    // The floor's sections, the latest set first.
-    private List<GymSectionCard> OnFloor => Sorted(Sections.Where(c => floor.Sections.Any(s => s.Id == c.Id)));
-
-    private List<GymSectionCard> OffMap => Sorted(Sections.Where(c => FloorOf(c.Id) is null));
+    private GymMapShown Shown => new()
+    {
+        GymId = GymId,
+        Map = Map,
+        Floor = floor,
+        Sections = Sections,
+        Today = Today,
+        Past = Past,
+        Open = open,
+        Tapped = tapped,
+        Reads = Reads,
+        Loggable = Loggable,
+        Filter = filter,
+        Filtering = filtering,
+        Grades = grades,
+        Colors = colors,
+        Tags = tags,
+        Standing = standing,
+        Matching = matching,
+    };
 
     /// <summary>Called by gym-map.js: a section was tapped on the canvas, or the floor beside them.</summary>
     [JSInvokable]
@@ -221,9 +237,6 @@ public partial class GymMapPart : IAsyncDisposable
     }
 
     private static string Pressed(bool on) => on ? "true" : "false";
-
-    private static List<GymSectionCard> Sorted(IEnumerable<GymSectionCard> cards) =>
-        [.. cards.OrderByDescending(c => c.LastSet ?? DateOnly.MinValue).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)];
 
     private GymMapFloor? FloorOf(Guid section) => Map.Floors.FirstOrDefault(f => f.Sections.Any(s => s.Id == section));
 

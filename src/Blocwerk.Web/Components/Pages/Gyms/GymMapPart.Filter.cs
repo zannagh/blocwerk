@@ -66,10 +66,6 @@ public partial class GymMapPart
 
     private bool Filterable => OnMap is not null && (colors.Count > 0 || grades.All.Count > 0 || tags.Count > 0);
 
-    private int Matching => matching.Sum(s => s.Count());
-
-    private int MatchingOn(GymMapFloor shown) => shown.Sections.Sum(s => matching[s.Id].Count());
-
     // The grades' names change with the reader's scale and with the gym's levels: a range picked among the others is let go.
     // While the boulders could not be read again, the range keeps the names it was picked by.
     protected override void OnParametersSet()

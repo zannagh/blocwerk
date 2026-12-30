@@ -2,6 +2,9 @@
 @using Blocwerk.Core.Gyms
 @using Blocwerk.Core.Gyms.Map
 
+@{
+    var shown = Shown;
+}
 <div class="gym-map @(Listed ? "listed" : null)" @ref="root">
     <div class="gym-map-head">
         @Header
@@ -54,103 +57,17 @@
                     <button type="button" class="gym-map-clear" @onclick="ForgetLevelAsync">OK</button>
                 </div>
             }
-            <div class="gym-map-sheet-head">
-                <button type="button" class="gym-map-grip" aria-label="Show more or less"></button>
-                @if (tapped is not null && !filtering)
-                {
-                    @* For a finger only: everybody else has the name, which is a link. *@
-                    <p class="gym-map-drag" aria-hidden="true"><span>Drag up to open</span><span>Let go to open</span></p>
-                }
-                @if (open is not null && Listed && !filtering)
-                {
-                    <button type="button" class="gym-map-icon" aria-label="Back" @onclick="Close">&larr;</button>
-                }
-                <div class="gym-map-title">
-                    @if (filtering)
-                    {
-                        <h2>Filter</h2>
-                        <p>@(filter.IsSet ? $"{SectionPage.Count(Matching)} in the gym, {MatchingOn(floor)} on this floor" : "Shows on the map where they hang")</p>
-                    }
-                    else if (tapped is not null)
-                    {
-                        <h2><a href="@SectionBoulderPage.Href(GymId, tapped.Id)" draggable="false">@BoulderTitle(tapped)</a></h2>
-                        <p>@BoulderMeta(tapped)</p>
-                    }
-                    else if (open is not null)
-                    {
-                        <h2><a href="@SectionPage.Href(GymId, open.Id)" draggable="false">@open.Name</a></h2>
-                        <p>@GymMapWords.Meta(open, Today, filter.IsSet ? (matching[open.Id].Count(), standing[open.Id].Count()) : null)</p>
-                    }
-                    else if (filter.IsSet)
-                    {
-                        <h2>@(MatchingOn(floor) == 1 ? "1 boulder here matches" : $"{MatchingOn(floor)} boulders here match")</h2>
-                        <p>@filter.Words(grades)@(!Listed && Dots(floor).Any(d => d.Pale) ? ". Pale dots are what climbers say." : null)</p>
-                    }
-                    else
-                    {
-                        <h2>@SectionPage.Count(OnFloor.Sum(c => c.Boulders))</h2>
-                        <p>@(OnFloor.Count switch { 0 => "No sections on this floor yet", 1 => "1 section on this floor", var n => $"{n} sections on this floor" })</p>
-                    }
-                </div>
-                @if (filtering)
-                {
-                    <button type="button" class="gym-map-icon" aria-label="Close the filter" @onclick="ToggleFiltering">&times;</button>
-                }
-                else if (tapped is not null)
-                {
-                    <button type="button" class="gym-map-icon" aria-label="@($"Close {BoulderTitle(tapped)}")" @onclick="CloseBoulder">&times;</button>
-                }
-                else if (open is not null && !Listed)
-                {
-                    <button type="button" class="gym-map-icon" aria-label="@($"Close {open.Name}")" @onclick="Close">&times;</button>
-                }
-                else if (open is null && filter.IsSet)
-                {
-                    <button type="button" class="gym-map-clear" @onclick="() => Narrow(GymMapFilter.None)">Clear</button>
-                }
-            </div>
-            @if (filtering)
-            {
-                <GymMapFilterPart Filter="filter" Colors="colors" Grades="grades" Tags="tags" Count="Matching" OnChange="Narrow" OnDone="ToggleFiltering" />
-            }
-            @* Kept while a section is open: a picked grade and a half-typed text stay. *@
-            <div class="gym-map-body" hidden="@(open is not null || filtering || tapped is not null)">
-                @if (OnFloor.Count == 0 && Loggable)
-                {
-                    <p class="gym-map-hint">There is no section to tap here yet. You can still log what you climbed by its grade, below.</p>
-                }
-                @foreach (var card in OnFloor)
-                {
-                    <GymMapSectionCard @key="card.Id" Card="card" On="Today" Why="@Past?.Why.GetValueOrDefault(card.Id)" Matches="@(filter.IsSet ? matching[card.Id].ToList() : null)" Total="standing[card.Id].Count()" OnOpen="Open" />
-                }
-                @if (OffMap.Count > 0)
-                {
-                    <h3 class="gym-map-set">Not on the map</h3>
-                    @foreach (var card in OffMap)
-                    {
-                        <GymMapSectionCard @key="card.Id" Card="card" On="Today" Why="@Past?.Why.GetValueOrDefault(card.Id)" Matches="@(filter.IsSet ? matching[card.Id].ToList() : null)" Total="standing[card.Id].Count()" OnOpen="Open" />
-                    }
-                }
-                @ChildContent
-            </div>
-            @if (tapped is not null && !filtering)
-            {
-                <div class="gym-map-boulder" @key="tapped.Id">
-                    @if (Loggable)
-                    {
-                        <BoulderAttemptBar BoulderId="tapped.Id" Grade="@tapped.Grade" GymId="GymId" />
-                    }
-                </div>
-            }
-            else if (open is not null && !filtering)
-            {
-                <GymMapSectionPart @key="open.Id" GymId="GymId" Section="open" Hung="Past?.Hung" PreferFont="PreferFont" SeesLevels="SeesLevels" Match="Match(filter.IsSet)" Like="filter.Like" OnClear="() => Narrow(GymMapFilter.None)">
-                    @if (list && !broken && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
+            <GymMapCard Shown="shown" Listed="Listed" Pale="!Listed && Dots(floor).Any(d => d.Pale)" Match="Match(filter.IsSet)" OnNarrow="Narrow" OnFilter="ToggleFiltering" OnClose="Close" OnCloseBoulder="CloseBoulder">
+                <SectionExtra>
+                    @if (list && !broken && open is not null && FloorOf(open.Id) is { } its && its.Sections.Any(s => s.Id == open.Id && s.Points is not null))
                     {
                         <button type="button" class="gym-map-link" @onclick="() => ShowAs(false)">Show on the map</button>
                     }
-                </GymMapSectionPart>
-            }
+                </SectionExtra>
+                <ChildContent>
+                    <GymSectionList Shown="shown" Hidden="open is not null || filtering || tapped is not null" OnOpen="Open">@ChildContent</GymSectionList>
+                </ChildContent>
+            </GymMapCard>
         </div>
     </div>
 </div>
@@ -188,7 +105,7 @@
                         @foreach (var each in Map.Floors)
                         {
                             <button type="button" @key="each.Id" title="@each.Name" aria-pressed="@Pressed(each.Id == floor.Id)" @onclick="() => ShowFloor(each)">@FloorLabel(each)@if (filter.IsSet)
-                            {<b aria-hidden="true">@MatchingOn(each)</b><span class="visually-hidden">, @MatchingOn(each) match</span>}</button>
+                            {<b aria-hidden="true">@Shown.MatchingOn(each)</b><span class="visually-hidden">, @Shown.MatchingOn(each) match</span>}</button>
                         }
                     </div>
                 }
