@@ -17,6 +17,8 @@
         align-self: end; border-top: 1px solid var(--border);
         transform: translateY(calc(-1 * var(--keyboard, 0px)));             /* wall-keyboard.js */
     }
+    /* Suggested pull directions need a line more: their buttons rather than the explanation of the tool. */
+    .wall-phone .option-bar:has([data-pull-suggestion], [data-pull-suggestions]) [aria-label="What to draw"] + .option-hint { display: none; }
     /* The picked hold's card: the fields only while More is open. */
     .wall-phone .bw-toolbar.docked-bottom .bw-toolbar-row:has(.wall-hold-card) { max-height: min(50dvh, 420px, var(--seen, 100dvh) - 60px); }
     .wall-phone .bw-toolbar:has(.wall-hold-card) { border-radius: 18px 18px 0 0; box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.35); }

@@ -3,6 +3,7 @@
 // Nothing is saved: the wall is shared with other tests.
 import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
 import { pickTool, discardChanges, startEditing } from '../harness/wall-wide.mjs';
+import { openPhoneEditor, pickFrom } from '../harness/wall-phone.mjs';
 
 test.afterEach(({ page }) => leaveEditors(page));
 
@@ -47,4 +48,27 @@ test('suggestions are shown with the Pull tool, kept, removed and undone', async
     await choose(page, 'unsure');
     await expect(layer(page).locator('path.main.shaft.unsure.chosen')).toHaveCount(1);
     await discardChanges(page);
+});
+
+/** How far a button reaches below what is shown of the tool's row; 0 or less when all of it can be pressed. */
+const cutOff = async (page, name) => {
+    await expect(button(page, name)).toBeVisible();
+    return button(page, name).evaluate(b => b.getBoundingClientRect().bottom - b.closest('.bw-toolbar-row').getBoundingClientRect().bottom);
+};
+
+test('on a phone every button for a suggestion is in sight without scrolling the row', async ({ page, world }) => {
+    await openPhoneEditor(page, world, { width: 375, height: 667 }, world.users.pam, world.walls.busy);
+    await pickFrom(page, 'Mark', 'Pull direction');
+    await expect(page.locator('.editing [data-suggested]')).toHaveCount(3);
+    expect(await cutOff(page, /^Keep the 1 sure/)).toBeLessThanOrEqual(0);
+
+    for (const mark of ['sure', 'unsure']) {
+        await choose(page, mark);
+        expect(await cutOff(page, 'Keep'), mark).toBeLessThanOrEqual(0);
+        expect(await cutOff(page, 'Remove'), mark).toBeLessThanOrEqual(0);
+        await page.keyboard.press('Escape');
+    }
+
+    await choose(page, 'none');
+    expect(await cutOff(page, 'Remove')).toBeLessThanOrEqual(0);
 });

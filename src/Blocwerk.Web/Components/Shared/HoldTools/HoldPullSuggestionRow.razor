@@ -4,8 +4,8 @@
 
 @if (Chosen && Mark is not null)
 {
-    <span class="option-hint" data-pull-suggestion="@Mark">@Say</span>
     <div class="option-group">
+        <span class="option-hint" data-pull-suggestion="@Mark">@Say</span>
         @if (Mark != HoldPullSuggestion.None)
         {
             <button type="button" class="opt-btn" title="Set the suggested direction" @onclick="OnKeep">Keep</button>
@@ -15,7 +15,7 @@
 }
 else if (!Chosen && Arrows > 0)
 {
-    <span class="option-hint">@(Arrows == 1 ? "1 direction is" : $"{Arrows} directions are") suggested (blue, dashed for a guess). Tap a hold to keep or remove its own.</span>
+    <span class="option-hint" data-pull-suggestions>@(Arrows == 1 ? "1 direction is" : $"{Arrows} directions are") suggested (blue, dashed for a guess). Tap a hold to keep or remove its own.</span>
     @if (Sure > 0)
     {
         <button type="button" class="opt-btn" title="Set all suggested directions that are no guess, also those without room for an arrow" @onclick="OnKeepSure">Keep the @Sure sure @(Sure == 1 ? "one" : "ones")</button>
