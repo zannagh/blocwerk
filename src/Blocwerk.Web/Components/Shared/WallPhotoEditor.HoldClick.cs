@@ -111,12 +111,5 @@ public partial class WallPhotoEditor
         }
     }
 
-    private void BeginShapeEdit(Hold hold)
-    {
-        ShapeEditHoldId = hold.Id;
-        if (hold.ShapePoints == null)
-        {
-            GiveStartingOutline(hold);
-        }
-    }
+    private void BeginShapeEdit(Hold hold) => ShapeEditHoldId = hold.Id;
 }

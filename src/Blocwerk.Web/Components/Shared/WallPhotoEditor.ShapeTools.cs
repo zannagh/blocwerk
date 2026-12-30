@@ -73,7 +73,7 @@ public partial class WallPhotoEditor
     }
 
     private Hold? EditedShapeHold() =>
-        ShapeEditHoldId is { } id && Holds.FirstOrDefault(h => h.Id == id) is { ShapePoints.Count: >= 3 } hold ? hold : null;
+        ShapeEditHoldId is { } id && HoldById(id) is { } hold && DrawnOutline(hold) is { Count: >= 3 } ? hold : null;
 
     private void ApplyShapeEdit(Hold hold, List<ShapePoint> points, bool smooth)
     {

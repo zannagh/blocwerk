@@ -6,74 +6,17 @@ using Blocwerk.Core.Entities;
 namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
-/// The hold the Shape tool has picked. A round one gets an outline, so there is something to drag; that alone is no
-/// edit, and one that is let go as it was opened is round again.
+/// The outline a round hold is offered while the Shape or Tilt tool has it, so there is something to drag. It is drawn and
+/// handed to the tools, never written on the hold: only a drag, a tilt or a stroke gives the hold an outline.
 /// </summary>
 public partial class WallPhotoEditor
 {
-    private Guid? shapeEditHoldId;
+    private Guid? ShapeEditHoldId { get; set; }
 
-    // The round holds the pick opened, each as it was left with its starting outline.
-    private readonly Dictionary<Guid, Hold> startingOutlines = [];
+    private List<ShapePoint>? DrawnOutline(Hold hold) =>
+        hold.ShapePoints ?? (IsPickedToShape(hold) ? ShapePoint.DefaultOctagon(hold.Radius) : null);
 
-    private Guid? ShapeEditHoldId
-    {
-        get => shapeEditHoldId;
-        set
-        {
-            var changed = value != shapeEditHoldId;
-            shapeEditHoldId = value;
-            if (changed)
-            {
-                LetRoundAgain(stillPicked: value);
-            }
-        }
-    }
-
-    private void GiveStartingOutline(Hold hold)
-    {
-        EnsureSnapshot();      // while it is round: Discard goes back to that
-        CloseHistoryStep();
-        hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
-        editHistory?.Accept(hold);
-        startingOutlines[hold.Id] = hold.Clone();
-    }
-
-    // The hold as it is without the pick: a starting outline nobody dragged is not part of it.
-    private Hold CloneAsUnpicked(Hold hold)
-    {
-        var clone = hold.Clone();
-        if (HasStartingOutline(hold))
-        {
-            clone.ShapePoints = null;
-        }
-
-        return clone;
-    }
-
-    private bool HasStartingOutline(Hold hold) =>
-        hold.ShapePoints is not null
-        && startingOutlines.TryGetValue(hold.Id, out var opened)
-        && !HoldFields.Differences(opened, hold).Overlaps([nameof(Hold.ShapePoints), nameof(Hold.ShapeControlPoints)]);
-
-    // Also after undo and redo, which can bring a starting outline back, and before a save, which would write it with any
-    // other change of the hold.
-    private void LetRoundAgain(Guid? stillPicked)
-    {
-        foreach (var opened in startingOutlines.Values.Where(o => o.Id != stillPicked))
-        {
-            if (HoldById(opened.Id) is not { } hold || !HasStartingOutline(hold))
-            {
-                continue;
-            }
-
-            CloseHistoryStep();
-            hold.ShapePoints = null;
-            editHistory?.Accept(hold);
-            if (hold.Id == shapeEditHoldId)
-            {
-                shapeEditHoldId = null;
-            }
-        }
-    }
+    private bool IsPickedToShape(Hold hold) =>
+        (_mode == HoldTouchupTool.Shape && hold.Id == ShapeEditHoldId)
+        || (_mode == HoldTouchupTool.ShapeTilt && hold.Id == _shapeTiltHoldId);
 }

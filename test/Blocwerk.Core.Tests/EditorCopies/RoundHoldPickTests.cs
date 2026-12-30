@@ -14,7 +14,8 @@ public class RoundHoldPickTests
         await using var editor = await PickedAsync();
 
         Assert.False(editor.Editor.HasUnsavedChanges);
-        Assert.Equal(8, Circle(editor).ShapePoints?.Count);      // the handles are there to drag
+        Assert.Null(Circle(editor).ShapePoints);
+        Assert.Equal(8, HandlesOffered(editor));      // there is something to drag
         Assert.False(await editor.CanUndoAsync());
     }
 
@@ -94,6 +95,11 @@ public class RoundHoldPickTests
         await editor.Copy.TapAsync(EditorWall.Circle);
         return editor;
     }
+
+    private static int HandlesOffered(HistoryEditor editor) =>
+        ((List<ShapePoint>)typeof(Web.Components.Shared.WallPhotoEditor)
+            .GetMethod("ShapeEditPoints", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(editor.Editor, [Circle(editor)])!).Count;
 
     private static Hold Circle(HistoryEditor editor) => editor.Editor.Holds.Single(h => h.Id == EditorWall.Circle);
 }

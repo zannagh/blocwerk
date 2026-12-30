@@ -15,7 +15,7 @@ namespace Blocwerk.Web.Components.Shared;
 public partial class WallPhotoEditor
 {
     /// <summary>The points the Shape tool's handles sit on: the control points of a smooth outline, else its corners.</summary>
-    private static List<ShapePoint>? ShapeEditPoints(Hold hold) => HoldOutlineSpline.CurrentControlPoints(hold) ?? hold.ShapePoints;
+    private List<ShapePoint>? ShapeEditPoints(Hold hold) => HoldOutlineSpline.CurrentControlPoints(hold) ?? DrawnOutline(hold);
 
     /// <summary>Redraws a smooth outline after its control points (<paramref name="edited"/>) were changed.</summary>
     private static void AfterShapeEdit(Hold hold, List<ShapePoint> edited)
