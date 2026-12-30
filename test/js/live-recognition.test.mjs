@@ -177,8 +177,8 @@ test('the end says what the arrows on the photo are worth, and nothing when none
     const more = (unsure, none) => wordsFor(show, 0, false, true, { unsure, none }).more;
     assert.equal(more(0, 0), '');
     assert.equal(more(1, 0), '1 arrow is a guess (dashed).');
-    assert.equal(more(0, 1), '1 arrow is missing (?).');
-    assert.equal(more(2, 2), '2 arrows are a guess (dashed), 2 are missing (?).');
+    assert.equal(more(0, 1), '1 pull direction could not be told (?).');
+    assert.equal(more(2, 2), '2 arrows are a guess (dashed), 2 could not be told (?).');
 });
 
 test('directions that did not come in time do not read as finished', () => {

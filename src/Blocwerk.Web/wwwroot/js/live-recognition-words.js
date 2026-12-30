@@ -7,8 +7,8 @@ const holdsOf = n => n === 1 ? '1 hold' : `${n} holds`;
 /** What the arrows at the end are worth: how many of those drawn are a guess or a "?". Nothing to say without one. */
 function doubtOf({ unsure, none }) {
     const guess = unsure === 1 ? '1 arrow is a guess (dashed)' : `${unsure} arrows are a guess (dashed)`;
-    const missing = `${none}${unsure ? '' : none === 1 ? ' arrow' : ' arrows'} ${none === 1 ? 'is' : 'are'} missing (?)`;
-    return !unsure && !none ? '' : `${[unsure && guess, none && missing].filter(Boolean).join(', ')}.`;
+    const untold = `${none}${unsure ? '' : none === 1 ? ' pull direction' : ' pull directions'} could not be told (?)`;
+    return !unsure && !none ? '' : `${[unsure && guess, none && untold].filter(Boolean).join(', ')}.`;
 }
 
 /** The holds the model has not answered for: the view is let go after a while, and the search for directions can fail. */
