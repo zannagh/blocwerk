@@ -104,11 +104,13 @@ public sealed partial class SectionBoulderService
         // Its grade as it is now: a change of the gym's levels, or a decision, comes first or waits.
         await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
         await db.Entry(boulder).ReloadAsync(ct);
+        var (levelBefore, gradeBefore) = (boulder.GradeLevelId, boulder.Grade);
         Fill(boulder, input);
         Name(boulder, input, runs);
         await PutAsync(db, boulder, gymId, input.Place, ct);
         await RegradeAsync(db, boulder, gymId, input, runs, ct);
         await db.SaveChangesAsync(ct);
+        await RevoteAsync(db, boulder, gymId, levelBefore, gradeBefore, ct);
         await transaction.CommitAsync(ct);
         return await TaggedAsync(db, boulder, await SectionGrading.LoadAsync(db, gymId, ct), ct);
     }

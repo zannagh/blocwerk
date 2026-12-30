@@ -73,6 +73,22 @@ public sealed partial class SectionBoulderService
         }
     }
 
+    // A new level changes what a vote in a level means, also where the grade stays; a new grade settles the votes instead.
+    private static async Task RevoteAsync(
+        BlocwerkDbContext db, Boulder boulder, Guid gymId, Guid? hadLevel, string? hadGrade, CancellationToken ct)
+    {
+        if (boulder.GradeLevelId == hadLevel || !CountedGradeVote.SameGrade(hadGrade, boulder.Grade)
+            || await SectionGrading.LoadAsync(db, gymId, ct) is null)
+        {
+            return;
+        }
+
+        await GradeLevelMoves.ApplyAsync(db, gymId, [], [boulder], ct);
+        await db.SaveChangesAsync(ct);
+        await GradeDisputeThreads.SyncAsync(db, boulder, 1, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
     // A level picked in a form that was open while the gym switched its own grades off: said, not dropped.
     private static void EnsureStillOn(IReadOnlyList<GymGradeLevel>? levels, SectionBoulderInput input)
     {
