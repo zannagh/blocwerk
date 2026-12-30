@@ -30,7 +30,7 @@ public sealed class MeGymAscentsController(IGymAscentService ascents) : Controll
         GymAnswers.RunAsync(async () =>
         {
             var result = await ascents.ListMineAsync(null, page, limit, ct);
-            return Ok(new { ascents = result.Ascents.Select(DeviceGymAscent.From), nextPage = result.NextPage });
+            return Ok(new DeviceGymAscentPage(result.Ascents.Select(DeviceGymAscent.From), result.NextPage));
         });
 
     /// <summary>Deletes one of the caller's climbs, whichever gym it was logged in.</summary>

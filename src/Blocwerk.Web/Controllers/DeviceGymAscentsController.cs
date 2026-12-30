@@ -32,7 +32,7 @@ public sealed class DeviceGymAscentsController(IGymAscentService ascents) : Cont
         GymAnswers.RunAsync(async () =>
         {
             var result = await ascents.ListMineAsync(gymId, page, limit, ct);
-            return Ok(new { ascents = result.Ascents.Select(DeviceGymAscent.From), nextPage = result.NextPage });
+            return Ok(new DeviceGymAscentPage(result.Ascents.Select(DeviceGymAscent.From), result.NextPage));
         });
 
     /// <summary>Logs a climb by its grade; the same <c>clientRequestId</c> again answers the climb it made.</summary>

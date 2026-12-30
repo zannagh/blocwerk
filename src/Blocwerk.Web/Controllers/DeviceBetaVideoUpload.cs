@@ -78,7 +78,7 @@ internal static class DeviceBetaVideoUpload
         var claim = await receipts.ClaimAsync(userId, clientRequestId, DeviceBetaVideosController.ReceiptKind, boulderId, ct);
         if (claim.State == DeviceWriteClaimState.Replay)
         {
-            return OfflineActionRunner.Applied(clientRequestId, new { videoId = claim.SubjectId });
+            return OfflineActionRunner.Applied(clientRequestId, new DeviceVideoId(claim.SubjectId));
         }
 
         if (DeviceWriteAnswers.Refusal(claim) is { } refused)
@@ -93,7 +93,7 @@ internal static class DeviceBetaVideoUpload
         if (result is Ok<BetaVideoInfo> { Value: { } info })
         {
             await receipts.CompleteAsync(userId, clientRequestId, info.Id, ct);
-            return OfflineActionRunner.Applied(clientRequestId, new { videoId = info.Id });
+            return OfflineActionRunner.Applied(clientRequestId, new DeviceVideoId(info.Id));
         }
 
         await receipts.ReleaseAsync(userId, clientRequestId);

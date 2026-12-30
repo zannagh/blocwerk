@@ -40,8 +40,9 @@ internal sealed class AnswerHost : IAsyncDisposable
     /// <summary>Starts the host over a harness whose wall is seeded.</summary>
     /// <param name="h">The database, and the caller: its owner.</param>
     /// <param name="services">Registers what the test sets up itself.</param>
+    /// <param name="map">Maps the endpoints outside the controllers that the test calls.</param>
     /// <returns>The running host.</returns>
-    public static async Task<AnswerHost> StartAsync(WallTestHarness h, Action<IServiceCollection> services)
+    public static async Task<AnswerHost> StartAsync(WallTestHarness h, Action<IServiceCollection> services, Action<WebApplication>? map = null)
     {
         // The empty builder reads no configuration files, so it starts no file watchers.
         var builder = WebApplication.CreateEmptyBuilder(
@@ -67,6 +68,7 @@ internal sealed class AnswerHost : IAsyncDisposable
         app.MapControllers();
         app.MapWallRefreshReviewCrops();
         app.MapWallLookOverCrops();
+        map?.Invoke(app);
         await app.StartAsync();
         return new AnswerHost(app);
     }
@@ -79,6 +81,18 @@ internal sealed class AnswerHost : IAsyncDisposable
     public async Task AnswersAsDescribedAsync(string method, string path, string? json = null)
     {
         using var response = await SendAsync(method, path, json);
+        await DescribedAnswer.AssertAsync(response);
+    }
+
+    /// <summary>Calls a route that takes a form or a file, and fails unless it succeeds with what the description says.</summary>
+    /// <param name="method">The method.</param>
+    /// <param name="path">The path.</param>
+    /// <param name="content">The body.</param>
+    /// <returns>A task.</returns>
+    public async Task AnswersAsDescribedAsync(string method, string path, HttpContent content)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), path) { Content = content };
+        using var response = await client.SendAsync(request);
         await DescribedAnswer.AssertAsync(response);
     }
 
