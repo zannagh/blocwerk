@@ -25,7 +25,7 @@ public static class ExportFramer
         var kept = bundle.WholeImageChecked
             ? [[[0, 0], [width, 0], [width, height], [0, height]]]
             : bundle.Areas.Where(a => a.Kind == nameof(TrainingAreaKind.Checked) && !a.NeedsCheck).Select(a => a.Outline)
-                .Concat(bundle.Holds.Where(h => BundleCheckedRule.IsOfOneHold(h.CheckedBy)).Select(h => h.Outline))
+                .Concat(bundle.Holds.Where(h => h.CheckedBy == BundleCheckedRule.Edited).Select(h => h.Outline))
                 .ToList();
 
         var labels = new List<ExportLabel>();

@@ -76,7 +76,7 @@ public static class TrainingDraftEdit
             throw new TrainingRefusedException("This hold is no longer there.");
         }
 
-        return draft with { Holds = [.. draft.Holds.Select(h => h.Id == holdId ? h with { SaidRight = right } : h)] };
+        return draft with { Holds = [.. draft.Holds.Select(h => h.Id == holdId ? h with { Vouched = right } : h)] };
     }
 
     /// <summary>The longest colour key a hold may carry (the palette's keys are a few letters).</summary>

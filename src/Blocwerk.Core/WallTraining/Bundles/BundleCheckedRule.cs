@@ -14,12 +14,6 @@ public static class BundleCheckedRule
     public const string Area = "area";
     public const string Edited = "edited";
 
-    /// <summary>An untouched detection the person looked at and said to be right.</summary>
-    public const string Right = "right";
-
-    /// <summary>Whether the rule speaks for the one hold only, not for the photo around it.</summary>
-    public static bool IsOfOneHold(string? rule) => rule is Edited or Right;
-
     /// <summary>The rule that makes the hold checked, or null.</summary>
     public static string? For(TrainingHold hold, IReadOnlyList<string> actions, TrainingLabels draft)
     {
@@ -39,11 +33,6 @@ public static class BundleCheckedRule
             return Area;
         }
 
-        if (!actions.SequenceEqual([BundleOrigins.Accepted]))
-        {
-            return Edited;
-        }
-
-        return hold.SaidRight ? Right : null;
+        return (hold.Vouched ?? !actions.SequenceEqual([BundleOrigins.Accepted])) ? Edited : null;
     }
 }

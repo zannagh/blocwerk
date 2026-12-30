@@ -35,7 +35,7 @@ public partial class TrainingLabelEditor
 
     private bool IsUnchecked(Guid holdId) => draft?.Unchecked?.Contains(holdId) == true;
 
-    private bool SaidRight(Guid holdId) => draft?.Labels.Holds.Any(h => h.Id == holdId && h.SaidRight) == true;
+    private bool SaidRight(Guid holdId) => draft?.Labels.Holds.Any(h => h.Id == holdId && h.Vouched == true) == true;
 
     /// <summary>The page's own button: the hold it looks at is right, and the next one comes.</summary>
     private async Task RightAndNextAsync()

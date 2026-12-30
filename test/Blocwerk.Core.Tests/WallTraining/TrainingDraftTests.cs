@@ -90,7 +90,7 @@ public sealed class TrainingDraftTests : IDisposable
         // The editor saves the same hold: what was said about it stays.
         var saved = await s.Drafts().SaveAsync(id, said.Stamp, new TrainingDraftChanges([], [TrainingHoldMapper.ToHold(hold, id)], []));
         var after = (await s.Drafts().GetAsync(id))!;
-        Assert.True(after.Labels.Holds[0].SaidRight);
+        Assert.True(after.Labels.Holds[0].Vouched);
         Assert.DoesNotContain(hold.Id, after.Unchecked!);
 
         await s.Drafts().SayRightAsync(id, saved.Stamp, hold.Id, right: false);

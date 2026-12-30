@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Text.Json.Serialization;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 
@@ -61,7 +60,9 @@ public sealed record TrainingHold
     /// </summary>
     public List<Guid>? Origins { get; init; }
 
-    /// <summary>The owner looked at this hold and said it is right as it is: it counts as checked without an edit.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool SaidRight { get; init; }
+    /// <summary>
+    /// Whether a person vouched for this hold itself: true once somebody said it is right, false once they took that back.
+    /// Null while nobody said anything, where comparing with the proposal tells.
+    /// </summary>
+    public bool? Vouched { get; init; }
 }

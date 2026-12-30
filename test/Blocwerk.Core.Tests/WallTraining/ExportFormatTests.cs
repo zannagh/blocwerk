@@ -154,10 +154,8 @@ public sealed class ExportFormatTests
         Assert.InRange(painted.GetPixel(80, 25).Red, 115, 140);
     }
 
-    [Theory]
-    [InlineData(BundleCheckedRule.Right)]
-    [InlineData(BundleCheckedRule.Edited)]
-    public void AHoldCheckedByItself_KeepsItsPixelsAndItsLabel(string rule)
+    [Fact]
+    public void AHoldCheckedByItself_KeepsItsPixelsAndItsLabel()
     {
         using var red = new SKBitmap(100, 50);
         red.Erase(SKColors.Red);
@@ -165,7 +163,7 @@ public sealed class ExportFormatTests
         var bundle = new BundleDocument
         {
             Image = new BundleImage(100, 50, "x", "0", "0", 100, 0),
-            Holds = [Hold([[10, 10], [40, 10], [40, 40], [10, 40]], true) with { CheckedBy = rule }],
+            Holds = [Hold([[10, 10], [40, 10], [40, 40], [10, 40]], true) with { CheckedBy = BundleCheckedRule.Edited }],
         };
 
         var frame = ExportFramer.Frame(bundle, encoded.ToArray());
