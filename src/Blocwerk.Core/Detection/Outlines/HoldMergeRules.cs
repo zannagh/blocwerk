@@ -97,6 +97,8 @@ public static class HoldMergeRules
             (kept.PullDx, kept.PullDy) = (removed.PullDx, removed.PullDy);
         }
 
+        // Suggested for the outline of before.
+        kept.DropProposedPull();
         if (kept.SqueezeDx is null || kept.SqueezeDy is null)
         {
             (kept.SqueezeDx, kept.SqueezeDy) = (removed.SqueezeDx, removed.SqueezeDy);

@@ -54,6 +54,7 @@ public partial class WallBigUpdateService
         }
 
         HoldPullConversion.CopyPull(from, to, photoSizes);
+        HoldPullConversion.CopyProposedPull(from, to, photoSizes);
         HoldPullConversion.CopySqueeze(from, to, photoSizes);
         to.HoldProductId = from.HoldProductId;
     }

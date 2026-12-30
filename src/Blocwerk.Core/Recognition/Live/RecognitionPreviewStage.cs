@@ -20,4 +20,7 @@ public enum RecognitionPreviewStage
 
     /// <summary>It ended without a result; the preview is empty.</summary>
     Failed = 4,
+
+    /// <summary>The holds are stored; which way each is pulled is being suggested.</summary>
+    Directing = 5,
 }

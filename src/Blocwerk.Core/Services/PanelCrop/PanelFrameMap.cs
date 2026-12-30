@@ -57,6 +57,7 @@ public readonly record struct PanelFrameMap(double ScaleX, double ScaleY, double
         var map = this;
         hold.ShapeHoles = hold.ShapeHoles?.Select(ring => map.Offsets(ring)!).ToList();
         (hold.PullDx, hold.PullDy) = Arrow(hold.PullDx, hold.PullDy);
+        (hold.ProposedPullDx, hold.ProposedPullDy) = Arrow(hold.ProposedPullDx, hold.ProposedPullDy);
 
         // Both scales are positive, so the axis keeps its one sign.
         (hold.SqueezeDx, hold.SqueezeDy) = Arrow(hold.SqueezeDx, hold.SqueezeDy);

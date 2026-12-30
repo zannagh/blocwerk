@@ -71,6 +71,7 @@ public sealed partial class HoldMergeSplitService
 
             var part = NewPart(hold);
             cut.Larger!.WriteTo(hold);
+            hold.DropProposedPull();        // suggested for the outline of before
             cut.Smaller!.WriteTo(part);
             db.Holds.Add(part);
             var (moved, stayed) = await MoveBouldersToPartAsync(db, hold, part, bouldersOnSmallerPart.ToHashSet(), ct);

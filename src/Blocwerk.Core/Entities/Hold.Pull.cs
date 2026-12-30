@@ -25,7 +25,10 @@ public partial class Hold
     public ShapePoint? GetPull() =>
         PullDx is { } dx && PullDy is { } dy ? new ShapePoint { Dx = dx, Dy = dy } : null;
 
-    /// <summary>Writes the pull direction, or clears it for null.</summary>
+    /// <summary>
+    /// Writes the pull direction, or clears it for null. Either ends the model's suggestion; only clearing a hold that has no
+    /// direction leaves it, because saves of other fields do that too.
+    /// </summary>
     /// <param name="pull">The offset from the centre to the arrow's tip, or null for none.</param>
     /// <exception cref="ArgumentException">A zero, non-finite or overlong vector: it is refused, and the pull stays as it was.</exception>
     public void SetPull(ShapePoint? pull)
@@ -33,6 +36,11 @@ public partial class Hold
         if (pull is not null && !IsValidPull(pull))
         {
             throw new ArgumentException("A pull direction needs a direction that fits on the photo.", nameof(pull));
+        }
+
+        if (pull is not null || PullDx is not null)
+        {
+            DropProposedPull();
         }
 
         PullDx = pull?.Dx;
@@ -47,6 +55,7 @@ public partial class Hold
     {
         PullDx = null;
         PullDy = null;
+        DropProposedPull();
         SqueezeDx = null;
         SqueezeDy = null;
         HoldProductId = null;

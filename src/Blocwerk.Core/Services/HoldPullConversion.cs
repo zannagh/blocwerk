@@ -25,6 +25,19 @@ public static class HoldPullConversion
     }
 
     /// <summary>
+    /// Writes the direction suggested for <paramref name="source"/> onto <paramref name="target"/>, converted between their
+    /// photos like the pull: only for the same hold after a wall update. Linked holds do not hand a suggestion on.
+    /// </summary>
+    /// <param name="source">The hold before the update.</param>
+    /// <param name="target">The hold it became.</param>
+    /// <param name="photoSizes">Pixel sizes of panel photos by panel id; may lack either panel.</param>
+    public static void CopyProposedPull(Hold source, Hold target, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
+    {
+        var (dx, dy) = Convert(source.ProposedPullDx, source.ProposedPullDy, SizeOf(source, photoSizes), SizeOf(target, photoSizes));
+        (target.ProposedPullDx, target.ProposedPullDy, target.ProposedPullCertainty) = (dx, dy, source.ProposedPullCertainty);
+    }
+
+    /// <summary>
     /// Writes <paramref name="source"/>'s squeeze axis onto <paramref name="target"/>, converted between their photos like
     /// the pull, and stored with its one sign (<see cref="Hold.Normalised"/>): a conversion can turn it past vertical.
     /// </summary>

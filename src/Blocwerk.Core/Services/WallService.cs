@@ -25,6 +25,8 @@ public partial class WallService : IWallService
 
     private readonly Recognition.Live.RecognitionPreviews? previews;
 
+    private readonly Recognition.Pull.PullProposer? pullProposer;
+
     private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopes;
 
     private readonly WallCreationOptions creationOptions;
@@ -76,9 +78,11 @@ public partial class WallService : IWallService
         Access.PublicWallsSwitch? publicWalls = null,
         IBetaVideoStorage? clipStorage = null,
         WallTraining.TrainingFileStore? trainingFiles = null,
-        Recognition.Live.RecognitionPreviews? previews = null)
+        Recognition.Live.RecognitionPreviews? previews = null,
+        Recognition.Pull.PullProposer? pullProposer = null)
     {
         this.previews = previews;
+        this.pullProposer = pullProposer;
         this.trainingFiles = trainingFiles;
         this.clipStorage = clipStorage;
         this.publicWalls = publicWalls ?? Access.PublicWallsSwitch.Off;

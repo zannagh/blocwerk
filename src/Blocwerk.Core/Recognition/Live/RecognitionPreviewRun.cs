@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.WallTraining;
 using Microsoft.Extensions.Logging;
@@ -25,9 +26,11 @@ public sealed class RecognitionPreviewRun : IDisposable
     private DateTimeOffset? detectedAt;
     private DateTimeOffset? firstPartAt;
     private DateTimeOffset? savingAt;
+    private DateTimeOffset? savedAt;
     private DateTimeOffset? endedAt;
     private int version = 1;
     private int parts;
+    private int directions;
 
     internal RecognitionPreviewRun(Guid subject, TimeProvider time, ILogger? logger)
     {
@@ -151,6 +154,40 @@ public sealed class RecognitionPreviewRun : IDisposable
         }
     }
 
+    /// <summary>The result is stored, and directions are asked for <paramref name="count"/> holds.</summary>
+    internal void Directing(int count)
+    {
+        lock (gate)
+        {
+            if (endedAt is null)
+            {
+                savedAt = time.GetUtcNow();
+                stage = RecognitionPreviewStage.Directing;
+                directions = count;
+                version++;
+            }
+        }
+    }
+
+    /// <summary>The model has answered for some holds.</summary>
+    /// <param name="answers">The holds' numbers, the directions and how sure they are.</param>
+    internal void Directed(IReadOnlyList<(int Number, ShapePoint Pull, double Certainty)> answers)
+    {
+        lock (gate)
+        {
+            if (endedAt is not null)
+            {
+                return;
+            }
+
+            version++;
+            foreach (var (number, pull, certainty) in answers.Where(a => a.Number < holds.Length))
+            {
+                holds[number] = holds[number] with { ProposedPull = pull, ProposedPullCertainty = certainty, Version = version };
+            }
+        }
+    }
+
     /// <summary>The result is stored.</summary>
     internal void Done() => End(RecognitionPreviewStage.Done);
 
@@ -165,7 +202,9 @@ public sealed class RecognitionPreviewRun : IDisposable
                 holds.Count(h => !h.Volume),
                 holds.Count(h => h.Volume),
                 holds.Count(h => h.Traced),
-                [.. holds.Where(h => h.Version > since)]);
+                [.. holds.Where(h => h.Version > since)],
+                directions,
+                holds.Count(h => h.ProposedPull is not null));
         }
     }
 
@@ -192,7 +231,7 @@ public sealed class RecognitionPreviewRun : IDisposable
         // Read by whoever wants to know how long people wait; "outlines" holds the wait for a worker too.
         logger?.LogInformation(
             "Recognition of a photo ({Subject}) ended {Stage}: {Holds} holds, detection {DetectionMs} ms, outlines {OutlineMs} ms in {Parts} parts (first after {FirstPartMs} ms), saving {SavingMs} ms",
-            subject, how, found, Ms(startedAt, detectedAt), Ms(detectedAt, savingAt), parts, Ms(detectedAt, firstPartAt), Ms(savingAt, endedAt));
+            subject, how, found, Ms(startedAt, detectedAt), Ms(detectedAt, savingAt), parts, Ms(detectedAt, firstPartAt), Ms(savingAt, savedAt ?? endedAt));
     }
 
     private static long? Ms(DateTimeOffset? from, DateTimeOffset? to) => (long?)(to - from)?.TotalMilliseconds;

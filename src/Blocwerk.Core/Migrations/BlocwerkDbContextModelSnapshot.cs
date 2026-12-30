@@ -2622,6 +2622,15 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<double?>("ProposedPullCertainty")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("ProposedPullDx")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("ProposedPullDy")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("ProtrusionMm")
                         .HasColumnType("text");
 

@@ -147,6 +147,8 @@ public static class Program
             .ConfigureAuthenticationAndAuthorization(settings)
             .ConfigureHoldDetection(settings.HoldDetection)
             .UseRecognitionMode();
+        builder.Services.AddSingleton<Blocwerk.Core.Recognition.Pull.IPullDirectionModel, Blocwerk.Web.Recognition.OnnxPullDirectionModel>();
+        builder.Services.AddSingleton<Blocwerk.Core.Recognition.Pull.PullProposer>();
 
         builder.Services.AddControllersWithViews(options => options.Filters.Add<LostFormPage>())
             .AddApplicationPart(typeof(AccountController).Assembly);
