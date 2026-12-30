@@ -126,7 +126,7 @@ public sealed class DeviceBetaVideosController : ControllerBase
             }
 
             await videos.DeleteVideoAsync(videoId);
-            return OfflineActionRunner.Applied(clientRequestId, new { videoId });
+            return OfflineActionRunner.Applied(clientRequestId, new DeviceVideoId(videoId));
         }
         catch (GuestReadOnlyException ex)
         {

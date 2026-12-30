@@ -29,7 +29,7 @@ public sealed class MeGradeAscentsController(IGymAscentService ascents) : Contro
         GymAnswers.RunOwnAsync(async () =>
         {
             var result = await ascents.ListWithoutGymAsync(page, limit, ct);
-            return Ok(new { ascents = result.Ascents.Select(DeviceGymAscent.From), nextPage = result.NextPage });
+            return Ok(new DeviceGymAscentPage(result.Ascents.Select(DeviceGymAscent.From), result.NextPage));
         });
 
     /// <summary>Logs a climb by its grade, in no gym; the same <c>clientRequestId</c> again answers the climb it made.</summary>

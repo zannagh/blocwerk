@@ -161,7 +161,7 @@ public sealed class DeviceBetaVideosControllerTests
     }
 
     private static Guid VideoId(OfflineActionResponse body) =>
-        (Guid)body.Result!.GetType().GetProperty("videoId")!.GetValue(body.Result)!;
+        Assert.IsType<DeviceVideoId>(body.Result).VideoId;
 
     private static OfflineActionResponse Applied(IActionResult result)
     {
