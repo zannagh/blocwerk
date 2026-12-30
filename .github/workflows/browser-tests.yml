@@ -38,6 +38,8 @@ jobs:
     # drawn on a zoomed photo, and the tests of the harness itself. Any other run takes both engines in full.
     strategy:
       fail-fast: false
+      # Leaves runners for the other workflows.
+      max-parallel: 4
       matrix:
         include: >-
           ${{ fromJSON(github.event_name == 'pull_request' && '[
