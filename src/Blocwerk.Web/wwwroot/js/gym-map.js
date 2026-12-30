@@ -34,6 +34,7 @@ class GymMap {
             scrolls: true,
             pages: () => !this.beside(),
             free: () => this.insets(),
+            over: () => this.floating(),
             draw: g => {
                 if (this.floor) {
                     drawFloor(g, this.view, this.floor, this.colours, this.chosen, this.memory, drawPills);
@@ -100,6 +101,13 @@ class GymMap {
 
     /* Whether the page's parts stand side by side: then the map is never turned away, and the card stands beside it. */
     beside() { return getComputedStyle(this.root.querySelector('.wall-carousel')).display === 'grid'; }
+
+    /* The boxes of the buttons that float over the canvas. */
+    floating() {
+        const { left, top } = this.view.canvas.getBoundingClientRect();
+        return [...this.root.querySelectorAll('.gym-map-float .gym-map-floors, .gym-map-float .gym-map-filter, .gym-map-whole')]
+            .map(el => el.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - left, r.top - top, r.right - left, r.bottom - top]);
+    }
 
     /* What lies over the canvas: the legend above, the sheet below, and the floating buttons, in a row above the floor on a phone
        and else at its sides (the floors left, the filter right), so that nothing of the floor fitted lies under them. */

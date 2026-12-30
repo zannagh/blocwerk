@@ -189,6 +189,17 @@ test('a section shown on the map from the list lies above the sheet', async ({ p
     await expect(page.locator('.gym-map-title h2')).toHaveText('Mushroom');
 });
 
+test('on a phone on its side the filter shows its colours, grades and buttons at once', async ({ page, world }) => {
+    await openMap(page, world, 844, 390);
+    await openFilter(page);
+    const box = async selector => page.locator(`.gym-map-sheet ${selector}`).last().boundingBox();
+    const [colour, grade, done] = [await box('.gym-map-pick button'), await box('select.grade-select'), await box('.btn-primary')];
+    expect(colour.y + colour.height, 'the last colour above the grades').toBeLessThanOrEqual(grade.y);
+    expect(grade.y + grade.height, 'the grades clear of the buttons that stay').toBeLessThanOrEqual(done.y);
+    const bar = await page.locator('.bw-tabbar').boundingBox();
+    expect(done.y + done.height).toBeLessThanOrEqual(bar.y + 1);
+});
+
 test('without its script the page shows the list', async ({ page, world, server }) => {
     await server.faults([{ path: '^/js/gym-map\\.js', status: 503 }]);
     await page.setViewportSize({ width: 390, height: 844 });
