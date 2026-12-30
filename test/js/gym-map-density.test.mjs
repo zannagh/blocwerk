@@ -1,7 +1,7 @@
 // The density rule of the gym map's dots (gym-map-density.js, docs/gym-map-density.md). Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LARGE_RADIUS, releaseAt, MIN_RADIUS, SHARE, capAt, largeAt, spacingOf } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-density.js';
+import { LARGE_RADIUS, releaseAt, MIN_RADIUS, SHARE, capAt, largeAt, marksAt, spacingOf } from '../../src/Blocwerk.Web/wwwroot/js/gym-map-density.js';
 
 const row = (n, gap) => Array.from({ length: n }, (_, i) => [i * gap, 0]);
 
@@ -63,4 +63,11 @@ test('the cap gives way to the large dot as the zoom nears the release, with no 
     assert.ok(Math.abs(capAt(51.999, spacing, whole) - LARGE_RADIUS) < 0.01);
     assert.equal(capAt(26, spacing, whole), MIN_RADIUS);
     assert.ok(capAt(45, spacing, whole) > capAt(35, spacing, whole));
+});
+
+test('the small marks show from a little beyond the whole floor on, and always where the whole is not known', () => {
+    assert.equal(marksAt(10, 10), false);
+    assert.equal(marksAt(11.4, 10), false);
+    assert.equal(marksAt(11.6, 10), true);
+    assert.equal(marksAt(3), true);
 });

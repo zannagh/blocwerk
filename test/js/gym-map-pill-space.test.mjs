@@ -42,3 +42,19 @@ test('a pill with a number moves up or down only within its shape', () => {
     const where = decide({ name, count, section: shapeAndBox(band) }, [rect(80, -50, 140, 40)]);
     assert.equal(where.dy, 0);
 });
+
+test('a pill over the edge of the floor moves in by what it stands out, on either side', () => {
+    const at = floor => decide({ name, count: null, section: null }, [], floor).dx;
+    assert.equal(at(rect(100, 0, 300, 200)), 10);
+    assert.equal(at(rect(0, 0, 120, 200)), -10);
+    assert.equal(Math.abs(at(rect(0, 0, 200, 200))), 0);
+    assert.equal(at(null), 0);
+});
+
+test('a pill wider than the floor stays, and one moved in still gives way to the others', () => {
+    assert.equal(decide({ name, count: null, section: null }, [], rect(100, 0, 120, 200)).dx, 0);
+    // Its own place is free, but not the one the edge moves it to.
+    const where = decide({ name, count: null, section: null }, [rect(134, 5, 150, 17)], rect(100, 0, 300, 200));
+    assert.equal(where.dx, 10);
+    assert.notEqual(where.dy, 0);
+});
