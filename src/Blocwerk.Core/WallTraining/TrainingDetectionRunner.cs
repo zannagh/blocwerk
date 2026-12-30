@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,8 @@ public sealed class TrainingDetectionRunner(
     IServiceScopeFactory scopes,
     BlocwerkSettings settings,
     ILogger<TrainingDetectionRunner> logger,
-    TimeProvider? time = null)
+    TimeProvider? time = null,
+    RecognitionPreviews? previews = null)
 {
     public const string FailedMessage = "The holds could not be detected. Try again later, or mark them yourself.";
 
@@ -41,11 +43,14 @@ public sealed class TrainingDetectionRunner(
             return;
         }
 
+        using var live = previews?.Begin(projectId);
+        RecognitionPreviewScope.Open(live);
         try
         {
             var photo = await store.Files.ReadAsync(imageFile, ct)
                 ?? throw new FileNotFoundException("The training photo is missing.", imageFile);
             var proposal = await ProposeAsync(photo, ct);
+            live?.Saving();
 
             // A rename or source change saved meanwhile makes the first store lose its token: store again on fresh rows.
             await TrainingConflicts.RetryOnceAsync(async () =>
@@ -53,6 +58,7 @@ public sealed class TrainingDetectionRunner(
                 await StoreAsync(projectId, proposal, ct);
                 return true;
             });
+            live?.Done();
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -67,11 +73,12 @@ public sealed class TrainingDetectionRunner(
         using var scope = scopes.CreateScope();
         var detector = scope.ServiceProvider.GetRequiredService<IHoldDetectionService>();
         var detected = await detector.DetectHoldsAsync(photo);
+        RecognitionPreviewScope.Current?.Detected(detected, photo);
         IReadOnlyList<HoldOutlineResult>? outlines = null;
         if (detected.Count > 0 && settings.HoldDetection.OutlinesEnabled
             && scope.ServiceProvider.GetService<IHoldOutlineBatch>() is { } outliner)
         {
-            outlines = (await outliner.OutlineAsync(photo, TrainingProposalBuilder.Seeds(detected), HoldOutlineBatchOptions.Jointly, ct)).Outlines;
+            outlines = (await LiveOutlines.OutlineAsync(outliner, photo, TrainingProposalBuilder.Seeds(detected), HoldOutlineBatchOptions.Jointly, ct)).Outlines;
         }
 
         return TrainingProposalBuilder.Build(detected, outlines, photo, TrainingModelInfo.From(settings.HoldDetection));

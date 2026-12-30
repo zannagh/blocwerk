@@ -5398,6 +5398,174 @@
         ],
         "type": "object"
       },
+      "DeviceRecognitionPreview": {
+        "description": "What the recognition of a photo has found so far, to draw on the photo while it runs.",
+        "properties": {
+          "attempt": {
+            "description": "The attempt. When it is another one than before, forget every hold and start over.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "holdCount": {
+            "description": "The holds found, without the volumes.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "holds": {
+            "description": "Those that changed after `since`, each complete: replace the one with the same number.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceRecognitionPreviewHold"
+            },
+            "type": "array"
+          },
+          "stage": {
+            "description": "`Detecting` (nothing to show yet), `Outlining` (every box is there, outlines arrive), `Saving`, `Done` (read the\nwall or the training photo now) or `Failed`. Treat any other word as still working.",
+            "type": "string"
+          },
+          "tracedCount": {
+            "description": "The holds and volumes whose outline was looked for.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "version": {
+            "description": "Counts up with every change; send it back as `since`.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "volumeCount": {
+            "description": "The volumes found.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "attempt",
+          "version",
+          "stage",
+          "holdCount",
+          "volumeCount",
+          "tracedCount",
+          "holds"
+        ],
+        "type": "object"
+      },
+      "DeviceRecognitionPreviewHold": {
+        "description": "One hold or volume as the recognition sees it so far. It is no stored hold and has no hold id.",
+        "properties": {
+          "color": {
+            "description": "The colour key, once traced; null when it is not clear.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "height": {
+            "description": "The box's height as a share of the photo's height.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "Its number, the same through one attempt.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "shape": {
+            "description": "The outline as offsets from the centre, in shares of the photo's width and height; null for none (yet).",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "shapeHoles": {
+            "description": "The outline's inner rings, as the shape; null for none.",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ShapePoint"
+              },
+              "type": "array"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "traced": {
+            "description": "Its outline was looked for. True without a shape: none was found, it stays a circle.",
+            "type": "boolean"
+          },
+          "volume": {
+            "description": "It looks like a volume.",
+            "type": "boolean"
+          },
+          "width": {
+            "description": "The box's width as a share of the photo's width.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "x": {
+            "description": "Centre across the photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Centre down the photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height",
+          "volume",
+          "traced",
+          "shape",
+          "shapeHoles",
+          "color"
+        ],
+        "type": "object"
+      },
       "DeviceRedetectApplyRequest": {
         "description": "The body of a re-detect apply.",
         "properties": {
@@ -19898,7 +20066,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.18.0"
+    "version": "1.19.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -31210,6 +31378,80 @@
         ]
       }
     },
+    "/api/v1/me/wall-training/projects/{projectId}/recognition": {
+      "get": {
+        "operationId": "getApiV1MeWallTrainingProjectsByProjectIdRecognition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attempt",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRecognitionPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "What the detection has found on the photo so far, to draw while it runs. 204 when none is running: read the draft's\n`detection`. Ask about once a second, with the attempt and version of the last answer.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      }
+    },
     "/api/v1/me/wall-training/projects/{projectId}/rights": {
       "put": {
         "operationId": "putApiV1MeWallTrainingProjectsByProjectIdRights",
@@ -39535,6 +39777,80 @@
           }
         ],
         "summary": "What the wall page says about the photo and the scan.",
+        "tags": [
+          "DeviceWallStanding"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/standing/recognition": {
+      "get": {
+        "operationId": "getApiV1WallsByWallIdStandingRecognition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attempt",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRecognitionPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "What the hold search of the first photo has found so far, to draw while it runs. 204 when none is running, and for a guest:\nshow the standing's sentence then. Ask about once a second, with the attempt and version of the last answer.",
         "tags": [
           "DeviceWallStanding"
         ]

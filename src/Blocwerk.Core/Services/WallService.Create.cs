@@ -8,6 +8,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
@@ -95,7 +96,10 @@ public partial class WallService
             return null;
         }
 
+        using var live = previews?.Begin(wall.Id);
+        RecognitionPreviewScope.Open(live);
         var (holds, kept) = await DetectPhotoAsync(db, wall, original.Photo!, ct, initial: true);
+        live?.Saving();
         holds.RemoveAll(h => db.Entry(h).State == EntityState.Detached);
         var plan = HoldColorProposer.InitialPlan(original.Photo!, holds, ct);
         using var lease = await WallHoldWriteLock.AcquireAsync(wall.Id, ct: ct);
@@ -123,6 +127,7 @@ public partial class WallService
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         lease.Dispose();
+        live?.Done();
         _logger.LogInformation("Initial detection held the write lock for {ElapsedMs} ms on wall {WallId} with {Holds} holds", timer.ElapsedMilliseconds, wall.Id, kept);
         return kept;
     }
@@ -136,6 +141,7 @@ public partial class WallService
         var detectedHolds = _holdDetectionService is QueuedHoldDetectionService queued
             ? await queued.DetectHoldsAsync(photo, null, ct)
             : await _holdDetectionService.DetectHoldsAsync(photo).WaitAsync(ct);
+        RecognitionPreviewScope.Current?.Detected(detectedHolds, photo);
         var newHolds = detectedHolds.Select(detected => new Hold
         {
             WallId = wallId,
