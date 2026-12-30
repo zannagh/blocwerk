@@ -24,6 +24,7 @@ public partial class WallPhotoEditor
     {
         TakeSnapshot();
         hold.Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        handChoices.Note(hold, nameof(Hold.Name));
         _updatedHoldIds.Add(hold.Id);
     }
 
@@ -53,6 +54,7 @@ public partial class WallPhotoEditor
         TakeSnapshot(slider: true);
         hold.Radius = _selectedRadius;
         if (hold.ShapePoints != null) hold.ShapePoints = ShapePoint.DefaultOctagon(_selectedRadius);
+        handChoices.Note(hold, nameof(Hold.Radius));
         DropPocketHoles(hold);
         _updatedHoldIds.Add(hold.Id);
     }
@@ -70,6 +72,7 @@ public partial class WallPhotoEditor
         if (h == null) return;
         TakeSnapshot();
         h.Category = cat;
+        handChoices.Note(h, nameof(Hold.Category));
         _updatedHoldIds.Add(h.Id);
     }
 
@@ -77,6 +80,7 @@ public partial class WallPhotoEditor
     {
         TakeSnapshot();
         h.IsOnKickboard = !h.IsOnKickboard;
+        handChoices.Note(h, nameof(Hold.IsOnKickboard));
         _updatedHoldIds.Add(h.Id);
     }
 
@@ -91,6 +95,7 @@ public partial class WallPhotoEditor
         var v = e.Value?.ToString();
         h.Color = v == "none" ? null : v;
         h.ProposedColor = null;
+        handChoices.Note(h, nameof(Hold.Color));
         _updatedHoldIds.Add(h.Id);
     }
 
@@ -129,6 +134,7 @@ public partial class WallPhotoEditor
         // A blue hold turned wooden can't stay blue; snap it to a valid tone.
         h.Color = HoldPalette.CoerceTo(h.Color, h.Material)
             ?? (h.Material == HoldMaterial.Wood ? "wood-medium" : null);
+        handChoices.Note(h, nameof(Hold.Material));
         _updatedHoldIds.Add(h.Id);
     }
 
@@ -136,6 +142,7 @@ public partial class WallPhotoEditor
     {
         TakeSnapshot();
         h.HandType = Enum.TryParse<HoldHandType>(e.Value?.ToString(), out var t) ? t : null;
+        handChoices.Note(h, nameof(Hold.HandType));
         _updatedHoldIds.Add(h.Id);
     }
 

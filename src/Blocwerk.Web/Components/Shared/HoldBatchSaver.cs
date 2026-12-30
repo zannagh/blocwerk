@@ -145,9 +145,21 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
     private HoldEdit EditOf(Hold hold, WallPhotoEditor.BatchChanges changes)
     {
         var whole = WholeOf(hold, changes);
-        return changes.Before.TryGetValue(hold.Id, out var before)
-            ? OnlyChanged(whole, HoldFields.Differences(before, hold))
-            : whole;
+        if (!changes.Before.TryGetValue(hold.Id, out var before))
+        {
+            return whole;
+        }
+
+        var changed = HoldFields.Differences(before, hold);
+        changed.UnionWith(changes.Chosen.GetValueOrDefault(hold.Id) ?? []);
+
+        // "Reset shape to circle" says so outright, whatever this editor showed before.
+        if (changes.ResetToCircle.Contains(hold.Id))
+        {
+            changed.Add(nameof(Hold.ShapePoints));
+        }
+
+        return OnlyChanged(whole, changed);
     }
 
     private HoldEdit WholeOf(Hold hold, WallPhotoEditor.BatchChanges changes) => HoldEdit.FromEditorState(
@@ -176,13 +188,16 @@ internal sealed class HoldBatchSaver(IWallService walls, Func<Hold, Task<Guid>> 
         FieldUpdate<T> If<T>(FieldUpdate<T> update, params string[] fields) =>
             fields.Any(changed.Contains) ? update : FieldUpdate<T>.Keep;
 
+        // Colour and material only together: apart they can make a pair the palette refuses.
+        string[] paint = [nameof(Hold.Color), nameof(Hold.Material)];
+
         return whole with
         {
             KeepGeometry = !changed.Overlaps([nameof(Hold.X), nameof(Hold.Y), nameof(Hold.Radius)]),
 
-            // Also sent when a suggested colour was only confirmed.
-            Color = If(whole.Color, nameof(Hold.Color), nameof(Hold.ProposedColor)),
-            Material = If(whole.Material, nameof(Hold.Material)),
+            // The colour also when a suggested one was only confirmed.
+            Color = If(whole.Color, [.. paint, nameof(Hold.ProposedColor)]),
+            Material = If(whole.Material, paint),
             HandType = If(whole.HandType, nameof(Hold.HandType)),
             Category = If(whole.Category, nameof(Hold.Category)),
             IsOnKickboard = If(whole.IsOnKickboard, nameof(Hold.IsOnKickboard)),

@@ -208,6 +208,7 @@ public partial class WallPhotoEditor
         }
 
         EndHistoryIfHoldsWereReplaced();
+        RenewBeforeImage();
         ApplyInitialShapeEdit();
 
         // Reset the per-panel edit tracking whenever the parent re-scopes this editor to a
@@ -224,6 +225,7 @@ public partial class WallPhotoEditor
             _deletedHoldIds.Clear();
             _markChangedHoldIds.Clear();
             setBeforeMark.Clear();
+            handChoices.Clear();
             _snapshotHolds = null;
             _selectedHoldId = null;
             EndHistory();

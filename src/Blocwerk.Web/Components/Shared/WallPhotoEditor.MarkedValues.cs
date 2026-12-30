@@ -38,8 +38,8 @@ public partial class WallPhotoEditor
 
     /// <summary>
     /// Gives the editor's holds, and what Discard goes back to, the pull, squeeze and product the landed marks left: a
-    /// hold is sent whole, so a value that differs here would be written with its next change. The first mark forgets
-    /// them, a later one keeps them. What was set here stays, as it was sent.
+    /// hold must show what is stored, not values the mark has dropped. The first mark forgets them, a later one keeps
+    /// them. What was set here stays, as it was sent.
     /// </summary>
     private void ShowAsStored(HoldBatchOutcome outcome, HoldsAsSent asSent)
     {
