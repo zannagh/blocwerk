@@ -22,15 +22,20 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
     /// <summary>The feed label of a group's save.</summary>
     public const string FeedLabel = "pull-proposals";
 
-    /// <summary>How long the live view waits for directions; the rest is stored without it.</summary>
-    public static readonly TimeSpan ShownFor = TimeSpan.FromSeconds(60);
-
     private const int GroupSize = 16;
+
+    private const int GivesUpAfter = 3;
 
     /// <summary>The stored vector's length, as a share of the photo's longer side. Only the direction means something.</summary>
     private const double VectorLength = 0.05;
 
-    /// <summary>Suggests a direction for each of the holds. Never throws, except when the app stops.</summary>
+    /// <summary>Gets how long the live view waits for directions, the slot included; the rest is stored without it.</summary>
+    internal TimeSpan ShownFor { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Suggests a direction for each of the holds. Never throws, except when the app stops. A group that fails (the slot is
+    /// busy, the database is away) costs its own holds only; after some in a row it gives up.
+    /// </summary>
     internal async Task RunAsync(
         Func<CancellationToken, Task<BlocwerkDbContext>> open,
         Guid wallId,
@@ -39,33 +44,56 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
         RecognitionPreviewRun? live,
         CancellationToken ct)
     {
-        try
+        if (questions.Count == 0 || !await IsReadyAsync(wallId, ct))
         {
-            if (questions.Count == 0 || !await Task.Run(model.IsReady, ct) || await Task.Run(() => PullPhoto.TryOpen(photo), ct) is not { } pixels)
-            {
-                return;
-            }
+            return;
+        }
 
-            live?.Directing(questions.Count);
-            var watch = Stopwatch.StartNew();
-            var stored = 0;
-            foreach (var group in questions.Chunk(GroupSize))
+        // The wall is stored: whoever watches is let go in time, also while a group waits for the slot.
+        live?.Directing(questions.Count);
+        await using var letGo = new Timer(_ => live?.Done(), null, ShownFor, Timeout.InfiniteTimeSpan);
+        var watch = Stopwatch.StartNew();
+        var pixels = new Lazy<PullPhoto?>(() => PullPhoto.TryOpen(photo));
+        var (stored, failedInARow) = (0, 0);
+        foreach (var group in questions.Chunk(GroupSize))
+        {
+            try
             {
-                var estimates = await EstimateAsync(pixels, group, ct);
-                stored += await StoreAsync(open, wallId, pixels, group, estimates, ct);
-                live?.Directed([.. group.Zip(estimates, (q, e) => (q.Number, Vector(e, pixels), e.Certainty))]);
-                if (watch.Elapsed > ShownFor)
+                // Null: nobody can read the photo, so there is nothing to ask about the other groups either.
+                if (await EstimateAsync(pixels, group, ct) is not { } estimates)
                 {
-                    live?.Done();
+                    break;
+                }
+
+                stored += await StoreAsync(open, wallId, pixels.Value!, group, estimates, ct);
+                live?.Directed([.. group.Zip(estimates, (q, e) => (q.Number, Vector(e, pixels.Value!), e.Certainty))]);
+                failedInARow = 0;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "Suggesting pull directions for {Holds} holds on wall {WallId} failed", group.Length, wallId);
+                if (++failedInARow == GivesUpAfter)
+                {
+                    break;
                 }
             }
-
-            logger.LogInformation(
-                "Pull directions suggested on wall {WallId}: {Stored} of {Holds} holds in {ElapsedMs} ms", wallId, stored, questions.Count, watch.ElapsedMilliseconds);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+
+        logger.LogInformation(
+            "Pull directions suggested on wall {WallId}: {Stored} of {Holds} holds in {ElapsedMs} ms", wallId, stored, questions.Count, watch.ElapsedMilliseconds);
+    }
+
+    private async Task<bool> IsReadyAsync(Guid wallId, CancellationToken ct)
+    {
+        try
         {
-            logger.LogWarning(ex, "Suggesting pull directions on wall {WallId} stopped", wallId);
+            return await Task.Run(model.IsReady, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Such as a missing native library. The wall's holds are stored, and their search must not count as failed.
+            logger.LogWarning(ex, "The pull direction model did not start; no directions for wall {WallId}", wallId);
+            return false;
         }
     }
 
@@ -100,10 +128,16 @@ public sealed class PullProposer(IPullDirectionModel model, ILogger<PullProposer
         hold.X == question.X && hold.Y == question.Y && hold.ShapePoints is { } now
         && now.Select(p => (p.Dx, p.Dy)).SequenceEqual(question.Shape.Select(p => (p.Dx, p.Dy)));
 
-    private Task<IReadOnlyList<PullEstimate>> EstimateAsync(PullPhoto photo, PullQuestion[] group, CancellationToken ct)
+    /// <summary>The model's answers, or null when the photo cannot be read. The photo is decoded in the slot too: it is large.</summary>
+    private Task<IReadOnlyList<PullEstimate>?> EstimateAsync(Lazy<PullPhoto?> pixels, PullQuestion[] group, CancellationToken ct)
     {
-        IReadOnlyList<PullEstimate> Estimate()
+        IReadOnlyList<PullEstimate>? Estimate()
         {
+            if (pixels.Value is not { } photo)
+            {
+                return null;
+            }
+
             var patches = new byte[group.Length * PullPatch.Length];
             for (var i = 0; i < group.Length; i++)
             {

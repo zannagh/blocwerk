@@ -1,14 +1,19 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Recognition.Live;
 using Blocwerk.Core.Recognition.Pull;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.HoldColors;
 using Blocwerk.Core.Tests.WallTraining;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.PullProposals;
 
@@ -78,8 +83,106 @@ public sealed class PullProposerTests
 
         await RunAsync(h, model, holds, null);
 
+        Assert.Equal(broken ? 1 : 0, model.Asked.Count);
         await using var db = h.CreateContext();
         Assert.Null((await db.Holds.AsNoTracking().SingleAsync(x => x.Id == holds[0].Id)).ProposedPullDx);
+    }
+
+    [Theory]
+    [InlineData(1, 5, 64)]
+    [InlineData(9, 3, 0)]
+    public async Task AGroupThatFails_CostsItsOwnHolds_AndAfterThreeInARowItGivesUp(int failures, int asked, int stored)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var holds = await AddAsync(h, 80);
+        var left = failures;
+        var model = new FakeModel { Meanwhile = () => _ = left-- > 0 ? throw new InvalidOperationException("busy") : 0 };
+
+        await RunAsync(h, model, holds, null);
+
+        Assert.Equal(asked, model.Asked.Count);
+        await using var db = h.CreateContext();
+        Assert.Equal(stored, await db.Holds.CountAsync(x => x.WallId == h.WallId && x.ProposedPullDx != null));
+    }
+
+    [Fact]
+    public async Task WhoWatches_IsLetGoInTime_AlsoWhileAGroupTakesLong()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var holds = await AddAsync(h, 1);
+        var previews = new RecognitionPreviews();
+        using var live = previews.Begin(h.WallId);
+        using var goOn = new ManualResetEventSlim();
+        var model = new FakeModel { Meanwhile = () => goOn.Wait(TimeSpan.FromSeconds(30)) };
+
+        var run = RunAsync(h, model, holds, live, TimeSpan.FromMilliseconds(50));
+        while (previews.Read(h.WallId)!.Stage != RecognitionPreviewStage.Done)
+        {
+            Assert.False(run.IsCompleted);
+            await Task.Delay(10);
+        }
+
+        goOn.Set();
+        await run;
+        await using var db = h.CreateContext();
+        Assert.NotNull((await db.Holds.SingleAsync(x => x.Id == holds[0].Id)).ProposedPullDx);
+    }
+
+    [Fact]
+    public async Task ThePhotoIsDecoded_AndTheModelAsked_InTheSlot()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var holds = await AddAsync(h, 20);
+        var gate = new RecordingRecognitionGate();
+        var inside = new List<int>();
+        var model = new FakeModel { Meanwhile = () => inside.Add(gate.Inside) };
+
+        await new PullProposer(model, NullLogger<PullProposer>.Instance, gate).RunAsync(
+            _ => Task.FromResult(h.CreateContext()), h.WallId, Photo, [.. holds.Select((x, i) => PullQuestion.For(x, i)!)], null, CancellationToken.None);
+
+        Assert.Equal([1, 2], inside);
+        Assert.Equal(["pull-directions", "pull-directions"], gate.Runs);
+    }
+
+    [Fact]
+    public async Task ANewWallsFirstPhoto_GetsDirections_ForTheHoldsThatWereStored()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(0);
+        h.HoldDetection.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<Abstractions.HoldDetectionParameters?>())
+            .Returns([new Abstractions.DetectedHold(0.3, 0.5, 0.03, null, 0.9), new Abstractions.DetectedHold(0.7, 0.5, 0.03, null, 0.9)]);
+        var enrichment = Substitute.For<IHoldEnrichmentService>();
+        enrichment.EnrichAsync(Arg.Any<BlocwerkDbContext>(), Arg.Any<HoldEnrichmentRequest>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            call.Arg<HoldEnrichmentRequest>().Holds[0].ShapePoints = TrainingLabelSamples.Square(0.03);
+            return HoldEnrichmentSummary.None;
+        });
+        var previews = new RecognitionPreviews();
+        var proposer = new PullProposer(new FakeModel(), NullLogger<PullProposer>.Instance);
+        var worker = new WallService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, h.ActivityLog,
+            NullLogger<WallService>.Instance, holdEnrichment: enrichment, previews: previews, pullProposer: proposer);
+        using var jobs = new HoldSearchJobs();
+        using var provider = new ServiceCollection().AddSingleton<IWallService>(worker).BuildServiceProvider();
+        var service = new WallService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, h.ActivityLog,
+            NullLogger<WallService>.Instance, searchJobs: jobs, scopeFactory: provider.GetRequiredService<IServiceScopeFactory>());
+        var id = Guid.NewGuid();
+
+        await service.CreateFromFormAsync(id, "Photo", null, 0, Photo, "image/jpeg", true, CancellationToken.None);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (jobs.Get(id)!.Active)
+        {
+            await Task.Delay(20, timeout.Token);
+        }
+
+        Assert.Equal("succeeded", jobs.Get(id)!.State);
+        await using var db = h.CreateContext();
+        var stored = await db.Holds.AsNoTracking().Where(x => x.WallId == id).OrderBy(x => x.X).ToListAsync();
+        Assert.Equal([7d, null], stored.Select(x => x.ProposedPullCertainty));
+        var seen = previews.Read(id)!;
+        Assert.Equal((RecognitionPreviewStage.Done, 1, 1), (seen.Stage, seen.DirectionCount, seen.DirectedCount));
     }
 
     [Fact]
@@ -98,7 +201,7 @@ public sealed class PullProposerTests
         [
             .. Enumerable.Range(0, count).Select(i => new Hold
             {
-                WallId = h.WallId, X = 0.1 + (0.04 * i), Y = 0.5, Radius = 0.03, ShapePoints = TrainingLabelSamples.Square(0.03),
+                WallId = h.WallId, X = 0.1 + (0.01 * i), Y = 0.5, Radius = 0.03, ShapePoints = TrainingLabelSamples.Square(0.03),
             }),
         ];
         await using var db = h.CreateContext();
@@ -107,8 +210,8 @@ public sealed class PullProposerTests
         return holds;
     }
 
-    private static Task RunAsync(WallTestHarness h, FakeModel model, List<Hold> holds, RecognitionPreviewRun? live) =>
-        new PullProposer(model, NullLogger<PullProposer>.Instance).RunAsync(
+    private static Task RunAsync(WallTestHarness h, FakeModel model, List<Hold> holds, RecognitionPreviewRun? live, TimeSpan? shownFor = null) =>
+        new PullProposer(model, NullLogger<PullProposer>.Instance) { ShownFor = shownFor ?? TimeSpan.FromMinutes(1) }.RunAsync(
             _ => Task.FromResult(h.CreateContext()), h.WallId, Photo, [.. holds.Select((x, i) => PullQuestion.For(x, i)!)], live, CancellationToken.None);
 
     private sealed class FakeModel : IPullDirectionModel
