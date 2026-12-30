@@ -4625,7 +4625,7 @@ a.wall-update-link, a.wall-inventory-link {
 .plan-what { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .plan-meta { font-size: 0.85rem; color: var(--text-secondary); margin: 0; }
 .plan-when { font-weight: 700; color: var(--text-heading); }
-.plan-banner { background: var(--warning-bg); color: var(--warning-text); border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+.plan-banner { margin: 0 0 10px; background: var(--warning-bg); color: var(--warning-text); border-radius: 10px; padding: 10px 12px; font-weight: 600; }
 .plan-box {
     display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0 0 10px; padding: 14px;
     background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px;
@@ -4637,4 +4637,9 @@ a.wall-update-link, a.wall-inventory-link {
 .plan-field { display: flex; flex: 1 1 140px; flex-direction: column; gap: 3px; min-width: 0; font-size: 0.82rem; color: var(--text-secondary); }
 .plan-field .form-input { width: 100%; min-width: 0; min-height: 44px; }
 .plan-bulk { position: sticky; bottom: 8px; z-index: 2; border: 2px solid var(--accent); }
-.plan-change { display: inline-block; min-height: 44px; margin-bottom: 8px; align-content: center; }
+.plan-change { display: block; width: fit-content; min-height: 44px; margin-bottom: 8px; align-content: center; }
+.plan-what a, .plan-change { color: var(--accent); }
+/* Straight in a box, which is a column, the field's basis would be a height. */
+.plan-box > .plan-field { flex: none; }
+.plan-meta + .plan-box, .plan-meta + .until-live > .plan-box:first-child { margin-top: 10px; }
+.plan-public { margin-bottom: 10px; }

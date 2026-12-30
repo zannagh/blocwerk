@@ -30,7 +30,7 @@
         <h2>@SectionPage.Count(section.Boulders.Count)</h2>
         @if (section.NextReset is { } next)
         {
-            <p class="public-muted">@SettingPlanWords.NewOn(next)</p>
+            <p class="public-muted plan-public">@SettingPlanWords.NewOn(next)</p>
         }
         <ul class="public-boulder-list">
             @foreach (var boulder in section.Boulders)
