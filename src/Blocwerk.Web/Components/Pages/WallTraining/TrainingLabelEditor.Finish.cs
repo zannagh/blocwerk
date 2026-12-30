@@ -15,6 +15,8 @@ namespace Blocwerk.Web.Components.Pages.WallTraining;
 /// </content>
 public partial class TrainingLabelEditor
 {
+    private readonly TrainingFinishDraft answers = new();
+    private IReadOnlyList<string> warnings = [];
     private bool finishing;
     private bool sending;
     private string? sendError;
@@ -32,10 +34,36 @@ public partial class TrainingLabelEditor
     [Inject]
     private ILogger<TrainingLabelEditor> Logger { get; set; } = default!;
 
-    private void OpenFinish()
+    private async Task OpenFinishAsync()
     {
         message = FinishBlocked;
-        (finishing, sendError) = (message is null, null);
+        (finishing, sendError, warnings) = (message is null, null, []);
+        if (!finishing)
+        {
+            return;
+        }
+
+        try
+        {
+            warnings = (await Bundles.CheckAsync(ProjectId))?.Warnings ?? [];
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            sendError = ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Checking training project {ProjectId} before sending failed.", ProjectId);
+            sendError = "The photo could not be checked. Reload the page and try again.";
+        }
+    }
+
+    /// <summary>The labels changed on another page: they are shown first, and "every hold" is asked again.</summary>
+    private async Task LookAgainAsync()
+    {
+        (finishing, sendError, answers.EveryHold) = (false, null, null);
+        await ReloadAsync();
+        message = "These are the newest labels. Look at them, then finish the photo.";
     }
 
     private async Task MarkPeopleAsync()
@@ -45,7 +73,7 @@ public partial class TrainingLabelEditor
         message ??= "Choose \"Ignore\" and \"a person\", then drag over each person and save the areas.";
     }
 
-    private async Task SendAsync(TrainingFinishAnswers answers)
+    private async Task SendAsync(TrainingFinishAnswers given)
     {
         if (sending || draft is null)
         {
@@ -56,11 +84,12 @@ public partial class TrainingLabelEditor
         await writes.WaitAsync();
         try
         {
-            sendError = await TrySendAsync(answers);
+            sendError = await TrySendAsync(given);
         }
         catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
         {
             sendError = ex.Message;
+            stale = stale || (ex is TrainingRefusedException && await SavedElsewhereAsync());
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -81,18 +110,20 @@ public partial class TrainingLabelEditor
         }
     }
 
+    private async Task<bool> SavedElsewhereAsync() => await Drafts.GetAsync(ProjectId) is { } saved && saved.Stamp != draft?.Stamp;
+
     /// <summary>Why it was not sent, or null.</summary>
-    private async Task<string?> TrySendAsync(TrainingFinishAnswers answers)
+    private async Task<string?> TrySendAsync(TrainingFinishAnswers given)
     {
-        if (!await Projects.SaveRightsAsync(ProjectId, answers.Rights))
+        if (!await Projects.SaveRightsAsync(ProjectId, given.Rights))
         {
             return TrainingSaveFeedback.GoneMessage;
         }
 
         var labels = draft!.Labels;
-        if (labels.WholeImageChecked != answers.EveryHold)
+        if (labels.WholeImageChecked != given.EveryHold)
         {
-            var saved = await TrySaveAsync(stamp => Drafts.SaveAreasAsync(ProjectId, stamp, labels.Areas, answers.EveryHold));
+            var saved = await TrySaveAsync(stamp => Drafts.SaveAreasAsync(ProjectId, stamp, labels.Areas, given.EveryHold));
             if (!saved.Accepted)
             {
                 return saved.Message;

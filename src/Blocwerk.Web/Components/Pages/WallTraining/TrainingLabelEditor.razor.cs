@@ -120,6 +120,7 @@ public partial class TrainingLabelEditor
             // A save that did not happen stays pending in the editor, and the pre-deploy flush reports it as not saved.
             changes.Rejected = draft is null || !(await TrySaveAsync(stamp =>
                 Drafts.SaveAsync(ProjectId, stamp, new TrainingDraftChanges(changes.Added, changes.Updated, changes.Deleted)))).Accepted;
+            answers.EveryHold = null;       // said about the outlines before this change
         }
         finally
         {
@@ -148,6 +149,7 @@ public partial class TrainingLabelEditor
     {
         message = null;
         stale = false;
+        answers.EveryHold = null;
         return LoadAsync();
     }
 
@@ -194,6 +196,11 @@ public partial class TrainingLabelEditor
         message = feedback.Accepted ? "Areas saved." : feedback.Message;
         if (feedback.Accepted)
         {
+            if (draft.Labels.WholeImageChecked != wholeImageChecked)
+            {
+                answers.EveryHold = wholeImageChecked ? true : null;
+            }
+
             await LoadAsync();
         }
 

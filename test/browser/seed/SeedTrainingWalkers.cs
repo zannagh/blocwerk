@@ -9,8 +9,9 @@ namespace Blocwerk.Browser.Seed;
 
 /// <summary>
 /// People who go the whole way with a training photo, from what it is used for to the list: one per browser and attempt,
-/// because each reads the notice only once. The browser app has no detector model, so for these accounts the throwaway
-/// database answers instead: when detection fails on their photo, a trigger stores what was "detected" on a seeded photo.
+/// because each reads the notice only once. What the detector finds on a drawn photo differs from machine to machine, and
+/// without its model it finds nothing. So for these accounts the throwaway database answers instead: when detection ends on
+/// their photo, whichever way, a trigger stores what was "detected" on a seeded photo.
 /// </summary>
 internal static class SeedTrainingWalkers
 {
@@ -43,7 +44,7 @@ internal static class SeedTrainingWalkers
                 RETURN NEW;
             END $$;
             CREATE TRIGGER bw_browser_detect BEFORE UPDATE ON "TrainingProjects"
-            FOR EACH ROW WHEN (NEW."DetectionState" = 3 AND NEW."OwnerUserId" IN ({owners})) EXECUTE FUNCTION bw_browser_detect();
+            FOR EACH ROW WHEN (NEW."DetectionState" IN (2, 3) AND OLD."DetectionState" NOT IN (2, 3) AND NEW."OwnerUserId" IN ({owners})) EXECUTE FUNCTION bw_browser_detect();
             """;
         await db.Database.ExecuteSqlRawAsync(sql);
         return walkers;

@@ -5,7 +5,7 @@ using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.WallTraining;
 
-/// <summary>A project in its owner's list. <paramref name="Stage"/> is only filled in there.</summary>
+/// <summary>A project in its owner's list. <paramref name="Stage"/> and <paramref name="Note"/> are only filled in there.</summary>
 public sealed record TrainingProjectItem(
     Guid Id,
     string Title,
@@ -13,4 +13,5 @@ public sealed record TrainingProjectItem(
     TrainingDetectionState Detection,
     DateTimeOffset CreatedAt,
     long StoredBytes,
-    TrainingPhotoStage? Stage = null);
+    TrainingPhotoStage? Stage = null,
+    TrainingPhotoNote Note = TrainingPhotoNote.None);

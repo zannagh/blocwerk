@@ -38,7 +38,7 @@ After an upload the hold detector runs in the background, one photo at a time, o
 
 ## Source
 
-**Finish** on the project page asks three things and sends the photo: whether every hold has an outline (yes is "whole image checked"), whether a person is in it (then they have to be marked first), and who took it. The statement stands above the button; sending accepts it.
+**Finish** on the project page asks three things and sends the photo: whether every hold has an outline (yes is "whole image checked"), whether a person is in it (then they have to be marked first), and who took it. The statement stands beside the button and stays in sight; sending accepts it. The sheet also says what confirm warns about.
 
 Before a photo can be confirmed its owner states where it comes from and accepts the statement:
 
@@ -119,12 +119,14 @@ Each photo says what became of it:
 
 | Text | Meaning |
 |---|---|
-| Not finished | not sent yet, or opened again |
+| Not finished | not sent yet, or opened again with no version approved |
 | Waiting for an administrator | sent, not decided |
-| Approved for training | approved, in no download yet |
+| Approved for training | a version is approved, in no download yet |
 | Used for training | a download was made that took it (it has a split and is not blurrier than the limit). The server does not know what was trained with it |
-| Not used | an administrator kept it out |
-| Taken back | withdrawn |
+| Not used | no version is approved, the newest was kept out |
+| Withdrawn | withdrawn by its owner |
+
+As in the download, the newest approved version counts. A second line says what else there is: the photo was opened again and the changes are not sent, a newer version waits, a newer version was not taken, or a photo already downloaded has no approved version left, so later downloads leave it out.
 
 ## Removing
 

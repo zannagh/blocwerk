@@ -4,23 +4,52 @@
     font-size: 0.875rem;
 }
 
-.statement {
-    padding: 0.75rem;
-    border-radius: 0.6rem;
-    background: var(--bg-surface-alt);
+.warnings {
+    margin: 0.75rem 0 0;
+    padding-left: 1.2rem;
     font-size: 0.875rem;
 }
 
+.finish-end {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--border);
+}
+
+.finish-end > .statement,
+.finish-end > p {
+    flex: 1 0 100%;
+    margin: 0;
+}
+
+.statement {
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
 .statement p {
-    margin: 0.25rem 0 0;
+    margin: 0.15rem 0 0;
 }
 
 .missing {
-    min-height: 1.4em;
-    margin: 0.75rem 0 0;
     color: var(--text-secondary);
 }
 
 .error {
     color: var(--danger-text);
+}
+
+.finish-end .btn-secondary {
+    width: auto;
+    margin: 0;
+}
+
+.finish-end .btn-primary {
+    padding: 12px 18px;
+}
+
+/* A phone on its side: the end of the sheet would cover the questions, so it scrolls with them. */
+@media (max-height: 500px) {
+    div.bw-modal-actions.finish-end.finish-end {
+        position: static;
+    }
 }

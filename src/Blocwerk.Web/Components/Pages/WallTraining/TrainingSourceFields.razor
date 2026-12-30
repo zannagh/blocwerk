@@ -12,7 +12,7 @@
     @if (Value.Source is TrainingSource.Permission or TrainingSource.Other)
     {
         <label>@(Value.Source == TrainingSource.Permission ? "Who gave permission" : "Why you may share it")
-            <textarea class="field" maxlength="1000" rows="2" value="@Value.Detail" @oninput="e => ChangeAsync(Value with { Detail = Text(e) })"></textarea>
+            <textarea class="field" maxlength="1000" rows="2" @bind:get="Value.Detail" @bind:set="v => ChangeAsync(Value with { Detail = v })" @bind:event="oninput"></textarea>
         </label>
     }
 
@@ -28,10 +28,10 @@
             </select>
         </label>
         <label>Licence text or notice
-            <textarea class="field" maxlength="4000" rows="2" value="@Value.LicenceText" @oninput="e => ChangeAsync(Value with { LicenceText = Text(e) })"></textarea>
+            <textarea class="field" maxlength="4000" rows="2" @bind:get="Value.LicenceText" @bind:set="v => ChangeAsync(Value with { LicenceText = v })" @bind:event="oninput"></textarea>
         </label>
         <label>Author to credit
-            <input class="field" maxlength="300" value="@Value.AuthorCredit" @oninput="e => ChangeAsync(Value with { AuthorCredit = Text(e) })" />
+            <input class="field" maxlength="300" @bind:get="Value.AuthorCredit" @bind:set="v => ChangeAsync(Value with { AuthorCredit = v })" @bind:event="oninput" />
         </label>
     }
 </div>

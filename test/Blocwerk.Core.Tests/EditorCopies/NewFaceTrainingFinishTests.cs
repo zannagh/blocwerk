@@ -6,6 +6,7 @@ using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
 using Blocwerk.Web.Components.Pages.WallTraining;
 using Blocwerk.Web.State;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -19,6 +20,7 @@ public sealed class NewFaceTrainingFinishTests
     private readonly ITrainingDraftService drafts = Substitute.For<ITrainingDraftService>();
     private readonly ITrainingProjectService projects = Substitute.For<ITrainingProjectService>();
     private readonly ITrainingBundleService bundles = Substitute.For<ITrainingBundleService>();
+    private int stamp = 3;
 
     [Fact]
     public async Task Send_WaitsForEveryAnswer_ThenSavesTheSourceAndTheWholeImage_AndConfirms()
@@ -78,6 +80,90 @@ public sealed class NewFaceTrainingFinishTests
     }
 
     [Fact]
+    public async Task StatementReasonAndError_StandInTheRowOfTheButton()
+    {
+        bundles.ConfirmAsync(default, default).ThrowsAsyncForAnyArgs(new TrainingRefusedException("The photo is missing."));
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        var row = Assert.Single(NewFaceWindow.OfClass(copy, "bw-modal-actions"));
+        Assert.Contains(TrainingStatement.Text, row.Text, StringComparison.Ordinal);
+        Assert.Contains(Missing(copy), row.Text, StringComparison.Ordinal);
+
+        await AnswerAllAsync(copy);
+        await copy.PressAsync("Send for training");
+        Assert.Contains("The photo is missing.", Assert.Single(NewFaceWindow.OfClass(copy, "bw-modal-actions")).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task LabelsSavedOnAnotherPage_AreLoadedFromTheSheet_AndLookedAtFirst()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        await AnswerAllAsync(copy);
+        drafts.SaveAreasAsync(default, default, null!, default).ReturnsForAnyArgs(new TrainingSaveResult(TrainingSaveOutcome.Stale, 7));
+        await copy.PressAsync("Send for training");
+        Assert.Equal(TrainingSaveFeedback.StaleMessage, Assert.Single(NewFaceWindow.OfClass(copy, "error")).Text);
+        Assert.True(IsBlocked(copy));
+
+        await copy.PressAsync("Load the newest labels");
+        Assert.Empty(NewFaceWindow.OfClass(copy, "bw-modal"));
+        await copy.PressAsync("Finish this photo");
+        Assert.Equal("Say whether every hold has an outline.", Missing(copy));
+        await bundles.DidNotReceiveWithAnyArgs().ConfirmAsync(default, default);
+    }
+
+    [Fact]
+    public async Task WhileItIsSent_TheSheetStaysOpen()
+    {
+        var confirmed = new TaskCompletionSource<int>();
+        bundles.ConfirmAsync(default, default).ReturnsForAnyArgs(confirmed.Task);
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        await AnswerAllAsync(copy);
+        var sent = copy.BeginAsync("click", p => p.Button("Send for training"), new MouseEventArgs { Detail = 1 });
+        await copy.LookAsync("sending");
+
+        Assert.True(copy.Page.Button("Not yet")!.Attributes.ContainsKey("disabled"));
+        await copy.FireAsync("Escape", "keydown", p => p.Elements.Single(e => e["role"] == "dialog"), new KeyboardEventArgs { Key = "Escape" });
+        Assert.Single(NewFaceWindow.OfClass(copy, "finish"));
+        confirmed.SetResult(1);
+        await sent;
+    }
+
+    [Fact]
+    public async Task WhatNobodyChecked_IsSaid_WhenNotEveryHoldHasAnOutline()
+    {
+        const string Unchecked = "1 detected hold(s) were not checked; they will not be used as labels.";
+        bundles.CheckAsync(default).ReturnsForAnyArgs(new TrainingConfirmCheck([], [TrainingConfirmGates.Blurred, Unchecked], 4, 3, 0));
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        Assert.Equal(TrainingConfirmGates.Blurred, Assert.Single(NewFaceWindow.OfClass(copy, "warnings")).Text);
+
+        await AnswerAsync(copy, "No, or not sure");
+        Assert.Contains(Unchecked, Assert.Single(NewFaceWindow.OfClass(copy, "warnings")).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APhotoWithoutHolds_CanBeSent()
+    {
+        await using var copy = await OpenAsync(holds: 0);
+        await copy.PressAsync("Finish this photo");
+        await AnswerAllAsync(copy);
+        Assert.False(IsBlocked(copy));
+    }
+
+    [Fact]
+    public async Task TheAnswers_AreStillThere_AfterNotYet()
+    {
+        await using var copy = await OpenAsync();
+        await copy.PressAsync("Finish this photo");
+        await AnswerAllAsync(copy);
+        await copy.PressAsync("Not yet");
+        await copy.PressAsync("Finish this photo");
+        Assert.False(IsBlocked(copy));
+    }
+
+    [Fact]
     public async Task ARefusal_StaysOnTheSheet()
     {
         bundles.ConfirmAsync(default, default).ThrowsAsyncForAnyArgs(new TrainingRefusedException("The photo is missing."));
@@ -90,6 +176,13 @@ public sealed class NewFaceTrainingFinishTests
 
         Assert.Equal("The photo is missing.", Assert.Single(NewFaceWindow.OfClass(copy, "error")).Text);
         Assert.False(IsBlocked(copy));
+    }
+
+    private static async Task AnswerAllAsync(PageCopy copy)
+    {
+        await AnswerAsync(copy, "Yes, all of them");
+        await AnswerAsync(copy, "No");
+        await AnswerAsync(copy, "I did");
     }
 
     private static bool IsBlocked(PageCopy copy) => copy.Page.Button("Send for training")!.Attributes.ContainsKey("disabled");
@@ -105,14 +198,14 @@ public sealed class NewFaceTrainingFinishTests
         return copy.SetAsync(answer, "change", e => ReferenceEquals(e, radios[at]), "on");
     }
 
-    private Task<PageCopy> OpenAsync()
+    private Task<PageCopy> OpenAsync(int holds = 4)
     {
         var labels = new TrainingLabels
         {
-            Holds = [.. EditorWall.Holds().Where(h => !h.IsVirtual).Take(4).Select(h => TrainingHoldMapper.ToLabel(h, null))],
+            Holds = [.. EditorWall.Holds().Where(h => !h.IsVirtual).Take(holds).Select(h => TrainingHoldMapper.ToLabel(h, null))],
         };
-        drafts.GetAsync(default).ReturnsForAnyArgs(new TrainingDraft(labels, 3, TrainingDetectionState.Done, null, Editable: true, Unchecked: [EditorWall.Outline]));
-        drafts.SaveAreasAsync(default, default, null!, default).ReturnsForAnyArgs(new TrainingSaveResult(TrainingSaveOutcome.Saved, 4));
+        drafts.GetAsync(default).ReturnsForAnyArgs(_ => new TrainingDraft(labels, stamp, TrainingDetectionState.Done, null, Editable: true, Unchecked: holds == 0 ? [] : [EditorWall.Outline]));
+        drafts.SaveAreasAsync(default, default, null!, default).ReturnsForAnyArgs(_ => new TrainingSaveResult(TrainingSaveOutcome.Saved, ++stamp));
         projects.SaveRightsAsync(default, null!).ReturnsForAnyArgs(true);
         return PageCopy.OpenAsync<TrainingLabelEditor>(
             _ => new Dictionary<string, object?> { [nameof(TrainingLabelEditor.ProjectId)] = EditorWall.WallId },

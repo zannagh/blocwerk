@@ -85,11 +85,12 @@
 
     @if (draft is not null && draft.Editable)
     {
-        <TrainingFinishPanel OnFinish="OpenFinish" />
+        <TrainingFinishPanel OnFinish="OpenFinishAsync" />
         @if (finishing)
         {
-            <TrainingFinishSheet Labels="draft.Labels" NotChecked="@(draft.Unchecked?.Count ?? 0)" Rights="Rights" Sending="sending" Error="@sendError"
-                                 OnSend="SendAsync" OnMarkPeople="MarkPeopleAsync" OnClose="() => finishing = false" />
+            <TrainingFinishSheet Labels="draft.Labels" NotChecked="@(draft.Unchecked?.Count ?? 0)" Rights="Rights" Answers="answers"
+                                 Warnings="warnings" Stale="stale" Sending="sending" Error="@sendError"
+                                 OnSend="SendAsync" OnMarkPeople="MarkPeopleAsync" OnReload="LookAgainAsync" OnClose="() => finishing = false" />
         }
     }
 

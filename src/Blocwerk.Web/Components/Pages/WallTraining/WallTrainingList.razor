@@ -51,6 +51,10 @@
                         <img src="/api/wall-training/projects/@project.Id/preview" alt="" loading="lazy" />
                         <span>@project.Title</span>
                         <small>@StageOf(project)</small>
+                        @if (NoteOf(project) is { } note)
+                        {
+                            <span class="note">@note</span>
+                        }
                     </a>
                 </li>
             }
@@ -76,8 +80,17 @@
         TrainingPhotoStage.Approved => "Approved for training",
         TrainingPhotoStage.Used => "Used for training",
         TrainingPhotoStage.NotUsed => "Not used",
-        TrainingPhotoStage.TakenBack => "Taken back",
+        TrainingPhotoStage.TakenBack => "Withdrawn",
         _ => "Not finished",
+    };
+
+    private static string? NoteOf(TrainingProjectItem project) => project.Note switch
+    {
+        TrainingPhotoNote.ChangesNotSent => "Opened again: the changes since are not sent.",
+        TrainingPhotoNote.NewerWaits => "A newer version waits for an administrator.",
+        TrainingPhotoNote.NewerNotTaken => "The newer version was not taken; the earlier one stays.",
+        TrainingPhotoNote.LeftOutNow => "Later downloads leave it out.",
+        _ => null,
     };
 
     private async Task LoadAsync()

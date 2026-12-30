@@ -43,6 +43,11 @@
     border-radius: 0.35rem;
 }
 
-.projects small {
+.projects small,
+.projects .note {
     color: var(--text-secondary);
+}
+
+.projects .note {
+    font-size: 0.8rem;
 }
