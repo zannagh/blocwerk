@@ -198,6 +198,29 @@ public sealed class TrainingWallPhotoTests : IDisposable
     }
 
     [Fact]
+    public async Task APanelPictureUploadedByHand_IsNotOfferedAgain_AndNothingOfTheWallTakesItBack()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        await s.MadeAsync();
+        await using (var db = h.CreateContext())
+        {
+            // The left photo as if uploaded by hand: the same picture, tied to no wall.
+            await db.TrainingProjects.Where(p => p.SourcePanelId == s.LeftPanel).ExecuteUpdateAsync(
+                u => u.SetProperty(p => p.SourceWallId, (Guid?)null).SetProperty(p => p.SourcePanelId, (Guid?)null));
+        }
+
+        var result = await s.WallPhotos().MakeAsync(h.WallId, TrainingScenario.Generation);
+
+        Assert.Empty(result.Made);
+        var offer = await s.WallPhotos().OfferAsync(h.WallId);
+        Assert.All(offer!.Panels, p => Assert.NotNull(p.ProjectId));
+        await s.Consents().SwitchOffAsync(h.WallId);
+        await using var check = h.CreateContext();
+        var upload = await check.TrainingProjects.SingleAsync();
+        Assert.Equal((s.LeftPanel, null), (upload.SourcePanelId, upload.SourceWallId));
+    }
+
+    [Fact]
     public async Task AFullQuota_RefusesThePhoto_AndLeavesNoFile()
     {
         using var s = await TrainingScenario.SeedAsync(h);

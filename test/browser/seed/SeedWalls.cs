@@ -250,6 +250,23 @@ internal sealed class SeedWalls
         var piet = AddUser("piet@browser.test", "Piet");
         var lookers = AddWall("Looked at", oda, panels: 1, seed: 195);
         SeedLookers.Add(db, lookers.Wall, db.WallPanels.Local.Single(p => p.WallId == lookers.Wall.Id), oda.Id, piet.Id);
+        var wren = AddUser("wren@browser.test", "Wren");
+        var spray = AddWall("Spray", wren, panels: 2, seed: 205);
+        SeedTrainingWall.Add(db, spray.Wall.Id, wren.Id, tara.Id);
+
+        // Finishing a look-over works once, so each browser has a wall of its own.
+        var lookedChromium = AddWall("Spray look-over chromium", wren, panels: 1, seed: 215);
+        var lookedWebkit = AddWall("Spray look-over webkit", wren, panels: 1, seed: 216);
+        SeedTrainingWall.AwaitLookOver(db, lookedChromium.Wall, wren.Id);
+        SeedTrainingWall.AwaitLookOver(db, lookedWebkit.Wall, wren.Id);
+
+        // Owners who have not read Wall Training's text, one per browser: reading it works once.
+        var vale = new[] { "chromium", "webkit" }.ToDictionary(b => b, b => AddUser($"vale-{b}@browser.test", $"Vale {b}"));
+        var unread = vale.ToDictionary(v => v.Key, v => AddWall($"Spray unread {v.Key}", v.Value, panels: 1, seed: 217));
+        foreach (var (browser, owner) in vale)
+        {
+            SeedTrainingWall.Add(db, unread[browser].Wall.Id, owner.Id, tara.Id, noticeRead: false);
+        }
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -302,6 +319,9 @@ internal sealed class SeedWalls
                 ["finn"] = new(finn.Id, finn.DisplayName),
                 ["kit"] = new(kit.Id, kit.DisplayName),
                 ["oda"] = new(oda.Id, oda.DisplayName),
+                ["wren"] = new(wren.Id, wren.DisplayName),
+                ["vale-chromium"] = new(vale["chromium"].Id, vale["chromium"].DisplayName),
+                ["vale-webkit"] = new(vale["webkit"].Id, vale["webkit"].DisplayName),
                 ["piet"] = new(piet.Id, piet.DisplayName),
                 ["health-chromium"] = new(hedda.Id, hedda.DisplayName),
                 ["health-webkit"] = new(heidi.Id, heidi.DisplayName),
@@ -310,6 +330,11 @@ internal sealed class SeedWalls
             },
             new Dictionary<string, SeededWall>(modelChecks)
             {
+                ["spray-chromium"] = new(lookedChromium.Wall.Id, lookedChromium.Shas, null, null, null, null),
+                ["spray-webkit"] = new(lookedWebkit.Wall.Id, lookedWebkit.Shas, null, null, null, null),
+                ["unread-chromium"] = new(unread["chromium"].Wall.Id, unread["chromium"].Shas, null, null, null, null),
+                ["unread-webkit"] = new(unread["webkit"].Wall.Id, unread["webkit"].Shas, null, null, null, null),
+                ["spray"] = new(spray.Wall.Id, spray.Shas, null, null, null, null),
                 ["alpha"] = new(alpha.Wall.Id, alpha.Shas, geometry.Texture, geometry.Mask, geometry.Splat, thumbnail, boulderId),
                 ["beta"] = new(beta.Wall.Id, beta.Shas, null, null, null, null),
                 ["styled"] = new(styled.Wall.Id, styled.Shas, null, null, null, null),

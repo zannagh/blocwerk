@@ -67,7 +67,7 @@ public sealed class TrainingWallPhotoStore(
         }
 
         await gate.EnsureEnabledAsync(db, user, ct);
-        if ((await ExistingAsync(db, panel.Id, ct) ?? await SamePictureAsync(db, user.Id, image.Hash, ct)) is { } there)
+        if (await ExistingAsync(db, panel.Id, ct) is { } there)
         {
             return (there, false);
         }
@@ -75,6 +75,13 @@ public sealed class TrainingWallPhotoStore(
         if (!await SamePhoto(db, panel).AnyAsync(ct) || !await SameUpdateAsync(db, wall, ct))
         {
             throw new TrainingRefusedException(PhotoChanged);
+        }
+
+        if (await SamePictureAsync(db, user.Id, image.Hash, ct) is { } same)
+        {
+            await StandForAsync(db, same, panel.Id, ct);
+            await transaction.CommitAsync(ct);
+            return (same, false);
         }
 
         await quota.EnsureRoomAsync(db, user.Id, image.Image.LongLength + image.Preview.LongLength, ct);
@@ -111,6 +118,13 @@ public sealed class TrainingWallPhotoStore(
             .Where(p => p.OwnerUserId == userId && p.ImageHash == hash && p.State != TrainingProjectState.Withdrawn)
             .Select(p => (Guid?)p.Id)
             .FirstOrDefaultAsync(ct);
+
+    // A hand upload of this picture stands for the panel from now on, so it is not offered again. It is not made from
+    // the wall (no SourceWallId), so nothing about the wall takes it back.
+    private static async Task StandForAsync(BlocwerkDbContext db, Guid projectId, Guid panelId, CancellationToken ct) =>
+        await db.TrainingProjects
+            .Where(p => p.Id == projectId && p.SourceWallId == null && p.SourcePanelId == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SourcePanelId, panelId), ct);
 
     private static IQueryable<WallPanel> SamePhoto(BlocwerkDbContext db, TrainingWallPanelNow panel) =>
         db.WallPanels.AsNoTracking().Where(p => p.Id == panel.Id && p.PhotoRevision == panel.PhotoRevision && p.PhotoRemovedAt == null);

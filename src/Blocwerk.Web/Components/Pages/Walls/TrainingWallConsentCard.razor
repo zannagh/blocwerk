@@ -1,0 +1,206 @@
+@* The wall's switch "offer this wall's photos for training", off by default. Only the owner of the wall gets a state at
+   all (the service decides), so for everybody else nothing is rendered. *@
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Core.WallTraining.Walls
+@using Blocwerk.Web.Components.Pages.WallTraining
+@inject ITrainingWallConsentService Consent
+@inject ITrainingAccessService Access
+@inject ILogger<TrainingWallConsentCard> Logger
+
+@if (state is not null)
+{
+    <details class="settings-panel settings-card training-consent">
+        <summary class="settings-card-summary"><h2>Help improve hold detection</h2></summary>
+        <div class="settings-card-body">
+            <button type="button" class="switch" role="switch" aria-checked="@(state.On ? "true" : "false")"
+                    disabled="@(busy || (!state.On && !state.CanSwitchOn))" @onclick="AskAsync">
+                <i></i><span>Offer this wall's photos for training</span>
+            </button>
+            <p class="hint">@Status(state)</p>
+            @if (showNotice)
+            {
+                @* Wall Training's own text comes first: the server refuses to switch on, or to make photos, until it is read. *@
+                <TrainingNoticeDialog @key="noticeAsked" OnRead="NoticeReadAsync" />
+            }
+            else if (state is { On: true, CanSwitchOn: true } && noticeUnread)
+            {
+                <button type="button" class="apikey-btn" @onclick="() => showNotice = true">Read what training photos are used for</button>
+            }
+            else if (state is { On: true, TextChanged: true, CanSwitchOn: true })
+            {
+                <button type="button" class="apikey-btn" @onclick="() => reading = true">Read the new text</button>
+            }
+            else if (state is { On: true, CanSwitchOn: true })
+            {
+                @if (making)
+                {
+                    <TrainingWallOfferCard WallId="WallId" Title="Make training photos now?" OnDismiss="() => making = false"
+                                           EmptyText="There is nothing to make now: every panel photo has one already, or the wall still waits for its look-over." />
+                }
+                else
+                {
+                    <button type="button" class="apikey-btn" @onclick="() => making = true">Make training photos now</button>
+                }
+            }
+
+            <div class="sent">
+                <div>
+                    <h3>What is used</h3>
+                    <ul>
+                        <li>The wall photos, once you have confirmed them</li>
+                        <li>The outline, colour and kind of each hold</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>What is not</h3>
+                    <ul class="not">
+                        <li>The name of the wall, its place or its members</li>
+                        <li>Boulders, comments, videos and 3D scans</li>
+                        <li>People you paint grey before you confirm</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="hint">What is written on the wall and the room around it stay visible. The administrators of this Blocwerk server look at every photo before it is used. The photos are not published; the trained detector may be. Only you, the wall's owner, can change this.</p>
+            @if (message is not null)
+            {
+                <p class="field-error" role="alert">@message</p>
+            }
+        </div>
+    </details>
+
+    @if (asking && state.On)
+    {
+        <Modal Title="Switch it off?" OnClose="Close">
+            <p>We stop offering it after updates. @TakenBack(state.Photos)</p>
+            <p>Backups keep the photos until they expire, and copies downloaded before stay. Of a photo you confirmed a short fingerprint stays, to recognise similar photos; the photo cannot be made from it. A detector that was already trained keeps what it learned.</p>
+            <div class="bw-modal-actions">
+                <button type="button" class="apikey-btn" @onclick="Close">Cancel</button>
+                <button type="button" class="apikey-btn primary" disabled="@busy" @onclick="SwitchOffAsync">Switch off</button>
+            </div>
+        </Modal>
+    }
+    else if (asking || reading)
+    {
+        <Modal Title="Offer this wall's photos?" OnClose="Close">
+            @foreach (var paragraph in TrainingWallStatement.Text.Split("\n\n"))
+            {
+                <p>@paragraph</p>
+            }
+            <div class="bw-modal-actions">
+                <button type="button" class="apikey-btn" @onclick="Close">Cancel</button>
+                <button type="button" class="apikey-btn primary" disabled="@busy" @onclick="SwitchOnAsync">I agree, switch on</button>
+            </div>
+        </Modal>
+    }
+}
+
+@code {
+    private TrainingWallConsentState? state;
+    private Guid loadedWallId;
+    private bool asking;
+    private bool reading;
+    private bool making;
+    private bool busy;
+    private bool noticeUnread;
+    private bool showNotice;
+    private int noticeAsked;
+    private string? message;
+
+    [Parameter, EditorRequired]
+    public Guid WallId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedWallId == WallId)
+        {
+            return;
+        }
+
+        loadedWallId = WallId;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            state = await Consent.GetAsync(WallId);
+            noticeUnread = state is not null && (await Access.MineAsync()).NoticeUnread;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The training switch of wall {WallId} could not be read.", WallId);
+            state = null;
+        }
+    }
+
+    // Read again: photos may have been made since the card was opened, and the dialogue names their number.
+    private async Task AskAsync()
+    {
+        await LoadAsync();
+        showNotice = state is { On: false } && noticeUnread;
+
+        // A new one for every tap: after "Not now" the switch has to open the text again.
+        noticeAsked++;
+        asking = state is not null && !showNotice;
+    }
+
+    private async Task NoticeReadAsync()
+    {
+        showNotice = false;
+        await LoadAsync();
+        asking = state is { On: false };
+    }
+
+    private void Close() => (asking, reading) = (false, false);
+
+    private Task SwitchOnAsync() => ChangeAsync(() => Consent.SwitchOnAsync(WallId, TrainingWallStatement.Version));
+
+    private Task SwitchOffAsync() => ChangeAsync(() => Consent.SwitchOffAsync(WallId));
+
+    private async Task ChangeAsync(Func<Task> change)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        busy = true;
+        message = null;
+        try
+        {
+            await change();
+            making = false;
+            await LoadAsync();
+        }
+        catch (TrainingRefusedException ex)
+        {
+            message = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
+        }
+        finally
+        {
+            busy = false;
+            Close();
+        }
+    }
+
+    private static string Status(TrainingWallConsentState state) => state switch
+    {
+        { On: false, CanSwitchOn: true } => "Off. No training photos are made from this wall.",
+        { On: false } => "Off. Wall Training is not switched on for your account.",
+        { TextChanged: true } => "On, but the text has changed. Photos are made again once you have agreed to the new one.",
+        { CanSwitchOn: false } => "On, but Wall Training is not switched on for your account any more. You can switch this off.",
+        _ => $"On since {state.Since?.ToLocalTime():d MMMM yyyy}. Switching it on sent nothing. After you finish a wall update on this website, we offer to make training photos.",
+    };
+
+    private static string TakenBack(int photos) => photos switch
+    {
+        0 => "No training photo was made from this wall yet.",
+        1 => "The training photo made from this wall is taken back: it is deleted here and left out of later downloads.",
+        _ => $"The {photos} training photos made from this wall are taken back: they are deleted here and left out of later downloads.",
+    };
+}

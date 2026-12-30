@@ -38,6 +38,7 @@
     {
         <p class="panel-crop-error" role="alert">@error</p>
     }
+    <TrainingCropNotice WallId="WallId" PanelId="PanelId" />
     @if (state is { IsCropped: true, RemovedHoldCount: > 0 } && !Confirming)
     {
         <p class="panel-crop-hint">@UndoHint</p>

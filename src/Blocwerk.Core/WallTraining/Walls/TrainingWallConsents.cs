@@ -59,7 +59,12 @@ internal static class TrainingWallConsents
             .Select(p => p.Id)
             .ToListAsync(ct);
         var sources = panelIds.Union(same).ToList();
-        var made = db.TrainingProjects.Where(p => p.SourcePanelId != null && sources.Contains(p.SourcePanelId.Value));
+        var standing = db.TrainingProjects.Where(p => p.SourcePanelId != null && sources.Contains(p.SourcePanelId.Value));
+
+        // A photo uploaded by hand that shows this picture stays: it only stops standing for the panel.
+        await standing.Where(p => p.SourceWallId == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SourcePanelId, (Guid?)null), ct);
+        var made = standing.Where(p => p.SourceWallId == wallId);
         return (await TakeBackAsync(db, made, now, ct)).Files;
     }
 

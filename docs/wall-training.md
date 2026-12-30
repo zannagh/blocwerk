@@ -26,11 +26,12 @@ Before the first use a dialogue explains what the photos are used for: what is u
 
 ## Photos of a wall
 
-Per wall there is a switch, "Use this wall's photos to improve hold detection". It is off by default. So far it exists on the server only (`ITrainingWallConsentService`, `ITrainingWallPhotoService`); no page shows it yet.
+Per wall there is a switch, "Offer this wall's photos for training". It is off by default. On the website the owner finds it in the wall's settings ("Help improve hold detection"). While it is on, the owner is offered to make the training photos where they finish a wall update themselves (the finished look-over, or the update's last page when there is none), and on the settings card. A look-over finished by another admin brings no offer. The crop dialogue says to whoever may crop, admins of the wall included, when saving also takes a training photo back. The app has none of this yet.
 
 - Only the wall's owner sees and changes it, in their own browser session, not at a kiosk. Switching on also needs Wall Training for that account and the current notice read; an unread notice does not hide the switch. Switching off needs neither. Gym sections and the demo wall have no switch.
 - Stored: who agreed, when, and the version of the text (`TrainingWallStatement`; a test holds the text to its version). When the text changes, no new photos are made until the owner agrees to the new one.
 - Switching on makes nothing. While no look-over waits, the owner can make one training photo from each current panel photo with one tap (`OfferAsync`, `MakeAsync`). A second tap makes no second one. Photos somebody had removed are left out, and so are 3D scans. A wall that has only the old single photo, no panels, gets no offer.
+- A panel picture the owner already uploaded by hand is not made a second time: the first tap ties the upload to the panel. It stays an upload, so nothing that happens to the wall takes it back.
 - The photo goes through the same steps as an upload: drawn again without metadata, quota, then the detector. The owner still states the source, checks and confirms it, and an administrator still approves it.
 
 | In the draft | From |

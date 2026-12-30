@@ -122,6 +122,7 @@
                 else
                 {
                     <LeftOutDetectionsLink WallId="WallId" />
+                    <TrainingWallOfferCard WallId="WallId" />
                     <a class="btn-secondary" href="/walls/@WallId">Back to the wall</a>
                 }
                 <button class="btn-secondary" @onclick="StartOverAsync" disabled="@busy">Start another update</button>
