@@ -57,11 +57,14 @@ public partial class GymMapPart
     [JSInvokable]
     public Task CardClosed(bool all) => InvokeAsync(() =>
     {
-        do
+        if (all)
+        {
+            CloseCards();
+        }
+        else
         {
             CloseCard();
         }
-        while (all && Card is not null);
 
         StateHasChanged();
     });
@@ -123,6 +126,15 @@ public partial class GymMapPart
         else
         {
             Close();
+        }
+    }
+
+    // Nothing stays open over the map.
+    private void CloseCards()
+    {
+        while (Card is not null)
+        {
+            CloseCard();
         }
     }
 

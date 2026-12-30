@@ -206,7 +206,7 @@ export class View {
             // A finger from the screen's edge is the swipe back's (edge-swipe.js): it may tap, and moves nothing.
             const edge = e.pointerType === 'touch' && !!globalThis.bwEdgeSwipe?.edgeOf(e.clientX, innerWidth);
             Object.assign(this, { start: p, moved: false, two: false, edge, slop: e.pointerType === 'mouse' ? 4 : 8 });
-            this.rests = e.pointerType === 'touch' && !!this.hooks.pages && this.whole();
+            this.rests = e.pointerType === 'touch' && !!this.hooks.pages?.() && this.whole();
             this.drag = edge || e.button ? null : this.hooks.grab?.(p, e.pointerType !== 'mouse');
         } else {
             this.drop();
