@@ -55,7 +55,7 @@ test('what the photos are used for is shown once, before the first upload', asyn
     const notice = page.getByRole('dialog', { name: 'What your photos are used for' });
     const upload = page.locator('form[data-training-upload]');
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText('a model that was already trained keeps what it learned');
+    await expect(notice).toContainText('A model that was already trained keeps what it learned');
     await checkLayout(page, testInfo, 'notice');
 
     // Not now: the page stays, without the upload; the text can be opened again.
