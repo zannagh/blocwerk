@@ -8,4 +8,7 @@ public sealed record ExportFrame(byte[] Image, int Width, int Height, IReadOnlyL
 {
     /// <summary>What the detector had proposed on the pixels that are not grey, whatever became of it.</summary>
     public IReadOnlyList<ExportLabel> Proposed { get; init; } = [];
+
+    /// <summary>What the photo may be trained for (<see cref="TrainingPurposes"/>).</summary>
+    public IReadOnlyList<string> TrainFor { get; init; } = TrainingPurposes.HoldsAlone;
 }

@@ -31,7 +31,7 @@ public sealed class TrainingArrowTests : IDisposable
         var bundled = Assert.Single((await s.DocumentAsync(made)).Holds);
 
         Assert.Equal(1, Length(bundled.Pull!), 3);
-        Assert.Equal([1d, 0], bundled.Squeeze!);
+        Assert.Equal(new double[] { 1, 0 }, bundled.Squeeze!);
         Assert.False(bundled.Checked);
         Assert.Equal([BundleOrigins.FromWall], bundled.Actions);
     }
@@ -49,7 +49,7 @@ public sealed class TrainingArrowTests : IDisposable
         await s.Drafts().SaveAsync(id, before.Stamp, new TrainingDraftChanges([], [hold], []));
 
         var after = (await s.Drafts().GetAsync(id))!.Labels;
-        Assert.Equal((0, 0.05), (after.Holds[0].Pull!.Dx, after.Holds[0].Pull!.Dy));
+        Assert.Equal((0d, 0.05), (after.Holds[0].Pull!.Dx, after.Holds[0].Pull!.Dy));
         Assert.True(after.WholeImageChecked);
 
         hold.Color = "red";
@@ -79,8 +79,8 @@ public sealed class TrainingArrowTests : IDisposable
     {
         var geometry = new BundleGeometry(2000, 1000);
 
-        Assert.Equal([0.8944, 0.4472], geometry.Direction(Arrow(0.01, 0.01))!);
-        Assert.Equal([-1d, 0], geometry.Direction(Arrow(-0.3, 0))!);
+        Assert.Equal(new double[] { 0.8944, 0.4472 }, geometry.Direction(Arrow(0.01, 0.01))!);
+        Assert.Equal(new double[] { -1, 0 }, geometry.Direction(Arrow(-0.3, 0))!);
         Assert.Null(geometry.Direction(null));
         Assert.Null(geometry.Direction(Arrow(0, 0)));
     }
@@ -102,7 +102,7 @@ public sealed class TrainingArrowTests : IDisposable
         Assert.DoesNotContain("pull", written, StringComparison.Ordinal);
         Assert.DoesNotContain("squeeze", written, StringComparison.Ordinal);
         var arrow = JsonSerializer.Deserialize<BundleHold>(JsonSerializer.Serialize(hold with { Pull = [0, 1] }, BundleZip.Json), BundleZip.Json)!;
-        Assert.Equal([0d, 1], arrow.Pull!);
+        Assert.Equal(new double[] { 0, 1 }, arrow.Pull!);
     }
 
     [Fact]
@@ -125,8 +125,12 @@ public sealed class TrainingArrowTests : IDisposable
         Assert.Equal((1, 1), (counts.GetProperty("labelsWithPull").GetInt32(), counts.GetProperty("labelsWithSqueeze").GetInt32()));
     }
 
-    [Fact]
-    public void TheFrame_TakesTheArrowsFromTheBundle()
+    /// <summary>Who agreed to the hold detector alone gave no photo for outlines or directions, and the download says so.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void TheFrame_TakesTheArrowsFromTheBundle_OnlyUnderTheStatementThatNamesThem(int? statement, bool allThree)
     {
         using var photo = new SkiaSharp.SKBitmap(100, 50);
         using var encoded = SkiaSharp.SKImage.FromBitmap(photo).Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 95);
@@ -135,14 +139,17 @@ public sealed class TrainingArrowTests : IDisposable
         var bundle = new BundleDocument
         {
             Image = new BundleImage(100, 50, "x", "0", "0", 100, 0),
+            Rights = new BundleRights("OwnPhoto", null, null, null, statement, "s", null),
             Holds = BundleLabels.Build(draft, new TrainingLabels(), new BundleGeometry(100, 50)).Holds,
             WholeImageChecked = true,
         };
 
-        var framed = Assert.Single(ExportFramer.Frame(bundle, encoded.ToArray()).Labels);
+        var frame = ExportFramer.Frame(bundle, encoded.ToArray());
 
-        Assert.Equal([0d, 1], framed.Pull!);
-        Assert.Equal([1d, 0], framed.Squeeze!);
+        var framed = Assert.Single(frame.Labels);
+        Assert.Equal(allThree ? new double[] { 0, 1 } : null, framed.Pull);
+        Assert.Equal(allThree ? new double[] { 1, 0 } : null, framed.Squeeze);
+        Assert.Equal(allThree ? "holds,outlines,directions" : "holds", string.Join(',', frame.TrainFor));
     }
 
     [Theory]

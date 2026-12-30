@@ -1,6 +1,6 @@
 # Wall Training
 
-Users label photos of climbing walls so the hold detector can be trained on them. A training photo is its own thing (a *training project*). It is never a wall: no wall list, feed, offline cache or runner job sees it. One can be uploaded, or made [from a wall's own photos](#photos-of-a-wall) once the wall's owner agreed.
+Users label photos of climbing walls so that Blocwerk's models that read wall photos can be trained on them: they find the holds, their outlines and the direction to pull on them. A training photo is its own thing (a *training project*). It is never a wall: no wall list, feed, offline cache or runner job sees it. One can be uploaded, or made [from a wall's own photos](#photos-of-a-wall) once the wall's owner agreed.
 
 ## Access
 
@@ -142,11 +142,12 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 | `coco/<split>.json` | COCO: box and polygon, or an uncompressed run-length mask (with `iscrowd: 0`, which pycocotools reads) for an outline with holes; `area` leaves the holes out. An annotation also has the hold's `pull` and `squeeze` as in the bundle, where there is one |
 | `label-studio/` | `tasks-01.json`, `tasks-02.json`, … for Label Studio, about 25 MB each (the checked labels as annotations, the detector's proposal as predictions, holes filled), the matching `config.xml`, and a `README.txt` on how to open it with the pictures in `images/` |
 | `data.yaml` | YOLO layout (paths relative to the file; all three split folders exist, also when empty) and classes: `0 hold`, `1 volume` (check the order against the training workspace) |
-| `split.json` | bundle, photo, group and split |
+| `split.json` | bundle, photo, group, split and `trainFor`: what the photo may be trained for |
 | `credits.txt` | author credits of open-licence photos |
 | `withdrawn.json` | versions withdrawn in the window, with their SHA-256, to drop earlier copies |
 | `report.json` | counts (also of labels with a pull direction or a squeeze axis), labels dropped at the painted edge, unchecked holds not used, photos left out (blurry, missing, damaged, withdrawn while the download ran, like photos in different splits) |
 
+- **What a photo may be trained for** goes by the statement its owner accepted with that version: `["holds","outlines","directions"]` from statement version 2, `["holds"]` before, when it named the hold detector alone. It is said per photo as `trainFor` in `split.json` and in the Label Studio tasks, as `train_for` with each image in `coco/`, and counted in `report.json` (`photosForHoldsOnly`). The label files of a photo for `holds` alone still have its outlines, as the hold detector learns from them: **leave such photos out of outline and direction training**. The YOLO files cannot say it, so go by `split.json`. Its arrows, if it has any, are in no label file. Confirming the photo again under the new statement gives a version for all three.
 - Kept, not grey: the whole photo when it was checked as a whole, else the checked areas and the holds the person edited or said to be right; ignored areas are always grey. Only checked holds and the volumes are labels; one with less than half left inside is dropped.
 - Splits are by group, never by image, and **a photo's split never changes once it was exported**; stored splits are never rewritten. Each exported photo's split is stored with its 64-bit perceptual hash (and that of its mirror image).
   - A photo exported before goes out in its stored split.
