@@ -3,9 +3,11 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services.PanelCrop;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.WallTraining;
@@ -94,6 +96,31 @@ public sealed class TrainingWallPhotoTests : IDisposable
         }
 
         Assert.Equal(s.RightPanel, Assert.Single((await s.WallPhotos().OfferAsync(h.WallId))!.Panels).PanelId);
+    }
+
+    [Fact]
+    public async Task CroppingThePanel_TakesItsTrainingPhotoBack_AndTheNextTapUsesTheCroppedOne()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var wide = await s.MadeAsync();
+        await s.DetectAsync(wide);
+        await s.ConfirmAsync(wide);
+        var crops = new PanelCropService(h.DbContextFactory, h.CurrentUser, NullLogger<PanelCropService>.Instance, trainingFiles: s.Store);
+
+        await crops.CropAsync(h.WallId, s.LeftPanel, new PanelCropRect(0, 0, 0.9, 1), confirmRemovals: true);
+
+        await using var db = h.CreateContext();
+        Assert.Equal(TrainingProjectState.Withdrawn, (await db.TrainingProjects.SingleAsync(p => p.Id == wide)).State);
+        Assert.NotNull((await db.TrainingBundles.SingleAsync()).WithdrawnAt);
+        Assert.Equal(2, s.StoredFiles());
+
+        var again = await s.WallPhotos().MakeAsync(h.WallId, TrainingScenario.Generation);
+        var cropped = Assert.Single(again.Made);
+        Assert.Equal(1080, (await db.TrainingProjects.SingleAsync(p => p.Id == cropped)).ImageWidth);
+
+        // Undoing the crop shows more again, and says nothing against the narrower photo.
+        await crops.UndoAsync(h.WallId, s.LeftPanel);
+        Assert.True(await db.TrainingProjects.AnyAsync(p => p.Id == cropped && p.State == TrainingProjectState.Draft));
     }
 
     [Fact]

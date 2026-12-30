@@ -43,7 +43,7 @@ A detection the wall has no hold for, and nobody was asked about, is neither a l
 
 Switching off takes back every training photo made from the wall, in one transaction: photos with confirmed versions are [withdrawn](#withdrawing), drafts are deleted. A photo being stored at that moment is taken back too; a detection or a confirm still running writes nothing. Deleting the wall does the same. A new owner has not agreed: the agreement counts only for the person who gave it, and it goes with their account and their photos. Code that ever gives a wall to somebody else must call `TrainingWallConsents.EndAsync`.
 
-Removing an earlier wall photo for good takes back the training photo made from it as well; the switch stays on.
+Removing an earlier wall photo for good takes back the training photo made from it as well; the switch stays on. So does cropping a panel photo, since the part cut off is not to be shown any more. The next tap makes a new one from the cropped photo.
 
 ## Labelling
 

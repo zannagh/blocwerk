@@ -6,6 +6,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.WallTraining;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -27,6 +28,7 @@ public sealed partial class PanelCropService : IPanelCropService
     private readonly IChangeJournal? changeJournal;
     private readonly IHoldRefinementQueue? refinementQueue;
     private readonly ChangeJournalReverter? reverter;
+    private readonly TrainingFileStore? trainingFiles;
 
     /// <summary>Initializes a new instance of the <see cref="PanelCropService"/> class. The optional parts are absent in unit tests and tool hosts, as on <c>WallPanelService</c>.</summary>
     public PanelCropService(
@@ -36,7 +38,8 @@ public sealed partial class PanelCropService : IPanelCropService
         IKioskContext? kioskContext = null,
         IChangeJournal? changeJournal = null,
         IHoldRefinementQueue? refinementQueue = null,
-        ChangeJournalReverter? reverter = null)
+        ChangeJournalReverter? reverter = null,
+        TrainingFileStore? trainingFiles = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.currentUserService = currentUserService;
@@ -45,6 +48,7 @@ public sealed partial class PanelCropService : IPanelCropService
         this.changeJournal = changeJournal;
         this.refinementQueue = refinementQueue;
         this.reverter = reverter;
+        this.trainingFiles = trainingFiles;
     }
 
     /// <inheritdoc/>

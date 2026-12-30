@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services.PanelCrop;
 using Blocwerk.Core.WallTraining.Bundles;
 using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
@@ -69,6 +70,31 @@ public sealed class TrainingWallRaceTests : IDisposable
         Assert.True(waited);
         Assert.True(takenBack >= 1);
         await AssertNothingLeftAsync(pg, s);
+    }
+
+    [PostgresFact]
+    public async Task OnPostgres_CroppingWhileThePhotoIsBeingStored_WaitsForIt_AndTakesItBack()
+    {
+        using var pg = new WallTestHarness(PostgresTestDatabase.Create());
+        using var s = await TrainingScenario.SeedAsync(pg);
+        await s.SeedPanelsAsync();
+        await s.Consents().SwitchOnAsync(pg.WallId, TrainingWallStatement.Version);
+        var crops = new PanelCropService(pg.DbContextFactory, pg.CurrentUser, NullLogger<PanelCropService>.Instance, trainingFiles: s.Store);
+        Task? crop = null;
+        var waited = false;
+        var storing = new BeforeSave(async () =>
+        {
+            crop = Task.Run(() => crops.CropAsync(pg.WallId, s.LeftPanel, new PanelCropRect(0, 0, 0.9, 1), confirmRemovals: true));
+            waited = await Task.WhenAny(crop, Task.Delay(TimeSpan.FromSeconds(1))) != crop;
+        });
+
+        await s.WallPhotos(new InterceptedFactory(pg.DbContextFactory.ConnectionString, storing)).MakeAsync(pg.WallId, TrainingScenario.Generation);
+        await crop!;
+
+        Assert.True(waited);
+        await using var db = pg.CreateContext();
+        Assert.Equal(s.RightPanel, (await db.TrainingProjects.SingleAsync()).SourcePanelId);
+        Assert.Equal(2, s.StoredFiles());
     }
 
     [PostgresFact]
