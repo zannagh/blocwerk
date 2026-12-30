@@ -6273,6 +6273,15 @@
             "description": "The statement the owner ticks.",
             "type": "string"
           },
+          "statementVersion": {
+            "description": "The version of Statement: send it back in `rights` when it is ticked.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
           "title": {
             "description": "Its name.",
             "type": "string"
@@ -6291,7 +6300,8 @@
           "rights",
           "rightsMissing",
           "statement",
-          "openLicences"
+          "openLicences",
+          "statementVersion"
         ],
         "type": "object"
       },
@@ -6390,6 +6400,16 @@
           "source": {
             "$ref": "#/components/schemas/TrainingSource",
             "description": "`NotStated`, `OwnPhoto`, `Permission`, `OpenLicence` or `Other`."
+          },
+          "statementVersion": {
+            "description": "The version of the statement that was shown when it was ticked: send back the project's `statementVersion`. Left out,\nor one this server does not know, it counts as 1, the text that named the hold detector alone: the photo is then not used\nfor outlines or pull directions. Read: the version accepted, or null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
           }
         },
         "required": [

@@ -19,6 +19,7 @@ public sealed class LabelStudioWriter(int partBytes = LabelStudioWriter.PartByte
 
     private const string Folder = "label-studio/";
     private const string LabelsName = "labels";
+    private const string BoxesName = "boxes";
     private const string ImageName = "image";
 
     private const string Readme = """
@@ -37,6 +38,7 @@ public sealed class LabelStudioWriter(int partBytes = LabelStudioWriter.PartByte
         Grey parts of a picture are not checked; do not label anything there.
         A polygon has no holes, so a hold with one is filled ("filledHoles" in a task's data counts them).
         coco/ keeps the holes.
+        A photo its owner gave for finding holds alone has rectangles instead of polygons; README.txt beside images/ says how many.
         Export as JSON to keep the ids: "label-3" is the third line of the photo's file in labels/.
         When a later download lists a photo in withdrawn.json, delete its task here too ("bundle" in the task's data).
         """;
@@ -97,25 +99,45 @@ public sealed class LabelStudioWriter(int partBytes = LabelStudioWriter.PartByte
     private static string Config() =>
         $"<View>\n  <Image name=\"{ImageName}\" value=\"${ImageName}\" zoom=\"true\"/>\n  <PolygonLabels name=\"{LabelsName}\" toName=\"{ImageName}\">\n"
         + string.Concat(ExportLabel.ClassNames.Select((name, i) => $"    <Label value=\"{name}\" background=\"{Colours[i]}\"/>\n"))
-        + "  </PolygonLabels>\n</View>\n";
+        + $"  </PolygonLabels>\n  <RectangleLabels name=\"{BoxesName}\" toName=\"{ImageName}\">\n"
+        + string.Concat(ExportLabel.ClassNames.Select((name, i) => $"    <Label value=\"{name}\" background=\"{Colours[i]}\"/>\n"))
+        + "  </RectangleLabels>\n</View>\n";
 
     // Numbered in the frame's order: "label-3" is the third line of the photo's file in labels/.
     private static JsonArray Regions(string prefix, IReadOnlyList<ExportLabel> labels, ExportFrame frame) =>
         new([.. labels.Select((label, i) => (JsonNode)new JsonObject
         {
             ["id"] = $"{prefix}-{i + 1}",
-            ["type"] = "polygonlabels",
-            ["from_name"] = LabelsName,
+            ["type"] = label.IsBox ? "rectanglelabels" : "polygonlabels",
+            ["from_name"] = label.IsBox ? BoxesName : LabelsName,
             ["to_name"] = ImageName,
             ["original_width"] = frame.Width,
             ["original_height"] = frame.Height,
             ["image_rotation"] = 0,
-            ["value"] = new JsonObject
-            {
-                ["points"] = new JsonArray([.. label.Outline.Select(p => (JsonNode)new JsonArray(Percent(p[0], frame.Width), Percent(p[1], frame.Height)))]),
-                ["polygonlabels"] = new JsonArray(ExportLabel.ClassNames[label.Class]),
-            },
+            ["value"] = label.IsBox ? Rectangle(label, frame) : Polygon(label, frame),
         })]);
+
+    private static JsonObject Polygon(ExportLabel label, ExportFrame frame) => new()
+    {
+        ["points"] = new JsonArray([.. label.Outline.Select(p => (JsonNode)new JsonArray(Percent(p[0], frame.Width), Percent(p[1], frame.Height)))]),
+        ["polygonlabels"] = new JsonArray(ExportLabel.ClassNames[label.Class]),
+    };
+
+    // The first corner is the top left one, the third the bottom right one.
+    private static JsonObject Rectangle(ExportLabel label, ExportFrame frame)
+    {
+        var (left, top) = (Percent(label.Outline[0][0], frame.Width), Percent(label.Outline[0][1], frame.Height));
+        var (right, bottom) = (Percent(label.Outline[2][0], frame.Width), Percent(label.Outline[2][1], frame.Height));
+        return new JsonObject
+        {
+            ["x"] = left,
+            ["y"] = top,
+            ["width"] = Math.Round(right - left, 4),
+            ["height"] = Math.Round(bottom - top, 4),
+            ["rotation"] = 0,
+            ["rectanglelabels"] = new JsonArray(ExportLabel.ClassNames[label.Class]),
+        };
+    }
 
     private static double Percent(double value, int size) => Math.Round(Math.Clamp(100 * value / size, 0, 100), 4);
 }

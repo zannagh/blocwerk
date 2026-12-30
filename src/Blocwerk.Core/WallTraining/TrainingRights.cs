@@ -15,8 +15,14 @@ public sealed record TrainingRights(
     string? AuthorCredit,
     bool Accepted)
 {
+    /// <summary>The version of <see cref="TrainingStatement"/> that was shown when it was ticked; it says what the photo may be used for.</summary>
+    public int StatementVersion { get; init; } = TrainingStatement.Version;
+
     public static TrainingRights Of(TrainingProject p) =>
-        new(p.Source, p.RightsDetail, p.LicenceName, p.LicenceText, p.AuthorCredit, p.StatementVersion == TrainingStatement.Version);
+        new(p.Source, p.RightsDetail, p.LicenceName, p.LicenceText, p.AuthorCredit, p.StatementVersion is not null)
+        {
+            StatementVersion = p.StatementVersion ?? TrainingStatement.Version,
+        };
 
     /// <summary>What is still missing, or null when the statement is complete.</summary>
     public string? Missing() => Source switch
@@ -39,7 +45,7 @@ public sealed record TrainingRights(
         p.LicenceName = open ? LicenceName : null;
         p.LicenceText = open ? Clip(LicenceText, 4000) : null;
         p.AuthorCredit = open ? Clip(AuthorCredit, 300) : null;
-        p.StatementVersion = TrainingStatement.Version;
+        p.StatementVersion = StatementVersion;
         p.StatementAcceptedAt = now;
     }
 

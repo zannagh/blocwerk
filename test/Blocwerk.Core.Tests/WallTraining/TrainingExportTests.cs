@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
 using Blocwerk.Core.WallTraining.Export;
@@ -56,6 +57,62 @@ public sealed class TrainingExportTests : IDisposable
         await using var db = h.CreateContext();
         Assert.Equal(split, (await db.TrainingSplits.SingleAsync()).Split);
         Assert.Single(await db.TrainingExports.ToListAsync());
+    }
+
+    /// <summary>A tag alone would not keep the outlines out of a training that reads only the label files.</summary>
+    [Fact]
+    public async Task APhotoUnderTheFirstStatement_GivesBoxesToEveryLabelFile_AndTheDownloadSaysSo()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var old = await ConfirmedAsync(s, seed: 1, approve: true, statement: 1);
+        s.ActAs(s.Admin);
+
+        var (_, files) = await DownloadAsync(s, since: null);
+
+        var entry = JsonDocument.Parse(files["split.json"]).RootElement[0];
+        var split = entry.GetProperty("split").GetString()!;
+        Assert.Equal("holds", Said(entry.GetProperty("trainFor")));
+        var annotations = JsonDocument.Parse(files[$"coco/{split}.json"]).RootElement.GetProperty("annotations").EnumerateArray().ToList();
+        Assert.Equal(2, annotations.Count);
+        Assert.All(annotations, a => Assert.False(a.TryGetProperty("segmentation", out _)));
+        Assert.All(annotations, a => Assert.Equal(4, a.GetProperty("bbox").GetArrayLength()));
+
+        // The class and four corners.
+        var lines = Encoding.UTF8.GetString(files[$"labels/{split}/{old}.txt"]).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.All(lines, line => Assert.Equal(9, line.Split(' ').Length));
+        var tasks = Encoding.UTF8.GetString(files["label-studio/tasks-01.json"]);
+        Assert.Contains("rectanglelabels", tasks, StringComparison.Ordinal);
+        Assert.DoesNotContain("polygonlabels", tasks, StringComparison.Ordinal);
+        Assert.StartsWith("1 of the 1 photos", Encoding.UTF8.GetString(files["README.txt"]), StringComparison.Ordinal);
+        Assert.Equal(1, JsonDocument.Parse(files["report.json"]).RootElement.GetProperty("photosForHoldsOnly").GetInt32());
+
+        // The frozen bundle stays as it is, with the text that was accepted.
+        var document = JsonSerializer.Deserialize<BundleDocument>(BundleZip.Read(files[$"bundles/{old}.zip"])[BundleZip.BundleEntry], BundleZip.Json)!;
+        Assert.All(document.Holds, x => Assert.True(x.Outline.Length > 4));
+        Assert.Equal((1, TrainingStatement.FirstText), (document.Rights.StatementVersion, document.Rights.StatementText));
+    }
+
+    /// <summary>Edited again and sent from the website, where the new text is accepted: the new version is for all three.</summary>
+    [Fact]
+    public async Task ConfirmedAgainUnderTheNewStatement_ThePhotoIsForAllThree()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        await ConfirmedAsync(s, seed: 1, approve: true, statement: 1);
+        Guid id;
+        await using (var db = h.CreateContext())
+        {
+            id = (await db.TrainingProjects.SingleAsync()).Id;
+        }
+
+        await s.Bundles().EditAgainAsync(id);
+        Assert.Equal("holds", string.Join(',', TrainingPurposes.Of((await s.DocumentAsync(id)).Rights.StatementVersion)));
+
+        await s.Projects().SaveRightsAsync(id, new TrainingRights(TrainingSource.OwnPhoto, null, null, null, null, true));
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+
+        var rights = (await s.DocumentAsync(id)).Rights;
+        Assert.Equal((TrainingStatement.Version, TrainingStatement.Text), (rights.StatementVersion, rights.StatementText));
+        Assert.Equal(3, TrainingPurposes.Of(rights.StatementVersion).Count);
     }
 
     [Fact]
@@ -289,10 +346,11 @@ public sealed class TrainingExportTests : IDisposable
 
     private static string Said(JsonElement purposes) => string.Join(',', purposes.EnumerateArray().Select(p => p.GetString()));
 
-    private async Task<Guid> ConfirmedAsync(TrainingScenario s, int seed, bool approve)
+    private async Task<Guid> ConfirmedAsync(TrainingScenario s, int seed, bool approve, int statement = TrainingStatement.Version)
     {
         s.ActAs(s.Trainer);
         var id = await s.ReadyAsync(seed);
+        await s.Projects().SaveRightsAsync(id, new TrainingRights(TrainingSource.OwnPhoto, null, null, null, null, true) { StatementVersion = statement });
         await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
         await using var db = h.CreateContext();
         var bundleId = (await db.TrainingBundles.SingleAsync(b => b.ProjectId == id)).Id;

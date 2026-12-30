@@ -41,13 +41,23 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
         squeezes += frame.Labels.Count(l => l.Squeeze is not null);
     }
 
+    /// <summary>How many exported photos were given for finding holds alone.</summary>
+    public int ForHoldsOnly => TrainFor.Values.Count(p => !p.Contains(TrainingPurposes.Outlines));
+
+    /// <summary>The download's README.txt: what the label files leave out, and for how many photos.</summary>
+    public string Readme() =>
+        $"{ForHoldsOnly} of the {Exported.Count} photos in this download were given for finding holds alone.\n"
+        + "Their labels are boxes, without outlines and without pull directions: in coco/ they have no segmentation, in labels/ they are\n"
+        + "the four corners of the box, in label-studio/ they are rectangles. Do not train outlines or pull directions with them, also\n"
+        + "not with the outlines in their bundles/. split.json names them: their trainFor is [\"holds\"] alone.\n";
+
     public object Finish(int withdrawn) => new
     {
         since,
         until,
         classes = ExportLabel.ClassNames,
         photos = Exported.Count,
-        photosForHoldsOnly = TrainFor.Values.Count(p => !p.Contains(TrainingPurposes.Outlines)),
+        photosForHoldsOnly = ForHoldsOnly,
         splits = perSplit,
         labels,
         labelsDroppedAtPaintedEdge = droppedAtEdge,
