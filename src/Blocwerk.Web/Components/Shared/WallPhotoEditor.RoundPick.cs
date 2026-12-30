@@ -13,20 +13,20 @@ public partial class WallPhotoEditor
 {
     private Guid? shapeEditHoldId;
 
-    // The round hold as the pick left it, with its starting outline.
-    private Hold? roundAsPicked;
+    // The round holds the pick opened, each as it was left with its starting outline.
+    private readonly Dictionary<Guid, Hold> startingOutlines = [];
 
     private Guid? ShapeEditHoldId
     {
         get => shapeEditHoldId;
         set
         {
-            if (value != shapeEditHoldId)
-            {
-                LetRoundAgain();
-            }
-
+            var changed = value != shapeEditHoldId;
             shapeEditHoldId = value;
+            if (changed)
+            {
+                LetRoundAgain(stillPicked: value);
+            }
         }
     }
 
@@ -36,27 +36,28 @@ public partial class WallPhotoEditor
         CloseHistoryStep();
         hold.ShapePoints = ShapePoint.DefaultOctagon(hold.Radius);
         editHistory?.Accept(hold);
-        roundAsPicked = hold.Clone();
+        startingOutlines[hold.Id] = hold.Clone();
     }
 
-    // Also before a save, which would write the starting outline with any other change of the hold.
-    private void LetRoundAgain()
+    // Also after undo and redo, which can bring a starting outline back, and before a save, which would write it with any
+    // other change of the hold.
+    private void LetRoundAgain(Guid? stillPicked)
     {
-        if (roundAsPicked is not { } opened)
+        foreach (var opened in startingOutlines.Values.Where(o => o.Id != stillPicked))
         {
-            return;
-        }
+            if (HoldById(opened.Id) is not { ShapePoints: not null } hold
+                || HoldFields.Differences(opened, hold).Overlaps([nameof(Hold.ShapePoints), nameof(Hold.ShapeControlPoints)]))
+            {
+                continue;
+            }
 
-        roundAsPicked = null;
-        if (HoldById(opened.Id) is not { } hold
-            || HoldFields.Differences(opened, hold).Overlaps([nameof(Hold.ShapePoints), nameof(Hold.ShapeControlPoints)]))
-        {
-            return;
+            CloseHistoryStep();
+            hold.ShapePoints = null;
+            editHistory?.Accept(hold);
+            if (hold.Id == shapeEditHoldId)
+            {
+                shapeEditHoldId = null;
+            }
         }
-
-        CloseHistoryStep();
-        hold.ShapePoints = null;
-        editHistory?.Accept(hold);
-        shapeEditHoldId = null;
     }
 }

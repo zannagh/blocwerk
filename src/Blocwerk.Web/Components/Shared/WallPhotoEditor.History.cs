@@ -110,6 +110,7 @@ public partial class WallPhotoEditor
         pullHoldId = StillThere(pullHoldId);
         LetGoOfToolPicks();
         ResetTiltPick();
+        LetRoundAgain(stillPicked: ShapeEditHoldId);
         StateHasChanged();
         return step;
     }

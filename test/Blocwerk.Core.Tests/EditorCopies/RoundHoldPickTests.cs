@@ -72,6 +72,21 @@ public class RoundHoldPickTests
         Assert.Null(Circle(editor).ShapePoints);
     }
 
+    [Fact]
+    public async Task UndoingADragAfterLettingGo_LeavesItRound()
+    {
+        await using var editor = await PickedAsync();
+        editor.Wait();
+        await editor.ShapeAsync(EditorWall.Circle, "drag", EditorWall.Octagon(0.05));
+        await editor.Copy.PressAsync("Select / Move");
+
+        Assert.True(await editor.UndoAsync());
+
+        Assert.Null(Circle(editor).ShapePoints);
+        Assert.True(await editor.RedoAsync());
+        Assert.Equal(EditorWall.Octagon(0.05)[1].Dx, Circle(editor).ShapePoints![1].Dx);
+    }
+
     private static async Task<HistoryEditor> PickedAsync()
     {
         var editor = await HistoryEditor.PanelAsync();
