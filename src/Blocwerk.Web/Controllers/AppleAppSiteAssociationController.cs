@@ -12,9 +12,10 @@ namespace Blocwerk.Web.Controllers;
 /// so on any other host it is served but never read.
 /// </summary>
 /// <remarks>
-/// The links the app handles natively: joining by invite (<c>/join/…</c>), visitor links (<c>/visit/…</c>), and the walls
-/// with their boulders and share links (<c>/walls/…</c>, which holds <c>/walls/{w}/shared/{token}</c>). Anonymous,
-/// plain JSON with no redirect, as Apple requires; cached for an hour.
+/// The links the app handles natively: joining by invite (<c>/join/…</c>), visitor links (<c>/visit/…</c>), the walls
+/// with their boulders and share links (<c>/walls/…</c>, which holds <c>/walls/{w}/shared/{token}</c>), and a gym with its
+/// setting plan, sections and boulders. A gym's other pages (adding, settings, reports, the map) are the web's alone and
+/// stay in the browser. Anonymous, plain JSON with no redirect, as Apple requires; cached for an hour.
 /// </remarks>
 [ApiController]
 [AllowAnonymous]
@@ -25,7 +26,14 @@ public sealed class AppleAppSiteAssociationController : ControllerBase
     public const string AppId = "5MAFJY995R.me.zannagh.blocwerk.ios";
 
     /// <summary>The path patterns the app opens.</summary>
-    public static readonly IReadOnlyList<string> Paths = ["/join/*", "/visit/*", "/walls/*"];
+    public static readonly IReadOnlyList<string> Paths =
+    [
+        "/join/*", "/visit/*", "/walls/*",
+        $"/gyms/{Id}", $"/gyms/{Id}/plan", $"/gyms/{Id}/sections/{Id}", $"/gyms/{Id}/boulders/{Id}",
+    ];
+
+    // One id in a pattern ("?" is one character): "/gyms/*" would also take "create", "suggest" and every page below a gym.
+    private const string Id = "????????-????-????-????-????????????";
 
     /// <summary>The file, at the one path Apple reads it from.</summary>
     [HttpGet("/.well-known/apple-app-site-association")]

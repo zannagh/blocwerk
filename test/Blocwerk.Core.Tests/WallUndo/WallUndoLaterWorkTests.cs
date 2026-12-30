@@ -180,6 +180,21 @@ public class WallUndoLaterWorkTests
         Assert.Equal((false, false), await LostAsync(s, s.Span));
     }
 
+    /// <summary>One in use that an earlier update took a hold off, and that nobody signed off since.</summary>
+    [Fact]
+    public async Task ABoulderInUseThatIsAHoldShort_StillIsAfterTheUndo()
+    {
+        using var s = await UndoScenario.UpdatedAsync(beforeUpdate: x => x.EditAsync(async db =>
+        {
+            var boulder = await db.Boulders.SingleAsync(b => b.Id == x.Plain);
+            (boulder.NeedsReview, boulder.LostHold) = (true, true);
+        }));
+
+        await s.UndoAsync();
+
+        Assert.Equal((false, true), await LostAsync(s, s.Plain));
+    }
+
     private static async Task<(bool Historic, bool Lost)> LostAsync(UndoScenario s, Guid id)
     {
         var boulder = await s.BoulderAsync(id);
