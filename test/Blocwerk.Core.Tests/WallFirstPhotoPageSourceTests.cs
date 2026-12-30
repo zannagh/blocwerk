@@ -22,6 +22,10 @@ public class WallFirstPhotoPageSourceTests
     public void TheSearchLine_IsMadeAnew_WhenASearchBecomesDue() =>
         Assert.Contains("<InitialPhotoStatus @key=\"@((WallId, \"photo\", PhotoSearchDue))\"", page);
 
+    [Fact]
+    public void AnotherWall_ForgetsThatThisOnesSearchWasWatched() =>
+        Assert.Matches(@"_loadedWallId == WallId[\s\S]{0,1200}searchWatched = null;[\s\S]{0,600}LoadWallAndListFiltersAsync\(restored: false\)", page);
+
     private static string PagePath([CallerFilePath] string thisFile = "") => Path.GetFullPath(Path.Combine(
         Path.GetDirectoryName(thisFile)!, "..", "..", "src", "Blocwerk.Web", "Components", "Pages", "Walls", "WallDetail.razor"));
 }

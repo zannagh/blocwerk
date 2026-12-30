@@ -160,6 +160,12 @@
     gap: 8px;
 }
 
+/* The app's buttons are as wide as their card. */
+.live-acts ::deep .btn-primary,
+.live-acts ::deep .btn-secondary {
+    width: auto;
+}
+
 .live-spoken {
     position: absolute;
     width: 1px;

@@ -139,6 +139,8 @@ test('the words follow what is on the photo, not what the server knows', () => {
     show.receive(update('Done', 2, []), 3000);
     show.advance(3000);
     assert.deepEqual([say(3000).state, say(3000).say, say(3000).bars], ['done', '2 holds found', [1, 1]]);
+    assert.equal(say(3000).more, '');
+    assert.equal(wordsFor(show, 3000, false, true).more, 'You can add pull directions yourself.');
     assert.equal(spokenFor(show, false), 'Done. 2 holds to look over.');
 });
 
