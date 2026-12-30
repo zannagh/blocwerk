@@ -11,7 +11,7 @@ namespace Blocwerk.Core.WallTraining.Export;
 /// <summary>
 /// Turns a bundle into what COCO and YOLO get. Pixels nobody checked, and ignored ones, are painted grey: otherwise a
 /// model would learn "no hold here" where nobody looked. What is kept: the whole photo when it was checked as a whole,
-/// else the checked areas and the holds the person edited. Only checked holds and the volumes are labels; one cut by the
+/// else the checked areas and the holds the person edited or said to be right. Only checked holds and the volumes are labels; one cut by the
 /// painted edge is dropped when less than half of it is left.
 /// </summary>
 public static class ExportFramer

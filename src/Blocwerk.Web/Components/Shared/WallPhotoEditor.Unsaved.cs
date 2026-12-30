@@ -14,6 +14,11 @@ public partial class WallPhotoEditor
     [Parameter]
     public Func<bool, Task>? OnUnsavedChanged { get; set; }
 
+    /// <summary>Whether this hold was changed here and is not saved yet.</summary>
+    /// <param name="holdId">The hold.</param>
+    /// <returns>Whether it was.</returns>
+    public bool HasUnsavedEditOf(Guid holdId) => _updatedHoldIds.Contains(holdId);
+
     private Task TellUnsavedAsync()
     {
         if (OnUnsavedChanged is null || toldUnsaved == HasUnsavedChanges)

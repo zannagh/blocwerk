@@ -61,11 +61,12 @@ public sealed record TrainingHold
     public List<Guid>? Origins { get; init; }
 
     /// <summary>
-    /// For a hold that came from a wall: whether a person vouched for it there, or edited it here since. Null on an
-    /// uploaded photo, where comparing with the proposal tells.
+    /// Whether a person vouched for this hold itself: true once somebody said it is right, false once they took that back.
+    /// For a hold that came from a wall also what was known there: false when nobody had added it or answered for it.
+    /// Null while nobody said anything, where comparing with the proposal tells.
     /// </summary>
     public bool? Vouched { get; init; }
 
-    /// <summary>The hold is as it came from the wall. Gone once somebody edits it here.</summary>
+    /// <summary>The label is as it came from the wall. Gone once somebody changes it here; saying it is right changes nothing.</summary>
     public bool? FromWall { get; init; }
 }

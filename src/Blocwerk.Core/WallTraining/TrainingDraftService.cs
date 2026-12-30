@@ -51,6 +51,9 @@ public sealed class TrainingDraftService(
         return Writer().ChangeAsync(projectId, stamp, draft => draft with { Areas = valid, WholeImageChecked = wholeImageChecked }, ct);
     }
 
+    public Task<TrainingSaveResult> SayRightAsync(Guid projectId, int stamp, Guid holdId, bool right, CancellationToken ct = default) =>
+        Writer().ChangeAsync(projectId, stamp, draft => TrainingDraftEdit.SayRight(draft, holdId, right), ct);
+
     public async Task<bool> RetryDetectionAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);

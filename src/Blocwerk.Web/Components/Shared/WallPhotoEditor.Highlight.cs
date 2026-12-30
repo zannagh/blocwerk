@@ -52,7 +52,7 @@ public partial class WallPhotoEditor
     /// </summary>
     private IReadOnlyList<WallHighlight> Highlights =>
     [
-        .. MoreHighlights,
+        .. HostHighlights,
         .. ChangeReview ? [WallChangesHighlight.Of(Holds.ToLookup(KindOf, h => h.Id))] : Array.Empty<WallHighlight>(),
         .. UsageOffered ? [UsageHighlight] : Array.Empty<WallHighlight>(),
         WallDetailsHighlights.Missing(HoldsOnPhoto, chosenHighlight == WallDetailsHighlights.MissingKey),
