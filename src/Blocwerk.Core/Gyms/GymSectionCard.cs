@@ -9,4 +9,4 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="Boulders">How many boulders stand there now, as many as its page lists for this reader.</param>
 /// <param name="LastSet">The latest day one of them was set, or null when no day is known.</param>
 /// <param name="Colors">The hold colours of the boulders there, in the order of <see cref="SectionColors.Keys"/>.</param>
-public sealed record GymSectionCard(Guid Id, string Name, int Boulders, DateOnly? LastSet, IReadOnlyList<string> Colors);
+public sealed record GymSectionCard(Guid Id, string Name, int Boulders, DateOnly? LastSet, IReadOnlyList<string> Colors, DateOnly? NextReset = null);

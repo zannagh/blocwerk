@@ -1,0 +1,93 @@
+@* What a section's page says of the setting plan: when it is reset, and for who runs the gym the day it happened. *@
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Core.Gyms.Plan
+@using Blocwerk.Core.Services
+@inject ISettingPlanService Plans
+@inject ISectionBoulderService Boulders
+@inject ILogger<SectionPlanNote> Logger
+
+@if (row is not null)
+{
+    @if (row.ResetToday > 0)
+    {
+        <p class="plan-banner">Being set today, @SettingPlanWords.From(row.FinishBy)</p>
+    }
+    else if (row.Day is { } day)
+    {
+        <p class="plan-when">Reset on @SettingPlanWords.Day(day)</p>
+    }
+
+    @if (runs && row.ResetToday > 0)
+    {
+        <div class="plan-box">
+            <p class="plan-when">Reset this morning, @SectionPage.Count(row.ResetToday) went to the archive</p>
+            @if (error is not null)
+            {
+                <p class="field-error" role="alert">@error</p>
+            }
+            @if (Section.LastReset is { } reset)
+            {
+                <ConfirmAction Label="Undo, we changed the plan" Disabled="busy" OnConfirm="() => UndoAsync(reset)" ConfirmLabel="Bring them back" Neutral="true" ConfirmClass="btn-primary"
+                               Question="@($"Bring the {SectionPage.Count(reset.Boulders)} back? {row.Name} then has no date until you choose one.")" />
+                <p class="plan-meta">You can undo this for 7 days.</p>
+            }
+        </div>
+    }
+    @if (runs)
+    {
+        <a href="@GymPlanPage.Href(GymId)" class="plan-change">@(row.Day is null ? "Choose the next date" : "Change the date")</a>
+    }
+}
+
+@code {
+    private SectionPlanView? row;
+    private bool runs;
+    private bool busy;
+    private string? error;
+
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets the section as the reader sees it.</summary>
+    [Parameter]
+    [EditorRequired]
+    public SectionBoulderList Section { get; set; } = null!;
+
+    /// <summary>Gets or sets what is read again after an undo.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var plan = await Plans.ReadAsync(GymId);
+            runs = plan?.Runs == true;
+            row = plan?.Sections.FirstOrDefault(s => s.SectionId == Section.SectionId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read the setting plan of section {SectionId}", Section.SectionId);
+        }
+    }
+
+    private async Task UndoAsync(SectionLastReset reset)
+    {
+        (busy, error) = (true, null);
+        try
+        {
+            await Boulders.UndoResetAsync(Section.SectionId, reset.At);
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception ex) when (ex is UserFacingException or UnauthorizedAccessException)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

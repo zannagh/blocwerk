@@ -12,6 +12,10 @@
                 {
                     <span class="gym-section-meta">Last set @SectionPage.Day(day)</span>
                 }
+                @if (section.NextReset is { } next)
+                {
+                    <span class="gym-section-meta">@SettingPlanWords.NewOn(next)</span>
+                }
                 @if (section.Colors.Count > 0)
                 {
                     <span class="visually-hidden">@string.Join(", ", section.Colors.Select(SectionColors.Name))</span>

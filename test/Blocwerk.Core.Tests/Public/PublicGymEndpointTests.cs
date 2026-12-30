@@ -40,7 +40,7 @@ public sealed class PublicGymEndpointTests
         Assert.Equal(new[] { w.Red, w.Outside }.Order(), dots.Select(b => b.GetProperty("id").GetGuid()).Order());
         Assert.All(dots, b => Assert.Equal("grade,holdColor,id,level,name,place,sectionId,setOn", Names(b)));
         var card = Assert.Single(gym.GetProperty("sections").EnumerateArray());
-        Assert.Equal("boulderCount,holdColors,id,lastSet,name", Names(card));
+        Assert.Equal("boulderCount,holdColors,id,lastSet,name,nextReset", Names(card));
         Assert.Equal(2, card.GetProperty("boulderCount").GetInt32());
         Assert.Equal("2026-12-20", card.GetProperty("lastSet").GetString());
         Assert.Equal(["blue", "red"], card.GetProperty("holdColors").EnumerateArray().Select(c => c.GetString()).Order());
@@ -49,12 +49,12 @@ public sealed class PublicGymEndpointTests
         var floor = Assert.Single(map.GetProperty("floors").EnumerateArray());
         Assert.Equal("height,id,labels,name,outline,sections,walls,width", Names(floor));
         Assert.Equal("id,name,points", Names(Assert.Single(floor.GetProperty("sections").EnumerateArray())));
-        Assert.Equal("boulders,gymId,id,name", Names(section));
+        Assert.Equal("boulders,gymId,id,name,nextReset", Names(section));
         var standing = section.GetProperty("boulders").EnumerateArray().ToList();
         Assert.Equal([w.Red, w.Outside], standing.Select(b => b.GetProperty("id").GetGuid()));
         Assert.All(standing, b => Assert.Equal(BoulderNames, Names(b)));
         Assert.Equal(19, standing[1].GetProperty("place").GetProperty("x").GetDouble());
-        Assert.Equal("boulder,gymId,sectionId,sectionName", Names(boulder));
+        Assert.Equal("boulder,gymId,nextReset,sectionId,sectionName", Names(boulder));
         Assert.Equal(BoulderNames, Names(boulder.GetProperty("boulder")));
         foreach (var answer in new[] { list, gym, section, boulder })
         {

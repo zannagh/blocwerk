@@ -1,0 +1,56 @@
+@* What a gym's page says of its setting plan to who is signed in; nothing where no date is set. *@
+@using Blocwerk.Core.Gyms.Plan
+@inject ISettingPlanService Plans
+@inject ILogger<GymPlanCard> Logger
+
+@if (rows.Count > 0)
+{
+    <section class="section plan-card" aria-labelledby="gym-plan">
+        <h2 id="gym-plan">Setting plan</h2>
+        <ul class="plan-list">
+            @foreach (var row in all ? rows : rows.Take(Shortest))
+            {
+                <li @key="row.SectionId">
+                    <span class="plan-day">@(row.ResetToday > 0 ? "Today" : SettingPlanWords.Day(row.Day!.Value))</span>
+                    <span class="plan-what">
+                        <a href="@SectionPage.Href(GymId, row.SectionId)">@row.Name</a>
+                        <span class="plan-meta">@(row.ResetToday > 0 ? "Being set, " : null)@SettingPlanWords.From(row.FinishBy)</span>
+                    </span>
+                </li>
+            }
+        </ul>
+        @if (rows.Count > Shortest)
+        {
+            <button type="button" class="btn-secondary" aria-expanded="@(all ? "true" : "false")" @onclick="() => all = !all">
+                @(all ? "Show fewer" : $"Show all {rows.Count}")
+            </button>
+        }
+    </section>
+}
+
+@code {
+    private const int Shortest = 3;
+
+    private IReadOnlyList<SectionPlanView> rows = [];
+    private bool all;
+
+    /// <summary>Gets or sets the gym.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid GymId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var plan = await Plans.ReadAsync(GymId);
+            rows = plan?.Sections.Where(s => s.Day is not null || s.ResetToday > 0)
+                .OrderBy(s => s.ResetToday > 0 ? plan.Today : s.Day).ToList() ?? [];
+        }
+        catch (Exception ex)
+        {
+            // An extra of the page: it stands without it.
+            Logger.LogWarning(ex, "Could not read the setting plan of gym {GymId}", GymId);
+        }
+    }
+}

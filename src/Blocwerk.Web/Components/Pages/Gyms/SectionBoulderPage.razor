@@ -44,6 +44,10 @@
             <p class="boulder-level">@level @if (reads.Mark(boulder.Grade, boulder.Level) is { } side) { @(" ")<span class="grade-side">@side</span> } @if (reads.ClimbersMark(boulder.Grade, boulder.Level, voted) is { } felt) { @(" ")<span class="grade-side">@felt</span> }</p>
         }
         <p class="boulder-facts">@Facts</p>
+        @if (!boulder.IsArchived && !detail.SectionIsArchived)
+        {
+            <SectionPlanUntil @key="@($"until-{BoulderId}")" GymId="GymId" SectionId="detail.SectionId" />
+        }
         @if (Note is { } note)
         {
             <p class="boulder-note" role="status">@note</p>

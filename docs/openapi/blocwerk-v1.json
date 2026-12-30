@@ -2077,6 +2077,14 @@
           "name": {
             "description": "Its name.",
             "type": "string"
+          },
+          "nextReset": {
+            "description": "The day the section gets new boulders, by the gym's setting plan; null without a date.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -4715,6 +4723,106 @@
         ],
         "type": "object"
       },
+      "DeviceSettingDatesAnswer": {
+        "description": "What setting dates left to do.",
+        "properties": {
+          "needsNewDay": {
+            "description": "Other sections whose date a new time zone would have put in the past; it was taken off.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "needsNewDay"
+        ],
+        "type": "object"
+      },
+      "DeviceSettingDatesRequest": {
+        "description": "The dates the app sets.",
+        "properties": {
+          "day": {
+            "description": "A day after today on the gym's clock.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "finishBy": {
+            "description": "By when setting is finished that day; null for the gym's usual time.",
+            "format": "time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sectionIds": {
+            "description": "The gym's open sections.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "timeZone": {
+            "description": "The gym's IANA time zone; needed for its first date, kept when null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "sectionIds",
+          "day",
+          "finishBy",
+          "timeZone"
+        ],
+        "type": "object"
+      },
+      "DeviceSettingFinishRequest": {
+        "description": "The gym's usual finishing time.",
+        "properties": {
+          "finishBy": {
+            "description": "The time; null for the default.",
+            "format": "time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "finishBy"
+        ],
+        "type": "object"
+      },
+      "DeviceSettingSectionsRequest": {
+        "description": "The sections the app takes the date off.",
+        "properties": {
+          "sectionIds": {
+            "description": "The gym's open sections.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "sectionIds"
+        ],
+        "type": "object"
+      },
       "DeviceStyleChoice": {
         "description": "Styles and hold types by name, as the companion app sends and reads them. A list left out names none.",
         "properties": {
@@ -6915,6 +7023,47 @@
           null
         ]
       },
+      "GymSettingPlan": {
+        "description": "A gym's setting plan as a signed-in reader of the gym sees it.",
+        "properties": {
+          "runs": {
+            "description": "Whether the reader runs the gym, and may change the plan.",
+            "type": "boolean"
+          },
+          "sections": {
+            "description": "The open sections by name.",
+            "items": {
+              "$ref": "#/components/schemas/SectionPlanView"
+            },
+            "type": "array"
+          },
+          "timeZoneId": {
+            "description": "The gym's time zone; null while no date was ever set.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "today": {
+            "description": "The day on the gym's clock.",
+            "format": "date",
+            "type": "string"
+          },
+          "usualFinishBy": {
+            "description": "By when setting is usually finished.",
+            "format": "time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timeZoneId",
+          "usualFinishBy",
+          "runs",
+          "today",
+          "sections"
+        ],
+        "type": "object"
+      },
       "HangboardSessionResponse": {
         "description": "One hangboard session; `durationSeconds` is the time hung in all sets together.",
         "properties": {
@@ -9054,6 +9203,13 @@
             "format": "uuid",
             "type": "string"
           },
+          "nextReset": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "sectionId": {
             "format": "uuid",
             "type": "string"
@@ -9180,6 +9336,13 @@
           },
           "name": {
             "type": "string"
+          },
+          "nextReset": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
@@ -9694,6 +9857,30 @@
             "description": "The photo-real view's quality for the 3D capture (draft, high, max, ultra); omitted is High."
           }
         },
+        "type": "object"
+      },
+      "ResetSuggestion": {
+        "description": "A day as long after a section's last reset as the time before.",
+        "properties": {
+          "day": {
+            "description": "The day; never set by itself.",
+            "format": "date",
+            "type": "string"
+          },
+          "weeks": {
+            "description": "How many weeks lay between the last two resets.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "day",
+          "weeks"
+        ],
         "type": "object"
       },
       "RetiredBoulder": {
@@ -10355,6 +10542,80 @@
         },
         "required": [
           "at",
+          "boulders"
+        ],
+        "type": "object"
+      },
+      "SectionPlanView": {
+        "description": "One open section in a gym's setting plan.",
+        "properties": {
+          "boulders": {
+            "description": "How many boulders stand there.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "day": {
+            "description": "The day of the next reset, or null.",
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "finishBy": {
+            "description": "By when setting is finished.",
+            "format": "time",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "ownFinishBy": {
+            "description": "The finishing time of this date alone, or null for the gym's usual one.",
+            "format": "time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resetToday": {
+            "description": "How many boulders the plan archived today that are still archived; 0 for none.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sectionId": {
+            "description": "The section.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "suggestion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResetSuggestion",
+                "description": "A day to take while there is none; only for who runs the gym."
+              }
+            ]
+          }
+        },
+        "required": [
+          "sectionId",
+          "name",
+          "day",
+          "ownFinishBy",
+          "finishBy",
+          "resetToday",
           "boulders"
         ],
         "type": "object"
@@ -11534,7 +11795,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.5.0"
+    "version": "1.6.0"
   },
   "openapi": "3.1.1",
   "paths": {
@@ -16316,6 +16577,264 @@
         "summary": "\"Still climbing\": inactivity of this session in the gym counts from now.",
         "tags": [
           "DeviceGymAscents"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/setting-plan": {
+      "get": {
+        "operationId": "getApiV1GymsByGymIdSettingPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GymSettingPlan"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "The plan: every open section with its date.",
+        "tags": [
+          "DeviceGymSettingPlan"
+        ]
+      },
+      "put": {
+        "operationId": "putApiV1GymsByGymIdSettingPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingDatesRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingDatesRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingDatesRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSettingDatesAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Sets the day of the next reset for one or several sections.",
+        "tags": [
+          "DeviceGymSettingPlan"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/setting-plan/clear": {
+      "post": {
+        "operationId": "postApiV1GymsByGymIdSettingPlanClear",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingSectionsRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingSectionsRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingSectionsRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Takes the date off sections.",
+        "tags": [
+          "DeviceGymSettingPlan"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/setting-plan/usual-finish": {
+      "put": {
+        "operationId": "putApiV1GymsByGymIdSettingPlanUsualFinish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingFinishRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingFinishRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceSettingFinishRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Sets by when the gym usually has finished setting; a null takes the default.",
+        "tags": [
+          "DeviceGymSettingPlan"
         ]
       }
     },
@@ -35845,6 +36364,9 @@
     },
     {
       "name": "DeviceGymSectionWrites"
+    },
+    {
+      "name": "DeviceGymSettingPlan"
     },
     {
       "name": "DeviceGymStyles"
