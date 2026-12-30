@@ -37,7 +37,6 @@ GET /api/v1/gyms/mine
 GET /api/v1/gyms/requests
 GET /api/v1/gyms/search
 GET /api/v1/gyms/sessions/active
-GET /api/v1/gyms/{gymId}
 GET /api/v1/gyms/{gymId}/ascents
 GET /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-discussion
 GET /api/v1/gyms/{gymId}/boulders/{boulderId}/grade-vote
