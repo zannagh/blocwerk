@@ -56,9 +56,7 @@ public sealed class DeviceBoulderPlaceTests
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
         var w = await SectionBoulderPlaceTests.PublishedAsync(h);
-        await using var host = await AnswerHost.StartAsync(h, services => services
-            .AddSingleton<ISectionBoulderService>(SectionBoulderServiceTests.BouldersAs(h, w.Moderator))
-            .AddSingleton(new DeviceWriteReceiptService(h.DbContextFactory)));
+        await using var host = await HostAsync(h, w);
 
         await host.AnswersAsDescribedAsync(
             "POST", $"/api/v1/gyms/{w.GymId}/sections/{w.SectionId}/boulders", """{"grade":"6A","holdColor":"red","place":{"x":2,"y":3}}""");
@@ -69,6 +67,33 @@ public sealed class DeviceBoulderPlaceTests
         var places = (await SectionBoulderServiceTests.BouldersAs(h, w.Moderator).ListAsync(w.SectionId))!.Boulders.Select(b => b.Place);
         Assert.Equal([new SectionBoulderPlace(2, 3), new SectionBoulderPlace(4, 1.5)], places.OrderBy(p => p!.X));
     }
+
+    // Read as 0, a coordinate left out would move the boulder without a word.
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"x":2}""")]
+    [InlineData("""{"y":3}""")]
+    [InlineData("""{"x":2,"y":null}""")]
+    public async Task OverHttp_APlaceWithoutBothCoordinates_IsA400_AndChangesNothing(string place)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var w = await SectionBoulderPlaceTests.PublishedAsync(h);
+        await using var host = await HostAsync(h, w);
+        var (section, boulder) = ($"/api/v1/gyms/{w.GymId}/sections/{w.SectionId}/boulders", $"/api/v1/gyms/{w.GymId}/boulders/{w.BoulderId}");
+        await host.AnswersAsDescribedAsync("PUT", boulder, """{"holdColor":"red","place":{"x":4,"y":1.5}}""");
+        var body = $$"""{"grade":"6A","holdColor":"red","place":{{place}}}""";
+
+        Assert.Equal(400, await host.StatusAsync("PUT", boulder, body));
+        Assert.Equal(400, await host.StatusAsync("POST", section, body));
+
+        var only = Assert.Single((await SectionBoulderServiceTests.BouldersAs(h, w.Moderator).ListAsync(w.SectionId))!.Boulders);
+        Assert.Equal(new SectionBoulderPlace(4, 1.5), only.Place);
+    }
+
+    private static Task<AnswerHost> HostAsync(WallTestHarness h, SectionWorld w) => AnswerHost.StartAsync(h, services => services
+        .AddSingleton<ISectionBoulderService>(SectionBoulderServiceTests.BouldersAs(h, w.Moderator))
+        .AddSingleton(new DeviceWriteReceiptService(h.DbContextFactory)));
 
     private static void Refused(int status, string message, IActionResult result) =>
         Assert.Equal((status, message), (Status(result), Assert.IsType<ApiErrorResponse>(((ObjectResult)result).Value).Message));
