@@ -1,0 +1,188 @@
+/* data-state, data-icon, still and settled are set by js/live-recognition.js. */
+.live-recognition {
+    width: min(100%, calc((100vh - 292px) * var(--ratio, 1.33)), 1000px);
+    min-width: min(100%, 520px);
+    margin: 0 auto 12px;
+}
+
+.live-photo {
+    position: relative;
+    aspect-ratio: var(--ratio, 1.33);
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    overflow: hidden;
+    background: #16162a;
+}
+
+.live-photo img,
+.live-photo canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.live-photo canvas[data-live="kept"] {
+    transition: opacity .6s ease-out;
+}
+
+.live-recognition.settled canvas[data-live="kept"] {
+    opacity: .9;
+}
+
+.live-recognition.still canvas[data-live="kept"] {
+    transition: none;
+}
+
+.live-status {
+    position: relative;
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    min-height: 68px;
+    padding: 13px 14px 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 var(--r-md) var(--r-md);
+}
+
+.live-bars {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    display: flex;
+    gap: 3px;
+}
+
+.live-bars i {
+    flex: 1;
+    background: var(--border);
+    overflow: hidden;
+}
+
+.live-bars i::after {
+    content: "";
+    display: block;
+    height: 100%;
+    background: var(--accent-fill);
+    transform: scaleX(var(--p, 0));
+    transform-origin: 0 50%;
+    transition: transform .18s linear;
+}
+
+/* Under way, and nobody knows how far. */
+.live-bars i.busy::after {
+    width: 35%;
+    transform: none;
+    animation: live-busy 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes live-busy {
+    to { transform: translateX(186%); }
+}
+
+.live-recognition.still .live-bars i::after {
+    transition: none;
+    animation: none;
+}
+
+.live-recognition[data-state="done"] .live-bars i::after {
+    background: var(--step-done);
+}
+
+.live-glyph {
+    width: 24px;
+    height: 24px;
+    color: var(--accent);
+}
+
+.live-recognition[data-state="done"] .live-glyph {
+    color: var(--step-done);
+}
+
+.live-recognition[data-state="lost"] .live-glyph,
+.live-recognition[data-state="none"] .live-glyph {
+    color: var(--attention-text);
+}
+
+.live-glyph svg {
+    display: none;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.live-recognition[data-icon="find"] .find,
+.live-recognition[data-icon="outline"] .outline,
+.live-recognition[data-icon="done"] .done,
+.live-recognition[data-icon="warn"] .warn {
+    display: block;
+}
+
+.live-say {
+    margin: 0;
+    font-weight: 700;
+    font-size: .98rem;
+    line-height: 1.3;
+    color: var(--text-heading);
+}
+
+.live-more {
+    margin: 1px 0 0;
+    font-size: .83rem;
+    line-height: 1.35;
+    color: var(--text-secondary);
+}
+
+.live-count {
+    margin: 0;
+    font: 700 1.3rem/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+    color: var(--text-heading);
+}
+
+.live-count small {
+    font: 500 .83rem/1 var(--font-body);
+    color: var(--text-secondary);
+}
+
+.live-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.live-spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+    .live-status {
+        min-height: 88px;
+        padding: 13px 12px 10px;
+        column-gap: 10px;
+    }
+
+    .live-recognition[data-state="none"] .live-status {
+        grid-template-columns: 24px minmax(0, 1fr);
+        row-gap: 10px;
+    }
+
+    .live-recognition[data-state="none"] .live-acts {
+        grid-column: 1 / -1;
+    }
+}

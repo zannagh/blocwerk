@@ -1,0 +1,33 @@
+@* The live view of the search on a new wall's first photo, with the buttons of its end. The wall page renders it only for
+   somebody who may see that search (InitialPhotoStatus.Access). *@
+
+<LiveRecognition Subject="WallId" PhotoUrl="@PhotoUrl" OnShown="OnShown">
+    <Found>
+        <button type="button" class="btn btn-primary" @onclick="() => OnLeave.InvokeAsync(CanEdit)">@(CanEdit ? "Look it over" : "Show the wall")</button>
+    </Found>
+    <Nothing>
+        @if (CanUpdate)
+        {
+            <a class="btn btn-primary" href="/walls/@WallId/update">Use another photo</a>
+        }
+        <button type="button" class="btn btn-secondary" @onclick="() => OnLeave.InvokeAsync(CanEdit)">@(CanEdit ? "Add holds by hand" : "Show the wall")</button>
+    </Nothing>
+</LiveRecognition>
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    [Parameter, EditorRequired] public string PhotoUrl { get; set; } = string.Empty;
+
+    /// <summary>The viewer may edit the wall's holds, here: the end leads to the editor.</summary>
+    [Parameter] public bool CanEdit { get; set; }
+
+    /// <summary>The viewer may give the wall another photo.</summary>
+    [Parameter] public bool CanUpdate { get; set; }
+
+    /// <summary>Told whether the live view stands in for the wall's photo.</summary>
+    [Parameter] public EventCallback<bool> OnShown { get; set; }
+
+    /// <summary>The viewer goes on from the end of the search; true: to the editor.</summary>
+    [Parameter] public EventCallback<bool> OnLeave { get; set; }
+}

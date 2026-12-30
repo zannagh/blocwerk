@@ -27,6 +27,7 @@ public partial class TrainingLabelEditor
     private bool polling;
     private bool disposed;
     private bool showAreas;
+    private bool watched;       // the live view of the detection is on the page, also for a while after its end
     private readonly TrainingFocusCursor focus = new();
 
     [Parameter]
@@ -50,6 +51,8 @@ public partial class TrainingLabelEditor
 
     [Inject]
     private TrainingMergeSplitService MergeSplit { get; set; } = default!;
+
+    private bool Watching => watched || draft?.Detection is TrainingDetectionState.Pending or TrainingDetectionState.Running;
 
     private string PhotoUrl => $"/api/wall-training/projects/{ProjectId}/preview";
 
@@ -79,6 +82,17 @@ public partial class TrainingLabelEditor
         MergeSplit.PageStamp = draft?.Stamp;
         holds = draft is null ? [] : [.. draft.Labels.Holds.Select(h => TrainingHoldMapper.ToHold(h, ProjectId))];
         resetToken = Guid.NewGuid();
+    }
+
+    // On from the end of the live view: the labels may not have been read again yet.
+    private async Task LeaveWatchAsync()
+    {
+        if (draft?.Detection is TrainingDetectionState.Pending or TrainingDetectionState.Running)
+        {
+            await LoadAsync();
+        }
+
+        watched = false;
     }
 
     // Until the detector is done; the page may be closed meanwhile, detection goes on without it.
