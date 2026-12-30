@@ -97,6 +97,13 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 - The app does the same over `…/me/wall-training/projects/{id}/holds` (merge, split, their previews and undo), with the draft's stamp: a merge or split on labels saved meanwhile is 409. Its undo steps are kept in the server's memory, the newest one per user, for an hour; after a restart there is nothing to undo.
 - **Right** and "Not sure after all" are there for the app too (`PUT …/projects/{id}/holds/{holdId}/right`, from app API 1.7.0), one hold at a time and with the draft's stamp.
 
+## Pull direction and squeeze
+
+- The **Pull direction** tool is the wall editor's own: a hold's pull direction, and in its squeeze mode a pinch's axis. A photo made from a wall brings the wall's arrows along; photos made before that do not get them later.
+- An arrow says nothing about the outline, wherever it came from. It makes no hold checked, and a save that changes only arrows leaves the checked areas and "Whole image checked" as they were.
+- No arrow means that nobody said a direction, never that there is none, also where the whole image is checked. Learn only from holds that have one, and turn the arrows with the picture when it is mirrored or turned.
+- A merge takes an arrow the kept hold has not from the other one; both parts of a split keep it.
+
 ## Confirm and versions
 
 **Finish** (in the app: confirm) freezes the saved labels as the next version: a zip that never changes (format `blocwerk-training/1`).
@@ -108,6 +115,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 | `proposal.json` | what the detector proposed, unchanged |
 | `manifest.json` | SHA-256 and size of the three files above |
 
+- A hold's `pull` and `squeeze` in `bundle.json` are `[x, y]`, a direction of length 1 in pixels of `image.jpg` (x right, y down); for `squeeze`, `[-x, -y]` is the same. They are left out where nobody said one, as in every bundle from before. The format stays `blocwerk-training/1`: old bundles read as before.
 - Coordinates in `bundle.json` are pixels of `image.jpg`; `proposal.json` is the detector's answer as stored, in photo fractions. No user id or name is in the bundle, and neither is who gave permission (that stays on the server for the administrator); the author credit is in it, as the licence asks.
 - A bundle is byte-for-byte the same for the same input on the same runtime and system; JPEG and zip encoders of other versions may differ, the hashes in `manifest.json` always describe the files as written.
 - What happened to each hold (accepted, moved, reshaped, relabelled, added, merged, split) is worked out on the server by comparing draft and proposal. A hold still as it came from a wall is `from-wall`, also when somebody said **Right** to it. Moves and reshapes under 2 pixels or 1 % of the hold's size do not count.
@@ -131,13 +139,13 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 | `bundles/<id>.zip` | the frozen bundles |
 | `images/<split>/<id>.jpg` | the photo with pixels nobody checked, and ignored ones, painted grey |
 | `labels/<split>/<id>.txt` | YOLO segmentation: class, then the outline as fractions; holes filled |
-| `coco/<split>.json` | COCO: box and polygon, or an uncompressed run-length mask (with `iscrowd: 0`, which pycocotools reads) for an outline with holes; `area` leaves the holes out |
+| `coco/<split>.json` | COCO: box and polygon, or an uncompressed run-length mask (with `iscrowd: 0`, which pycocotools reads) for an outline with holes; `area` leaves the holes out. An annotation also has the hold's `pull` and `squeeze` as in the bundle, where there is one |
 | `label-studio/` | `tasks-01.json`, `tasks-02.json`, … for Label Studio, about 25 MB each (the checked labels as annotations, the detector's proposal as predictions, holes filled), the matching `config.xml`, and a `README.txt` on how to open it with the pictures in `images/` |
 | `data.yaml` | YOLO layout (paths relative to the file; all three split folders exist, also when empty) and classes: `0 hold`, `1 volume` (check the order against the training workspace) |
 | `split.json` | bundle, photo, group and split |
 | `credits.txt` | author credits of open-licence photos |
 | `withdrawn.json` | versions withdrawn in the window, with their SHA-256, to drop earlier copies |
-| `report.json` | counts, labels dropped at the painted edge, unchecked holds not used, photos left out (blurry, missing, damaged, withdrawn while the download ran, like photos in different splits) |
+| `report.json` | counts (also of labels with a pull direction or a squeeze axis), labels dropped at the painted edge, unchecked holds not used, photos left out (blurry, missing, damaged, withdrawn while the download ran, like photos in different splits) |
 
 - Kept, not grey: the whole photo when it was checked as a whole, else the checked areas and the holds the person edited or said to be right; ignored areas are always grey. Only checked holds and the volumes are labels; one with less than half left inside is dropped.
 - Splits are by group, never by image, and **a photo's split never changes once it was exported**; stored splits are never rewritten. Each exported photo's split is stored with its 64-bit perceptual hash (and that of its mirror image).

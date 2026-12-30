@@ -10,7 +10,7 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 
 /// <summary>
 /// One labelled hold of a training photo, as the app edits it: where and how big, its outline, colour, hand or foot,
-/// material and grip, kickboard and name. <see cref="Detected"/>, <see cref="VolumeHint"/> and
+/// material and grip, kickboard, name and arrows. <see cref="Detected"/>, <see cref="VolumeHint"/> and
 /// <see cref="SaidRight"/> are read only.
 /// </summary>
 /// <param name="Id">The hold; the app's own new id for an added one.</param>
@@ -46,10 +46,28 @@ public sealed record DeviceTrainingHold(
     bool VolumeHint = false,
     bool SaidRight = false)
 {
+    private readonly ShapePoint? pull;
+    private readonly ShapePoint? squeeze;
+    private readonly bool pullSent;
+    private readonly bool squeezeSent;
+
+    /// <summary>
+    /// The direction a climber pulls on it, as an offset from the centre; null while nobody said one. In a save, left out
+    /// keeps the stored one and an explicit null clears it. It is no word on the outline: it checks nothing.
+    /// </summary>
+    public ShapePoint? Pull { get => pull; init => (pull, pullSent) = (value, true); }
+
+    /// <summary>A pinch's axis, as an offset from the centre; a and -a are the same. Left out and null as for <c>pull</c>.</summary>
+    public ShapePoint? Squeeze { get => squeeze; init => (squeeze, squeezeSent) = (value, true); }
+
     /// <summary>The stored label, as the app reads it.</summary>
     public static DeviceTrainingHold From(TrainingHold h) => new(
         h.Id, h.X, h.Y, h.Radius, h.Shape, h.Color, h.Category, h.Material, h.HandType, h.OnKickboard, h.Name, h.Confidence > 0, h.VolumeHint,
-        h.Vouched == true);
+        h.Vouched == true)
+    {
+        Pull = h.Pull,
+        Squeeze = h.Squeeze,
+    };
 
     /// <summary>
     /// The hold the web editor would save: the stored label (<paramref name="stored"/>, null for an added hold) with what
@@ -71,6 +89,16 @@ public sealed record DeviceTrainingHold(
         hold.HandType = HandType;
         hold.IsOnKickboard = OnKickboard;
         hold.Name = Name;
+        if (pullSent)
+        {
+            (hold.PullDx, hold.PullDy) = (Pull?.Dx, Pull?.Dy);
+        }
+
+        if (squeezeSent)
+        {
+            (hold.SqueezeDx, hold.SqueezeDy) = Hold.Normalised(Squeeze?.Dx, Squeeze?.Dy);
+        }
+
         return hold;
     }
 

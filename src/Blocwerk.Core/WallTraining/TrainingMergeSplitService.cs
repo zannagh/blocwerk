@@ -44,6 +44,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
             var (kept, removed) = (Find(labels, keptId), Find(labels, removedId));
             var hold = Hold(kept);
             Merged(kept, removed, keptId, removedId, aspect).Shape.WriteTo(hold);
+            FillArrows(hold, removed);
             var label = TrainingHoldMapper.Changed(TrainingHoldMapper.ToLabel(hold, kept)) with { Origins = [.. Origins(kept, proposed).Union(Origins(removed, proposed))] };
             var holds = labels.Holds
                 .Where(h => h.Id != removedId)

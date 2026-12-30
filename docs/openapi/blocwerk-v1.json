@@ -5841,7 +5841,7 @@
         "type": "object"
       },
       "DeviceTrainingHold": {
-        "description": "One labelled hold of a training photo, as the app edits it: where and how big, its outline, colour, hand or foot,\nmaterial and grip, kickboard and name. bool DeviceTrainingHold.Detected, bool DeviceTrainingHold.VolumeHint and\nbool DeviceTrainingHold.SaidRight are read only.",
+        "description": "One labelled hold of a training photo, as the app edits it: where and how big, its outline, colour, hand or foot,\nmaterial and grip, kickboard, name and arrows. bool DeviceTrainingHold.Detected, bool DeviceTrainingHold.VolumeHint and\nbool DeviceTrainingHold.SaidRight are read only.",
         "properties": {
           "category": {
             "$ref": "#/components/schemas/HoldCategory",
@@ -5897,6 +5897,17 @@
             "description": "On the kickboard.",
             "type": "boolean"
           },
+          "pull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "The direction a climber pulls on it, as an offset from the centre; null while nobody said one. In a save, left out\nkeeps the stored one and an explicit null clears it. It is no word on the outline: it checks nothing."
+              }
+            ]
+          },
           "radius": {
             "description": "Radius in photo widths.",
             "format": "double",
@@ -5919,6 +5930,17 @@
             "type": [
               "null",
               "array"
+            ]
+          },
+          "squeeze": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "A pinch's axis, as an offset from the centre; a and -a are the same. Left out and null as for `pull`."
+              }
             ]
           },
           "volumeHint": {
@@ -12817,7 +12839,7 @@
   "info": {
     "description": "A client names the contract version it was built against in the request header X-Blocwerk-Client: ios/0.3.0 (contract 1.1.0). Every answer carries X-Blocwerk-Contract and X-Blocwerk-Contract-Oldest. An /api request from a client older than the oldest served is answered 426 with the code client-update-required.",
     "title": "Blocwerk API",
-    "version": "1.11.0"
+    "version": "1.12.0"
   },
   "openapi": "3.1.1",
   "paths": {

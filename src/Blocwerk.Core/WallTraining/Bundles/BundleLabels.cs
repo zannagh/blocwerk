@@ -44,6 +44,10 @@ public static class BundleLabels
             origins.Of(hold),
             actions,
             checkedBy is not null,
-            checkedBy);
+            checkedBy)
+        {
+            Pull = geometry.Direction(hold.Pull),
+            Squeeze = geometry.Direction(hold.Squeeze),
+        };
     }
 }

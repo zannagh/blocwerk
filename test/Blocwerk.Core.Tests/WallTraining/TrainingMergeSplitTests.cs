@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.WallTraining;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,23 @@ public sealed class TrainingMergeSplitTests : IDisposable
         var merged = holds.Single(x => x.Id == first);
         Assert.Equal(new[] { first, second }.Order(), merged.Origins!.Order());
         Assert.NotEmpty(preview.Outline.Outer);
+    }
+
+    [Fact]
+    public async Task AnArrow_ComesAlongInAMerge_AndStaysOnBothPartsOfASplit()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var (id, first, second, far) = await ProjectAsync(s);
+        var draft = (await s.Drafts().GetAsync(id))!;
+        var (other, alone) = (Aimed(draft, second, id), Aimed(draft, far, id));
+        await s.Drafts().SaveAsync(id, draft.Stamp, new TrainingDraftChanges([], [other, alone], []));
+
+        await Tools(s).MergeAsync(id, first, second);
+        await Tools(s).SplitAsync(id, far, [new(0.8, 0.3), new(0.8, 0.7)], []);
+
+        var holds = (await s.Drafts().GetAsync(id))!.Labels.Holds;
+        Assert.Equal(3, holds.Count);
+        Assert.All(holds, x => Assert.Equal((0, 0.1), (x.Pull!.Dx, x.Pull.Dy)));
     }
 
     [Fact]
@@ -121,6 +139,13 @@ public sealed class TrainingMergeSplitTests : IDisposable
         await Assert.ThrowsAsync<UserFacingException>(() => Tools(s).MergeAsync(id, first, second));
         await using var db = h.CreateContext();
         Assert.Equal(3, TrainingLabels.Parse((await db.TrainingProjects.SingleAsync(p => p.Id == id)).DraftJson).Holds.Count);
+    }
+
+    private static Hold Aimed(TrainingDraft draft, Guid holdId, Guid projectId)
+    {
+        var hold = TrainingHoldMapper.ToHold(draft.Labels.Holds.Single(x => x.Id == holdId), projectId);
+        hold.SetPull(new ShapePoint { Dx = 0, Dy = 0.1 });
+        return hold;
     }
 
     private static TrainingMergeSplitService Tools(TrainingScenario s) =>

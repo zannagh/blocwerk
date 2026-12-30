@@ -20,6 +20,10 @@ public partial class WallPhotoEditor
     [Parameter]
     public bool HoldsOnly { get; set; }
 
+    /// <summary>Beside <see cref="HoldsOnly"/>: the Pull tool and the pull directions stay (Wall Training's photos).</summary>
+    [Parameter]
+    public bool WithPull { get; set; }
+
     /// <summary>
     /// Merges and splits through this instead of the wall's service: a host whose holds are not hold rows (Wall
     /// Training's draft). Null, the default, uses the wall's.
@@ -67,6 +71,8 @@ public partial class WallPhotoEditor
     }
 
     private bool WallHoldToolsAvailable => HoldToolsAvailable && !HoldsOnly;
+
+    private bool HasPull => !HoldsOnly || WithPull;
 
     private async Task FocusRequestedHoldAsync()
     {

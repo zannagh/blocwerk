@@ -43,6 +43,15 @@ public sealed record TrainingHold
 
     public Guid? StackedOnId { get; init; }
 
+    /// <summary>
+    /// The direction a climber pulls on it, as <see cref="Hold.PullDx"/>; null while nobody said one, never "no direction".
+    /// It says nothing about the outline: drawing one vouches for nothing.
+    /// </summary>
+    public ShapePoint? Pull { get; init; }
+
+    /// <summary>A pinch's axis, as <see cref="Hold.SqueezeDx"/>, by the same rules as <see cref="Pull"/>.</summary>
+    public ShapePoint? Squeeze { get; init; }
+
     /// <summary>The detector's confidence; 0 for a hold a person added.</summary>
     public double Confidence { get; init; }
 

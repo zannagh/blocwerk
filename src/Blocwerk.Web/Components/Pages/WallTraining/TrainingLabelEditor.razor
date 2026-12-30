@@ -71,6 +71,7 @@
                          Page="@(inWindow ? EditorPage : null)"
                          MoreHighlights="Highlights"
                          HoldsOnly="true"
+                         WithPull="true"
                          HoldQuestion="QuestionAbout"
                          BottomToolbar="@(draft.Editable && (inWindow || !OpensInWindow))"
                          ResetToken="resetToken"

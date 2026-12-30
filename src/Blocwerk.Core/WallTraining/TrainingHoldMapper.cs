@@ -29,6 +29,10 @@ public static class TrainingHoldMapper
         Material = label.Material,
         HandType = label.HandType,
         StackedOnHoldId = label.StackedOnId,
+        PullDx = label.Pull?.Dx,
+        PullDy = label.Pull?.Dy,
+        SqueezeDx = label.Squeeze?.Dx,
+        SqueezeDy = label.Squeeze?.Dy,
         Confidence = label.Confidence,
         IsAutoDetected = label.Confidence > 0,
     };
@@ -37,7 +41,7 @@ public static class TrainingHoldMapper
     /// The label for an edited hold. What the editor does not show (the detector's box and volume call) is kept from
     /// <paramref name="before"/>, the same hold's label as it was. Whoever changes the label of a hold somebody was unsure of
     /// vouches for it, and a wall's hold is then no longer as it came; a save that leaves the label as it was (another name,
-    /// the app sending every hold) says nothing.
+    /// the app sending every hold) says nothing, and neither does an arrow: it is no word on the outline.
     /// </summary>
     public static TrainingHold ToLabel(Hold hold, TrainingHold? before)
     {
@@ -58,6 +62,8 @@ public static class TrainingHoldMapper
             Material = hold.Material,
             HandType = hold.HandType,
             StackedOnId = hold.StackedOnHoldId,
+            Pull = hold.GetPull(),
+            Squeeze = hold.GetSqueeze(),
             Confidence = before?.Confidence ?? 0,
             BoxWidth = before?.BoxWidth,
             BoxHeight = before?.BoxHeight,
@@ -74,7 +80,14 @@ public static class TrainingHoldMapper
     public static TrainingHold Changed(TrainingHold label) =>
         label with { FromWall = null, Vouched = label.Vouched is null ? null : true };
 
-    /// <summary>Whether two labels say the same of a hold, for training: where it is, its outline, colour and kind.</summary>
+    /// <summary>Whether a save changed nothing about a hold but its arrows, so that what was checked there stays checked.</summary>
+    public static bool ArrowsAlone(TrainingHold before, TrainingHold after) =>
+        SameLabel(before, after) && !(SamePoint(before.Pull, after.Pull) && SamePoint(before.Squeeze, after.Squeeze));
+
+    /// <summary>
+    /// Whether two labels say the same of a hold: where it is, its outline, colour and kind. The arrows are left out, as
+    /// whoever draws one has not looked at the rest.
+    /// </summary>
     private static bool SameLabel(TrainingHold a, TrainingHold b) =>
         (a.X, a.Y, a.Radius, a.Color, a.Category, a.Material, a.HandType) == (b.X, b.Y, b.Radius, b.Color, b.Category, b.Material, b.HandType)
         && SameRing(a.Shape, b.Shape)
@@ -83,6 +96,8 @@ public static class TrainingHoldMapper
 
     private static bool SameRing(List<ShapePoint>? a, List<ShapePoint>? b) =>
         (a?.Count ?? 0) == (b?.Count ?? 0) && (a ?? []).Zip(b ?? []).All(p => p.First.Dx == p.Second.Dx && p.First.Dy == p.Second.Dy);
+
+    private static bool SamePoint(ShapePoint? a, ShapePoint? b) => (a?.Dx, a?.Dy) == (b?.Dx, b?.Dy);
 
     private static List<ShapePoint>? Copy(List<ShapePoint>? points) =>
         points?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList();
