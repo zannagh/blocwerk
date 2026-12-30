@@ -1,8 +1,11 @@
 @* The offer to make training photos of a wall's panel photos, with one tap. It renders nothing unless the wall's owner
    switched the wall's switch on and there is something to make, so nobody else sees any difference. *@
+@using Blocwerk.Core.Assets
+@using Blocwerk.Core.Services
 @using Blocwerk.Core.WallTraining
 @using Blocwerk.Core.WallTraining.Walls
 @inject ITrainingWallPhotoService Photos
+@inject IWallPanelService WallPanels
 @inject ILogger<TrainingWallOfferCard> Logger
 
 @if (result is not null)
@@ -34,7 +37,7 @@ else if (!dismissed && offer is not null && Open.Count > 0)
             @foreach (var panel in Open)
             {
                 <figure @key="panel.PanelId">
-                    <img src="@ResponsiveImage.AtWidth($"/api/walls/{WallId}/panels/{panel.PanelId}/photo", 320)" alt="@NameOf(panel.PanelId)" loading="lazy" />
+                    <img src="@PictureOf(panel.PanelId)" alt="@NameOf(panel.PanelId)" loading="lazy" />
                     <figcaption>@NameOf(panel.PanelId), @Holds(panel)</figcaption>
                 </figure>
             }
@@ -57,6 +60,7 @@ else if (asked && loaded && EmptyText is not null)
 
 @code {
     private TrainingWallOffer? offer;
+    private IReadOnlyList<WallPanelInfo> infos = [];
     private TrainingWallPhotosResult? result;
     private bool dismissed;
     private bool busy;
@@ -85,6 +89,7 @@ else if (asked && loaded && EmptyText is not null)
         try
         {
             offer = await Photos.OfferAsync(WallId);
+            infos = offer is null ? [] : await WallPanels.GetPanelsAsync(WallId);
         }
         catch (Exception ex)
         {
@@ -128,6 +133,9 @@ else if (asked && loaded && EmptyText is not null)
         await OnDismiss.InvokeAsync();
     }
 
+    private string? PictureOf(Guid panelId) =>
+        infos.FirstOrDefault(p => p.Id == panelId) is { } info ? AssetUrls.HashedAtWidth(AssetUrls.Panel(WallId, info), 640) : null;
+
     private string NameOf(Guid panelId)
     {
         var panels = offer?.Panels ?? [];
@@ -135,10 +143,13 @@ else if (asked && loaded && EmptyText is not null)
         return panels.Count <= 1 ? "The wall" : $"Panel {at + 1}";
     }
 
-    private static string Holds(TrainingWallPanel panel) =>
-        panel.ToCheck == 0
-            ? $"{panel.Holds} holds, all checked"
-            : $"{panel.ToCheck} of {panel.Holds} holds to check";
+    private static string Holds(TrainingWallPanel panel) => panel switch
+    {
+        { Holds: 0 } => "no holds yet",
+        { ToCheck: 0, Holds: 1 } => "1 hold, checked",
+        { ToCheck: 0 } => $"{panel.Holds} holds, all checked",
+        _ => $"{panel.ToCheck} of {panel.Holds} holds to check",
+    };
 
     private static string Said(TrainingWallPhotosResult made) => made.Made.Count switch
     {

@@ -24,7 +24,7 @@ Off for everyone. An instance administrator switches a user on under **Administr
 
 ## Photos of a wall
 
-Per wall there is a switch, "Use this wall's photos to improve hold detection". It is off by default. So far it exists on the server only (`ITrainingWallConsentService`, `ITrainingWallPhotoService`); no page shows it yet.
+Per wall there is a switch, "Use this wall's photos to improve hold detection". It is off by default. On the website the owner finds it in the wall's settings ("Help improve hold detection"). While it is on, the end of a wall update (the finished look-over, or the update's last page when there is none) offers to make the training photos, and the settings card does too. The crop dialogue says when saving also takes a training photo back. The app has none of this yet.
 
 - Only the wall's owner sees and changes it, in their own browser session, not at a kiosk. Switching on also needs Wall Training for that account; switching off never does. Gym sections and the demo wall have no switch.
 - Stored: who agreed, when, and the version of the text (`TrainingWallStatement`). When the text changes, no new photos are made until the owner agrees to the new one.

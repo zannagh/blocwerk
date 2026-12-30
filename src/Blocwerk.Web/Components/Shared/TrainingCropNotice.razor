@@ -1,0 +1,31 @@
+@* One line in the crop dialog where saving also takes a training photo back; nothing anywhere else. *@
+@using Blocwerk.Core.WallTraining.Walls
+@inject ITrainingPanelNotice Notice
+@inject ILogger<TrainingCropNotice> Logger
+
+@if (has)
+{
+    <p class="panel-crop-hint">Saving a crop takes back the training photo made from this panel.</p>
+}
+
+@code {
+    private bool has;
+
+    [Parameter, EditorRequired]
+    public Guid WallId { get; set; }
+
+    [Parameter, EditorRequired]
+    public Guid PanelId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            has = await Notice.HasTrainingPhotoAsync(WallId, PanelId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Whether panel {PanelId} has a training photo could not be read.", PanelId);
+        }
+    }
+}

@@ -252,6 +252,12 @@ internal sealed class SeedWalls
         var wren = AddUser("wren@browser.test", "Wren");
         var spray = AddWall("Spray", wren, panels: 2, seed: 205);
         SeedTrainingWall.Add(db, spray.Wall.Id, wren.Id, tara.Id);
+
+        // Finishing a look-over works once, so each browser has a wall of its own.
+        var lookedChromium = AddWall("Spray look-over chromium", wren, panels: 1, seed: 215);
+        var lookedWebkit = AddWall("Spray look-over webkit", wren, panels: 1, seed: 216);
+        SeedTrainingWall.AwaitLookOver(db, lookedChromium.Wall, wren.Id);
+        SeedTrainingWall.AwaitLookOver(db, lookedWebkit.Wall, wren.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -313,6 +319,8 @@ internal sealed class SeedWalls
             },
             new Dictionary<string, SeededWall>(modelChecks)
             {
+                ["spray-chromium"] = new(lookedChromium.Wall.Id, lookedChromium.Shas, null, null, null, null),
+                ["spray-webkit"] = new(lookedWebkit.Wall.Id, lookedWebkit.Shas, null, null, null, null),
                 ["spray"] = new(spray.Wall.Id, spray.Shas, null, null, null, null),
                 ["alpha"] = new(alpha.Wall.Id, alpha.Shas, geometry.Texture, geometry.Mask, geometry.Splat, thumbnail, boulderId),
                 ["beta"] = new(beta.Wall.Id, beta.Shas, null, null, null, null),

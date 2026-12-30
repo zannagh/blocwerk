@@ -29,9 +29,14 @@ for (const [size, options] of [['phone', { viewport: { width: 390, height: 844 }
 
             await card.getByRole('button', { name: 'Make training photos now' }).click();
             await expect(card.getByRole('button', { name: 'Make training photos', exact: true })).toBeVisible();
+            const picture = card.locator('figure img').first();
+            await picture.scrollIntoViewIfNeeded();
+            await expect.poll(() => picture.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+            await card.getByRole('button', { name: 'Make training photos', exact: true }).scrollIntoViewIfNeeded();
             await checkLayout(page, testInfo, `${size}-offer`);
             await card.getByRole('button', { name: 'Make training photos', exact: true }).click();
             await expect(card.getByRole('link', { name: 'Training photo 2' })).toBeVisible();
+            await card.getByRole('link', { name: 'Training photo 2' }).scrollIntoViewIfNeeded();
             await checkLayout(page, testInfo, `${size}-made`);
 
             await toggle.click();
@@ -42,6 +47,23 @@ for (const [size, options] of [['phone', { viewport: { width: 390, height: 844 }
         });
     });
 }
+
+test.describe('after a look-over', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('the finished look-over offers the training photos', async ({ page, world }, testInfo) => {
+        await signIn(page, world.users.wren, `/walls/${world.walls[`spray-${testInfo.project.name}`].id}/look-over`);
+        await page.getByRole('button', { name: 'OK', exact: true }).click({ timeout: 2000 }).catch(() => {});
+        const offer = page.getByRole('heading', { name: 'Make training photos of this update?' });
+        await clickUntil(page.getByRole('button', { name: 'Finish', exact: true }), () => expect(offer).toBeVisible({ timeout: 2000 }));
+        const make = page.getByRole('button', { name: 'Make training photos', exact: true });
+        await make.scrollIntoViewIfNeeded();
+        await checkLayout(page, testInfo, 'phone-look-over');
+        await expect(make).toBeInViewport();
+        await page.getByRole('button', { name: 'Not this time' }).click();
+        await expect(offer).toHaveCount(0);
+    });
+});
 
 test("nobody but the wall's owner sees the switch", async ({ page, world }) => {
     await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}`);

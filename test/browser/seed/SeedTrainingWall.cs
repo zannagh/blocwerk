@@ -3,12 +3,26 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.WallTraining.Walls;
 
 namespace Blocwerk.Browser.Seed;
 
-/// <summary>A few holds on the two panels of Wren's wall, whose owner is switched on for Wall Training (training-wall.spec).</summary>
+/// <summary>
+/// A few holds on the two panels of a wall of Wren's, who is switched on for Wall Training (training-wall.spec). With
+/// <see cref="AwaitLookOver"/> the wall's switch is on already and its look-over waits to be finished.
+/// </summary>
 internal static class SeedTrainingWall
 {
+    public static void AwaitLookOver(BlocwerkDbContext db, Wall wall, Guid ownerId)
+    {
+        wall.LookOverPendingSince = DateTimeOffset.UtcNow;
+        wall.LookOverGeneration = wall.CurrentGeneration;
+        db.WallTrainingConsents.Add(new WallTrainingConsent
+        {
+            WallId = wall.Id, GivenByUserId = ownerId, GivenAt = DateTimeOffset.UtcNow, TextVersion = TrainingWallStatement.Version,
+        });
+    }
+
     public static void Add(BlocwerkDbContext db, Guid wallId, Guid ownerId, Guid administratorId)
     {
         db.TrainingAccesses.Add(new TrainingAccess { UserId = ownerId, EnabledByUserId = administratorId, EnabledAt = DateTimeOffset.UtcNow });

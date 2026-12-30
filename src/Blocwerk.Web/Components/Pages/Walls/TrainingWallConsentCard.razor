@@ -11,7 +11,7 @@
         <summary class="settings-card-summary"><h2>Help improve hold detection</h2></summary>
         <div class="settings-card-body">
             <button type="button" class="switch" role="switch" aria-checked="@(state.On ? "true" : "false")"
-                    disabled="@(busy || (!state.On && !state.CanSwitchOn))" @onclick="() => asking = true">
+                    disabled="@(busy || (!state.On && !state.CanSwitchOn))" @onclick="AskAsync">
                 <i></i><span>Offer this wall's photos for training</span>
             </button>
             <p class="hint">@Status(state)</p>
@@ -117,6 +117,13 @@
             Logger.LogWarning(ex, "The training switch of wall {WallId} could not be read.", WallId);
             state = null;
         }
+    }
+
+    // Read again: photos may have been made since the card was opened, and the dialogue names their number.
+    private async Task AskAsync()
+    {
+        await LoadAsync();
+        asking = state is not null;
     }
 
     private void Close() => (asking, reading) = (false, false);
