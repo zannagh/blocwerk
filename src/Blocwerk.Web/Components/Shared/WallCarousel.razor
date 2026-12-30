@@ -90,6 +90,7 @@
     private ElementReference _ref;
     private int _currentPage;
     private bool _initialized;
+    private bool _sentBeforeLanding;
     private int _fragCount;
 
     // The InitialPage value the carousel is actually sitting on. Only a CHANGE of the supplied value
@@ -139,7 +140,7 @@
         _fragCount = Pages().Count();
         // Before the first positioning (and on the prerender) the dots already show the target page,
         // so a deep link never flashes "page 1" as active.
-        if (!_initialized && _fragCount > 0)
+        if (!_initialized && !_sentBeforeLanding && _fragCount > 0)
         {
             _currentPage = Math.Clamp(InitialPage, 0, _fragCount - 1);
         }
@@ -164,12 +165,19 @@
             // Position the scroll offset instantly while the carousel is still hidden
             // (.carousel-pending), so the first painted frame is already the target page — no
             // visible swipe from page 1. Revealing happens on the StateHasChanged re-render below.
-            await SafeInvokeAsync("wallCarousel.initPage", _ref, _currentPage);
+            var landing = _currentPage;
+            await SafeInvokeAsync("wallCarousel.initPage", _ref, landing);
             _initialized = true;
             // JS owns settling from here: it waits until the scroller is actually still, corrects the
             // offset once and reports the page back through CarouselSettled. Nothing re-renders the
             // page track while a scroll is in flight, which is what used to cancel the pending snap.
             await ObserveAsync();
+            if (_currentPage != landing)
+            {
+                // Sent to another page meanwhile (GoToPageAsync): the landing, which holds its own page until it is done, undid that.
+                await MoveAsync(_currentPage, smooth: false);
+            }
+
             // Registered after positioning so the first paint is never held up by an extra
             // round-trip. This scope lands low on the dispatcher stack: anything rendered inside a
             // pane (the panel viewer, the photo editor) registers later and therefore wins the
@@ -299,6 +307,8 @@
     public async Task GoToPageAsync(int idx, bool smooth = true)
     {
         var clamped = Math.Clamp(idx, 0, Math.Max(0, _fragCount - 1));
+        // A render before the landing is done must not take this back to the initial page (OnParametersSet).
+        _sentBeforeLanding = !_initialized;
         SetCurrentPage(clamped);
         await MoveAsync(clamped, smooth);
         StateHasChanged();
