@@ -45,11 +45,11 @@ public sealed class MeWallTrainingStagesTests : IDisposable
     [Fact]
     public void TheWords_AreTheOnesTheApiDocumentsName()
     {
-        Assert.Equal(["NotFinished", "Waiting", "Approved", "Used", "NotUsed", "TakenBack"], Enum.GetNames<Core.WallTraining.TrainingPhotoStage>());
+        Assert.Equal("NotFinished, Waiting, Approved, Used, NotUsed, TakenBack", Names<Core.WallTraining.TrainingPhotoStage>());
         Assert.Equal(
-            ["None", "ChangesNotSent", "NewerWaits", "NewerNotTaken", "LeftOutNow", "LeftOutNowNewerWaits"],
-            Enum.GetNames<Core.WallTraining.TrainingPhotoNote>());
-        Assert.Equal(["Blurred", "OutlinesDoNotFit", "PersonVisible", "RightsUnclear", "NoClimbingWall"], Enum.GetNames<TrainingRejectReason>());
+            "None, ChangesNotSent, NewerWaits, NewerNotTaken, LeftOutNow, LeftOutNowNewerWaits",
+            Names<Core.WallTraining.TrainingPhotoNote>());
+        Assert.Equal("Blurred, OutlinesDoNotFit, PersonVisible, RightsUnclear, NoClimbingWall", Names<TrainingRejectReason>());
     }
 
     [Fact]
@@ -83,6 +83,9 @@ public sealed class MeWallTrainingStagesTests : IDisposable
         Assert.Contains(full.NoRoom, full.Blocks);
         Assert.True(full.Blocks.Count > 1);
     }
+
+    private static string Names<T>()
+        where T : struct, Enum => string.Join(", ", Enum.GetNames<T>());
 
     private static async Task<(string? Stage, string? Note, string? Reason)> SaidAsync(TrainingScenario s)
     {
