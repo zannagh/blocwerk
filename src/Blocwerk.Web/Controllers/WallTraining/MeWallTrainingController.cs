@@ -77,6 +77,7 @@ public sealed partial class MeWallTrainingController(
     /// PNG, WebP or HEIC within the size, pixel and quota limits; detection starts in the background.
     /// </summary>
     [HttpPost("projects")]
+    [DisableFormValueModelBinding]
     [DeviceKeyWriteRateLimit]
     [ProducesResponseType<DeviceTrainingCreated>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
