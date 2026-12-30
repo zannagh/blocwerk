@@ -7,6 +7,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.WallTraining.Walls;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services.PanelCrop;
@@ -61,11 +62,16 @@ public sealed partial class PanelCropService
     /// <summary>
     /// Re-maps the panel's frame-bound rows through <paramref name="map"/>, removes <paramref name="removedHoldIds"/> by
     /// the ordinary hold-removal rules, commits it all with the photo change in one journalled save, then queues the
-    /// panel's live holds so the 3D placement follows. Returns how many boulders the removal made historic.
+    /// panel's live holds so the 3D placement follows. Returns how many boulders the removal made historic. A crop also
+    /// takes back the training photo made from the wider picture: what was cut off is not to be shown any more.
     /// </summary>
     private async Task<int> ApplyAsync(
         BlocwerkDbContext db, CropTarget target, PanelFrameMap map, IReadOnlyList<Guid> removedHoldIds, string label, CancellationToken ct)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var trained = label == CropLabel
+            ? await TrainingWallConsents.TakeBackPanelsAsync(db, target.Panel.WallId, [target.Panel.Id], DateTimeOffset.UtcNow, ct)
+            : [];
         var holds = await db.Holds.Where(h => h.WallPanelId == target.Panel.Id).ToListAsync(ct);
         var removed = removedHoldIds.ToHashSet();
         var historic = await HoldDeletion.PrepareHoldsForDeleteAsync(db, removed, HoldDeleteBoulderPolicy.DetachAndFlagHistoric, ct: ct);
@@ -87,7 +93,10 @@ public sealed partial class PanelCropService
         using (changeJournal?.BeginBatch(label, ChangeJournalScopeKind.Wall, target.Panel.WallId))
         {
             await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
         }
+
+        trainingFiles?.TryDelete(trained);
 
         var kept = holds.Where(h => !removed.Contains(h.Id) && h.Generation == target.Panel.Generation).Select(h => h.Id).ToList();
         refinementQueue?.Enqueue(target.Panel.WallId, kept);

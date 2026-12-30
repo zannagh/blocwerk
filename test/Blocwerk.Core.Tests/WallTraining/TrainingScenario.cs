@@ -48,7 +48,7 @@ internal sealed partial class TrainingScenario : IDisposable
 
     public User Stranger { get; private set; } = null!;
 
-    /// <param name="noticeRead">The three have read what the photos are used for; false leaves that to the test.</param>
+    /// <param name="noticeRead">They and the wall's owner have read what the photos are used for; false leaves that to the test.</param>
     public static async Task<TrainingScenario> SeedAsync(WallTestHarness h, bool noticeRead = true)
     {
         await h.SeedWallAsync(holdCount: 2);
@@ -63,7 +63,7 @@ internal sealed partial class TrainingScenario : IDisposable
         {
             var admin = await db.Users.FindAsync(s.Admin.Id);
             admin!.Role = IdentityRole.Admin;
-            foreach (var user in noticeRead ? new[] { s.Admin, s.Trainer, s.Stranger } : [])
+            foreach (var user in noticeRead ? new[] { s.Admin, s.Trainer, s.Stranger, h.Owner } : [])
             {
                 db.TrainingNoticeReads.Add(new TrainingNoticeRead { UserId = user.Id, TextVersion = TrainingNotice.Version, ReadAt = DateTimeOffset.UtcNow });
             }

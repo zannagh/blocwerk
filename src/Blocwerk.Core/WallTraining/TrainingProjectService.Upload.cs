@@ -4,7 +4,6 @@
 using System.Data;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
-using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -89,7 +88,8 @@ public sealed partial class TrainingProjectService
         {
             saved.Add(await store.Files.SaveAsync(image.Image, ".jpg", ct));
             saved.Add(await store.Files.SaveAsync(image.Preview, ".jpg", ct));
-            var project = Row(user.Id, image, saved[0], saved[1], bytes);
+            var now = clock.GetUtcNow();
+            var project = image.ToProject(user.Id, $"Photo of {now:yyyy-MM-dd HH:mm}", saved[0], saved[1], now);
             db.TrainingProjects.Add(project);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
@@ -112,26 +112,5 @@ public sealed partial class TrainingProjectService
         {
             throw new TrainingRefusedException($"You already uploaded this photo: \"{existing}\".");
         }
-    }
-
-    private TrainingProject Row(Guid userId, TrainingPreparedImage image, string imageFile, string previewFile, long bytes)
-    {
-        var now = clock.GetUtcNow();
-        return new TrainingProject
-        {
-            OwnerUserId = userId,
-            Title = $"Photo of {now:yyyy-MM-dd HH:mm}",
-            ImageFile = imageFile,
-            PreviewFile = previewFile,
-            ImageHash = image.Hash,
-            ImageWidth = image.Width,
-            ImageHeight = image.Height,
-            StoredBytes = bytes,
-            SimilarityHash = image.SimilarityHash,
-            MirrorSimilarityHash = image.MirrorSimilarityHash,
-            Sharpness = image.Sharpness,
-            CreatedAt = now,
-            UpdatedAt = now,
-        };
     }
 }

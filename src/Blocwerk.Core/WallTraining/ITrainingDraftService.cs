@@ -14,6 +14,11 @@ public interface ITrainingDraftService
     /// <summary>Replaces the areas and the "whole image checked" statement, unless the draft was saved since <paramref name="stamp"/>.</summary>
     Task<TrainingSaveResult> SaveAreasAsync(Guid projectId, int stamp, IReadOnlyList<TrainingArea> areas, bool wholeImageChecked, CancellationToken ct = default);
 
+    /// <summary>
+    /// Says that a hold is right as it is, or takes that back, unless the draft was saved since <paramref name="stamp"/>.
+    /// </summary>
+    Task<TrainingSaveResult> SayRightAsync(Guid projectId, int stamp, Guid holdId, bool right, CancellationToken ct = default);
+
     /// <summary>Queues detection again after it failed.</summary>
     Task<bool> RetryDetectionAsync(Guid projectId, CancellationToken ct = default);
 }

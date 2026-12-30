@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Data;
 
-/// <summary>Wall Training's tables. None of them leads to a wall.</summary>
+/// <summary>Wall Training's tables. None of them leads to a wall; the walls' agreements are in the TrainingConsents part.</summary>
 public partial class BlocwerkDbContext
 {
     public DbSet<TrainingAccess> TrainingAccesses => Set<TrainingAccess>();

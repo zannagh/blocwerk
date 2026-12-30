@@ -246,6 +246,10 @@ public partial class AccountMergeService : IAccountMergeService
     /// </summary>
     private static async Task MoveWallTrainingAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
+        // Both accounts are the same person, and the walls moved with them: what they agreed to still stands.
+        // First: a photo of a wall being stored now holds its row, so this waits for it and the next line moves it too.
+        await db.WallTrainingConsents.IgnoreQueryFilters().Where(c => c.GivenByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.GivenByUserId, targetUserId));
         await db.TrainingProjects.Where(p => p.OwnerUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.OwnerUserId, targetUserId));
         await db.TrainingAccesses.Where(a => a.UserId == sourceUserId).ExecuteDeleteAsync();

@@ -39,6 +39,8 @@ public class GymPrivacyTextTests
     [InlineData("A suggestion you take back is deleted within about an hour, but not before it is a day old: until then it counts towards how many you can make in a day.")]
     [InlineData("The admins of the walls it works for see it with your name. If it is shared, admins of other walls see it too.")]
     [InlineData("A short fingerprint of each downloaded photo stays")]
+    [InlineData("Of a photo that was never downloaded nothing stays, except in backups until they expire.")]
+    [InlineData("stay with your account, whether it was downloaded or not, until you delete your account.")]
     [InlineData("The days the account was made and deleted stay on it")]
     [InlineData("If you connect a runner, we store the name you give it")]
     [InlineData("the runners you connected, and photos you gave to Wall Training</li>")]

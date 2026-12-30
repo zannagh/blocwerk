@@ -24,12 +24,18 @@ internal static class ClipsOfDeletedBoulders
     /// <param name="db">The context, not in a transaction.</param>
     /// <param name="storage">The clip store.</param>
     /// <param name="logger">For what stayed.</param>
+    /// <param name="first">Run in the same transaction, before anything else.</param>
     /// <returns>A task.</returns>
-    public static async Task SaveAsync(BlocwerkDbContext db, IBetaVideoStorage? storage, ILogger logger)
+    public static async Task SaveAsync(BlocwerkDbContext db, IBetaVideoStorage? storage, ILogger logger, Func<Task>? first = null)
     {
         IReadOnlyList<BetaVideoFiles> clips;
         await using (var transaction = await db.Database.BeginTransactionAsync())
         {
+            if (first is not null)
+            {
+                await first();
+            }
+
             clips = await DeleteRowsOfRemovedAsync(db, logger, CancellationToken.None);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();

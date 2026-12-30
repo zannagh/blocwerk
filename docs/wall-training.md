@@ -1,6 +1,6 @@
 # Wall Training
 
-Users label photos of climbing walls so the hold detector can be trained on them. A training photo is its own thing (a *training project*). It is never a wall: no wall list, feed, offline cache or runner job sees it.
+Users label photos of climbing walls so the hold detector can be trained on them. A training photo is its own thing (a *training project*). It is never a wall: no wall list, feed, offline cache or runner job sees it. One can be uploaded, or made [from a wall's own photos](#photos-of-a-wall) once the wall's owner agreed.
 
 ## Access
 
@@ -18,11 +18,34 @@ Before the first use a dialogue explains what the photos are used for: what is u
 
 ## Photos
 
-- File upload only. A photo is never fetched from a web address.
+- File upload, or a panel photo of the owner's own wall ([below](#photos-of-a-wall)). A photo is never fetched from a web address.
 - JPEG, PNG, WebP or HEIC, at most 40 MB and the app's pixel limit, short side at least 800 pixels. Type and size are read from the file before it is decoded.
 - The stored photo is drawn again from the pixels: upright, sRGB, with no EXIF, location, XMP, comments or colour profile.
 - The same photo cannot be uploaded twice by one user. A similar one is pointed out to its owner only.
 - Files live in `training/` under the wall-image storage root. Nothing but the owner's preview route serves them.
+
+## Photos of a wall
+
+Per wall there is a switch, "Use this wall's photos to improve hold detection". It is off by default. So far it exists on the server only (`ITrainingWallConsentService`, `ITrainingWallPhotoService`); no page shows it yet.
+
+- Only the wall's owner sees and changes it, in their own browser session, not at a kiosk. Switching on also needs Wall Training for that account and the current notice read; an unread notice does not hide the switch. Switching off needs neither. Gym sections and the demo wall have no switch.
+- Stored: who agreed, when, and the version of the text (`TrainingWallStatement`; a test holds the text to its version). When the text changes, no new photos are made until the owner agrees to the new one.
+- Switching on makes nothing. While no look-over waits, the owner can make one training photo from each current panel photo with one tap (`OfferAsync`, `MakeAsync`). A second tap makes no second one. Photos somebody had removed are left out, and so are 3D scans. A wall that has only the old single photo, no panels, gets no offer.
+- The photo goes through the same steps as an upload: drawn again without metadata, quota, then the detector. The owner still states the source, checks and confirms it, and an administrator still approves it.
+
+| In the draft | From |
+|---|---|
+| Holds | the live holds of that panel, without virtual holds and names, and under new ids, so that a bundle does not lead back to the wall |
+| Checked from the start | holds a person added on this photo, and holds answered one by one in the look-over (one tap that settles many findings counts for none of them, and neither does any answer from before 31 December 2026, when the two could not be told apart) |
+| Not checked | every other hold: found by the detector, carried over from an older photo, or kept without being found again. Changing its label here checks it, and so does **Right**; a new name or a save that changes nothing does not. |
+| Proposal | a fresh detection on the photo. Each wall hold is tied to the detected one on the same spot (boxes overlap by at least 0.3); a detected volume becomes a volume area. |
+| Known wrong | detections on a spot answered "not a hold" on the wall (one by one, as above), and detected holds the owner deletes here |
+
+A detection the wall has no hold for, and nobody was asked about, is neither a label nor known wrong. A spot answered "not a hold" that the fresh detection does not propose again is not listed.
+
+Switching off takes back every training photo made from the wall, in one transaction: photos with confirmed versions are [withdrawn](#withdrawing), drafts are deleted. A photo being stored at that moment is taken back too; a detection or a confirm still running writes nothing. Deleting the wall does the same. A new owner has not agreed: the agreement counts only for the person who gave it, and it goes with their account and their photos. Code that ever gives a wall to somebody else must call `TrainingWallConsents.EndAsync`.
+
+Removing an earlier wall photo for good takes back the training photo made from it as well; the switch stays on. So does cropping a panel photo, since the part cut off is not to be shown any more, uploading a new main photo in its place, and emptying the wall after its first scan to start again. The same picture kept by an update counts as the same photo. The next tap makes a new one from the photo as it is then.
 
 ## Labelling
 
@@ -31,7 +54,7 @@ After an upload the hold detector runs in the background, one photo at a time, o
 - Photos take turns by owner, so one person's many uploads do not hold up everyone else's. A photo is tried at most three times in all, "Detect again" included (runs a restart cut short count); after that the button is gone and the owner labels it by hand.
 - What the detector proposed is stored once and never changed. The detector's only label, "white" for a volume, is kept as a volume hint.
 - The first draft is that proposal. The project page opens it in the wall editor with only the hold tools (add, move, shape, colour, name, delete): no virtual holds, no "changed" marks, no wall border.
-- Under the editor, "Next not checked" steps through the holds nobody vouched for yet (top to bottom, ignored parts left out); the photo zooms onto each, nothing changes. Phone: the editor's tools sit in a dock at the bottom of the screen; the page leaves room to scroll past it.
+- Under the editor, "Next not checked" steps through the holds nobody vouched for yet (ignored parts left out); the photo zooms onto each. Those the detector was unsure of (confidence below 0.45) come first. **Right** says a hold needs no change: it counts as checked, is saved at once and apart from other changes, and the next hold comes. A press within half a second of the last answer is ignored, so a double tap never answers for a hold nobody has seen. A hold with an unsaved edit has nothing to say "Right" to: the edit counts once it is saved. In the editor's window the highlight "Not checked yet" does the same, with "Right" on the picked hold's card; going back takes it back. Phone: the editor's tools sit in a dock at the bottom of the screen; the page leaves room to scroll past it.
 - The labels are one JSON draft on the project, never hold rows. The editor's holds exist only in the page.
 - Each save carries the draft's edit stamp. A save from an older page (another tab) is refused and writes nothing. The refused change stays unsaved in that page until the newest labels are loaded; the pre-deploy save reports it as not saved.
 - Shapes are checked on the server: finite numbers, at most 256 points and 16 holes per hold, at most 3000 holds.
@@ -76,8 +99,8 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 
 - Coordinates in `bundle.json` are pixels of `image.jpg`; `proposal.json` is the detector's answer as stored, in photo fractions. No user id or name is in the bundle, and neither is who gave permission (that stays on the server for the administrator); the author credit is in it, as the licence asks.
 - A bundle is byte-for-byte the same for the same input on the same runtime and system; JPEG and zip encoders of other versions may differ, the hashes in `manifest.json` always describe the files as written.
-- What happened to each hold (accepted, moved, reshaped, relabelled, added, merged, split) is worked out on the server by comparing draft and proposal. Moves and reshapes under 2 pixels or 1 % of the hold's size do not count.
-- Checked: whole image checked (outside ignored parts), inside a checked area, or edited by the person. An untouched detection with nothing said is not checked; a deleted detection is listed as a known wrong one.
+- What happened to each hold (accepted, moved, reshaped, relabelled, added, merged, split) is worked out on the server by comparing draft and proposal. A hold still as it came from a wall is `from-wall`, also when somebody said **Right** to it. Moves and reshapes under 2 pixels or 1 % of the hold's size do not count.
+- Checked: whole image checked (outside ignored parts), inside a checked area, or edited by the person or said to be right by them (`checkedBy`: `whole-image`, `area`, `edited`). An untouched detection with nothing said is not checked; a deleted detection is listed as a known wrong one.
 - Confirm is refused without a complete source statement, with nothing checked, with an outline off the photo, or from a page whose labels were saved meanwhile. It warns about blur, unchecked detections and a photo less than half checked.
 - Name and source change only on a draft. **Edit labels** opens a new draft; the confirmed versions stay. The next confirm is the next version.
 - Nothing enters training until an instance administrator approves that very version: **Administration → Wall Training** lists the versions waiting, with the bundle image (people already grey), its outlines, and the source statement as it was confirmed with that version, including who gave permission (kept on the server, never in the bundle). *Approve* or *Do not use*; either can be changed later (**Decided**), and a withdrawn version is out of reach. Administrators see neither drafts nor who uploaded.
@@ -105,7 +128,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 | `withdrawn.json` | versions withdrawn in the window, with their SHA-256, to drop earlier copies |
 | `report.json` | counts, labels dropped at the painted edge, unchecked holds not used, photos left out (blurry, missing, damaged, withdrawn while the download ran, like photos in different splits) |
 
-- Kept, not grey: the whole photo when it was checked as a whole, else the checked areas and the holds the person edited; ignored areas are always grey. Only checked holds and the volumes are labels; one with less than half left inside is dropped.
+- Kept, not grey: the whole photo when it was checked as a whole, else the checked areas and the holds the person edited or said to be right; ignored areas are always grey. Only checked holds and the volumes are labels; one with less than half left inside is dropped.
 - Splits are by group, never by image, and **a photo's split never changes once it was exported**; stored splits are never rewritten. Each exported photo's split is stored with its 64-bit perceptual hash (and that of its mirror image).
   - A photo exported before goes out in its stored split.
   - New photos whose hashes (also mirrored) differ in at most 10 bits are one group. A group is compared with every stored photo, from all earlier downloads: like stored photos of one split, it takes that split; like stored photos of different splits, it is left out of this download and listed in `report.json`.
@@ -119,9 +142,11 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 
 ## Removing
 
-Deleting a project removes its files at once. Deleting an account removes all its training projects. Merging accounts moves the projects to the surviving account; the switch does not move.
+Deleting a project removes its files at once. Deleting an account removes all its training projects. Merging accounts moves the projects and the agreements for walls to the surviving account; the account's own switch does not move.
 
 Database and file backups keep older data until they expire.
+
+What stays differs: withdrawing keeps the ids, hashes and dates of every photo that was confirmed, downloaded or not. Deleting the account removes those too and leaves only the stored split of each downloaded photo (`TrainingSplits`: its perceptual hashes, split, group and time, under an id that no longer leads to anybody).
 
 ## Settings
 

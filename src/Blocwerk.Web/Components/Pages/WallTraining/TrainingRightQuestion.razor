@@ -1,0 +1,36 @@
+@* "Is it right?" on the picked hold's card: one press for a detection that needs no change. The walk goes on by itself then,
+   and on the way back the card takes it back. That button stands at the other end: a second tap on "Right" never meets it.
+   Each button carries the hold it was drawn for, because a press may arrive after the next hold is shown. *@
+<div class="wall-hold-suggested">
+    @{
+        var hold = HoldId;
+    }
+    @if (Unsaved)
+    {
+        <span class="question">Your change to this hold counts as checked once it is saved.</span>
+    }
+    else if (SaidRight)
+    {
+        <button type="button" class="opt-btn" @key="@("back")" @onclick="() => OnAnswer.InvokeAsync((hold, false))">Not sure after all</button>
+        <span class="question">This hold was said to be right.</span>
+    }
+    else
+    {
+        <span class="question">Is this a hold with the right outline?</span>
+        <button type="button" class="opt-btn active" @key="@("right")" @onclick="() => OnAnswer.InvokeAsync((hold, true))">Right</button>
+    }
+</div>
+
+@code {
+    /// <summary>The picked hold.</summary>
+    [Parameter, EditorRequired] public Guid HoldId { get; set; }
+
+    /// <summary>Whether somebody has said it already.</summary>
+    [Parameter] public bool SaidRight { get; set; }
+
+    /// <summary>It was edited and not saved yet: there is nothing to say about the outline before the edit.</summary>
+    [Parameter] public bool Unsaved { get; set; }
+
+    /// <summary>The hold is right, or not after all.</summary>
+    [Parameter] public EventCallback<(Guid Hold, bool Right)> OnAnswer { get; set; }
+}

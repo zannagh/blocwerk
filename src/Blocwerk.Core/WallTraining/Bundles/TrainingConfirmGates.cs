@@ -45,7 +45,9 @@ public static class TrainingConfirmGates
             warnings.Add("The photo looks blurred; it may not be used for training.");
         }
 
-        var untouched = bundle.Holds.Count(h => !h.Checked && h.Actions.SequenceEqual([BundleOrigins.Accepted]));
+        var takenBack = draft.Holds.Where(h => h.Vouched == false).Select(h => h.Id).ToHashSet();
+        var untouched = bundle.Holds.Count(
+            h => !h.Checked && (takenBack.Contains(h.Id) || h.Actions is [BundleOrigins.Accepted or BundleOrigins.FromWall]));
         if (untouched > 0)
         {
             warnings.Add($"{untouched} detected hold(s) were not checked; they will not be used as labels.");

@@ -17,6 +17,9 @@ public sealed class BundleOrigins(TrainingLabels proposal, TrainingLabels draft,
     public const string Merged = "merged";
     public const string Split = "split";
 
+    /// <summary>As it is on the wall. What differs from the detection was nobody's edit here.</summary>
+    public const string FromWall = "from-wall";
+
     private readonly Dictionary<Guid, TrainingHold> proposed = proposal.Holds.ToDictionary(h => h.Id);
 
     /// <summary>The proposed holds a draft hold came from.</summary>
@@ -25,6 +28,11 @@ public sealed class BundleOrigins(TrainingLabels proposal, TrainingLabels draft,
 
     public IReadOnlyList<string> Actions(TrainingHold hold)
     {
+        if (hold.FromWall == true)
+        {
+            return [FromWall];
+        }
+
         var origins = Of(hold);
         if (origins.Count == 0)
         {
@@ -61,11 +69,14 @@ public sealed class BundleOrigins(TrainingLabels proposal, TrainingLabels draft,
         return actions.Count == 0 ? [Accepted] : actions;
     }
 
-    /// <summary>Proposed holds no draft hold or area came from: the person deleted them.</summary>
+    /// <summary>
+    /// Proposed holds no draft hold or area came from: the person deleted them, or answered "not a hold" on the wall.
+    /// </summary>
     public IEnumerable<TrainingHold> Rejected()
     {
         var kept = draft.Holds.SelectMany(Of).Concat(draft.Areas.Select(a => a.Id)).ToHashSet();
-        return proposal.Holds.Where(h => !kept.Contains(h.Id));
+        var notJudged = (draft.NotJudged ?? []).ToHashSet();
+        return proposal.Holds.Where(h => !kept.Contains(h.Id) && !notJudged.Contains(h.Id));
     }
 
     private bool HasMoved(TrainingHold before, TrainingHold after)

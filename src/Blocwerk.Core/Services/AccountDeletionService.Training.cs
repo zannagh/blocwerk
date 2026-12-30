@@ -24,6 +24,9 @@ public partial class AccountDeletionService
 
     private static async Task EraseWallTrainingAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
     {
+        // The agreements first: whoever is making a photo of a wall holds its row. Every photo of such a wall belongs to
+        // this account and goes below, so the wall's next owner starts with the switch off and nothing made from it.
+        await db.WallTrainingConsents.IgnoreQueryFilters().Where(c => c.GivenByUserId == userId).ExecuteDeleteAsync(ct);
         await db.TrainingProjects.Where(p => p.OwnerUserId == userId).ExecuteDeleteAsync(ct);
         await db.TrainingAccesses.Where(a => a.UserId == userId).ExecuteDeleteAsync(ct);
         await db.TrainingNoticeReads.Where(n => n.UserId == userId).ExecuteDeleteAsync(ct);

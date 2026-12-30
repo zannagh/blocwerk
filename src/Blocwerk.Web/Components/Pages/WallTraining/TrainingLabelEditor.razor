@@ -48,6 +48,10 @@
                 <span>@notChecked.Count not checked yet@(focus.PlaceIn(notChecked) is { } at ? $" (looking at {at})" : null)</span>
                 <button type="button" class="btn-secondary" @onclick="() => Step(-1)">Previous</button>
                 <button type="button" class="btn-secondary" @onclick="() => Step(1)">Next not checked</button>
+                @if (draft.Editable && focus.Hold is { } looking && IsUnchecked(looking))
+                {
+                    <button type="button" class="btn-primary" @onclick="() => RightAndNextAsync(looking)">Right</button>
+                }
             </div>
         }
         @if (OpensInWindow)
@@ -67,6 +71,7 @@
                          Page="@(inWindow ? EditorPage : null)"
                          MoreHighlights="Highlights"
                          HoldsOnly="true"
+                         HoldQuestion="QuestionAbout"
                          BottomToolbar="@(draft.Editable && (inWindow || !OpensInWindow))"
                          ResetToken="resetToken"
                          MergeSplitOverride="MergeSplit"

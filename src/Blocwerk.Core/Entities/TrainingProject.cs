@@ -7,8 +7,9 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Core.Entities;
 
 /// <summary>
-/// One photo a user labels as training data for the hold detector. It is not a wall and has nothing to do with one:
-/// no wall list, feed, journal or job ever sees it. Only its owner can read it.
+/// One photo a user labels as training data for the hold detector. It is not a wall and no part of one: no wall list,
+/// feed, journal or job ever sees it. Only its owner can read it. One made from a wall's panel photo remembers where it
+/// came from (<see cref="SourceWallId"/>), so it can be taken back with the wall's agreement.
 /// </summary>
 public class TrainingProject
 {
@@ -76,6 +77,12 @@ public class TrainingProject
 
     /// <summary>Detection runs started for this photo; past a few it is not tried again, so one photo cannot crash the app in a loop.</summary>
     public int DetectionAttempts { get; set; }
+
+    /// <summary>The wall whose panel photo this is; null for an uploaded photo and once withdrawn.</summary>
+    public Guid? SourceWallId { get; set; }
+
+    /// <summary>That panel. There is one training photo per panel photo.</summary>
+    public Guid? SourcePanelId { get; set; }
 
     /// <summary>What the model first said, stored once and never changed.</summary>
     public string? ProposalJson { get; set; }

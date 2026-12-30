@@ -22,6 +22,9 @@ internal static class SeedTraining
     // --repeat-each run) needs a fresh one.
     private const int ReadyPerBrowser = 24;
 
+    // Photos to go through hold by hold, per browser: every attempt answers one from its beginning.
+    private const int LookOverPerBrowser = 4;
+
     /// <returns>The id of the photo for the new editor.</returns>
     public static async Task<Guid> AddAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId)
     {
@@ -34,6 +37,12 @@ internal static class SeedTraining
             for (var i = 1; i <= ReadyPerBrowser; i++)
             {
                 await AddOneAsync(db, settings, ownerId, $"Ready photo {browser} {i}", offset + i, ready: true);
+            }
+
+            for (var i = 0; i < LookOverPerBrowser; i++)
+            {
+                await AddOneAsync(db, settings, ownerId, $"Look over {browser} {i}", offset + 500 + i, ready: false, Hold(0.4, 0.75, confidence: 0.3));
+                await AddOneAsync(db, settings, ownerId, $"Two taps {browser} {i}", offset + 600 + i, ready: false, Hold(0.4, 0.75, confidence: 0.3));
             }
         }
 
@@ -57,7 +66,7 @@ internal static class SeedTraining
         return readers;
     }
 
-    private static async Task<Guid> AddOneAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId, string title, int seed, bool ready)
+    private static async Task<Guid> AddOneAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId, string title, int seed, bool ready, params TrainingHold[] more)
     {
         var store = TrainingFileStore.For(settings).Files;
         var photo = SeedImages.Jpeg(1600, 1200, seed);
@@ -65,7 +74,7 @@ internal static class SeedTraining
         var preview = await store.SaveAsync(photo, ".jpg", default);
         var proposal = new TrainingLabels
         {
-            Holds = [Hold(0.3, 0.4), Hold(0.6, 0.6)],
+            Holds = [Hold(0.3, 0.4), Hold(0.6, 0.6), .. more],
             Model = new TrainingModelInfo { Name = "seed.onnx" },
         };
         var now = DateTimeOffset.UtcNow;
@@ -96,13 +105,13 @@ internal static class SeedTraining
         return project.Id;
     }
 
-    private static TrainingHold Hold(double x, double y) => new()
+    private static TrainingHold Hold(double x, double y, double confidence = 0.8) => new()
     {
         Id = Guid.NewGuid(),
         X = x,
         Y = y,
         Radius = 0.04,
         OutlineSource = HoldOutlineSource.AutoCircle,
-        Confidence = 0.8,
+        Confidence = confidence,
     };
 }

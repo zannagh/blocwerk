@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Data.Common;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -227,57 +226,5 @@ public sealed class TrainingRaceTests : IDisposable
         : RootDbContextFactory(new DbContextOptionsBuilder<BlocwerkDbContext>().Options)
     {
         public override BlocwerkDbContext CreateDbContext() => TestDb.Create(connectionString, interceptor);
-    }
-
-    /// <summary>Contexts over the harness's database with one interceptor in.</summary>
-    private sealed class InterceptedFactory(string connectionString, IInterceptor interceptor) : IDbContextFactory<BlocwerkDbContext>
-    {
-        public BlocwerkDbContext CreateDbContext() => TestDb.Create(connectionString, interceptor);
-    }
-
-    /// <summary>Runs something once, right before the first transaction begins.</summary>
-    private sealed class BeforeTransaction(Func<Task> act) : DbTransactionInterceptor
-    {
-        public bool Ran { get; private set; }
-
-        public override async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
-            DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result, CancellationToken cancellationToken = default)
-        {
-            if (!Ran)
-            {
-                Ran = true;
-                await act();
-            }
-
-            return result;
-        }
-    }
-
-    /// <summary>Runs something once, right before the given save (the first by default), and keeps what a failed save threw.</summary>
-    private sealed class BeforeSave(Func<Task> act, int onSave = 1) : SaveChangesInterceptor
-    {
-        private int saves;
-
-        public bool Ran { get; private set; }
-
-        public Exception? Failure { get; private set; }
-
-        public override Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
-        {
-            Failure ??= eventData.Exception;
-            return Task.CompletedTask;
-        }
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            if (!Ran && ++saves == onSave)
-            {
-                Ran = true;
-                await act();
-            }
-
-            return result;
-        }
     }
 }

@@ -48,6 +48,9 @@ public static class DemoWallCopyPlan
         typeof(WallMember), typeof(ApiKey), typeof(WallVisitLink), typeof(GpuRunnerWall), typeof(GpuRunnerApproval),
         typeof(GpuRunnerFailure), typeof(GpuJob),
 
+        // The owner's agreement to training photos is for their own wall, not for a copy of it.
+        typeof(WallTrainingConsent),
+
         // History: older generations, resets, updates, their reviews and the change journal.
         typeof(HoldGenerationLink), typeof(BoulderHoldMove), typeof(WallReset), typeof(WallRemovedPhoto), typeof(WallChange),
         typeof(WallUpdateSession), typeof(WallUpdateHoldDecision), typeof(WallUpdateNeighbourDecision),
