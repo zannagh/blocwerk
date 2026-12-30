@@ -1,0 +1,29 @@
+LibreYOLO26l-obj365
+Copyright (c) 2026 Xuban Ceccon
+
+These weights are trained by the LibreYOLO project. They build on the work below.
+
+D-FINE
+  https://github.com/Peterande/D-FINE
+  Copyright (c) 2024 The D-FINE Authors. Apache License, Version 2.0.
+  Used: the HGNetv2 backbone weights of dfine_l_obj365.pth, as initialization.
+  Changes: backbone adapted to LibreYOLO26 and trained further.
+
+PaddleClas
+  https://github.com/PaddlePaddle/PaddleClas
+  Copyright (c) PaddlePaddle Authors. Apache License, Version 2.0.
+  The original authors of HGNetv2 and its ImageNet weights, which D-FINE started from.
+
+timm
+  https://github.com/huggingface/pytorch-image-models
+  Copyright Ross Wightman. Apache License, Version 2.0.
+  The PyTorch version of HGNetv2 that our code loads.
+
+OpenMMLab MMDetection
+  https://github.com/open-mmlab/mmdetection
+  Copyright (c) OpenMMLab. Apache License, Version 2.0.
+  The list of Objects365 class names comes from here.
+
+Objects365 v2
+  https://www.objects365.org
+  Annotations: Objects365 Consortium, CC BY 4.0. Images: their respective Flickr authors.

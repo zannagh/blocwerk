@@ -137,6 +137,9 @@ services:
       RECOGNITION__INSTANCEKEY: ${RECOGNITION_INSTANCEKEY:-}
       RECOGNITION__INSTANCEKEYFILE: /app/recognition/instance.key
       RECOGNITION__INSTANCEKEYFILEOWNER: "1654"
+      # Another hold detector file (README, "A second detector"). This and RECOGNITION__WARMMODEL below are unset, and
+      # the defaults apply, unless .env has them; this one then wins over appsettings.json.
+      BLOCWERK__HOLDDETECTION__MODELPATH:
     volumes:
       - ./appsettings.json:/app/appsettings.json:ro
       # Persist the DataProtection key ring across redeploys (see AuthenticationServices.cs) so a
@@ -168,6 +171,7 @@ services:
       RECOGNITION__SERVER: http://blocwerk:5050
       RECOGNITION__INSTANCEKEY: ${RECOGNITION_INSTANCEKEY:-}
       RECOGNITION__INSTANCEKEYFILE: /recognition/instance.key
+      RECOGNITION__WARMMODEL:
       JOB_MAX_MEMORY_MB: ${RECOGNITION_JOB_MAX_MEMORY_MB:-2560}
     volumes:
       # The instance key the app generated (RECOGNITION__INSTANCEKEYFILE of the app).

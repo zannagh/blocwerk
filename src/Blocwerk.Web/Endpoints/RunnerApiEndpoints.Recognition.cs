@@ -77,9 +77,9 @@ public static partial class RunnerApiEndpoints
             return Results.NotFound();
         }
 
-        if (DetectorSource.Of(path) is not null)
+        if (DetectorSource.LicenceLinkOf(path) is { } licence)
         {
-            http.Response.Headers.Link = DetectorSource.LicenceLink;
+            http.Response.Headers.Link = licence;
         }
 
         logger.LogInformation("Runner {RunnerId} ({Name}) downloads model {Sha256}", runner.Id, runner.Name, sha256);
