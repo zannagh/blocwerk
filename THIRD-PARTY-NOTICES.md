@@ -42,6 +42,15 @@ Objects365 v2
   Annotations: Objects365 Consortium, CC BY 4.0. Images: their respective Flickr authors.
 ```
 
+## Blocwerk pull direction model
+
+It suggests which way a climber pulls a hold, in the file `pull-direction-<date>.onnx` (for example `pull-direction-2026-12-30.onnx`). It is not part of this repository.
+
+* **Start weights:** [timm/resnet18.a1_in1k](https://huggingface.co/timm/resnet18.a1_in1k), revision `491b427b45c94c7fb0e78b5474cc919aff584bbf`, Copyright 2019 Ross Wightman, Apache-2.0 by their model card ([text](src/Blocwerk.Core/Recognition/Apache-2.0.txt)).
+* **Changes to them:** a fourth input channel for the hold's outline, a new output layer, and further training.
+* **What they were trained on:** ImageNet-1k, whose photos are meant for non-commercial research. Their publisher gives the weights out under Apache-2.0 all the same; we state it here because no licence settles it.
+* **Training photo and directions:** Blocwerk's own.
+
 ## climbingcrux_model (hold detector)
 
 Blocwerk finds climbing holds on wall photos with the model file `climbingcrux.onnx`. It is not part of this repository.

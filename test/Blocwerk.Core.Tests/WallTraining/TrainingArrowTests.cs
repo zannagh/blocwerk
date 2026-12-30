@@ -41,6 +41,18 @@ public sealed class TrainingArrowTests : IDisposable
     }
 
     [Fact]
+    public async Task ASuggestedDirection_IsNoTrainingLabel()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var hold = new Hold { X = 0.3, Y = 0.4, Radius = 0.05, IsAutoDetected = true, Confidence = 0.9 };
+        Assert.True(hold.ProposePull(Arrow(0.02, 0.03), 20));
+        var made = await s.MadeAsync(hold);
+        await s.DetectAsync(made, new DetectedHold(0.3, 0.4, 0.05, null, 0.9));
+
+        Assert.Null(Assert.Single((await s.DocumentAsync(made)).Holds).Pull);
+    }
+
+    [Fact]
     public async Task AWallsPhotoMadeAfterACrop_HasTheArrowAsItPointedBefore()
     {
         using var s = await TrainingScenario.SeedAsync(h);
