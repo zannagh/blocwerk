@@ -42,6 +42,12 @@ internal static class SeedBusyWall
                     hold.SetPull(new ShapePoint { Dx = Math.Cos(angle) * radius * 2, Dy = Math.Sin(angle) * radius * 2 });
                 }
 
+                // One of each kind, for wall-pull-suggestions.spec: a sure one, a guess, and one without a direction.
+                if (i is 31 or 40 or 37)
+                {
+                    hold.ProposePull(new ShapePoint { Dx = 0, Dy = 0.05 }, i switch { 31 => 9, 40 => 4, _ => 1 });
+                }
+
                 db.Holds.Add(hold);
             }
         }

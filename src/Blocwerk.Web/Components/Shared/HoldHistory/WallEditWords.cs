@@ -37,8 +37,11 @@ internal static class WallEditWords
         [{ Before: { } from, After: { } to }] => OfOne(from, to),
         // What was put on a new hold is on the wall itself once that hold is deleted.
         _ when step.Changes.FirstOrDefault(c => c.After is null) is { Before: { } removed } => $"deleting {NameOr(removed, "a hold")}",
+        _ when step.Changes.All(c => c is { Before: { } from, After: { } to } && KeepsPull(from, to)) => $"keeping {step.Changes.Count} suggested directions",
         _ => $"moving {step.Changes.Count} holds",
     };
+
+    private static bool KeepsPull(Hold from, Hold to) => from.GetProposedPull() is not null && from.GetPull() is null && to.GetPull() is not null;
 
     private static string OfOne(Hold from, Hold to)
     {
@@ -51,7 +54,8 @@ internal static class WallEditWords
         var words = Details.Where(d => d.Fields.Any(fields.Contains)).Select(d => d.Word).ToList();
         if (words.Count == 0)
         {
-            words.Add(fields.Overlaps(Outline) ? "outline" : fields.Contains(nameof(Hold.ProposedColor)) ? "suggested colour" : "details");
+            words.Add(fields.Overlaps(Outline) ? "outline" : fields.Contains(nameof(Hold.ProposedColor)) ? "suggested colour"
+                : fields.Contains(nameof(Hold.ProposedPullDx)) ? "suggested pull direction" : "details");
         }
 
         var what = words.Count > 2 ? "details" : string.Join(" and ", words);

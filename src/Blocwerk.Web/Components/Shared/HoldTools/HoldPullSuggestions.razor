@@ -1,0 +1,13 @@
+@* The pull directions a model suggests, in the wall editor's Pull tool. This only says which hold has which one;
+   js/wall-pull-suggestions.js draws them into the last group, which stays empty here, among the outlines on the overlay. *@
+@namespace Blocwerk.Web.Components.Shared.HoldTools
+
+<g class="hold-pull-suggestions" pointer-events="none" data-chosen="@ChosenId" @ref="root">
+    <g data-pull-suggestions-told>
+        @foreach (var hold in Suggested)
+        {
+            <g @key="hold.Id" data-suggested="@hold.Id" data-at="@At(hold)" data-mark="@HoldPullSuggestion.MarkOf(hold)"></g>
+        }
+    </g>
+    <g data-pull-suggestion-layer></g>
+</g>

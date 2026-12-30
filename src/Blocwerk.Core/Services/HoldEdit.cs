@@ -76,6 +76,18 @@ public sealed record HoldEdit
     public FieldUpdate<ShapePoint?> Pull { get; init; }
 
     /// <summary>
+    /// True when <see cref="Pull"/> is the model's suggestion (<see cref="Hold.GetProposedPull"/>), kept as it is: written only
+    /// while the hold still has a suggestion, so a caller that is behind does not put a guess over what somebody set.
+    /// </summary>
+    public bool PullWasSuggested { get; init; }
+
+    /// <summary>
+    /// True to end the model's suggestion without setting a direction. A null <see cref="Pull"/> does not say that: it is also
+    /// what a caller sends that knows nothing of a suggestion.
+    /// </summary>
+    public bool DropProposedPull { get; init; }
+
+    /// <summary>
     /// The shared product (<see cref="Hold.HoldProductId"/>), or a <c>Set(null)</c> to clear it. A merged product's old id
     /// is taken as the product it became. Left out by every caller that does not know it, so it is kept there.
     /// </summary>

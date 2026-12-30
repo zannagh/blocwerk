@@ -62,6 +62,7 @@ public partial class WallPhotoEditor
         builder.AddComponentParameter(10, nameof(HoldPullRow.OnClearSqueeze), EventCallback.Factory.Create(this, ClearSqueeze));
         builder.AddComponentParameter(12, nameof(HoldPullRow.OnDone), EventCallback.Factory.Create(this, () => (pullHoldId, squeezeHint) = (null, null)));
         builder.CloseComponent();
+        builder.AddContent(13, PullSuggestionRow);
         builder.CloseElement();
     };
 
@@ -278,11 +279,16 @@ public partial class WallPhotoEditor
             return false;
         }
 
-        var radius = Math.Max(hold.Radius, 0.005);
-        var scale = Math.Clamp(length, radius * PullMinRadii, radius * PullMaxRadii) / length;
         TakeSnapshot();
-        hold.SetPull(new ShapePoint { Dx = dx * scale, Dy = dy * scale });
+        hold.SetPull(PullArrowOf(hold, dx, dy));
         _updatedHoldIds.Add(hold.Id);
         return true;
+    }
+
+    private static ShapePoint PullArrowOf(Hold hold, double dx, double dy)
+    {
+        var (length, radius) = (Math.Sqrt((dx * dx) + (dy * dy)), Math.Max(hold.Radius, 0.005));
+        var scale = Math.Clamp(length, radius * PullMinRadii, radius * PullMaxRadii) / length;
+        return new ShapePoint { Dx = dx * scale, Dy = dy * scale };
     }
 }
