@@ -38,6 +38,7 @@
     .lp-wrap { padding: 0 18px; }
     .lp .lp-tabs a { padding: 7px 9px; font-size: 14px; }
     .lp-tabs { gap: 0; }
+    .lp .lp-tabs a.lp-open { position: absolute; top: 8px; right: 18px; margin: 0; padding: 7px 14px; }
 }
 @media (max-width: 480px) { .lp .lp-tabs a { padding: 7px 6px; font-size: 13px; } }
 

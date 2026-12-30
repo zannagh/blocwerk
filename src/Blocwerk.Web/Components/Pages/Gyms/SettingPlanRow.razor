@@ -1,10 +1,17 @@
 @* One section on the setting plan's page. *@
 @using Blocwerk.Core.Gyms.Plan
 <div class="plan-box">
-    <label class="plan-tick">
-        <input type="checkbox" checked="@Ticked" @onchange="e => TickedChanged.InvokeAsync(e.Value is true)" />
-        <span class="plan-name">@Section.Name</span>
-    </label>
+    @if (Closed)
+    {
+        <p class="plan-tick plan-name">@Section.Name</p>
+    }
+    else
+    {
+        <label class="plan-tick">
+            <input type="checkbox" checked="@Ticked" @onchange="e => TickedChanged.InvokeAsync(e.Value is true)" />
+            <span class="plan-name">@Section.Name</span>
+        </label>
+    }
     <p class="plan-meta">@Status</p>
     <div class="plan-line">
         <label class="plan-field">
@@ -33,6 +40,10 @@
             <button type="button" class="btn-secondary" disabled="@Busy" aria-label="@($"Take the date off {Section.Name}")" @onclick="() => OnClear.InvokeAsync()">Take off</button>
         }
     </div>
+    @if (Said is not null)
+    {
+        <p class="manage-said" role="status">@Said</p>
+    }
     @if (Section.Suggestion is { } next)
     {
         <p class="plan-meta">Last time it was @(next.Weeks == 1 ? "1 week" : $"{next.Weeks} weeks").</p>
@@ -63,6 +74,14 @@
 
     [Parameter]
     public string? Error { get; set; }
+
+    /// <summary>Gets or sets what the last change of this row answered.</summary>
+    [Parameter]
+    public string? Said { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the section is closed: then it is not ticked with others.</summary>
+    [Parameter]
+    public bool Closed { get; set; }
 
     [Parameter]
     public EventCallback<(DateOnly Day, TimeOnly? FinishBy)> OnSet { get; set; }

@@ -19,6 +19,20 @@ test('a signed-out visitor sees the landing page, and Open the app leads to what
     await expect(page).toHaveURL(/\/public\/walls/);
 });
 
+for (const width of [320, 360, 390, 1280]) {
+    test(`the top menu of the landing page is all on the screen at ${width}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(official() + '/');
+        for (const name of ['Home', 'Features', 'Docs', 'For gym owners', 'Open the app']) {
+            const link = await page.locator('.lp-tabs').getByRole('link', { name, exact: true }).boundingBox();
+            expect(link.x, `${name} starts on the screen`).toBeGreaterThanOrEqual(0);
+            expect(link.x + link.width, `${name} ends on the screen`).toBeLessThanOrEqual(width);
+        }
+
+        await pictures(page, width)('landing-menu', { screen: true });
+    });
+}
+
 test('Open the app leads a signed-in person to the walls list', async ({ page, world }) => {
     await page.goto(official() + '/dev/login?userId=' + world.users.lena.id + '&returnUrl=' + encodeURIComponent('/about/docs'));
     await page.locator('.lp-tabs').getByRole('link', { name: 'Open the app' }).click();

@@ -24,6 +24,16 @@ internal sealed class ResetHistory
         this.undone = undone;
     }
 
+    // The log alone: no boulder is looked at.
+    public static async Task<bool> ByPlanOnDayAsync(
+        BlocwerkDbContext db, Guid gymId, TimeZoneInfo zone, DateOnly day, CancellationToken ct)
+    {
+        var times = await db.GymLog.AsNoTracking()
+            .Where(e => e.GymId == gymId && e.Type == GymLogType.SectionReset && e.ActorId == Guid.Empty)
+            .Select(e => e.Timestamp).ToListAsync(ct);
+        return times.Exists(at => DateOnly.FromDateTime(SettingPlanTime.Local(at, zone)) == day);
+    }
+
     public static async Task<ResetHistory> ReadAsync(
         BlocwerkDbContext db, Guid gymId, Guid[] sectionIds, TimeZoneInfo zone, CancellationToken ct)
     {
