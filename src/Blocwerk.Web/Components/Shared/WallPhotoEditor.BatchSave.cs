@@ -148,7 +148,7 @@ public partial class WallPhotoEditor
     {
         var before = BeforeById();
         var rest = Holds.Where(h => !_addedHolds.Any(a => a.Id == h.Id))
-            .Select(h => !_updatedHoldIds.Contains(h.Id) ? h.Clone() : Stored(h.Id) ?? WithoutUnsaved((asSent.Find(h.Id) ?? h).Clone(), outcome));
+            .Select(h => !_updatedHoldIds.Contains(h.Id) ? CloneAsUnpicked(h) : Stored(h.Id) ?? WithoutUnsaved((asSent.Find(h.Id) ?? h).Clone(), outcome));
         return [.. rest, .. _deletedHoldIds.Where(id => Holds.All(h => h.Id != id)).Select(Stored).OfType<Hold>()];
 
         Hold? Stored(Guid id) => outcome?.NotUpdated.Contains(id) == true

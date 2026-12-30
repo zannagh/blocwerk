@@ -39,14 +39,30 @@ public partial class WallPhotoEditor
         startingOutlines[hold.Id] = hold.Clone();
     }
 
+    // The hold as it is without the pick: a starting outline nobody dragged is not part of it.
+    private Hold CloneAsUnpicked(Hold hold)
+    {
+        var clone = hold.Clone();
+        if (HasStartingOutline(hold))
+        {
+            clone.ShapePoints = null;
+        }
+
+        return clone;
+    }
+
+    private bool HasStartingOutline(Hold hold) =>
+        hold.ShapePoints is not null
+        && startingOutlines.TryGetValue(hold.Id, out var opened)
+        && !HoldFields.Differences(opened, hold).Overlaps([nameof(Hold.ShapePoints), nameof(Hold.ShapeControlPoints)]);
+
     // Also after undo and redo, which can bring a starting outline back, and before a save, which would write it with any
     // other change of the hold.
     private void LetRoundAgain(Guid? stillPicked)
     {
         foreach (var opened in startingOutlines.Values.Where(o => o.Id != stillPicked))
         {
-            if (HoldById(opened.Id) is not { ShapePoints: not null } hold
-                || HoldFields.Differences(opened, hold).Overlaps([nameof(Hold.ShapePoints), nameof(Hold.ShapeControlPoints)]))
+            if (HoldById(opened.Id) is not { } hold || !HasStartingOutline(hold))
             {
                 continue;
             }

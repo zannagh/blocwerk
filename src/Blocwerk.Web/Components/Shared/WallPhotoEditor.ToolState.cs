@@ -112,7 +112,7 @@ public partial class WallPhotoEditor
         _snapshotHolds =
         [
             .. Holds.Where(h => !added.Contains(h.Id))
-                .Select(h => _updatedHoldIds.Contains(h.Id) && before.TryGetValue(h.Id, out var was) ? was : h.Clone()),
+                .Select(h => _updatedHoldIds.Contains(h.Id) && before.TryGetValue(h.Id, out var was) ? was : CloneAsUnpicked(h)),
             .. old.Where(h => _deletedHoldIds.Contains(h.Id) && Holds.All(shown => shown.Id != h.Id)),
         ];
     }
