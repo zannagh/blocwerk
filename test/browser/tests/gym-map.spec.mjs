@@ -148,7 +148,7 @@ for (const width of [390, 1280]) {
         await page.mouse.click(...await onPage(page, width, [12, 18]));
         // The dot opens the boulder in the sheet, with its log buttons; its page is a link (or the sheet dragged up).
         await expect(page.locator('.gym-map-boulder .attempt-btn.send')).toBeVisible();
-        await page.getByRole('link', { name: "Open the boulder's page" }).click();
+        await page.locator('.gym-map-title').getByRole('link').click();
         await expect(page).toHaveURL(/\/boulders\//);
         await expect(title).toHaveCount(0);
         await page.goBack();

@@ -127,10 +127,10 @@ class GymMap {
         }
     }
 
-    /* A click on the sheet's link to the boulder's page: the page is left, unless the click only opens it elsewhere (a new tab or
+    /* A click on the name in the sheet's head, the link to the page of what it shows: the page is left, unless the click only opens it elsewhere (a new tab or
        window, a download) or something else has taken it. */
     linkClicked(e) {
-        const link = e.target.closest('.gym-map-boulder a');
+        const link = e.target.closest('.gym-map-title a');
         if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
             || (link.target && link.target !== '_self') || link.hasAttribute('download')) {
             return;

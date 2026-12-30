@@ -147,7 +147,7 @@ for (const width of [390, 1280]) {
         await expect.poll(() => salmon(page)).not.toBeNull();
         await page.mouse.click(...await salmon(page));
         // The dot opens the boulder in the sheet; its page is a link.
-        await page.getByRole('link', { name: "Open the boulder's page" }).click();
+        await page.locator('.gym-map-title').getByRole('link').click();
         await expect(page).toHaveURL(/\/boulders\//);
     });
 }

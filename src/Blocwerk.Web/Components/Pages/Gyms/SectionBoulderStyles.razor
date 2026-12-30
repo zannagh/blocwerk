@@ -6,84 +6,86 @@
         <h2>Style</h2>
         @if (GymSays.Count > 0)
         {
-            <h3>The gym says</h3>
-            <div class="tags">
-                @foreach (var tag in GymSays)
-                {
-                    <span class="tag tag-gym"><BrowseIcon Markup="@StyleTags.Icon(tag)" Size="15" /><span>@StyleTags.Label(tag)</span></span>
-                }
+            <div class="tag-row">
+                <h3>Gym</h3>
+                <div class="tags">
+                    @foreach (var tag in GymSays)
+                    {
+                        <span class="tag tag-gym"><BrowseIcon Markup="@StyleTags.Icon(tag)" Size="15" /><span>@StyleTags.Label(tag)</span></span>
+                    }
+                </div>
             </div>
         }
-        <h3>Climbers voted</h3>
-        @if (Listed.Count == 0)
-        {
-            <p class="tag-note">Nothing yet.</p>
-        }
-        else
-        {
-            @if (Detail.MaySayStyles)
-            {
-                <p class="tag-note">Tap to join in, tap again to leave.</p>
-            }
-            <div class="tags">
-                @foreach (var tag in Listed)
+        <div class="tag-row">
+            <h3>Votes</h3>
+            <div>
+                @if (Listed.Count == 0)
                 {
-                    var count = CountOf(tag);
-                    var mine = StyleTags.Has(Mine, tag);
-                    var icon = StyleTags.Icon(tag);
-                    var label = StyleTags.Label(tag);
-                    var spoken = count == 0 ? label : $"{label}, {count} climber{(count == 1 ? "" : "s")}";
-                    @if (Detail.MaySayStyles)
-                    {
-                        <button type="button" @key="tag" class="tag @(mine ? "tag-mine" : null)" aria-pressed="@(mine ? "true" : "false")"
-                                aria-label="@spoken" disabled="@(Off || (Full && !mine))" @onclick="() => VoteAsync(tag)">
-                            @if (mine)
-                            {
-                                <span class="tag-check" aria-hidden="true">✓</span>
-                            }
-                            else
-                            {
-                                <BrowseIcon Markup="@icon" Size="15" />
-                            }
-                            <span>@label@(count > 0 ? $" \u00b7 {count}" : null)</span>
-                        </button>
-                    }
-                    else
-                    {
-                        <span @key="tag" class="tag" role="img" aria-label="@spoken"><BrowseIcon Markup="@icon" Size="15" /><span>@label · @count</span></span>
-                    }
+                    <p class="tag-note tag-none">Nothing yet.</p>
                 }
-            </div>
-        }
-        @if (Detail.MaySayStyles)
-        {
-            @if (Full)
-            {
-                <p class="tag-note">You have said three. Take one back to say another.</p>
-            }
-            <button type="button" class="tag-more" aria-expanded="@(open ? "true" : "false")" disabled="@Off" @onclick="() => open = !open">
-                @(open ? "Close" : "Add another")
-            </button>
-            @if (open)
-            {
-                @foreach (var (caption, offered) in Offered)
-                {
-                    <h3>@caption</h3>
-                    <div class="tags">
-                        @foreach (var tag in offered)
+                <div class="tags">
+                    @foreach (var tag in Listed)
+                    {
+                        var count = CountOf(tag);
+                        var mine = StyleTags.Has(Mine, tag);
+                        var label = StyleTags.Label(tag);
+                        var spoken = count == 0 ? label : $"{label}, {count} climber{(count == 1 ? "" : "s")}";
+                        @if (Detail.MaySayStyles)
                         {
-                            <button type="button" @key="tag" class="tag" aria-pressed="false" disabled="@(Off || Full)" @onclick="() => VoteAsync(tag)">
-                                <BrowseIcon Markup="@StyleTags.Icon(tag)" Size="15" /><span>@StyleTags.Label(tag)</span>
+                            <button type="button" @key="tag" class="tag @(mine ? "tag-mine" : null)" aria-pressed="@(mine ? "true" : "false")"
+                                    aria-label="@spoken" disabled="@(Off || (Full && !mine))" @onclick="() => VoteAsync(tag)">
+                                @if (mine)
+                                {
+                                    <span class="tag-check" aria-hidden="true">✓</span>
+                                }
+                                else
+                                {
+                                    <BrowseIcon Markup="@StyleTags.Icon(tag)" Size="15" />
+                                }
+                                <span>@label</span>
+                                @if (count > 0)
+                                {
+                                    <span class="tag-count">@count</span>
+                                }
                             </button>
                         }
-                    </div>
+                        else
+                        {
+                            <span @key="tag" class="tag" role="img" aria-label="@spoken"><BrowseIcon Markup="@StyleTags.Icon(tag)" Size="15" /><span>@label</span><span class="tag-count">@count</span></span>
+                        }
+                    }
+                    @if (Detail.MaySayStyles)
+                    {
+                        <button type="button" class="tag" aria-expanded="@(open ? "true" : "false")" disabled="@Off" @onclick="() => open = !open">
+                            @(open ? "Show fewer" : "+ Other")
+                        </button>
+                    }
+                </div>
+                @if (Detail.MaySayStyles)
+                {
+                    <p class="tag-note">@(Full ? "You have picked three. Take one back to pick another." : "Tap what fits, up to three.")</p>
+                    @if (open)
+                    {
+                        @foreach (var (caption, offered) in Offered)
+                        {
+                            <h4>@caption</h4>
+                            <div class="tags">
+                                @foreach (var tag in offered)
+                                {
+                                    <button type="button" @key="tag" class="tag" aria-pressed="false" disabled="@(Off || Full)" @onclick="() => VoteAsync(tag)">
+                                        <BrowseIcon Markup="@StyleTags.Icon(tag)" Size="15" /><span>@StyleTags.Label(tag)</span>
+                                    </button>
+                                }
+                            </div>
+                        }
+                    }
                 }
-            }
-        }
-        else if (LogFirst)
-        {
-            <p class="tag-note">Log it, then say what it is like.</p>
-        }
+                else if (LogFirst)
+                {
+                    <p class="tag-note">Log it, then say what it is like.</p>
+                }
+            </div>
+        </div>
         @if (Left.Count > 0)
         {
             <div class="tag-left">
