@@ -30,7 +30,7 @@ internal static class DeviceBoulderActionRefusal
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException { Message: BoulderService.VariantPermissionMessage or BoulderService.GradeDecisionMessage or BoulderService.VariantTargetPermissionMessage } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
-        InvalidOperationException { Message: GradeVoteService.NeedsLogMessage or GradeVoteService.SetterMessage or GradeDisputeThreadService.NotParticipantMessage } =>
+        InvalidOperationException { Message: GradeVoteService.NeedsLogMessage or GradeVoteService.NeedsSendMessage or GradeVoteService.SetterMessage or GradeDisputeThreadService.NotParticipantMessage } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException { Message: "Cannot propose a grade for your own boulder" } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),

@@ -68,6 +68,14 @@ internal sealed record GradeReader(bool Font, bool SeesLevels = true)
             ? $"climbers find it {side}"
             : null;
 
+    /// <summary>"climbers say 7C+" beside "at least 7B", while their votes say more than the open top does; null without them.</summary>
+    /// <param name="level">The boulder's level, or null.</param>
+    /// <param name="votes">The votes on it as the reader may see them, or null.</param>
+    public string? ClimbersSay(BoulderLevel? level, GradeVoteBlock? votes) =>
+        ByLevel(level) && level is { To: null, IsExact: false } && votes?.Average?.CountsAs is { } felt
+            ? $"climbers say {GradeWords.Of(felt, Font)}"
+            : null;
+
     /// <summary>The bubble of a disputed grade. It says a plain grade, so it stands beside no level.</summary>
     public GradeMark? Dispute(GradeMarks marks, string? grade, BoulderLevel? level, Guid boulderId) =>
         ByLevel(level) || grade is null ? null : marks.On(GradeScale.Display(grade, Font), boulderId);

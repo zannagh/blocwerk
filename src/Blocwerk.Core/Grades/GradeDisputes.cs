@@ -40,7 +40,7 @@ public sealed class GradeDisputes
             d.Key.BoulderId,
             d.Key.Lap,
             d.Value.SetGrade!,
-            DisputedGradeLabel.CountsAs(d.Value.SetGrade, d.Value.Felt, inBetween)))
+            d.Value.CountsAs(inBetween)))
         .OrderBy(d => d.BoulderId)
         .ThenBy(d => d.Lap)
         .ToList();
@@ -50,7 +50,7 @@ public sealed class GradeDisputes
     /// <param name="best">The entry that counts.</param>
     public int Points(Boulder boulder, BestAttempt best) =>
         best.Score > 0 && votes.TryGetValue((boulder.Id, LapGrades.LapFor(boulder.LapGrades, best.Laps)), out var given)
-            ? DisputedGrade.GetScore(best.Grade, given.Felt, best.Type == AttemptType.Flash)
+            ? given.Score(best.Type == AttemptType.Flash)
             : best.Score;
 
     /// <summary>Reads the disputes on every boulder of a wall, in one query. The caller checks who may see them.</summary>

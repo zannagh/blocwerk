@@ -73,10 +73,10 @@ public sealed partial class GradeVoteService
 
     private static GradeAverage Average(GradeVoteTally tally, bool font, bool inBetween)
     {
-        var countsAs = DisputedGradeLabel.CountsAs(tally.SetGrade, tally.Felt, inBetween);
+        var countsAs = tally.CountsAs(inBetween);
         return new GradeAverage(
             GradeScale.Display(countsAs ?? tally.SetGrade!, font),
-            DisputedGrade.GetScore(tally.SetGrade, tally.Felt, isFlash: false),
+            tally.Score(isFlash: false),
             countsAs);
     }
 
@@ -87,7 +87,8 @@ public sealed partial class GradeVoteService
         var own = await db.GradeVotes.AsNoTracking().Where(v => v.BoulderId == boulder.Id && v.UserId == user.Id)
             .ToDictionaryAsync(v => v.Lap, ct);
         var levels = standing.InSection ? await SectionGrading.LoadForWallAsync(db, boulder.WallId, ct) : null;
-        var logged = standing.MayWrite && !await IsCreditedAsync(db, boulder, user.Id, ct) ? await LoggedLapsAsync(db, boulder, user.Id, ct) : [];
+        var openTop = await SectionGrading.IsOpenTopAsync(db, boulder, ct);
+        var logged = standing.MayWrite && !await IsCreditedAsync(db, boulder, user.Id, ct) ? await LoggedLapsAsync(db, boulder, user.Id, openTop, ct) : [];
         var decidesAlways = await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, user.Id, othersDisagree: false);
         var decidesOnOthers = decidesAlways || await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulder.Id, user.Id, othersDisagree: true);
 
@@ -110,7 +111,8 @@ public sealed partial class GradeVoteService
                 logged.Contains(lap),
                 decidesAlways || (decidesOnOthers && tally.Votes.Any(v => v.Disagrees && v.UserId != user.Id)),
                 marked && tally.IsDisputed ? Average(tally, font, inBetween) : null,
-                levels is null ? null : LevelVotes(levels, boulder, tally, own.GetValueOrDefault(lap)));
+                levels is null ? null : LevelVotes(levels, boulder, tally, own.GetValueOrDefault(lap)),
+                openTop);
         }).ToList();
     }
 }

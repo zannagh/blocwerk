@@ -65,9 +65,11 @@ public sealed partial class SectionBoulderService
             SectionGrading.Fit(boulder, levels);
         }
 
-        if (!CountedGradeVote.SameGrade(before.Grade, boulder.Grade))
+        // "At least 7B" that becomes exactly 7B is a new grade too, and ends what climbers say about it.
+        var closed = !before.GradeIsExact && boulder.GradeIsExact && levels?.FirstOrDefault(l => l.Id == before.GradeLevelId) is { To: null };
+        if (closed || !CountedGradeVote.SameGrade(before.Grade, boulder.Grade))
         {
-            await GradeVoteQuery.SettleChangedAsync(db, boulder, before.Grade, boulder.LapGrades);
+            await GradeVoteQuery.SettleChangedAsync(db, boulder, closed ? null : before.Grade, boulder.LapGrades);
         }
     }
 

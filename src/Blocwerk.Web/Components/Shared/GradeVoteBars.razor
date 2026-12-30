@@ -30,7 +30,7 @@
     private int _most = 1;
     private (int Column, double Towards) _place;
 
-    private GradeLevelVotes? Levels => SeesLevels ? Block.Levels : null;
+    private GradeLevelVotes? Levels => SeesLevels && !Block.OpenTop ? Block.Levels : null;
 
     private GradeAverage? Line => Levels is null ? Block.Average : null;
 

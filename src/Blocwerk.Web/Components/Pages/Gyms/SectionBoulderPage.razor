@@ -41,7 +41,7 @@
         @if (reads.About(boulder.Level) is { } level)
         {
             var voted = readVotes?.BoulderId == BoulderId ? readVotes.Blocks.FirstOrDefault(b => b.Lap == 1) : null;
-            <p class="boulder-level">@level @if (reads.Mark(boulder.Grade, boulder.Level) is { } side) { @(" ")<span class="grade-side">@side</span> } @if (reads.ClimbersMark(boulder.Grade, boulder.Level, voted) is { } felt) { @(" ")<span class="grade-side">@felt</span> }</p>
+            <p class="boulder-level">@level@(reads.ClimbersSay(boulder.Level, voted) is { } say ? $", {say}" : null) @if (reads.Mark(boulder.Grade, boulder.Level) is { } side) { @(" ")<span class="grade-side">@side</span> } @if (reads.ClimbersMark(boulder.Grade, boulder.Level, voted) is { } felt) { @(" ")<span class="grade-side">@felt</span> }</p>
         }
         <p class="boulder-facts">@Facts</p>
         @if (!boulder.IsArchived && !detail.SectionIsArchived)
