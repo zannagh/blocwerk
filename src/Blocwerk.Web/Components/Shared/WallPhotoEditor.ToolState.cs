@@ -99,6 +99,24 @@ public partial class WallPhotoEditor
 
     private void EnsureSnapshot() => _snapshotHolds ??= Holds.Select(h => h.Clone()).ToList();
 
+    // The page may hand in newer holds than the copy was made of. A hold with nothing pending is as the page has it.
+    private void RenewBeforeImage()
+    {
+        if (_snapshotHolds is not { } old)
+        {
+            return;
+        }
+
+        var before = old.DistinctBy(h => h.Id).ToDictionary(h => h.Id);
+        var added = _addedHolds.Select(h => h.Id).ToHashSet();
+        _snapshotHolds =
+        [
+            .. Holds.Where(h => !added.Contains(h.Id))
+                .Select(h => _updatedHoldIds.Contains(h.Id) && before.TryGetValue(h.Id, out var was) ? was : h.Clone()),
+            .. old.Where(h => _deletedHoldIds.Contains(h.Id) && Holds.All(shown => shown.Id != h.Id)),
+        ];
+    }
+
     private void TrackUpdate(Hold hold)
     {
         EnsureSnapshot();      // not TakeSnapshot: the edit is under way, and this must not cut it in two
@@ -126,6 +144,7 @@ public partial class WallPhotoEditor
         _deletedHoldIds.Clear();
         _markChangedHoldIds.Clear();
         setBeforeMark.Clear();
+        handChoices.Clear();
         _snapshotHolds = null;
         _selectedHoldId = null;
         EndHistory();

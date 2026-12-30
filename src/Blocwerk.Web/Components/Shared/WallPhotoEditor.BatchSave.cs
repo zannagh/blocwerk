@@ -17,6 +17,8 @@ public partial class WallPhotoEditor
     // never be sent twice: a second send while the first is in flight would add its new holds again.
     private bool _isSavingBatch;
 
+    private readonly HandChoices handChoices = new();
+
     private Task SaveChanges() => SaveBatchAsync(includeDestructive: true);
 
     /// <summary>
@@ -43,6 +45,7 @@ public partial class WallPhotoEditor
             List<Guid> deleted = includeDestructive ? [.. _deletedHoldIds] : [];
             List<Guid> markedChanged = includeDestructive ? [.. _markChangedHoldIds] : [];
             var asSent = new HoldsAsSent(Holds);
+            var sentChoices = handChoices.AsSent();
 
             var set = SetOnMarkedHolds();
             var restackedNew = added.Where(h => restackedIds.Contains(h.Id)).ToList();
@@ -77,6 +80,7 @@ public partial class WallPhotoEditor
             }
 
             ForgetSaved(added, touched, deleted, markedChanged);
+            handChoices.Forget(sentChoices, touched);
             KeepBasesNotSaved(restackedNew, outcome);
             asSent.TakeNewIds();
             var changedMeanwhile = asSent.Changed();
@@ -180,6 +184,7 @@ public partial class WallPhotoEditor
                 Restacked = restacked,
                 AfterMark = afterMark,
                 Before = BeforeById(),
+                Chosen = updated.ToDictionary(h => h.Id, handChoices.Standing),
                 Names = NamesOf([.. updated.Select(h => h.Id), .. deleted, .. markedChanged]),
             };
             await OnBatchSave.InvokeAsync(batch);

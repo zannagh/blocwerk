@@ -10,13 +10,9 @@ public partial class WallPhotoEditor
 {
     private void SetSelectedProduct(Hold hold, Guid? productId)
     {
-        if (hold.HoldProductId == productId)
-        {
-            return;
-        }
-
         TakeSnapshot();
         hold.HoldProductId = productId;
+        handChoices.Note(hold, nameof(Hold.HoldProductId));
         _updatedHoldIds.Add(hold.Id);
     }
 }

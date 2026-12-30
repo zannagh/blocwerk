@@ -27,7 +27,7 @@ public class StaleEditorEditsTests
     {
         { "kickboard", "IsOnKickboard" },
         { "category", "Category" },
-        { "colour", "Color" },
+        { "colour", "Color Material" },
         { "material", "Material Color" },
         { "hand type", "HandType" },
         { "name", "Name" },
@@ -93,7 +93,7 @@ public class StaleEditorEditsTests
         Edit(editor, shown, "colour");
         await StaleEditor.Save(editor);
 
-        Assert.Equal(["Color"], Differences(others, await StaleEditor.StoredAsync(harness, shown.Id)));
+        Assert.Equal(["Color", "Material"], Differences(others, await StaleEditor.StoredAsync(harness, shown.Id)));
     }
 
     [Fact]
@@ -134,9 +134,9 @@ public class StaleEditorEditsTests
         Assert.Equal(shown.ShapePoints!.Count, stored.ShapePoints?.Count);
     }
 
-    private static HashSet<string> Differences(Hold a, Hold b) => [.. HoldFields.Differences(a, b).Intersect(Editable)];
+    internal static HashSet<string> Differences(Hold a, Hold b) => [.. HoldFields.Differences(a, b).Intersect(Editable)];
 
-    private static async Task<Hold> SeedAsync(WallTestHarness harness)
+    internal static async Task<Hold> SeedAsync(WallTestHarness harness)
     {
         var id = (await harness.SeedWallAsync(1))[0].Id;
         var seeded = State(0.3, "red", HoldMaterial.PU, 0, "seeded", 0.04) with { Product = await AddProductAsync(harness, "seeded") };
@@ -145,7 +145,7 @@ public class StaleEditorEditsTests
     }
 
     // Somebody else's save. Not to the very value the editor is about to set, or the case would prove nothing.
-    private static async Task ChangeEverythingAsync(WallTestHarness harness, Guid id, string edit = "")
+    internal static async Task ChangeEverythingAsync(WallTestHarness harness, Guid id, string edit = "")
     {
         var other = State(0.7, "green", HoldMaterial.Wood, 1, "theirs", 0.05) with
         {
@@ -181,7 +181,7 @@ public class StaleEditorEditsTests
         Squeeze = new ShapePoint { Dx = reach, Dy = 0 },
     };
 
-    private static void Edit(WallPhotoEditor editor, Hold hold, string edit)
+    internal static void Edit(WallPhotoEditor editor, Hold hold, string edit)
     {
         StaleEditor.Pick(editor, hold);
         (string Method, object?[] Args) call = edit switch

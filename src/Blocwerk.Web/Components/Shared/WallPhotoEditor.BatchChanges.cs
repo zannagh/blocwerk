@@ -40,6 +40,9 @@ public partial class WallPhotoEditor
         /// </summary>
         internal IReadOnlyDictionary<Guid, Hold> Before { get; init; } = new Dictionary<Guid, Hold>();
 
+        /// <summary>For <see cref="Updated"/> holds, the fields set by hand here: sent also when <see cref="Before"/> has the same.</summary>
+        internal IReadOnlyDictionary<Guid, HashSet<string>> Chosen { get; init; } = new Dictionary<Guid, HashSet<string>>();
+
         /// <summary>
         /// Set by a host that did not save the batch (Wall Training: saved meanwhile elsewhere, or refused). The editor
         /// then keeps every change pending, and the pre-deploy flush reports it as not saved. Wall hosts never set it.
