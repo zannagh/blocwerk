@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Web.Components.Shared.HoldHistory;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -30,6 +31,21 @@ internal sealed class HandChoices
         .. chosen.Where(c => c.Key.Hold == now.Id && !HoldFields.Differences(c.Value, now).Contains(c.Key.Field))
             .Select(c => c.Key.Field),
     ];
+
+    /// <summary>Undo or redo has moved these holds: what was chosen for a field it moved is no longer a choice.</summary>
+    public void Drop(IEnumerable<HoldChange> moved)
+    {
+        foreach (var change in moved)
+        {
+            if (change is { Before: { } before, After: { } after })
+            {
+                foreach (var field in HoldFields.Differences(before, after))
+                {
+                    chosen.Remove((change.Instance.Id, field));
+                }
+            }
+        }
+    }
 
     /// <summary>What there is now, to forget once it is saved.</summary>
     public Dictionary<(Guid Hold, string Field), Hold> AsSent() => new(chosen);
