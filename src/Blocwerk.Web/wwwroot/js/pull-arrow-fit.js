@@ -1,5 +1,5 @@
-// Where a suggested pull direction is drawn without lying over another hold: the arrow gets shorter, and is left out where
-// even the shortest one would touch a neighbour's outline. One rule for every view. No DOM; test/js/pull-arrow-fit.
+// Where a suggested pull direction is drawn without lying over another hold or reaching over the photo's edge: the arrow gets
+// shorter, and is left out where even the shortest one would touch a neighbour's outline or the edge. One rule for every view. No DOM; test/js/pull-arrow-fit.
 //
 // A shape is { id, x, y, r, box: [x0, y0, x1, y1], rings: [outline, …inner], volume, pull: { x, y, mark } } in photo pixels;
 // the pull is a unit vector, its mark 'sure', 'unsure' or 'none' (nobody knows: a "?" below the hold).
@@ -71,24 +71,28 @@ function neighbours(shape, shapes, x, y, reach) {
         && o.box[0] < x + reach && o.box[2] > x - reach && o.box[1] < y + reach && o.box[3] > y - reach);
 }
 
-function sign(shape, shapes, unit, always) {
+/** Whether every point keeps `room` to the photo's edge. */
+const within = (points, photo, room) => points.every(([x, y]) => x >= room && y >= room && x <= photo.width - room && y <= photo.height - room);
+
+function sign(shape, shapes, unit, photo, always) {
     const r = SIGN.radius * unit, x = shape.x, y = shape.box[3] + SIGN.below * unit, room = r + ROOM * unit;
-    return always || !neighbours(shape, shapes, x, y, room).some(o => touches(o.rings[0], [x, y], [x, y], room)) ? { mark: 'none', x, y, r } : null;
+    const free = within([[x, y]], photo, room) && !neighbours(shape, shapes, x, y, room).some(o => touches(o.rings[0], [x, y], [x, y], room));
+    return always || free ? { mark: 'none', x, y, r } : null;
 }
 
 /**
- * How the hold's suggestion is drawn among `shapes`: { mark, x, y, ux, uy, length, head } for an arrow that starts at x, y,
+ * How the hold's suggestion is drawn among `shapes` on a photo of { width, height }: { mark, x, y, ux, uy, length, head } for an arrow that starts at x, y,
  * { mark: 'none', x, y, r } for the "?", or null when there is no suggestion or no room for it. `always`: at full length,
  * whatever lies there, for the hold somebody chose.
  */
-export function fitArrow(shape, shapes, unit, always = false) {
+export function fitArrow(shape, shapes, unit, photo, always = false) {
     if (!shape.pull) {
         return null;
     }
 
     const { x: ux, y: uy, mark } = shape.pull;
     if (mark === 'none') {
-        return sign(shape, shapes, unit, always);
+        return sign(shape, shapes, unit, photo, always);
     }
 
     const from = edgeAt(shape, ux, uy) + GAP * unit, x = shape.x + ux * from, y = shape.y + uy * from;
@@ -101,7 +105,7 @@ export function fitArrow(shape, shapes, unit, always = false) {
     const near = neighbours(shape, shapes, x, y, full + (HEAD + ROOM) * unit);
     const fits = candidate => {
         const { shaft: [a, b], head: [left, tip, right] } = arrowLines(candidate);
-        return !near.some(({ rings: [ring] }) => touches(ring, a, b, room) || touches(ring, left, tip, room) || touches(ring, right, tip, room));
+        return within([a, b, left, right], photo, room) && !near.some(({ rings: [ring] }) => touches(ring, a, b, room) || touches(ring, left, tip, room) || touches(ring, right, tip, room));
     };
     return [full, full * .8, full * .6, least].filter(length => length >= least).map(arrow).find(fits) ?? null;
 }

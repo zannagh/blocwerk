@@ -6,14 +6,14 @@ import { arrowLines, fitArrow } from './pull-arrow-fit.js';
 const DARK = [.72, .6], PLAIN = '#fff', GUESS = 'rgba(255,232,184,.9)', ASK = '#ffe2a6';
 const ink = a => `rgba(12,12,24,${a})`;
 
-/** `fine` makes photo pixels of screen points, for the photo's present size; call `forget` when that changes. */
-export function createArrows(fine) {
+/** `fine` makes photo pixels of screen points, for the photo's present size; call `forget` when that changes. `photo`: { width, height }. */
+export function createArrows(fine, photo) {
     const places = new Map();
 
     // Placed once per size, not with every frame.
     function placeOf(shape, shapes) {
         if (!places.has(shape.id)) {
-            places.set(shape.id, fitArrow(shape, shapes, fine(1)));
+            places.set(shape.id, fitArrow(shape, shapes, fine(1), photo));
         }
 
         return places.get(shape.id);
@@ -62,5 +62,11 @@ export function createArrows(fine) {
         }
     }
 
-    return { draw, forget: () => places.clear() };
+    /** How many are drawn as a guess, and how many as a "?": what is left out for want of room is not counted. */
+    function marks(shapes) {
+        const drawn = shapes.map(shape => placeOf(shape, shapes)?.mark);
+        return { unsure: drawn.filter(m => m === 'unsure').length, none: drawn.filter(m => m === 'none').length };
+    }
+
+    return { draw, marks, forget: () => places.clear() };
 }
