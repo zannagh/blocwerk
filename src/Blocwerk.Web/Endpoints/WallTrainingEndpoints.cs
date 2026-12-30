@@ -33,6 +33,10 @@ public static class WallTrainingEndpoints
             .RequireAuthorization(BlocwerkPolicies.AppAdmin)
             .DenyApiKeyPrincipals();
 
+        app.MapGet("/api/wall-training/admin/bundles/{bundleId:guid}/thumbnail", BundleThumbnailAsync)
+            .RequireAuthorization(BlocwerkPolicies.AppAdmin)
+            .DenyApiKeyPrincipals();
+
         // The training download: approved versions as bundles, COCO, YOLO and Label Studio tasks. Signed-in administrators only.
         app.MapGet("/api/wall-training/admin/export", WallTrainingExportEndpoint.DownloadAsync)
             .RequireAuthorization(BlocwerkPolicies.AppAdmin)
@@ -87,11 +91,19 @@ public static class WallTrainingEndpoints
         }
     }
 
-    private static async Task<IResult> BundleImageAsync(Guid bundleId, HttpContext http, [FromServices] ITrainingReviewService review, CancellationToken ct)
+    private static Task<IResult> BundleImageAsync(
+        Guid bundleId, HttpContext http, [FromServices] ITrainingReviewService review, CancellationToken ct) =>
+        PictureAsync(http, () => review.ImageAsync(bundleId, ct));
+
+    private static Task<IResult> BundleThumbnailAsync(
+        Guid bundleId, HttpContext http, [FromServices] ITrainingReviewService review, CancellationToken ct) =>
+        PictureAsync(http, () => review.ThumbnailAsync(bundleId, ct));
+
+    private static async Task<IResult> PictureAsync(HttpContext http, Func<Task<byte[]?>> picture)
     {
         try
         {
-            var image = await review.ImageAsync(bundleId, ct);
+            var image = await picture();
             if (image is null)
             {
                 return Results.NotFound();

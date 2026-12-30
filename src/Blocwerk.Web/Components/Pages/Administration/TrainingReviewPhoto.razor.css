@@ -37,3 +37,12 @@ path {
     stroke-width: 2px;
     stroke-dasharray: 8 5;
 }
+
+.review-photo {
+    position: relative;
+}
+
+.review-photo svg.over {
+    position: absolute;
+    inset: 0;
+}

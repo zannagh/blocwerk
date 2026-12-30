@@ -144,7 +144,7 @@ public sealed class TrainingReviewDecisionTests : IDisposable
     }
 
     private static TrainingReviewService Review(TrainingScenario s) =>
-        new(s.Harness.DbContextFactory, s.Gate(), s.Store, NullLogger<TrainingReviewService>.Instance);
+        new(s.Harness.DbContextFactory, s.Gate(), s.Store, new TrainingReviewCache(), NullLogger<TrainingReviewService>.Instance);
 
     private async Task<Guid> ConfirmedAsync(TrainingScenario s, int seed = 1)
     {

@@ -79,6 +79,35 @@ kubectl -n blocwerk create secret generic blocwerk-recognition \
   (`k8s-app: kube-dns` in `kube-system`). A namespace-wide policy that also selects the worker widens that; exclude
   it there (`app.kubernetes.io/component NotIn [recognition]`).
 
+## Choosing the hold detector
+
+Both pods read the same `models/` folder of the data volume, under different paths: `/app/models` in the web pod,
+`/models` in the recognition pod. To switch to another model file (here `blocwerk-holds-2026-12-29-l.onnx`), put it
+into that folder and set both:
+
+```yaml
+web:
+  env:
+    BLOCWERK__HOLDDETECTION__MODELPATH: models/blocwerk-holds-2026-12-29-l.onnx   # the file the app detects with and names in every job
+recognition:
+  env:
+    RECOGNITION__WARMMODEL: blocwerk-holds-2026-12-29-l.onnx            # the file name only, loaded when the worker starts
+```
+
+- **The web setting decides.** A job names its model by SHA-256; the worker takes the file with that hash from
+  `/models`, or fetches it from the app into `/tmp`.
+- **Only the web setting switched:** detection uses the new file. The worker still loads the old one at its start and
+  replaces it at the first job, which therefore takes longer.
+- **Only the worker setting switched:** detection stays on the old file; the worker just loads the wrong one first.
+- Use this full name: it wins over a `Blocwerk:HoldDetection:ModelPath` in your `appsettings.json` (the
+  `appsettings.template.json` files have that key). The shorter `HOLDDETECTION__MODELPATH` does nothing then.
+- **Check which file was loaded.** The web pod logs `[Hold Detection] YOLO model loaded from <path>` when detection
+  loads it. A file that cannot be loaded does not stop anything: detection falls back to colour search and only warns
+  (`Model not found at …, using color-based detection` or `YOLO failed (…)`). The worker logs
+  `Model <name> (<sha256>) loaded`.
+- The chart does not derive one setting from the other.
+- To go back, set both to the old file again (the defaults: `models/climbingcrux.onnx` and `climbingcrux.onnx`).
+
 ## Deploy gate
 
 The in-cluster form of `docker/prod/autodeploy.sh` (ArgoCD hooks; `helm upgrade` runs them as pre-upgrade hooks):

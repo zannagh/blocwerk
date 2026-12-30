@@ -62,6 +62,12 @@ test.describe('desktop', () => {
         const before = await waiting(page);
         await clickUntil(tiles.nth(0), () => expect(tiles.nth(0)).toHaveAttribute('aria-pressed', 'true', { timeout: 2000 }));
         await tiles.nth(1).click();
+        // A tile shows the small picture, with the outlines over it, and never asks for the large one.
+        const picture = tiles.nth(0).locator('img');
+        await expect(picture).toHaveAttribute('src', /\/thumbnail$/);
+        await expect.poll(() => picture.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+        await expect(tiles.nth(0).locator('svg path.line').first()).toBeAttached();
+        await expect(tiles.nth(0).locator('svg image')).toHaveCount(0);
         await checkLayout(page, testInfo, 'desktop-grid');
         await page.getByRole('button', { name: 'Approve 2 ticked' }).click();
         await expect(toast(page)).toContainText('2 photos approved.');

@@ -21,6 +21,7 @@ public static class WallTrainingServices
         services.AddScoped<ITrainingProjectService, TrainingProjectService>();
         services.AddScoped<ITrainingDraftService, TrainingDraftService>();
         services.AddScoped<Bundles.ITrainingBundleService, Bundles.TrainingBundleService>();
+        services.AddSingleton(sp => new Bundles.TrainingReviewCache(sp.GetService<TimeProvider>()));
         services.AddScoped<Bundles.ITrainingReviewService, Bundles.TrainingReviewService>();
         services.AddScoped<Export.ITrainingExportService, Export.TrainingExportService>();
         services.AddScoped<TrainingDraftWriter>();

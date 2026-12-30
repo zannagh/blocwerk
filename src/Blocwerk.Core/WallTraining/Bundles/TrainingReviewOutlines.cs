@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Globalization;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 
@@ -10,18 +11,18 @@ namespace Blocwerk.Core.WallTraining.Bundles;
 /// <summary>The outlines of a frozen version, read from its bundle.json and never from the draft.</summary>
 public static class TrainingReviewOutlines
 {
-    /// <summary>Null when the bundle cannot be read.</summary>
-    public static TrainingReviewShapes? Read(byte[] zip)
+    /// <summary>Reads bundle.json alone, not the photo beside it. Null when the bundle cannot be read.</summary>
+    public static TrainingReviewShapes? Read(string zipPath)
     {
         try
         {
-            var files = BundleZip.Read(zip);
-            return files.TryGetValue(BundleZip.BundleEntry, out var json)
-                && JsonSerializer.Deserialize<BundleDocument>(json, BundleZip.Json) is { Image: not null } bundle
-                    ? Of(bundle)
-                    : null;
+            using var zip = ZipFile.OpenRead(zipPath);
+            using var json = zip.GetEntry(BundleZip.BundleEntry)?.Open();
+            return json is not null && JsonSerializer.Deserialize<BundleDocument>(json, BundleZip.Json) is { Image: not null } bundle
+                ? Of(bundle)
+                : null;
         }
-        catch (Exception ex) when (ex is InvalidDataException or JsonException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException)
         {
             return null;
         }

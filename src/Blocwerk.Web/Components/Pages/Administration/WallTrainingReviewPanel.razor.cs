@@ -24,6 +24,7 @@ public partial class WallTrainingReviewPanel : IAsyncDisposable
     private bool rejectingDecided;
     private TrainingDecision? last;
     private string? message;
+    private int said;
     private DotNetObjectReference<WallTrainingReviewPanel>? self;
     private IJSObjectReference? keys;
 
@@ -36,13 +37,22 @@ public partial class WallTrainingReviewPanel : IAsyncDisposable
     [Inject]
     private ILogger<WallTrainingReviewPanel> Logger { get; set; } = null!;
 
+    /// <summary>The toast's words. Each time they are set it appears anew, also with the same words as before.</summary>
+    private string? Toast
+    {
+        get => message;
+        set => (message, said) = (value, said + 1);
+    }
+
     private TrainingReviewItem? Current => items.Count == 0 ? null : items[Math.Min(index, items.Count - 1)];
 
     /// <summary>A, N, L and U on a keyboard, while one photo is shown.</summary>
     [JSInvokable]
-    public async Task OnKey(string key)
+    public async Task OnKey(string key, string? onScreen)
     {
-        if (view != TrainingReviewView.One || rejecting is not null || busy)
+        // A key pressed while the next photo was on its way was meant for the one still shown.
+        var stale = key != "u" && Current?.BundleId.ToString() != onScreen;
+        if (view != TrainingReviewView.One || rejecting is not null || busy || stale)
         {
             return;
         }
@@ -115,7 +125,7 @@ public partial class WallTrainingReviewPanel : IAsyncDisposable
     private async Task ShowAsync(TrainingReviewView which)
     {
         view = which;
-        message = null;
+        Toast = null;
         await LoadAsync();
     }
 
@@ -124,14 +134,20 @@ public partial class WallTrainingReviewPanel : IAsyncDisposable
         try
         {
             counts = await Review.CountsAsync();
-            items = await Review.ListAsync();
-            decided = view == TrainingReviewView.Decided ? await Review.ListAsync(decided: true) : [];
+            if (view == TrainingReviewView.Decided)
+            {
+                // Its own list only: the waiting photos' outlines are read when they are shown.
+                decided = await Review.ListAsync(decided: true);
+                return;
+            }
+
+            (items, decided) = (await Review.ListAsync(), []);
             ticked.IntersectWith(items.Select(i => i.BundleId));
             index = Math.Clamp(index, 0, Math.Max(0, items.Count - 1));
         }
         catch (Exception ex)
         {
-            message = ActionErrorText.Sentence(ex, Logger, "The photos could not be loaded. Reload the page and try again.");
+            Toast = ActionErrorText.Sentence(ex, Logger, "The photos could not be loaded. Reload the page and try again.");
         }
     }
 
@@ -173,7 +189,8 @@ public partial class WallTrainingReviewPanel : IAsyncDisposable
 
         if (rejectingDecided)
         {
-            await ChangeAsync(() => Review.RejectAsync(ids[0], reason));
+            var seen = SeenAt(ids[0]);
+            await ChangeAsync(() => Review.RejectAsync(ids[0], reason, seen));
         }
         else
         {
@@ -181,19 +198,21 @@ public partial class WallTrainingReviewPanel : IAsyncDisposable
         }
     }
 
-    private Task ChangeToApprovedAsync(Guid bundleId) => ChangeAsync(() => Review.ApproveAsync(bundleId));
+    private Task ChangeToApprovedAsync(Guid bundleId) => ChangeAsync(() => Review.ApproveAsync(bundleId, SeenAt(bundleId)));
+
+    private DateTimeOffset? SeenAt(Guid bundleId) => decided.FirstOrDefault(i => i.BundleId == bundleId)?.DecidedAt;
 
     private Task ChangeAsync(Func<Task<bool>> change) => RunAsync(async () =>
     {
         last = null;
-        message = await change() ? "Changed." : "That version was withdrawn meanwhile.";
+        Toast = await change() ? "Changed." : "Somebody else changed or withdrew it meanwhile. It is left as it is now.";
     });
 
     private Task DecideAsync(IReadOnlyList<Guid> bundleIds, bool approve, TrainingRejectReason? reason) => RunAsync(async () =>
     {
         var decision = await Review.DecideWaitingAsync(bundleIds, approve, reason);
         last = decision.BundleIds.Count > 0 ? decision : null;
-        message = Said(decision, reason);
+        Toast = Said(decision, reason);
         ticked.Clear();
     });
 
@@ -201,7 +220,7 @@ public partial class WallTrainingReviewPanel : IAsyncDisposable
     {
         var undone = await Review.UndoAsync(decision);
         last = null;
-        message = undone == decision.BundleIds.Count ? "Undone." : "Changed meanwhile, so not everything was undone.";
+        Toast = undone == decision.BundleIds.Count ? "Undone." : "Changed meanwhile, so not everything was undone.";
     });
 
     private async Task RunAsync(Func<Task> action)
@@ -219,7 +238,11 @@ public partial class WallTrainingReviewPanel : IAsyncDisposable
         }
         catch (Exception ex)
         {
-            message = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
+            // The toast now speaks of what failed, so its Undo must not reach back to an earlier decision.
+            last = null;
+            var failed = ActionErrorText.Sentence(ex, Logger, "That did not work. Reload the page and try again.");
+            await LoadAsync();
+            Toast = failed;
         }
         finally
         {

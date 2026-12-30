@@ -9,7 +9,8 @@ export function start(page) {
             return;
         }
 
-        page.invokeMethodAsync('OnKey', key).catch(() => {});
+        const onScreen = document.querySelector('.review-panel [data-bundle]')?.dataset.bundle ?? null;
+        page.invokeMethodAsync('OnKey', key, onScreen).catch(() => {});
     };
     document.addEventListener('keydown', onKey);
     return {

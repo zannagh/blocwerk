@@ -2,10 +2,21 @@
 @using Blocwerk.Core.WallTraining.Bundles
 
 <div class="review-photo">
+    @if (Small)
+    {
+        @* A tile loads its small picture only when it comes into view; the outlines lie over it. *@
+        <img src="/api/wall-training/admin/bundles/@Item.BundleId/thumbnail" alt="@Alt" loading="lazy" />
+    }
+
     @if (Item.Shapes is { } shapes)
     {
-        <svg viewBox="0 0 @shapes.Width @shapes.Height" preserveAspectRatio="xMidYMid meet" role="img" aria-label="@Alt">
-            <image href="/api/wall-training/admin/bundles/@Item.BundleId/image" width="@shapes.Width" height="@shapes.Height" />
+        <svg class="@(Small ? "over" : null)" viewBox="0 0 @shapes.Width @shapes.Height" preserveAspectRatio="xMidYMid meet"
+             role="img" aria-label="@Alt">
+            @if (!Small)
+            {
+                <image href="/api/wall-training/admin/bundles/@Item.BundleId/image" width="@shapes.Width" height="@shapes.Height" />
+            }
+
             @if (Outlines)
             {
                 @foreach (var volume in shapes.Volumes)
@@ -21,7 +32,7 @@
             }
         </svg>
     }
-    else
+    else if (!Small)
     {
         <img src="/api/wall-training/admin/bundles/@Item.BundleId/image" alt="@Alt" loading="lazy" />
     }
@@ -33,6 +44,10 @@
 
     [Parameter]
     public bool Outlines { get; set; } = true;
+
+    /// <summary>A tile: the small picture, loaded lazily.</summary>
+    [Parameter]
+    public bool Small { get; set; }
 
     private string Alt => $"Training photo, version {Item.Version}";
 }

@@ -22,4 +22,5 @@ public sealed record TrainingReviewItem(
     bool Rejected,
     TrainingRejectReason? Reason,
     bool Blurred,
-    TrainingReviewShapes? Shapes);
+    TrainingReviewShapes? Shapes,
+    DateTimeOffset? DecidedAt = null);
