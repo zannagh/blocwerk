@@ -6,6 +6,8 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.DeviceWrites;
 using Blocwerk.Web.Endpoints;
@@ -37,6 +39,9 @@ public sealed class DeviceWallsController : ControllerBase
     /// <summary>The receipt kind of a wall create.</summary>
     public const string ReceiptKind = "wall.create";
 
+    /// <summary>The answer for somebody who does not help run the gym, and for a gym that is not there.</summary>
+    public const string NotYourGymMessage = "Only the people who run a gym add walls to it.";
+
     private readonly IDbContextFactory<BlocwerkDbContext> contexts;
     private readonly ICurrentUserService currentUser;
     private readonly IWallService walls;
@@ -59,7 +64,19 @@ public sealed class DeviceWallsController : ControllerBase
 
     /// <summary>Creates a wall owned by the caller.</summary>
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] DeviceCreateWallRequest request, CancellationToken ct)
+    public Task<IActionResult> Create([FromBody] DeviceCreateWallRequest request, CancellationToken ct) => CreateOnceAsync(request, null, ct);
+
+    /// <summary>Creates a wall in a gym the caller helps run. The caller owns it, the gym's people run it too, and it is public.</summary>
+    [HttpPost("/api/v1/gyms/{gymId:guid}/walls")]
+    [ProducesResponseType<DeviceCreatedWall>(StatusCodes.Status200OK)]
+    public Task<IActionResult> CreateInGym(Guid gymId, [FromBody] DeviceCreateGymWallRequest request, CancellationToken ct) =>
+        CreateOnceAsync(
+            request,
+            new GymWallPlacement(
+                gymId, new PublicWallChecklist(request.VisitorsSeeTheWall == true, request.PhotosLookedOver == true, request.SettersAgreed == true)),
+            ct);
+
+    private async Task<IActionResult> CreateOnceAsync(DeviceCreateWallRequest request, GymWallPlacement? gym, CancellationToken ct)
     {
         if (Error(request) is { } error)
         {
@@ -76,7 +93,7 @@ public sealed class DeviceWallsController : ControllerBase
             return Unauthorized();
         }
 
-        var claim = await receipts.ClaimAsync(userId, request.ClientRequestId, ReceiptKind, Guid.Empty, ct);
+        var claim = await receipts.ClaimAsync(userId, request.ClientRequestId, ReceiptKind, gym?.GymId ?? Guid.Empty, ct);
         switch (claim.State)
         {
             case DeviceWriteClaimState.Replay:
@@ -95,18 +112,20 @@ public sealed class DeviceWallsController : ControllerBase
             return DeviceWallRefusal.Refused(StatusCodes.Status429TooManyRequests, "Too many new walls from this device. Try again later.");
         }
 
-        return await CreateAsync(request, userId);
+        return await CreateAsync(request, userId, gym);
     }
 
     // The create itself. Once the wall exists its receipt is completed whatever happens to the request (a cancelled
     // request must not free the key, or its retry would make a second wall); only a failed create releases it.
-    private async Task<IActionResult> CreateAsync(DeviceCreateWallRequest request, Guid userId)
+    private async Task<IActionResult> CreateAsync(DeviceCreateWallRequest request, Guid userId, GymWallPlacement? gym)
     {
         Wall wall;
         try
         {
             var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-            wall = await walls.CreateWallAsync(request.Name!.Trim(), description, request.Angle ?? 0);
+            wall = gym is null
+                ? await walls.CreateWallAsync(request.Name!.Trim(), description, request.Angle ?? 0)
+                : await walls.CreateGymWallAsync(request.Name!.Trim(), description, request.Angle ?? 0, gym);
         }
         catch (Exception ex)
         {
@@ -114,6 +133,11 @@ public sealed class DeviceWallsController : ControllerBase
             if (ex is UserFacingException { Message: WallService.WallLimitMessage })
             {
                 return DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message);
+            }
+
+            if (gym is not null && ex is UnauthorizedAccessException)
+            {
+                return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, NotYourGymMessage);
             }
 
             if (DeviceWallRefusal.FromService(ex) is { } refusal)
