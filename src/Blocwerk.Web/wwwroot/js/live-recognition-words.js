@@ -6,9 +6,9 @@ const holdsOf = n => n === 1 ? '1 hold' : `${n} holds`;
 
 /**
  * The line for a show at `now`: `state` ('', 'done', 'lost', 'none'), `icon`, the words, the count, and how far the two bars
- * are (null: under way, nobody knows how far).
+ * are (null: under way, nobody knows how far). `canEdit`: the viewer may go on with the holds.
  */
-export function wordsFor(show, now, lost) {
+export function wordsFor(show, now, lost, canEdit = false) {
     const total = show.total, ended = show.endedAt !== null;
     const drawn = show.still ? show.plainPicture() : 0;
     const boxes = show.still ? (drawn >= BOX ? total : 0) : show.shown(BOX, now);
@@ -19,7 +19,7 @@ export function wordsFor(show, now, lost) {
     }
 
     if (ended) {
-        return { state: 'done', icon: 'done', say: `${holdsOf(total)} found`, more: 'You can add pull directions yourself.', count: null, bars: [1, 1] };
+        return { state: 'done', icon: 'done', say: `${holdsOf(total)} found`, more: canEdit ? 'You can add pull directions yourself.' : '', count: null, bars: [1, 1] };
     }
 
     const bars = [show.foundAt === null ? null : 1, total ? outlines / total : 0];

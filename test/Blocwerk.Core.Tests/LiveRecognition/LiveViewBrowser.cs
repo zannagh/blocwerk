@@ -22,6 +22,9 @@ internal sealed class LiveViewBrowser : IJSRuntime, IJSObjectReference
     /// <summary>The next updates that get lost with the connection.</summary>
     public int Lost { get; set; }
 
+    /// <summary>Whether the script cannot be loaded.</summary>
+    public bool NoScript { get; set; }
+
     /// <summary>How many views were taken down.</summary>
     public int DisposedViews => disposedViews;
 
@@ -33,6 +36,8 @@ internal sealed class LiveViewBrowser : IJSRuntime, IJSObjectReference
     {
         switch (identifier)
         {
+            case "import" when NoScript:
+                return ValueTask.FromException<TValue>(new JSException("no script"));
             case "import" or "attach":
                 return ValueTask.FromResult((TValue)(object)this);
             case "update":

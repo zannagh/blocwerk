@@ -148,6 +148,28 @@ public sealed class LiveViewTests : IAsyncDisposable
         Assert.Contains("plain line", await HtmlAsync());
     }
 
+    [Fact]
+    public async Task AScriptThatDoesNotLoad_LeavesThePlainLine()
+    {
+        browser.NoScript = true;
+        await OpenAsync();
+        using var run = previews.Begin(wall);
+        await UntilAsync(() => shown.Count == 2);
+        Assert.Equal([true, false], shown);
+        Assert.Contains("plain line", await HtmlAsync());
+    }
+
+    [Fact]
+    public async Task TakenOffThePage_ItSaysThatThePhotoIsNoLongerShown()
+    {
+        await OpenAsync();
+        using var run = previews.Begin(wall);
+        await UntilAsync(() => shown.Count == 1);
+        await page.DisposeAsync();
+        await UntilAsync(() => shown.Count == 2);
+        Assert.Equal([true, false], shown);
+    }
+
     private static DetectedHold Hold(double at) => new(at, at, 0.05, null, 0.9, 0.1, 0.08);
 
     private static Task UntilAsync(Func<bool> met) => UntilAsync(() => Task.FromResult(met()));

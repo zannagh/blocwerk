@@ -17,8 +17,14 @@ public partial class LiveRecognition : IAsyncDisposable
     /// <summary>Once everything is handed over: how often to ask whether the browser has shown it all.</summary>
     private static readonly TimeSpan EveryAtEnd = TimeSpan.FromMilliseconds(400);
 
+    /// <summary>While the browser's tab is hidden: nothing is played there, so it hears only that the connection stands.</summary>
+    private static readonly TimeSpan EveryHidden = TimeSpan.FromSeconds(5);
+
     /// <summary>A call the browser does not answer for this long is lost with its connection; what it held is sent again.</summary>
     private static readonly TimeSpan AnswerWithin = TimeSpan.FromSeconds(5);
+
+    /// <summary>What a call gets on top for each hold it carries: a big wall over a slow line takes a while.</summary>
+    private static readonly TimeSpan AnswerPerHold = TimeSpan.FromMilliseconds(20);
 
     private readonly CancellationTokenSource leaving = new();
     private ElementReference root;
@@ -32,6 +38,7 @@ public partial class LiveRecognition : IAsyncDisposable
     private bool waited;
     private bool stored;
     private bool ended;
+    private bool hidden;
 
     /// <summary>Gets or sets how often it looks.</summary>
     internal static TimeSpan Every { get; set; } = TimeSpan.FromSeconds(1);
@@ -46,6 +53,10 @@ public partial class LiveRecognition : IAsyncDisposable
     [EditorRequired]
     public string PhotoUrl { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets a value indicating whether the viewer may edit the holds afterwards: the end then says what they can add.</summary>
+    [Parameter]
+    public bool CanEdit { get; set; }
+
     /// <summary>Gets or sets what stands here while there is nothing to watch.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -58,7 +69,8 @@ public partial class LiveRecognition : IAsyncDisposable
     [Parameter]
     public RenderFragment? Nothing { get; set; }
 
-    /// <summary>Gets or sets what hears whether the photo is shown here: true from the start on, false when the search failed.</summary>
+    /// <summary>Gets or sets what hears whether the photo is shown here: true from the start on, false when the
+    /// search failed or this view is taken off the page.</summary>
     [Parameter]
     public EventCallback<bool> OnShown { get; set; }
 
@@ -76,6 +88,13 @@ public partial class LiveRecognition : IAsyncDisposable
     {
         // Only cancelled, never disposed: the loop may still be reading it.
         await leaving.CancelAsync();
+        if (visible)
+        {
+            // The page must not go on leaving out its own photo.
+            visible = false;
+            await OnShown.InvokeAsync(false);
+        }
+
         await DropViewAsync();
         try
         {
@@ -110,7 +129,7 @@ public partial class LiveRecognition : IAsyncDisposable
             do
             {
                 await InvokeAsync(async () => goesOn = await StepAsync(ct));
-                timer.Period = stored ? EveryAtEnd : Every;
+                timer.Period = hidden ? EveryHidden : stored ? EveryAtEnd : Every;
             }
             while (goesOn && await timer.WaitForNextTickAsync(ct));
         }
@@ -135,7 +154,7 @@ public partial class LiveRecognition : IAsyncDisposable
             // An ended search is the page's to show: it reads the stored holds.
             if (preview is null or { Stage: RecognitionPreviewStage.Failed or RecognitionPreviewStage.Done })
             {
-                waited |= preview is null;
+                waited |= preview is null or { Stage: RecognitionPreviewStage.Failed };
                 return true;
             }
 
@@ -152,9 +171,7 @@ public partial class LiveRecognition : IAsyncDisposable
 
         try
         {
-            using var answer = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            answer.CancelAfter(AnswerWithin);
-            return await HandOverAsync(preview, answer.Token);
+            return await HandOverAsync(preview, ct);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -164,10 +181,13 @@ public partial class LiveRecognition : IAsyncDisposable
 
     private async Task<bool> HandOverAsync(RecognitionPreview? preview, CancellationToken ct)
     {
-        module ??= await Js.InvokeAsync<IJSObjectReference>("import", ct, "/js/live-recognition.js");
-        view ??= await module.InvokeAsync<IJSObjectReference>("attach", ct, root);
+        // Each call has its own time, so that a slow line gets one step further with every look.
+        module ??= await AskAsync(AnswerWithin, t => Js.InvokeAsync<IJSObjectReference>("import", t, "/js/live-recognition.js"), ct);
+        view ??= await AskAsync(AnswerWithin, t => module.InvokeAsync<IJSObjectReference>("attach", t, root), ct);
         var isNew = preview is not null && (preview.Attempt != attempt || preview.Version > version);
-        var state = await view.InvokeAsync<string>("update", ct, isNew ? LiveRecognitionUpdate.Of(preview!, ComesBack(preview!)) : null);
+        var update = isNew ? LiveRecognitionUpdate.Of(preview!, ComesBack(preview!)) : null;
+        var state = await AskAsync(
+            AnswerWithin + ((update?.Holds.Count ?? 0) * AnswerPerHold), t => view.InvokeAsync<string>("update", t, update), ct);
 
         // Only now: what did not reach the browser is read and sent again.
         if (preview is not null)
@@ -182,6 +202,7 @@ public partial class LiveRecognition : IAsyncDisposable
             return false;
         }
 
+        hidden = state == "hidden";
         ended = stored && state == "ended";
         if (ended)
         {
@@ -191,19 +212,28 @@ public partial class LiveRecognition : IAsyncDisposable
         return !ended;
     }
 
+    private static async Task<T> AskAsync<T>(TimeSpan within, Func<CancellationToken, ValueTask<T>> ask, CancellationToken ct)
+    {
+        using var answer = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        answer.CancelAfter(within);
+        return await ask(answer.Token);
+    }
+
     /// <summary>Whether somebody opened the page in the middle of the search. Who waited for its start sees it all, however fast it was.</summary>
     private bool ComesBack(RecognitionPreview preview) =>
         attempt is null && !waited && preview.Stage != RecognitionPreviewStage.Detecting;
 
     private async Task CloseAsync()
     {
-        await DropViewAsync();
         if (visible)
         {
-            (visible, stored, ended, waited, attempt, version) = (false, false, false, true, null, 0);
+            (visible, stored, ended, hidden, waited, attempt, version) = (false, false, false, false, true, null, 0);
             StateHasChanged();
             await OnShown.InvokeAsync(false);
         }
+
+        // Last: a browser that does not answer must not keep the page from showing what it has.
+        await DropViewAsync();
     }
 
     private async Task DropViewAsync()
@@ -214,7 +244,7 @@ public partial class LiveRecognition : IAsyncDisposable
         {
             if (old is not null)
             {
-                await old.InvokeVoidAsync("dispose");
+                await old.InvokeVoidAsync("dispose", AnswerWithin);
                 await old.DisposeAsync();
             }
         }
